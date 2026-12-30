@@ -841,7 +841,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     }
    ],
    "closed": [
@@ -877,7 +879,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 20,
@@ -911,7 +915,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 19,
@@ -945,7 +951,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 18,
@@ -979,7 +987,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 17,
@@ -1013,7 +1023,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk long dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 16,
@@ -1047,7 +1059,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 15,
@@ -1081,7 +1095,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 14,
@@ -1115,7 +1131,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 13,
@@ -1149,7 +1167,9 @@
       "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 12,
@@ -1183,7 +1203,9 @@
       "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 11,
@@ -1217,7 +1239,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 10,
@@ -1251,7 +1275,9 @@
       "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
       "confirmed_by": [],
       "closed": null
-     }
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 8,
@@ -1281,7 +1307,13 @@
      "entry_at": 1798497600,
      "ended_at": 1798502100,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 7,
@@ -1311,7 +1343,13 @@
      "entry_at": 1798482000,
      "ended_at": 1798484100,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 6,
@@ -1341,7 +1379,13 @@
      "entry_at": 1798481100,
      "ended_at": 1798481700,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 5,
@@ -1371,7 +1415,13 @@
      "entry_at": 1798460100,
      "ended_at": 1798466100,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 4,
@@ -1401,7 +1451,13 @@
      "entry_at": 1798456800,
      "ended_at": 1798459800,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 3,
@@ -1431,7 +1487,13 @@
      "entry_at": 1798456200,
      "ended_at": 1798456500,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 2,
@@ -1461,7 +1523,13 @@
      "entry_at": 1798441500,
      "ended_at": 1798448700,
      "closing": true,
-     "why": null
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
+     },
+     "enter_at": null,
+     "enter_until": null
     },
     {
      "trade_id": 1,
@@ -1491,7 +1559,13 @@
      "entry_at": 1798440000,
      "ended_at": 1798441200,
      "closing": false,
-     "why": null
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
+     "enter_at": null,
+     "enter_until": null
     }
    ],
    "decisions": [
@@ -2603,6 +2677,137 @@
    ],
    "strategies": [
     {
+     "name": "funding_xmr",
+     "version": 1,
+     "status": "retired",
+     "launched": false,
+     "rules": "Long XMR saat funding negatif. Dihentikan: terlalu jarang.",
+     "reason": "Masih dicatat dulu, belum diluncurkan.",
+     "experiments": [],
+     "side": "long",
+     "coins": [
+      "CRYPTO:XMR"
+     ],
+     "timeframe": "1h",
+     "own": [],
+     "at": 1798682405
+    },
+    {
+     "name": "dasar_btc_ditahan",
+     "version": 1,
+     "status": "active",
+     "launched": false,
+     "rules": "Long BTC saat penjual besar di futures ditampung di dasar 24 jam, lalu harga menutup di atas EMA 20.",
+     "reason": "Masih dicatat dulu, belum diluncurkan.",
+     "experiments": [],
+     "side": "long",
+     "coins": [
+      "CRYPTO:BTC"
+     ],
+     "timeframe": "1h",
+     "own": [],
+     "at": 1798682405
+    },
+    {
+     "name": "idea",
+     "version": 2,
+     "status": "active",
+     "launched": true,
+     "rules": "Sama dengan versi 1, tetapi hanya PUMP dan HYPE, dan hanya bila likuidasi short sudah reda.",
+     "reason": "Di koin lain pembeli paksanya terlalu sedikit.",
+     "experiments": [
+      1
+     ],
+     "own": [
+      {
+       "experiment_id": 1,
+       "rule": "B",
+       "trades": 33,
+       "win_rate_pct": 50.0,
+       "average_net_pct": 0.7000000000000001
+      }
+     ],
+     "at": 1798678805,
+     "side": "short",
+     "coins": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h"
+    }
+   ],
+   "experiments": [
+    {
+     "experiment_id": 4,
+     "hypothesis": "Bila short yang terjebak sudah menutup posisinya dan harga gagal menembus high terakhir, harga turun lagi.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "supported",
+     "trades": 369,
+     "win_rate_pct": 53.9,
+     "average_net_pct": 0.9,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 12,
+     "pairs": 132
+    },
+    {
+     "experiment_id": 3,
+     "hypothesis": "Long yang dilikuidasi besar lalu harga kembali di atas VWAP, di setiap koin.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "supported",
+     "trades": 96,
+     "win_rate_pct": 55.2,
+     "average_net_pct": 1.1,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 2,
+     "pairs": 2
+    },
+    {
+     "experiment_id": 2,
+     "hypothesis": "Funding negatif saat harga di atas SMA 200 mendahului kenaikan.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "unclear",
+     "trades": 28,
+     "win_rate_pct": 57.1,
+     "average_net_pct": 0.4,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 0,
+     "pairs": 11
+    },
+    {
+     "experiment_id": 1,
+     "hypothesis": "Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.",
+     "tickers": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h",
+     "verdict": "rejected",
+     "trades": 41,
+     "win_rate_pct": 43.9,
+     "average_net_pct": -0.12,
+     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
+     "at": 1798559087,
+     "holds": 0,
+     "pairs": 33
+    }
+   ],
+   "before": [
+    {
      "name": "idea",
      "version": 1,
      "status": "active",
@@ -2621,24 +2826,10 @@
        "average_net_pct": 0.7000000000000001
       }
      ],
-     "at": 1798559063
-    }
-   ],
-   "experiments": [
-    {
-     "experiment_id": 1,
-     "hypothesis": "Short yang dipaksa tutup membuat harga naik terlalu jauh, lalu turun lagi.",
-     "tickers": [
-      "CRYPTO:PUMP",
-      "CRYPTO:HYPE"
-     ],
-     "timeframe": "1h",
-     "verdict": "rejected",
-     "trades": 41,
-     "win_rate_pct": 43.9,
-     "average_net_pct": -0.12,
-     "note": "Tidak lebih baik daripada masuk di jam acak. Biaya memakan hasilnya.",
-     "at": 1798559087
+     "at": 1798559063,
+     "side": null,
+     "coins": null,
+     "timeframe": null
     }
    ]
   }

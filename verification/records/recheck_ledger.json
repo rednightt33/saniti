@@ -75028,6 +75028,59 @@
   },
   {
    "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-stage-2",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1034",
+   "title": "The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number",
+   "finding": "To check: that a big day is one that moved so many times the middle move of the 60 days before it, and that who stands beside it bought most on a day up or sold most on a day down, against sums of your own from the regular market; that the periods of a broker and of all foreigners end at the top or bottom of their running total and their average price is what was paid or got, also over a split; that a test on the chart gives the cases, returns, targets and stops of the Screener's own test on the same stock and time, and says what is not over yet; that RSI 10, a 7-day window or a broker figure by another number is that number and never the nearest, and that a list of stocks says when it takes the nearest; that days in a row are one period; that the cards cover no candle, legend or other card and stay with their candle while the chart is dragged, zoomed, on other timeframes and with several charts; that what is kept is the person's own, one step of Undo; that no broker name reaches the MCP connector.",
+   "fix_commits": [
+    "9897ff32e",
+    "be89c60be"
+   ],
+   "fix_note": "apps/screener-table/src/on-chart.ts, exact.ts, chat.ts, ask.ts, after.ts; apps/edge-bff/shared/after-rule.ts; apps/edge-bff/ai_screener/src/past.ts, beside-past.ts, beside-chart.ts; apps/edge-bff/terminal/src/app/lab/chat/",
+   "author_test": "By its author: tests/on-chart.test.ts (a test on the chart against the service's own on three stocks, big days and trails against the rows by hand, 65 settings of the catalog), tests/beside-past.test.ts, chat_labels.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; INDY's real figures against a prototype made apart from it; 5 paid questions.",
+   "evidence": "EXEC.md, UD1034"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1710"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "recheck_action": "Whether anything else that packs a file of the engine alone (the stands under verification/screener, the pages) brings the formulas in.",
+   "key": "agent_20261230-terminal-chat/M1710",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1710",
+   "title": "Ten tests of the Screener page did not start: a light file of the engine had begun to load the formulas",
+   "finding": "`tests/test_screener2_browser.py`, ten errors at setup, \"the invented service did not start\"; Backend tests red on `dc0d96b96` (run 52605234032).",
+   "fix_commits": [
+    "3fb5688b0"
+   ],
+   "fix_note": "apps/screener-table/src/series-at.ts, build.ts; tests/screen.test.ts",
+   "author_test": "By its author: the ten tests with a real PostgreSQL and browser, the engine's suites, the new test against the old import.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1710"
+  },
+  {
+   "run": "",
    "errors": [
     "M1704"
    ],
@@ -75317,6 +75370,225 @@
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
     "02a264fd3"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-steps",
+   "finding_id": "AI Trader steps",
+   "title": "A rule of an AI trader of several steps, with a choice, a change in percent and one position at a time; what is told of the past and of a test",
+   "errors": [
+    "M1709"
+   ],
+   "finding": "To check: that a rule of two and three steps, with or, change_pct and a figure some candles before the setup is true live and in the past at the same closes and nowhere else; that one_at_a_time holds back a second position of the strategy, or of the coin whichever strategy it is of, also where two rules come true at one close, and writes the signal down as held; that a change of one value leaves all else as it was; that the past of a rule is counted from where all it looks back over is there; that a test says on how many of how many it passed, on the page too; that a coin only being read after a start is told apart from one that is not read; that a wrong name is answered with the likely ones; that the unusual has its numbers at the first question after a start.",
+   "fix_note": "apps/asset-indicator-worker/src/alarm.ts, room.ts, server.ts; apps/ai-gateway/app/alarms.py, checks.py (nearest), cases.py (holds_on), tools.py, engine/desk.py (holds, signals); apps/edge-bff/strategy_monitor/src/ai.ts, ai-copy.ts",
+   "author_test": "84 tests of the indicator service, 177 of the gateway and the engine, 80 of the page and its browser checks; 140 rules in use judged alike by the old and the new code, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Satu sesi per AI, dan yang menghambat AI di serah terimanya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "ddce99364"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-one-session",
+   "finding_id": "AI Trader one session",
+   "title": "One session of an AI trader works at a time, and what comes meanwhile goes to it",
+   "errors": [
+    "M1708"
+   ],
+   "finding": "To check: that no second call is made while a session has not handed over (an alarm, a trade that ends, an entry by EDGE, the owner's call), that each of these reaches the session at work under its next answer and at the latest when it hands over, and once; that a decision ends no call; that nothing that writes is taken from a session that handed over, nor from one that is not the call at work, and that the refusal says what to do; that one an owner began by hand may write while none is at work; that what came at the very moment of a handoff goes with the next call; that a session given up as silent and heard of again is not given a second one beside it.",
+   "fix_note": "apps/ai-gateway/app/engine/desk.py (add, answers, call), checks.py (session), store.py (call_now, news), tools.py (tool, news); database/migrations/20261229_170_ai_trader_one_session.sql",
+   "author_test": "177 tests of the gateway and the engine with a real PostgreSQL, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Satu sesi per AI, dan yang menghambat AI di serah terimanya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "ddce99364"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-waiting",
+   "finding_id": "AI Trader waiting",
+   "title": "An entry of an AI trader may wait for its price, beside the position it follows",
+   "errors": [],
+   "finding": "To check: that an order goes in when a 5-minute candle touches its price, from below and from above, at the open of a candle that opens past it, and not at a stop it has passed; that in the candle it goes in at the target counts only where it came after for certain and the stop where it may have; that Risk Reward, risk, the nearest stop and the confirmation are counted from its price when it is placed and when it is moved, Pause and 25x when it goes in, the 48 hours from its entry; that it ends after the hours its AI gave it, with a call, and when it is taken back, without one, and goes in when its price came in the candle before that; that it is no position anywhere (account, call, page, leaderboard) until then; that a long and a short of one coin live side by side.",
+   "fix_note": "apps/ai-gateway/app/engine/rules.py (touched, through_after), engine/desk.py, checks.py (waits), tools.py, store.py; database/migrations/20261229_160_ai_trader_waiting.sql; apps/edge-bff/strategy_monitor/src/ai.ts, ai-view.ts; apps/ai-gateway/task/common.md",
+   "author_test": "170 tests of the gateway and the engine with a real PostgreSQL; the page in a browser (tests/look/check.mjs aifind), 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Rencana berikutnya dan order yang menunggu harganya\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "322447c9a"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-coins",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1045",
+   "title": "The AI chat over a coin's chart, stage 3a",
+   "finding": "To check: that a question over a coin's chart is of that coin, with another coin's name says to open it, and about shares is read as without a chart; that support, resistance and the averages are those of EDGE Price Structure V2 and of sums of your own on every timeframe, also on longer candles put together from the chart's, and that shorter ones are said not to be there; that every candle marked by a futures' figure is one on which the Terminal's own indicator has that figure, up to the last closed candle and not one later; that a big candle's liquidations and net taker are the contract's; that a test gives the cases, win rate, averages and profit factor of sums of your own, for a stock too; that what a figure is now is of the candle the answer names, and its place among its last hundred is counted right; that an answer stands still while the price moves and Update works it out from the chart as it stands, without a question to the model; that a feed that stands still is not told as of now; that a coin without a contract is told so; that picking candles adds no indicator; that the right side of a coin holds the chat alone, on wide and narrow windows, and the stocks' panel and fold are untouched; that prices and amounts are in US$ with the coin's own decimals; that the public Terminal is as before.",
+   "fix_commits": [
+    "4dddb6745",
+    "fd5b428b4",
+    "26531b7f3",
+    "40ad1f9be",
+    "4b6115eb5",
+    "5f8b4c68d"
+   ],
+   "fix_note": "apps/screener-table/src/coin.ts, ask.ts; apps/edge-bff/ai_screener/src/over-coin.ts, beside-coin.ts, beside-chart.ts, beside-past.ts; apps/edge-bff/terminal/src/app/lab/chat/, app/rail.ts, main.ts, app/context.ts",
+   "author_test": "By its author: apps/screener-table/tests/coin.test.ts, ai_screener/tests/beside-coin.test.ts, chat_frames.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; BTC's real figures against a count made apart from it (the mock-ups). Five questions to the paid model on 2026-12-30, all read right (one at the second try).",
+   "evidence": "EXEC.md, UD1045"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1711"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Two questions with a candle closed between them, on IDX shares on 15 minutes to 4 hours and on coins; a price that moves within the candle; whether anything else keeps a part of a running chart by its date.",
+   "key": "agent_20261230-terminal-chat/M1711",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1711",
+   "title": "The chat kept the chart's candles until the day changed",
+   "finding": "On candles shorter than a day a second question about marked candles, a test or big moves on the same day missed the candles that had closed since the first; on daily candles with live prices the day's candle stayed as it was at the first question.",
+   "fix_commits": [
+    "4dddb6745",
+    "fd5b428b4"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/beside-chart.ts (mine), apps/edge-bff/shared/chart-chat.ts (stamp)",
+   "author_test": "By its author: tests/test_ai_screener_beside_chart.py, red with the old key and green with the new one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1711"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1712"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Every figure of the contract named in a question, in percent and in dollars, on several coins and timeframes, against the Terminal's own indicator with its settings as they stand.",
+   "key": "agent_20261230-terminal-chat/M1712",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1712",
+   "title": "Percentages of the open interest counted in dollars",
+   "finding": "\"kalau open interest turun lebih dari 3% tapi harganya naik, 24 jam kemudian biasanya gimana?\" on BTC's candles of an hour gave 164 cases, where the contract's own rows give 111; longs and shorts opened and closed were dollars under the words \"% of open interest\".",
+   "fix_commits": [
+    "5f8b4c68d"
+   ],
+   "fix_note": "apps/screener-table/src/coin.ts (ofContract: the unit by the output)",
+   "author_test": "By its author: tests/coin.test.ts, red with the old line; the case counted apart from it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1712"
+  },
+  {
+   "key": "feature/ai-trader-reach",
+   "finding_id": "AI Trader reach",
+   "title": "What an AI trader could not see or say: whatever was written before, another coin beside a condition, a quiet pair, the version in use",
+   "errors": [
+    "M1713",
+    "M1714"
+   ],
+   "finding": "To check: that read_journal find gives whatever holds all the words, or that number, whole, of its own and of what every AI says to avoid, and nothing of another AI's own; that every note to avoid is named; that every tool that is given an indicator's name answers a wrong one with the likely ones; that a condition beside another coin's figure is true live and in the past at the same closes, and has no number where that coin has no candle; that the hour and the day of the week are refused as a condition; that a pair nobody traded is told so and may be entered, and a feed that is late is not, on every timeframe; that an entry rule and its signals are told under the version of its strategy; that a chance that was left is shown while it is followed.",
+   "fix_note": "apps/asset-indicator-worker/src/alarm.ts (Than.ticker), room.ts (heard, clock), text.ts; apps/ai-gateway/app/alarms.py (indicator, PERCENTILE), store.py (find, PASSED, SIGNALS_MADE), tools.py (found_text, shared_text)",
+   "author_test": "86 tests of the indicator service, 181 of the gateway and the engine with a real PostgreSQL, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Yang belum bisa dilihat atau ditulis AI, halaman yang bisa dicari, dan cara berpikir dari pemilik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "3248c6e7e"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/ai-trader-why-page",
+   "finding_id": "AI Trader page why",
+   "title": "The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there",
+   "errors": [
+    "M1714"
+   ],
+   "finding": "To check: that the search finds by name, coin, side, AI and word, and shows and marks where; that the filters of status and coin count what is left, hold together with the search and the AI chosen, and are cleared; that a position, one that waits and one that ended open with why, by the version of the strategy they went in by and not the newest, with that version's rules and its test; that an entry by EDGE is read condition by condition; that what is cut can be opened and what is whole has no button; that the window goes through the positions as listed and copies one whole; phone to 1920 px, light and dark.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/ai.ts, ai-copy.ts (tradeText), ai-words.ts (byRule), styles/ai.css; apps/ai-gateway/app/engine/state.py (before, WHY_SHOWN)",
+   "author_test": "82 tests of the page and all its browser checks (tests/look/check.mjs aiwhy), 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Yang belum bisa dilihat atau ditulis AI, halaman yang bisa dicari, dan cara berpikir dari pemilik\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "3248c6e7e"
    ],
    "from": "feature"
   }

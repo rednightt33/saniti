@@ -90,6 +90,12 @@ def overall(results):
     return 'unclear' if any((together(r.coins)[2] or 0) > 0 for r in results) else 'rejected'
 
 
+def holds_on(verdict, holds, pairs):
+    """the verdict in words. A test counts as supported when one rule holds on one coin; of many tried some do by chance, so it is said of how many (the user 2026-12-30: "lolos di 3 dari 33 kombinasi"). `pairs`: rules times coins; none of them
+    are kept of the oldest tests"""
+    return f'the four figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
+
+
 def weak(r):
     """which of the four conditions a rule lacks on a coin"""
     net, other, rest = r['average_net_pct'], r['without_signal_pct'], r['without_best_pct']

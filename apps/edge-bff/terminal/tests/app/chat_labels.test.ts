@@ -1,0 +1,13 @@
+/* Where the cards and labels of the AI chat are put on a chart (src/app/lab/chat/labels.ts, EXEC UD1034 stage 2): clear of candles and of one another, inside the chart, and still while it is dragged. */
+import { describe, expect, it } from 'vitest';
+import { hits, room, type Box } from '../../src/app/lab/chat/labels.ts';
+const W = 1000, H = 600, candles = (dx = 0): Box[] => Array.from({ length: 120 }, (_, k) => ({ x: 8 * k + dx, y: 250 + 90 * Math.sin(k / 9) + (k * 37 % 23), w: 6, h: 30 + k * 13 % 40 }));
+describe('a label', () => {
+  it('stands clear of every candle, of the others and of the edges, on its own side where there is room', () => {
+    const bars = candles(), R = room(W, H, bars, new Map()), put: Box[] = []; for (let k = 5; k < 115; k += 12) { const b = bars[k], up = k % 24 === 5, s = R.near(`n${k}`, b.x + 3, up ? b.y - 13 : b.y + b.h + 13, 130, 38, up); if (!s) continue; expect(bars.some(o => hits(s, o))).toBe(false); expect(put.some(o => hits(s, o))).toBe(false); expect(s.x >= 6 && s.x + s.w <= W - 8 && s.y >= 6 && s.y + s.h <= H * .86).toBe(true); R.take(s); put.push(s) } expect(put.length).toBeGreaterThan(6);
+    const lone = room(W, H, [{ x: 500, y: 300, w: 6, h: 40 }], new Map()); expect(lone.near('a', 503, 287, 100, 38, true)).toMatchObject({ under: false, far: false }); expect(lone.near('b', 503, 353, 100, 38, false)).toMatchObject({ under: true });
+  });
+  it('is left out where there is no room, and its line crosses no other label', () => { const full = room(W, H, [{ x: 0, y: 0, w: W, h: H }], new Map()); expect(full.near('a', 500, 300, 100, 38, true)).toBeNull(); const R = room(W, H, [], new Map()); R.take({ x: 400, y: 200, w: 200, h: 60 }); const s = R.near('a', 500, 300, 120, 38, true)!; expect(s.y > 300 || s.y >= 260 || s.x > 600 || s.x + s.w < 400).toBe(true) });
+  it('goes with its candle while the chart is dragged, and does not hop to a place that is hardly better', () => { const stood = new Map(), at = (dx: number) => { const bars = candles(dx), b = bars[60]; return { b, s: room(W, H, bars, stood).near('n', b.x + 3, b.y - 13, 130, 38, true)! } }, a = at(0); let hops = 0, was = a.s.x - a.b.x; for (let dx = 1; dx < 40; dx++) { const { b, s } = at(dx); if (Math.abs(s.x - b.x - was) > 1) { hops++; was = s.x - b.x } } expect(hops).toBeLessThan(3) });
+  it('is found fast enough to be drawn with every move', () => { const bars = candles(), t = performance.now(); for (let k = 0; k < 20; k++) { const R = room(W, H, bars, new Map()); for (let j = 0; j < 12; j++) { const b = bars[8 + j * 9], s = R.near(`n${j}`, b.x + 3, b.y - 13, 130, 38, true); if (s) R.take(s) } } expect((performance.now() - t) / 20).toBeLessThan(12) });
+});

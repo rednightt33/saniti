@@ -1,19 +1,22 @@
 """The alarms an AI trader sets for itself (EXEC-AI-TRADER, the user 2026-12-28: "Alarm itu AI yang set. Bukan kita"): what one must be, how it reads in words, and which are in force with what became of
 them. asset-indicator-worker judges them (src/alarm.ts), the engine rings them (engine/desk.py), the gateway takes them down (tools.py). The entry rule of a strategy is one of them, made from the strategy itself:
 each coin it rings for is a signal, and the engine goes in. There is no most number of them (the user 2026-12-29: "Oke, hapus")."""
-from typing import Literal
+import json
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .checks import LEAST_REWARD, PRICE, Refused, known, reward
+from .checks import LEAST_REWARD, PRICE, Refused, known, nearest, reward
 from .reading import plain, seconds_of
 
 MOST_CONDITIONS, MOST_WITHIN, MOST_OVER = 8, 100, 300
+# asset-indicator-worker src/alarm.ts `stands`: a funding that stays at its usual rate for days gave more than twice the signals, by how one counts its equals (claude-7, 2026-12-30)
+PERCENTILE = 'above 90: more than 90% of the others in the window are lower; below 10: fewer than 10% of them are lower or equal. So a value that many others equal, as funding at its usual rate, is neither; read_sheet shows it in the middle of its equals'
 PRICES = ('close', 'open', 'high', 'low', 'volume')
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
 
-# the newest version of each name
-NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
+# the newest version of each name. strategy_version: an entry rule is the rule of that one; the alarm counts its own versions, and a strategy that stood without a rule at first is ahead of it (claude-1, 2026-12-30: "v2, padahal strateginya v3")
+NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched, (SELECT s.version FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS strategy_version FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
 RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
     FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered' AND NOT d.by_edge)
@@ -29,28 +32,29 @@ RUNG = 'SELECT DISTINCT alarm_id FROM ai_trader.alarm_ring WHERE alarm_id = ANY(
 class Over(BaseModel):
     """A figure over its last candles, not at one."""
     model_config = ConfigDict(extra='forbid')
-    how: Literal['change', 'sum', 'mean', 'min', 'max', 'place'] = Field(description='change: since the candle n before; sum (of a flag: how often it was on), mean, min, max of the last n; place: where it stands between the lowest and the highest of the last n, 0 to 100 (the price: between the lowest low and '
+    how: Literal['change', 'change_pct', 'sum', 'mean', 'min', 'max', 'place'] = Field(description='change: since the candle n before; change_pct: the same in percent (the price 5% lower than 72 candles ago: change_pct, n 72, below -5); sum (of a flag: how often it was on), mean, min, max of the last n; place: where it stands between the lowest and the highest of the last n, 0 to 100 (the price: between the lowest low and '
                                                                                      'the highest high)')
     n: int = Field(ge=1, le=MOST_OVER, description='Candles, the one judged among them')
 
 
 class Than(BaseModel):
-    """Another figure of the same coin and timeframe, to compare with in place of a fixed level."""
+    """Another figure of the same timeframe, of the same coin or of another, to compare with in place of a fixed level."""
     model_config = ConfigDict(extra='forbid')
     indicator: str = Field(description='The key of an indicator, or "price"')
     output: str | None = Field(None, description='Of price: close, open, high, low or volume')
     over: Over | None = None
     before: int = Field(0, ge=0, le=MOST_WITHIN, description='Read so many candles earlier. The highest high of the 18 candles before this one: price, high, over max 18, before 1')
-    setup: bool = Field(False, description='true: read at the candle of the setup, for example its high')
+    setup: bool = Field(False, description='true: read at the candle of the setup, for example its high; with before, so many candles before that one')
+    ticker: str | None = Field(None, description='Of another coin, at the same moments. A coin weaker than BTC over three days: price, over change_pct 72, below, than price, over change_pct 72, ticker CRYPTO:BTC; with level -5, weaker by more than 5 points')
 
 
-class Condition(BaseModel):
-    """One thing to be true at the close of a candle."""
+class Alternative(BaseModel):
+    """A condition that counts in the place of another."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     indicator: str = Field(description='The key of an indicator from list_indicators, or "price"')
     output: str | None = Field(None, description='Which output of the indicator; not needed for an indicator with one output. Of price: close (none is the close), open, high, low or volume')
     compare: Literal['value', 'average', 'sd', 'percentile'] = Field('value', description='What stands beside the level: the value itself; the value against its own average (no level); how many standard deviations it is from its mean; '
-                                                                                       'its percentile, 0 to 100. The windows are fixed, read_sheet shows the same numbers in [ ]. '
+                                                                                       'its percentile, 0 to 100 (' + PERCENTILE + '). The windows are fixed, read_sheet shows the same numbers in [ ]. '
                                                                                        'Of a price line (kind line: SMA, Bollinger, VWAP) the value is how far the price stands above (+) or below (-) it in %, never the line\'s own price: the price crossing the line is crosses_above 0. '
                                                                                        'Of a running sum (kind running or compound: OBV, CVD) it is the change over 20 candles')
     op: Literal['above', 'below', 'crosses_above', 'crosses_below']
@@ -64,11 +68,19 @@ class Condition(BaseModel):
     times: int | None = Field(None, ge=1, le=MOST_WITHIN, description='With within: at so many of them at least')
 
 
+class Condition(Alternative):
+    """One thing to be true at the close of a candle."""
+    either: list[Alternative] = Field([], alias='or', max_length=MOST_CONDITIONS - 1, description='Others that count in its place: this one OR any of these. Two ways into one trade belong here and not in two strategies, which would both go in where both are true')
+
+
 class Setup(BaseModel):
-    """What had to be true first: every condition at one candle, on one of the candles before the one judged."""
+    """What had to be true first: every condition at one candle, on one of the candles before the one that comes next."""
     model_config = ConfigDict(extra='forbid')
     conditions: list[Condition] = Field(min_length=1, max_length=MOST_CONDITIONS - 1)
-    within: int = Field(ge=1, le=MOST_WITHIN, description='How many candles before it may have been')
+    within: int = Field(ge=1, le=MOST_WITHIN, description='How many candles before the next step it may have been')
+
+
+Steps = Annotated[Setup | list[Setup] | None, Field(description='For "first this, then that". A pattern of more steps is a list, the oldest first: longs liquidated, then a bounce; its failure is then in conditions. than with setup reads the candle of the step just before')]
 
 
 class Level(BaseModel):
@@ -83,13 +95,14 @@ class Level(BaseModel):
 class Entry(BaseModel):
     """When a strategy goes in, as conditions EDGE judges itself at every close. The moment all of it is true EDGE goes in, once you have launched the strategy."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
-    side: Literal['long', 'short']
-    timeframe: str = Field(description='At whose closes it is judged: the shortest of its conditions')
+    side: Literal['long', 'short'] | None = None
+    timeframe: str | None = Field(None, description='At whose closes it is judged: the shortest of its conditions')
     tickers: list[str] = Field([], max_length=100, description='The coins it trades; none: every coin')
-    conditions: list[Condition] = Field(min_length=1, max_length=MOST_CONDITIONS, description='All of them true at one close: the whole rule, not an approach to it')
-    setup: Setup | None = Field(None, description='For "first this, then that"')
-    stop_atr: float = Field(gt=0, le=50, description='The stop, in ATR(14) of this timeframe from the price it goes in at. Where yours stands at a swing: its usual distance; the trade itself may have another')
-    target_atr: float = Field(gt=0, le=200, description='The target, the same way')
+    conditions: list[Condition] | None = Field(None, min_length=1, max_length=MOST_CONDITIONS, description=f'All of them true at one close: the whole rule, not an approach to it. At most {MOST_CONDITIONS}, those of setup and of or among them. None, for a strategy that has an entry rule: only what you give here changes (risk_pct alone, a stop, the coins), '
+                                                                                                       'all else stays, the conditions too. To take a line (stop_at) or one_at_a_time away, give the rule whole')
+    setup: Steps = None
+    stop_atr: float | None = Field(None, gt=0, le=50, description='The stop, in ATR(14) of this timeframe from the price it goes in at. Where yours stands at a swing: its usual distance; the trade itself may have another')
+    target_atr: float | None = Field(None, gt=0, le=200, description='The target, the same way')
     stop_at: Level | None = Field(None, description='The stop stands behind this line where that is nearer than stop_atr: a long behind the last swing low. stop_atr is then the farthest. A line on the wrong side of the price counts for nothing')
     target_at: Level | None = Field(None, description=f'The target stands before this line where that is nearer than target_atr: a long against the trend before the last swing high, a short against it before the last swing low. target_atr is then the farthest, and holds alone '
                                                       f'where the price has passed the line. When it leaves less than {LEAST_REWARD:g} times the stop, EDGE does not go in: the signal is written down (no_room) and followed as if the line were not there, so that you see what it kept you from')
@@ -97,6 +110,8 @@ class Entry(BaseModel):
     near_stop_pct: float | None = Field(None, ge=0, le=50, description='Call me when the price of a trade is so many % from its stop, wherever I move it to: yours to choose. None or 0: do not')
     near_target_pct: float | None = Field(None, ge=0, le=50, description='The same of its target')
     risks: dict[str, float] = Field({}, max_length=100, description='Another risk_pct for single coins, by ticker')
+    one_at_a_time: Literal['strategy', 'coin'] | None = Field(None, description='Yours to choose. strategy: EDGE does not go in while a trade of this strategy is open on that coin; coin: while any trade of yours is. Such a signal is written down (held) and followed. None: it goes in each time the rule comes true anew, '
+                                                                                'so positions may stack: test it the same way')
 
 
 class Reading(BaseModel):
@@ -112,7 +127,7 @@ class Watched(Reading):
     ticker: str
 
 
-def one(c: Condition, catalog, timeframe, coins):
+def one(c: Alternative, catalog, timeframe, coins):
     """the condition as it is stored, checked against the catalog, the alarm's timeframe and the coins that are read"""
     where_ = {}
     if c.timeframe is not None and c.timeframe != timeframe:
@@ -127,12 +142,22 @@ def one(c: Condition, catalog, timeframe, coins):
 
 def rule(conditions, setup, catalog, timeframe, coins):
     """(the conditions, the setup or None) as they are stored"""
-    if setup and len(conditions) + len(setup.conditions) > MOST_CONDITIONS:
-        raise Refused(f'{len(conditions) + len(setup.conditions)} conditions, those of the setup among them: at most {MOST_CONDITIONS}.')
-    for c in [*conditions, *(setup.conditions if setup else [])]:
-        if c.than and c.than.setup and (not setup or c in setup.conditions or c.timeframe not in (None, timeframe) or c.ticker or c.than.before):
-            raise Refused('than with setup reads the candle of the setup: it needs one, and belongs to a condition after it, of the same coin and timeframe, without before.')
-    return [one(c, catalog, timeframe, coins) for c in conditions], setup and {'conditions': [one(c, catalog, timeframe, coins) for c in setup.conditions], 'within': setup.within}
+    steps = [setup] if isinstance(setup, Setup) else setup or []                       # the oldest first
+    each = [[*(x for c in cs for x in (c, *c.either))] for cs in (*(s.conditions for s in steps), conditions)]
+    if (n := sum(map(len, each))) > MOST_CONDITIONS:
+        raise Refused(f'{n} conditions, those of setup and of or among them: at most {MOST_CONDITIONS}.')
+    for c in (c for cs in each for c in cs if c.than and c.than.ticker):
+        known(c.than.ticker, coins, 'coin that is read')
+    for k, cs in enumerate(each):
+        if any(c.than and c.than.setup and (not k or c.timeframe not in (None, timeframe) or c.ticker) for c in cs):
+            raise Refused('than with setup reads the candle of the step before: it needs one, and belongs to a condition of the same coin and timeframe.')
+
+    def stored(cs):
+        return [{**one(c, catalog, timeframe, coins), **({'or': [one(x, catalog, timeframe, coins) for x in c.either]} if c.either else {})} for c in cs]
+    first = None
+    for s in steps:                                         # each holds the one before it (asset-indicator-worker src/alarm.ts Setup)
+        first = {'conditions': stored(s.conditions), 'within': s.within, **({'setup': first} if first else {})}
+    return stored(conditions), first
 
 
 def level(l: Level, catalog, timeframe):
@@ -151,9 +176,25 @@ def lines_of(e):
     return {kind: e[f'{kind}_at'] for kind in ('stop', 'target') if e.get(f'{kind}_at')}
 
 
-def entry(e: Entry, catalog, coins, max_risk_pct):
-    """the entry rule of a strategy as it is stored"""
-    tf = known(e.timeframe, catalog['timeframes'], 'timeframe')
+def entry(e: Entry, catalog, coins, max_risk_pct, before=None):
+    """the entry rule of a strategy as it is stored. `before`: that of the version before, of which only what is given changes where no conditions are"""
+    if e.conditions is None:
+        if not before:
+            raise Refused('Give conditions: there is no entry rule of an earlier version to change.')
+        e = e.model_copy()
+        if e.setup or e.timeframe not in (None, before['timeframe']):
+            raise Refused('setup and timeframe belong to the conditions: give those too, all of them.')
+        for k, v in {**before, 'tickers': before['coins'] or []}.items():
+            if k in Entry.model_fields and (k not in e.model_fields_set or getattr(e, k) is None):
+                setattr(e, k, v)
+        tf, conditions, setup = before['timeframe'], before['conditions'], before.get('setup')
+    else:
+        if missing := [k for k in ('side', 'timeframe', 'stop_atr', 'target_atr') if getattr(e, k) is None]:
+            raise Refused(f'With conditions also give {", ".join(missing)}.')
+        tf = known(e.timeframe, catalog['timeframes'], 'timeframe')
+        conditions, setup = rule(e.conditions, e.setup, catalog, tf, coins)
+    if None in (e.side, e.stop_atr, e.target_atr):
+        raise Refused('An entry rule has a side, a stop_atr and a target_atr.')
     for t in e.tickers:
         known(t, coins, 'coin that is read')
     if round(reward(0, e.stop_atr, e.target_atr), 2) < LEAST_REWARD:
@@ -162,10 +203,27 @@ def entry(e: Entry, catalog, coins, max_risk_pct):
         known(t, e.tickers or coins, 'coin of this rule')
     if any(not 0 < v <= max_risk_pct for v in (*([] if e.risk_pct is None else [e.risk_pct]), *e.risks.values())):
         raise Refused(f'A trade may lose at most {max_risk_pct:g}% of the balance at its stop.')
-    conditions, setup = rule(e.conditions, e.setup, catalog, tf, coins)
     return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr,
-            **{f'{kind}_at': level(l, catalog, tf) for kind in ('stop', 'target') if (l := getattr(e, f'{kind}_at'))},
-            **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct') if (v := getattr(e, k))}}
+            **{f'{kind}_at': l if isinstance(l, dict) else level(l, catalog, tf) for kind in ('stop', 'target') if (l := getattr(e, f'{kind}_at'))},
+            **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct', 'one_at_a_time') if (v := getattr(e, k))}}
+
+
+def written(e):
+    """an entry rule in the form save_strategy takes, to be copied and changed"""
+    steps, s = [], e.get('setup')
+    while s:
+        steps, s = [{k: v for k, v in s.items() if k != 'setup'}, *steps], s.get('setup')
+    return {**{k: v for k, v in e.items() if k not in ('coins', 'setup')}, 'tickers': e['coins'] or [], **({'setup': steps} if steps else {})}
+
+
+# the values of an entry rule beside its conditions, as a change of one is told
+SINGLE = ('side', 'coins', 'stop_atr', 'target_atr', 'stop_at', 'target_at', 'risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')
+
+
+def changed(old, new):
+    """'risk_pct 2 -> 1.5': what a new version of an entry rule changes beside its conditions"""
+    said = lambda v: 'none' if v is None else f'{v:g}' if isinstance(v, (int, float)) else v if isinstance(v, str) else ', '.join(t.split(':')[1] for t in v) if isinstance(v, list) else json.dumps(v)    # noqa: E731
+    return '; '.join(f'{"tickers" if k == "coins" else k} {said(old.get(k))} -> {said(new.get(k))}' for k in SINGLE if old.get(k) != new.get(k))
 
 
 def alarm_of(name, e):
@@ -174,11 +232,19 @@ def alarm_of(name, e):
             'reason': 'The entry rule of this strategy: when it rings, all of it is true.'}
 
 
+def indicator(key, catalog):
+    """the indicator of that key, for every tool that is given one"""
+    item = next((x for x in catalog['indicators'] if x['key'] == key), None)
+    if item is None:
+        # by its key, its name, or an output that goes by the word given: what an AI guessed most (bb_bandwidth, relative_volume, dv_oi) is found so
+        meant = nearest(key, {x['key']: f'{x["key"]} {x["name"]} {" ".join(o["k"] for o in x["outs"])}' for x in catalog['indicators']})
+        raise Refused(f'{key!r} is not an indicator. ' + (f'Do you mean {", ".join(meant)}? ' if meant else '') + 'list_indicators without a name gives all of them; "price" is the close.')
+    return item
+
+
 def output_of(c, catalog):
     """(the indicator, which of its outputs) that is meant"""
-    item = next((x for x in catalog['indicators'] if x['key'] == c.indicator), None)
-    if item is None:
-        raise Refused(f'{c.indicator!r} is not an indicator. list_indicators names them; "price" is the close.')
+    item = indicator(c.indicator, catalog)
     outs = [o['k'] for o in item['outs']]
     if not outs:
         raise Refused(f'{c.indicator} has no value per candle.')
@@ -200,7 +266,7 @@ def taken(r, catalog):
     return item, output
 
 
-def figure(c: Condition, catalog):
+def figure(c: Alternative, catalog):
     """what a condition compares and with what"""
     item, output = taken(c, catalog)
     base, name = {'indicator': c.indicator, 'output': output, 'compare': c.compare, 'op': c.op, 'level': c.level}, c.indicator + (f'.{output}' if output else '')
@@ -210,14 +276,14 @@ def figure(c: Condition, catalog):
     if c.over is not None or c.than is not None:
         if c.compare != 'value' and c.than is not None:
             raise Refused(f'{name}: than compares the value, not its {c.compare}.')
-        if c.over is not None and c.over.how != 'change' and c.over.n < 2 or c.than and c.than.over and c.than.over.how != 'change' and c.than.over.n < 2:
+        if any(o is not None and not o.how.startswith('change') and o.n < 2 for o in (c.over, c.than and c.than.over)):
             raise Refused(f'{name}: over reads at least 2 candles.')
         if c.than is None and (c.level is None) != (c.compare == 'average'):
             raise Refused(f'{name}: ' + ('its average is the level, so give none.' if c.compare == 'average' else 'give a level, or than.'))
         if c.compare == 'percentile' and not 0 <= c.level <= 100:
             raise Refused('A percentile is from 0 to 100.')
         if c.than is not None:
-            base['than'] = {'indicator': c.than.indicator, 'output': taken(c.than, catalog)[1], **{k: v for k, v in (('over', c.than.over and c.than.over.model_dump()), ('before', c.than.before or None), ('setup', c.than.setup or None)) if v is not None}}
+            base['than'] = {'indicator': c.than.indicator, 'output': taken(c.than, catalog)[1], **{k: v for k, v in (('over', c.than.over and c.than.over.model_dump()), ('before', c.than.before or None), ('setup', c.than.setup or None), ('ticker', c.than.ticker)) if v is not None}}
         return base
     if item is None:
         if c.compare != 'value' or c.level is None or c.level <= 0:
@@ -245,7 +311,7 @@ def out_of(c, catalog):
     return item, item and next((o for o in item['outs'] if o['k'] == c['output']), None)
 
 
-OVER = {'change': 'its change over {} candles', 'sum': 'the sum of {} candles', 'mean': 'the mean of {} candles', 'min': 'the lowest of {} candles', 'max': 'the highest of {} candles', 'place': 'its place between the lowest and the highest of {} candles, 0 to 100'}
+OVER = {'change': 'its change over {} candles', 'change_pct': 'its change over {} candles in %', 'sum': 'the sum of {} candles', 'mean': 'the mean of {} candles', 'min': 'the lowest of {} candles', 'max': 'the highest of {} candles', 'place': 'its place between the lowest and the highest of {} candles, 0 to 100'}
 
 
 def stands(c):
@@ -268,6 +334,8 @@ def named(c, catalog):
 
 
 def unit(c, catalog):
+    if (c.get('over') or {}).get('how') == 'change_pct':
+        return '%'
     _, out = out_of(c, catalog) if not stands(c) else (None, None)
     return MEASURED.get(out['kind'], ('', ''))[1] if out else ''
 
@@ -277,16 +345,22 @@ def said(c, catalog=None):
     level, t = '' if c['level'] is None else plain(c['level']), c.get('than')
     if t:
         n = t.get('before')
-        right = named({**t, 'raw': True}, catalog) + (f', {n} candle{"s" if n > 1 else ""} before' if n else '') + (' at the candle of the setup' if t.get('setup') else '') + (f', {"plus" if c["level"] > 0 else "minus"} {plain(abs(c["level"]))}' if c['level'] else '')
+        back = f'{n} candle{"s" if n > 1 else ""} before' if n else ''
+        right = named({**t, 'raw': True}, catalog) + (f' {back or "at"} the candle of the setup' if t.get('setup') else f', {back}' if n else '') + (f', {"plus" if c["level"] > 0 else "minus"} {plain(abs(c["level"]))}' if c['level'] else '')
     else:
         right = {'value': level + unit(c, catalog), 'average': 'its average', 'sd': f'{level} standard deviations', 'percentile': f'percentile {level}'}[c['compare']]
     w = c.get('within')
-    return f'{named(c, catalog)}: {SIDES[c["op"]]} {right}' + (f' ({f"at {c["times"]} or more" if c.get("times", 1) > 1 else "at one"} of the last {w} candles)' if w else '')
+    return f'{named(c, catalog)}: {SIDES[c["op"]]} {right}' + (f' ({f"at {c["times"]} or more" if c.get("times", 1) > 1 else "at one"} of the last {w} candles)' if w else '') + ''.join(f', OR {said(x, catalog)}' for x in c.get('or') or [])
+
+
+def which(c, by):
+    """of a condition and those that count in its place, the one whose numbers are told (asset-indicator-worker Seen.by)"""
+    return c['or'][by - 1] if by else {k: v for k, v in c.items() if k != 'or'}
 
 
 def first_said(setup, catalog=None):
-    """a setup in words"""
-    return f'first, on one of the {setup["within"]} candles before: {"; ".join(said(c, catalog) for c in setup["conditions"])}'
+    """what came before, in words"""
+    return f'first, on {"the candle" if setup["within"] == 1 else f"one of the {setup["within"]} candles"} before: {"; ".join(said(c, catalog) for c in setup["conditions"])}' + (f'; and before that {first_said(setup["setup"], catalog)}' if setup.get('setup') else '')
 
 
 def level_said(e, kind, catalog=None):
@@ -295,9 +369,9 @@ def level_said(e, kind, catalog=None):
     return f'{e[f"{kind}_atr"]:g} ATR' + (f', or {f"{l["gap_atr"]:g} ATR " if l.get("gap_atr") else ""}{"behind" if kind == "stop" else "before"} {named({**l, "raw": True}, catalog)} where that is nearer' if l else '')
 
 
-def rule_said(a, catalog=None):
-    """every condition of an alarm or an entry rule in words, in the order the indicator service answers in"""
-    return [*(said(c, catalog) for c in a['conditions']), *([first_said(a['setup'], catalog)] if a.get('setup') else [])]
+def rule_said(a, catalog=None, by=None):
+    """every condition of an alarm or an entry rule in words, in the order the indicator service answers in; `by`: only the one of each that its numbers are of"""
+    return [*(said(which(c, k) if by else c, catalog) for c, k in zip(a['conditions'], by or [0] * len(a['conditions']))), *([first_said(a['setup'], catalog)] if a.get('setup') else [])]
 
 
 def number(c, v, catalog=None):

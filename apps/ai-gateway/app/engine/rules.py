@@ -1,6 +1,6 @@
 """The paper account's arithmetic: sizes, the way through a candle, the result. No database, no clock, no network. What is assumed, always to the trade's disadvantage where a 5-minute candle leaves it open:
 
-- In at the open of the first 5-minute candle after the decision; out at the stop or target when a candle touches it, the stop first when it touches both, and at the open when a candle opens past it.
+- In at the open of the first 5-minute candle after the decision, or, where it waits for a price, at that price when a candle touches it and at the open when one opens past it; out at the stop or target when a candle touches it, the stop first when it touches both, and at the open when a candle opens past it.
 - FEE_PCT per side for fees and slippage. Funding by the rate at each candle, on the position's value: a long pays a rate above zero.
 - The risk is what is lost at the stop, both sides' costs included; the size follows from it, so a near stop means leverage. A stop may be moved anywhere, as long as the trade loses no more than most_risk_pct there (the user 2026-12-29: "tetap berlaku 3%").
   A position is worth at least least_leverage x the balance, unless its stop is so far that this would risk more
@@ -72,6 +72,25 @@ def through(side, stop, target, candle, first):
     if d * (worst - stop) <= 0:
         return stop, 'stop'
     if target is not None and d * (best - target) >= 0:
+        return target, 'target'
+    return None
+
+
+def touched(price, before, candle):
+    """the price an entry that waits for `price` goes in at in this closed candle, None: not there yet. `before`: the price it was given at, so from below or from above"""
+    up = 1 if price >= before else -1
+    if up * (candle['open'] - price) >= 0:
+        return candle['open']
+    return price if up * ((candle['high'] if up > 0 else candle['low']) - price) >= 0 else None
+
+
+def through_after(side, stop, target, candle, rising):
+    """`through` for the candle an entry that waited went in at, somewhere between its open and its close. `rising`: the price came to it from below. For the trade counts only what is certain to have come after it, against it also what may have"""
+    d = sign(side)
+    worst, best = (candle['low'], candle['high']) if d > 0 else (candle['high'], candle['low'])
+    if d * (worst - stop) <= 0 and (d * (candle['open'] - stop) > 0 or d * (candle['close'] - stop) <= 0):         # a candle that opened past the stop was there before the entry: its close alone tells
+        return stop, 'stop'
+    if target is not None and d * ((best if (d > 0) == rising else candle['close']) - target) >= 0:                # it ran on through the entry to the target; else the target may have been met on the way there
         return target, 'target'
     return None
 

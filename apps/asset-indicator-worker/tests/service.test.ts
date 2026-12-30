@@ -7,7 +7,7 @@ import { STEP } from '../src/bars.ts';
 import { ITEMS } from '../src/catalog.ts';
 import { loadConfig } from '../src/config.ts';
 import { MOST_COINS, Room } from '../src/room.ts';
-import { KEY_HEADER, makeServer } from '../src/server.ts';
+import { answer, KEY_HEADER, makeServer } from '../src/server.ts';
 import { sheetText } from '../src/text.ts';
 import { KEY, START } from './fakes.ts';
 import { A, B, closers, days, DAY, end, five, made, mkt, stand, T } from './stand.ts';
@@ -49,7 +49,22 @@ test('a corrected live candle is computed again', async () => {
   const N = T + 3600, was = fig(s1.room, '5m', 'rsi', 'rsi').v, k = `asset:bars:5m:${A}`, v = JSON.parse(s1.r.h[k][N - STEP]); v[3] *= 1.02; v[1] = Math.max(v[1], v[3]); s1.r.h[k][N - STEP] = JSON.stringify(v); await s1.look(N + 75); assert.ok(fig(s1.room, '5m', 'rsi', 'rsi').v > was);
 });
 test('Redis gone or refusing: the last sheet stands and is called not fresh', async () => {
-  for (const mode of ['gone', 'refuse'] as const) { const s = await stand([mkt(A)], T + 90); await s.look(); s.r.mode = mode; if (mode === 'gone') s.rd.drop(); await s.look(T + 1300); const sheet = s.room.sheet(A, ['5m'], (T + 1300) * 1000)!; assert.equal(sheet.frames[0].fresh, false, mode); assert.match(sheetText(sheet), /ago - NOT FRESH/); assert.ok(s.logs.some(l => l.event === 'source_unreadable' && l.source === 'live'), mode) }
+  for (const mode of ['gone', 'refuse'] as const) { const s = await stand([mkt(A)], T + 90); await s.look(); s.r.mode = mode; if (mode === 'gone') s.rd.drop(); await s.look(T + 1300); const sheet = s.room.sheet(A, ['5m'], (T + 1300) * 1000)!; assert.equal(sheet.frames[0].fresh, false, mode); assert.equal(sheet.frames[0].quiet, false); assert.match(sheetText(sheet), /ago - LATE: a newer candle is due/); assert.ok(s.logs.some(l => l.event === 'source_unreadable' && l.source === 'live'), mode) }
+});
+test('a pair nobody trades for a while is no feed that is late: its price stands, and the reader is told', async () => {
+  // nothing on spot from T to T + 15 min and from T + 20 on, while the contract goes on; `sold`: the contract's own feed knows of a trade on spot, so a candle is missing
+  const thin = (from: number, to: number) => (t: number) => t < T || t >= from && t < to, only = (keep: (t: number) => boolean) => { const k = five.t.map((t, i) => keep(t) ? i : -1).filter(i => i >= 0), pick = (v: number[]) => k.map(i => v[i]); return { t: pick(five.t), o: pick(five.o), h: pick(five.h), l: pick(five.l), c: pick(five.c), v: pick(five.v) } };
+  const dry = (keep: (t: number) => boolean) => made.map(r => keep(r[0]) ? r : r.map((v, k) => [4, 5, 13].includes(k) ? 0 : v)) as typeof made, at = async (keep: (t: number) => boolean, now: number, o: { beside?: boolean; sold?: boolean } = {}) => { const s = await stand([...(o.beside === false ? [] : [mkt(A)]), mkt(B, { five: only(keep), contract: o.sold ? made : dry(keep) })], now); await s.look(); return s.room.sheet(B, undefined, now * 1000)! }, by = (x: any) => Object.fromEntries(x.frames.map((f: any) => [f.tf, [f.closed_at - T, f.fresh, f.quiet]]));
+  const none = thin(0, 0), M = 60, q = await at(none, T + 25 * M); assert.deepEqual(by(q), { '5m': [0, true, true], '15m': [0, true, true], '1h': [0, true, false], '4h': [-7200, true, false], '1D': [end - T, true, false] }); assert.ok(q.frames[0].contract_fresh);
+  assert.match(sheetText(q), /25 min ago\. NO SPOT TRADE SINCE: nobody has traded this pair after it.*its futures go on: open/); assert.ok(!/LATE/.test(sheetText(q)));
+  // one trade in between: its 5 minutes are there, and the quarter before it that nobody traded in is no gap
+  assert.deepEqual(by(await at(thin(T + 15 * M, T + 20 * M), T + 22 * M))['15m'], [0, true, true]); assert.deepEqual(by(await at(none, T + 7 * M))['5m'], [0, true, false], 'not due yet');
+  // what comes beside it says otherwise: a trade that the contract's feed heard, no other coin that has a newer candle, or a contract that stopped too
+  assert.deepEqual(by(await at(none, T + 25 * M, { sold: true }))['5m'], [0, false, false]); assert.deepEqual(by(await at(none, T + 25 * M, { beside: false }))['5m'], [0, false, false]);
+  const s = await stand([mkt(A), mkt(B, { five: only(none), contract: dry(none).filter(r => r[0] < T) })], T + 25 * M); await s.look(); assert.equal(s.room.sheet(B, ['5m'], (T + 25 * M) * 1000)!.frames[0].fresh, false);
+  // a quarter that was traded in and has no candle is late, whatever the 5 minutes say
+  const w = await stand([mkt(A), mkt(B, { five: only(thin(T, T + 5 * M)), contract: dry(thin(T, T + 5 * M)) })], T + 22 * M); for (const t of Object.keys(w.r.h[`asset:bars:15m:${B}`])) if (+t >= T) delete w.r.h[`asset:bars:15m:${B}`][t]; await w.look(); assert.deepEqual(by(w.room.sheet(B, undefined, (T + 22 * M) * 1000)!)['15m'], [0, false, false]);
+  const text = await (async () => { const { mapText } = await import('../src/text.ts'); const m = await stand([mkt(A), mkt(B, { five: only(none), contract: dry(none) })], T + 25 * M); await m.look(); return mapText(m.room.map((T + 25 * M) * 1000)) })(); assert.match(text, /5m \(no spot trade since 14:00 UTC\)/);
 });
 test('the published files gone or damaged: no sheet, and the reason', async () => {
   const s = await stand([mkt(A)], T + 90); s.state.down = true; await s.look(); assert.equal(s.room.coins.size, 0); const d = await stand([mkt(A)], T + 90); d.state.spoil = true; await d.look(); assert.equal(d.room.sheet(A), null); assert.ok(d.logs.some(l => /sha256/.test(l.message ?? '')), JSON.stringify(d.logs));
@@ -65,6 +80,12 @@ test('the key opens every route but /health', async () => {
 });
 test('a wrong question is answered with what is wrong', async () => {
   for (const [p, status] of [['/v1/sheet', 422], [`/v1/sheet?ticker=${A}&tf=2h`, 422], ['/v1/sheet?ticker=CRYPTO:NO', 404], [`/v1/history?ticker=${A}&tf=1h&keys=nope`, 422], ['/v1/other', 404]] as const) { const r = await get(p); assert.equal(r.status, status, p); assert.ok((await r.json()).error.message.length > 10) }
+});
+test('a coin that is only being read after a start is told from one that is not read, and from one that fails', async () => {
+  const s = await stand([mkt(A), mkt(B)], T + 90), at = (p: string) => { try { answer(s.room, new URL(p, 'http://w')); return '' } catch (e) { return (e as Error).message } }, sheet = `/v1/sheet?ticker=${A}`, past = `/v1/history?ticker=${A}&tf=1h`;
+  for (const p of [sheet, past]) assert.match(at(p), /has just started and is reading its coins\. .*ask again in a minute/);
+  await s.look(); assert.equal(at(sheet), ''); assert.match(at('/v1/sheet?ticker=CRYPTO:NO'), new RegExp(`CRYPTO:NO is not read\\. Read are: ${A}, ${B}\\.`)); const c = s.room.coins.get(A)!;
+  Object.assign(c, { published: null, error: 'starting' }); for (const p of [sheet, past]) { assert.match(at(p), new RegExp(`${A} is still being read, .*ask again in a minute`)); assert.doesNotMatch(at(p), /Read are|Held/) } c.error = 'its published files cannot be read'; assert.match(at(sheet), /cannot be read now: its published files/);
 });
 test('the history ends where the sheet reads', async () => {
   const h = await (await get(`/v1/history?ticker=${A}&tf=1h&keys=rsi,dv_open_interest&candles=30`)).json(); assert.equal(h.t.length, 30); assert.equal(h.columns['rsi.rsi'].at(-1), fig(s1.room, '1h', 'rsi', 'rsi').v); assert.equal(h.columns['dv_open_interest.oi'].at(-1), fig(s1.room, '1h', 'dv_open_interest', 'oi').v);
@@ -89,7 +110,7 @@ test('where a condition reads the contract and another the price, the contract i
 });
 test('the alarms\' questions over the wire: the key, the answers, and what is wrong', async () => {
   const a = { id: '7', tickers: null, timeframe: '1h', match: 'all', conditions: [cond('dv_cvd_futures', 'delta', 'sd', 'above', 1)] }; assert.equal((await fetch(base + '/v1/check', { method: 'POST', body: '{}' })).status, 401);
-  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'each', 'now', 'beside', 'was']);
+  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'each', 'now', 'beside', 'by', 'was']);
   const two = await (await post('/v1/check', { alarms: [{ ...a, timeframe: '2h' }, a] })).json(); assert.match(two.alarms[0].error, /not a timeframe/); assert.deepEqual(two.alarms[1], j.alarms[0], 'one that cannot be read holds up no other');
   // the contract of this coin is held for 5 days by the hour and for 35 by 5 minutes: too little to judge an alarm on, and enough
   assert.deepEqual(await (await post('/v1/rehearse', { alarm: a, quiet_seconds: 0 })).json(), { days: 0, calls: 0, per_day: null, coins: [], without: [A], now: [] }); const five5 = { ...a, timeframe: '5m' };

@@ -14,7 +14,7 @@ export * from './derivativeRows';
 
 export type State = 'loading' | 'ready' | 'none' | 'failed';
 const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
-const POLL_MS = 10_000, WHOLE_MS = 600_000, LATE_MS = 180_000, KEPT = 6, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
+const POLL_MS = 10_000, JUST_MS = 5_000, WHOLE_MS = 600_000, LATE_MS = 180_000, KEPT = 6, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
 
 /** one contract in one timeframe while the page is open */
 export class Contract {
@@ -24,7 +24,8 @@ export class Contract {
   private rows: Rows;
   private listeners = new Set<() => void>();
   private stop: (() => void) | null = null;
-  private asking = false;
+  private asking: Promise<void> | null = null;
+  private askedAt = 0;
   private heard = 0;                                         // when the live service last heard the exchange
   private wholeAt = 0;                                       // when every live candle was asked for, not the newest alone
   private memo: { key: string; out: Figures } | null = null;
@@ -39,6 +40,8 @@ export class Contract {
     this.stop ||= everySeen(POLL_MS, () => { void this.poll() });
     return () => { this.listeners.delete(fn); if (!this.listeners.size) { this.stop?.(); this.stop = null } };
   }
+  /** the newest figures for a reader that comes now and then (the AI chat, EXEC UD1045): asked where nobody listens and they were not asked a moment ago, for they are read again only while somebody does */
+  fresh(): Promise<void> { return this.stop || Date.now() - this.askedAt < JUST_MS ? this.asking ?? Promise.resolve() : this.poll() }
   /** the live service has said nothing for a while: the newest candles stand still */
   get late(): boolean { return this.state === 'ready' && seen() && Date.now() - Math.max(this.heard, this.made) > LATE_MS }
   on(keys: readonly string[]): Figures {
@@ -65,9 +68,9 @@ export class Contract {
     }
     this.tell();
   }
-  private async poll(): Promise<void> {
-    if (this.asking) return;
-    this.asking = true;
+  private poll(): Promise<void> { return this.asking ??= this.live().finally(() => { this.asking = null }) }
+  private async live(): Promise<void> {
+    this.askedAt = Date.now();
     try {
       /* a closed candle's readings follow within minutes; what an outage left out is filled an hour later and Binance's file corrects a day the next morning, so every live candle is
          asked for again now and then (a page open since before kept half an hour under the hour's name, ERRORS M1523) */
@@ -76,7 +79,6 @@ export class Contract {
       if (a.at) this.heard = a.at * 1000;
       if (this.rows.addLive(a.rows, a.paid)) this.tell();
     } catch { /* the next turn asks again; `late` says so meanwhile */ }
-    finally { this.asking = false }
   }
 }
 interface LiveAnswer { rows: (number | null)[][]; paid: { t: number[]; rate: number[] }; at: number | null }

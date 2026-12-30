@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: what comes while an AI works goes to the session at work
+
+- **The user's go (2026-12-30):** "Beresin aja di 1 sesi", then "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan "atau", termasuk label uji di halaman beta". The live site is not in it.
+- **`20261229_170_ai_trader_one_session.sql`** (sha256 `be47e158…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 19:53 UTC of the 29th), then applied (19:55 UTC), before the services. A new table `ai_trader.added` (call, when, words, whether of the owner, when it was given): `ai_trader_engine` reads, adds and marks as given, `ai_trader_runtime` reads and marks; nobody deletes. No row changed; the services of before ran on it.
+- **Read back:** its six columns, 24 tables, 102 calls as before. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/one_session/migrate_170_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price
+
+- **The user's go (2026-12-30):** "Boleh.", "Usul kamu sudah oke", then "Oke, ya udah boleh.", to "saya boleh memasang halaman ke beta, membuat order menunggu di ai-trader-engine dan ai-gateway (dev), lalu memasang prompt-nya ke sepuluh AI?" The live site is not in it.
+- **`20261229_160_ai_trader_waiting.sql`** (sha256 `5848881d…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 18:25 UTC of the 29th), then applied (18:26 UTC), before the services. `ai_trader.decision` and `ai_trader.trade` have `enter_at` and `enter_until`; the stop and the target of an entry stand on their sides of the price it goes in at (`coalesce(enter_at, price)`), so a long that waits below may have its target below the price of now. No table, no index, no rows changed; the services of before ran on it.
+- **Read back:** the four columns; 4 positions alive and 35 decisions as before. Locally: a second run refuses, the rollback block takes it out, and it applies again. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/waiting/migrate_160_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-29 — EXEC-AI-TRADER: a launched strategy goes in by itself, and the limits the owner named are the only ones
 
 - **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. `dev` and the beta; the live site is not in it.

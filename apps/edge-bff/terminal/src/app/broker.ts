@@ -3,7 +3,7 @@
 import { A_MARK } from './autoMark';
 import type { Ctx } from './context';
 import { askLocked } from './locked';
-import { $, foldedAtStart, keyOf, minus, nfCompact, pct, row, spin, store, tickCompact, visibleBars } from './context';
+import { $, foldedAtStart, keyOf, minus, nfCompact, pct, rightFold, row, spin, store, tickCompact, visibleBars } from './context';
 import { closeRangeCalendar, longDay, openRangeCalendar } from '../ui/calendar';
 import { aggregate, avgPrice, fdQuadrant, fdShown, fdSplit, FD_QUADRANTS, SPLIT_LEGEND, splitFill } from '../data/brokerAgg';
 import { atLeast } from '../calc/flow';
@@ -293,7 +293,7 @@ export function initBroker(ctx: Ctx) {
     applyRightW();
     $('rpCollapse').setAttribute('aria-expanded', String(!c));
     $('rpExpand').setAttribute('aria-expanded', String(!c));
-    store.set('ml.broker.collapsed', c?'1':'0');
+    rightFold.put(c?'1':'0');
     if(!c) renderWhenReady();
   };
   /* audit U13 (user 2026-11-08: "tambahkan laci"): where the layout has no room for the panel (1100 px and below) it opens as

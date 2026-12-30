@@ -1,8 +1,8 @@
 /* The AI Trader tab's own arithmetic (src/ai.ts). Every other figure is the engine's. */
 import { describe, expect, it } from 'vitest';
 import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
-import { ideaText, strategyText } from '../src/ai-copy.ts';
-import { called, plain } from '../src/ai-words.ts';
+import { ideaText, strategyText, tradeText } from '../src/ai-copy.ts';
+import { byRule, called, plain } from '../src/ai-words.ts';
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
 import { dateOf, daysOf, moment, often } from '../src/ai-panel.ts';
 import { byTheme, choices, rules, winRate } from '../src/ai-theme.ts';
@@ -71,10 +71,21 @@ describe('words and figures', () => {
     'Open interest above its percentile 70 | p83', 'Longs liquidated among its largest 3% | p37', 'Taker buy minus sell below −1 SD from its average | −0.3 SD', 'RSI 14 crosses above its average | +3.2 from it', 'CVD, futures over 20 candles above 100 coins | 1,235 coins',
     'Unusually many longs at a loss | Yes', 'Unusually many longs at a loss: no | No']));
   it('of another coin and a longer timeframe it says so; what the catalog does not know keeps the engine\'s words', () => expect([said(m('EMA 20', { kind: 'line', timeframe: '4h', op: 'below', value: 1.5 }), 'CRYPTO:BTC'), said(null)]).toEqual(['Price below EMA 20, BTC 4h | +1.5%', 'the words | p5']));
+  it('an entry of EDGE is read condition by condition, a step before them as one, and the line its stop stands at; an AI\'s own words are not touched', () => {
+    const s = 'EDGE went in by itself: every condition of second_push v2 was true at the 1h close of 30 Dec 01:00 WIB. Price: crosses below Price, low, the lowest of 24 candles, 1 candle before (2.2934 beside 2.4465); Relative Volume: above 2 (11.683)';
+    expect(byRule(s + '.')).toEqual({ timeframe: '1h', at: '30 Dec 01:00 WIB', held: ['Price: crosses below Price, low, the lowest of 24 candles, 1 candle before (2.2934 beside 2.4465)', 'Relative Volume: above 2 (11.683)'] });
+    expect(byRule(s + '; first, on one of the 6 candles before: RSI: above 50; MACD: below 0; and before that first, on one of the 12 candles before: Liquidations: above 0.5. The stop stands at Swing low on 1h, 2.1.')!.held.slice(2)).toEqual(['First, on one of the 6 candles before: RSI: above 50; MACD: below 0', 'Before that first, on one of the 12 candles before: Liquidations: above 0.5', 'The stop stands at Swing low on 1h, 2.1']);
+    expect(byRule('LIT tutup di atas EMA 20; stop 2 ATR.')).toBeNull();
+  });
+  it('a trade is copied with why it was made and the version of the strategy it went in by', () => {
+    const x = { ...T.closed[0], entry: 2.3285, entry_at: S.now, exit: 2.1406, ended_at: S.now, status: 'closed' as const, side: 'short' as const, ticker: 'CRYPTO:LIT', stop: 2.4459, target: 2.1406, result_usd: 450.55, result_r: 1.5, why: { opened: 'Rentang jebol.', confirmed_by: [], closed: null } }, s = { ...T.strategies[0], name: 'sempit', version: 2, rules: 'Aturan versi 2.' };
+    const a = tradeText('Claude 1', x, s, t => t); expect(a).toMatch(/^Short LIT\nBy Claude 1/); expect(a).toMatch(/In at 2\.3285 on .* WIB, stop 2\.4459, target 2\.1406\. Out at 2\.1406 on .* WIB: \+\$450\.55, \+1\.50R\./); expect(a).toContain('WHY IT WENT IN\nRentang jebol.'); expect(a).toContain('THE STRATEGY IT WENT IN BY: sempit, version 2\nAturan versi 2.');
+    expect(tradeText('Claude 1', { ...x, status: 'entering', entry: null, enter_at: 2.5, why: null }, null, t => t)).toContain('Waits for 2.5, stop');
+  });
   it('a strategy is copied with its rules, its reason and the tests it stands on; an idea with what came out', () => {
-    const e = { experiment_id: 5, hypothesis: 'Short terjebak.', tickers: ['CRYPTO:BTC', 'CRYPTO:ETH'], timeframe: '1h', verdict: 'unclear' as const, trades: 81, win_rate_pct: 44.4, average_net_pct: .381, note: 'Paruh 1 rugi.', at: 0 }, s = { name: 'x', version: 2, status: 'active' as const, launched: true, rules: 'Masuk bila A.\nKeluar bila B.', reason: 'Lebih baik dari v1.', experiments: [5], at: S.now };
+    const e = { experiment_id: 5, hypothesis: 'Short terjebak.', tickers: ['CRYPTO:BTC', 'CRYPTO:ETH'], timeframe: '1h', verdict: 'unclear' as const, trades: 81, win_rate_pct: 44.4, average_net_pct: .381, note: 'Paruh 1 rugi.', at: 0 }, s = { name: 'x', version: 2, status: 'active' as const, launched: true, side: 'long' as const, coins: ['CRYPTO:BTC'], timeframe: '1h', rules: 'Masuk bila A.\nKeluar bila B.', reason: 'Lebih baik dari v1.', experiments: [5], at: S.now };
     const a = strategyText('Claude 1', 'Short terjebak', s, [e, { ...e, experiment_id: 6, hypothesis: 'Lain.' }]); expect(a).toContain('Trading strategy: Short terjebak\nBy Claude 1'); expect(a).toContain('RULES\nMasuk bila A.\nKeluar bila B.'); expect(a).toContain('Lebih baik dari v1.'); expect(a).toContain('81 trades, 44% won, +0.38% a trade after costs'); expect(a).not.toContain('Lain.');
-    expect(ideaText('Claude 1', e)).toContain('Tested on: BTC, ETH, 1h candles.\nWhat came out: Paruh 1 rugi.'); expect(ideaText('Claude 1', { ...e, verdict: null, trades: null, note: null })).toContain('the test has not ended yet');
+    expect(ideaText('Claude 1', e)).toContain('Tested on: BTC, ETH, 1h candles.\nWhat came out: Paruh 1 rugi.'); expect(ideaText('Claude 1', { ...e, verdict: null, trades: null, note: null })).toContain('the test has not ended yet'); expect(ideaText('Claude 1', { ...e, verdict: 'supported', holds: 3, pairs: 33 })).toContain('Result: it held up on some coin (it passed on 3 of the 33 pairs of a rule and a coin that were tried). 81 trades');
     const own = strategyText('Claude 1', 'Short terjebak', { ...s, own: [{ experiment_id: 5, rule: 'B', trades: 22, win_rate_pct: 50, average_net_pct: 1.284 }] }, [e]); expect(own).toContain('The rule it uses, "B": 22 trades, 50% won, +1.28% a trade after costs.'); expect(own).not.toContain('81 trades');
   });
   it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));

@@ -64,3 +64,8 @@ test('refused in words that name the place and the way out', () => {
   no({ uni: { sec: ['Energy'], not: { sec: ['Energy'] } } }, 'uni.not.sec', /asked for and left out at once/); no({ uni: { not: { cap: [1] } } }, 'uni.not.cap', /left out by "only"/); no({ uni: { not: { only: ['QQQQ'] } } }, 'uni.not.only', /There is no stock/); no({ uni: { not: ['x'] } }, 'uni.not', /an object of lists/); no({ uni: { not: { sec: 'Energy' } } }, 'uni.not.sec', /a list of names/);
   no({ conds: [{ ...at('a')[0], g: 'a b' }] }, 'conds[0].g', /the same short name/); no({ logic: 'some', need: 3, conds: at('a', 'b1', 'c1') }, 'need', /1 to the number of conditions \(2, a group counts as one\)/); no({ conds: [{ ...at('a')[0], op: 'out' }] }, 'conds[0].op', /use "gt"/);
 });
+
+test('the Screener itself is light: nothing it imports brings the lab\'s formulas or the builder of the table with it (M1710)', () => {
+  const at = path.join(import.meta.dirname, '../src/screen.ts'), seen = new Map<string, string>([[at, 'screen.ts']]), heavy: string[] = [], go = (f: string) => { for (const [, spec] of fs.readFileSync(f, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'"\n]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) { if (spec === '@edge-lab') { heavy.push(`${seen.get(f)} > ${spec}`); continue } if (!spec.startsWith('.') || spec.endsWith('.json')) continue; const g = path.resolve(path.dirname(f), spec); if (seen.has(g)) continue; seen.set(g, `${seen.get(f)} > ${path.basename(g)}`); if (/src\/(?:build|calc|calc-thread)\.ts$/.test(g)) heavy.push(seen.get(g)!); go(g) } };
+  go(at); assert.deepEqual(heavy, []); assert.ok(seen.size > 5);
+});

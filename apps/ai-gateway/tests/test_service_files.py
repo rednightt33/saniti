@@ -34,8 +34,8 @@ def test_each_login_reaches_what_the_migrations_gave_it(database, none_left):
         for _ in range(2):                                 # made, then rotated
             code, said[name] = provision(database, **{name: password})
             assert code == 0 and password not in said[name], said[name]
-    assert re.search(r'ai_gateway_login provisioned; on the 21 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
-    assert re.search(r'ai_trader_engine_login provisioned; on the 23 tables .* INSERT on 14, UPDATE on 8', said['AI_ENGINE_DB_PASSWORD']), said
+    assert re.search(r'ai_gateway_login provisioned; on the 22 tables .* INSERT on 10, UPDATE on 0', said['AI_GATEWAY_DB_PASSWORD']), said
+    assert re.search(r'ai_trader_engine_login provisioned; on the 24 tables .* INSERT on 15, UPDATE on 8', said['AI_ENGINE_DB_PASSWORD']), said
 
 
 def test_a_right_nobody_gave_in_a_migration_stops_it(database, none_left):
@@ -83,5 +83,5 @@ def test_the_five_texts_speak_of_tools_that_exist():
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
         assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | swings, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - swings
-        assert ('market maker' in t) == ('confirmed_by' in t) == (n > 1)
+        assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n > 1) and ('siapa yang terpaksa bergerak' in t) == (n == 1)
     assert len(set(texts)) == 10

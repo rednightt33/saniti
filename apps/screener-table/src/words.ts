@@ -1,5 +1,6 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
+import { asAsked } from './exact.ts';
 import type { Range } from './flows.ts';
 import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
@@ -18,7 +19,7 @@ export interface Part { k: string; v: string; text: string; /** nothing to take 
 
 const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf] ?? tf, step = (tf: string, n: number) => `${n} ${tf === DAY ? 'day' : 'candle'}${n === 1 ? '' : 's'}`, plain = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−');
 const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
-const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
+const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('US$') ? `${x < 0 ? '−' : ''}$${plain(Math.abs(x))}${u.slice(4)}` : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
 /** two days as a stretch of time: "2 Mar to 29 May 2026, 54 days" */
 export const spanOf = (r: Range): string => { const day = (d: string, year: boolean) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).replace('Sept', 'Sep'); return `${day(r.from, r.from.slice(0, 4) !== r.to.slice(0, 4))} to ${day(r.to, true)}, ${r.sessions} trading ${r.sessions === 1 ? 'day' : 'days'}` };
 /** two days as short as a chip has room for: "1–23 Dec", "1 Jul–30 Sep"; with its year where that is not the year of `now`, the newest day */
@@ -40,12 +41,12 @@ const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every 
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
   // a change of the price is told as one, over how long beside it, as a person says it: "Price change (5 days)"
   if (i.id === CHANGED) return { len: '', rest: [c.dates ? spanOf(c.dates) : step(c.tf, Number(i.p[0].o[c.p[i.p[0].k]].t))] };
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
 /** a setting that says what the name is of (`as`: "Sector") puts its choice into the name: "Industry gain vs IHSG", and is not told beside it */
-const naming = <T extends Ind & { p: any[] }>(i: T, c: Cond): T => { const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
+const naming = <T extends Ind & { p: any[] }>(i0: T, c: Cond): T => { const i = asAsked(i0, c); const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
   // what one broker bought less what it sold, in rupiah, is its net buying, whichever indicator has it
   if (c.br && c.p) { const s = sumsOf(i.id, c.f, Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]]?.s))); if (s?.one && !s.of) return called('Net buying') } const as = (i.p as (Ind['p'][number] & { as?: string })[]).find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as!, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
 /** the unit of the figure a condition has: a place among stocks is a percent of them */
