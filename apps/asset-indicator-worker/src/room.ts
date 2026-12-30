@@ -274,7 +274,7 @@ export class Room {
   }
   health(now = Date.now()) {
     return { ok: true, left_out: this.leftOut, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
-      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those the published past gives (past.ts) */ past: c.past[f.tf], ...this.clock(c, f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
+      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those the published past gives (past.ts) */ past: c.past[f.tf], /** and with the older files */ reach: c.published?.reach?.[f.tf], ...this.clock(c, f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }
 /** how many candles of a publication a past gives (past.ts): all, or where the coin is older than its files those after the first SETTLE */

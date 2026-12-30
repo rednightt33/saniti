@@ -166,6 +166,31 @@ def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database, fa
     assert asked == [(True, True)] * 4 + [(False, False)] * 9
 
 
+def test_the_past_goes_back_as_far_as_the_owner_of_the_address_asks(gateway, database, fake):
+    """the owner 2026-12-30: "yang ada di database harus ada juga di AI", price and futures together: the older files by a day written behind the address"""
+    begin = 1578441600                                          # 2020-01-08
+    fake.reach = {'from': begin, 'begins': {'c': begin, 'oi': begin + 230 * 86400, 'ls': begin + 3 * 86400}}
+    try:
+        text = says(gateway, 'register_experiment', **IDEA)
+    finally:
+        fake.reach = None
+    line = next(x for x in text.split('\n') if 'history.csv' in x)
+    assert re.search(r'\(2,160 candles, 90 days; from 2020-01-08: [\d,]+ candles, open interest from 2020-08-25\)$', line) and 'put &from=2022-01-01 behind an address' in text
+    link = fetch(text)
+    asked = lambda: [q for path, q in fake.asked if path == '/v1/past'][-1]  # noqa: E731
+    assert httpx.get(link).status_code == 200 and not {'since', 'until'} & set(asked())
+    assert httpx.get(link + '&from=2020-01-08').status_code == 200 and asked()['since'] == '2020-01-08' and 'until' not in asked()
+    assert httpx.get(link + '&from=2021-01-01&to=2021-12-31').status_code == 200 and (asked()['since'], asked()['until']) == ('2021-01-01', '2021-12-31')
+    for wrong in ('&from=2020', '&from=2020-13-01', '&to=yesterday'):
+        assert httpx.get(link + wrong).status_code == 422 and 'is a day' in httpx.get(link + wrong).text
+    from app.links import Links
+    whose, query = Links([('claude-1', KEYS['claude-1'])]), link.split('?')[1]
+    assert whose.trader('GET', '/data/history.csv', query + '&from=2020-01-08') == 'claude-1'
+    assert [whose.trader('GET', '/data/history.csv', query + x) for x in ('&from=2020-01-08&experiment=1', '&ticker=CRYPTO:HYPE', '&x=1', '&from=2020-01-08&from=2021-01-08')] == [None] * 4, 'nothing else may be changed'
+    assert rows(database, "SELECT asked->>'from', asked->>'to' FROM ai_trader.call WHERE name = 'history.csv' AND ok AND asked ? 'to' ORDER BY call_id DESC LIMIT 1") == [('2021-01-01', '2021-12-31')]
+    assert '; from ' not in says(gateway, 'register_experiment', **IDEA), 'where nothing further back is published nothing is said'
+
+
 def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, database, fake):
     text = says(gateway, 'register_experiment', **IDEA)
     n = int(text.split()[1])

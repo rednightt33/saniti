@@ -67,8 +67,8 @@ class Worker:
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
 
     async def past(self, tickers, timeframe):
-        """{coin: how many candles its published past holds}"""
-        return {c['ticker']: f['past'] for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
+        """{coin: its frame: past, how many candles a past gives, and reach {from, begins}, from when its price and its contract are both there, with the older files}"""
+        return {c['ticker']: f for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
         text = (await self._get('/v1/map', **{'as': 'text'})).text     # a line a timeframe under each coin, which begins with it
@@ -84,9 +84,10 @@ class Worker:
         """`candles`: the newest alone"""
         return (await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles)).json()
 
-    async def past_csv(self, ticker, timeframe, keys):
-        """the whole published past of a coin, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
-        ask = self.http.build_request('GET', '/v1/past', params={'ticker': ticker, 'tf': timeframe, 'keys': ','.join(keys)}, timeout=httpx.Timeout(PAST_S, connect=5))
+    async def past_csv(self, ticker, timeframe, keys, since=None, until=None):
+        """the published past of a coin, from and to a day where they are named, one row a candle -> an open answer whose CSV is on its way, compressed: its reader closes it"""
+        days = {k: v for k, v in (('since', since), ('until', until)) if v}
+        ask = self.http.build_request('GET', '/v1/past', params={'ticker': ticker, 'tf': timeframe, 'keys': ','.join(keys), **days}, timeout=httpx.Timeout(PAST_S, connect=5))
         try:
             r = await self.http.send(ask, stream=True)
             if r.status_code != 200:

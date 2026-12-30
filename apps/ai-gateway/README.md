@@ -11,7 +11,7 @@ An AI trader is a scheduled task of a Claude account: every call is a new sessio
 
 One key per trader for the tools; what its session's shell fetches or keeps goes over addresses signed for a while (`app/links.py`):
 - **`POST /mcp`**: the tools, as a connector of the Claude account (Model Context Protocol, both its forms: with `initialize` and without).
-- **`GET /data/history.csv`**: the past data of an experiment, for the code the AI runs in its own session: the whole published past of a coin (`asset-indicator-worker` `/v1/past`: 15m of months, 1h of up to two years, 4h and 1D of all there is), passed on as it comes and compressed. Two years of 1h with 12 indicators are 4.9 MB, 2.1 MB sent (measured 2026-12-29).
+- **`GET /data/history.csv`**: the past data of an experiment, for the code the AI runs in its own session: the whole published past of a coin (`asset-indicator-worker` `/v1/past`: 15m of months, 1h of up to two years, 4h of six, 1D of all there is), passed on as it comes and compressed. `&from=DAY` (and `&to=DAY`) behind the address, not signed, gives the older files too, price and contract together from where both are stored; `register_experiment` says beside each coin since when that is. Two years of 1h with 12 indicators are 4.9 MB, 2.1 MB sent (measured 2026-12-29).
 - **`PUT` and `GET /data/file`**: what it keeps for its next sessions. An address holds its trader, its purpose and its time inside its signature: the shell needs no key, and one that carries another trader's cannot use it. 30 minutes to send, 6 hours to fetch.
 
 | Tool | |

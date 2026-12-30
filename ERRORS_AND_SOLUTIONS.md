@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1723 — A new setting of the publisher for eleven coins made it write all 486 again (found 2026-12-30 in its first run, stopped after two minutes; fixed the same hour, on `dev`; tested by its author only)
+
+- **Symptom:** `event="planning" todo=486 why={"all":486}` where 11 were meant.
+- **Verified root cause (`apps/asset-publisher/publisher.py`):** `state.json` keeps `parts`, how the files are cut, and a run that finds other `parts` writes every asset anew. The new setting (how deep the coins with a contract are published) was put into it.
+- **General class:** a fingerprint that decides over everything is given what concerns a few. The tests ran on one coin with a contract, where all and that one are the same.
+- **Fixed (permanent):** the depth stands beside `parts` (`deep`), and each contract says how deep its own files are (`depth`, `derivatives.due`): another depth writes those coins alone.
+- **Covers:** every later change of the depth, 15 and 5 minutes next. **Not:** a change of what a file looks like, which is to write all.
+- **Verified:** a test with a second coin that has no contract; the next run: `todo=11 why={"derivatives":11}`, 222 files, 272 s. The run that was stopped had finished no asset by halves: a manifest is written after its files.
+
 ### M1720 — A strategy was told of on every coin its test had tried, and a test by its first rule beside a count over all of them (found 2026-12-30 while drawing the filter on statistics; fixed on `dev` and the beta; tested by its author only)
 
 - **Symptom:** the owner asked what "2 of 22" meant beside "798 trades": the 22 were two rules on eleven coins, the 798 trades those of the first rule alone (1,531 together). `squeeze_gagal_short` runs on BTC and was told of with 1,308 trades and 43% won; its rule made 93 trades there, 59% won.

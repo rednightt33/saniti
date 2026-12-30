@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: the past of price and contract as far back as both are stored, 1 and 4 hours; `terminal-api` `6b5e7a62`, `asset-publisher` `2b98dbaf`, `asset-indicator-worker` `7c0cd798`, `ai-gateway` `5c7b358f`
+
+- **The user's go (2026-12-30):** "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan". The live site is not in it: it has its own `terminal-api-live`.
+- **Sync:** the session of the Indicators tab installed `asset-publisher` `224449cf` (04:45 UTC) and `terminal-api` `9cb2c09c` (05:51) from its branch (`1b609c315`, not on `main` then). It was waited for, and both uploads here were made of a join of that commit, `origin/main` `5072a7812` and this work, so nothing of it is lost: **whoever uploads either service next needs both** (`apps/asset-publisher/board.py`; `derivatives.py` `older`, `begins`, `depth`; `terminal-api` `since`).
+- **1. `terminal-api` `6b5e7a62`** (it was `9cb2c09c`) SUCCESS 05:56 UTC, the beta's `/ready` 200. **2. `asset-publisher` `b6f26f28`** 05:57, Run Now 05:58: it began to write all 486 assets again (ERRORS M1723), was ended after two minutes by **`2b98dbaf`** 06:00; Run Now 06:06: `todo=11 why={"derivatives":11}`, 222 files, 104 MB, 1,697,509 rows, 272 s, cache evicted. **3. `asset-indicator-worker` `7c0cd798`** (it was `c63c4db7`) 06:07. **4. `ai-gateway` `5c7b358f`** (it was `cd60c367`) 06:08, `/health` ok.
+- **Read back** (`verification/ai_trader/reach/past_job.py`): BTC 1h from 2020-01-01, 61,286 candles to 2026-12-29 with eight figures, 4.81 MB in 8.9 s, where the usual past is 15,972 candles, 1.37 MB. HYPE from 2025-05-30, its contract's first day. The service held 377 MB after it.
+- **Migration, variable, new service:** none. `ASSET_CONTRACT_OLDER_TIMEFRAMES` is not set: 15 and 5 minutes come after what the hours cost is seen. **Cost:** storage under a cent a month; what leaves Railway for tests on the past: 2.15 GB in the last 24 hours, about US$ 3.2 a month at that pace (US$ 1.6 over the two days before it); up to twice that if every test of 1 hour took all of the past. The user's limit is US$ 5 more a month: 15 and 5 minutes wait for it.
+- **Rollback:** `ai-gateway` `cd60c367`, `asset-indicator-worker` `c63c4db7`, `terminal-api` `9cb2c09c`, `asset-publisher` `224449cf` (its next run drops the older files from the manifests).
+
+## 2026-12-30 — EXEC-AI-TRADER: the statistics of the tests on the page; `ai-trader-engine` `8962696a` on `5072a7812`, `edge-bff` `cc8de51e` on `5072a7812`
+
+- **The user's go (2026-12-30):** "Oke, saya setuju dengan mockupnya", to the label of a test, the table of every rule on every coin and the filter on statistics. The live site is not in it.
+- **1. `ai-trader-engine` `8962696a`** (it was `1ead2b37`) SUCCESS 05:52 UTC, ten slots. **2. `main` `be9116daa` to `5072a7812`** (fast-forward): **`edge-bff` `cc8de51e`** SUCCESS 05:54, `/version` `5072a7812`, `/ready` 200.
+- **Read back:** 100 of 113 strategies with figures on their own coins (`squeeze_gagal_short` 93 trades, 59.1% won; it was told of with 1,308, ERRORS M1720). No migration, no variable. **Cost:** about 70 KB more an answer for an open tab. **Rollback:** `ai-trader-engine` `1ead2b37`, a revert of the page's part of `7a0139575`.
+
 ## 2026-12-30 — UD1050, UD1051: the contrast colour on the futures indicators, Open Interest Flow in the usual words; `edge-bff` `3be56c8b` on `5b9df6fc5`
 
 - **The user's go (2026-12-30):** "1 sudah OK" to the mockup of the switch, "Ok buat" to "Pasang keduanya ke beta, dengan Price direction sebagai bawaan Open Interest Flow?". The live site is not in it.
