@@ -75591,6 +75591,56 @@
     "3248c6e7e"
    ],
    "from": "feature"
+  },
+  {
+   "fix_note": "apps/screener-table/src/publication.ts refused, src/job.ts left_out",
+   "recheck_action": "After the next move of `live` that carries it: the engine's log. With terminal-api refusing one page family for a while (a stand-in), the family's indicators get their figures within ten minutes of the refusal's end, and no new table is made while it lasts.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1716"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "2c441ecbb"
+   ],
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "key": "errors/M1716",
+   "finding_id": "M1716",
+   "title": "The Screener's engine kept a refusal of the older terminal-api for good",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1716 symptom: after the move of `live` to 4355db7fa the engine's first table has none of the 18 new indicators: terminal-api answered 403 (gateway_only) for three pages' lists while its older version still ran, and nothing was asked again.",
+   "author_test": "By its author only: tests/service.test.ts (28 passed; the new test fails without the change).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1716"
+  },
+  {
+   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2",
+   "recheck_action": "After the deploy, read the service's memory by the minute over a scheduled scan (11:00, 15:00, 20:30 WIB): it must stay under 250 MB. A screen, the page's opening, the candles beside the pointer and the AI Screener's patterns answer as before; no process is left behind (ps).",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1715"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "be973e6ec"
+   ],
+   "area": "edge-bff: the memory of the server",
+   "key": "errors/M1715",
+   "finding_id": "M1715",
+   "title": "edge-bff keeps about 200 MB after every scheduled pattern scan",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "The user, 2026-12-30: \"coba cek EDGE BFF live service deh ini nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2\". Railway metrics: 150 MB at the start, +200 MB in the minutes of each scheduled pattern scan, 870 MB after two days.",
+   "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1715"
   }
  ]
 }

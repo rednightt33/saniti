@@ -744,7 +744,7 @@ names what to measure.
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
-  worker's log); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
+  worker's log); M1715 (edge-bff at 870 MB two days after its start: each scheduled scan parsed in the server left about 200 MB; read its memory by the minute beside its schedule); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
 
 ### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
 
@@ -1541,6 +1541,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
 | M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
 | M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
+| M1715 | A server that stays up reads 18 MB of JSON itself and keeps what the reading took: 200 MB a scan (the user, 2026-12-30) | KS-12, KS-39 |
 | M1717 | The futures' Reference line without the contrast colour of the stocks', and nobody told (the user, 2026-12-30) | KS-24, KS-44 |
 
 ### Checker findings with no ERRORS entry

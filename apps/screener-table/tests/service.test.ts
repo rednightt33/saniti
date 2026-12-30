@@ -410,6 +410,19 @@ test('a question becomes a screen of this table, told in words; its cost is guar
   modelSays = () => new Response('{}', { status: 401 }); let e = await call('/v1/ask', { q: 'a' }, who('d')); assert.deepEqual([e.status, e.body.error.code], [424, 'MODEL_KEY']); assert.match(e.body.error.message, /renewed/); modelSays = () => reply(said({ answer: 'cannot', missing: ['PER'] }), .6); for (let k = 0; k < 10; k++) await call('/v1/ask', { q: `a ${k}` }, who('e')).then(x => assert.equal(x.status, k < 2 ? 200 : 429, `${k}`));
   e = await call('/v1/ask', { q: 'a' }, who('f')); assert.deepEqual([e.status, e.body.error.code], [429, 'ASK_BUDGET']); e = await call('/v1/ask', { q: 'a' }, who('e')); assert.equal(e.body.error.code, 'RATE_LIMITED'); assert.ok(Number(e.retry) > 0); assert.ok(!JSON.stringify(lines).includes('tertinggi'), 'a question is not logged');
 });
+test('a page whose files are refused is asked again after ten minutes, without a new table while the answer is the same (ERRORS M1716)', async () => {
+  // the engine and terminal-api of the live site deploy at the same moment: for some seconds the older one says that a new page's files are not this service's
+  const alone = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-refused-')), N = market({ stocks: 3, brokerDays: 40 }), T = await startTerminal(N.files), now = Date.now(); let gone = 0; const clock = mock.method(Date, 'now', () => now + gone);
+  const mine = envFor(T.url, alone), was = Object.fromEntries(Object.keys(mine).map(k => [k, process.env[k]])); Object.assign(process.env, mine); fs.mkdirSync(path.join(alone, 'tables'));   // the job's process reads them
+  const B = createService(loadConfig(mine), { poll: false, waitMs: 0 }), series = () => B.screener()!.table.file;
+  try {
+    for (const p of ['sector', 'broker_pnl', 'leaderboard']) T.broken.set(`/${p}`, 403); await B.look(); const first = series().id; assert.ok(first); const asked = () => T.requests.filter(x => x === 'GET /sector').length, n = asked();
+    gone = 5 * 60_000; await B.look(); assert.equal(asked(), n, 'not before its time');
+    gone = 11 * 60_000; await B.look(); assert.equal(asked(), n + 1); assert.equal(series().id, first, 'the same answer makes no new table');
+    T.broken.clear(); gone = 22 * 60_000; await B.look(); assert.equal(asked(), n + 2); assert.notEqual(series().id, first); assert.ok(!Object.values(series().files ?? {}).includes('refused'));
+    gone = 60 * 60_000; await B.look(); assert.equal(asked(), n + 2, 'nothing left to ask for');
+  } finally { clock.mock.restore(); for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v; await B.close(); await T.close(); fs.rmSync(alone, { recursive: true, force: true }) }
+});
 test('the DuckDB file switched off: the round takes the one there is away, its address says so, and the Screener answers as before (UD1026)', async () => {
   const ai = path.join(dir, 'ai'); await S.close(); fs.mkdirSync(ai, { recursive: true }); fs.writeFileSync(path.join(ai, 'screener-0-a.duckdb'), 'old'); process.env.SCREENER_TABLE_DUCKDB = (env as any).SCREENER_TABLE_DUCKDB = 'false';
   try { await open(); assert.equal((await call('/v1/ai')).status, 404); await S.look(); assert.equal(fs.existsSync(ai), false); assert.match((await call('/v1/ai')).body.error.message, /switched off/); assert.equal((await call('/v1/screen', { conds: [RSI] })).status, 200); assert.equal((await call('/health')).body.failures, 0) } finally { delete process.env.SCREENER_TABLE_DUCKDB; delete (env as any).SCREENER_TABLE_DUCKDB; await S.close(); await open() }

@@ -24,8 +24,8 @@ try {
   // what is left of a round that failed or was stopped; the stocks' files are only what a round can reuse, so on a disk almost full they go
   const stocks = path.join(cfg.dir, 'stocks'); for (const f of filesUnder(stocks)) if (f.endsWith('.tmp')) fs.rmSync(f, { force: true }); const disk = fs.statfsSync(cfg.dir), free = disk.bavail * disk.bsize; if (free < ROOM && disk.blocks * disk.bsize > 2 * ROOM) { log('warn', 'disk_almost_full', { free_mb: Math.round(free / 1e6), cleared: 'stocks' }); fs.rmSync(stocks, { recursive: true, force: true }) }
   const docs = await pub.read(st, cur && was === engine && form === ROWS ? held : null); let id = cur?.id;
-  if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at }) }
-  else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at, left_out: b.left_out });
+  if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at, left_out: pub.refused.length }) }
+  else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at, left_out: b.left_out + pub.refused.length });
     // every stock's file was written and read again for it, some 0.8 GB the system keeps and Railway bills: what comes next needs that room, and none of them
     dropCache(filesUnder(stocks)) }
   // every daily bar, for what a price did between two days and for figures of a past day: made again when the price file is another one, about a second
