@@ -10,13 +10,6 @@
 - **Migration, variable, new service, schedule:** none; two `MALLOC_` settings stand in the image. **Cost:** 116 MB more on the beta's volume, about US$ 0.02 a month. **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **Rollback:** `screener-table-beta` to `56ac0374` (it makes the sums again in the older form), a revert of `be2f8fcf7`, `ceb9c782a` and `43dd9b8be` on `main`.
 
-## 2026-12-30 — EXEC-AI-TRADER: the owner talks with an AI on the page; `ai-gateway` `@@GW@@`, `ai-trader-engine` `@@EN@@` on `@@SHA@@`, `edge-bff` `@@EB@@` on `@@MAIN@@`
-
-- **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.
-- **1. Migration `20261230_100`** (`DATABASE_CHANGELOG.md`), 08:10 UTC. **2. `ai-gateway` `62d360e9`** (it was `fa9d17ed`) and **3. `ai-trader-engine` `9bac672f`** (it was `8962696a`) SUCCESS. **4. `main` to `163c779d7`** (fast-forward): **`edge-bff` `12533271`**.
-- **Read back:** the beta's `/version` `163c779d7`, `/ready` 200. A real talk with claude-10 over the engine's own doors, each message marked as a technical test and not the owner's (`verification/ai_trader/talk/talk_job.py`): the first word at 08:15:05 UTC, given to a new session after 6 s, answered after 14 s; the session waited; the second word at 08:18:50 was given to it after 2 s and answered after 6 s, in the same session (call 144), which then handed over. The page of the beta was not opened with an account.
-- **Variable, new service:** none. **Cost:** a talk is text: under a cent a month; a session that waits asks the gateway about once a minute. **Rollback:** `edge-bff` a revert of the page's part, `ai-trader-engine` `8962696a`, `ai-gateway` `fa9d17ed`; the tables may stay.
-
 ## 2026-12-30 — EXEC-AI-TRADER: a first day never gives less of the past; `terminal-api` `c2a7a5e2`, `asset-indicator-worker` `7456c413`, `ai-gateway` `fa9d17ed`
 
 - **The user's go (2026-12-30):** "Ok", to the fix of ERRORS M1735 on `dev`. The live site is not in it.
