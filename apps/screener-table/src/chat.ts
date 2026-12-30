@@ -244,7 +244,7 @@ export const between = (S: Screener): string => !S.flows ? '' : `# Between two d
   Right: what broker RX bought most from March to May: "rank":{"i":"FL23","set":["who=One broker"],"broker":"RX","dates":"2026-03-01..2026-05-31"}. Wrong: "window=40 days" beside dates.
   A window the list has ("5 hari") stays a window. One broker needs ${LEAST_DAYS} trading days or more; over fewer, "hari ini" and "kemarin" are FL11 with window=1 day (in %), "3 hari" and "minggu ini" window=5 days, said in note. Whose clients, and several brokers as one, go with dates too.`;
 /** two figures together, days counted and in order: the same words for the AI Screener's own model and for a caller that writes the form itself (said.ts) */
-export const TOGETHER = `- minus, per: "asing beli Desember lebih dari November": fnet, dates of December, minus fnet, dates of November, above 0, and fnet of December above 0. "Net buy 5D lebih besar dari net sell 20D": 5 days above 0, 20 days below 0, 5 days minus 20 days above 0. "Net asing dibanding market cap", "% saham beredar": fnet per cap (%). Against the value traded: FL11.
+export const TOGETHER = `- minus, per: "asing beli Desember lebih dari November": fnet, dates of December, minus fnet, dates of November, above 0, and fnet of December above 0. "Beli 5D lebih besar dari jual 20D": 5 days above 0, 20 days below 0, 5 days minus 20 days above 0. "Net asing dibanding market cap", "% saham beredar": fnet per cap (%). Against the value traded: FL11.
 - times: "RSI di atas 50 pada 15 dari 20 hari": within 20, times 15. after: "asing borong dulu, baru breakout": 1 FL26 above 2 (3 days in a row), 2 breakout with after 1 (in 20 days).`;
 /** the tables of the AI Screener's page (tables.ts) */
 const TABLES = `# Tables

@@ -415,7 +415,10 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
 | `apps/edge-bff/ai_screener/src/panes.ts` | drawn as "figures side by side" are; `kind` names the first column where a row is no stock |
 
 - **What goes on writes only what changes**: `same` true and that part alone. The model is told the columns of the answer above by number ("#2 Foreign net buying"), so "hapus kolom kedua" and "urutkan dari RSI terendah" need no indicator. Every kind of answer that is rows and columns can be gone on from (`baseOf`).
+- **A list stays a list** (ERRORS M1821): one condition or kind of stock more ("dan asing beli", "yang RSI di atas 50 saja") is written alone with `same` true, and the program puts it beside the others. "A or B" above stays that among itself, a ranking above is of the stocks that stood in it. The same figure with other days or another number is read as added only where the question says so ("dan 10 hari juga");
+  "ganti 10 hari" asks for the whole screen.
 - **The same stocks throughout**: a column more takes no stock away; stocks that no longer trade are left out from the start, and over the days without a word on size those that hardly trade (Rp 1 billion a day, Rp 50 a share), as a chip that can be seen says.
+- **Two figures by their size**: "net buy 5D lebih besar dari net sell 20D" is written as one less the other, with the sign of each beside it. Where the two signs are opposite the program holds how large they are against each other (`with.how` "size", `bySize` in `chat.ts`), for the difference is then above 0 for all of them.
 - **"While IHSG falls"** is a condition with `of=IHSG` among its settings; a share is then of those days alone.
 - **A figure of the whole stock is never a broker's**: with brokers as rows a figure needs "One broker" among its settings, else it is asked for again. Whose clients are asked about goes to the table, from the form or from the question's own words.
 - **A month or a week the data begins in** has no total: it would be told as the whole month's.

@@ -254,3 +254,6 @@ Before stage 1 of the calculator of parts goes to the beta (EXEC UD1087): the ru
 added to a ranking, was written rightly and refused here alone, for the trial holds no figures to rank by; `tests/figures.test.ts` holds that road.
 
 `top-brokers.mjs` (`"set": "top-brokers"`; the same day and model, under US$ 0.01): the brokers of each stock by name (ERRORS M1816). The user's own words, sellers of the banks over a month, and the brokers of a sector added up (another table) were read as meant; "this week" was "cannot" and is fixed (ERRORS M1818).
+
+`free.mjs` (`"set": "free"`; 30 December 2026, DeepSeek V4.1 Flash 1017 Low, five questions, US$ 0.005 together): the one table and what an answer is changed into (EXEC UD1092). The user's own follow-up that had found no answer (ERRORS M1821), a table of banks, two columns more of it, and the sectors that rise while IHSG falls were read as meant, four of the five questions with one call, in 4 to 26 s; the sectors were cut off once and
+took 33 s. "Asing lewat broker mana yang paling sering beli BBCA" was read as how much, not how often: put right by the program (ERRORS M1823).

@@ -26301,6 +26301,38 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1823 — "Broker mana yang paling sering beli BBCA?" told who bought most, not who bought most often (found 2026-12-30 by the agent in the trial of EXEC UD1092; fixed the same day on the branch; the beta has it still; tested by its author only)
+
+- **Symptom:** the answer was the table of BBCA's brokers by how much each bought, first YU with Rp 2.42 trillion; on the most days bought KK and SQ, 44 of them, with Rp 42.2 billion and less than nothing. No word on it.
+- **Verified root cause:** the model writes the card of a stock's brokers, or the table by broker, for any question of them. Both tell amounts. Its own note said that it read "sering" as so many times, and the note is not shown over a table.
+- **General class:** a question of how often answered with how much.
+- **Solution (permanent):** where the question says how often ("paling sering", "konsisten", "rajin", "most often") and what was written is the brokers of one stock by amount, the program tells the days (`howOften` in `src/free-said.ts`): the stock, the days and the side stand in what was written, so no second call is paid for.
+- **Covers:** one stock's brokers, buying or selling, of all, foreign or domestic clients, in both languages. **Not covered:** the brokers of several stocks together by days, which the engine has not; they stay by amount.
+- **Verified:** 46 of 46 brokers of BBCA by foreign clients against the raw files; `tests/free.test.ts`.
+- **Lesson:** a trial's answer is read against the question's own verb.
+
+### M1822 — Thirty questions asked at once found the day's dollars unspent (found 2026-12-30 by the agent, `tests/topics.test.ts`, before it was on any site; fixed the same day in `4a097f555`, on the branch; tested by its author only)
+
+- **Symptom:** with US$ 0.02 for a day and US$ 0.004 a question, 30 questions sent together were all answered; five should be.
+- **Verified root cause:** the day's money is looked at when a question comes (`may` in `src/ask.ts`) and a question is counted when its first call is made. EXEC UD1092 put a moment of waiting between the two (a file read when first needed, the table above told by its columns), in which every other question passed.
+- **General class:** a limit checked in one step and booked in a later one.
+- **Solution (permanent):** what the first call is expected to cost is booked in the same step as the check, and handed over to that call when it is made.
+- **Covers:** every question to a model, over a coin's chart too. **Not:** the limit of 10 questions a minute of one person, which was booked with its check already.
+- **Lesson:** a test of many at once stays in the suite; it found this where every single question was right.
+
+### M1821 — "Dan net buy 5D-nya lebih besar dari net sell 20D": no answer after 51 seconds (found 2026-12-30 by the user, with two pictures; fixed the same day in `4a097f555`, on the branch; the beta has it still; tested by its author only)
+
+- **Symptom:** after "yang dijual oleh insti net 20D tapi net buy 5D" (35 stocks) the page said "EDGE tidak dapat menjawab pertanyaan ini", 51.2 s and US$ 0.0052. The engine's log: the first answer was cut off, the second refused at `same`.
+- **Verified root cause, two:** (1) there was no way to write it. One figure less the other is above 0 for every stock that is bought over 5 days and sold over 20, so "minus" says nothing (122 of 122 stocks of the market on the figures of 23 December, where 18 are right by hand), and "per" gives no figure where the other is below 0. (2) A question that adds one condition to the list
+  above was written with `same` true and the condition, and refused: `same` took topics and columns alone. Three questions of the same user before it paid for a second call by that (the log, 20:15 to 20:17 UTC).
+- **General class:** (1) two figures of opposite signs held against each other; (2) a form that has two ways to go on from an answer, and the shorter one refused.
+- **Solution (permanent):** (1) "size", a third way two figures go together: how large one is less how large the other is. The program takes it by itself where the sign of each figure is asked for and the two are opposite (`bySize` in `src/chat.ts`), for there one less the other can only be true of all or of none. The button says "5 days larger than 20 days, by size". (2) One condition or kind of
+  stock more is written alone, and the program puts it beside the others (`changed` in `src/free-said.ts`): the answer stays a list, of one call. "A or B" above stays that among itself; a ranking above is of the stocks that stood in it. The same figure with other days or another number is not guessed at: "ganti 10 hari" asks for the whole screen, "dan 10 hari juga" adds.
+- **Covers:** every pair of figures in one unit: foreigners against institutions, a rise against a fall, a day against a month; the list, a test over the years, the calculator, the connector.
+- **Not covered:** conditions above of the kind "two of these three" with one more: the whole screen is asked for, as before.
+- **Verified:** 18 of 18 stocks as by hand on the figures of 23 December; `tests/free.test.ts`.
+- **Lesson:** a comparison is tried with figures on both sides of zero.
+
 ### M1820 — "Rp 2,156 triliun" for two thousand trillion: the thousands of an Indonesian sentence kept the English comma (found 2026-12-30 by the agent while building EXEC UD1092; fixed the same day in `42c9fefb5`, on the branch; tested by its author only)
 
 - **Symptom:** the sentence over a table by sector read "Rp 2,156 triliun", which in Indonesian is 2.156 trillion, a thousandth of the figure. The table itself was right.
