@@ -30783,6 +30783,8 @@ Layanan lain praktis tidak bertambah: `terminal-api` ditanya nama berkas sekali 
 - Belum dibuat dari tahap 1: panel Alerts di sisi kanan koin (tampilan baru: mockup dulu, bersama tahap 4). Tanda "angka sementara" di log (bagian Risiko) belum ada: alert mencatat angka yang dibacanya saat itu.
 - Saat dipasang: (1) migrasi `20261230_010` di dev; (2) kunci `alert-worker` dibuka: sumber ke `main`, `TERMINAL_URL` dan kuncinya ke `terminal-api`, variabel baru `ASSET_REDIS_URL` (akun baca Redis-Assets), dan watch path baru: `/apps/edge-bff/shared/instruments.ts`,
   `/apps/edge-bff/shared/instrument-code.ts`, `/apps/edge-bff/terminal/src/data/derivativeRows.ts`, `/apps/edge-bff/terminal/src/app/lab/deriv/**`, `/apps/asset-indicator-worker/src/**`; (3) `main` untuk halaman dan mesinnya. Ditanyakan 2026-12-30 (UD1058).
+- 2026-12-30: dipasang ke beta sesudah "Ok sure" (UD1058): migrasi 07:53 UTC, `edge-bff` `a881a36c` 08:35, `alert-worker` `f699bf48` 08:44, keduanya pada `c1ee5f8c2`. Mesinnya dipatok ke satu komit `main` (tidak mengikuti `main`), jadi kiriman sesi lain tidak terasa di alert situs live. Versi baru mesinnya: komit yang berjalan di beta, izin user,
+  sumbernya disambung ulang ke komit itu. Dikunci lagi ke `live` saat `live` maju membawa kode ini, sebelum akun dibuka untuk umum. Sisa: tahap 4 (mockup Watchlist koin dan panel Alerts di sisi kanan koin).
 
 ## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
 
