@@ -18,7 +18,7 @@ import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type:
 import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import { TF_S } from './bars.ts';
 import { CONTRACT, DRAWING, LATE } from './contract.ts';
-import { MEANS } from './means.ts';
+import { MEANS, READ_AS } from './means.ts';
 import type { Means } from './means.ts';
 import type { Window } from './relative.ts';
 
@@ -65,7 +65,7 @@ function ownOf(r: any, outs: readonly Out[]): string | undefined {
   const measured = outs.filter(o => o.kind !== 'state' && o.kind !== 'flag'), role = (k: string) => r.outs.find((o: any) => o.k === k)?.role;
   return (measured.find(o => !BESIDE.has(role(o.k))) ?? measured.find(o => role(o.k) === 'center_line') ?? measured[0])?.k;
 }
-const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])) });
+const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])), ...READ_AS[r.key] });
 function item(r: any, source: Item['source']): Item {
   const settings = source === 'price' ? readParams(r.key, r.params ?? []) : r.params ?? [], one = settings.find((q: any) => q.k === 'timeframe');
   const outs: Out[] = [];

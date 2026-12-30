@@ -17,7 +17,7 @@ describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
     expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19']);
     for (const r of rows) {
-      expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
+      expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
       for (const o of r.outs) { expect(out[o.k], `${r.id} ${o.k}`).toHaveLength(N); expect(none[o.k].every((v: any) => v === null), `${r.id} ${o.k}`).toBe(true) }
     }
@@ -31,7 +31,7 @@ describe('the indicators', () => {
   }, 30_000);                                                 // 0.8 s alone; over the default 5 s beside three other parts of the suite
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
-      const base = { ...DEFAULTS[r.key], ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      const base = { ...Object.fromEntries(r.params.map((x: any) => [x.k, x.def])), ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
       if (q.k !== 'plot' && q.k !== 'legend' && !(q.k === 'show' && /taker|trap/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
@@ -109,11 +109,18 @@ describe('the indicators', () => {
     expect(Object.is(liq.long[1], 0)).toBe(true); expect(liq.long[4]).toBe(-D.lo[4]); expect(liq.short[3]).toBe(D.sh[3]);
     expect(ls.ls[0] + 100 * D.ls[0] / (1 + D.ls[0])).toBeCloseTo(100, 9); expect(pay.paid[0]).toBeCloseTo(.01, 9);
     expect((F.dv_open_interest(B, { unit:'USDT' }) as any).oi[0]).toBe(D.oi[0] * D.c[0]);
-    const flow: any = F.dv_oi_flow(B, {}), value: any = F.dv_oi_flow(B, { unit:'USDT' }), k = 20, began = D.oi[k] - D.xl[k] - D.xs[k] + D.yl[k] + D.ys[k];         // each part in percent of what was open when the candle began, or its value
+    const flow: any = F.dv_oi_flow(B, { by:'Aggressive side' }), value: any = F.dv_oi_flow(B, { by:'Aggressive side', unit:'USDT' }), k = 20, began = D.oi[k] - D.xl[k] - D.xs[k] + D.yl[k] + D.ys[k];         // each part in percent of what was open when the candle began, or its value
     expect([flow.xl[k], flow.xs[k], flow.yl[k], flow.ys[k]].map(v => +v.toFixed(9))).toEqual([D.xl[k], D.xs[k], -D.yl[k], -D.ys[k]].map(v => +(100 * v / began).toFixed(9)));
     expect(flow.open_l[k]).toBeCloseTo(flow.xl[k] + flow.xs[k], 9); expect(flow.close_l[k]).toBeCloseTo(flow.yl[k] + flow.ys[k], 9); expect([flow.open_s, flow.close_s]).toEqual([flow.xs, flow.ys]);
     expect(value.ys[k]).toBeCloseTo(-D.ys[k] * D.c[k], 9); expect([flow.xl[9], flow.open_l[9], value.ys[9], flow.xl[3]]).toEqual([null, null, null, null]); expect(value.xl[3]).not.toBeNull();   // no reading at the candle's end: no percent, still a value
     expect(Object.is(value.ys[7], 0)).toBe(true);
+    /* UD1051 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): the four usual names by their own definition, one for a candle, in percent of what was open before it */
+    const by: any = F.dv_oi_flow(B, { by:'Price direction' }), usd: any = F.dv_oi_flow(B, { by:'Price direction', unit:'USDT' }), four: any = F.dv_oi_flow(B, { by:'Price direction', roll:4 }), seen = new Set<string>();
+    const name = (i: number): string | null => { const [a, b, c, d] = [D.oi[i - 1], D.oi[i], D.c[i - 1], D.c[i]]; if ([a, b, c, d].some(x => x === null || x === undefined)) return null; return b === a || d === c ? 'none' : b > a ? d > c ? 'xl' : 'xs' : d < c ? 'yl' : 'ys' };
+    for (let i = 0; i < N; i++) { const w = name(i), k4 = ['xl', 'xs', 'yl', 'ys'] as const; if (w === null) { expect(k4.map(x => by[x][i]), String(i)).toEqual([null, null, null, null]); continue }
+      seen.add(w); for (const x of k4) { const size = x === w ? Math.abs(D.oi[i] - D.oi[i - 1]) : 0, s = x[0] === 'x' ? 1 : -1; expect(by[x][i], `${i} ${x}`).toBeCloseTo(s * 100 * size / D.oi[i - 1], 9); expect(usd[x][i]).toBeCloseTo(s * size * D.c[i], 6) }
+      const back = [i - 3, i - 2, i - 1, i]; if (back.every(q => name(q) !== null)) expect(four.xl[i], String(i)).toBeCloseTo(100 * back.reduce((sum, q) => sum + (name(q) === 'xl' ? D.oi[q] - D.oi[q - 1] : 0), 0) / D.oi[i - 4], 9) }
+    expect([...seen].filter(x => x !== 'none').sort()).toEqual(['xl', 'xs', 'yl', 'ys']); expect((F.dv_oi_flow(B, {}) as any).xl).toEqual(flow.xl); expect((REG as any[]).find(r => r.key === 'dv_oi_flow').params.find((q: any) => q.k === 'by').def).toBe('Price direction');      // named by nobody it is the reading of before; the Terminal names it
     expect((F.dv_short_interest(B, {}) as any).short).toEqual(ls.ls);                                           // the short side of the same accounts
   });
 });
