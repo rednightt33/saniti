@@ -228,7 +228,7 @@ export function initIndicators(ctx: Ctx) {
     };
     const params: any[] = readParams(r.key, r.params);            // ERRORS M1412: a parameter the formula does not read is not offered nor named
     const inputs = params.map(q => {
-      const base = { key:q.k, label:paramLabel(q.label, ABBR), hint:q.hint, evidence:q.ev, ...(Array.isArray(q.of) ? { of:q.of } : {}) };
+      const base = { key:q.k, label:paramLabel(q.label, ABBR), hint:q.hint, evidence:q.ev, ...(Array.isArray(q.of) ? { of:q.of } : {}), ...(q.group ? { group:q.group } : {}) };
       if(q.type === 'fixed') return { ...base, kind:'fixed', text:q.def === 'none' ? 'No adjustable inputs' : `Uses ${q.def} (fixed)` };
       const tfd = tfDefault(q);
       if(tfd) return { ...base, kind:q.type === 'integer' ? 'int' : 'num', min:q.min ?? 1, max:q.max ?? 1e12, step:q.step || 'any', ...tfd };
@@ -1282,6 +1282,8 @@ export function initIndicators(ctx: Ctx) {
   };
   /* what makes the series (data/plotKey.ts): a change rebuilds them */
   /* registry indicators: one chart series per plotted output (state outputs only drive colours) */
+  /** the names of the rows bars stand in (`base`), each at its row's middle: the first row on top */
+  const rowNames = (inst, o) => o.axisNames.map((name: string, k: number) => [name, () => inst.parts.find(pt => pt.o === o)?.series.priceToCoordinate(o.base + .4 - k) ?? -99] as const);
   function buildParts(inst, intoPane?: number) {
     const r = inst.def.reg, panel = r.zone === 'panel';
     const scale = r.zone === 'overlay' ? 'left' : r.zone === 'volume' ? 'volume' : 'right';
@@ -1312,7 +1314,7 @@ export function initIndicators(ctx: Ctx) {
          output marks; or, with the Style "column", that candle's column tinted (a full-height bar on a scale of its own) */
       else if(o.r === 'bubble') inst.parts.push({ o, kind:'bubble', series:mk0(L.HistogramSeries, { priceScaleId:'bubble-col', lastValueVisible:false, priceLineVisible:false,
         priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }), plugin:null });
-      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:0 }) });
+      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:o.base ?? 0 }) }), o.axisNames && inst.parts.at(-1).series.attachPrimitive(new AxisNames(rowNames(inst, o), axisInk, () => drawn(inst)));      // `base`: bars that stand in a row of their own, one over the other, each row named on the axis
       /* EXEC-RP-LOOK-2 C (user 2026-11-08: "Strip panas satu baris hanya untuk FL26"): one cell per candle at a fixed height,
          its colour the direction and its strength the value's size; the value itself is read in the legend */
       /* UD665: or a block per run in two lanes, the lanes named on the axis (Buy, Sell); the figure is read in the legend too */
@@ -1466,7 +1468,7 @@ export function initIndicators(ctx: Ctx) {
         setPoints(pt.series, vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
         setOptions(pt.series, { visible:vis && column });
         pt.plugin.setMarkers(keyedMarkers(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ time:T(i), position:v >= 0 ? 'belowBar' : 'aboveBar',
-          color:alpha(v >= 0 ? s.color : (s.color2 || s.color), column ? ao : ao * .7), shape:column ? (v >= 0 ? 'arrowUp' : 'arrowDown') : 'circle', size:column ? .6 : .6 + 2.6 * share(v) }] : []) : []));
+          color:alpha(v >= 0 ? s.color : (s.color2 || s.color), column ? ao : ao * .7), shape:column ? (v >= 0 ? 'arrowUp' : 'arrowDown') : 'circle', size:pt.o.count ? 1 : column ? .6 : .6 + 2.6 * share(v), ...(pt.o.count ? { text:String(Math.abs(v)) } : {}) }] : []) : []));
         return;
       }
       if(pt.kind === 'marker') {
@@ -2969,7 +2971,9 @@ export function initIndicators(ctx: Ctx) {
         /* ERRORS M1412 (B1-F13): settings of outputs that are all off now (the registry's `of`: the smoothing's) say what they act
            on, once, above the first of them */
         const idle = (f: any) => Array.isArray(f.of) && !f.of.some((k: string) => inst.style.out?.[k]?.on); let said = false;
+        let group = '';
         def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) {
+          if(f.group && f.group !== group) { group = f.group; const h = document.createElement('h3'); h.className = 'idlg-group'; h.textContent = group; body.appendChild(h) }
           if(!said && idle(f)) { said = true; const ks = new Set(def.inputs.filter(idle).flatMap((x: any) => x.of)), names = def.reg.outs.filter(o => ks.has(o.k)).map(o => o.label), p = document.createElement('p');
             p.className = 'idlg-ofnote'; p.textContent = `The next settings act on ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}, off now: switch one on in Style.`; body.appendChild(p) }
           const el = field(f, LIVE_P, true); if(el) (f.kind === 'types' ? later.push(el) : body.appendChild(el)) } });

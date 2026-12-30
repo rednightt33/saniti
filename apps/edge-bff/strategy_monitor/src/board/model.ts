@@ -14,10 +14,10 @@ export const HOME = 80;
 
 /** what a column shows, the same for every ticker; every other setting can be a ticker's own */
 export const VIEW = new Set(['show', 'plot', 'unit', 'per', 'legend']);
-export type Kind = 'percentile' | 'deviation' | 'average' | 'off' | 'flow' | 'usual' | 'levels' | 'signal';
+export type Kind = 'percentile' | 'deviation' | 'average' | 'off' | 'flow' | 'usual' | 'levels' | 'signal' | 'count';
 /** by what a column is extreme with these settings; `average` and `off` colour nothing */
 export function kindOf(key: string, p: Params): Kind {
-  if (SIGNALS.has(key)) return 'signal'; if (LEVELLED.has(key) || key === 'alpha_stochastic') return 'levels'; if (key === 'dv_ls_zscore') return 'usual';
+  if (SIGNALS.has(key)) return 'signal'; if (LEVELLED.has(key) || key === 'alpha_stochastic') return 'levels'; if (key === 'dv_ls_zscore') return 'usual'; if (key === 'dv_exhaustion') return 'count';
   return p.ref === 'Percentile' ? 'percentile' : p.ref === 'Standard deviation' ? 'deviation' : p.ref === 'Average' ? 'average' : key === 'dv_absorption' ? 'flow' : 'off';
 }
 export const coloured = (c: Pick<Column, 'key' | 'p'>) => !['average', 'off'].includes(kindOf(c.key, c.p));
@@ -34,6 +34,7 @@ const LONGS = new Set(['long', 'buy', 'open_l', 'trap_l', 'took_l']);
 /** green for what is high, longs or oversold, red for the rest, as the Terminal: a technical figure stretched up is its Overbought. A break up and BULL are green */
 export function inksOf(c: Pick<Column, 'key' | 'k' | 'p'>): { up: Ink; down: Ink } {
   if (['alpha_volatile', 'alpha_stochastic', 'rsi', 'stochastic', 'ema'].includes(c.key) || c.key === 'alpha_price_structure_v2' && c.p.show === 'Support') return { up: 'r', down: 'g' };
+  if (c.key === 'dv_exhaustion') return { up: figureOf(c).k === 'sell' ? 'g' : 'r', down: 'r' };      // sellers who run out are green, as in its pane
   return { up: figureOf(c).one && !LONGS.has(figureOf(c).k) ? 'r' : 'g', down: 'r' };
 }
 /** a name of its own for a column, on every device a person has open (store.ts) */
@@ -59,7 +60,7 @@ const levels = (c: Pick<Column, 'key' | 'p'>): [number, number] => LEVELLED.has(
 /** the limit under a column's title; `narrow`: as short as it can be said */
 export function limitText(c: Pick<Column, 'key' | 'p'>, narrow = false): string {
   const p = c.p, pct = narrow ? 'P' : 'Pct ', [a, b] = levels(c);
-  switch (kindOf(c.key, p)) { case 'percentile': return pct + p.ref_pct; case 'deviation': return `${p.ref_sd} SD`; case 'average': return `Avg ${p.ref_avg}`; case 'off': return 'Off'; case 'flow': return pct + p.big_pct; case 'usual': return `${p.sd} SD`; case 'levels': return a === -b ? `±${b}` : `${a}/${b}`;
+  switch (kindOf(c.key, p)) { case 'percentile': return pct + p.ref_pct; case 'deviation': return `${p.ref_sd} SD`; case 'average': return `Avg ${p.ref_avg}`; case 'off': return 'Off'; case 'flow': return pct + p.big_pct; case 'usual': return `${p.sd} SD`; case 'count': return narrow ? `${p.mark}+` : `${p.mark}+ signs`; case 'levels': return a === -b ? `±${b}` : `${a}/${b}`;
     default: return c.key === 'alpha_volatile' ? `${p.z_multiplier} SD` : c.key === 'price_action_buy' ? `${ARROW[p.dir]} ${p.level === 'A or B' ? 'A, B' : p.level === 'Candle 1' ? '1' : p.level}` : 'Signal' }
 }
 const SIDES: Record<string, [string, string]> = { alpha_price_structure_v2: ['Far', 'Near'], alpha_volatile: ['Above', 'Below'], alpha_extract: ['BULL', 'BEAR'] };
@@ -79,6 +80,7 @@ export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
     case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`;
     case 'flow': return `more than the ${nth(p.big_pct)} percentile of its last ${p.big_len} candles, while the price moved less than ${p.moved}% of the usual`;
     case 'usual': return `${or('above', 'below')} its usual of ${p.days} days by more than ${p.sd} standard deviations`;
+    case 'count': return `at ${p.mark} signs or more`;
     case 'levels': return or(`above ${b}`, `below ${a}`);
     default: return c.key === 'alpha_volatile' ? `outside its band of ${p.z_multiplier} standard deviations: ${s === 'high' ? 'above it' : s === 'low' ? 'below it' : 'above or below it'}`
       : c.key === 'price_action_buy' ? `breaking ${{ Up: 'above', Down: 'below', Both: 'above or below' }[p.dir as string]} ${p.level === 'Candle 1' ? 'the level of Candle 1' : `level ${p.level}`}` : `giving a ${s === 'high' ? 'BULL' : s === 'low' ? 'BEAR' : 'BULL or BEAR'} signal`;

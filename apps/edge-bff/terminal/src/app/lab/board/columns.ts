@@ -49,11 +49,11 @@ const PCT = { ref:'Percentile', ref_pct:95, ref_len:300 }, SD = { ref:'Standard 
 const FIRST: Record<string, Params> = { dv_open_interest:PCT, dv_long_short:PCT, dv_short_interest:PCT, dv_ls_top:PCT, dv_oi_flow:PCT, dv_strength:PCT, alpha_price_structure_v2:SD, ema:SD };
 
 const made = new Map<string, Param[]>();
-/** the settings of a column, in the registry's form. Not those of lines a cell never shows (an average's smoothing: `of`), nor whether the legend is folded away */
+/** the settings of a column, in the registry's form. Not those of lines a cell never shows (an average's smoothing: `of`), nor those of the chart's drawing alone (`drawn`), nor whether the legend is folded away */
 export function paramsOf(key: string): Param[] {
   let list = made.get(key);
   if (!list) {
-    const first = FIRST[key] ?? {}, own = readParams(key, rowOf(key).params).filter(q => q.type !== 'fixed' && (isContract(key) || !Array.isArray(q.of)));
+    const first = FIRST[key] ?? {}, own = readParams(key, rowOf(key).params).filter(q => q.type !== 'fixed' && !(q as any).drawn && (isContract(key) || !Array.isArray(q.of)));
     made.set(key, list = [...own, ...OWN[key]?.() ?? []].map(q => q.k in first ? { ...q, def:first[q.k] } : q));
   }
   return list;
@@ -72,6 +72,7 @@ const FIGURES: Record<string, (p: Params) => Figure[]> = {
   dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
   dv_strength:() => [{ k:'fut', name:'HAKA/HAKI futures' }, { k:'spot', name:'HAKA/HAKI spot' }],
   dv_absorption:() => [{ k:'took_l', name:'Selling absorbed', one:true }, { k:'took_s', name:'Buying absorbed', one:true }],
+  dv_exhaustion:() => [{ k:'buy', name:'Buyer exhaustion', one:true }, { k:'sell', name:'Seller exhaustion', one:true }],
   alpha_price_structure_v2:p => [{ k:'away', name:p.show === 'Support' ? 'Support distance' : 'Resistance distance' }], ema:p => [{ k:'away', name:`Price vs EMA ${p.length}` }],
   alpha_volatile:() => [{ k:'signal', name:'' }], price_action_buy:() => [{ k:'signal', name:'EDGE Price Action' }], alpha_extract:() => [{ k:'signal', name:'' }],
   alpha_stochastic:() => [{ k:'wt1', name:'' }], stochastic:() => [{ k:'k', name:'Stochastic' }], rsi:() => [{ k:'rsi', name:'RSI' }],

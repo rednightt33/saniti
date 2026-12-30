@@ -127,7 +127,7 @@ def test_a_quiet_coin_is_closed_by_the_clock():
 
 
 def test_the_clock_closes_a_candle_only_as_far_as_the_feed_was_heard():
-    """ERRORS M1771: a feed away from 10:20 on; at 11:02 the hour stood closed at the last price that had come, 101 for a true 98."""
+    """ERRORS M1783: a feed away from 10:20 on; at 11:02 the hour stood closed at the last price that had come, 101 for a true 98."""
     now = D0 + 7 * 3600 + 30
     a, _ = started(bars(D0 - DAY, now), now)
     late = D0 + 8 * 3600 + w.GRACE_S + 60
