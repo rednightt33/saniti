@@ -81,6 +81,18 @@ test('Exhaustion: its switches are true or false, what only draws is no part of 
   assert.ok(contractEvent(ref({}, 'mark_s')) && !contractEvent(ref({}, 'is_sell')));
 });
 
+test('Exhaustion: a mark that its switches cannot reach is refused for that reason; a reading missing just now is not "too few candles" (the check of 2026-12-31, B-F4, ERRORS M1822)', async () => {
+  const off = { on_held: false, on_close: false, on_liq: false }, ask = (output: string, params: any = {}) => checkContract({ kind: 'contract', indicator: 'DV20', output, params }, 'c'); for (const k of ['mark_b', 'mark_s', 'is_buy', 'is_sell']) { assert.throws(() => ask(k, off), /2 of its signs switched on and its mark is 3, so this could never ring/); ask(k, { ...off, mark: 2 }) } ask('buy', off);
+  const { readCondition, checkConditions } = await import('../src/conditions.ts'), { holdContract } = await import('../src/contract.ts'), { Calc } = await import('../../edge-bff/backtest/src/core/conditions.ts'), n = 400, up = Float64Array.from({ length: n }, (_, i) => 100 + i % 7);
+  const look = (oi: (i: number) => number | null) => { const c = new Calc({ O: up, H: up, L: up, C: up, V: up }, undefined, { ticker: T, dates: Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 3600_000).toISOString().slice(0, 16)) } as any); holdContract(c, { c: [...up], oi: [...up].map((_, i) => oi(i)) } as any); const r = readCondition(c, checkConditions([{ kind: 'test', test: over(contract('DV03', 'oi'), 0) }] as any, undefined, true).conditions[0], 'c', { prev: {} } as any); return [r.dark, r.never] };
+  assert.deepEqual([look(() => 5), look(i => i > n - 5 ? null : 5), look(() => null)], [[false, false], [true, false], [true, true]]);
+});
+
+test('what reads open interest waits for the candle\'s own figures as well (A-F7)', async () => {
+  const { settledRows } = await import('../src/coins.ts'), row = (t: number, x: Record<number, null> = {}) => Array.from({ length: 14 }, (_, k) => k === 0 ? t : k in x ? null : 1), t = D0, at = (last: any, need: any, late: number) => settledRows({ rows: [row(t - 300), last], paid: { t: [], rate: [] }, through: t + 300 } as any, need, (t + 300 + late) * 1000).rows.length;
+  assert.deepEqual([at(row(t), 'reading', 60), at(row(t, { 9: null }), 'reading', 60), at(row(t, { 9: null }), 'reading', 200), at(row(t, { 6: null }), 'reading', 200), at(row(t, { 6: null }), 'reading', 901), at(row(t, { 6: null }), 'flow', 60)], [2, 1, 2, 1, 2, 2]);
+});
+
 test('a futures alert waits until the candle and its contract are whole, then fires once; a price alert at the close', async () => {
   const w = new World(), always = over(contract('DV03', 'oi'), 0), t = D0 + 5 * 3600;
   w.feed(alert(1, '1h', always), alert(2, '1h', over({ kind: 'price', field: 'close' }, 0)), alert(3, '5m', always), alert(4, '30m', always));

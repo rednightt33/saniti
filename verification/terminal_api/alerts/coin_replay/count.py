@@ -22,7 +22,7 @@ def figures(coin,tf):
         if len(have)>=300: p97[i]=np.percentile(have[-300:],97)
     return t,c,sma,liq,p97,fund,xl,xs,oi
 def exhausted(coin,tf):
-    # DV20 by its definition (terminal/src/app/lab/deriv/exhaustion.ts), written before the page's own: the signs of a rise that runs out, of a fall, and the first candle of three or more; nan: one of them cannot be told
+    # DV20 by its definition (terminal/src/app/lab/deriv/exhaustion.ts), written before the page's own: the signs of a rise that runs out, of a fall, and the first candle of three or more; nan: so few can be told that three cannot be reached. A limit of zero is none: hardly a candle had a liquidation
     t,c,d=table(coin,tf); n=len(t); ok=np.isfinite; back=lambda b,m=5:np.array([b[max(0,i-m+1):i+1].any() for i in range(n)])
     def edge(v,q,N=300,gap=0):      # the percentile of the last N values up to a candle, or up to the one before it (gap)
         o=np.full(n,np.nan); w=[]
@@ -43,8 +43,8 @@ def exhausted(coin,tf):
         for sg,best,forced in ((1,d['H'],d['sh']*d['c']),(-1,-d['L'],d['lo']*d['c'])):
             fade=np.zeros(n,bool)
             for i in range(20,n): w=best[i-19:i+1]; f=sg*flow[i-19:i+1]; m=np.nanmax(f) if ok(f).any() else 0; fade[i]=ok(flow[i]) and w[-5:].max()>=w.max() and m>0 and f[-1]<=m/2
-            hot=edge(forced,97); fr,l=(edge(v,95 if sg>0 else 5) for v in (d['fr'],ls)); crowd=back((sg*d['fr']>sg*fr)|(sg*ls>sg*l)); liq=back((forced>hot)&(forced>0)); near=back(sg*z>=2); hold=back(held==sg)
-            told=ok(flow)&(ok(held)|hold)&ok(low)&(ok(hot)|liq)&(ok(fr)&ok(l)|crowd); k=fade.astype(int)+hold+((sg*dc>0)&(doi<0)&(doi<low))+liq+crowd; score=np.where(near,np.where(told,k,np.nan),0.); first=np.zeros(n,bool); last=-99
+            hot=edge(forced,97); fr,l=(edge(v,95 if sg>0 else 5) for v in (d['fr'],ls)); crowd=back((sg*d['fr']>sg*fr)|(sg*ls>sg*l)); liq=back((forced>hot)&(hot>0)); near=back(sg*z>=2); hold=back(held==sg)
+            known=ok(flow).astype(int)+(ok(held)|hold)+ok(low)+((ok(hot)&((forced==0)|(hot>0)))|liq)+(ok(fr)&ok(l)|crowd); k=fade.astype(int)+hold+((sg*dc>0)&(doi<0)&(doi<low))+liq+crowd; score=np.where(near,k,0.).astype(float); score[known<3]=np.nan; first=np.zeros(n,bool); last=-99
             for i in range(n):
                 if near[i] and k[i]>=3: first[i]=i-last>5; last=i
             out+=[score,first]

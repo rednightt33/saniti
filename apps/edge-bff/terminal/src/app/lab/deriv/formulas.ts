@@ -100,7 +100,9 @@ const noTrade = (D: ContractBars, spot: boolean) => spot ? D.quiet?.spot ? () =>
    other indicator. Two sizes that stand on either side of zero (longs and shorts, opened and closed) are each read against their own last ones: the line of the upper one above
    zero, of the lower one below it. `far`: 1 where a bar is beyond its line, and everywhere without a line */
 const beyond = (v: Col, st: Col, p: Params): Col => v.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === 1 && x > 0 ? 1 : 0);
-function sided(above: Col, below: Col, p: Params) { const a = measure(above, p), b = measure(below, p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
+/** a percentile of zero is no line: hardly a candle had any of it, and the smallest amount would lie beyond it (liquidations of a few cents on a quiet coin read "unusual", ERRORS M1820) */
+const aLine = (m: { up: Col; st: Col }, p: Params) => p.ref !== 'Percentile' ? m : { up:m.up.map(x => x === 0 ? null : x), st:m.st.map((x, i) => m.up[i] === 0 ? 0 : x) };
+function sided(above: Col, below: Col, p: Params) { const a = aLine(measure(above, p), p), b = aLine(measure(below, p), p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
 const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0);
 const LARGE = { big_pct:95, big_len:300 }, byPct = (p: Params): Params => ({ ref:'Percentile', ref_pct:p.big_pct, ref_len:p.big_len });
 
