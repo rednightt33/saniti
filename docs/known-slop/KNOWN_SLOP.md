@@ -1625,6 +1625,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
 | M1806 | "Kapan AK beli unusual?" told as not there: the word was held to an indicator that knows no single broker | KS-44 |
 | M1807 | The declared Railway configuration behind the live one: applying it would delete the beta's engine | KS-23 |
+| M1808 | A question of how low a figure went between two crossings: no kind of answer has a place for it | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

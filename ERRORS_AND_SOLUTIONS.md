@@ -26301,6 +26301,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1808 — "How low did it go while it was under 1x" had no place in any answer: the model thought to its limit twice and answered nothing (found 2026-12-30 by the user, over BBTN's Trade Flow Ticket Size Ratio: "berapa max bottom ... ketika dia turun menembus 1X dan naik menembus 1X?"; open: EXEC UD1087)
+
+- **Symptom:** the fixed sentence of UD1060 with "Coba satu atau dua syarat dulu.", after 50.1 s and US$ 0.0095.
+- **Verified (the service's log):** four calls, 12,000 words written, both answers cut off at their limit before a word of the form (`refused_at`: "The answer is no JSON of the given form (it was cut off").
+- **Root cause, structural:** an answer is one of eight fixed kinds, and what can be asked of a figure depends on the kind. Tried on the engine with one condition of each sort: 23 of 56 pairs of a condition and a kind of answer are refused, among them the days of a crossing or a candle on the page, and anything held against its own past but a list of stocks.
+  What is wanted back (how deep, how long, how often, on average, since when, the record) has a place in almost none. The rules answer this with examples: 285 sentences of questions in 33,900 characters.
+- **General class:** a question is put together of parts (whose, which figure, in what state, over which time, what is wanted of it), and the answers are not. Every new combination is a gap, and a rule for it closes that one alone (M1588, M1605, M1688, M1806).
+- **Solution (proposed, permanent):** one calculator of those parts in the engine, and a form that names the parts (EXEC UD1087). Beside it, an answer cut off is asked again with little thought, not with the same.
+
 ### M1807 — Applying the repository's `.railway/railway.ts` would delete the beta's Screener engine and its data (found 2026-12-30 by the agent in the plan of a resize; nothing was applied; open: the file waits for a pull of its own)
 
 - **Symptom:** `railway config plan` for one volume's size listed 9 deletions and 8 other changes: the service `screener-table-beta` and its volume, variables of `asset-price-loader`, `asset-redis-worker`, `orc-test-runner` and `stockbit-updater`, a health check of `alert-worker`.
