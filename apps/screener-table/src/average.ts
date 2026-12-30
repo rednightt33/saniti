@@ -11,7 +11,7 @@ import { Refused, type Screener } from './screen.ts';
 
 /** the id the model writes it by, in the figures of a table */
 export const AVERAGE = 'avg_price';
-const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Retail: 'Retail-heavy', Mixed: 'Mixed', Niche: 'Niche' };
+export const CLASS: Record<string, string> = { Institutions: 'Institutional-heavy', Retail: 'Retail-heavy', Mixed: 'Mixed', Niche: 'Niche' };
 /** whose average price: the clients of every broker, a type of broker, or one */
 export const EACH = 'Every broker', WHO = ['Foreign', 'Domestic', ...Object.keys(CLASS), 'One broker', EACH] as const /* the last one is of a table by broker alone */;
 /** the days without a word on them, the most there are, and stocks told at once (each has a file of its own) */

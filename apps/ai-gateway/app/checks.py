@@ -82,12 +82,12 @@ def laid(e, price, atr, lines):
 
 
 HELD_MINUTES = 240                                          # with a position open its AI is called this long after its last handoff at the latest (the user 2026-12-30: "Pemeriksaan nggak apa-apa 4 jam")
-PROOF_CASES = 30                                            # a stop or a target of an open trade is moved on so many cases like it at least (the user 2026-12-30: "harus statistically proven menggeser TP/ SL dapat membantu trade")
 
 
 def proven(p, asked=False):
-    """what a proof that a moved stop or target helps must be: enough cases like this one with the same time left, and a difference to leaving it that is above zero for sure. -> its words, for the reasons. `asked`: its owner asked for the move, so the figures are told and hold nothing up"""
-    lacks = [f'{p.cases} cases like it, fewer than {PROOF_CASES}'] * (p.cases < PROOF_CASES) + ['changed it does no better than left as it is'] * (p.changed_r <= p.left_r) + ['the lower end of the 90% interval of the difference is not above 0'] * (p.low_r <= 0)
+    """what a proof that a moved stop or target helps must be (the user 2026-12-30: "harus statistically proven menggeser TP/ SL dapat membantu trade"): cases like this one with the same time left, and a difference to leaving it that is above
+    zero for sure. How many cases are enough is the AI's to judge, as for an entry; the 30 asked for until 2026-12-31 were never the user's ("Hapus batas minimal 30 kejadian untuk menggeser stop dan target"). -> its words, for the reasons. `asked`: its owner asked for the move, so the figures are told and hold nothing up"""
+    lacks = ['changed it does no better than left as it is'] * (p.changed_r <= p.left_r) + ['the lower end of the 90% interval of the difference is not above 0'] * (p.low_r <= 0)
     if p.low_r > p.changed_r - p.left_r + .005:
         lacks.append(f'the lower end of the difference ({p.low_r:+.2f}) is above the difference itself ({p.changed_r - p.left_r:+.2f})')
     if lacks and not asked:

@@ -57,6 +57,7 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   /* the Terminal stands the futures' bar on the spot's and draws one line for both; a cell holds one of the two, so it is read against a line of its own (the audit of 2026-12-30, A5: half
      the futures figures beyond their own usual were not coloured, and half of the coloured ones were within it) */
   if (key === 'dv_strength' && p.ref !== 'Off') { const m = measure(v, p), far = ownSide(v, m.st), own = v.map((x, i) => x === null ? null : (x >= 0 ? 0 : 2) + (far[i] ? 1 : 0)), at = (is: number): Col => own.map(x => x === null ? null : +(x === is)); return { v, side:p.ref === 'Average' ? new Int8Array(v.length) : far, up:m.up, lo:limited(p) ? m.lo : null, raw:{ ...raw, up:m.up, lo:limited(p) ? m.lo : v.map(() => null), own, far_a:at(1), far_b:at(3) } } }
+  if (key === 'dv_exhaustion') return out(one(k === 'buy' ? raw.big_b : raw.big_s));                     // from the number of signs that is marked
   if (p.ref === 'Average') return out(new Int8Array(v.length));
   if (key === 'dv_absorption') { const s = out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off'); return p.ref === 'Off' ? { ...s, by:largeFlow(raw, p) } : s }      // a size of its own ("Large flow") where the line is off
   if (!limited(p)) return out(new Int8Array(v.length), false);

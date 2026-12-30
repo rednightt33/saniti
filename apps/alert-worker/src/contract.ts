@@ -13,13 +13,13 @@ import REG from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with {
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 
 export interface ContractRef { kind: 'contract'; indicator: string; output: string; params: Record<string, unknown> }
-interface Param { k: string; label: string; type: string; def: unknown; opts?: string[]; min?: number }
+interface Param { k: string; label: string; type: string; def: unknown; opts?: string[]; min?: number; max?: number; /** how it is drawn alone */ drawn?: boolean }
 interface Row { id: string; key: string; name: string; short?: string; params: Param[] }
 const BY_ID = new Map((REG as unknown as Row[]).map(r => [r.id, r]));
 /** the indicators an alert can read */
 export const CONTRACT_IDS: readonly string[] = [...BY_ID.values()].filter(r => ALERT_OUTPUTS[r.key]).map(r => r.id);
-/** how it is drawn, which no value reads */
-const DRAWN = new Set(['plot', 'legend', 'legendShut', 'ref_color']);
+/** how it is drawn, which no value reads: these on every indicator, and what the registry marks (`drawn`) */
+const DRAWN = new Set(['plot', 'legend', 'legendShut', 'ref_color']), drawn = (row: Row, k: string): boolean => DRAWN.has(k) || !!row.params.find(q => q.k === k)?.drawn;
 /** a number of candles or days no alert needs, and which would hold the engine */
 const MOST = 5000;
 
@@ -32,12 +32,13 @@ export function checkContract(ref: unknown, field: string): { row: Row; ref: Con
   const row = BY_ID.get(String(x.indicator)) ?? refuse(`${field}.indicator: ${String(x.indicator)} is not a futures indicator (right: "DV05").`, `${field}.indicator`, CONTRACT_IDS) as never;
   if (x.params !== undefined && !isObj(x.params)) refuse(`${field}.params is the settings of ${row.id} (right: {"roll": 4}).`, `${field}.params`);
   const given = (x.params ?? {}) as Record<string, unknown>, params: Record<string, unknown> = { ...(DEFAULTS as Record<string, object>)[row.key] };
-  for (const k of DRAWN) delete params[k];
-  for (const q of row.params) if (!DRAWN.has(q.k)) params[q.k] = q.def;
+  for (const k of Object.keys(params)) if (drawn(row, k)) delete params[k];
+  for (const q of row.params) if (!drawn(row, q.k)) params[q.k] = q.def;
   for (const [k, v] of Object.entries(given)) {
-    if (DRAWN.has(k)) continue; const q = row.params.find(y => y.k === k), at = `${field}.params.${k}`; if (!q) { refuse(`${at}: ${row.id} has no setting "${k}".`, at, row.params.map(y => y.k)); continue }
+    if (drawn(row, k)) continue; const q = row.params.find(y => y.k === k), at = `${field}.params.${k}`; if (!q) { refuse(`${at}: ${row.id} has no setting "${k}".`, at, row.params.map(y => y.k)); continue }
     if (q.type === 'enum') { if (!q.opts?.includes(String(v))) refuse(`${at} is one of ${q.opts?.join(', ')}.`, at, q.opts) }
-    else if (typeof v !== 'number' || !Number.isFinite(v) || q.type === 'integer' && !Number.isInteger(v) || v < (q.min ?? 0) || v > MOST) refuse(`${at} is a ${q.type === 'integer' ? 'whole ' : ''}number from ${q.min ?? 0} to ${MOST}.`, at);
+    else if (q.type === 'boolean') { if (typeof v !== 'boolean') refuse(`${at} is true or false.`, at, [true, false]) }
+    else if (typeof v !== 'number' || !Number.isFinite(v) || q.type === 'integer' && !Number.isInteger(v) || v < (q.min ?? 0) || v > (q.max ?? MOST)) refuse(`${at} is a ${q.type === 'integer' ? 'whole ' : ''}number from ${q.min ?? 0} to ${q.max ?? MOST}.`, at);
     params[k] = v;
   }
   const why = alertRefusal(row.key, params); if (why) refuse(`${field}: ${row.name} ${why}.`, field);

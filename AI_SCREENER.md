@@ -72,7 +72,7 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 |---|---|---|---|
 | `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
 | `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
-| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
+| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`, `top-brokers.ts` (the brokers of each stock by name); of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
 | `measure` | what a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, how long, how often, when, by week or by day of the week, against last week, how two move together | the calculator of parts (section 11): `measure-said.ts` reads the parts, `measure.ts` works them out | `measure-card.ts` |
 | `days` | on which days one stock met something | the calculator too (`when` of each stretch); a condition only the table keeps: `Screener.days`, its newest 21 days | `measure-card.ts`, `view.ts` |
 | `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
@@ -276,7 +276,7 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
 - **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/alike.ts`, `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
   copy is uploaded by hand and has no such paths.
-- **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025).
+- **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025). The three brokers that bought each stock most over 5 days or more are told by name since 2026-12-30 (`top_brokers`, UD1089).
 - **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
 - **A price day that came in part** is taken as whole (UD1017, "abaikan dulu").
 - **What moves the IHSG** is told by full market value, which is not how the IHSG is weighted (M1590).

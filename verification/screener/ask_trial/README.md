@@ -252,3 +252,5 @@ Before stage 1 of the calculator of parts goes to the beta (EXEC UD1087): the ru
 
 `taken-off.mjs` (params `"set": "taken-off"`; 30 December 2026, DeepSeek V4.1 Flash 1214 Low, under US$ 0.01): what goes on from an answer by what stands in it, the user's own conversations (ERRORS M1813, M1815). Four of five read as meant with one call, 2.0 to 4.8 s. The fifth, an average price
 added to a ranking, was written rightly and refused here alone, for the trial holds no figures to rank by; `tests/figures.test.ts` holds that road.
+
+`top-brokers.mjs` (`"set": "top-brokers"`; the same day and model, under US$ 0.01): the brokers of each stock by name (ERRORS M1816). The user's own words, sellers of the banks over a month, and the brokers of a sector added up (another table) were read as meant; "this week" was "cannot" and is fixed (ERRORS M1818).

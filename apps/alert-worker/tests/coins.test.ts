@@ -13,7 +13,7 @@ import type { Published } from '../../asset-indicator-worker/src/files.ts';
 import { ASSET_TIMEFRAMES, BlindError, CoinSource, periodEndUtc } from '../src/coins.ts';
 import { Unreachable } from '../../asset-indicator-worker/src/files.ts';
 import { checkConditions } from '../src/conditions.ts';
-import { CONTRACT_IDS, contractNeed } from '../src/contract.ts';
+import { checkContract, CONTRACT_IDS, contractEvent, contractNeed } from '../src/contract.ts';
 import { Evaluator } from '../src/loop.ts';
 import { validateBody } from '../src/server.ts';
 import { Sites } from '../src/sites.ts';
@@ -70,7 +70,15 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 15);
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 16);
+});
+
+test('Exhaustion: its switches are true or false, what only draws is no part of an alert, and it waits for the readings its signs are counted from', () => {
+  const ref = (params: any = {}, output = 'mark_b') => ({ kind: 'contract', indicator: 'DV20', output, params }), read = (params?: any, output?: string) => checkContract(ref(params, output), 'c').ref;
+  const own = read({ on_liq: false, marks: false, show: 'Signs', mark: 2 }); assert.equal(own.params.on_liq, false); assert.equal(own.params.mark, 2); assert.ok(!('marks' in own.params) && !('show' in own.params) && !('legend' in own.params));
+  assert.deepEqual(read({ marks: false, show: 'Signs' }), read()); for (const [bad, says] of [[{ on_liq: 0 }, /on_liq is true or false/], [{ mark: 6 }, /mark is a whole number from 1 to 5/], [{ liq_pct: 100 }, /from 50 to 99.9/], [{ mark: true }, /whole number/]] as const) assert.throws(() => read(bad), says);
+  const need = (params: any) => contractNeed([{ kind: 'test', test: { lhs: ref(params) } }]); assert.equal(need({}), 'reading'); assert.equal(need({ on_close: false, on_crowd: false }), 'flow');
+  assert.ok(contractEvent(ref({}, 'mark_s')) && !contractEvent(ref({}, 'is_sell')));
 });
 
 test('a futures alert waits until the candle and its contract are whole, then fires once; a price alert at the close', async () => {

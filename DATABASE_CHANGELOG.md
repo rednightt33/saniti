@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: Claude 2 trades short term, 48 hours at most
+
+- **The user's go (2026-12-31 WIB):** "Ini short term trading, maksimal 48 jam."; "Oke, pasang ke Claude 2 dengan tambahan kalimat itu".
+- **`20261230_170_ai_trader_claude_2_short_term.sql`** (sha256 `693e9b29…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (18:46 UTC). `ai_trader.account.hold_hours` of `claude-2` 168 to 48; a row in `ai_trader.theme` with the words of its new theme. No strategy is put away. A first try stopped before it reached the database (the runner had no DATABASE_URL yet) and changed nothing.
+- **Read back:** claude-2 at 48, the others at 168; its five running strategies and its open trade already held 48 hours at most. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: Claude 5 begins anew as another Claude 1
 
 - **The user's go (2026-12-31 WIB):** "A. Reset penuh (saran saya): jurnal kosong, saldo $10.000, tema Bebas, aturan seperti Claude 1. ... jalankan ini juga".

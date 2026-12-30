@@ -3,6 +3,7 @@
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
+import { quiet } from './ai-money.ts';
 import type { AiApi, AiEntry, AiReplay, AiState, AiTalks } from './ai-types.ts';
 import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
 
@@ -19,7 +20,7 @@ async function get<T>(path: string): Promise<T> { let r: Response; try { r = awa
 async function send<T>(method: string, path: string, body: unknown = {}): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method, headers: { ...J, 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
 const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
 export const api: Api & AiApi = {
-  ai: () => get<AiState>('/ai'),
+  ai: () => get<AiState>('/ai').then(quiet),
   aiBars: (ticker, tf) => get<BarsAnswer>('/ai/bars' + q({ ticker, tf })),
   aiReplay: (trader, name, version) => get<AiReplay>('/ai/replay' + q({ trader, name, version })),
   aiEntry: (trader, trade) => get<AiEntry>('/ai/entry' + q({ trader, trade })),
@@ -27,7 +28,7 @@ export const api: Api & AiApi = {
   aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
   aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),
   aiUncall: (trader, id) => send('POST', '/ai/uncall', { trader, id }),
-  aiTalk: (trader, talk) => get<AiTalks>('/ai/talk' + q({ trader, talk })),
+  aiTalk: (trader, talk) => get<AiTalks>('/ai/talk' + q({ trader, talk })).then(quiet),
   aiSay: (trader, message, talk, about) => send('POST', '/ai/say', { trader, message, ...(talk ? { talk } : {}), ...(about ? { about } : {}) }),
   aiTheme: (trader, o) => send('POST', '/ai/theme', { trader, ...o }),
   state: () => get<State>('/state'),

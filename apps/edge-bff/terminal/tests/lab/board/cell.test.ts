@@ -39,6 +39,7 @@ describe('a cell of a futures or spot indicator', () => {
     const signed = new Set(['delta', 'change', 'rate', 'paid', 'fut', 'spot']), seenBoth = new Set<string>();
     for (const key of keys) for (const p of settings(key)) for (const f of figuresOf(key, p)) { const s = seriesOf(key, p, f.k, B); expect(s.v).toHaveLength(N); expect(s.side).toHaveLength(N);
       if (key === 'dv_ls_zscore') { s.v.forEach((x, i) => expect(s.side[i]).toBe(x === null || Math.abs(x) <= p.sd ? 0 : Math.sign(x))); continue }
+      if (key === 'dv_exhaustion') { s.v.forEach((x, i) => { if (s.side[i] !== +(x !== null && Math.abs(x) >= p.mark)) throw new Error(`exhaustion ${f.k} ${JSON.stringify(p)} candle ${i}: ${x}`); if (s.side[i]) seenBoth.add(key) }); continue }      // from the marked number of signs
       if (key === 'dv_absorption') { if (p.ref === 'Average') expect(s.side.every(x => x === 0), `${key} average`).toBe(true); continue }     // the test above
       if (p.ref !== 'Percentile' && p.ref !== 'Standard deviation' || key === 'dv_ls_top' && (f.k === 'all') !== (p.ref_of === 'All accounts')) { expect(s.side.some(x => x !== 0), `${key} ${p.ref}`).toBe(false); continue }
       const v = f.one ? s.v.map(x => x === null ? null : Math.abs(x)) : f.k === 'ratio' ? seriesOf(key, { ...p, show:'Long %' }, 'share', B).v : s.v, at = limits(v, p);

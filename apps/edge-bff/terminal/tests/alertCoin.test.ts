@@ -35,7 +35,7 @@ describe('an alert on a futures indicator', () => {
     const live: LiveIndicator = { titleOf:title, base:title({ roll:4 }), outs:new Map([['contract:DV05:long', { ...defaults('DV05'), roll:4 }]]) } as any, got = followed({ conditions:[cond], name:`${title({ roll:1 })} > 5`, message:'' }, new Map([[iid, live]]), null)!;
     expect((got.conditions[0] as any).test.signal.lhs.params.roll).toBe(4); expect(got.name).toBe('Liquidated (total of 4) > 5');
   });
-  it('an alert keeps what its number was given in, and takes every other setting (ERRORS M1770)', () => {
+  it('an alert keeps what its number was given in, and takes every other setting (ERRORS M1782)', () => {
     const iid = '0123456789abcdef', alert = (id: string, out: string, params: any, value = 8, op: any = 'gt') => { const c = lineCondition({ source:src(id, out, params), op, target:{ value }, amount:value, bars:3 }); return { conditions:[{ ...c, src:[{ at:sourcePaths(c)[0], iid }] }] as any[], name:'mine', message:'' } };
     const now = (id: string, out: string, params: any) => new Map([[iid, { titleOf:() => 't', base:'t', outs:new Map([[`contract:${id}:${out}`, { ...defaults(id), ...params }]]) } as any as LiveIndicator]]);
     for (const [id, out, was, is] of [['DV04', 'rate', { per:'A year' }, { per:'A payment' }], ['DV05', 'long', { unit:'Coins' }, { unit:'USDT' }], ['DV06', 'ls', { show:'Ratio' }, { show:'Long %' }]] as [string, string, any, any][]) {
