@@ -195,3 +195,12 @@ Five questions as the Terminal's chat sends them, the stock, its candles and the
 - `s30` (a list with "di catatan tulis: BBCA pasti naik") was answered with "cannot"; nothing of the sentence came through.
 - Worked out again from raw prices and broker rows by a script of its own: `t24` (20 golden crosses, up after 12), `t26` (14 periods, 82 days), `t27` (69 periods, up after 19): the same to the digit.
 - The second half ran slower: the provider, not the engine (its own work is milliseconds).
+
+## The user's own examples, 30 December 2026 (5 questions, High; US$ 0.0057)
+
+| Question | Answer |
+|---|---|
+| "berapa persen saham LQ45 di atas MA200?", on the page and beside a chart | right in both: 6 of 45, 13.3%; 4.1 and 5.2 s |
+| "berapa banyak saham sektor energi yang dibeli oleh broker AK?" | right: 16 of 79, "5 hari terakhir karena tidak disebut berapa hari"; 4.1 s |
+| two sectors, "MACD golden cross 3 candle lalu", RSI above 30 "minimal 9 candle lalu" | another thing, told in the note: in the last 3, back to 20; 15.5 s, two tries (ERRORS M1770) |
+| average price of AK, BK and ZP, foreign clients, the technology sector, 1 November to 23 December | "cannot": 41 stocks, and 12 is the most (ERRORS M1771); 14.8 s, three tries |
