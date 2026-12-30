@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-30 — The futures audit's fixes (ERRORS M1726 to M1734); `edge-bff` `b354843f` on `f8003f2de`, `asset-derivative-feed` `15cbe178`, `asset-price-loader` `81f74cf1` (one run)
+
+- **The user's go (2026-12-30):** "boleh", to "Boleh saya pasang ketiganya?" (the beta's page, the futures data service with a short restart, one reload of the data of two days). The live site is not in it.
+- **Sync:** `origin/main` `cf5331453` was in the tested tree and had not moved; nothing WAITING or BUILDING. No migration, no new service. The alerts for coins, on the session branch, are not in it.
+- **1. `main` `cf5331453` to `f8003f2de`: `edge-bff` `b354843f`** (it was `327d1faa`) SUCCESS, `/version` `f8003f2de`. **2. `asset-derivative-feed` `15cbe178`** (it was `33fcab85`), uploaded 07:08:13 UTC between two candle closes, SUCCESS; the first log lines: 11 contracts, 8 spot, no line lost, XMR's file of 28 December waited for (`file_waited`).
+- **3. `asset-price-loader` `81f74cf1`** with `LOADER_STEPS` `migrate,derivatives_long`, `LOADER_ONLY` BTC, ETH and XMR (the only coins with a figure on the two days), `LOADER_CUTOFF` 2026-12-30T00:00Z: three SUCCESS, 57 s, the cache dropped (DATABASE_CHANGELOG this date). `LOADER_STEPS` `migrate` and `LOADER_ONLY` `*` again since, without a deploy.
+- **Not installed:** `asset-indicator-worker` (the AI traders' engine) reads the contract by the same rules with its next upload: of 6,247,605 figures compared 12 differ, all in CVX's five minutes and under 0.1 % of themselves.
+- **Cost:** none. **Rollback:** `edge-bff` `327d1faa`, `asset-derivative-feed` `33fcab85`; the loader's rows are made again by the loader before it.
+
 ## 2026-12-30 — UD1052 step 1: the Terminal's chat marks a state of any indicator; `screener-table-beta` `56ac0374`, `edge-bff` `327d1faa` on `cf5331453`
 
 - **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.
