@@ -125,26 +125,30 @@ def short(ticker):
     return ticker.split(':')[1]
 
 
-def per_coin(tests, traded):
-    """what a strategy did on each coin, in the tests of its own rule and then in its trades"""
+def per_coin(tests, traded, coins=None):
+    """what a strategy did on each coin it runs on (`coins`, None: every coin), in the tests of its own rule and in the trades of all its versions. The other coins of its tests are only counted: named here they were read as its own (audit 2026-12-30)"""
+    others, tests = [r for r in tests if coins and r['ticker'] not in coins], [r for r in tests if not coins or r['ticker'] in coins]
     out, names = [], ', '.join(dict.fromkeys(r['rule'] for r in tests if r['rule']))
-    for verdict, words in (('supported', 'held on'), ('rejected', 'lost on'), ('unclear', 'unclear on')):
+    for verdict, words in (('supported', 'held on'), ('rejected', 'lost, or did no better than without the signal, on'), ('unclear', 'unclear on')):
         those = [one_coin(r) for r in tests if r['verdict'] == verdict]
         if those:
             out.append(f'{words} {", ".join(those)}')
     said = f'Tested coin by coin{" as " + names if names else ""}: {"; ".join(out)}.' if out else 'Never tested coin by coin.'
     if any(not r['rule'] for r in tests):
         said += f' {UNNAMED}'
-    if traded:
-        said += ' Traded: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in traded) + '.'
-    return said
+    if others:
+        said += f' On {len(others)} other coin{"s" * (len(others) > 1)} of that test it does not run on, {sum(r["verdict"] == "supported" for r in others)} held.'
+    done, now = [r for r in traded if r['trades']], [n for r in traded for n in r.get('open') or []]
+    if done:
+        said += ' Traded, all versions: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in done) + '.'
+    return said + (f' Open: trade {", ".join(map(str, now))}.' if now else '')
 
 
 def advice(test, ticker):
     """at an entry: how the strategy's own test ended on this coin. It is told, it holds nothing up (the user 2026-12-29: "ini dalam bentuk instruksi saja dan sifatnya advice")"""
     if test is None:
         return f' This strategy was never tested on {short(ticker)} by itself.'
-    return f' Its own test lost on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.{"" if test["rule"] else " " + UNNAMED}' if test['verdict'] == 'rejected' else ''
+    return f' Its own test {"lost" if (test["average_net_pct"] or 0) <= 0 else "did no better than without the signal"} on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.{"" if test["rule"] else " " + UNNAMED}' if test['verdict'] == 'rejected' else ''
 
 
 # ---- a trade as a case

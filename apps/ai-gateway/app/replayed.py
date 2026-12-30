@@ -91,7 +91,7 @@ def match_said(b):
     m = b.get('match')
     if not m:
         return ' Not compared with your test: the dates of its data are not known.' if b.get('own') else ''
-    return f' On the dates of your test {b["test"][0]} it goes in {m["edge"]} times, you counted {m["own"]}' + ('. THEY DIFFER.' if m['differ'] else ': the same.')
+    return f' On the dates of your test {b["test"][0]} it goes in {m["edge"]} times, you counted {m["own"]}' + ('. THEY DIFFER.' if m['differ'] else ': the same.' if m['edge'] == m['own'] else ': nearly the same.')
 
 
 def said(row, own=(), coins=False):
