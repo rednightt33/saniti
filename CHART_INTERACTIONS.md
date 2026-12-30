@@ -184,7 +184,7 @@ semua chart EDGE"): a finger does on every chart of the module what it does on t
 - One finger **sideways** moves the view, and a quick one lets it glide on (C3, C15); on the dates' axis it stretches them (C4).
 - **Two fingers** zoom what is between them: the dates of a date chart, both axes of a scatter (C2).
 - A finger that **rests a moment** first (240 ms, the Terminal's own) takes the crosshair along and leaves the view.
-- A **tap** shows the crosshair there and keeps it, also when the tap chose a line, a dot or a day and the chart was drawn again.
+- A **tap** shows the crosshair there and keeps it, also when the tap chose a line, a dot, a day or a broker and the chart, or its whole card, was drawn again.
 - **Up and down is the page's scroll**, always. Where there is nothing to move (the whole of it is in view) a slide reads, as before.
 - Not by a finger: a value axis stretched (up and down is the scroll; the pinch, or Reset), a Ctrl box, a range picked by a drag (C14 B: the
   slide moves, as Shift + drag). The Leaderboard's rank chart keeps its own: a slide picks a range of ranks.

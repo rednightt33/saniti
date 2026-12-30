@@ -80866,7 +80866,35 @@
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
     "4275e5612",
-    "2c8bbd7e1"
+    "2c8bbd7e1",
+    "60df3eabf"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1801",
+   "finding_id": "M1801",
+   "title": "On a phone a window opened from the Terminal's right panel lay under that panel",
+   "errors": [
+    "M1801"
+   ],
+   "finding": "At 1100 px and below a window opened from the Broker activity panel stood behind it, unseen.",
+   "fix_note": "ERRORS M1801, Fixed",
+   "author_test": "By its author only: three windows at 390 px with the browser's own touch input (terminal_look/finger_check.mjs).",
+   "recheck_action": "On a real phone and a tablet: open every window of the right panel, close it, dock it back, and open the panel over a window by its button.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1801",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "60df3eabf"
    ],
    "from": "fix"
   },
@@ -80892,7 +80920,8 @@
    "area": "Charts",
    "fix_commits": [
     "4275e5612",
-    "2c8bbd7e1"
+    "2c8bbd7e1",
+    "60df3eabf"
    ],
    "from": "feature"
   }

@@ -32790,13 +32790,14 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 - **Yang tidak kena:** chart candle utama dan Flow Timeline di Terminal (lightweight-charts, sudah bisa); chart peringkat Leaderboard (geser = memilih rentang peringkat); chart Backtest dan Radar; gambar di AI Screener.
 - **Mouse di desktop tidak berubah:** pemeriksaan chart tiap halaman yang sudah ada lolos semua.
 - **Ikut diperbaiki:** garis silang yang hilang sesudah ketukan yang juga memilih garis, titik, atau hari (Sector: 6 dari 9 ketukan; jendela Institutional vs Retail).
-- **Ditemukan, tidak dikerjakan:** di HP, jendela yang dibuka dari panel kanan Terminal muncul di belakang panel itu.
+- **Lanjutan (user 2026-12-30: "Oke, perbaiki.", lalu "Abaikan 5 review dari audit. Sekarang kerjakan chart dulu."), commit `60df3eabf`:** di HP, jendela yang dibuka dari panel kanan Terminal tampil di depan, dan panelnya kembali saat jendela ditutup (M1801); garis silang tetap ada sesudah ketukan juga bila kartunya digambar ulang
+  (Broker P&L, M1800); panel dan jendela kecil Terminal diuji ulang dengan mouse: tidak berubah.
 - **Diuji:** 29 chart di enam halaman, 6 di Terminal, dan chart setup, dengan sentuhan browser di 390 px (`verification/charts/finger_check.mjs`). Tidak dilihat di iPhone sungguhan.
 
 ### Menunggu user
 
-- Izin memasang sembilan perbaikan ini di beta.
-- Lima pilihan dari audit (daftar "Pilihan user" di atas, tanpa chart dengan jari, yang sudah dikerjakan), belum dijawab; semuanya dibiarkan seperti sebelumnya.
+- Izin memasang chart dengan jari dan sembilan perbaikan ini di beta.
+- Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
 ### Tidak termasuk

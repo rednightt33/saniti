@@ -25836,13 +25836,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1801 — On a phone a window opened from the Terminal's right panel lay under that panel, unseen (found 2026-12-30 by the author, while trying a finger on the Terminal's charts; the user: "Oke, perbaiki"; fixed in `60df3eabf` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** at 1100 px and below, "Open Broker inventory in a window" (and Institutional vs Retail, Foreign × Domestic, Broker summary, Top brokers) seemed to do nothing: the window opened behind the panel that covers the chart.
+- **Verified root cause:** the panel is a drawer there, above every window by design (`floatwin.ts`: z-index 80 over 50 to 59), so that it can be opened over one. Nothing made it leave when it was the one that opened the window.
+- **General class:** a layer that stays over what it has just opened. Every window of the Terminal opened from the drawer.
+- **Fixed (permanent):** `floatwin.ts` says when a window opens and closes; an open drawer makes way and comes back when the last window has gone (`broker.ts`). Opened by its own button it stands over a window as before.
+- **Covers:** every window made by `floatwin.ts`, at every width with the drawer. **Not:** wider pages, where the panel stands beside the chart.
+- **Verified:** `terminal_look/finger_check.mjs`: three windows at 390 px in front, closed with the panel back, the button's own fold kept.
+- **Lesson:** what a button opens is looked for at the point where it should be seen (`elementFromPoint`), not in the page's code.
+
 ### M1800 — After a tap that also chose a line, a dot or a day the crosshair was gone, on Sector's large charts and in the Institutional vs Retail window (found 2026-12-30 by the author, while trying a finger on every chart; fixed in `4275e5612` and `2c8bbd7e1` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
 
 - **Symptom:** a tap shows the crosshair for a moment; after 6 of 9 taps in Sector's Cumulative return window it was gone, and always in the Terminal's Institutional vs Retail window. The figures under it could not be read by a finger there.
 - **Verified root cause (events logged in the built page):** a browser follows a tap with a mousemove of its own, then the click. The click chooses what stands there and the chart is drawn again without its crosshair. Sector's own cure (SECTOR-QA-20261214 F-05, `keepTap`) remembered the tapped place and let it go at the first mousemove: the browser's own, just before the click.
 - **General class:** a browser's stand-in mouse events after a touch taken for a mouse. Every page that clears a touch's state on `mousemove`.
-- **Fixed (permanent):** the shared module puts the crosshair back after the click of a tap (`shared/chart-zoom.ts` `fingers`), for every chart that keeps its box; `keepTap` passes over a mousemove within 800 ms of a tap.
-- **Covers:** every chart of the module. **Not:** Broker P&L's inventory chart, where a tap on a broker's area draws the whole card anew: the box is another one.
+- **Fixed (permanent):** the shared module remembers where the last tap was and puts the crosshair back there after the click (`shared/chart-zoom.ts` `tappedHere`), in the same box or in the one a card drawn anew puts in its place (`60df3eabf`); `keepTap` passes over a mousemove within 800 ms of a tap.
+- **Covers:** every chart of the module, Broker P&L's inventory chart too, where a tap on a broker's area draws the whole card anew.
 - **Verified:** 9 of 9 taps in Sector's window; `verification/charts/finger_check.mjs` and `terminal_look/finger_check.mjs` tap every chart.
 - **Lesson:** a touch is tried with the browser's touch input, never with made-up pointer events: only the first brings the stand-in events.
 

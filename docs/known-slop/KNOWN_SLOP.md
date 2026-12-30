@@ -1614,6 +1614,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1798 | "Nothing was extreme" while it loads, a figure of other candles unsaid, a number quietly replaced (audit of five, 2026-12-30) | KS-21, KS-22 |
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
+| M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
 
 ### Checker findings with no ERRORS entry
 
