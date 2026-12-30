@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import alarms, cases, checks, replayed
 from .cases import THREE, WANTED
-from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, PROOF_CASES, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, trade, waits
+from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, trade, waits
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
 from .reading import plain, seconds_of, stands_at, value_of
@@ -69,7 +69,7 @@ Timeframe = Annotated[str, Field(description='For example 5m, 15m, 1h or 4h')]
 class Proof(BaseModel):
     """What moving a stop or a target made in cases like this one of the past: the same kind of trade, as far on its way, with the same time left."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
-    cases: int = Field(ge=1, description=f'How many; {PROOF_CASES} at least')
+    cases: int = Field(ge=1, description='How many. What is enough is yours to judge: say why in reasons')
     left_r: float = Field(description='The average in R from that moment on with the stop and the target left as they are, after costs')
     changed_r: float = Field(description='The same with the move you ask for')
     low_r: float = Field(description='The lower end of the 90% confidence interval of the difference, case by case (changed minus left)')
@@ -1072,7 +1072,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                     now = await store.call_now(trader)
                     asked = await store.owner_asked(trader, now and not now['over'] and now['run_id'])
                     if proof is None and not asked:
-                        raise Refused(f'To move the stop or the target of an open trade also give proof: what it made in at least {PROOF_CASES} cases like it of the past, left as they are and changed, and the lower end of the 90% interval of the difference, which is above 0. Without it leave them.')
+                        raise Refused(f'To move the stop or the target of an open trade also give proof: what it made in cases like it of the past, left as they are and changed, and the lower end of the 90% interval of the difference, which is above 0. Without it leave them.')
                     evidence = proven(proof, asked) if proof else ''
         if evidence:
             reasons = f'{reasons[:3990 - len(evidence)].rstrip()}\n{evidence}'

@@ -1374,11 +1374,12 @@ def test_a_stop_or_a_target_of_an_open_trade_moves_with_proof_or_at_its_owners_w
         c.execute("INSERT INTO ai_trader.trade (tested, trader, decision_id, ticker, side, strategy_id, status, risk_pct, stop, first_stop, target, entry, entry_at, quantity, risk_usd, leverage, price, read_to) VALUES (false, %s, %s, %s, 'long', %s, 'open', 1, 95, 95, 110, 100, now(), 1, 5, 1, 100, now())", (t, d, BTC, s))
         run = c.execute("INSERT INTO ai_trader.run (trader, called_at, reasons, owner, state) VALUES (%s, now(), '[]', false, 'called') RETURNING run_id", (t,)).fetchone()[0]
     move, good = dict(trader=t, call=run, action='adjust', ticker=BTC, reasons=WHY), dict(cases=495, left_r=-.03, changed_r=.1, low_r=.02)
-    refuses(gateway, 'submit_decision', 'also give proof: what it made in at least 30 cases', **move, target=105.)
-    for bad, said in ((dict(cases=29), '29 cases like it, fewer than 30'), (dict(changed_r=-.03, low_r=0), 'no better than left as it is'), (dict(low_r=0), 'interval of the difference is not above 0'), (dict(low_r=.2), 'above the difference itself')):
+    refuses(gateway, 'submit_decision', 'also give proof: what it made in cases like it of the past', **move, target=105.)
+    for bad, said in ((dict(changed_r=-.03, low_r=0), 'no better than left as it is'), (dict(low_r=0), 'interval of the difference is not above 0'), (dict(low_r=.2), 'above the difference itself')):
         refuses(gateway, 'submit_decision', said, **move, target=105., proof=good | bad)
     says(gateway, 'submit_decision', **move, near_stop_pct=1)                                  # what calls it is no way out
     says(gateway, 'submit_decision', **move, stop=95., target=110.)                            # as it stands
+    says(gateway, 'submit_decision', **move, target=104., proof=good | dict(cases=9))         # how many are enough is the AI's to judge (the user 2026-12-31: "Hapus batas minimal 30 kejadian untuk menggeser stop dan target")
     says(gateway, 'submit_decision', **move, target=105., proof=good)
     [(reasons,)] = rows(database, f"SELECT reasons FROM ai_trader.decision WHERE trader = '{t}' ORDER BY decision_id DESC LIMIT 1")
     assert reasons == f'{WHY}\nProof: 495 cases like it with the same time left: left as it is -0.03 R, changed +0.10 R; the difference is +0.02 R at least (90%).'
