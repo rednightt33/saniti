@@ -26260,7 +26260,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
 - **Lesson:** a limit is measured on what is sent, not on what was typed.
 
-### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041`, on the branch; tested by its author only)
+### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** "berapa jumlah saham di sektor energi dan sektor keuangan yang MACD golden cross 3 candle lalu dan RSI menembus ke atas 30 minimal 9 candle lalu?" gave 7 stocks, in 15.5 s and two tries. The note says how it was read (in the last 3; back to 20), so nothing is hidden, but none of the seven is what was asked: their newest MACD crossings are 0, 1 and 2 candles old.
 - **Verified root cause:** a crossing has `within` alone, how far back at most (`src/screen.ts`: `for (let d = 0; d < c.n; d++)`, so 3 looks at today, 1 and 2 candles ago). The form has no place for one candle, nor for the nearest one a crossing may be from, so the model takes what there is (`src/chat.ts`, the rule of `within`).
@@ -26270,7 +26270,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** over 60 random conditions, more than 15 of them some candles back, give the stocks the Screener itself gives on those days (`tests/history.test.ts`); on the real figures of 23 December, energy stocks whose RSI fell under 30 between 5 and 10 candles back: 16, the same 16 as worked out apart from the published prices; the MACD of properties and infrastructures 3 candles back likewise (7, 6 of them with the volume spike). The model read four such questions right at the first try.
 - **Lesson:** a note that says "read as" is no answer where the engine holds the figures for the right one.
 
-### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041` and `c7a5265f6`, on the branch; tested by its author only)
+### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041` and `c7a5265f6`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** "harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor teknologi, 1 November sampai 23 Desember 2026": three tries, 14.8 s, then the fixed sentence. Nothing says that 41 stocks are too many, or that naming some of them works.
 - **Verified root cause:** `src/figures.ts` refuses more than 12 stocks (`MOST_STOCKS` in `src/average.ts`: each stock has a broker file of its own), the refusal is told to the model alone, which can neither choose twelve by itself nor say why. The same request for BBCA, INDY and ADRO is answered; the six averages of BBCA and INDY are those of the raw broker rows to the rupiah.
@@ -26282,7 +26282,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** KLBF, SILO and MIKA by AK, BK and ZP for foreign clients, 2 November to 23 December, equal the rupiah and lots of the raw broker rows added up apart.
 - **Lesson:** a refusal for size ends in a smaller answer or in the limit itself, never in "cannot".
 
-### M1785 — "Which broker bought most of a sector's stocks" was answered with "EDGE cannot answer this question" (found 2026-12-30 by the agent in the ten combinations the user ordered, c9; fixed the same day in `0f79ec041` and `a36edec4e`, on the branch; tested by its author only)
+### M1785 — "Which broker bought most of a sector's stocks" was answered with "EDGE cannot answer this question" (found 2026-12-30 by the agent in the ten combinations the user ordered, c9; fixed the same day in `0f79ec041` and `a36edec4e`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** "broker mana yang paling banyak beli saham sektor energi bulan ini dan di harga rata-rata berapa?": three tries, 17 s, then the fixed sentence.
 - **Verified root cause:** a table by `broker` was there for one stock alone (`src/chat.ts`, M1670); of several it was refused, although the engine keeps what every broker bought of every stock by the day (`src/flows.ts`).
@@ -26292,7 +26292,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** NI, XL and HP over the energy stocks, 1 to 23 December: 271.4, 229.2 and 177.9 billion rupiah, as the raw broker files of the 17 days added up apart.
 - **Lesson:** where the figures are kept by stock, day and broker, each way to add them up is asked for sooner or later.
 
-### M1786 — "Paling banyak dibeli" without "asing", as soon as the question named a number of days (found 2026-12-30 by the agent while building UD1062; fixed the same day in `9efefdddf`, on the branch; tested by its author only)
+### M1786 — "Paling banyak dibeli" without "asing", as soon as the question named a number of days (found 2026-12-30 by the agent while building UD1062; fixed the same day in `9efefdddf`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** a table of foreign net buying by sector over 5 days said "Dalam 5 hari terakhir. Paling banyak dibeli: Industrials"; between two dates the same table says "Paling banyak dibeli asing".
 - **Verified root cause:** `sentence` in `ai_screener/src/table-words.ts` puts "asing" behind the first words of the sentence, and looks for them at its start, where the days had been put before it.
@@ -26301,7 +26301,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
-### M1787 — The model was told how to fill the form and nowhere what the data is: a broker, an investor type and a type of broker stood beside one another as if they were one thing (found 2026-12-30 by the user, from M1771: "Asing dianggap pembeli keempat ... kita harus cari root cause generalnya"; the first step fixed in `30b5865ea`, on the branch; tested by its author and in a blind trial)
+### M1787 — The model was told how to fill the form and nowhere what the data is: a broker, an investor type and a type of broker stood beside one another as if they were one thing (found 2026-12-30 by the user, from M1771: "Asing dianggap pembeli keempat ... kita harus cari root cause generalnya"; the first step fixed in `30b5865ea`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author and in a blind trial)
 
 - **Symptom:** "broker AK, BK dan ZP, investor asing" was written as four buyers. Of 40 misreadings since 27 December, 15 are of a meaning the model was never told, 11 of a form without a place for it, 14 the program's own (the agent's own reading of their causes).
 - **Verified root cause:** 28,700 characters of rules say how each thing is written; what the model is called for stood in one sentence, and what a broker, an investor type or a market is, nowhere. The texts contradicted one another where they touched it: a rule read "Domestik, institusi, ritel: by type of broker" (domestic is an investor type), `terms.json` took "broker lokal" and "investor lokal" for one word, "dalam 5 hari terakhir" was a setting in one place and `within` in another, IHSG "no list of stocks" and the first of the lists, and what is not there was at once to be noted, left out and refused.
