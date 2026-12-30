@@ -15,7 +15,7 @@ BASE = 'http://screener-table-beta.railway.internal:8080'
 def call(path, body=None):
     began = time.monotonic()
     request = urllib.request.Request(BASE + path, method='GET' if body is None else 'POST', data=None if body is None else json.dumps(body).encode(),
-                                     headers={'content-type': 'application/json', 'x-screener-table-key': os.environ['ST_KEY'], 'x-screener-owner': 'screens-live-0001'})
+                                     headers={'content-type': 'application/json', 'x-screener-table-key': os.environ['ST_KEY'], 'x-screener-owner': 'f' * 16})
     try:
         with urllib.request.urlopen(request, timeout=90) as r:
             return r.status, json.loads(r.read()), round((time.monotonic() - began) * 1000)

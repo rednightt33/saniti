@@ -86,7 +86,7 @@ export async function netFigure(r: FlowRef, need: NetNeed, from: NetFrom, days: 
     if (!some) continue; const brokers: string[] = []; for (let j = 0; j < used.length; j++) if (used[j] > 0) { used[j] = brokers.length; brokers.push(names[j]) } for (let q = 0; q < n; q++) b[q] = used[b[q]];
     const none1 = none.subarray(0, n), f = figure(rf, { n, N: c, t: t.subarray(0, n), b: b.subarray(0, n), inv: inv.subarray(0, n), brd: brd.subarray(0, n), bv: bv.subarray(0, n), sv: sv.subarray(0, n), bl: none1, sl: none1, bf: none1, sf: none1, brokers, has: Uint8Array.from(has) }, known), y = new Float32Array(wide).fill(NaN);
     if (past) pastInto(f, [past[0], past[1]], c - 1, y, 0); else for (let d = 0; d < days && d < c; d++) { const q = f[c - 1 - d]; if (typeof q === 'number' && Number.isFinite(q)) y[d] = q } if (y.some(q => !Number.isNaN(q))) found.push([k, y]) }
-  const n = found.length; if (!n) return null; found.sort((a, b) => a[0] - b[0]); const out = new Float32Array(n * wide); found.forEach(([, y], q) => { for (let d = 0; d < wide; d++) out[d * n + q] = y[d] }); return { t: Uint16Array.from(found, x => x[0]), v: out, n, days: wide };
+  T.done(); const n = found.length; if (!n) return null; found.sort((a, b) => a[0] - b[0]); const out = new Float32Array(n * wide); found.forEach(([, y], q) => { for (let d = 0; d < wide; d++) out[d * n + q] = y[d] }); return { t: Uint16Array.from(found, x => x[0]), v: out, n, days: wide };
 }
 /** the reference of a series, where it is a flow indicator's figure */
 export const flowRef = (d: SeriesDef | undefined): FlowRef | null => { const r = (d as unknown as { ref?: FlowRef } | undefined)?.ref; return d?.group === 'flow' && d.kind === 'num' && r?.kind === 'flow' && typeof r.metric === 'string' ? r : null };
