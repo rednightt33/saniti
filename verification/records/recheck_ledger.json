@@ -81067,6 +81067,87 @@
    "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
    "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; on the page, in the chat and through the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1803"
+   ],
+   "key": "agent_20261230-eight/M1803",
+   "finding_id": "M1803",
+   "title": "\"Net sell\" told as open where the seller is named",
+   "finding": "\"asing ... net sell di pasar reguler\" was read right, and the note said: \"net sell\" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside \"broker ritel net sell, investor domestik net buy\" it named the figure of the domestic investors as the reading of the retail brokers' selling.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1803, Solution",
+   "author_test": "By its author only: tests/heard.test.ts.",
+   "recheck_action": "Ask with each kind of buyer and each word of buying and selling; read the note and the figures offered beside it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1803"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1804"
+   ],
+   "key": "agent_20261230-eight/M1804",
+   "finding_id": "M1804",
+   "title": "\"Industri telekomunikasi\" was one of two industries",
+   "finding": "Telecommunication Services, 8 stocks, was taken and said in the note; Wireless Telecommunication Services, 10 stocks, was not.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1804, Solution",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask for industries by everyday words that cover several names; look for names that share no word.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1804"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1805"
+   ],
+   "key": "agent_20261230-eight/M1805",
+   "finding_id": "M1805",
+   "title": "A table's note counted to a day after its figures",
+   "finding": "\"Desember 2026 dihitung sampai 30 Desember 2026\" over the foreign net buying of 1 to 23 December.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1805, Solution",
+   "author_test": "By its author only: tests/by-broker.test.ts.",
+   "recheck_action": "Ask for tables of this month and week while the broker data is behind the prices, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1805"
   }
  ]
 }

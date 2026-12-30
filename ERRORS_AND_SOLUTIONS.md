@@ -26301,6 +26301,30 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1803 — "Net sell" told as open to four readings where the question says whose it is, and told as read by a figure it was not (found 2026-12-30 by the agent in the ten questions of eight parts the user ordered, m4 and m5; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** "asing ... net sell di pasar reguler" was read right, and the note said: "net sell" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside "broker ritel net sell, investor domestik net buy" it named the figure of the domestic investors as the reading of the retail brokers' selling.
+- **Verified root cause:** `readings` in `src/heard.ts` tells of each trader's word one of whose indicators stands in the list, whatever that condition is of. A word of buying or selling says only the side; with the buyer named nothing is open.
+- **General class:** a note made from the words of the question and not from what was worked out.
+- **Solution (permanent):** a word at least half of whose indicators are figures of a buyer (read from the catalog's settings) is not told, and offers no other figure, where the question names the buyer; a buyer's own name ("investor domestik") is not told where the figure has it as a setting. Alone ("saham yang net sell") it is told as before.
+- **Covers:** foreigners, domestic investors, institutions, retail brokers and brokers by code. **Not:** "bandar", which stays open to several figures.
+
+### M1804 — "Industri telekomunikasi" was read as one of the two telecommunication industries (found 2026-12-30 by the agent in the same ten questions, m6; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** Telecommunication Services, 8 stocks, was taken and said in the note; Wireless Telecommunication Services, 10 stocks, was not.
+- **Verified root cause:** the model picks one name of the list, and nothing says that another name is a kind of it.
+- **General class:** an everyday word that covers several names of a list. In the lists of today this is the one pair whose shorter name ends the longer one; "Coal" and "Oil, Gas & Coal Support" are two different things.
+- **Solution (permanent):** a sector or industry whose name ends in the one taken is taken with it (`kindsToo` in `src/chat.ts`, read from the lists), and the note says so; not where the question writes the shorter name itself, or leaves the other out.
+- **Covers:** sectors and industries on the page and in the chat. **Not:** an everyday word for names that have no word in common, which stays the model's to read.
+
+### M1805 — The note of a table said it counts to 30 December, and its figures end on the 23rd (found 2026-12-30 by the agent in the same ten questions, m7; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** "Desember 2026 dihitung sampai 30 Desember 2026" over the foreign net buying of 1 to 23 December.
+- **Verified root cause:** days after the last broker day are cut from what is asked, and the model's sentence on them was put right for a list alone (`trimmed`, M1678), not for a table.
+- **General class:** a check made for one kind of answer that others need as well (KS-23).
+- **Solution (permanent):** a table's note goes through the same check, its average prices too.
+- **Covers:** every shape of table. **Not:** nothing known.
+
 ### M1787 — The model was told how to fill the form and nowhere what the data is: a broker, an investor type and a type of broker stood beside one another as if they were one thing (found 2026-12-30 by the user, from M1771: "Asing dianggap pembeli keempat ... kita harus cari root cause generalnya"; the first step fixed in `30b5865ea`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author and in a blind trial)
 
 - **Symptom:** "broker AK, BK dan ZP, investor asing" was written as four buyers. Of 40 misreadings since 27 December, 15 are of a meaning the model was never told, 11 of a form without a place for it, 14 the program's own (the agent's own reading of their causes).

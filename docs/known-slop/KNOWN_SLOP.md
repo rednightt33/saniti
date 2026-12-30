@@ -1620,6 +1620,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
 | M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
+| M1803 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
+| M1804 | "Industri telekomunikasi" read as one of two telecommunication industries | KS-44 |
+| M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
 
 ### Checker findings with no ERRORS entry
 

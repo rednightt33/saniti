@@ -222,3 +222,13 @@ Twelve questions written by the three reviewers of the context, the first four o
 - **The time is the provider's, not the context's.** The same text is thought over 2.6 times as long at one provider as at another (Cohere 2,087 words, Doubleword 801, both without the context). Three of the questions with the context at Doubleword (`"provider": "doubleword"` in the params, one call each): 969, 535 and 854 words against 788/659, 626/492 and 606/647; 4.7, 3.0 and 4.5 s against 3.6/3.2, 2.9/3.6 and 3.0/3.7. So about a quarter more, on three questions. Two versions are compared at one provider alone.
 - Most of these questions were read right without the context too: it is a guard for wordings nobody has tried, and the measured gain is small.
 
+## Ten questions of at least eight parts, 30 December 2026 (eight.json, High, on the beta with the context; US$ 0.030)
+
+The user: "Coba tanya 10 pertanyaan yang menggunakan 8 komponen minimal": a sector, an industry, an investor type and a market in every one, and four to seven more. 95 parts in all, the right reading written before any was asked.
+
+- **94 of 95 parts read right, 9 of 10 questions whole.** The one that was not: "industri telekomunikasi" as one of the two such industries, said in the note (ERRORS M1804).
+- The answers against another road: eight of them by a form written by hand through the connector (the same stocks, or none, each time); average prices of ZP and BK for foreign clients in AMMN, TINS, ANTM and INCO, and the two property stocks foreigners bought in Nego and sold in the regular market, from the raw broker rows: equal.
+- Six of the seven lists hold no stock, and the share asked for (m10) is 0 of 29: that many conditions together leave none. The answer names which one to loosen.
+- Two notes were wrong beside right figures (M1803, M1805).
+- **Time and cost:** 6.8 to 30.0 s, median 10.7 s; every one of the ten was asked a second time after 4 s (UD1063), and both tries are paid: US$ 0.0016 to 0.0066 a question.
+
