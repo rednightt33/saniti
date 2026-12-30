@@ -33,6 +33,45 @@ def count(net, z=Z):
             two(sum(won) / -sum(lost)) if sum(lost) else None]
 
 
+def sums(rows, net):
+    """what the figures of a proof are made of, so that those of any coins can be put together: trades, their sum in R, the sum of its squares, and the percents won and lost"""
+    r = [x[-1] for x in rows if x[-1] is not None]
+    return [len(r), *(round(v, 4) for v in (sum(r), sum(x * x for x in r), sum(v for v in net if v > 0), -sum(v for v in net if v < 0)))]
+
+
+# the least figures of its owner for what is new (the user 2026-12-31: "yang kita tambahkan adalah 1, 2, 3. Empat."; the fourth, better than without the signal, stands on the AI's own tests: EDGE does not count it)
+LEAST_STRENGTH, LEAST_FACTOR = 3, 1.3
+
+
+def proof(parts):
+    """{trades, mean, low, strength, factor} of the sums of some coins together, in R after costs; None: one of them has none, for it was counted before there were any"""
+    if not parts or any(p is None for p in parts):
+        return None
+    n, s, q, won, lost = (sum(v) for v in zip(*parts))
+    mean = s / n if n else None
+    wide = (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
+    return {'trades': n, 'mean': mean, 'low': None if wide is None else mean - student(n - 1, Z90) * wide, 'strength': mean / wide if wide and wide > 1e-6 else None, 'factor': won / lost if lost else None}
+
+
+def unproven(x):
+    """what of a proof is short of the least figures, in words"""
+    if x['low'] is None:
+        return [f'{x["trades"]} trades, too few to tell how sure the expectancy is']
+    return (['the expectancy is not above 0'] if x['mean'] <= 0 else ['the lower end of the expectancy is not above 0'] if x['low'] <= 0 else []) \
+        + (['the strength of the evidence cannot be told: every trade made the same'] if x['strength'] is None else [f'the strength of the evidence is {x["strength"]:.1f}, not {LEAST_STRENGTH}'] if x['strength'] < LEAST_STRENGTH else []) \
+        + ([f'the profit factor is {x["factor"]:.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+
+
+def proof_said(x):
+    if x is None:
+        return 'not told: it was counted before these were asked for, so have it counted again with count_entry'
+    if x['low'] is None:
+        return f'NOT MET: {unproven(x)[0]}'
+    lacks = unproven(x)
+    figures = f'expectancy {x["mean"]:+.2f} R after costs, {x["low"]:+.2f} R at its lower end (90%); strength of the evidence {"-" if x["strength"] is None else format(x["strength"], ".1f")} (at least {LEAST_STRENGTH}); profit factor {"-" if x["factor"] is None else format(x["factor"], ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
+    return f'NOT MET ({"; ".join(lacks)}): {figures}' if lacks else f'MET: {figures}'
+
+
 def grid_of(rows):
     """what each stop and target of GRID made of the same entries, in R after costs, and last what the rule's own did: [trades, won %, average win, average loss, average, the lower end of its 90% interval] each. `rows`: a trade each, None where it is not over"""
     if not rows:
@@ -76,7 +115,7 @@ def figures(told, test, given, first=None, picked=None):
     own_r = lambda rows: count([r[-1] for r in rows if r[-1] is not None], Z90)[4:7]          # noqa: E731
     late = lambda x: [v for at, v in x['trades'] if picked is not None and at >= picked]      # noqa: E731
     for t, x in told.items():
-        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
+        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'sums': sums(x.get('grid') or (), [v for _, v in x['trades']]), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
     began = [x['since'] for x in good.values() if x['since']]
     # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
     seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
@@ -89,7 +128,7 @@ def figures(told, test, given, first=None, picked=None):
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
     # fine: from when on a trade was followed on 5-minute candles, as live
     return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
-            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
+            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), 'sums': [sum(v) for v in zip(*(c['sums'] for c in coins.values() if 'sums' in c))], **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
             'grid': grid_of([r for x in good.values() for r in x.get('grid') or ()]), **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 

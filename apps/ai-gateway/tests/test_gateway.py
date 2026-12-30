@@ -1433,6 +1433,58 @@ def test_the_statistician_weighs_what_is_launched_and_gone_in_by(gateway, databa
     assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)), 'a change of the risk alone asks for no new judgement'
 
 
+def proven_by(**coins):
+    """what EDGE counted, with what a proof is made of. `coins`: of each, how many trades made 2 R and how many lost 1 R; None: counted before there were such sums"""
+    def of(v):
+        return dict(since=1, all=MADE, r=[-.11, -.55, .33], after=[0] + [None] * 7, **({'sums': [sum(v), 2. * v[0] - v[1], 4. * v[0] + v[1], 3. * v[0], 1.5 * v[1]]} if v else {}))
+    return {**FIGURES, 'coins': {f'CRYPTO:{t}': of(v) for t, v in coins.items()}}
+
+
+def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
+    """the user 2026-12-31: "Ini akan dijadikan gate untuk seekers"; "syarat 1-3 juga berlaku untuk trade yang AI buka sendiri"; "trade yang diminta oleh pemilik juga harus direview" """
+    t = 'claude-least'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader, must_prove) VALUES (%s, true) ON CONFLICT (trader) DO UPDATE SET must_prove = true', (t,))
+    s = dict(trader=t, name='must_be_proven', rules='Long after longs were liquidated, stop 2 ATR.', reason='The forced sellers are done.')
+    says(gateway, 'save_strategy', **s, entry=rule_of(SPIKE, tickers=[BTC, 'CRYPTO:HYPE']))
+
+    def count(figures):
+        with psycopg.connect(database['owner'], autocommit=True) as c:
+            c.execute("INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures) SELECT strategy_id, now(), now(), %s FROM ai_trader.strategy WHERE trader = %s AND name = 'must_be_proven' ORDER BY version DESC LIMIT 1 "
+                      "ON CONFLICT (strategy_id) DO UPDATE SET figures = excluded.figures, counted_at = now()", (json.dumps(figures), t))
+    go = dict(launch=True, weighed=WEIGHED)
+    for figures, said in ((proven_by(BTC=(40, 60), HYPE=(4, 6)), 'NOT MET (the lower end of the expectancy is not above 0'), (proven_by(BTC=(60, 60), HYPE=None), 'have it counted again with count_entry'), (proven_by(BTC=(60, 60), HYPE=(10, 90)), 'NOT MET'), (FIGURES, 'have it counted again')):
+        count(figures)
+        assert 'Save it with launch false' in refuses(gateway, 'save_strategy', said, **s, **go)
+    count(proven_by(BTC=(60, 60), HYPE=(8, 10)))
+    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, **go), 'both coins together'
+    count(proven_by(BTC=(10, 90), HYPE=(1, 10)))
+    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)), 'what is launched goes on'
+    # an entry of its own: the coin it is for, whatever the others made
+    def own(figures):
+        return {**opens(database, t, ticker=BTC, strategy='must_be_proven'), 'point': point(database, t, figures=figures)}
+    bad, good = own(proven_by(BTC=(40, 60), HYPE=(90, 60))), own(proven_by(BTC=(60, 60), HYPE=(1, 60)))
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        run = c.execute("INSERT INTO ai_trader.run (trader, called_at, reasons, owner, state) VALUES (%s, now(), '[]', false, 'called') RETURNING run_id", (t,)).fetchone()[0]
+    assert 'on CRYPTO:BTC, as EDGE counted point' in refuses(gateway, 'submit_decision', 'NOT MET (the lower end', **bad, call=run)
+    refuses(gateway, 'submit_decision', 'have it counted again', **own(FIGURES), call=run)
+    says(gateway, 'submit_decision', **good, call=run)
+
+    def last():
+        return rows(database, f"SELECT reasons FROM ai_trader.decision WHERE trader = '{t}' ORDER BY decision_id DESC LIMIT 1")[0][0]
+    assert 'The least figures of its owner, MET: expectancy +0.50 R after costs' in last()
+    with psycopg.connect(database['owner'], autocommit=True) as c:                             # its owner asks for the trade: told, and theirs to decide
+        talk = c.execute('INSERT INTO ai_trader.talk (trader, title) VALUES (%s, %s) RETURNING talk_id', (t, 'long')).fetchone()[0]
+        c.execute("INSERT INTO ai_trader.said (talk_id, by, words, run_id, read_at) VALUES (%s, 'owner', 'long BTC sekarang', %s, now())", (talk, run))
+    says(gateway, 'submit_decision', **{**bad, 'point': point(database, t, figures=proven_by(BTC=(40, 60)))}, call=run)
+    assert 'NOT MET (' in last() and last().endswith('Opened at the word of its owner.')
+    n = point(database, t, figures=proven_by(BTC=(60, 60), HYPE=(10, 90)))
+    said = says(gateway, 'count_entry', trader=t, ticker=BTC, point=n, call=run)
+    assert 'For an entry of your own in BTC: MET: expectancy +0.50 R' in said and 'For a rule on all 2 coins: NOT MET' in said
+    assert 'meet the least figures of your owner' in says(gateway, 'read_account', trader=t) and 'least figures' not in says(gateway, 'read_account', trader='claude-1')
+    assert 'LEAST FIGURES' not in says(gateway, 'count_entry', trader='claude-rules', ticker=BTC, point=point(database, 'claude-rules'))
+
+
 def test_edge_counts_the_very_way_an_ai_means_to_go_in(gateway, database, monkeypatch):
     """the user 2026-12-31: "historical kalau entry pada kondisi yang konstelasi demikian akan menghasilkan statistik yang demikian pula" """
     from app import tools
@@ -1450,7 +1502,7 @@ def test_edge_counts_the_very_way_an_ai_means_to_go_in(gateway, database, monkey
     assert (entry['coins'], entry['enter'], hours, ticker) == (None, {'line': {'indicator': 'sma', 'output': 'sma', 'timeframe': '15m'}, 'away_atr': .5, 'within': 16}, 48, BTC) and not {'risk_pct', 'one_at_a_time'} & set(entry), 'coins and risk are no part of it'
     grid = {'stops': [1, 2], 'times': [1.2, 2], 'cells': [[40, 45., 1., -1., .1, -.1], [40, 40., 1.8, -1., .3, .1], [40, 50., 1.1, -1., 0., -.2], [40, 30., 1.9, -1., -.1, -.3], [40, 33., 1.9, -1., -.11, -.55]]}
     with psycopg.connect(database['owner'], autocommit=True) as c:
-        c.execute('UPDATE ai_trader.point SET counted_at = now(), tried_at = now(), figures = %s WHERE point_id = %s', (json.dumps({**FIGURES, 'signals': 80, 'grid': grid, 'after': [1, 100., 2., None, 2., None, None, None]}), n))
+        c.execute('UPDATE ai_trader.point SET counted_at = now(), tried_at = now(), figures = %s WHERE point_id = %s', (json.dumps({**FIGURES, 'sums': [1, 1., 1., 1., 0.], 'signals': 80, 'grid': grid, 'after': [1, 100., 2., None, 2., None, None, None]}), n))
     said = ask(entry=way)
     assert f'Point {n}: ' in said and rows(database, f"SELECT count(*) FROM ai_trader.point WHERE trader = '{t}'") == [(1,)], 'the very same one is not counted twice'
     assert 'BTC: 24 cases, 33% won (35% needed to break even)' in said and 'It came true 80 times; the others are orders that were not reached' in said and 'Since it was picked: 1 case, 100% won, average win +2.00%, +2.00% a trade.' in said

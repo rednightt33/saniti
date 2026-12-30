@@ -11,7 +11,7 @@ from .pool import pool
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT confirmed_by FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
          'SELECT tested, close_from, hold_hours FROM ai_trader.trade LIMIT 0', 'SELECT least_leverage FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0',
-         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm, must_extreme, must_statistician FROM ai_trader.account LIMIT 0',
+         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm, must_extreme, must_statistician, must_prove FROM ai_trader.account LIMIT 0',
          'SELECT watch FROM ai_trader.handoff LIMIT 0', 'SELECT size FROM ai_trader.file LIMIT 0',
          'SELECT verdict, ci_low_pct FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
@@ -246,14 +246,14 @@ class Store:
 
     async def terms(self, trader):
         """what a strategy of it is held to; a slot the engine has not begun yet has no account and nothing is traded for it"""
-        return await self._one('SELECT hold_hours, must_extreme, must_statistician FROM ai_trader.account WHERE trader = %s', (trader,)) or {'hold_hours': 168, 'must_extreme': False, 'must_statistician': False}
+        return await self._one('SELECT hold_hours, must_extreme, must_statistician, must_prove FROM ai_trader.account WHERE trader = %s', (trader,)) or {'hold_hours': 168, 'must_extreme': False, 'must_statistician': False, 'must_prove': False}
 
     async def add_point(self, trader, ticker, entry, hold_hours):
         return (await self._one('INSERT INTO ai_trader.point (trader, ticker, entry, hold_hours) VALUES (%s, %s, %s, %s) RETURNING point_id', (trader, ticker, Jsonb(entry), hold_hours)))['point_id']
 
     async def same_point(self, trader, entry, hold_hours):
-        """the very same one, counted in the last day"""
-        r = await self._one("SELECT point_id FROM ai_trader.point WHERE trader = %s AND entry = %s AND hold_hours = %s AND wrong IS NULL AND created_at > now() - interval '1 day' ORDER BY point_id DESC LIMIT 1", (trader, Jsonb(entry), hold_hours))
+        """the very same one, counted in the last day with all that is counted now"""
+        r = await self._one("SELECT point_id FROM ai_trader.point WHERE trader = %s AND entry = %s AND hold_hours = %s AND wrong IS NULL AND (figures IS NULL OR figures ? 'sums') AND created_at > now() - interval '1 day' ORDER BY point_id DESC LIMIT 1", (trader, Jsonb(entry), hold_hours))
         return r and r['point_id']
 
     async def point(self, trader, point_id):
@@ -264,9 +264,9 @@ class Store:
         return await self._all("SELECT point_id, ticker::text AS ticker, entry, hold_hours, created_at, counted_at, figures - 'at' - 'grid' AS figures, wrong, (SELECT count(*) FROM ai_trader.point q WHERE q.trader = p.trader AND q.created_at > now() - interval '1 day') AS day FROM ai_trader.point p WHERE trader = %s ORDER BY point_id DESC LIMIT %s", (trader, last))
 
     async def counts(self, trader):
-        """every rule of it that EDGE has counted, with its longest time: of points and of strategies in any version"""
-        return await self._all("""SELECT entry, hold_hours, figures -> 'all' AS made FROM ai_trader.point WHERE trader = %(t)s AND figures IS NOT NULL
-            UNION ALL SELECT s.entry, s.hold_hours, r.figures -> 'all' FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %(t)s AND r.figures IS NOT NULL""", {'t': trader})
+        """every rule of it that EDGE has counted, with its longest time and what a proof is made of, coin by coin, the newest count first: of points and of strategies in any version"""
+        return await self._all("""SELECT q.entry, q.hold_hours, (SELECT jsonb_object_agg(c.key, c.value -> 'sums') FROM jsonb_each(q.figures -> 'coins') c) AS sums FROM (SELECT entry, hold_hours, figures, counted_at FROM ai_trader.point WHERE trader = %(t)s AND figures IS NOT NULL
+            UNION ALL SELECT s.entry, s.hold_hours, r.figures, r.counted_at FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %(t)s AND r.figures IS NOT NULL) q ORDER BY q.counted_at DESC""", {'t': trader})
 
     async def owner_asked(self, trader, run_id):
         """whether the owner spoke in a call, on the page or in the call itself; one that its owner began by hand (no number) is their own"""
