@@ -1,5 +1,5 @@
 /* The check of 2026-12-30 (EXEC UD1061): a part of a question that goes missing is asked for once, a number that was replaced is told, no sentence of the model stands as EDGE's with an advice or a figure of its own, and nothing in a request makes a question
-   dear. ERRORS M1744 to M1752; what a chart tells of it is apps/edge-bff/ai_screener/tests/told-whole.test.ts's. */
+   dear. ERRORS M1747 to M1755; what a chart tells of it is apps/edge-bff/ai_screener/tests/told-whole.test.ts's. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { NoJson, parse } from '../src/chat.ts';
@@ -40,6 +40,7 @@ test('the numbers behind an indicator\'s name are its settings; where a list has
   const macd = [at('I06', { fast_length: 8, slow_length: 21, signal_length: 5 })], x = C('I06', 'above', null, { f: 'l1' }), a = await says('saham yang MACD 5 35 5 di atas sinyal', [{ conditions: [x] }], on(macd)), b = await says('saham yang MACD di atas sinyal', [{ conditions: [x] }], on(macd)); assert.deepEqual([a.ask.conds[0].as.slow_length, a.ask.conds[0].as.fast_length], [35, 5]); assert.match(a.note, /MACD \(fast 5, slow 35, signal 5\) seperti yang Anda tulis\./); assert.ok(!/Mengikuti chart/.test(a.note)); assert.match(b.note, /^Mengikuti chart Anda: MACD \(fast 8, slow 21, signal 5\)\.$/);
   // over no chart there is only the usual one
   const c = await says('saham yang MACD 5 35 5 di atas sinyal ya', [{ conditions: [x] }]); assert.match(c.note, /MACD 5\/35\/5 tidak ada untuk daftar ini, jadi dipakai MACD 12\/26\/9\./); const d = await says('yang RSI 10 nya di bawah 45', [{ conditions: [C('I13', 'below', 45, { set: ['period=9'] })] }]); assert.match(d.note, /RSI 10 tidak ada untuk daftar ini, jadi dipakai RSI 9\./); assert.equal((await says('yang RSI 14 nya di bawah 45', [{ conditions: [low] }])).note, '');
+  const ema = await says('saham yang EMA 34 nya di atas EMA 89', [{ conditions: [C('I02', 'above', null, { f: 'l2', set: ['period=20'], second: '50' })] }], on([at('I02', { length: 34 }), at('I02', { length: 89 })])); assert.match(ema.note, /EMA 34 dan 89 tidak ada untuk daftar ini, jadi dipakai EMA 20 dan 50\./);
 });
 test('a chart whose indicator counts in something else than the list is not followed in name alone, and the model\'s own note stays beside the program\'s', async () => {
   const hhi = [at('FL13', { unit: 'value', window: 10 })], a = await says('saham yang hhi beli nya di atas 0', [{ conditions: [C('FL13', 'above', 0)] }], on(hhi)); assert.match(a.note, /\(in rupiah\) di chart Anda tidak ada untuk daftar saham, jadi dipakai .*\(in lot\)\./); assert.ok(!/Mengikuti/.test(a.note));

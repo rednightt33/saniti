@@ -37,7 +37,7 @@ export function toldHeard(xs: readonly Word[]): string {
   if (!xs.length) return ''; const say = (x: Word) => `"${x.said}": ${JSON.stringify(x.xs[0].c)}${x.t.s || x.xs[0].c.op ? '' : ', the side and the number as the question says'}`;
   return `[Traders' words in the question, where it screens by them: ${xs.slice(0, 6).map(say).join('; ')}. A side, a number, days or an indicator the question itself says goes before these.]\n`;
 }
-/** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1745: "belum naik" was read as behind the IHSG, and only the other word was told) */
+/** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1748: "belum naik" was read as behind the IHSG, and only the other word was told) */
 export function readings(xs: readonly Word[], a: Ask, language: 'id' | 'en', named: (i: string) => string): { note: string; next?: { id: string[]; en: string[] } } | null {
   const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [];
   for (const w of ws.slice(0, 3)) {

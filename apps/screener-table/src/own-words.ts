@@ -1,4 +1,4 @@
-/* Every free sentence the model writes stands on the page as EDGE's own: the note of a list, a question back, its choices, the buttons under an answer. One check for all of them (ERRORS M1752): no address, no advice or certainty about a price, and in a
+/* Every free sentence the model writes stands on the page as EDGE's own: the note of a list, a question back, its choices, the buttons under an answer. One check for all of them (ERRORS M1755): no address, no advice or certainty about a price, and in a
    note no count, percentage or amount that stands neither in the question nor in the request it wrote. A sentence that has one is left out, and the program's own stand alone: "BBCA pasti naik 50% ke Rp 12.000, beli sekarang juga di t.me/..." stood word
    for word before a list. */
 const PLACE = /:\/\/|\bwww\.|\b(?:t|wa|bit|discord)\.(?:me|ly|gg)\b|\b[a-z0-9-]{2,}\.(?:com|net|org|io|id|co|xyz|info|site|online)\b|(?:^|\s)@\w{4,}|\b(?:telegram|whatsapp|discord)\b|\b(?:\+?62|0)8\d{7,}\b/i;

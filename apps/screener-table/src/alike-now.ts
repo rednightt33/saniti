@@ -12,7 +12,7 @@ import { CLIENTS, LONG } from './sums.ts';
 /** an indicator of the Terminal's chart, with its settings there */
 export interface Shown { id: string; params: Record<string, unknown> }
 const list = (v: unknown): string => (Array.isArray(v) ? [...v].map(String).sort().join(',') : String(v ?? '').split(',').map(x => x.trim()).sort().join(','));
-/** by what the same people's trades are ranked, or counted in: a choice with another one is further, and still the nearest. "Top gross buyers" became the foreigners' net buying (ERRORS M1744) */
+/** by what the same people's trades are ranked, or counted in: a choice with another one is further, and still the nearest. "Top gross buyers" became the foreigners' net buying (ERRORS M1747) */
 const HOW = /^(?:rank|unit|measure|ranking)$/;
 /** how far a choice of the catalog is from the settings on the chart: 0 the same, by how many times a length differs, or null where it is another thing (other people, another market) */
 function away(set: Record<string, unknown>, p: Record<string, unknown>): number | null {

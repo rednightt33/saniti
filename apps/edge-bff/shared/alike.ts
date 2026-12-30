@@ -3,7 +3,7 @@
 
    A period is as many candles as those picked. Of each indicator shown two things are compared, its average over the candles and where it went (the average of the last quarter less that of the first); a period is like the picked one when each of them is
    no further from it than NEAR of what is usual for that figure on this chart (its standard deviation over all periods of that length). One that is further in a single one is not named: nothing is called alike because it is the least different. */
-/** `MOST`: how many of them are drawn; all are counted: twelve stood there as the count of 51, and the share that rose was of the twelve alone (ERRORS M1750) */
+/** `MOST`: how many of them are drawn; all are counted: twelve stood there as the count of 51, and the share that rose was of the twelve alone (ERRORS M1753) */
 export const NEAR = .7, NONE = 10, MOST = 12, WHOLE = .75, BEFORE = 60;
 /** a figure on the candles: `way` alone where its level says nothing (a running total); `of`: what its values are */
 export interface Figure { name: string; v: ArrayLike<number | null>; way?: true; /** worked out anew within each period: the price as a change since its first candle, the volume beside that of the sixty candles before */ own?: 'price' | 'volume' }

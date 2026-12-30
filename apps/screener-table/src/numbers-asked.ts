@@ -1,4 +1,4 @@
-/* The numbers a question writes behind an indicator's name, "MACD 5 35 5", "ATR 21", "RSI 10", and what became of them (ERRORS M1747). The form has a place for a length that is a choice of the catalog alone, so those of a MACD went without a word, and the
+/* The numbers a question writes behind an indicator's name, "MACD 5 35 5", "ATR 21", "RSI 10", and what became of them (ERRORS M1750). The form has a place for a length that is a choice of the catalog alone, so those of a MACD went without a word, and the
    chart's stood in their place under "Mengikuti chart Anda". Beside a chart they are read as they were asked; where a list has them not, the program says which were taken, whatever the model wrote of it. */
 import type { Ind } from './keys.ts';
 import { nameOf, paramsOf } from './marks.ts';

@@ -62,7 +62,7 @@ export function drawnAs(def: SeriesDef, id: string, params: Params, not: Readonl
   const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || x.kind === 'flow' && x.metric === id) { x.params = { ...x.params, ...own }; if (outs.includes(own.side as string) && outs.includes(x.output)) x.output = own.side /* the selling of a figure that has both is another line of it */ } Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
 }
 const UNITS: Record<string, string> = { IDR: 'Rp B', lot: 'lots', '%': '%', brokers: 'brokers', sd: 'SD', x: '×' };
-/** the same of a figure in a list, by the settings it has beside its choices: 47 brokers stood there as "47%" (ERRORS M1744) */
+/** the same of a figure in a list, by the settings it has beside its choices: 47 brokers stood there as "47%" (ERRORS M1747) */
 export function unitAs(id: string, f: object, p: Params, as: Params, unit: string): string { const out = /^flow\|(\w+)\|/.exec((f as { o?: { val?: string } }).o?.val ?? '')?.[1], a = out && unitIn(id, { ...p, ...as }, out), b = out && unitIn(id, p, out); return !a || !b || a === b ? unit : UNITS[a] ?? '' }
 /** the unit of a figure read with the settings of the chart, where these give it another than the catalog's: lots in place of rupiah */
 export function unitDrawn(def: SeriesDef, was: SeriesDef | undefined, unit: string): string {

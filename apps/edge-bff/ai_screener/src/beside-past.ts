@@ -83,7 +83,7 @@ export function testFound(on: OverChart, x: Series, t0: NonNullable<SeekAsk['tes
 }
 const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
-/** to which day it could be read, where the chart goes on, and which of several conditions is known over fewer candles: nothing said that the marks of broker data ended a week before the chart (ERRORS M1750) */
+/** to which day it could be read, where the chart goes on, and which of several conditions is known over fewer candles: nothing said that the marks of broker data ended a week before the chart (ERRORS M1753) */
 export function dataTo(dates: readonly string[], on: Pick<OverChart, 'from' | 'to' | 'each'>, z: number, names: readonly string[]): string[] {
   const last = dates[dates.length - 1], D = (k: number) => d1(dates[Math.max(0, Math.min(dates.length - 1, k))], false, last), xs = on.each?.flatMap((e, j) => e[0] > on.from || e[1] < on.to ? [`${esc(names[j] ?? 'One of them')} is known from ${D(e[0])} to ${D(e[1])}; on other days it counts as not met.`] : []) ?? []; if (xs.length) return xs; return on.to < z && on.to >= 0 ? [`Its data goes to ${D(on.to)}.`] : [];
 }

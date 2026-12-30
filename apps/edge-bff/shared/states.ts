@@ -16,7 +16,7 @@ const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinit
 export function sideOf(x: Told, l: Limits): (number | null)[] {
   const N = x.v.length, at = (c: Col, k: number) => { const y = c[k]; return num(y) ? y : null }, all = Array.from({ length: N }, (_, k) => at(x.v, k));
   if (x.side) return all.map((v, k) => v === null ? null : at(x.side!, k)); if (l.beside) { const own = x.own ?? x.v; return all.map((_, k) => { const y = at(own, k), a = x.lo ? at(x.lo, k) : null, b = x.hi ? at(x.hi, k) : null; return y === null || a === null && b === null ? null : b !== null && y > b ? 1 : a !== null && y < a ? -1 : 0 }) }
-  // a percentile line stands over a figure alone: its low side is under the same line's mirror, the percentile from below ("ekstrem" marked the high side alone under two chips, ERRORS M1748)
+  // a percentile line stands over a figure alone: its low side is under the same line's mirror, the percentile from below ("ekstrem" marked the high side alone under two chips, ERRORS M1751)
   if (l.ref) { const p = l.ref.kind === 'pctl', q = Math.max(l.ref.q, 100 - l.ref.q), r = refRead(all, p ? { ...l.ref, q } : l.ref), low = p ? refRead(all, { ...l.ref, q: 100 - q }) : r; return all.map((_, k) => r.above[k] === null || r.above[k] === undefined ? null : r.above[k] ? 1 : low.below[k] ? -1 : 0) }
   return all.map(v => v === null ? null : l.hi !== undefined && v > l.hi ? 1 : l.lo !== undefined && v < l.lo ? -1 : 0);
 }

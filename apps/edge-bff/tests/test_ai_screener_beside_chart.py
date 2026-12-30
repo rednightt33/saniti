@@ -410,7 +410,7 @@ def late(p, body):
 
 
 def test_ask_again_asks_again_after_a_failure_and_after_stop(chat):
-    """The button of the page carried the chat's own attribute, and the chat took the press for one of its own (ERRORS M1751)."""
+    """The button of the page carried the chat's own attribute, and the chat took the press for one of its own (ERRORS M1754)."""
     p, f = chat
     f.fill('.cp textarea', 'gagal dulu')
     f.press('.cp textarea', 'Enter')
@@ -422,7 +422,7 @@ def test_ask_again_asks_again_after_a_failure_and_after_stop(chat):
 
 
 def test_a_reading_that_the_chart_no_longer_gives_ends_and_begins_again_when_it_does(chat):
-    """The timeframe was changed while the answer was on its way: "Reading the chart..." stayed for good, the buttons twice; back on 1D it said "Coba di 1D" for ever (ERRORS M1751)."""
+    """The timeframe was changed while the answer was on its way: "Reading the chart..." stayed for good, the buttons twice; back on 1D it said "Coba di 1D" for ever (ERRORS M1754)."""
     p, f = chat
     f.fill('.cp textarea', 'lama tandai')
     f.press('.cp textarea', 'Enter')
@@ -448,7 +448,7 @@ def test_what_does_not_load_is_not_called_a_wrong_timeframe_and_can_be_tried_aga
 
 
 def test_marked_days_opened_again_stand_in_one_table(chat):
-    """A chart and a table of the last 21 days stood under those of the whole chart (ERRORS M1751)."""
+    """A chart and a table of the last 21 days stood under those of the whole chart (ERRORS M1754)."""
     p, f = chat
     ask(f, 'tandai hari turun')
     f.evaluate("""() => { const own = document.querySelector('.an .own'); own.insertAdjacentHTML('beforebegin', '<div class="kx">chart</div>'); own.insertAdjacentHTML('afterend', '<div class="rt"><table><tbody><tr><td>21 days</td></tr></tbody></table></div>') }""")
@@ -458,7 +458,7 @@ def test_marked_days_opened_again_stand_in_one_table(chat):
 
 
 def test_an_answer_of_the_chart_that_was_left_does_not_take_the_field(chat):
-    """What was typed for BBCA went to INDY, whose answer arrived meanwhile (UD1057, ERRORS M1751)."""
+    """What was typed for BBCA went to INDY, whose answer arrived meanwhile (UD1057, ERRORS M1754)."""
     p, f = chat
     f.fill('.cp textarea', 'lama tandai')
     f.press('.cp textarea', 'Enter')
@@ -474,7 +474,7 @@ def test_an_answer_of_the_chart_that_was_left_does_not_take_the_field(chat):
 
 
 def test_why_over_the_days_picked_tells_those_days(chat):
-    """"Kenapa turun di sini?" over some days was answered with the newest one (ERRORS M1749)."""
+    """"Kenapa turun di sini?" over some days was answered with the newest one (ERRORS M1752)."""
     p, f = chat
     p.evaluate("window.move({ days: { from: '2026-11-20', to: '2026-12-10' } })")
     f.fill('.cp textarea', 'lama kenapa turun')

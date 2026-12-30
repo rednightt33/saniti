@@ -1,4 +1,4 @@
-/* What an answer beside a chart may not leave unsaid (the check of 2026-12-30, EXEC UD1061; ERRORS M1749 and M1750): over which days it is, all of the times it counts, on which side a figure is, and to which day its data goes. */
+/* What an answer beside a chart may not leave unsaid (the check of 2026-12-30, EXEC UD1061; ERRORS M1752 and M1753): over which days it is, all of the times it counts, on which side a figure is, and to which day its data goes. */
 import { describe, expect, it } from 'vitest';
 import { alike, MOST } from '../../shared/alike.ts';
 import { stateOn } from '../../shared/states.ts';
