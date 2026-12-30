@@ -11,7 +11,7 @@ import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 /** the same of a coin's chart, in one file with the formulas (over-coin.ts) */
 export { bigCoin, levelsOf, nowOf, overCoin } from './over-coin.ts';
 
-export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; /** and on none newer than so many back */ ago?: number; with?: { def: SeriesDef; br: string }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
+export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; /** and on none newer than so many back */ ago?: number; with?: { def: SeriesDef; br: string; /** how large the two are is held together, whatever their signs (ERRORS M1821) */ size?: 1 }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
 /** what a state is read by, as the service writes it (apps/screener-table src/marks.ts) */
 export interface Marked { s: State; l: Limits; gap?: SeriesDef; pct?: 1; lo?: SeriesDef; hi?: SeriesDef; up?: SeriesDef; dn?: SeriesDef; meas?: Record<string, unknown>; flow?: 1; plain?: 1 }
 type Bar = ReturnType<typeof everyBar>;
@@ -52,7 +52,7 @@ export function overChart(read: DaysRead, x: ChartData): OverChart | null {
   for (const c of read.conds) {
     if (c.st) { const r = readerOf(c.br), x = sidesOf(c.st, c.def, N, d => { const b = bound(d); return b && everyBar(b, r.t, r.full) }); if (!x) return null; const m = met1(c, x, N), a = x.side.findIndex(y => y !== null); if (a < 0) return null; let z = N - 1; if (c.def.group === 'flow' || c.def.group === 'trade') { while (z >= 0 && x.side[z] === null) z--; z = Math.min(z, c.def.group === 'flow' ? lastRow : z) } met.push(m.on); sides.push(m.side); signed = m.signed; figs.push(k => x.v[k] ?? NaN); lo.push(c.back && read.logic === 'all' ? Math.max(a, z + 1 - c.back) : a); hi.push(z); if (c.back) m.on.fill(0, 0, Math.max(0, z + 1 - c.back)); continue }
     sides.push(null); const b = bound(c.def); if (!b) return null; const r = readerOf(c.br), all = everyBar(b, r.t, r.full), own = c.how.kind === 'number' ? num(c.def, c.br) : null, other = c.with ? num(c.with.def, c.with.br) : null; if (c.how.kind === 'number' && !own || c.with && !other) return null;
-    const on = holdsOn(c.how, N, own ?? (() => NaN), other, () => all); met.push(on); figs.push(own && !c.with ? own : null);
+    const size = (f: ((i: number) => number) | null) => f && c.with?.size ? (i: number) => Math.abs(f(i)) : f, on = holdsOn(c.how, N, size(own) ?? (() => NaN), size(other), () => all); met.push(on); figs.push(own && !c.with ? own : null);
     // the first candle on which it can be told at all: a figure's own first, the first on which a line has two sides; a signal's is the first there is
     let until = N - 1; let k = 0; if (own) while (k < N && (Number.isNaN(own(k)) || other && Number.isNaN(other(k)))) k++; else if (all.side) while (k < N && !all.side(k)) k++; for (const g of [c.def.group, c.with?.def.group]) if (g === 'flow') { k = Math.max(k, firstRow); until = Math.min(until, lastRow) } else if (g === 'trade') { k = Math.max(k, x.dates.indexOf(trade!.dates[0])); until = Math.min(until, x.dates.indexOf(trade!.dates.at(-1)!)) }
     if (c.ago) on.fill(0, Math.max(0, until + 1 - c.ago)); if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') k = Math.max(k, until + 1 - c.back) } lo.push(k); hi.push(until);
