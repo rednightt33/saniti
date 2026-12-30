@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — ERRORS M1804: Postgres's cache is dropped between the jobs, and Postgres-Assets with it; `postgres-memory-cron` `cf905360`
+
+- **The user's go (2026-12-30):** "Pasang sekarang", to "Boleh saya memasang pembersih cache baru ini di layanan `postgres-memory-cron`?" No site and no database is deployed or restarted.
+- **Sync:** `origin/main` `276eac1` is in the branch `claude/service-watch-fix-postgres-cache`; nothing WAITING or BUILDING on the service.
+- **1. Variable** `EVICT_URL_POSTGRES_ASSETS` on `postgres-memory-cron`, a reference to `asset-publisher`'s `DATABASE_URL`, without a deployment. **2. `postgres-memory-cron` `cf905360`** (it was `09c483bb`), an upload of `9e54b3869` (`apps/postgres-memory-cron/deploy.sh`), SUCCESS 16:53 UTC. The schedule is as before (`15,45 * * * *`).
+- **Watched:** every hour by the scheduled task "Pemeriksaan EDGE tiap jam" (the user: "setiap perubahan yang kamu lakukan ini dimasukkan ke dalam schedule"), its figures from before the change in TEMUAN.md section 6; compared after three days.
+- **Rollback:** remove the variable, upload `main`'s version again with `deploy.sh`.
+
 ## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
 
 - **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.

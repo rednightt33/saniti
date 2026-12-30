@@ -554,7 +554,7 @@ export default defineRailway(() => {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     replicas: { "sfo": 1 },
     deploy: { cronSchedule: "15,45 * * * *", restartPolicyType: "NEVER" },
-    env: { DATABASE_URL: preserve(), PG_RESTART_MODE: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+    env: { DATABASE_URL: preserve(), EVICT_URL_POSTGRES_ASSETS: preserve(), PG_RESTART_MODE: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
 
   // 2026-12-14 EXEC-IDX-REDIS-PILOT 1.7 (the user: "Opsi A."): the live prices' Redis from Railway's Redis template
