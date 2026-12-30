@@ -53,8 +53,10 @@ export interface Frame {
   stamp: string;
   /** the live bars were read (false: Redis not configured or not reachable; the published bars alone) */
   live: boolean;
-  /** the Calc when one was built (an alert of the frame was read), else null: for the loop to let go of what it computed */
-  built(): Calc | null;
+  /** the same candles with one close replaced: what an alert would read had candle `i` its last price at `price` (touch.ts); made once for a price, let go with `calc` */
+  what(i: number, price: number): Calc;
+  /** the Calcs that were built (an alert of the frame was read): for the loop to let go of what they computed */
+  built(): Calc[];
   /** a coin's pair (coins.ts), the name its chart has */
   pair?: string;
   /** null: the newest candle is the price now; else why it is not, in the words of WHY (engine.ts step `current`; told to edge-bff for the alert's owner) */
@@ -188,7 +190,12 @@ export function periodRows(d: Rows, tf: '1W' | '1M', now: number): Rows {
 
 const barsOf = (r: Rows): Bars => ({ O: r.O, H: r.H, L: r.L, C: r.C, V: r.V as number[] });
 
-/** The frame of (ticker, alert timeframe), or null when the ticker has no published bars of it. */
+/** `what` of a frame, and the Calcs it made (`others`) */
+export function whats(closes: () => readonly number[], make: (C: number[]) => Calc): { others: Map<string, Calc>; what(i: number, price: number): Calc } {
+  const others = new Map<string, Calc>();
+  return { others, what: (i, price) => { const k = `${i}|${price}`; let c = others.get(k); if (!c) { const C = [...closes()]; C[i] = price; others.set(k, c = make(C)) } return c } };
+}
+
 /** The frame of (ticker, alert timeframe), or null when the ticker has no published bars of it. `once`: the readings of one
     cycle (IHSG's bars, read once for every pair of the cycle rather than once per pair). The Calc is built only when an
     alert of the frame is read again (a stamp it has not read), so a reading where nothing changed costs no Calc.
@@ -214,8 +221,8 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   // of the frame is read: a reading where the stamp did not change makes neither
   let r: Rows | undefined, calc: Calc | undefined;
   const bars = (): Rows => r ??= period ? periodRows(own.join(), timeframe as '1W' | '1M', now) : own.join();
-  const make = (): Calc => {
-    const b = bars();
+  const make = (C?: number[]): Calc => {
+    const b = C ? { ...bars(), C } : bars();
     let index: { dates: string[]; bars: Bars } | undefined;
     if (ix) { const ir = period ? periodRows(ix.join(), timeframe as '1W' | '1M', now) : ix.join(); index = { dates: ir.dates, bars: barsOf(ir) } }
     return new Calc(barsOf(b), undefined, { ticker, dates: b.dates, ...(index ? { index } : {}), ...broker, ...(flow ? { carryFlow: true } : {}), ...(flow && own.history.broker ? { flowShare: own.history.broker.columns } : {}) });
@@ -226,8 +233,9 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
      live bar, by then past the catch-up window, and the week was lost) */
   const lastDate = own.history.dates[own.history.dates.length - 1];
   const ended = period && lastDate ? (now >= periodEnd(lastDate, timeframe === '1W' ? 'W' : 'M') ? ':ended' : ':open') : '';
+  const w = whats(() => bars().C, make);
   return { get keys() { return bars().dates }, get closeMs() { return bars().closeMs }, get calc() { return calc ??= make() },
-    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, why: own.why, built: () => calc ?? null };
+    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, why: own.why, what: w.what, built: () => [...(calc ? [calc] : []), ...w.others.values()] };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */

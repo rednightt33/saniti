@@ -613,7 +613,7 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at, alert['ticker'])      # ERRORS D-10: the toast's and the Log's words
     # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the
     # Terminal names an alert by its condition unless the user renamed it)
-    rows = [('Close', num(v.get('close'))),
+    rows = [('Price reached' if v.get('touch') else 'Close', num(v.get('close'))),
             ('Value', num(v.get('value')) if v.get('value') != v.get('close') else None), ('Compared with', num(v.get('target'))),
             ('Data', data or None), ('Fired', when), ('Trigger', TRIGGER_WORDS.get(alert.get('trigger'), alert.get('trigger')))]
     rows = [(k, x) for k, x in rows if x]
@@ -1093,6 +1093,8 @@ class AlertStore:
             values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
             if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
                 values['label'] = firing['values']['label'][:120]
+            if (firing.get('values') or {}).get('touch') is True:             # the price reached it and may have left again: `close` is the price it reached (UD1071)
+                values['touch'] = True
             if is_asset(a['ticker']) and PAIR.fullmatch(str((firing.get('values') or {}).get('pair') or '')):
                 values['pair'] = firing['values']['pair']                     # BTCUSDT: what a coin is called on its chart
             text = message_of(a, values)[:2000]

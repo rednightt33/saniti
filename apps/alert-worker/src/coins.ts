@@ -22,6 +22,7 @@ import { SourceGate } from './gate.ts';
 import { holdContract } from './contract.ts';
 import type { ContractNeed } from './contract.ts';
 import { FEED_STALE_MS, heardOf } from './feed.ts';
+import { whats } from './market.ts';
 import type { Blind, Frame } from './market.ts';
 import { hashOf, RedisReplyError } from './redis.ts';
 import type { Reply } from './redis.ts';
@@ -152,7 +153,7 @@ export class CoinSource {
         holdContract(calc, { ...R.on(r.t, fold, until), step: tf === '1W' ? 7 * DAY : tf === '1M' ? 30 * DAY : s, lsBefore: fold || !r.t.length ? [] : R.ratiosBefore(r.t[0]), quiet: R.quiet() } as Figures) }
       return { r, calc };
     };
-    let made: ReturnType<typeof make> | undefined; const get = () => made ??= make();
-    return { get keys() { return get().r.dates }, get closeMs() { return get().r.closeMs }, get calc() { return get().calc }, stamp, live: !!live, why, built: () => made?.calc ?? null, ...(p.pair ? { pair: p.pair } : {}) };
+    let made: ReturnType<typeof make> | undefined; const get = () => made ??= make(), w = whats(() => get().r.C, C => { const { r } = get(); return new Calc({ O: r.O, H: r.H, L: r.L, C, V: r.V }, undefined, { ticker, dates: r.dates }) });
+    return { get keys() { return get().r.dates }, get closeMs() { return get().r.closeMs }, get calc() { return get().calc }, stamp, live: !!live, why, what: w.what, built: () => [...(made ? [made.calc] : []), ...w.others.values()], ...(p.pair ? { pair: p.pair } : {}) };
   }
 }
