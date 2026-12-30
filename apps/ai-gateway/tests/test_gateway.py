@@ -174,6 +174,13 @@ def test_the_past_goes_back_as_far_as_the_owner_of_the_address_asks(gateway, dat
         text = says(gateway, 'register_experiment', **IDEA)
     finally:
         fake.reach = None
+    # a contract younger than the coin: a day behind the address gives nothing more there, and from when its figures are there is said (claude-1, 2026-12-30)
+    fake.reach = {'from': int(time.time()) - 2160 * 3600, 'begins': {'c': 1798000000, 'oi': 1798000000}}
+    try:
+        young = says(gateway, 'register_experiment', **IDEA)
+    finally:
+        fake.reach = None
+    assert '(2,160 candles, 90 days; its futures figures from 2026-12-23)' in young and '&from=' not in young
     line = next(x for x in text.split('\n') if 'history.csv' in x)
     assert re.search(r'\(2,160 candles, 90 days; from 2020-01-08: [\d,]+ candles, open interest from 2020-08-25\)$', line) and 'put &from=2022-01-01 behind an address' in text
     link = fetch(text)

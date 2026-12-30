@@ -25909,6 +25909,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
 
+### M1735 — Asked for older data, an AI trader got less of it (found by claude-1 and claude-8 2026-12-30 07:05 UTC, an hour after the older past was installed; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** with `&from=2019-12-01` behind the address of a past, DATA gave 4,189 candles of 1 hour instead of 15,283, GRAM 4,336 instead of 15,947, HYPE 13,886 instead of 15,972; PEPE and XMR began two months after the day that was said.
+- **Verified root cause (`apps/asset-indicator-worker/src/past.ts`, `room.ts`):** (1) a past with a first day was cut at the first candle that price and contract both have, one without at the first candle of the price; where the contract began late the first is later. (2) The day that was said was that overlap; the 1,500 candles a formula settles in are left out after it where the coin is older than its files, and were not counted.
+- **General class:** two ways to ask for the same thing, each with its own rule for where it begins, and a third place that says it. Every coin whose contract is younger than its price, a new one too.
+- **Fixed (permanent):** one definition, `reachOf`: where price and contract are both there and a formula has settled, and never later than the past without a day. What is given (`server.ts`, `past.ts`) and what is said (`/health`, `register_experiment`) are both it. A coin whose contract began later than what is given anyway is told of with that day.
+- **Covers:** all timeframes and coins, 15 and 5 minutes when they come. **Not:** figures inside the contract that begin later still (liquidations, running funding): they are named with their day, their columns are empty before it.
+- **Verified:** a test with three kinds of coin (late contract, late price, young); the real pasts of DATA, GRAM and HYPE with and without a day: the same number of candles. PEPE and XMR with a day were not read back on the real service.
+
 ### M1723 — A new setting of the publisher for eleven coins made it write all 486 again (found 2026-12-30 in its first run, stopped after two minutes; fixed the same hour, on `dev`; tested by its author only)
 
 - **Symptom:** `event="planning" todo=486 why={"all":486}` where 11 were meant.
