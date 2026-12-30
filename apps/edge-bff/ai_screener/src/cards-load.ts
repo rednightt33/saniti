@@ -7,12 +7,15 @@ import type * as Panes from './panes.ts';
 import type * as Press from './press.ts';
 import type * as Beside from './beside-chart.ts';
 import type * as Days from './over-days.ts';
-declare const __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string;
+import type * as Measure from './measure-card.ts';
+declare const __MEASURE__: string, __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string;
 export const { now: cards, load: loadCards } = apart<typeof Cards>(() => __CARDS__, 'aiCards');
 /** the chart of one stock with its indicators (panes.ts) */
 export const { now: panes, load: loadPanes } = apart<typeof Panes>(() => __PANES__, 'aiPanes');
 /** what a press opens (press.ts): asked for once the page stands, and by the first press that needs it */
 export const { now: press, load: loadPress } = apart<typeof Press>(() => __PRESS__, 'aiPress');
+/** the calculator's answers (measure-card.ts) */
+export const { now: measures, load: loadMeasure } = apart<typeof Measure>(() => __MEASURE__, 'aiMeasure');
 /** the page beside a chart of the Terminal, and the days of that chart read by the service's formulas (UD1034) */
 export const { load: loadBeside } = apart<typeof Beside>(() => __BESIDE__, 'aiBeside');
 export const { load: loadDays } = apart<typeof Days>(() => __DAYS__, 'aiDays');
