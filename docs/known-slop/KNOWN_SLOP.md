@@ -1623,6 +1623,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1803 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
 | M1804 | "Industri telekomunikasi" read as one of two telecommunication industries | KS-44 |
 | M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
+| M1806 | "Kapan AK beli unusual?" told as not there: the word was held to an indicator that knows no single broker | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

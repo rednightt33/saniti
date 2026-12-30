@@ -26301,6 +26301,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1806 — "Kapan AK beli unusual?" was answered "cannot", though the figure is there for any broker (found 2026-12-30 by the user in the Terminal's chat over ANTM, and again over INDY: "kapan AK membeli secara tidak wajar"; open: the fix waits for the user's go, EXEC UD1085)
+
+- **Symptom:** the fixed sentence of UD1060, and offered beside it "Kapan asing beli tidak biasa di ANTM". The model wrote as missing: "net buy tidak biasa oleh satu broker (AK)".
+- **Verified:** nothing is missing. Written by hand over the same chart, the same question is taken without a refusal as FL11 of one broker with the state "extreme_high", as FL21 (its rank among its own last days) and as FL41; the raw broker rows give days for both stocks. The rules hold "tidak biasa", "tidak wajar" to one indicator, `lb_unusual`, which knows foreigners and domestic investors alone (`src/chat.ts`, the line on Nego), while the rule of states over a chart calls the same word "extreme" of any figure (`src/marks.ts` STATE_RULE); no word of the dictionary (`terms.json`) stands for it, and a "cannot" of the model is passed on without a look at whether an indicator can hold what was named.
+- **Suspected, not yet confirmed:** that the first of the two rules is what the model followed. The check: the two questions asked again some times at one provider with the rule put right.
+- **General class:** a word that says how a figure stands against its own past ("tidak biasa", "tidak wajar", "abnormal") tied to one indicator, so it fails for whoever that indicator does not know: one broker, institutions, retail brokers, the biggest buyers; and a "cannot" nobody checks.
+- **Solution (proposed, permanent):** the word becomes a state in the dictionary, of the figure that can hold the buyer the question names (read from the catalog); and the program sends a "cannot" back once, with the figure that can hold it, where the question's words are known.
+
 ### M1803 — "Net sell" told as open to four readings where the question says whose it is, and told as read by a figure it was not (found 2026-12-30 by the agent in the ten questions of eight parts the user ordered, m4 and m5; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
 
 - **Symptom:** "asing ... net sell di pasar reguler" was read right, and the note said: "net sell" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside "broker ritel net sell, investor domestik net buy" it named the figure of the domestic investors as the reading of the retail brokers' selling.
