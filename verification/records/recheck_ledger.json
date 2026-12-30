@@ -75963,13 +75963,14 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
     "M1738",
     "M1739",
-    "M1740"
+    "M1740",
+    "M1741"
    ],
    "tested_out_by": "",
    "recheck_action": "",
@@ -75994,7 +75995,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76022,7 +76023,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76049,7 +76050,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76069,6 +76070,33 @@
    "fix_note": "ERRORS M1740, Solution",
    "author_test": "By its author only: tests/test_ai_screener.py, chat_check.mjs.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1740"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1741"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Ask the model for gorengan, scalping and \"dikuasai satu broker\", with and without another condition.",
+   "key": "agent_20261230-terminal-chat/M1741",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1741",
+   "title": "\"Saham gorengan yang lagi sideways\" found no stock: the model was told of a field its form does not have",
+   "finding": "On screener-table-beta b9c969b8 the answer held \"ATR in percent above 90%\" and 0 stocks; the comparison with all stocks (place_in) that the word was told with was gone, and nothing said so.",
+   "fix_commits": [
+    "d50eb516c"
+   ],
+   "fix_note": "ERRORS M1741, Solution",
+   "author_test": "By its author only: tests/heard.test.ts, the request without a model.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1741"
   },
   {
    "key": "agents_20261230-futures-audit/A3-1-F1",
