@@ -3,7 +3,7 @@
 ## 2026-12-30 — EXEC-AI-TRADER: the talks of the owner with an AI
 
 - **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.
-- **`20261230_100_ai_trader_talk.sql`** (sha256 `bfacde5a…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:04 UTC), then applied (@@APPLIED@@ UTC), before the services. New tables `ai_trader.talk` and `ai_trader.said`, a new column `ai_trader.run.waits_at`: `ai_trader_engine` begins talks and writes the owner's words, `ai_trader_runtime` writes those of the AI; both mark words as given, nobody changes or deletes them. No row changed; the services of before ran on it.
+- **`20261230_100_ai_trader_talk.sql`** (sha256 `bfacde5a…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:04 UTC), then applied (08:10 UTC), before the services. New tables `ai_trader.talk` and `ai_trader.said`, a new column `ai_trader.run.waits_at`: `ai_trader_engine` begins talks and writes the owner's words, `ai_trader_runtime` writes those of the AI; both mark words as given, nobody changes or deletes them. No row changed; the services of before ran on it.
 - **Read back:** no talk, no word, no run that waits; `ai_trader_runtime` may not begin a talk. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). Rollback: the block at the end of the file.
 
 ## 2026-12-30 — ERRORS M1732: two days whose liquidations nobody wrote down are not known

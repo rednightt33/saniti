@@ -32352,6 +32352,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Alat AI:** `answer_owner` (teks, `about`, `more`). Jawabannya memberi perintah menunggu. Hanya kata lewat alat itu yang tampil di halaman, bersama langkah AI dan strategi atau uji yang ia tulis.
 - **Tetap satu sesi per AI:** alarm dan trade di tengah obrolan masuk ke sesi yang sama dan terlihat di obrolan. Sesi yang tidak terdengar menunggu selama 3 menit dianggap hilang; pesan berikutnya membuka sesi baru.
 - **Beda dari rencana, sengaja:** "New" saat sesi masih menunggu tidak menutup sesi itu; obrolan baru dijawab di chat Claude yang sama supaya tidak menunggu sesi baru.
+- **Terpasang 2026-12-30** di `dev` dan beta (RAILWAY_CHANGELOG.md). Obrolan sungguhan dengan claude-10: pesan pertama dijawab 14 detik sesudah dikirim, pesan kedua 6 detik sesudah sesinya menunggu 3,5 menit, di sesi yang sama. **Belum terlihat:** menunggu 60 menit penuh, dan halamannya dengan akun user.
 - **Halaman:** `ai-chat.ts` di tempat panel kanan; ditanya tiap 2,5 detik selama terbuka, tiap 10 detik bila obrolannya selesai; titik biru di tombol bila ada jawaban yang belum dilihat.
 
 ### Data masa lalu sejauh yang ada di database, harga dan derivatif bersama (user 2026-12-30: "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan")
