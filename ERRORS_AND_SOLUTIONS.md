@@ -25855,7 +25855,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-<<<<<<< HEAD
 ### M1781 — A price that touched its level between two readings, and came back, was never alerted (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F2, A5-1-F11, A5-4-F12, A5-5-F3; fixed the same day in `e8d5a67fa` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** a level of 105, the price at 101, 108 and 101 again within 15 seconds: nothing, on Once only and Once per bar alike, though the chart shows the wick. An alert "Crossing Up 100" made at 99 after a candle that closed at 101 said nothing at 102. A hit of the forming candle that had not been handed over when the engine began anew was lost.
@@ -26056,7 +26055,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** stocks (`idx:worker:heartbeat`) and coins (`asset:worker:heartbeat`). After hours a stock's writer still beats, so UD470 B stands.
 - **Verified:** `engine.test.ts`, `loop.test.ts`, `coins.test.ts`.
 - **Lesson:** the newest is not the present.
-=======
 ### M1747 — The settings a question names, or the chart has, were not those the figure was worked out with, and the answer named others (found 2026-12-30 by three agents of the check the user asked for, EXEC UD1061; each worked out again by the agent on raw prices and broker rows; fixed the same day in `4f11bf7a3`, `50fa62d12` and `163968f4c`, on the beta; tested by its author only)
 
 - **Symptom:** "golden cross MA20 sama MA50" beside a MACD was marked as "MACD turns positive"; "insti flow sangat negatif, 5 hari kemudian" was read at 5 days on a chart of 13 (−1.4% where the chart's own gives +1.0%), and a "5 hari" of an earlier question did the same to the next one; "insti flow 10 hari di atas 10%" was worked out at 10 days under a chip that said 20; "MACD 5 35 5" beside a chart of 8/21/5 gave 8/21/5 under "Mengikuti chart Anda"; a concentration in rupiah was listed in lots under the same words; 47 brokers stood there as "47%".
@@ -26138,7 +26136,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/audit3.test.ts`; of 683 notes of earlier trials none was changed but two lists of ranges.
 - **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
 - **Lesson:** a limit is measured on what is sent, not on what was typed.
->>>>>>> origin/main
 
 ### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 
