@@ -212,7 +212,7 @@ def point_said(p, ticker=None):
     if f is None:
         return f'could not be counted: {p["wrong"]}' if p['wrong'] else 'is being counted'
     own, many = f['coins'].get(t), sum('error' not in c for c in f['coins'].values())
-    reached = lambda x: f' The order was reached in {x["all"][0]} of {x["signals"]} times it came true.' if x.get('signals') is not None else ''        # noqa: E731
+    reached = lambda x: f' It came true {x["signals"]} times; the others are orders that were not reached, or came while a trade of it was open on the coin.' if x.get('signals') is not None else ''        # noqa: E731
     out = f'{t.split(":")[1]}: ' + ('not read' if own is None else f'could not be counted ({own["error"]})' if 'error' in own else f'{shape_said(own["all"], own["r"])}.{reached(own)}')
     out += f'\nAll {many} coins together: {shape_said(f["all"], f["r"])}.{reached(f)}'
     if f['after'][0]:

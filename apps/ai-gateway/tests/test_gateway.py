@@ -1413,7 +1413,7 @@ def test_edge_counts_the_very_way_an_ai_means_to_go_in(gateway, database, monkey
         c.execute('UPDATE ai_trader.point SET counted_at = now(), tried_at = now(), figures = %s WHERE point_id = %s', (json.dumps({**FIGURES, 'signals': 80, 'grid': grid, 'after': [1, 100., 2., None, 2., None, None, None]}), n))
     said = ask(entry=way)
     assert f'Point {n}: ' in said and rows(database, f"SELECT count(*) FROM ai_trader.point WHERE trader = '{t}'") == [(1,)], 'the very same one is not counted twice'
-    assert 'BTC: 24 cases, 33% won (35% needed to break even)' in said and 'The order was reached in 24 of 80 times it came true.' in said and 'Since it was picked: 1 case, 100% won, average win +2.00%, +2.00% a trade.' in said
+    assert 'BTC: 24 cases, 33% won (35% needed to break even)' in said and 'It came true 80 times; the others are orders that were not reached' in said and 'Since it was picked: 1 case, 100% won, average win +2.00%, +2.00% a trade.' in said
     assert 'Best of 4 stops and targets on the same entries: stop 1 ATR, target 2 times that: +0.30 R a trade' in said and 'You had 1 way of going in counted in the last day' in said and f'open it with submit_decision, point {n}, while it is true' in said
     assert f'- Point {n} (' in says(gateway, 'read_journal', trader=t)
     # the rule of a strategy, as it is: its coins, its risk and when it calls are no part of what is counted

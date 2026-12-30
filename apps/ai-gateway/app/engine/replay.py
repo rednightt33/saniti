@@ -57,7 +57,7 @@ class Replay:
             told, away = {}, False
             for t in sorted(self.desk.coins, key=lambda t: t != row['ticker']):
                 try:
-                    [got] = await self.worker.replay(t, row['entry']['timeframe'], [{'id': 'point', 'entry': row['entry'], 'hours': row['hold_hours']}], FEE_PCT, LEAST_REWARD, GRID)
+                    [got] = await self.worker.replay(t, row['entry']['timeframe'], [{'id': 'point', 'entry': {**row['entry'], 'one_at_a_time': 'coin'}, 'hours': row['hold_hours']}], FEE_PCT, LEAST_REWARD, GRID)
                     told[t] = got
                 except Unavailable as e:
                     told[t], away = {'error': str(e)}, away or e.soon

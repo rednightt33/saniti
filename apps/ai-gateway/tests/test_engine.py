@@ -95,6 +95,7 @@ class Market:
 
     async def replay(self, ticker, tf, rules, cost_pct, least_reward, grid=None):
         self.asked = [*getattr(self, 'asked', []), (ticker, tf, [(r['id'], r['hours']) for r in rules], cost_pct, least_reward)]
+        self.last_entry = rules[-1]['entry']
         self.ok(ticker)
         return [{'id': r['id'], **self.said[ticker]} for r in rules]
 
@@ -2532,11 +2533,12 @@ def test_a_point_is_counted_on_every_coin_its_own_first_and_again_while_its_trad
     stand.m.said = {A: made(20, 5, signals=50), B: made(4, 3, signals=9)}
     assert stand.do(stand.e.replay.points) == 1 and stand.do(stand.e.replay.points) == 0
     assert [(t, tf, r) for t, tf, r, *_ in stand.m.asked] == [(B, '5m', [('point', 30)]), (A, '5m', [('point', 30)])]
+    assert stand.m.last_entry['one_at_a_time'] == 'coin', 'a moment that lasts is one case'
     p = stand.rows('SELECT *, ticker::text AS ticker FROM ai_trader.point WHERE point_id = %s', n)[0]
     f = p['figures']
     assert f['coins'][B]['all'][:5] == [4, 75, 2, -1, 1.25] and f['all'][:2] == [24, round(100 * 8 / 24, 2)] and (f['signals'], f['coins'][B]['signals']) == (59, 9) and f['after'][0] == 0 and p['wrong'] is None
     said = point_said(p)
-    assert said.startswith('HYPE: 4 cases, 75% won (33% needed to break even), average win +2.00%, average loss -1.00% (2.0x), profit factor 6, +1.25% a trade (+1.25 R).') and 'reached in 4 of 9 times' in said and 'All 2 coins together: 24 cases, 33% won' in said and '90% interval' in said
+    assert said.startswith('HYPE: 4 cases, 75% won (33% needed to break even), average win +2.00%, average loss -1.00% (2.0x), profit factor 6, +1.25% a trade (+1.25 R).') and 'It came true 9 times' in said and 'All 2 coins together: 24 cases, 33% won' in said and '90% interval' in said
     # a coin that cannot be counted is named, and the others stand
     m = pointed(stand)
     stand.m.said = {A: made(20, 5), B: {'error': 'its contract has no published past'}}
