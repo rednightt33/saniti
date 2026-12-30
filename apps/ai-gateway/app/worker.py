@@ -12,7 +12,12 @@ KEY_HEADER, CATALOG_S, PAST_S = 'x-indicator-worker-key', 600, 600     # a past 
 
 
 class Unavailable(Exception):
-    """The worker does not answer, or has nothing to give: the words are for the AI."""
+    """The worker does not answer, or has nothing to give: the words are for the AI. `soon`: only for now, while it starts, is busy or away"""
+    def __init__(self, words, soon=False):
+        super().__init__(words)
+        self.soon = soon
+
+
 
 ONE_QUESTION = 200                                         # alarms in one /v1/check, the most the service takes (asset-indicator-worker src/server.ts)
 
@@ -27,7 +32,8 @@ class Worker:
     def _read(r):
         """an answer, or why there is none, in words for the AI"""
         if r.status_code in (404, 422, 503):               # 503: too many ask for a past at once
-            raise Unavailable(str(r.json().get('error', {}).get('message', 'Not found.')))
+            e = r.json().get('error', {})
+            raise Unavailable(str(e.get('message', 'Not found.')), e.get('code') in ('STARTING', 'BUSY'))
         if r.status_code != 200:
             raise Unavailable(f'The indicator service failed (status {r.status_code}). Try again in a minute.')
         return r
@@ -43,7 +49,7 @@ class Worker:
         try:
             r = await self.http.post(path, json=body, **({} if seconds is None else {'timeout': httpx.Timeout(seconds, connect=5)}))
         except httpx.HTTPError as e:
-            raise Unavailable('The indicator service does not answer. Try again in a minute.') from e
+            raise Unavailable('The indicator service does not answer. Try again in a minute.', True) from e
         return self._read(r).json()
 
     async def check(self, alarms):

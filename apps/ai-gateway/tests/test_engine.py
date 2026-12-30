@@ -2041,6 +2041,22 @@ def test_the_version_an_open_trade_went_in_by_is_counted_too(stand):
     assert replayed(stand) == 1 and set(counted(stand)) == {'push1'}
 
 
+def test_a_service_that_starts_or_is_away_costs_no_count(stand):
+    """dev, 2026-12-30: the first round came while the coins were still being read, and each would have stood as failed for an hour"""
+    armed(stand)
+    stand.m.said = {A: wins(10, 6), B: wins(10, 6)}
+    good, asked = stand.m.replay, []
+
+    async def starting(ticker, *rest):
+        asked.append(ticker)
+        if len(asked) == 2:
+            raise Unavailable('CRYPTO:HYPE is still being read, for the service has just started.', True)
+        return await good(ticker, *rest)
+    stand.m.replay = starting
+    assert replayed(stand) == 0 and asked == [A, B] and counted(stand) == {}, 'nothing is written down of it'
+    assert replayed(stand) == 1 and counted(stand)['push1']['wrong'] is None, 'the next look counts it'
+
+
 def test_a_count_that_fails_says_why_is_tried_again_and_keeps_what_was_counted(stand):
     armed(stand)
     stand.m.said = {A: wins(10, 6), B: {'error': 'its contract has no published past'}}

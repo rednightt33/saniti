@@ -10,7 +10,7 @@ from ..checks import FEE_PCT, LEAST_REWARD
 from ..replayed import beside, dates, figures
 from ..worker import Unavailable
 
-LOOK_S, DAILY, AGAIN = 60, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that failed, this much later
+LOOK_S, DAILY, AGAIN = 60, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
 MOST_RULES = 20                                             # in one question: an AI that asks for a past meanwhile waits for one question, not for all
 # the version in use of every strategy that has an entry rule, and those an open trade went in by
 DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule
@@ -53,9 +53,7 @@ class Replay:
             s['told'] = {}
             for t in s['left']:
                 asks.setdefault((t, s['entry']['timeframe']), []).append(s)
-        done = 0
-        for s in [s for s in due if not s['left']]:          # it runs on every coin, and none is read yet
-            await self.keep(s, None, 'no coin is read now')
+        done, later = 0, set()                              # later: asked while the service starts or is away. Nothing is wrong with them: they are due at the next look
         for (ticker, tf), those in sorted(asks.items()):
             for i in range(0, len(those), MOST_RULES):
                 part = those[i:i + MOST_RULES]
@@ -63,10 +61,11 @@ class Replay:
                     said = {r['id']: r for r in await self.worker.replay(ticker, tf, [{'id': str(s['strategy_id']), 'entry': s['entry'], 'hours': s['hours']} for s in part], FEE_PCT, LEAST_REWARD)}
                 except Unavailable as e:
                     said, why = {}, str(e)
+                    later |= {s['strategy_id'] for s in part} if e.soon else set()
                 for s in part:
                     s['told'][ticker] = said.get(str(s['strategy_id'])) or {'error': why if not said else 'no answer'}
                     s['left'].discard(ticker)
-                    if not s['left']:
+                    if not s['left'] and s['strategy_id'] not in later:
                         await self.finish(s)
                         done += 1
         return done

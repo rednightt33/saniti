@@ -236,13 +236,24 @@ def test_a_count_is_asked_of_the_indicator_service():
 
     def answer(r):
         got.append((r.url.path, js.loads(r.content)))
+        if len(got) == 3:
+            return httpx.Response(404, json={'error': {'code': 'STARTING', 'message': 'CRYPTO:BTC is still being read.'}})
+        if len(got) == 4:
+            raise httpx.ConnectError('gone', request=r)
         return httpx.Response(200, json={'rules': [{'id': '1', 'error': 'x'}]}) if len(got) == 1 else httpx.Response(503, json={'error': {'code': 'NOT_COUNTED', 'message': 'The past of CRYPTO:BTC 1h could not be counted: no files'}})
 
     async def run():
         w = Worker('http://w', 'w' * 32, httpx.MockTransport(answer))
         assert await w.replay(BTC, '1h', [{'id': '1', 'entry': {}, 'hours': 48}], .1, 1.2) == [{'id': '1', 'error': 'x'}]
-        with pytest.raises(Unavailable, match='could not be counted: no files'):
+        with pytest.raises(Unavailable, match='could not be counted: no files') as e:
             await w.replay(BTC, '1h', [], .1, 1.2)
+        assert not e.value.soon
+        with pytest.raises(Unavailable, match='still being read') as e:
+            await w.replay(BTC, '1h', [], .1, 1.2)
+        assert e.value.soon
+        with pytest.raises(Unavailable, match='does not answer') as e:
+            await w.replay(BTC, '1h', [], .1, 1.2)
+        assert e.value.soon
     asyncio.run(run())
     assert got[0] == ('/v1/replay', {'ticker': BTC, 'timeframe': '1h', 'rules': [{'id': '1', 'entry': {}, 'hours': 48}], 'cost_pct': .1, 'least_reward': 1.2})
 
