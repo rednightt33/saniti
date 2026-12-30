@@ -40,7 +40,7 @@ export function makeTable(x: Ctx, el: HTMLElement, card: HTMLElement, at: { note
   }
   /** what changed in the cells, and nothing else: prices move several times a second */
   function fill(): void {
-    const F = x.frame(); let now = 0, before = 0, still = 0;
+    const F = x.frame(); let now = 0, before = 0, still = 0; if (!el.querySelector(`th.pk[data-u="${st.pick.u}"]`)) for (const h of el.querySelectorAll<HTMLElement>('th[data-u]')) h.classList.toggle('pk', h.dataset.u === st.pick.u);
     for (const tr of el.querySelectorAll<HTMLElement>('tr[data-t]')) {
       const t = tr.dataset.t!, a = F?.about[t], v = a?.change ?? null, [s1, ch] = tr.children as unknown as HTMLElement[], id = `${t}|`, lag = late(F, t), sign = JSON.stringify([a?.name, a?.price, v, a?.hole, lag]); if (lag) still++;
       if (drawn.get(id) !== sign) { drawn.set(id, sign); ch.textContent = v === null ? '' : change(v); ch.className = `ch ${v === null ? '' : ud(Number(v.toFixed(2)))}`; s1.title = [a?.name, a?.price ? priceText(a.price, a.decimals) : '', a?.hole ? 'there is a gap in its history' : '', lag].filter(Boolean).join(', '); s1.classList.toggle('gap', !!a?.hole); s1.classList.toggle('late', !!lag) }

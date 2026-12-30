@@ -16,7 +16,8 @@
 #tabInd .ht .rl{display:flex;justify-content:center;align-items:center;gap:5px;margin-top:3px;line-height:16px;color:var(--text-3);white-space:nowrap}
 #tabInd .tfc{font-style:normal;font-weight:600;font-size:11px;line-height:16px;color:var(--text-2);background:var(--sel);border-radius:4px;padding:0 5px}
 #tabInd :is(.ht,.evt) .ar{position:static;font-size:9px;margin-left:3px}
-#tabInd .ht .dots{position:absolute;right:2px;bottom:5px;width:20px;height:18px;border:0;padding:0;border-radius:5px;display:grid;place-items:center;color:var(--text-2);background:var(--sel);opacity:0;cursor:pointer}#tabInd .ht :is(th:hover,th:focus-visible) .dots,#tabInd .ht .dots:focus-visible{opacity:1}@media (hover:none){#tabInd .ht .dots{opacity:1}#tabInd .ht .dots::before{content:"";position:absolute;inset:-12px -4px -6px -14px}#tabInd :is(#indT,#indC){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+#tabInd .ht .dots{position:absolute;right:2px;bottom:5px;width:20px;height:18px;border:0;padding:0;border-radius:5px;display:grid;place-items:center;color:var(--text-2);background:var(--sel);opacity:0;cursor:pointer}#tabInd .ht :is(th:hover,th:focus-visible) .dots,#tabInd .ht .dots:focus-visible{opacity:1}/* without a pointer the three dots stand on the picked column alone: on every title they lay over its limit */
+@media (hover:none){#tabInd .ht .dots{display:none}#tabInd .ht th.pk .dots{display:grid;opacity:1}#tabInd .ht .dots::before{content:"";position:absolute;inset:-12px -4px -6px -14px}#tabInd :is(#indT,#indC){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 #tabInd .ht th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 #tabInd .ht :is(th,td).s1{position:sticky;left:0;z-index:2;background:var(--surface);text-align:left;padding-left:16px}#tabInd .ht thead th.s1{z-index:5}#tabInd .ht :is(th,td).ch{text-align:right;padding-right:12px;font-size:12px}#tabInd .ht th.end{cursor:default}
 #tabInd .ht td{height:28px}#tabInd .ht tbody tr{cursor:default}#tabInd .ht tbody tr:hover td{background:none}#tabInd .ht tbody tr td.s1,#tabInd .ht tbody tr:hover td.s1{background:var(--surface);cursor:pointer}#tabInd .ht .w{display:flex;align-items:center;gap:7px;height:24px}#tabInd .ht .w b{font-weight:600}#tabInd .ht .slg{width:18px;height:18px;font-size:9px;margin:0}
@@ -89,4 +90,4 @@
 /* a condition's indicator on a line of its own, its name whole */
 @media (max-width:480px){.ind-rul .cr{grid-template-columns:72px minmax(0,1fr) 56px 12px 28px;row-gap:4px;padding-bottom:6px}.ind-rul .cr select:first-child{grid-column:1/5}.ind-rul .cr .x_{grid-row:1;grid-column:5}}
 /* an iPhone enlarges the page for a field whose letters are smaller than this, and leaves it so */
-@media (hover:none){:is(.ind-rul,.ind-add,.ind-tik) :is(select,input:not([type=checkbox])){font-size:16px}.ind-rul .tm select{min-width:132px}}
+@media (hover:none){:is(.ind-rul,.ind-add,.ind-tik) :is(select,.num,[type=search]){font-size:16px}.ind-rul .tm select{min-width:132px}}
