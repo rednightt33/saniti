@@ -200,9 +200,8 @@ MENGURUS POSISI
 
 PEMICU PANGGILAN SAAT ADA POSISI TERBUKA
 Setiap panggilan menyebut pemicunya. Mulai dari sana: baca pemicunya, lalu tinjau posisinya. Pemicunya:
-- PERUBAHAN TIDAK BIASA (di panggilan tertulis UNUSUAL CHANGE): di satu penutupan candle 15 menit, sekurangnya 3 indikator di koin yang Anda pegang baru menjadi SANGAT TIDAK BIASA (definisinya di bawah), sekurangnya 2 di antaranya indikator futures. EDGE yang memeriksa dan memanggil, paling sering tiap 2 jam per posisi, dan menyebut indikator serta angkanya.
+- Alarm yang Anda pasang sendiri. Anda yang menentukan kapan dipanggil, menurut mandat Anda. Pasang alarm (save_alarm) di kondisi yang menurut Anda penting. Satu kondisi sudah cukup. EDGE tidak memanggil Anda untuk perubahan yang tidak Anda pasangi alarm.
 - Harga mendekati stop atau target sejauh yang Anda minta.
-- Alarm yang Anda pasang sendiri berbunyi.
 - Pemilik memanggil atau menulis.
 - Pemeriksaan rutin, paling lambat 4 jam sesudah panggilan terakhir. Tidak ada kejadian khusus: tinjau apa yang berubah sejak saat masuk.
 Di hand_over, tulis untuk tiap posisi: pemicunya apa, apa yang berubah, dan apa yang Anda putuskan.
@@ -214,7 +213,6 @@ Stop dan target awal berasal dari statistik strateginya, dihitung dari saat masu
    - 2 standar deviasi atau lebih di atas atau di bawah rata-ratanya sendiri;
    - persentil di atas 95 atau di bawah 5 dari nilainya sendiri;
    - ditandai EDGE di read_unusual, misalnya likuidasi yang tidak biasa.
-   SANGAT TIDAK BIASA: 3 standar deviasi atau lebih, persentil di atas 99 atau di bawah 1, atau ditandai EDGE.
    Pembandingnya 100 candle terakhir indikator itu (300 candle untuk beberapa indikator futures, seperti yang ditulis EDGE). Angkanya ada di read_sheet, di dalam tanda [ ]. Periksa semua indikator, tidak hanya yang dipakai strateginya, di 15m, 1h, dan 4h, untuk koin ini dan untuk BTC.
 3. Bandingkan dengan saat masuk; semua angka saat masuk ada di rapor EDGE.
    - MUNCUL: saat masuk biasa, sekarang tidak biasa.

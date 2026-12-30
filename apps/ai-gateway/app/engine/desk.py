@@ -34,6 +34,9 @@ POSITIONS_TOLD = 30                                         # of the open positi
 RATES = 24                                                  # candles before the first one read, for the last known funding rate: the one of the newest candle comes after its price
 SHIFT_TF, SHIFT_FROM, SHIFT_FUTURES, SHIFT_AGAIN = '15m', 3, 2, timedelta(hours=2)          # `shifts`. Measured on 17 trades of 28 to 30 Dec 2026: 6 calls a day for a position; without the two hours 14, at 2 deviations about 20
 SHIFT_TOLD, SHIFT_CHARS, SHIFTED = 10, 1100, 'UNUSUAL CHANGE'
+# Off: an AI decides when it is called, by the alarms it sets; one condition is enough. The three indicators at once were never the user's (2026-12-31: "AI bebas mau dipanggil kapanpun, tergantung view AI mengenai sebuah kondisi";
+# "Panggilan otomatis Edge. Dinonaktifkan dulu saja"). To have it back: True here, and the sentences about UNUSUAL CHANGE in app/tools.py and task/common.md (the commit that turned it off holds them)
+SHIFT_ON = False
 CARRIED, FIRST, PASSED = 'Your last call ended without a handoff', 'This is your first call', 'minutes have passed since your last call'
 OWNER_WITHIN = timedelta(minutes=60)                        # a call the owner asked for that could not be made by then is missed: its moment has passed
 
