@@ -77222,7 +77222,7 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1716"
   },
   {
-   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2",
+   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2; the live site runs a copy of it on its own commit, f2f7c047d (the Screener's rows with seven columns)",
    "recheck_action": "After the deploy, read the service's memory by the minute over a scheduled scan (11:00, 15:00, 20:30 WIB): it must stay under 250 MB. A screen, the page's opening, the candles beside the pointer and the AI Screener's patterns answer as before; no process is left behind (ps).",
    "run": "",
    "open_row": "",

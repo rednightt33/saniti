@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — M1715's fix alone on the live site: `edge-bff-live` `99c5d1fb` on `f2f7c047d`
+
+- **The user's go (2026-12-30):** "Ok 1", to the fix alone on the live site now, told that it is an exception from "live runs only what the beta runs": the fix runs on the beta, its join with the live site's older code had passed its tests only.
+- **Sync (14:01 UTC):** `origin/live` `4355db7fa`, not moved; no user run at work; nothing WAITING or BUILDING.
+- **`live` `4355db7fa` to `f2f7c047d`** (fast-forward, 14:02:37 UTC; one commit: `be973e6ec` on the live site's code, the Screener's rows with the live engine's seven columns; `verification/edge_memory/live_only.patch`): **`edge-bff-live` `99c5d1fb`** SUCCESS, `/version` by 14:03:15, `/ready` 200. terminal-api-live, screener-table, broker-pnl-worker and pattern-worker SKIPPED; the beta untouched.
+- **Tests on that copy before the push:** 110 (`test_aside.py`, `test_pattern_scan.py`, `test_ai_screener.py`, `test_live_switch.py`, `test_releases.py`). After it: the HTTP and the browser smoke.
+- **What a person sees:** nothing new. No migration, variable or service.
+- **`live` is one commit beside `main`:** the session branch joins it (`git merge -s ours origin/live`); the next push to `main` carries the join, and until then a move of `live` to a commit of `main` is refused as no fast-forward.
+- **Rollback:** redeploy `17f6b1a2`.
+
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?" The live site is not in it.
