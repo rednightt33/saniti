@@ -32343,6 +32343,17 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
 - **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
+### Kotak chat dengan AI di halaman (user 2026-12-30: "E2 ok", lalu "Ok" untuk mockup dan empat halnya)
+
+- **Yang disetujui:** satu sesi Claude untuk satu obrolan; AI menunggu 60 menit sesudah jawaban terakhirnya; satu pesan paling panjang 4.000 huruf; tombol chat di tabel menggantikan tombol petir ("Call now" tetap di Settings); wewenang AI dalam obrolan sama seperti biasa. Mockup: `verification/ai_trader/talk/mockup_1.png`.
+- **Dasarnya diuji lebih dulu:** sesi yang dibuka lewat scheduled task diam 10 dan 30 menit di balik perintah latar belakang dan bangun 2 dan 6 detik sesudahnya, di chat yang sama. 60 menit belum diuji.
+- **Database** (`20261230_100`): `ai_trader.talk`, `ai_trader.said` (kata pemilik ditulis mesin, kata AI ditulis pintu AI, `read_at` kapan sesi menerimanya), `run.waits_at` (kapan sesinya terakhir terdengar menunggu).
+- **Jalannya satu pesan:** halaman → edge-bff `/ai/say` → mesin `/v1/say`. Ada sesi yang bekerja atau menunggu: pintu AI memberikannya (sebagai NEW, atau lewat alamat `/data/wait` yang sedang ditunggui). Tidak ada: mesin memanggil AI dengan isi obrolan sebelumnya (`desk.py talked`, 14.000 huruf terbaru). Tidak memakai jatah panggilan AI.
+- **Alat AI:** `answer_owner` (teks, `about`, `more`). Jawabannya memberi perintah menunggu. Hanya kata lewat alat itu yang tampil di halaman, bersama langkah AI dan strategi atau uji yang ia tulis.
+- **Tetap satu sesi per AI:** alarm dan trade di tengah obrolan masuk ke sesi yang sama dan terlihat di obrolan. Sesi yang tidak terdengar menunggu selama 3 menit dianggap hilang; pesan berikutnya membuka sesi baru.
+- **Beda dari rencana, sengaja:** "New" saat sesi masih menunggu tidak menutup sesi itu; obrolan baru dijawab di chat Claude yang sama supaya tidak menunggu sesi baru.
+- **Halaman:** `ai-chat.ts` di tempat panel kanan; ditanya tiap 2,5 detik selama terbuka, tiap 10 detik bila obrolannya selesai; titik biru di tombol bila ada jawaban yang belum dilihat.
+
 ### Data masa lalu sejauh yang ada di database, harga dan derivatif bersama (user 2026-12-30: "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan")
 
 - **Akar masalah (terbukti di kode):** AI membaca berkas yang dipakai grafik, dua bagian terbaru per timeframe. Bagian sebelumnya terbit untuk harga (30m, 1h, 4h) tetapi tidak untuk derivatif (`derivatives.parts` mengambil `[-2:]`), dan `/bundle` tidak pernah memberi alamatnya.
