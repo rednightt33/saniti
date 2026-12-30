@@ -650,7 +650,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE, EXEC-LIVE-PARITY | 208 | 21 | 186 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE, EXEC-LIVE-PARITY | 208 | 21 | 187 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -689,7 +689,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
-| edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 0 | 1 | 0 | 0 |
+| edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3740,7 +3740,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | beta | M1689 | 0 |
 | `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | beta | M1690 | 0 |
 | `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | beta | M1691 | 0 |
-| `errors/M1716` | The Screener's engine kept a refusal of the older terminal-api for good | `2c441ecbb` | branch | M1716 | 0 |
+| `errors/M1716` | The Screener's engine kept a refusal of the older terminal-api for good | `2c441ecbb` | beta | M1716 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -4105,7 +4105,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1715` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | branch | M1715 | 0 |
+| `errors/M1715` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | beta | M1715 | 0 |
 
 ## Hitungan per status
 

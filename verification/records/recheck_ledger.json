@@ -75602,7 +75602,7 @@
     "M1716"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "2c441ecbb"
@@ -75627,7 +75627,7 @@
     "M1715"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "be973e6ec"
