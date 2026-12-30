@@ -81318,7 +81318,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
    "tested_out_by": "none",
@@ -81345,7 +81345,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
    "tested_out_by": "none",
@@ -81479,7 +81479,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
    "tested_out_by": "none",
@@ -81498,6 +81498,31 @@
    "author_test": "By its author only.",
    "recheck_action": "The figures against the raw data; the look beside the mockup at 1440, 390 and 360 px, both themes; sorting; the connector's limits: never a fourth broker, never under 5 trading days, whatever is asked.",
    "evidence": "AI_SCREENER.md, CONTRACT.md \"Broker data given out\""
+  },
+  {
+   "key": "feature/exhaustion-coins",
+   "finding_id": "Exhaustion (coins)",
+   "title": "Exhaustion (DV20): how many of five signs say that the side which moved a coin's price is running out",
+   "errors": [],
+   "finding": "To check, on real coins: each of the five signs against its definition (lab/deriv/exhaustion.ts) on 5m to 1W, a young coin and a coin whose readings begin late; that a sign that cannot be told is named and never taken for no; that the dots, the rows, the legend and the alerts say the same candle; that an alert on it rings once for each dot, at the close, and never on a candle that is not complete; the settings (switches, limits, groups), saved layouts and the Strategy Monitor's two columns; what it costs on a chart of two years of hours.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/exhaustion.ts, look.ts, alertOutputs.ts, registry.json DV20; apps/alert-worker/src/contract.ts",
+   "author_test": "By its author only: tests/calc/exhaustion.test.ts, derivatives_check path 18, coin_replay (1,625 firings of three coins, 0 wrong), 8,712 real hours equal to the mock-up.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-EXHAUSTION",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal",
+   "fix_commits": [
+    "2f1459dd4"
+   ],
+   "from": "feature"
   }
  ]
 }
