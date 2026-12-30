@@ -11,6 +11,7 @@
      browser notifications asked for here (a click).
    The page writes nothing it did not read: Edit and New open the Terminal's dialog (one dialog), through the session key
    edge-alert-open the Terminal reads once (shared/edge-session.ts STORAGE). */
+import { notCheckedWords } from '../../shared/alert-words.ts';
 import { codeText } from '../../shared/instrument-code.ts';
 import { sortClick, sortMark, sortNote, orderRows, type SortKey } from '../../shared/table-sort.ts';
 import { cachedIssuerLogos, issuerLogoIcon } from '../../shared/issuer-logos.ts';
@@ -105,13 +106,13 @@ export function start(api: Api, PAGE: HTMLElement) {
     return src ? `<img class="lg" src="${esc(src)}" alt="" width="18" height="18" data-t="${esc(t)}">` : `<span class="lg mono" aria-hidden="true">${esc(codeText(t).slice(0, 2))}</span>`;
   };
   // UD343 (ALERTS_PAGE_MOCKUP): Active green, Paused grey, Triggered · stopped amber, Stopped · expired red
-  const statusPill = (a: Alert) => `<span class="pill ${a.status === 'active' ? 'pos' : a.status === 'paused' ? '' : a.status === 'expired' ? 'neg' : 'warn'}">${M.STATUS_WORDS[a.status]}</span>`;
+  const statusPill = (a: Alert) => a.not_checked ? `<span class="pill neg" title="${esc(notCheckedWords(a.not_checked))}">Not checked</span>` : `<span class="pill ${a.status === 'active' ? 'pos' : a.status === 'paused' ? '' : a.status === 'expired' ? 'neg' : 'warn'}">${M.STATUS_WORDS[a.status]}</span>`;
   const CH_ICON: Record<string, [string, string]> = { toast: ['toast', 'Toast'], browser: ['browser', 'Browser notification'], sound: ['sound', 'Sound'], email: ['mail', 'Email'], telegram: ['plane', 'Telegram'] };
   const via = (ks: string[]) => ks.length ? `<span class="via">${ks.map(k => `<span class="snd" title="${CH_ICON[k][1]}" aria-label="${CH_ICON[k][1]}">${ic(CH_ICON[k][0])}</span>`).join('')}</span>` : '';
 
   function head() {
     return `<header class="head wlh"><div><h1>Alerts</h1><p class="muted">Every alert on your account: what it watches, whether it is on, and what it sent.</p></div>
-      <div class="actions"><span class="pill pos" title="Price alerts read the live prices, about 10 minutes behind the exchange"><span class="dot"></span>Prices live · ~10 min delayed</span>
+      <div class="actions"><span class="pill pos" title="Alerts read the live prices: a stock's are about 10 minutes behind the exchange, a coin's are not"><span class="dot"></span>Prices live · ~10 min delayed</span>
       ${brokerThrough ? `<span class="pill warn" title="Flow alerts read the published broker data (broker summary, Regular board)"><span class="dot"></span>Broker data to ${esc(M.dateWords(brokerThrough))}</span>` : ''}
       <button class="btn" data-act="settings" type="button">${ic('gear')}Notification settings</button>
       <button class="btn primary" data-act="new" type="button" aria-keyshortcuts="Alt+A" title="New alert on a chart in the Terminal (Alt+A)">${ic('plus')}New alert<kbd>Alt+A</kbd></button></div></header>`;
@@ -152,7 +153,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const all = rows.length > 0 && sel.length === rows.length;
     const body = rows.map(a => `<tr data-id="${esc(a.alert_id)}" class="${picked.has(a.alert_id) ? 'on' : ''}">
       <td class="chk"><input type="checkbox" data-act="pick" aria-label="Select ${esc(a.name)}" ${picked.has(a.alert_id) ? 'checked' : ''}></td>
-      <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span></td>
+      <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span>${a.not_checked ? `<span class="cd down">${esc(notCheckedWords(a.not_checked))}</span>` : ''}</td>
       <td class="l stk"><span class="stkw">${logo(a.ticker)}<b>${esc(codeText(a.ticker))}</b></span></td><td class="l">${esc(M.intervalWords(a.timeframe, M.kindOf(a)))}</td>
       <td class="l">${esc(M.TRIGGER_WORDS[a.trigger])}</td><td class="l snds">${via(M.waysOf(a.notify)) || '—'}</td><td class="l">${statusPill(a)}</td>
       <td class="mono">${esc(M.whenWords(a.last_fired_at))}</td><td class="mono">${esc(M.dateWords(a.expires_at))}</td>

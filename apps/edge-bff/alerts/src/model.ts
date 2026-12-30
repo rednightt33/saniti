@@ -4,7 +4,7 @@
 import REG from '../../terminal/src/data/indRegistry.json';
 import FLOW from '../../terminal/src/data/flowRegistry.json';
 import OUT_KINDS from '../../shared/alert-output-kinds.json';
-import { CHANNELS, OP_LABEL, DRAWING_NAMES, bandTestOf, bandWords, channelsOf, outputKind, refTestOf, refTestWords, sdWords } from '../../shared/alert-words.ts';
+import { CHANNELS, OP_LABEL, DRAWING_NAMES, bandTestOf, bandWords, channelsOf, levelWords, outputKind, refTestOf, refTestWords, sdWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
 export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing' | 'Futures';
@@ -32,7 +32,6 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
 export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
   if (a.conditions.some(c => c.kind === 'drawing')) return 'Drawing';
   const r = refs(a.conditions);
-  // a coin's futures indicator (EXEC-COIN-ALERTS): its name is not in this page's build (a lab item), the alert's own name says it
   if (r.some(x => x.kind === 'contract')) return 'Futures';
   if (r.some(x => x.kind === 'flow' || /^FL\d+$/.test(String(x.metric || x.indicator || '')))) return 'Flow';
   if (r.some(x => x.kind === 'indicator' && isEdge(String(x.indicator)))) return 'EDGE';
@@ -42,9 +41,9 @@ export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
 /** The line under an alert's name: its kind and the series it reads ("Indicator · RSI", "Drawing · trend line"). */
 export function watches(a: Pick<Alert, 'conditions'>): string {
   const k = kindOf(a), names = new Set<string>();
-  for (const x of refs(a.conditions)) {
+  for (const x of refs(a.conditions.map(said))) {
     if (x.kind === 'indicator') names.add(IND.get(String(x.indicator))?.short || String(x.indicator));
-    else if (x.kind === 'contract') continue;
+    else if (x.kind === 'contract') { if (x.says) names.add(String(x.says)) }
     else if (x.kind === 'flow') names.add(FLOWS.get(String(x.metric)) || String(x.metric));
     else names.add(x.field ? x.field[0].toUpperCase() + x.field.slice(1) : 'Price');
   }
@@ -58,9 +57,16 @@ export function watches(a: Pick<Alert, 'conditions'>): string {
 const OUTS = new Map<string, { label: string; categories?: { key: string; label: string }[] }>((REG as any[]).flatMap(r => (r.outs || [])
   .map((o: any) => [`${r.id}.${o.k}`, { label: String(o.label || o.k), categories: o.categories }])));
 const FIRST_OUT = new Map<string, string>((REG as any[]).map(r => [r.id, r.outs?.[0]?.k]));
-const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+const NUM = { format: levelWords };
+/** a condition with its futures figures in the words it was made with (`src`: says, out; ERRORS M1755): this page's build does not hold those indicators (lab items) */
+export function said(c: Record<string, any>): Record<string, any> {
+  const named = (Array.isArray(c.src) ? c.src : []).filter((r: any) => r && typeof r.says === 'string' && typeof r.at === 'string'); if (!named.length) return c;
+  const out = structuredClone(c);
+  for (const r of named) { const o = String(r.at).split('.').reduce((x: any, k) => x?.[k], out); if (o?.kind === 'contract') Object.assign(o, { says: r.says, out: r.out }) }
+  return out;
+}
 const outKind = (s: Record<string, any>): string | undefined => s?.kind === 'indicator' ? outputKind((OUT_KINDS as any).indicators?.[s.indicator], s.output)
-  : s?.kind === 'flow' ? outputKind((OUT_KINDS as any).flows?.[s.metric], s.output) : 'value';
+  : s?.kind === 'flow' ? outputKind((OUT_KINDS as any).flows?.[s.metric], s.output) : s?.kind === 'contract' && s.out ? String(s.out) : 'value';
 /** UD545: a Flow value against its own Reference line, in the dialog's words ("Above Percentile 90 (40)"), the value named where
     the indicator has more than one of its own ("Buy above Average 20") */
 const flowTest = (o: Record<string, any>): string | null => {
@@ -80,7 +86,7 @@ export function seriesWords(s: unknown): string {
     return o.output && o.output !== FIRST_OUT.get(String(o.indicator)) && out !== n ? `${n} · ${out}` : n;
   }
   if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric), t = flowTest(o); return t ? `${n} · ${t}` : o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
-  if (o.kind === 'contract') return 'Futures figure';
+  if (o.kind === 'contract') return o.says || 'Futures figure';
   if (o.kind === 'transform') return seriesWords(o.of);
   return '';
 }
@@ -122,7 +128,8 @@ function testWords(t: Record<string, any>): string {
   return 'Custom condition';
 }
 /** one condition in words; `kinds` names the drawings by "<set_id>/<drawing_id>" (the list route's drawing_kinds) */
-export function conditionWords(c: Record<string, any>, kinds: Record<string, string> = {}): string {
+export function conditionWords(given: Record<string, any>, kinds: Record<string, string> = {}): string {
+  const c = said(given);
   if (c.kind === 'drawing') {
     const k = kinds[`${c.drawing?.set_id}/${c.drawing?.drawing_id}`];
     // ERRORS P2-10: a Fibonacci or other level drawing names its level, as the Terminal's name does (alertDialog.ts conditionOf)
@@ -167,7 +174,7 @@ export const dateWords = (iso: string | null) => (iso ? dayOf(new Date(iso)) : '
 /** what a log row's firing read, in the server's words (app/alerts.py data_words: one wording for the Log, the toast, the
     browser notification and the email, ERRORS M847): the broker data's date (Flow) or the bar's time; "—" without */
 export const dataOf = (e: Pick<AlertEvent, 'data_words'>): string => e.data_words || '—';
-const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
+const SENT_WORDS: Record<string, string> = { no_page: 'Not shown: no EDGE page open', no_permission: 'Browser notification not shown: this browser does not allow it', muted_schedule: 'Muted', email_limit: 'Email not sent: daily limit', email_failed: 'Email failed',
   email_suppressed: 'Email not sent: the address refuses mail', email_expired: 'Email not sent: expired',
   telegram_not_linked: 'Telegram not sent: not linked', telegram_blocked: 'Telegram not sent: the bot is blocked', telegram_failed: 'Telegram failed', telegram_expired: 'Telegram not sent: expired',
   // UD467: a firing that read broker data after the schedule closed waits for its next opening; one whose alert stopped first

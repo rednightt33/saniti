@@ -75,6 +75,7 @@ SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')
 IID = re.compile(r'[0-9a-f]{16}')
 SRC_AT = re.compile(r'[a-z_]{1,24}(\.[a-z_]{1,24}){0,5}')
 SRC_MAX = 8
+SOURCE_KINDS = ('indicator', 'flow', 'contract')      # what `src` may name: the kinds of the window's sources (terminal alertModel.ts sourcePaths; tests/test_alerts.py holds them equal, ERRORS M1745)
 TIMEFRAMES = ('5m', '15m', '1h', '4h', '1D', '1W', '1M')
 ASSET_TIMEFRAMES = ('5m', '15m', '30m', '1h', '4h', '1D', '1W', '1M')      # those of a coin's chart (apps/alert-worker/src/coins.ts; tests/test_alerts.py)
 TRIGGERS = ('once', 'bar', 'bar_close', 'minute')
@@ -214,23 +215,24 @@ def checked_src(c, field):
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
     worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
     condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
-    only on the line of a price's distance in Std dev (the transform gap, unit sd)."""
+    only on the line of a price's distance in Std dev (the transform gap, unit sd). `says` and `out` (M1755): a futures figure in
+    words ("Futures CVD (Per candle) · CVD") and its kind, for the pages whose build does not hold the indicator (a lab item)."""
     src = c.get('src')
     if src is None:
         return
-    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>", "bands"?: true}], at most 8, each place once'
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>", "bands"?: true, "says"?: "its words", "out"?: "value"}], at most 8, each place once'
     if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
         raise invalid(f'{field}.src', rule)
     places = set()
     for i, r in enumerate(src):
         f = f'{field}.src[{i}]'
-        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id', 'bands'} or not {'at', 'iid'} <= set(r):
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id', 'bands', 'says', 'out'} or not {'at', 'iid'} <= set(r):
             raise invalid(f, rule)
         if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
             raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
         got = value_at(c, r['at'])
-        if not isinstance(got, dict) or got.get('kind') not in ('indicator', 'flow'):
-            raise invalid(f'{f}.at', f'at names {r["at"]}, which is not an indicator or Flow source of this condition')
+        if not isinstance(got, dict) or got.get('kind') not in SOURCE_KINDS:
+            raise invalid(f'{f}.at', f'at names {r["at"]}, which is not an indicator, Flow or futures source of this condition')
         if not isinstance(r['iid'], str) or not IID.fullmatch(r['iid']):
             raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
         if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
@@ -240,6 +242,10 @@ def checked_src(c, field):
             sd = isinstance(m, dict) and m.get('fn') == 'gap' and isinstance(m.get('args'), dict) and m['args'].get('unit') == 'sd'
             if r['bands'] is not True or not sd:
                 raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev only (the "of" of a gap with unit sd, e.g. "test.metric.of"); leave it out elsewhere')
+        if 'says' in r and (not isinstance(r['says'], str) or not 1 <= len(r['says']) <= 200 or not r['says'].isprintable()):
+            raise invalid(f'{f}.says', 'says is the figure in words, 1 to 200 characters')
+        if 'out' in r and r['out'] not in ('value', 'event', 'state'):
+            raise invalid(f'{f}.out', 'out is value, event or state')
         places.add(r['at'])
 
 

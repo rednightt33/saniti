@@ -345,7 +345,7 @@ export function startGrid() {
   on(document, 'pointerdown', e => { gestureAt = Date.now(); if ((e.target as HTMLElement).closest?.('.chart-wrap')) { select(0); S.driver = 0 } }, true);
   on(document, 'wheel', e => { if ((e.target as HTMLElement).closest?.('.chart-wrap')) S.driver = 0 }, true);
   let passMain = false;                                    // a click the grid itself sends to the main chart's buttons
-  const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #toggleAddPanel, #symbolPill, #symSearch';
+  const FWD = '#timeframeGroup button, #styleGroup button, #modeGroup button, #indBtn, #evBtn, #alertBtn, #toggleAddPanel, #symbolPill, #symSearch';
   on(document, 'click', e => {
     if (passMain || !S.active) return;
     const b = (e.target as HTMLElement).closest?.(FWD) as HTMLElement | null; if (!b || !$('header.tvbar')?.contains(b)) return;
@@ -358,6 +358,14 @@ export function startGrid() {
     if (!t) return;
     modal[S.active] = true; setPE(S.active, true);           // its pop-up opens in the frame, over the page
     t.click(); setTimeout(mirror, 80);
+  }, true);
+
+  /* Alt+A is the chosen chart's too: with the focus on this page it opened chart 1's window (ERRORS M1758) */
+  on(document, 'keydown', e => {
+    if (!S.active || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyA' || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"], .idlg-back, .lay-back')) return;
+    const w = win(S.active), d = w?.document as Document | undefined; if (!d) return;
+    e.preventDefault(); e.stopImmediatePropagation(); modal[S.active] = true; setPE(S.active, true);
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:true, bubbles:true, cancelable:true }));
   }, true);
 
   /* ---- changing one chart: its timeframe in place; its ticker as well (app/pick.ts, UD604) ---- */

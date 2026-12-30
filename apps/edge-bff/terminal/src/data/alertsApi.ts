@@ -26,6 +26,8 @@ export interface Alert extends AlertBody {
   created_at: string; updated_at: string; last_fired_at: string | null;
   /** UD465: a line alert (Above By / Below By, or a price against a Flow line), counted within the plan's line alerts */
   line_alert?: boolean;
+  /** an active alert that is not being checked now, and why (ERRORS M1747) */
+  not_checked?: { why: string; since: string; message?: string };
 }
 export interface AlertEvent {
   event_id: number; alert_id: string; alert_name: string; ticker: string; timeframe: string; fired_at: string;

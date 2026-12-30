@@ -1034,3 +1034,20 @@ def test_a_futures_alert_cannot_be_once_per_minute(app, monkeypatch):
         client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'minute', 'conditions': []})
     assert 'read when their candle has closed' in str(e.value.detail if hasattr(e.value, 'detail') else vars(e.value))
     assert client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'bar', 'conditions': []})['ok']
+
+
+def test_m1745_the_server_takes_every_source_the_window_names():
+    """A futures alert made in the window names its indicator (src); the server took an indicator and a Flow indicator only, and refused it: the browser checks answer in the server's place, so none saw it."""
+    model = (Path(__file__).resolve().parents[1] / 'terminal' / 'src' / 'app' / 'alertModel.ts').read_text(encoding='utf-8')
+    rule = re.search(r"if \(at && \((.*?)\) && isRec\(x\.params\)\)", model).group(1)
+    assert set(re.findall(r"x\.kind === '(\w+)'", rule)) == set(A.SOURCE_KINDS)
+
+
+def test_m1745_a_futures_alert_as_the_window_sends_it(app):
+    src = {'at': 'test.lhs', 'iid': '0123456789abcdef', 'says': 'Liquidations · Longs liquidated', 'out': 'value'}
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='1h', conditions=[{**FUTURES, 'src': [src]}], trigger='bar_close'))
+    assert r.status_code == 201, r.text
+    assert r.json()['conditions'][0]['src'] == [src] and 'src' not in app.calls[-1]['conditions'][0]
+    for bad, field in (({**src, 'says': ''}, 'says'), ({**src, 'says': 'a\nb'}, 'says'), ({**src, 'out': 'x'}, 'out')):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='1h', conditions=[{**FUTURES, 'src': [bad]}], trigger='bar_close'))
+        assert r.status_code == 422 and r.json()['error']['field'].endswith(field), r.text
