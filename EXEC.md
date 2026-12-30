@@ -30809,6 +30809,7 @@ Layanan lain praktis tidak bertambah: `terminal-api` ditanya nama berkas sekali 
   alert yang tidak mungkin berbunyi dan level di atas jumlah berjalan ditolak dengan alasannya; tidak ada alert yang tidak terbaca (`blind` kosong).
 - 2026-12-30: aturan sentuh (UD1071) selesai (ERRORS M1781): harga yang menyentuh level lalu kembali ikut dihitung pada Once only, Once per bar dan Once per minute; Once per bar close tetap memakai harga penutupan. Diuji di data asli (HYPE, BTC, CVX, 5 hari):
   550 bunyi, nol salah terhadap hitungan terpisah, 326 di antaranya hanya sumbu. "Boleh" (2026-12-30): dipasang 12:09-12:17 UTC, `c3bcbef49` (RAILWAY_CHANGELOG): `edge-bff` dan `alert-worker`.
+  Uji langsung sesudahnya (`coins_install/live_try_touch.log`, 11 menit, harga asli): 35 bunyi saat candle tutup dan 11 bunyi di level dekat harga (2 di antaranya hanya sumbu), nol salah, nol dobel, tidak ada alert yang tidak terbaca.
 
 ## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
 
