@@ -38,9 +38,10 @@ HOLDS = f"SELECT * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORD
 ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + (x.without_best_pct > 0)::int = 3 AND {NOT_TRADED}
     ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades >= 30 DESC, trades DESC LIMIT 10'''
 # what the entry rule of each strategy made, whatever its AI did with it
-SIGNALS_MADE = '''SELECT s.name, s.version, count(*) FILTER (WHERE room) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed' AND room) AS passed, count(g.ended_by) FILTER (WHERE room) AS ended, count(*) FILTER (WHERE g.result_r > 0 AND room) AS won,
+# newest: the version in use now, where that is another; its signals before are those of a rule that was changed since
+SIGNALS_MADE = '''SELECT s.name, s.version, (SELECT max(n.version) FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name) AS newest, count(*) FILTER (WHERE room) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed' AND room) AS passed, count(g.ended_by) FILTER (WHERE room) AS ended, count(*) FILTER (WHERE g.result_r > 0 AND room) AS won,
     bool_or(s.launched) AS launched, avg(g.result_r) FILTER (WHERE room) AS average_r, avg(g.result_r) FILTER (WHERE g.answer = 'taken') AS taken_r, avg(g.result_r) FILTER (WHERE g.answer = 'passed' AND room) AS passed_r, count(*) FILTER (WHERE NOT room) AS no_room, avg(g.result_r) FILTER (WHERE NOT room) AS no_room_r
-    FROM (SELECT *, why_not IS DISTINCT FROM 'no_room' AS room FROM ai_trader.signal) g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY 1, 2 ORDER BY max(g.signal_id) DESC LIMIT 40'''
+    FROM (SELECT *, why_not IS DISTINCT FROM 'no_room' AS room FROM ai_trader.signal) g JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s GROUP BY s.trader, s.name, s.version ORDER BY max(g.signal_id) DESC LIMIT 40'''
 # all there is to learn from: a row for each signal of its rules, traded or not, and for each trade, with the indicators as they stood at the entry (tools.py report)
 REPORT = '''SELECT g.signal_id, t.trade_id, coalesce(s.name, '') AS strategy, s.version, coalesce(g.ticker, t.ticker)::text AS ticker, coalesce(g.side, t.side) AS side, coalesce(g.timeframe, s.entry->>'timeframe') AS timeframe, coalesce(g.at, t.created_at) AS at,
     CASE WHEN t.trade_id IS NOT NULL THEN t.status WHEN g.why_not = 'not_launched' OR g.why_not = 'no_room' AND NOT s.launched THEN 'draft' ELSE 'left' END AS status, d.by_edge, g.why_not, t.enter_at, t.not_entered, t.entry_at, t.entry, t.first_stop, t.stop, t.target, t.risk_pct, t.leverage, t.ended_at, t.exit, t.ended_by, t.by_rule, t.result_r, t.result_usd,
@@ -49,7 +50,16 @@ REPORT = '''SELECT g.signal_id, t.trade_id, coalesce(s.name, '') AS strategy, s.
     FROM (SELECT * FROM ai_trader.signal WHERE trader = %(t)s) g FULL JOIN (SELECT * FROM ai_trader.trade WHERE trader = %(t)s) t ON t.decision_id = g.decision_id LEFT JOIN ai_trader.strategy s ON s.strategy_id = coalesce(t.strategy_id, g.strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = t.decision_id
     LEFT JOIN ai_trader.trade_moment e ON e.trade_id = t.trade_id AND e.moment = 'entry' LEFT JOIN ai_trader.trade_moment x ON x.trade_id = t.trade_id AND x.moment = 'exit' LEFT JOIN ai_trader.trade_moment a ON a.trade_id = t.trade_id AND a.moment = 'after'
     ORDER BY coalesce(g.at, t.created_at), g.signal_id, t.trade_id'''
-PASSED = '''SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_not, g.ended_by, g.result_r, s.name FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.trader = %s AND g.answer = 'passed' AND g.why_not <> 'not_launched' AND g.ended_by IS NOT NULL ORDER BY g.ended_at DESC LIMIT 8'''
+# the chances that were left: those that ended, and those still on their way (study.py WAY looks at one an hour)
+PASSED = '''SELECT * FROM (SELECT g.signal_id, g.ticker::text AS ticker, g.side, g.at, g.why_not, g.ended_by, g.ended_at, g.result_r, g.best_r, g.worst_r, g.read_to, s.name, row_number() OVER (PARTITION BY g.ended_by IS NULL ORDER BY coalesce(g.ended_at, g.at) DESC) AS k FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id)
+    WHERE g.trader = %s AND g.answer = 'passed' AND g.why_not <> 'not_launched' AND (g.ended_by IS NOT NULL OR g.stop_distance IS NOT NULL AND g.at > now() - interval '40 days')) q WHERE k <= 8 ORDER BY ended_by IS NULL DESC, k'''
+
+# the lists of a journal, the newest first; `where`: only some of them (find)
+TESTS = """SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers::text[] AS tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, (SELECT jsonb_agg(z) FROM (SELECT x.rule, sum(x.trades) AS trades, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id AND x.rule <> '' GROUP BY x.rule ORDER BY x.rule) z) AS by_name, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s{where} ORDER BY e.experiment_id DESC"""
+DECISIONS = """SELECT d.*, s.name, s.version, coalesce('Not entered: ' || t.not_entered, h.words) AS words, t.status, t.entry, t.entry_at, t.exit, t.ended_by, t.by_rule AS ended_by_rule, t.result_usd, t.result_r FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) LEFT JOIN ai_trader.trade t USING (decision_id) WHERE d.trader = %s AND d.action <> 'pass'{where} ORDER BY decision_id DESC"""
+OWN_NOTES = "SELECT n.note_id, n.created_at, n.kind, n.ticker, n.text FROM ai_trader.note n WHERE n.trader = %s AND n.kind <> 'avoid'{where} ORDER BY n.note_id DESC"
+HANDOFFS = 'SELECT h.* FROM ai_trader.handoff h WHERE h.trader = %s{where} ORDER BY h.handoff_id DESC'
+SHARED = "SELECT n.note_id, n.created_at, n.trader, n.kind, n.ticker::text AS ticker, n.text FROM ai_trader.note n WHERE n.kind = 'avoid' AND NOT EXISTS (SELECT 1 FROM ai_trader.note b WHERE b.replaces = n.note_id){where} ORDER BY n.note_id DESC"
 
 
 class Store:
@@ -123,6 +133,23 @@ class Store:
 
     async def lessons(self, trade_id):
         return await self._all('SELECT trader, created_at, cause, text FROM ai_trader.note WHERE trade_id = %s ORDER BY note_id', (trade_id,))
+
+    async def find(self, trader, words, most):
+        """whatever of the journal has all of these words, or that number, whole and the newest first: what every AI trader says to avoid, and its own tests, notes, decisions and earlier handovers. The journal shows the newest of each
+        list; what is older was out of reach (claude-1, 2026-12-29: 45 notes to avoid that nobody could open)"""
+        n = int(words) if words.isdecimal() and len(words) < 10 else None
+        like = [f'%{w.replace(chr(92), chr(92) * 2).replace("%", chr(92) + "%").replace("_", chr(92) + "_")}%' for w in words.split()]
+
+        def where(number, *texts):
+            return (f' AND {number} = %s', (n,)) if n is not None else (f" AND concat_ws(' ', {', '.join(texts)}) ILIKE ALL(%s)", (like,))
+        out = {}
+        for name, statement, own, number, texts in (
+                ('avoid', SHARED, (), 'n.note_id', ('n.text', 'n.ticker::text', 'n.trader::text')), ('tests', TESTS, (trader,), 'e.experiment_id', ('e.hypothesis', 'e.rules', 'r.note', 'e.tickers::text', 'e.timeframe')),
+                ('notes', OWN_NOTES, (trader,), 'n.note_id', ('n.text', 'n.ticker::text', 'n.kind')), ('decisions', DECISIONS, (trader,), 'd.decision_id', ('d.reasons', 'd.ticker::text', 's.name', 'd.action', 'd.side')),
+                ('handoffs', HANDOFFS, (trader,), 'h.handoff_id', ('h.saw', 'h.positions', 'h.waiting_for', 'h.ruled_out'))):
+            more, args = where(number, *texts)
+            out[name] = await self._all(statement.format(where=more) + ' LIMIT %s', (*own, *args, most))
+        return out
 
     async def shared(self, note_id):
         """a note every AI trader reads; None: there is none of that number"""
@@ -204,19 +231,15 @@ class Store:
                 UNION SELECT a.at, jsonb_build_array(a.words) FROM ai_trader.added a JOIN ai_trader.run USING (run_id) WHERE trader = %(t)s AND NOT run.owner AND a.owner ORDER BY at DESC LIMIT 10''', {'t': trader, 'q': f'%{told}%'}) for x in r['reasons'] if x.startswith(told)],
             'files': await self._all('SELECT file_id, created_at, name, about, size FROM ai_trader.file WHERE trader = %s ORDER BY file_id DESC LIMIT %s', (trader, newest)),
             'strategies': await self.strategies(trader),
-            'experiments': await self._all('SELECT e.experiment_id, e.created_at, e.hypothesis, e.rules, e.tickers::text[] AS tickers, e.timeframe, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, '
-                                           "(SELECT jsonb_agg(z) FROM (SELECT x.rule, sum(x.trades) AS trades, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id AND x.rule <> '' GROUP BY x.rule ORDER BY x.rule) z) AS by_name, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n "
-                                           'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT %s', (trader, newest)),
+            'experiments': await self._all(TESTS.format(where='') + ' LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),
-            'decisions': await self._all('SELECT d.*, s.name, s.version, coalesce(\'Not entered: \' || t.not_entered, h.words) AS words, t.status, t.entry, t.entry_at, t.exit, t.ended_by, t.by_rule AS ended_by_rule, t.result_usd, t.result_r FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.handled h USING (decision_id) '
-                                         'LEFT JOIN ai_trader.trade t USING (decision_id) '
-                                         "WHERE d.trader = %s AND d.action <> 'pass' ORDER BY decision_id DESC LIMIT %s", (trader, newest)),
-            'notes': await self._all("SELECT created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind <> 'avoid' ORDER BY note_id DESC LIMIT %s", (trader, newest)),
+            'decisions': await self._all(DECISIONS.format(where='') + ' LIMIT %s', (trader, newest)),
+            'notes': await self._all("SELECT note_id, created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind <> 'avoid' ORDER BY note_id DESC LIMIT %s", (trader, newest)),
             'themes': await self._all('SELECT created_at, name, words, retired FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 2', (trader,)),
             'tested': await self.tested(trader), 'traded': await self.traded(trader),
             # what no later note corrected
-            'shared': await self._all("SELECT n.note_id, n.created_at, n.trader, n.kind, n.ticker::text AS ticker, n.text FROM ai_trader.note n WHERE n.kind = 'avoid' AND NOT EXISTS (SELECT 1 FROM ai_trader.note b WHERE b.replaces = n.note_id) ORDER BY n.note_id DESC LIMIT 60"),
+            'shared': await self._all(SHARED.format(where='') + ' LIMIT 500'),
             'holds': await self._all(HOLDS, {'t': trader}), 'almost': await self._all(ALMOST, {'t': trader}), 'to_judge': await self._all(TO_JUDGE, (trader,)), 'milestones': await self._all(MILESTONES, {'t': trader}),
         }
 

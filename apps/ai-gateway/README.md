@@ -143,7 +143,7 @@ token into the engine's two variables. Two tasks that share a connector write as
 
 **The texts of before, and the way back to each**: `verification/ai_trader/rules_before_auto/README.md` (until entries went in by themselves), `rules_before_signals/`, `rules_two_halves/`, `rules_two_lanes/`, `rules_before_two_lanes/`.
 
-The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/market_maker.md` (every AI but the first) and `task/subagents.md` (6 to 10); what an AI begins from is its theme (`ai_trader.theme`), no part of the text; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
+The scheduled task of `claude-1` is `trig_01SSQPAbDPFHWg8T8Ls6irmU`. The texts, agreed with the user on 2026-12-28, are made of `task/common.md`, `task/thinking.md` (every AI but the first) and `task/subagents.md` (6 to 10); what an AI begins from is its theme (`ai_trader.theme`), no part of the text; `python3 apps/ai-gateway/task/text.py 3` gives one whole. A change is made there and in the task. What it needs (code.claude.com/docs/en/routines, read 2026-12-28):
 - **switched on**: a paused task answers 400 to the engine's call; one whose only schedule was a one-off switches itself off after it, so it has the API trigger alone;
 - **the environment `AI Trader`** (`env_01EfMY2Qe9fCqZmWS9nTtQaC`): the gateway's host and package registries, no variable (its network secret, the key of `claude-1`, is not needed any more). Never the account's `Default`, which holds the Railway tokens (the rehearsal ran there);
 - **the connector "EDGE AI Trader" alone**;

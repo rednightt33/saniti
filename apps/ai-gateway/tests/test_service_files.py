@@ -83,5 +83,5 @@ def test_the_five_texts_speak_of_tools_that_exist():
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
         assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | swings, set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - swings
-        assert ('market maker' in t) == ('confirmed_by' in t) == (n > 1)
+        assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n > 1) and ('siapa yang terpaksa bergerak' in t) == (n == 1)
     assert len(set(texts)) == 10

@@ -11,7 +11,7 @@ import { frame } from './made.ts';
 const c = (indicator: string, output: string | null, compare: any, op: any, level: number | null = null) => ({ indicator, output, compare, op, level });
 const q = frame(21, '1h', 1300), keys = ['rsi', 'dv_cvd_futures', 'dv_open_interest', 'dv_liquidations', 'ema', 'dv_ls_top'], got = compute({ ...q, yearBars: yearBarsOf(3600) }, keys.map(k => itemOf(k)!)), S = 3600, N = 720;
 /** every condition read from the alarm's own candles */
-const own = (a: Alarm, bars: any, values: any, from: number): Past[] => a.conditions.map(() => ({ tf: '1h', bars, values, from, n: N }));
+const own = (a: Alarm, bars: any, values: any, from: number): Past[] => all(a).map(() => ({ tf: '1h', bars, values, from, n: N }));
 const alarm = (match: 'all' | 'any', ...conditions: any[]): Alarm => { const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match, conditions }); assert.equal(typeof a, 'object', String(a)); return a as Alarm };
 const ALARMS: Record<string, Alarm> = {
   flows: alarm('all', c('dv_cvd_futures', 'delta', 'sd', 'below', -1), c('dv_open_interest', 'oi', 'average', 'below')), crossing: alarm('any', c('rsi', 'rsi', 'value', 'crosses_above', 55), c('price', null, 'value', 'crosses_below', q.bars.c[900])),
@@ -100,6 +100,15 @@ test('what is wrong with the new forms is said', () => {
     assert.match(String(alarmOf({ ...ok, conditions: [x] })), words, JSON.stringify(x));
   assert.match(String(alarmOf({ ...ok, conditions: Array(5).fill(r), setup: { conditions: Array(4).fill(r), within: 3 } })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: Array(4).fill({ ...r, or: [r] }), setup: S1 })), /at most 8/); assert.match(String(alarmOf({ ...ok, conditions: [r], setup: { ...S1, within: 0 } })), /1 to 100/);
   assert.match(String(alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true }, timeframe: '4h' }], setup: S1 })), /own coin and timeframe/); assert.equal(typeof alarmOf({ ...ok, conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...than, setup: true } }], setup: S1 }), 'object');
+});
+test('a figure beside that of another coin is read at the same moments, and where the other has no candle there is no number', () => {
+  const o = frame(77, '1h', 1300).bars, gone = 700, other = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v as number[]).filter((_, i) => i !== gone)])) as any, pct = { over: { how: 'change_pct', n: 24 } }, Y = 'CRYPTO:Y';
+  const a = alarmOf({ id: 'a', tickers: null, timeframe: '1h', match: 'all', conditions: [{ ...c('price', null, 'value', 'below', -1), ...pct, than: { ...px(null), ...pct, ticker: Y } }] }) as Alarm; assert.equal(typeof a, 'object', String(a)); assert.deepEqual(o.t, B.t);
+  const got_ = rings(a, B, [{ tf: '1h', bars: B, values: new Map(), from: 400, n: N, than: { tf: '1h', bars: other, values: new Map(), from: 300, n: N } }], 400, 0), ch = (v: number[], i: number) => 100 * (v[i] / v[i - 24] - 1), by = (i: number) => i !== gone && i - 24 !== gone && ch(B.c, i) < ch(o.c, i) - 1;
+  const start = B.t.findIndex(t => t + S === got_.since), live: number[] = []; for (let i = start; i < 1300; i++) if (by(i) && !by(i - 1)) live.push(B.t[i] + S); assert.equal(start, 424); assert.ok(live.length > 8, String(live.length)); assert.deepEqual(got_.at, live);
+  // from where the other's figures are right, where that is later
+  assert.equal(B.t.findIndex(t => t + S === rings(a, B, [{ tf: '1h', bars: B, values: new Map(), from: 400, n: N, than: { tf: '1h', bars: o, values: new Map(), from: 500, n: N } }], 400, 0).since), 524);
+  assert.match(String(alarmOf({ ...a, conditions: [{ ...a.conditions[0], than: { ...px(null), ticker: '' } }] })), /is a coin/);
 });
 test('which of several was true is said, and data that one coin does not have holds up no other condition in its place', () => {
   const a = alarm('all', { ...c('dv_cvd_spot', 'delta', 'value', 'above', 0), or: [c('rsi', 'rsi', 'value', 'above', 50)] }), track = (v: number | null) => ({ spot: (k: number) => k, point: () => v === null ? null : { x: v, avg: null, sd: null, lo: null, hi: null }, raw: () => v });

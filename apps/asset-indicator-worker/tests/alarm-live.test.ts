@@ -45,13 +45,15 @@ test('a longer timeframe and another coin in one alarm: what rings live is what 
   const p = await s.room.rehearse(all[4], 0); assert.ok(p.days >= 20 && p.calls > 10, JSON.stringify(p));
 });
 test('an entry rule rings live where the past has it: figures over candles, against another, long ago, after a setup, on a longer timeframe', async () => {
-  const s = await stand([mkt(A), mkt(B)], T - 10 * STEP + 100), P = (o: string | null) => ({ indicator: 'price', output: o }), rule = (id: string, x: any) => ({ id, tickers: [A], timeframe: '5m', match: 'all', ...x }) as unknown as Alarm, over = (how: string, n: number) => ({ how, n });
+  const yours = walk(91, days * 288), s = await stand([mkt(A), mkt(B, { five: yours, contract: contractOf(yours, 92) })], T - 10 * STEP + 100), P = (o: string | null) => ({ indicator: 'price', output: o }), rule = (id: string, x: any) => ({ id, tickers: [A], timeframe: '5m', match: 'all', ...x }) as unknown as Alarm, over = (how: string, n: number) => ({ how, n });
   const all = [
     rule('new high', { conditions: [{ ...c('price', 'close', 'value', 'above'), than: { ...P('high'), over: over('max', 3), before: 1 } }] }),
     rule('contract', { conditions: [{ ...c('dv_open_interest', 'oi', 'value', 'above'), than: { indicator: 'dv_open_interest', output: 'oi', over: over('mean', 6) } }, { ...c('dv_cvd_futures', 'delta', 'value', 'above', 0), over: over('sum', 2), within: 3 }] }),
     rule('long ago', { conditions: [{ ...c('rsi', 'rsi', 'percentile', 'above', 60), within: 40 }, { ...c('price', null, 'value', 'above'), than: P('open') }] }),
     rule('setup', { conditions: [{ ...c('price', null, 'value', 'below'), than: { ...P('low'), setup: true } }], setup: { within: 6, conditions: [{ ...c('price', 'low', 'value', 'above'), than: { ...P('low'), before: 1 } }, c('dv_cvd_futures', 'delta', 'sd', 'above', 0)] } }),
     rule('three steps, long ago', { conditions: [{ ...c('price', null, 'value', 'below'), than: { ...P('low'), setup: true, before: 1 } }], setup: { within: 90, conditions: [{ ...c('dv_cvd_futures', 'delta', 'sd', 'above', 1), or: [c('dv_oi_flow', 'xl', 'value', 'above', 1e9)] }], setup: { within: 100, conditions: [{ ...c('rsi', 'rsi', 'percentile', 'above', 97), within: 90 }], setup: { within: 100, conditions: [{ ...c('price', null, 'value', 'below', 0), over: over('change_pct', 250) }] } } } }),
+    rule('weaker than the other', { conditions: [{ ...c('price', null, 'value', 'below'), over: over('change_pct', 6), than: { ...P(null), over: over('change_pct', 6), ticker: B } }] }),
+    rule('bought more than the other', { conditions: [{ ...c('dv_cvd_futures', 'delta', 'value', 'above'), than: { indicator: 'dv_cvd_futures', output: 'delta', ticker: B } }] }),
     rule('hour', { conditions: [{ ...c('dv_cvd_futures', 'delta', 'value', 'crosses_above', 0) }, { ...c('price', null, 'value', 'above'), than: { ...P('low'), over: over('min', 12), before: 1 }, timeframe: '1h' }, { ...c('price', null, 'value', 'below', 1e9), ticker: B, over: over('mean', 24) }] })];
   await s.look(); const r = reader(s.room, all); r.look(T - 10 * STEP + 100);
   for (let i = -9; i <= 28; i++) for (const late of [20, 80]) { s.set(T + i * STEP + late, 12, { readingsLate: 70 }); await s.look(); r.look(T + i * STEP + late) }

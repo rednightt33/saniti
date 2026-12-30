@@ -184,16 +184,17 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
     h = {'created_at': t, 'saw': 's' * 4000, 'positions': 'p' * 2500, 'waiting_for': 'w' * 2000, 'ruled_out': 'o' * 2000, 'watch': [{'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 1., 'pct': 2}] * 12}
     more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
-    j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
+    j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'note_id': 1, 'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]
     held = {'experiment_id': 1000, 'rule': 'x' * 40, 'ticker': coins[0], 'timeframe': '15m', 'trades': 99, 'win_rate_pct': 55.5, 'average_net_pct': 1.5, 'without_signal_pct': .1, 'without_best_pct': .2}
     j.update(themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'rule': '', 'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={i: [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
-             holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 60,
+             holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 500,
              milestones=[{'name': f'idea_{i}', 'version': 1, 'trades': 20, 'won': 9, 'average_r': .1, 'usd': 10.} for i in range(5)],
              to_judge=[{'trade_id': 1000, 'side': 'long', 'ticker': 'CRYPTO:COIN1', 'ended_by': 'ai', 'by_rule': False, 'result_r': -1., 'moments': {'exit': {'way': way}, 'after': {'h24': 1., 'h48': 1., 'h72': 1., 'best_r': 1., 'worst_r': 1., 'target_hours': 9.}}}] * 5)
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert len(text) < MOST_CHARACTERS and 'Trades to judge' in text and 'read_journal with strategy "idea_1"' in text and 'older ones are left out' in text and 'o' * 2000 in text, 'the last handoff is whole'
+    assert 'older ones are left out: read_journal with find opens any of them' in text and text.count('10000 COIN1: Paruh kedua rugi.') > 1, 'the notes to avoid that do not fit are named, as many as there is room for'
     j['strategies'] = j['strategies'][:2]
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert 'r' * 6000 in text and 'What became of it: in at 100, out at 95: stop, -$101.50 (-1.0' in text
