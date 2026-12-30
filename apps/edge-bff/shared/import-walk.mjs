@@ -44,6 +44,15 @@ export function pages(edge = EDGE) {
     .map(d => d.name).sort();
 }
 
+/** What a page's lab build alone resolves its own '@edge-lab-…' names to, read from its vite.config.ts (`'<name>': …(lab ? '<module>' : '<stand-in>'…)`): a module the public walk never
+    reaches, and the Web Workers it starts with it (EXEC-INDICATOR-BOARD: the Strategy Monitor's Indicators tab). */
+export function labModules(page, { edge = EDGE } = {}) {
+  const dir = path.join(edge, page), text = fs.readFileSync(path.join(dir, 'vite.config.ts'), 'utf8'), names = new Set([...text.matchAll(/'(@edge-lab-[\w-]+)'\s*:/g)].map(m => m[1]));
+  const out = Object.fromEntries([...text.matchAll(/'(@edge-lab-[\w-]+)'\s*:[^\n]*?\blab \? '(\.[^']+)'/g)].map(m => [m[1], path.resolve(dir, m[2])]));
+  for (const n of names) if (!out[n]) throw new Error(`${page}/vite.config.ts: ${n} is written another way; 3f's walk cannot follow it`);
+  return out;
+}
+
 /** Every entry of a page, as paths under `edge` (3f round 2 of its checker, BUN2-3: a hand-kept list missed a new
     worker): the module scripts of its index.html, then each Web Worker a module they reach starts with a literal
     `new Worker(new URL('<file>', import.meta.url))`, walked again for a worker that starts one. A Worker started any

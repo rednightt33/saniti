@@ -172,6 +172,8 @@ AI_SCREENER_APP = STATIC / 'ai_screener-app'
 # EXEC-STRATEGY-ENGINE S2 (the user 2026-12-27: "Go, pakai usulan Anda"): the built Strategy Monitor (apps/edge-bff/strategy_monitor ->
 # static/strategy_monitor-app), a lab tab's frame; its data comes from /api/strategy/v1 (app/strategy.py) on this origin alone
 STRATEGY_MONITOR_APP = STATIC / 'strategy_monitor-app'
+# EXEC-INDICATOR-BOARD stage 3: its Indicators tab reads the lab's indicators and EDGE Volatile's formula (UD666): the admin's build
+STRATEGY_MONITOR_LAB_APP = STATIC / 'strategy_monitor-app-lab'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -1052,7 +1054,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3
     page_app('ai_screener-app', 'AI_SCREENER_APP', 'ai_screener')    # EXEC-SCREENER-SIMPLE UD929 (lab)
-    page_app('strategy_monitor-app', 'STRATEGY_MONITOR_APP', 'strategy_monitor')    # EXEC-STRATEGY-ENGINE S2 (lab)
+    page_app('strategy_monitor-app', 'STRATEGY_MONITOR_APP', 'strategy_monitor', 'STRATEGY_MONITOR_LAB_APP')    # EXEC-STRATEGY-ENGINE S2 (lab); lab build EXEC-INDICATOR-BOARD
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
