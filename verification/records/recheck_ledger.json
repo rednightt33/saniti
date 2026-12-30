@@ -75730,7 +75730,7 @@
    ],
    "finding": "To check: that a test gets, with a day behind its address, every candle of price and contract from there, or from where both begin, and with the values the whole history gives; that without it nothing changed, for a test and for a chart of the Terminal; that nothing else of a signed address may be changed; that a span longer than a file holds is told how to be taken; that the older files agree with the database and are kept by the cleanup; that another depth writes the coins with a contract alone; that a new coin is in it by itself.",
    "fix_note": "apps/asset-publisher/derivatives.py (parts, begins, depth), publisher.py (older_of); apps/terminal-api/app/main.py (since, parts_of, past_of); apps/asset-indicator-worker/src/past.ts, files.ts, server.ts; apps/ai-gateway/app/links.py, main.py, tools.py (further)",
-   "author_test": "47 tests of the publisher with a real PostgreSQL, 276 of terminal-api, 87 of the indicator service, 182 of the gateway and the engine; the real past of BTC and HYPE read back, 2026-12-30.",
+   "author_test": "47 tests of the publisher with a real PostgreSQL, 276 of terminal-api, 87 of the indicator service, 183 of the gateway and the engine; the real past of BTC and HYPE read back, 2026-12-30.",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
