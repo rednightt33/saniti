@@ -110,3 +110,13 @@ def test_what_fill_sets_is_what_the_check_asks_for(engine):
     assert len(left) == 1 and left[0].startswith('connect the source'), left
     assert all(v.startswith('${{') or '.railway.internal:8080' in v for values in (fill['edge-bff-live'], fill['terminal-api-live'], fill[engine]) for v in values.values())
     assert not any(lock.to_fill(engine, prefix, now, code, sites)[s] for s in ('edge-bff-live', 'terminal-api-live', engine))
+
+
+def test_m1779_an_engine_behind_the_page_is_told_by_the_files_that_moved_on():
+    """the audit of 2026-12-30: a pinned engine and a page that moves part without a word"""
+    paths = lock.code_at('alert-worker', 'HEAD')['paths']
+    if any(subprocess.run(['git', '-C', str(ROOT), 'cat-file', '-e', f'{c}^{{commit}}'], capture_output=True).returncode for c in ('4355db7fa', 'c1ee5f8c2')):
+        pytest.skip('a shallow clone without the two commits')
+    apart = lock.changed(paths, '4355db7fa', 'c1ee5f8c2')
+    assert 'apps/alert-worker/src/coins.ts' in apart and 'apps/edge-bff/terminal/src/data/derivativeRows.ts' in apart and not any('/tests/' in f for f in apart)
+    assert lock.changed(paths, 'HEAD', 'HEAD') == []

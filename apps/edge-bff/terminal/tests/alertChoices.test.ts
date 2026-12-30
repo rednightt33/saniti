@@ -57,7 +57,7 @@ describe('the alert dialog choices', () => {
   it('shows a message in words: each placeholder its example, or its word, never a code', () => {
     const t = '{{ticker}}, {{interval}} RSI above {{target}} ({{value}}) at {{time}}';
     const words = messageWords(t, { ticker: 'BBRI', interval: '1D', target: '70' });
-    expect(words).toBe('BBRI, 1D RSI above 70 (Source value) at Bar time (WIB)');
+    expect(words).toBe('BBRI, 1D RSI above 70 (Source value) at Bar time');
     expect(words).not.toMatch(/\{\{|\}\}/);
     expect(PLACEHOLDERS.every(p => PLACEHOLDER_WORDS[p] && !/[{}]/.test(PLACEHOLDER_WORDS[p]))).toBe(true);
   });

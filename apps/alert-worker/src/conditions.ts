@@ -43,7 +43,7 @@ import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { ty
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
-import { contractEvent, contractLabel, readsContract } from './contract.ts';
+import { contractEvent, contractLabel, contractRunning, readsContract } from './contract.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 
 export const MAX_CONDITIONS = 5;
@@ -309,8 +309,22 @@ function ofMarket(x: unknown, field: string, asset: boolean): void {
   });
 }
 
-/** The conditions of an alert checked (CONTRACT 2.1): 1-5 conditions, each a test or a drawing condition. */
-export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS, asset = false): Checked {
+/** a sum since the first candle that is loaded (OBV, ADL, a cumulative CVD): the registry says so of an indicator (history_class), the list of its outputs of a futures one */
+const running = (r: unknown): boolean => isObj(r) && (contractRunning(r) || r.kind === 'indicator' && (SBY_ID[String(r.indicator)]?.outputs as readonly { key: string; history_class?: string }[] | undefined)?.find(o => o.key === r.output)?.history_class === 'cumulative');
+/** ERRORS M1769: on a coin's candles shorter than a day the oldest file goes at the turn of a month or a year, and with it a part of every such sum: no number and no drawing stays beside it. Its own line and how far it moves do */
+function noLevelOfASum(x: unknown, field: string): void {
+  const no = (f: string) => bad(f, `${f}: this is a sum since the first candle that is loaded, so its height changes when an old month goes; compare it with its own average or reference line, or ask how far it moves (right: {"kind": "value", "metric": {"kind": "transform", "fn": "change", "of": ..., "args": {"bars": 3}}, "op": "ge", "value": 100}; wrong: "above 500"), or read it on 1D.`);
+  const number = (y: unknown) => isObj(y) && !('kind' in y);
+  walkRefs(x, field, (v, f) => {
+    if ('lhs' in v && (running(v.lhs) && number(v.rhs) || running(v.rhs) && number(v.lhs))) no(f);
+    if (v.kind === 'channel' && running(v.of) && (number(v.upper) || number(v.lower))) no(f);
+    if (v.kind === 'value' && (running(v.metric) || isObj(v.metric) && v.metric.fn === 'change_pct' && running(v.metric.of))) no(`${f}.metric`);
+    if (v.kind === 'drawing' && running(v.subject)) no(`${f}.subject`);
+  });
+}
+
+/** The conditions of an alert checked (CONTRACT 2.1): 1-5 conditions, each a test or a drawing condition. `rolls`: the candles read begin at a moment that moves (a coin's, shorter than a day). */
+export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS, asset = false, rolls = false): Checked {
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS)
     bad('conditions', `conditions is a list of 1 to ${MAX_CONDITIONS} conditions, all read on the same bar.`);
   let flow = false, bars = false;
@@ -340,6 +354,7 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
+  if (rolls) out.forEach((c, k) => noLevelOfASum(c, `conditions[${k}]`));
   return { reads_flow: flow, reads_bars: bars, line_gap: readsGap(out), conditions: out };
 }
 
@@ -357,7 +372,11 @@ export function releaseCalc(c: Calc): void {
 }
 
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
-export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null }
+export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null;
+  /** nothing to judge on the newest bars: a figure or its line that has no value there (too few candles for it), a drawing that cannot be read. Such an alert cannot ring (ERRORS M1769) */
+  dark: boolean }
+/** no value on the newest three bars */
+const empty = (s: ArrayLike<number | null | undefined>): boolean => { for (let i = Math.max(0, s.length - 3); i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) return false } return true };
 
 /** The current-only Flow entries a series reads (flowRegistry `current_only`: FL34, FL56, FL57; CONTRACT 2.4). */
 export function currentOnlyIn(r: ResolvedSeries): boolean {
@@ -534,7 +553,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const target = rhs && typeof rhs.value === 'number' ? rhs.value : b.series.length > 1 ? full(b.series[1]) : null;
     // UD545: a Flow value against its own Reference line is a 0/1 output; the message says the value and the line it is past
     const ref = b.series.length ? refReading(c, b.series[0], field, limits, shared) : null;
-    return { signal, ...(ref ?? { value, target }) };
+    return { signal, ...(ref ?? { value, target }), dark: b.series.some(r => empty(full(r))) };
   }
   // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
   // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)
@@ -542,12 +561,12 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   try { subjectRef = resolveSeries(cond.subject as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
   const subject = series(cond.subject, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
-  const signal = new Uint8Array(n);
-  if (!geo) return { signal, value: subject, target: null };
+  const signal = new Uint8Array(n), dark = !geo || empty(subject);
+  if (!geo) return { signal, value: subject, target: null, dark };
   const kind = String(cond.geometry?.type ?? cond.geometry?.kind ?? '');
   if (geo.value) {
     const sig = compare(subject as never, cond.op as Op, geo.value as never, 0, n);
-    return { signal: sig, value: subject, target: geo.value };
+    return { signal: sig, value: subject, target: geo.value, dark };
   }
   if (geo.upper && geo.lower && (cond.op === 'target_hit' || cond.op === 'stop_hit')) {
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
@@ -563,8 +582,8 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
       hit = above ? typeof h === 'number' && h >= lv : typeof l === 'number' && l <= lv;
       signal[i] = +hit;
     }
-    return { signal, value: subject, target: level };
+    return { signal, value: subject, target: level, dark };
   }
-  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper };
-  return { signal, value: subject, target: null };
+  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper, dark };
+  return { signal, value: subject, target: null, dark };
 }

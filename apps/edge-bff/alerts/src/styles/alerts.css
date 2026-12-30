@@ -61,6 +61,7 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font
 .cbx.on::after{content:"";width:8px;height:4px;margin-top:-2px;border-left:2px solid var(--surface);border-bottom:2px solid var(--surface);transform:rotate(-45deg)}
 .tbl td .nm{display:block;font-weight:600;color:var(--text);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl td .cd{display:block;font-size:var(--fs-sm);color:var(--text-3);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td .cd.nc{color:var(--red-tag);white-space:normal}                    /* why an alert is not being checked: read whole */
 .tbl td.two{height:auto;padding-top:7px;padding-bottom:7px;line-height:1.35}
 .via{display:inline-flex;gap:6px;color:var(--text-3);vertical-align:middle}
 .tbl td.sent{white-space:nowrap}

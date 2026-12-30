@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import '../src/app/lab/deriv/index';
 import { derivHooks } from '../src/app/derivHooks';
 import { alertTimeframe } from '../src/app/alerts';
-import { followed, hasAlertKind, isPriceLevel, kindOf, lineCondition, lineName, lineOps, openingOn, positive, signalCondition, sourcePaths } from '../src/app/alertModel';
+import { followed, hasAlertKind, isPriceLevel, kindOf, levelsOf, lineCondition, lineName, lineOps, openingOn, positive, signalCondition, sourcePaths, valueWords, withSrc } from '../src/app/alertModel';
 import type { LiveIndicator, Source } from '../src/app/alertModel';
+import { levelWords, readNumber } from '../../shared/alert-words';
 import REG from '../src/app/lab/deriv/registry.json';
 import KINDS from '../../shared/alert-output-kinds.json';
 
@@ -20,11 +21,11 @@ describe('an alert on a futures indicator', () => {
   });
   it('what is offered follows the settings: the reference line, what is shown, the unit', () => {
     const k = (id: string, more: any = {}) => outs(id, more).map(x => x.k); expect(k('DV05')).toEqual(['long', 'short', 'long_beyond', 'short_beyond']); expect(k('DV05', { ref:'Off' })).toEqual(['long', 'short']);
-    expect(k('DV01', { show:'Per candle' })).toEqual(['delta', 'buyers', 'above', 'below']); expect(k('DV01', { show:'Cumulative' })).toEqual(['cvd', 'above', 'below']); expect(outs('DV10', { unit:'USDT' }).find(x => x.k === 'xl')!.unit).toBe('USDT'); expect(outs('DV10').find(x => x.k === 'xl')!.unit).toBe('%');
+    expect(k('DV01', { show:'Per candle' })).toEqual(['delta', 'buyers', 'above', 'below']); expect(k('DV01', { show:'Cumulative' })).toEqual(['cvd', 'above', 'below']); expect(outs('DV10', { unit:'USDT' }).find(x => x.k === 'xl')!.unit).toBe('USDT'); expect(outs('DV10').find(x => x.k === 'xl')!.unit).toBe('% of OI');
     expect(k('DV10').slice(0, 4)).toEqual(['is_xl', 'is_xs', 'is_yl', 'is_ys']); expect(k('DV11', { days:5 })).toEqual([]);      // the trap of another number of days is counted on the page alone
   });
   it('a percent move is offered of a size, never of a figure that can be zero or below', () => {
-    const off = (id: string, o: string) => lineOps(src(id, o), 'USDT').find(x => x.op === 'moving_up_pct')!.off; expect([off('DV05', 'long'), off('DV03', 'oi'), off('DV06', 'ls')]).toEqual([null, null, null]); for (const [id, o] of [['DV01', 'delta'], ['DV04', 'rate'], ['DV08', 'z'], ['DV15', 'fut'], ['DV03', 'change']]) { expect(positive(src(id, o), '%'), id).toBe(false); expect(off(id, o)).toContain('percent move') }
+    const off = (id: string, o: string) => lineOps(src(id, o), 'USDT').find(x => x.op === 'moving_up_pct')!.off; expect([off('DV03', 'oi'), off('DV06', 'ls'), off('DV07', 'short')]).toEqual([null, null, null]); for (const [id, o] of [['DV05', 'long'], ['DV01', 'delta'], ['DV04', 'rate'], ['DV08', 'z'], ['DV15', 'fut'], ['DV03', 'change']]) { expect(positive(src(id, o), '%'), id).toBe(false); expect(off(id, o)).toContain('percent move') }
     expect(lineOps(src('DV05', 'long'), 'USDT').find(x => x.op === 'above_by')!.off).toContain('price');
   });
   it('sends the indicator with its settings, and the alert takes the new ones when they change on the chart', () => {
@@ -34,5 +35,33 @@ describe('an alert on a futures indicator', () => {
     const live: LiveIndicator = { titleOf:title, base:title({ roll:4 }), outs:new Map([['contract:DV05:long', { ...defaults('DV05'), roll:4 }]]) } as any, got = followed({ conditions:[cond], name:`${title({ roll:1 })} > 5`, message:'' }, new Map([[iid, live]]), null)!;
     expect((got.conditions[0] as any).test.signal.lhs.params.roll).toBe(4); expect(got.name).toBe('Liquidated (total of 4) > 5');
   });
+  it('an alert keeps what its number was given in, and takes every other setting (ERRORS M1770)', () => {
+    const iid = '0123456789abcdef', alert = (id: string, out: string, params: any, value = 8, op: any = 'gt') => { const c = lineCondition({ source:src(id, out, params), op, target:{ value }, amount:value, bars:3 }); return { conditions:[{ ...c, src:[{ at:sourcePaths(c)[0], iid }] }] as any[], name:'mine', message:'' } };
+    const now = (id: string, out: string, params: any) => new Map([[iid, { titleOf:() => 't', base:'t', outs:new Map([[`contract:${id}:${out}`, { ...defaults(id), ...params }]]) } as any as LiveIndicator]]);
+    for (const [id, out, was, is] of [['DV04', 'rate', { per:'A year' }, { per:'A payment' }], ['DV05', 'long', { unit:'Coins' }, { unit:'USDT' }], ['DV06', 'ls', { show:'Ratio' }, { show:'Long %' }]] as [string, string, any, any][]) {
+      const kept: any[] = [], a = alert(id, out, was); expect(followed(a, now(id, out, is), null, x => kept.push(x)), id).toBeNull(); expect(kept, id).toEqual([a]);
+      expect(followed(alert(id, out, was, 8, 'moving_up_pct'), now(id, out, is), null)).not.toBeNull();                          // a percent has no unit
+    }
+    const roll = followed(alert('DV05', 'long', { roll:1 }), now('DV05', 'long', { roll:4 }), null)!; expect((roll.conditions[0] as any).test.lhs.params.roll).toBe(4);
+    const line = { kind:'state', lhs:src('DV05', 'long_beyond', { unit:'Coins' }), op:'gt', rhs:{ value:.5 } }, f = followed({ conditions:[{ kind:'test', test:line, src:[{ at:'test.lhs', iid, says:'Liquidated · Longs' }] }] as any[], name:'', message:'' }, now('DV05', 'long_beyond', { unit:'USDT' }), null)!;
+    expect((f.conditions[0] as any).test.lhs.params.unit).toBe('USDT');                                                           // beyond its own line: no number of its own
+  });
+  it('a running total is asked for its moves alone, and a condition says the figure in words for the pages without it', () => {
+    const ops = lineOps(src('DV01', 'cvd', { show:'Cumulative' }), 'coins'); expect(ops.filter(o => !o.off).map(o => o.op)).toEqual(['moving_up', 'moving_down']); expect(ops[0].off).toContain('no fixed height');
+    const s = src('DV05', 'long'), c = withSrc(lineCondition({ source:s, op:'gt', target:{ value:1 } }), [{ source:s, iid:'0123456789abcdef', says:'Liquidations · Longs liquidated', out:'value' }], null) as any; expect(c.src).toEqual([{ at:'test.lhs', iid:'0123456789abcdef', says:'Liquidations · Longs liquidated', out:'value' }]);
+    expect(levelsOf([{ kind:'test', test:{ kind:'state', lhs:src('DV10', 'is_xl'), op:'gt', rhs:{ value:.5 } } }, c, lineCondition({ source:{ kind:'price', field:'close' }, op:'inside', upper:{ value:3 }, lower:{ value:0.0000071 } })])).toEqual([1, 3, 0.0000071]);
+  });
   it('30 minutes are a coin\'s alone', () => { expect([alertTimeframe('30m', true), alertTimeframe('30m'), alertTimeframe('W', true), alertTimeframe('D', true)]).toEqual(['30m', '1D', '1W', '1D']) });
+});
+
+describe('a number a person writes (ERRORS M1776, M1772)', () => {
+  it('is read the pages\' way and the Indonesian way, and never turned into another', () => {
+    const read = (t: string, near?: number) => readNumber(t, near).v; expect(['97500', '97,500.5', '97.500,5', '1.234.567', '0,5', '.5', '−3', '7.1e-6', ' 1 000 '].map(t => read(t))).toEqual([97500, 97500.5, 97500.5, 1234567, .5, .5, -3, 7.1e-6, 1000]);
+    expect([read('97.500'), read('97,500'), read('97.500', 97000), read('97,500', 97000), read('97,500', 100), read('0.500', 97000)]).toEqual([97.5, 97500, 97500, 97500, 97.5, .5]); expect(readNumber('97.500').odd && readNumber('0,5').odd && !readNumber('97500.5').odd).toBe(true);
+    expect(read('')).toBeNull(); for (const bad of ['abc', '1.2.3', '1,2,3', '-', '12,34.5', '5 usd']) expect(read(bad), bad).toBeNaN();
+  });
+  it('shows every digit that counts', () => {
+    expect([0.0000071, 0.0000068, 0.12345678, 1.5, 97512.25, -0.5].map(levelWords)).toEqual(['0.0000071', '0.0000068', '0.12345678', '1.5', '97,512.25', '-0.5']);
+    expect([valueWords(0.0000071, 'coins'), valueWords(8.123, '% a year'), valueWords(62, '% long'), valueWords(0.0123, '%')]).toEqual(['0.0000071', '8.12% a year', '62% long', '0.0123%']);
+  });
 });
