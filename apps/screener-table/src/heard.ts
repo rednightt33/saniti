@@ -8,7 +8,7 @@ import { Refused, type Ask, type Screener } from './screen.ts';
 import type { SaidCond } from './chat.ts';
 
 /** a word as it stands in the question, and what of the table tells it, the nearest first. One there is no figure of is no word of these (no-figure.ts) */
-export interface Word { said: string; t: Term; xs: { i: string; n: string; c: Partial<SaidCond> }[] }
+export interface Word { said: string; t: Term; xs: { i: string; n: string; c: Partial<SaidCond> }[]; /** the question itself says whose buying it is: nothing is left to tell of how the word was read */ whose?: 1 }
 type Cat = { indicators: any[] };
 
 /* what the model's text says already: a word that stands in it, or whose every part stands in one line of what the words usually mean ("volume ... meledak"). Read from the text itself, so a rule added there takes its word from here */
@@ -36,9 +36,9 @@ const ANY = [...BUYERS.map(([, of]) => of), /^One broker/];
 const offers = (i: any, of: RegExp): boolean => !!i?.p.some((p: any) => p.o.some((o: any) => of.test(o.t)));
 function buyersIn(q: string, S: Screener): RegExp[] { const codes = new Set(((S.table.file.meta as any).brokers ?? []).map((b: any) => b.code)); return [...BUYERS.filter(([w]) => w.test(q)).map(([, of]) => of), ...((q.match(/\b[A-Z]{2}\b/g) ?? []).some(x => codes.has(x)) ? [ANY.at(-1)!] : [])] }
 export function heardIn(q: string, prompt: string, S: Screener, cat: Cat, takes: Takes): Word[] {
-  const whose = buyersIn(q, S), at = (id: string) => cat.indicators.find(y => y.id === id), away = (t: Term, id: string) => whose.some(of => !offers(at(id), of)) && (t.i ?? []).some(x => ANY.some(of => offers(at(itemOf(x).id), of)));
+  const whose = buyersIn(q, S), ofBuyers = (id: string) => { const i = at(id); return ANY.some(of => offers(i, of)) || /^Foreign\b/.test(i?.n ?? '') }, settled = (w: string, t: Term, id: string) => { const ids = (t.i ?? []).map(x => itemOf(x)), me = BUYERS.find(([x]) => x.test(w)); return !!whose.length && (me ? offers(at(id), me[1]) : (!!t.s || ids.some(x => x.side)) && 2 * ids.filter(x => ofBuyers(x.id)).length >= ids.length) }, at = (id: string) => cat.indicators.find(y => y.id === id), away = (t: Term, id: string) => whose.some(of => !offers(at(id), of)) && (t.i ?? []).some(x => ANY.some(of => offers(at(itemOf(x).id), of)));
   const held = inRules(prompt), names = (t: Term) => (t.i ?? []).some(x => { const i = cat.indicators.find(y => y.id === itemOf(x).id); return i && namesIt(q, i) }); if (made?.of !== prompt) made = { of: prompt, by: new Map() }; const by = made.by;
-  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs } }).filter(x => x.xs.length && !away(x.t, x.xs[0].i));
+  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs, ...(xs.length && settled(said, t, xs[0].i) ? { whose: 1 as const } : {}) } }).filter(x => x.xs.length && !away(x.t, x.xs[0].i));
 }
 /** what the model is told of them */
 export function toldHeard(xs: readonly Word[]): string {
@@ -47,7 +47,7 @@ export function toldHeard(xs: readonly Word[]): string {
 }
 /** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1748: "belum naik" was read as behind the IHSG, and only the other word was told) */
 export function readings(xs: readonly Word[], a: Ask, language: 'id' | 'en', named: (i: string) => string): { note: string; next?: { id: string[]; en: string[] } } | null {
-  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [];
+  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => !x.whose && x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [];
   for (const w of ws.slice(0, 3)) {
     const own = w.xs.find(y => used.has(y.i))!; if (w.t.say) { out.push(w.t.say[language].replace('{w}', w.said)); continue } const n = name(own.i), rest = w.t.k === 'clear' ? [] : w.xs.filter(y => y.i !== own.i && !used.has(y.i)).slice(0, 3).map(y => name(y.i)), or = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} ${id ? 'atau' : 'or'} ${rest.at(-1)}` : rest[0];
     if (!or && (plainWords(n).includes(` ${w.said} `) || plainWords(w.said).includes(plainWords(n)))) continue; out.push(`${id ? `"${w.said}" dibaca sebagai ${n}` : `"${w.said}" is read as ${n}`}${or ? id ? `; bisa juga ${or}` : `; it can also be ${or}` : ''}.`); if (!next.length) next.push(...rest.slice(0, 2));

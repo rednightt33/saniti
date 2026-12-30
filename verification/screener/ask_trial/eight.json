@@ -1,0 +1,171 @@
+{
+ "about": "Ten questions of at least eight parts each, a sector, an industry, an investor type and a market in every one (the user 2026-12-30: \"Coba tanya 10 pertanyaan yang menggunakan 8 komponen minimal\"); the right reading written before any was asked",
+ "level": "high",
+ "questions": [
+  {
+   "id": "m1",
+   "q": "sektor energi, industri batu bara: saham mana yang investor asingnya net buy di pasar reguler lebih dari 5 miliar selama 10 hari terakhir, return sebulannya positif, RSI di bawah 60, dan nilai transaksi hariannya minimal 10 miliar?",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "net buy (nilai)",
+    "lama hari",
+    "return",
+    "RSI",
+    "likuiditas"
+   ],
+   "want": "screen: Energy + Coal; fnet above 5, window 10; I17 about a month above 0; I13 below 60; value traded a day from 10"
+  },
+  {
+   "id": "m2",
+   "q": "di sektor keuangan industri bank, klien asing lewat broker AK di pasar reguler net buy 20 hari, harganya di bawah MA50, market cap di atas 50 triliun, dan turun lebih dari 3% dalam 5 hari. urutkan dari net buy AK terbesar",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "broker",
+    "lama hari",
+    "MA50",
+    "market cap",
+    "return",
+    "urutan"
+   ],
+   "want": "screen: Financials + Banks, cap from 50; FL23 (or FL11) of AK clients=Foreign window 20 above 0; I01 period 50 below; I17 period 5 below -3; rank the same FL23 highest"
+  },
+  {
+   "id": "m3",
+   "q": "harga rata-rata beli broker ZP dan BK, investor asing, pasar reguler, untuk saham sektor barang baku industri logam dan mineral yang market cap-nya di atas 10 triliun, sejak 1 Desember 2026. harga sekarang di atas atau di bawah harga beli mereka?",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "broker",
+    "harga rata-rata broker",
+    "market cap",
+    "tanggal",
+    "harga sekarang vs harga beli"
+   ],
+   "want": "table figures: Basic Materials + Metals & Minerals, cap from 10; avg_price of ZP and of BK, each clients=Foreign, dates from 1 December"
+  },
+  {
+   "id": "m4",
+   "q": "sektor properti, industri real estate: asing net buy di pasar nego tapi net sell di pasar reguler dalam 20 hari, total nilai transaksi negonya di atas 10 miliar, dan harga sahamnya di bawah 500. saham apa?",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar nego",
+    "pasar reguler",
+    "lama hari",
+    "nilai transaksi nego",
+    "harga saham"
+   ],
+   "want": "screen: Properties & Real Estate; nego_value n3 above 0, 20 days; fnet below 0, 20 days; nego_value n1 above 10, 20 days; last below 500"
+  },
+  {
+   "id": "m5",
+   "q": "sektor consumer non-cyclical industri makanan olahan: broker institusi net buy sementara broker ritel net sell di pasar reguler 20 hari, investor domestiknya net buy, RSI di atas 50, return 3 bulan di atas 10%, dan sahamnya likuid",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe broker",
+    "pasar",
+    "tipe investor",
+    "lama hari",
+    "RSI",
+    "return",
+    "likuiditas"
+   ],
+   "want": "screen: Consumer Non-Cyclicals + Processed Foods, value a day from 10; FL56 (or FL11) of institutions above 0 and of retail below 0, 20 days, regular; domestic: FL11 Domestic above 0 or fnet below 0, 20 days; I13 above 50; I17 period 63 above 10"
+  },
+  {
+   "id": "m6",
+   "q": "sektor infrastruktur industri telekomunikasi, asing beli 3 hari berturut-turut di pasar reguler, MACD 4 jam golden cross dalam 5 candle terakhir, stochastic harian di bawah 80, volume di atas rata-rata, market cap minimal 10 triliun",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "hari berturut-turut",
+    "MACD 4 jam",
+    "stochastic harian",
+    "volume",
+    "market cap"
+   ],
+   "want": "screen: Infrastructures + both telecommunication industries, cap from 10; FL26 above 2; I06 l1 crosses above, 4h, within 5; I15 below 80 daily; vol_ratio above 1"
+  },
+  {
+   "id": "m7",
+   "q": "untuk sektor keuangan, tampilkan per industri: total net buy asing di pasar reguler selama Desember 2026 dan 3 saham penyebab terbesarnya, hanya dari saham yang market cap di atas 5 triliun, transaksi harian di atas 5 miliar, dan return sebulan positif",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "net buy (nilai)",
+    "bulan",
+    "3 saham penyebab",
+    "market cap",
+    "likuiditas",
+    "return"
+   ],
+   "want": "table groups by industry: Financials, cap from 5, value a day from 5, condition I17 about a month above 0; fnet with dates of December, first 3"
+  },
+  {
+   "id": "m8",
+   "q": "saham sektor energi industri minyak dan gas yang investor asingnya lagi rugi lebih dari 5% di pasar reguler dalam 3 bulan, tapi broker YP masih net buy 10 hari, harganya dekat support, ATR di atas 3%, market cap di atas 1 triliun",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "rugi investor",
+    "periode",
+    "broker",
+    "lama hari",
+    "support",
+    "ATR",
+    "market cap"
+   ],
+   "want": "screen: Energy + Oil & Gas, cap from 1; pnl_held n1 below -5, Foreign, 3 months; FL23 of YP above 0, 10 days; I64 n2 between 0 and 3; I31 above 3"
+  },
+  {
+   "id": "m9",
+   "q": "sektor perindustrian industri mesin: gabungan broker CC, NI dan OD untuk klien domestik net buy di atas 1 miliar di pasar reguler 20 hari, RSI menembus ke atas 50 tepat 3 hari lalu, harga di atas MA20, return 5 hari antara 0 sampai 10%",
+   "parts": [
+    "sektor",
+    "industri",
+    "gabungan broker",
+    "tipe investor",
+    "pasar",
+    "net buy (nilai)",
+    "lama hari",
+    "RSI 3 hari lalu",
+    "MA20",
+    "return"
+   ],
+   "want": "screen: Industrials + Machinery; FL23 of CC+NI+OD as one, clients=Domestic, 20 days, above 1; I13 crosses above 50, ago 3; I01 period 20 above; I17 period 5 between 0 and 10"
+  },
+  {
+   "id": "m10",
+   "q": "berapa persen saham sektor kesehatan, industri farmasi dan penyedia layanan kesehatan, yang asingnya net sell di pasar reguler 5 hari dengan nilai di atas 1 miliar, harganya masih di atas MA200, frekuensi transaksinya hari ini di atas rata-rata, dan sudah turun lebih dari 20% dari puncak 52 minggu?",
+   "parts": [
+    "sektor",
+    "industri",
+    "tipe investor",
+    "pasar",
+    "net sell (nilai)",
+    "lama hari",
+    "MA200",
+    "frekuensi",
+    "jarak dari puncak 52 minggu",
+    "persentase"
+   ],
+   "want": "screen: Healthcare + Pharmaceuticals and Healthcare Providers; fnet below -1, 5 days; I01 period 200 above; FL32 above 1; hi52 below -20; the share told"
+  }
+ ]
+}
