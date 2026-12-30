@@ -72,7 +72,7 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 |---|---|---|---|
 | `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
 | `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
-| `table` | figures by sector or investor, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
+| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
 | `days` | on which days one stock met something | `Screener.days`, the 21 days the table keeps | `view.ts` |
 | `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
 | `explain` | what a thing means, or what the answer above used | `explain.ts`: the catalog's own text, put into words by a second, short call without reasoning | `view.ts` |
@@ -103,10 +103,12 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `asMany` | "5 saham" and a ranking of another number |
 | `theStock` | an empty `stock` although the question or the answer above names it |
 | `chartOf` | a chart asked of several stocks, or called "cannot" |
+| `atMoment` | "3 candle lalu", "minimal 9 candle lalu" and another moment in the form, or none (M1770) |
 | `standsIn` | a list, marked days, a test or a table under a question with a word EDGE has no figure of (`near`, `none` in `terms.json`): its nearest indicator, or the rest of the question alone. Written so again, it is `cannot` (`no-figure.ts`) |
 | `misnamed` | a name EDGE shows for an indicator ("net ratio") that the model says it took for something else, or for what is not in the data (`names.ts`); such names are told beside the question that holds one, for the dictionary has them not |
 | `overChart` | asked over the Terminal's chart, a list of the whole market for a question that names no stock and asks for none (`on-chart.ts`, section 10) |
 
+**A moment some candles back** (`ago`, M1770): "3 candle lalu" is that very candle, "minimal 9 candle lalu" from 9 to 20 back, "dalam 3 candle terakhir" stays `within`. The question's own words are read by the program too (`momentsIn` in `said-in.ts`); where the form says another moment it is asked for once more.
 **What a question says in words** (`said-in.ts`, M1749): these checks read "tiga puluh lima", "setengah triliun", "antm" and "ato" as they read 35, 0,5 triliun, ANTM and "atau". **The numbers behind an indicator's name** (`numbers-asked.ts`, M1750): "MACD 5 35 5" beside a
 chart is worked out so; where a list has only its choices the program itself writes which were taken, whatever the model wrote. **The model's own sentences** (`own-words.ts`, M1755) are read before anything is made of the answer: one with an address, an advice, a certainty, or in a note
 a count, percent or amount that stands neither in the question nor in the request, is left out. What is still being made (`BEING_MADE`) is told at once, without a second call.
@@ -123,7 +125,8 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `A_MINUTE` | `apps/screener-table/src/ask.ts` | 10 | questions a minute of one person |
 | `WHOLE_MS` | `apps/screener-table/src/ask.ts` | 60000 | milliseconds for the model in all; edge-bff waits 75 seconds |
 | `MOST_AGAIN` | `apps/screener-table/src/ask.ts` | 10 | answers of a kept conversation worked out again at once |
-| `SLOW_MS` | `apps/screener-table/src/model.ts` | 6000 | after so long the model is asked a second time, the first answer is taken |
+| `SLOW_MS` | `apps/screener-table/src/model.ts` | 4000 | after so long the model is asked a second time, the first answer is taken (6000 until UD1063: about half of the questions are asked twice now, US$ 0.0001 to 0.0003 more each) |
+| `MOST_STOCKS` | `apps/screener-table/src/average.ts` | 150 | stocks whose average prices are told in one table; each has a broker file of its own (46 banks: 3.2 s, 1.0 s of them CPU, about 25 MB for the moment; ERRORS M1771) |
 | `LONGEST` | `apps/screener-table/src/model.ts` | 12000 | tokens of a reply on High and Max |
 | `SOON` | `apps/screener-table/src/model.ts` | 6000 | tokens of a reply on Low |
 | `MAX_CONDITIONS` | `apps/screener-table/src/screen.ts` | 20 | conditions of a screen |
@@ -210,6 +213,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 |---|---|---|---|
 | A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles`; a check is tried with the same thing said in words, in small letters and in slang | M1507, M1510, M1555, M1559, M1612, M1670, M1749, M1752 |
 | The words of an answer name another setting, side or day than the one that was worked out | the figure and its label are made from two sources | one source for both (`paramsOf`, `withName`), and a test over the whole catalog that compares the number in the words with the one in the series | M1699, M1717, M1747, M1751, M1753 |
+| "EDGE cannot answer", and it can for fewer stocks or with one word less | a limit, or who the buyer is, told to the model in a refusal it cannot act on; the person hears the fixed sentence | a refusal for size ends in a smaller answer that says so; what the question says in as many words ("investor asing" beside brokers) the program puts in the form itself (`theirs` in `chat.ts`) | M1771, M1785 |
 | "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |
 | A refusal where only one thing can be meant | the form is stricter than the sense, and a second call is paid for | read it as that one thing in the program (`asNumber`, `theStock`) | M1594, M1690 |
 | The next question does not know the answer above | a new kind of answer or a table was not put among the turns | section 5, steps 4 and 5 | M1585, M1617, M1621, M1674 |

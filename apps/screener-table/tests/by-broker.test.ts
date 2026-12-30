@@ -1,4 +1,4 @@
-/* Which brokers bought and sold several stocks most (by-broker.ts, ERRORS M1772): against the broker files of those stocks, added up by hand; what the model writes for it; and that no route of the connector has it. */
+/* Which brokers bought and sold several stocks most (by-broker.ts, ERRORS M1785): against the broker files of those stocks, added up by hand; what the model writes for it; and that no route of the connector has it. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';

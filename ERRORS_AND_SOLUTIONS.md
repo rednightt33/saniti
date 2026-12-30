@@ -26139,21 +26139,46 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
 - **Lesson:** a limit is measured on what is sent, not on what was typed.
 
-### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041`, on the branch; tested by its author only)
 
 - **Symptom:** "berapa jumlah saham di sektor energi dan sektor keuangan yang MACD golden cross 3 candle lalu dan RSI menembus ke atas 30 minimal 9 candle lalu?" gave 7 stocks, in 15.5 s and two tries. The note says how it was read (in the last 3; back to 20), so nothing is hidden, but none of the seven is what was asked: their newest MACD crossings are 0, 1 and 2 candles old.
 - **Verified root cause:** a crossing has `within` alone, how far back at most (`src/screen.ts`: `for (let d = 0; d < c.n; d++)`, so 3 looks at today, 1 and 2 candles ago). The form has no place for one candle, nor for the nearest one a crossing may be from, so the model takes what there is (`src/chat.ts`, the rule of `within`).
 - **General class:** a moment in the past that is a point or a lower bound, read as an upper bound. Every event of the catalog: crossings, candle patterns, breakouts, signals, on every timeframe, on the page, in the Terminal's chat and in the connector.
-- **Proposed (the form and the engine):** a window with two ends, from so many to so many candles ago; "3 candle lalu" both ends 3, "minimal 9 candle lalu" from 9 to as far as is kept (20), "dalam 3 candle terakhir" as now. Where only the newest event of a stock is kept (`X`, `Y` of an event), one that came again since is told as such.
+- **Solution (permanent; the form and the engine):** `ago`, the nearest candle a condition may have held on, beside the farthest: "3 candle lalu" both ends 3, "minimal 9 candle lalu" 9 to 20, "dalam 3 candle terakhir" as before. For prices on daily, weekly and monthly candles the engine looks at each of the 20 candles (a bit a day, made on demand in `src/history.ts`), so an event that came again since is not lost. What the question says is read by the program too (`momentsIn`), and a form that says another moment is asked for once more (`atMoment`).
+- **Covers:** crossings, signals, sides of a line, numbers and chart patterns; the page, the Terminal's chat (marks on the chart too) and the connector. **Not:** candles shorter than a day and figures of broker data, of which the last event alone is kept: a stock on which it came again since is left out, and the answer says so. Not coins, which have a reading of their own.
+- **Verified:** over 60 random conditions, more than 15 of them some candles back, give the stocks the Screener itself gives on those days (`tests/history.test.ts`); on the real figures of 23 December, energy stocks whose RSI fell under 30 between 5 and 10 candles back: 16, the same 16 as worked out apart from the published prices; the MACD of properties and infrastructures 3 candles back likewise (7, 6 of them with the volume spike). The model read four such questions right at the first try.
 - **Lesson:** a note that says "read as" is no answer where the engine holds the figures for the right one.
 
-### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041` and `c7a5265f6`, on the branch; tested by its author only)
 
 - **Symptom:** "harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor teknologi, 1 November sampai 23 Desember 2026": three tries, 14.8 s, then the fixed sentence. Nothing says that 41 stocks are too many, or that naming some of them works.
 - **Verified root cause:** `src/figures.ts` refuses more than 12 stocks (`MOST_STOCKS` in `src/average.ts`: each stock has a broker file of its own), the refusal is told to the model alone, which can neither choose twelve by itself nor say why. The same request for BBCA, INDY and ADRO is answered; the six averages of BBCA and INDY are those of the raw broker rows to the rupiah.
 - **General class:** a limit of the program told to the model and not to the person: any request whose size, and not its meaning, is refused (stocks of an average price, of a table by the day, of figures of one's own).
-- **Proposed (the engine):** more stocks at once after a measurement of its seconds and memory, or the twelve these brokers bought most of with "12 of 41" and a button for the next; and in every case the limit told to the person in place of the fixed sentence.
+- **A second root cause, found with the model's own answer after the first fix:** "broker AK, BK dan ZP, investor asing" was written as four buyers, the three brokers with all of their clients and the foreigners beside them. Four are one too many, so it was refused; the second try put the three brokers together, which was refused too.
+- **Solution (permanent; the engine):** up to 150 stocks in one table, their files read 12 at once (`MOST_STOCKS`, `AT_ONCE`); of more, the 150 most traded, and the answer says so. The table begins with what the first buyer bought most, or with the prices furthest below what was paid where the lowest are asked; "Last vs buy" says how far. Foreigners or domestic investors named as the clients of brokers are put on each of them by the program (`theirs` in `chat.ts`). Several brokers as one (`AK+BK`) are one buyer, as their net buying is.
+- **Measured (on Railway, reading alone):** 38 stocks of healthcare 4.9 s eight at once; 46 banks 3.2 s twelve at once, 1.0 s of it CPU, 4.7 MB read, about 25 MB for the moment; 200 days 5.1 s. The largest sector has 137 stocks: about 9 to 10 s by that measure, not measured itself. An answer is kept, so the same one again takes no reading.
+- **Covers:** sectors, industries, indices, groups and the stocks an answer above found. **Not:** the connector, which has no average price of a broker (the user's rule on raw broker data).
+- **Verified:** KLBF, SILO and MIKA by AK, BK and ZP for foreign clients, 2 November to 23 December, equal the rupiah and lots of the raw broker rows added up apart.
 - **Lesson:** a refusal for size ends in a smaller answer or in the limit itself, never in "cannot".
+
+### M1785 — "Which broker bought most of a sector's stocks" was answered with "EDGE cannot answer this question" (found 2026-12-30 by the agent in the ten combinations the user ordered, c9; fixed the same day in `0f79ec041` and `a36edec4e`, on the branch; tested by its author only)
+
+- **Symptom:** "broker mana yang paling banyak beli saham sektor energi bulan ini dan di harga rata-rata berapa?": three tries, 17 s, then the fixed sentence.
+- **Verified root cause:** a table by `broker` was there for one stock alone (`src/chat.ts`, M1670); of several it was refused, although the engine keeps what every broker bought of every stock by the day (`src/flows.ts`).
+- **General class:** a way to group that works for one thing and is refused for several, where the figures for several are there. The same can be asked by type of broker, which `investor` answers.
+- **Solution (permanent; the engine):** `src/by-broker.ts`: each broker's net buying of the stocks together, in the regular market, the stocks it bought most, and whose clients where the question says it. An average price is not put together over stocks of different prices; the program says so itself, and what the model writes of it is left out.
+- **Covers:** any list of stocks, over a window or between two days, on the page and in the chat. **Not:** the connector (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor"; `tests/by-broker.test.ts` holds that no route of it answers). Not a crossing table of brokers and stocks.
+- **Verified:** NI, XL and HP over the energy stocks, 1 to 23 December: 271.4, 229.2 and 177.9 billion rupiah, as the raw broker files of the 17 days added up apart.
+- **Lesson:** where the figures are kept by stock, day and broker, each way to add them up is asked for sooner or later.
+
+### M1786 — "Paling banyak dibeli" without "asing", as soon as the question named a number of days (found 2026-12-30 by the agent while building UD1062; fixed the same day in `9efefdddf`, on the branch; tested by its author only)
+
+- **Symptom:** a table of foreign net buying by sector over 5 days said "Dalam 5 hari terakhir. Paling banyak dibeli: Industrials"; between two dates the same table says "Paling banyak dibeli asing".
+- **Verified root cause:** `sentence` in `ai_screener/src/table-words.ts` puts "asing" behind the first words of the sentence, and looks for them at its start, where the days had been put before it.
+- **General class:** a text changed by its place after another part was put in front of it.
+- **Solution (permanent):** the sentence is finished first, the days are put before it after that, in one sentence, with the last day of the broker data where the prices are newer (UD1062).
+- **Covers:** every table by group. **Not:** nothing known.
+- **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
 ### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 

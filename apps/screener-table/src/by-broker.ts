@@ -1,4 +1,4 @@
-/* Which brokers bought and sold some stocks most, put together: "broker mana yang paling banyak beli saham sektor energi bulan ini" (ERRORS M1772). The rows are the brokers, by their net buying in the regular market over all those stocks, each with the stocks
+/* Which brokers bought and sold some stocks most, put together: "broker mana yang paling banyak beli saham sektor energi bulan ini" (ERRORS M1785). The rows are the brokers, by their net buying in the regular market over all those stocks, each with the stocks
    it is mostly of. Of one stock the brokers stand with their average prices (figures.ts); of several an average price would mix the prices of different companies, and is told as what it is not.
 
    The AI Screener's page and the Terminal's chat have it; no route of the connector has (the user 2026-12-28: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor."; tests/by-broker.test.ts holds that). */

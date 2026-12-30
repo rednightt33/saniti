@@ -1590,6 +1590,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1767 | An alert nobody was reading stood there as "Active", and the watcher was silent | KS-45 |
 | M1768 | A drawn line was read at another height than the chart shows it, or not at all | KS-17 |
 | M1769 | Alerts that could never fire were accepted; the level of a running total moved with the files | KS-22, KS-19 |
+| M1770 | "3 candles ago" read as "in the last 3 candles", "at least 9 candles ago" not to be asked | KS-44 |
+| M1771 | An average price for a whole sector answered with "cannot"; foreign clients of brokers read as a buyer beside them | KS-44, KS-35 |
 | M1772 | Prices of cheap coins were written 0, or as the same number | KS-15, KS-21 |
 | M1773 | Open chart of a coin's alert did nothing; a message's link opened the timeframe used last | KS-23, KS-41 |
 | M1774 | Of alerts that fired together one was announced; "sent" was written for notices nobody got | KS-45 |
@@ -1602,6 +1604,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
 | M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
+| M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
+| M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
 
 ### Checker findings with no ERRORS entry
 
