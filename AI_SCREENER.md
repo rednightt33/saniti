@@ -82,7 +82,7 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 The program itself adds a ninth outcome, `unread`: both tries were refused. It is a defect of ours, not of the person's words: read why (section 6).
 
 **What the model is sent.** The rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
-the ready-made screens, the topics, what is not in the data. Then the last 4 turns, each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
+the ready-made screens, the topics, what is not in the data. Then the last 4 turns (of a longer conversation its first and the newest three, and how many are left out, M1754), each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
 by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
 
 **What is checked after the model has written.** First the form itself (`form.ts`, `read`), then the slips a form cannot show. Each is asked for once more with words that name the place and the way out; none is silently put right except where only one thing can be meant.
@@ -97,11 +97,19 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `inRupiah` | a broker ranked by its share where rupiah was meant |
 | `nearby` | "near a line" without how near |
 | `otherCandles` | a timeframe named once and not on every condition |
+| `denied` | "bukan uptrend", "tidak oversold" written as the thing itself |
+| `kept` | "selain bank", "kecuali BBCA", and nothing left out |
+| `anotherDay` | "kemarin", "tanggal 16 Desember", "2 hari lalu", and the newest day in the form |
+| `asMany` | "5 saham" and a ranking of another number |
 | `theStock` | an empty `stock` although the question or the answer above names it |
 | `chartOf` | a chart asked of several stocks, or called "cannot" |
 | `standsIn` | a list, marked days, a test or a table under a question with a word EDGE has no figure of (`near`, `none` in `terms.json`): its nearest indicator, or the rest of the question alone. Written so again, it is `cannot` (`no-figure.ts`) |
 | `misnamed` | a name EDGE shows for an indicator ("net ratio") that the model says it took for something else, or for what is not in the data (`names.ts`); such names are told beside the question that holds one, for the dictionary has them not |
 | `overChart` | asked over the Terminal's chart, a list of the whole market for a question that names no stock and asks for none (`on-chart.ts`, section 10) |
+
+**What a question says in words** (`said-in.ts`, M1749): these checks read "tiga puluh lima", "setengah triliun", "antm" and "ato" as they read 35, 0,5 triliun, ANTM and "atau". **The numbers behind an indicator's name** (`numbers-asked.ts`, M1750): "MACD 5 35 5" beside a
+chart is worked out so; where a list has only its choices the program itself writes which were taken, whatever the model wrote. **The model's own sentences** (`own-words.ts`, M1755) are read before anything is made of the answer: one with an address, an advice, a certainty, or in a note
+a count, percent or amount that stands neither in the question nor in the request, is left out. What is still being made (`BEING_MADE`) is told at once, without a second call.
 
 **The topics** (`topics.json`, UD1008) answer words that name a side of a stock and no figure ("trennya gimana?"): `trend`, `momentum`, `volume`, `foreign`, `brokers`, `volatility`, `position`, `sector`, `breakout`, `reversal`. The model names the topic,
 the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches them off without a deploy (README, "The way back from the topics").
@@ -125,10 +133,13 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `MOST_PANES` | `apps/screener-table/src/panes.ts` | 3 | panes under the candles |
 | `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
 | `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
+| `A_QUESTION` | `apps/screener-table/src/charge.ts` | 60 | units of a question, a press on an answer included; a person has 3,000 in ten seconds |
+| `A_SERIES` | `apps/screener-table/src/charge.ts` | 150 | units of a series worked out for every stock because its setting is no choice of the table |
+| `A_TEST` | `apps/screener-table/src/charge.ts` | 600 | units of a test over the years |
 | `BROKERS` | `apps/screener-table/src/given.ts` | 3 | the connector: named brokers a question |
 | `NAMES` | `apps/screener-table/src/given.ts` | 10 | the connector: stocks named by a broker's few days |
 
-- **The day's money:** `SCREENER_TABLE_ASK_USD`, US$ 2 for everybody together, kept in `asked.json` beside the table (M1632). There is no limit a day for one person yet (UD1027).
+- **The day's money:** `SCREENER_TABLE_ASK_USD`, US$ 2 for everybody together, kept in `asked.json` beside the table (M1632). There is no limit a day for one person yet, and with reasoning Max one empties it in 28 minutes (UD1027). A call that was given up is counted at US$ 0.004 at least (M1755).
 - **A question costs** US$ 0.0004 to 0.0015; the first after a new table or new rules about 0.0014 to 0.0022, for the provider reads the whole text once; two calls or a slow provider up to 0.0034. An answer takes 1.5 to 5 s, at times 10 to 20.
 - **The text's length:** `tests/chat.test.ts` refuses rules and dictionary over 77,600 characters on its invented table (85,000 on the real one). To make room take words out first; a higher limit is told to the user with its cost.
 - **The models** (`model.ts` `MODELS`, the first is where a reader starts; changing the list needs the user's word): `deepseek/deepseek-v4.1-flash-1214`, `deepseek/deepseek-v4.1-flash-1017`, `deepseek/deepseek-v4.1-flash`, `xiaomi/mimo-v2.6-flash`. Low reads as well as High in the
@@ -197,7 +208,8 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 
 | What happens | Why | What to do, and what holds it | ERRORS |
 |---|---|---|---|
-| A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles` | M1507, M1510, M1555, M1559, M1612, M1670 |
+| A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles`; a check is tried with the same thing said in words, in small letters and in slang | M1507, M1510, M1555, M1559, M1612, M1670, M1749, M1752 |
+| The words of an answer name another setting, side or day than the one that was worked out | the figure and its label are made from two sources | one source for both (`paramsOf`, `withName`), and a test over the whole catalog that compares the number in the words with the one in the series | M1699, M1717, M1747, M1751, M1753 |
 | "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |
 | A refusal where only one thing can be meant | the form is stricter than the sense, and a second call is paid for | read it as that one thing in the program (`asNumber`, `theStock`) | M1594, M1690 |
 | The next question does not know the answer above | a new kind of answer or a table was not put among the turns | section 5, steps 4 and 5 | M1585, M1617, M1621, M1674 |
@@ -247,7 +259,7 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 
 **Loopholes and gaps that are known:**
 
-- **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 4.4 hours (UD1027); the live engine's volume of 5 GB is too small for the newer
+- **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 28 minutes at the worst, in 4.4 hours with usual questions (UD1027); the page's own route hands out a day's trades of every broker in six requests, which the connector does not (UD1022); the live engine's volume of 5 GB is too small for the newer
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
 - **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/alike.ts`, `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
   copy is uploaded by hand and has no such paths.
@@ -277,7 +289,7 @@ history and the same day's money. A change of a question's reading is a change o
 | `apps/edge-bff/shared/alike.ts` | the one rule of "like this", for the chart and the engine: the average of each indicator over the days and where it went, each no further off than 0.7 of its usual spread. `apps/screener-table/src/alike-now.ts`: the engine's figures nearest to the indicators shown, for the stocks that look so now; `apps/edge-bff/ai_screener/src/beside-alike.ts`: both answers in words and tables |
 | `apps/edge-bff/ai_screener/src/past.ts`, `apps/edge-bff/ai_screener/src/beside-past.ts` | what the chart itself tells of the past, worked out in the browser from its candles and broker rows (stage 2): the big days, one party's trail, a test, days in a row; the first holds the figures, the second their words, tables and drawings. `apps/edge-bff/shared/after-rule.ts`: what a signal would have made, one rule for the engine's test and for the boxes on the chart |
 | `apps/screener-table/src/exact.ts` | a setting asked for by a number that is none of the list's ("RSI 10"): `Cond.x`, read over a chart alone. Which numbers of a series a setting stands for is read off the catalog, by laying the series of two of its choices side by side; no indicator is named there |
-| `apps/screener-table/src/marks.ts`, `apps/screener-table/src/states.ts`, `apps/screener-table/terms.json` | **a state in place of a number** (UD1052): "tandai saat insti flow sangat negatif". `states.ts`: the limits of every indicator, read off the Terminal's registries; `marks.ts`: the settings an indicator has on the chart, how a state is read, its words, and the traders' words; `terms.json`: 242 words with the indicators each may mean |
+| `apps/screener-table/src/marks.ts`, `apps/screener-table/src/states.ts`, `apps/screener-table/terms.json` | **a state in place of a number** (UD1052): "tandai saat insti flow sangat negatif". `states.ts`: the limits of every indicator, read off the Terminal's registries; `marks.ts`: the settings an indicator has on the chart, how a state is read, its words, and the traders' words; `terms.json`: 277 words with the indicators each may mean, and the side each says (M1748) |
 | `apps/screener-table/src/heard.ts` | **the same words on the AI Screener's own page** (UD1057): those the rules and the topics say nothing of, read off the model's text itself, so a rule added there takes its word from here. Each is told with a filter the table takes, right before the question, 60 to 230 characters and nothing where the question has none; the answer names the reading taken, the others are a press away |
 | `apps/screener-table/src/no-figure.ts` | **the words EDGE has no figure of** (UD1060, the user: "salah no saham itu udah bener", "1 saja kalimat bakunya"): `near` and `none` of `terms.json`, for a list, a chart and a coin alike. The model is told them, and answers `cannot` with what can be asked instead in `choices`; a button never holds such a word again. An everyday phrase that something can be found by ("akhir tahun", "jual saat naik") is no way to write such a word (ERRORS M1743) |
 | `apps/screener-table/src/listed.ts` | **a list of stocks with the settings of the charts** (UD1052 step 2): whose settings, and what is told of them. `apps/screener-table/src/history.ts` `ownSeries`: the series of any setting of an indicator of prices, for every stock |

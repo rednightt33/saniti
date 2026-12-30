@@ -1,7 +1,8 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
-import { besides, saidInstead, unsaid } from './marks.ts';
+import { anotherThan, besides, lengthBeside, saidInstead, unsaid } from './marks.ts';
+import { unitAs } from './states.ts';
 import type { Range } from './flows.ts';
 import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
@@ -43,16 +44,18 @@ function name(i: Ind & { p: any[] }, c0: Cond): { len: string; rest: string[] } 
   const c = withNumbers(i, c0);
   // a change of the price is told as one, over how long beside it, as a person says it: "Price change (5 days)"
   if (i.id === CHANGED) return { len: '', rest: [c.dates ? spanOf(c.dates) : step(c.tf, Number(i.p[0].o[c.p[i.p[0].k]].t))] };
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL || !!c.as && unsaid(p.o[c.p[p.k]].s, c.as)).map(p => c.as && unsaid(p.o[c.p[p.k]].s, c.as) ? saidInstead(i, p.o[c.p[p.k]].s, c.as) : c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL || !!c.as && (unsaid(p.o[c.p[p.k]].s, c.as) || anotherThan(i.id, p.o[c.p[p.k]].s, c.as))).map(p => c.as && unsaid(p.o[c.p[p.k]].s, c.as) ? saidInstead(i, p.o[c.p[p.k]].s, c.as) : c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' ') || (c.as ? lengthBeside(i, c.as) : ''), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
+/** a name that tells a setting the chart has otherwise: "Net-buying brokers, %" counted in brokers, "Foreign net, 3 markets" of one */
+const ownName = <T extends Ind & { p: any[] }>(i: T, c: Cond): T => { const f0 = (i as any).f.find((f: Filter) => f.k === c.f), off = [...(f0 && unitIn(i, f0, { ...c, place: undefined, with: undefined }) !== unitOf(i, f0, c.p) ? [/,? ?%/] : []), ...(c.as!.boards !== undefined ? [/, 3 markets/] : [])]; if (!off.length) return i; const put = (t?: string) => t && off.reduce((t, x) => t.replace(x, ''), t), x = i as any; return { ...x, h: put(x.h), n: put(x.n), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, ...(f.l ? { l: put(f.l) } : {}) })) } };
 /** a setting that says what the name is of (`as`: "Sector") puts its choice into the name: "Industry gain vs IHSG", and is not told beside it */
-const naming = <T extends Ind & { p: any[] }>(i0: T, c0: Cond): T => { const c = withNumbers(i0, c0), i = asAsked(i0, c); const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
+const naming = <T extends Ind & { p: any[] }>(i00: T, c0: Cond): T => { const i0 = c0.as ? ownName(i00, c0) : i00, c = withNumbers(i0, c0), i = asAsked(i0, c); const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
   // what one broker bought less what it sold, in rupiah, is its net buying, whichever indicator has it
   if (c.br && c.p) { const s = sumsOf(i.id, c.f, Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]]?.s))); if (s?.one && !s.of) return called('Net buying') } const as = (i.p as (Ind['p'][number] & { as?: string })[]).find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as!, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
 /** the unit of the figure a condition has: a place among stocks is a percent of them */
-export const unitIn = (i: Ind, f: Filter, c: Cond): string => { const u = unitOf(i, f, c.p); return c.place ? '%' : c.with?.how === 'per' ? u.startsWith('Rp') ? '%' : '×' : u };
+export const unitIn = (i: Ind, f: Filter, c: Cond): string => { const u = c.as ? unitAs(i.id, f, c.p && Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]]?.s)), c.as, unitOf(i, f, c.p)) : unitOf(i, f, c.p); return c.place ? '%' : c.with?.how === 'per' ? u.startsWith('Rp') ? '%' : '×' : u };
 const placeT = (c: Cond, lists?: Map<string, string>) => `place among ${c.place!.k === 'all' ? 'all stocks' : groupOf(c.place!, lists ?? new Map())}`;
 /** a figure by its name, without what it is compared with: "Net buying in a row (Foreign)" */
 export function titleOf(c: Cond, i0: Ind & { h: string; f: Filter[] }, lists?: Map<string, string>, inds?: Map<string, any>): string {
