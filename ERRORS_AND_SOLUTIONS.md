@@ -26301,6 +26301,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1807 — Applying the repository's `.railway/railway.ts` would delete the beta's Screener engine and its data (found 2026-12-30 by the agent in the plan of a resize; nothing was applied; open: the file waits for a pull of its own)
+
+- **Symptom:** `railway config plan` for one volume's size listed 9 deletions and 8 other changes: the service `screener-table-beta` and its volume, variables of `asset-price-loader`, `asset-redis-worker`, `orc-test-runner` and `stockbit-updater`, a health check of `alert-worker`.
+- **Verified root cause:** the file is written by hand where services are made or changed outside it, and says of `screener-table-beta` only in a comment that it is "not declared here"; what the file does not name, the plan deletes.
+- **General class:** a declaration that is older than what it declares, applied whole. Any session that applies it for a small change of its own can do this.
+- **Way until then (TEMPORARY):** a change is made on a copy pulled that moment, the plan is read line by line, and the plan file itself is applied (`config plan --out`, `config apply --plan`), never the repository's file. **To do:** `railway config pull` into the repository with its comments kept, and a test that every service of the project stands in it.
+- **Lesson:** `railway config apply` reads the whole file; "0 destructive" is read in the plan before it, every time.
+
 ### M1806 — "Kapan AK beli unusual?" was answered "cannot", though the figure is there for any broker (found 2026-12-30 by the user in the Terminal's chat over ANTM, and again over INDY: "kapan AK membeli secara tidak wajar"; open: the fix waits for the user's go, EXEC UD1085)
 
 - **Symptom:** the fixed sentence of UD1060, and offered beside it "Kapan asing beli tidak biasa di ANTM". The model wrote as missing: "net buy tidak biasa oleh satu broker (AK)".
