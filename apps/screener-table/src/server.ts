@@ -30,6 +30,7 @@ import { unusual } from './unusual.ts';
 import { afterwards } from './after.ts';
 import { apart } from './apart.ts';
 import { Busy, Made, onDay, ready } from './history.ts';
+import { measureOf } from './measure.ts';
 import { Bars } from './prices.ts';
 import { seasons } from './seasons.ts';
 import { withChart } from './beside.ts';
@@ -124,7 +125,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/ask/columns') { spend(owner, 1); const s = S; return columnMenu(catalog, i => s.has(i)) }
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { spend(owner, A_QUESTION) /* a press on an answer, or the same question again, asks no model and passes none of its limits */; const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries, ...((a as any).refused_at?.length ? { refused_at: (a as any).refused_at } : {}) }); const { refused_at: _, ...out } = a as any; return out }
-    if (at === 'POST /v1/ask/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0) + (Array.isArray(b?.cols) ? b.cols.length : 0)); return withChart(s, { kind: 'screen', ...await ready(s, () => questions.screen(s, s.ask(b))) }).then(({ kind: _, ...x }) => x) }
+    // the calculator with one part of an answer changed: no model is asked (measure.ts)
+    if (at === 'POST /v1/ask/screen') { const raw = await body(req) as any; if (raw?.measure) { spend(owner, 6); const a = S.ask(ours(raw.ask), 'ask.'); return { kind: 'measure', note: '', ...await questions.measure(S, a, measureOf(raw.measure, a, S)) } } const b = ours(raw), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0) + (Array.isArray(b?.cols) ? b.cols.length : 0)); return withChart(s, { kind: 'screen', ...await ready(s, () => questions.screen(s, s.ask(b))) }).then(({ kind: _, ...x }) => x) }
     if (at === 'POST /v1/ask/again') { const b = await body(req) as any; spend(owner, Array.isArray(b?.turns) ? 1 + b.turns.length : 1); return questions.again(S, b) }
     if (at === 'POST /v1/ask/days') { const b = await body(req) as any, s = await dayOf(b?.ask?.as_of, S); spend(owner, 1 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0)); return ready(s, () => questions.days(s, String(b?.stock ?? ''), s.ask(b?.ask, 'ask.'))) }
     // a caller that is a model itself writes the form of the AI Screener's model (said.ts, UD979): what can be asked, the form read, figures of stocks beside an answer. No model is asked here
