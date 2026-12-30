@@ -68,12 +68,15 @@ def usual(tickers, frames, until):
     return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
 
 
-def figures(told, test, given, first=None):
-    """what ai_trader.replay keeps. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
+def figures(told, test, given, first=None, picked=None):
+    """what ai_trader.replay and ai_trader.point keep. `picked`: when it was chosen (seconds): what came since is told apart, for only that proves anything.
+    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
     good, coins = {t: x for t, x in told.items() if 'error' not in x}, {}
     same = {t: [v for at, v in x['trades'] if given[t][0] <= at < given[t][1]] for t, x in good.items() if t in given}
+    own_r = lambda rows: count([r[-1] for r in rows if r[-1] is not None], Z90)[4:7]          # noqa: E731
+    late = lambda x: [v for at, v in x['trades'] if picked is not None and at >= picked]      # noqa: E731
     for t, x in told.items():
-        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
+        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
     began = [x['since'] for x in good.values() if x['since']]
     # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
     seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
@@ -86,6 +89,7 @@ def figures(told, test, given, first=None):
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
     # fine: from when on a trade was followed on 5-minute candles, as live
     return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
+            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
             'grid': grid_of([r for x in good.values() for r in x.get('grid') or ()]), **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 
@@ -190,6 +194,30 @@ def match_said(b):
     words = '. THEY DIFFER' if m['differ'] else f'. {"" if m["edge"] == m["own"] else "NEARLY "}AS OFTEN, WITH ANOTHER RESULT' if m['other'] else ': the same' if m['edge'] == m['own'] and away < .05 else ': nearly the same'
     where = ', '.join(f'{t.split(":")[1]} {b["coins"][t]["same"][0]} for {b["coins"][t]["own"][0]}' for t in m['apart'])
     return f' On the data you fetched for your test {b["test"][0]} it goes in {m["edge"]} times ({edge:+.2f}% a trade), you counted {m["own"]} ({own:+.2f}%){words}{f", but not on {where}" if where and not m["differ"] else f", most on {where}" if where else ""}.'
+
+
+def shape_said(c, r):
+    """a count with what makes it: '24 cases, 33% won (35% needed to break even), average win +3.49%, average loss -1.87% (1.9x), profit factor 0.93, -0.09% a trade (-0.11 R, 90% interval -0.55 to +0.33)'"""
+    n, won, win, loss, net, _, _, factor = c
+    if not n:
+        return 'no case'
+    need = f' ({100 * -loss / (win - loss):.0f}% needed to break even)' if win and loss else ''
+    return (f'{n} case{"s" * (n > 1)}, {won:.0f}% won{need}' + (f', average win {win:+.2f}%' if win is not None else '') + (f', average loss {loss:+.2f}%' if loss is not None else '') + (f' ({times_said(c)})' if win and loss else '')
+            + (f', profit factor {factor:g}' if factor is not None else '') + f', {net:+.2f}% a trade' + (f' ({r[0]:+.2f} R' + (f', 90% interval {r[1]:+.2f} to {r[2]:+.2f}' if r[1] is not None else '') + ')' if r and r[0] is not None else ''))
+
+
+def point_said(p, ticker=None):
+    """what EDGE counted of a point, its own coin first. `p`: a row of ai_trader.point"""
+    f, t = p['figures'], ticker or p['ticker']
+    if f is None:
+        return f'could not be counted: {p["wrong"]}' if p['wrong'] else 'is being counted'
+    own, many = f['coins'].get(t), sum('error' not in c for c in f['coins'].values())
+    reached = lambda x: f' The order was reached in {x["all"][0]} of {x["signals"]} times it came true.' if x.get('signals') is not None else ''        # noqa: E731
+    out = f'{t.split(":")[1]}: ' + ('not read' if own is None else f'could not be counted ({own["error"]})' if 'error' in own else f'{shape_said(own["all"], own["r"])}.{reached(own)}')
+    out += f'\nAll {many} coins together: {shape_said(f["all"], f["r"])}.{reached(f)}'
+    if f['after'][0]:
+        out += f'\nSince it was picked: {shape_said(f["after"], None)}.'
+    return out + (f'\nNot whole: {p["wrong"]}' if p['wrong'] else '')
 
 
 def said(row, own=(), same=None, coins=False):

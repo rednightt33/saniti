@@ -41,6 +41,8 @@ class Engine:
         if r.url.path == '/v1/talk':
             q = dict(r.url.params)
             return httpx.Response(200, json={'asked': q, 'now': len(self.asked), 'talks': [], 'talk': self.talk}) if q['trader'] == 'claude-1' else httpx.Response(422, json={'error': {'code': 'INVALID_INPUT', 'message': 'no'}})
+        if r.url.path == '/v1/entry':
+            return httpx.Response(404, json={'error': {'code': 'NO_TRADE'}}) if r.url.params['trade'] == '404' else httpx.Response(200, json={'how': None, 'asked': dict(r.url.params)})
         if r.url.path == '/v1/replay':
             q = dict(r.url.params)
             return httpx.Response(200, json={'asked': q, 'figures': None}) if q['name'] == 'push' else httpx.Response(404, json={'error': {'code': 'NO_STRATEGY', 'message': 'no'}})
@@ -132,6 +134,20 @@ def test_the_statistics_of_a_strategy(settings, store, engine):
         assert c.get(BASE + '/ai/replay?trader=claude-1&name=gone&version=1').json()['error']['code'] == 'NO_STRATEGY'
         for q in ('trader=claude-1&name=push', 'trader=claude-1&name=Push&version=1', 'trader=claude-1&name=push&version=0', 'trader=claude-1&name=push%26x&version=1'):
             assert c.get(f'{BASE}/ai/replay?{q}').status_code == 422, q
+        engine.fail = 'gone'
+        assert c.get(ask).json()['error']['code'] == 'AI_TRADER_NOT_READY'
+
+
+def test_what_the_way_a_trade_went_in_made_before(settings, store, engine):
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
+        ask = BASE + '/ai/entry?trader=claude-1&trade=7'
+        assert c.get(ask).status_code == 401 and engine.asked == []
+        login(c)
+        assert c.get(ask).json() == {'how': None, 'asked': {'trader': 'claude-1', 'trade': '7'}}
+        assert c.get(BASE + '/ai/entry?trader=claude-1&trade=404').json()['error']['code'] == 'NO_TRADE'
+        for q in ('trader=claude-1', 'trader=claude-1&trade=x', 'trader=Claude&trade=1', 'trader=claude-1&trade=0'):
+            assert c.get(f'{BASE}/ai/entry?{q}').status_code == 422, q
         engine.fail = 'gone'
         assert c.get(ask).json()['error']['code'] == 'AI_TRADER_NOT_READY'
 

@@ -1,4 +1,5 @@
 """What an AI trader can do here: read the market as EDGE's indicators see it, and write down what it thinks. No tool places an order, moves money or changes an earlier row."""
+import asyncio
 import csv
 import functools
 import inspect
@@ -16,7 +17,7 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import alarms, cases, checks, replayed
-from .cases import FOUR, WANTED
+from .cases import THREE, WANTED
 from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, PROOF_CASES, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, trade, waits
 from .door import trader_of_request
 from .engine.rules import moved_too_far, open_value, past, risk_at
@@ -28,6 +29,7 @@ MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
 REPORT_PATH, FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', 6, 5, 2 * 1024 * 1024
 WAIT_PATH, WAIT_S = '/data/wait', 45                       # where a session waits for its owner's next word, and how long one question there is held
+COUNT_S = 45                                               # so long count_entry waits for EDGE's count before it says to ask again
 READS = dict(readOnlyHint=True, openWorldHint=False)
 WRITES = dict(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
@@ -39,9 +41,9 @@ One session of you works at a time: give call, the number you were called with, 
 hand_over is your last act: let your sub-agents finish first, for nothing is taken from a session that has handed over.
 Your owner may talk with you on EDGE's page: YOUR OWNER SAYS in your call, or as NEW. They read there what you say with answer_owner, and nothing else you write in this session. Answer first what was asked, short and in their language; with more, that you go on; then without, and wait as it tells you.
 
-The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch): once you agree to one, EDGE goes in by itself when all of it comes true, on each coin it comes true for, within 5 minutes of the close or not at all, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
+The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch), once EDGE has counted its rule: once you agree to one, EDGE goes in by itself when all of it comes true, on each coin it comes true for, within 5 minutes of the close or not at all, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
 or go on with your research. While you doubt a strategy leave it unlaunched: its signals are written down and followed to their end, and nothing is traded. Stop, target and the longest time a trade is held work without you. A chance you saw yourself and left is worth a line of pass_signals; EDGE follows it to its end.
-You may go in yourself too (submit_decision), with a technical indicator that confirms it: now, or at a price that has not come yet (enter_at), where EDGE goes in for you when it is touched. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
+You may go in yourself too, now or by an order that waits for its price. First have EDGE count that very way of going in (count_entry): what the market looks like, how it goes in, stop, target and time. Then open it with submit_decision by the number of that point, with a technical indicator that confirms it. This holds too when your owner asks for the trade. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
 For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
 You are also called when several indicators of a coin you hold become very unusual at once (UNUSUAL CHANGE), when the price comes as near to the stop or the target of a trade as you asked for (near_stop_pct, near_target_pct), when a trade ends, and when your owner asks. At every call look at each open trade again, from the reason you were called for. A day holds only so many calls (read_account).
 
@@ -53,7 +55,7 @@ One indicator alone is weak evidence, and indicators of one family are one piece
 
 register_experiment writes an idea down and gives you the address of past candles with the indicators you named, for your own code. keep_file keeps a script, a table or a picture for your next calls. A value stands at its candle's
 close, so a test goes in at the next candle's open. Count {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too. It uses all of its data, never half of it, and gives its figures coin by coin, for each of its rules by name.
-EDGE counts whether it meets your owner's four figures: {FOUR}. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is; whether to launch it is your judgement. A strategy may stand on one coin alone, and an untested one may be launched.
+EDGE counts whether it meets your owner's three figures: {THREE}. How many trades are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is; whether to launch it is your judgement. A strategy may stand on one coin alone, and an untested one may be launched.
 Its rules hold numbers another could follow, for every way in and out; a close says whether they asked for it (by_rule). A strategy may change at any time: save_strategy keeps every version with its reason.
 
 Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause), once more when its three days after are known.
@@ -71,6 +73,21 @@ class Proof(BaseModel):
     left_r: float = Field(description='The average in R from that moment on with the stop and the target left as they are, after costs')
     changed_r: float = Field(description='The same with the move you ask for')
     low_r: float = Field(description='The lower end of the 90% confidence interval of the difference, case by case (changed minus left)')
+
+
+class Weighed(BaseModel):
+    """How the statistics of an entry were weighed, by your Statistician where you have one. None of it is a condition of EDGE's: it is what you decided and why, and your owner reads it beside the trade."""
+    model_config = ConfigDict(extra='forbid')
+    by: Literal['statistician', 'myself'] = Field(description='Who weighed it: your Statistician, a sub-agent of this call, or you')
+    cases_needed: int = Field(ge=1, description='How many cases you ask for here')
+    why: str = Field(min_length=10, max_length=400, description='Why so many: how widely the results swing, how far apart the cases are, how alike the coins behave')
+    tried: int = Field(ge=1, description='How many ways of going in, of stops and of conditions were tried before this one, in your own tests too: the best of many looks better than it is')
+    verdict: str = Field(min_length=10, max_length=400, description='What you decide, and at what risk')
+
+
+def judge(terms, weighed):
+    if terms and terms['must_statistician'] and weighed.by != 'statistician':
+        raise Refused('Your owner asks that your Statistician, a sub-agent, weighs what you launch and every entry of your own: give it the answer of count_entry, and write down in weighed what it said.')
 
 
 class Passed(BaseModel):
@@ -323,14 +340,16 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# Strategies to judge: they made their 10th or 20th trade. After 10 say how it looks, after 20 decide: proven, changed or retired. A note that names the strategy settles it\n'
                    + '\n'.join(f'- {m["name"]} v{m["version"]}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}' for m in j['milestones']))
     if j['holds']:
-        out.append(f'# MEETS YOUR OWNER\'S FOUR FIGURES, NOT LAUNCHED ({FOUR}; those of tests from before 31 Dec 2026: a gain without the best 5% in place of the last). For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
+        out.append(f'# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED ({THREE}; those of tests from before 31 Dec 2026: 30 trades, and a gain without the best 5% in place of the last). For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
     if j['almost']:
-        out.append('# ALMOST: three of the four figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
+        out.append('# ALMOST: two of the three figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
     if j['shared']:
         out.append('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
-                   + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 5))))
+                   + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 9_000 - sum(map(len, out))) // 5))))
     if j['talk']:
         out.append('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}{f" ({checks.seen(s)})" if s["by"] == "owner" and checks.seen(s) else ""}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 6))))
+    if j['points']:
+        out.append('# Ways of going in EDGE counted for you, newest first (count_entry with point: all of it)\n' + section([f'- Point {p["point_id"]} ({when(p["created_at"])}), {p["entry"]["side"]} {p["ticker"].split(":")[1]} {p["entry"]["timeframe"]}: {cut("; ".join(alarms.rule_said(p["entry"], catalog)), 260)}; in {alarms.enter_said(p["entry"], catalog)}. {cut(replayed.point_said(p), 420)}' for p in j['points']], max(400, min(2_400, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 6))))
     room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin')
     if j['experiments']:
@@ -341,7 +360,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
 
 
 def result_text(r):
-    """a rule of a test on one coin, with the figures the four conditions read"""
+    """a rule of a test on one coin, with the figures the three are read from"""
     pct = lambda v: '?' if v is None else cases.signed(v)    # noqa: E731
     return f'Experiment {r["experiment_id"]}, rule {r["rule"] or "?"}, {r["ticker"].split(":")[1]} {r["timeframe"]}: {r["trades"]} trades, {pct(r["average_net_pct"])} a trade, {pct(r["without_signal_pct"])} without the signal, {f"{pct(r['ci_low_pct'])} at its lower end" if r["ci_low_pct"] is not None else f"{pct(r['without_best_pct'])} without its best 5%"}, {number(r["win_rate_pct"])}% won' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([r])) else '')
 
@@ -452,7 +471,8 @@ def account_text(a, now=None, catalog=None):
            + (' TRADING IS PAUSED by the owner: nothing can be opened.' if acc['paused'] else '') + ('' if acc['running'] else f' THE ENGINE STANDS STILL since {when(acc["ticked_at"])}: decisions wait for it.'),
            f'What holds for a trade, and nothing else does: at most {acc["risk_pct"]:g}% of the balance at risk; worth at least {acc["least_leverage"]:g}x the balance, unless that would risk more; all together at most {acc["max_leverage"]:g}x; closed by EDGE after {acc["hold_hours"]} hours at the latest. '
            f'Any number of positions, also of one coin. {acc["calls_per_day"]} calls a day ({a["calls_today"]} used); your owner\'s calls do not count.' + (' An entry of your own names the technical indicators that confirm it.' if acc['must_confirm'] else '')
-           + (f' A strategy you launch holds at least one extreme among its conditions, and an entry of your own names one: {alarms.extreme_words(catalog or {})}.' if acc['must_extreme'] else '')]
+           + ' Every entry of your own and every rule you launch stands on a count of EDGE\'s (count_entry); how good it must be is yours to judge.'
+           + (f' A strategy you launch and a point you go in by hold at least one extreme among their conditions: {alarms.extreme_words(catalog or {})}.' if acc['must_extreme'] else '')]
     rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, {plain(t["price"], 8)} at {t["read_to"]:%H:%M} UTC, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
             f'{held_text(t, now)}, {t["risk_pct"]:.1f}% at risk, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
             + (f'. NO CANDLE OF IT SINCE {when(t["read_to"])}: its stop is not followed until one comes' if now - t['read_to'] > timedelta(minutes=NO_PRICE_MINUTES) else '') + why_text(t, catalog) for t, v in running]
@@ -765,7 +785,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     @tool('Finish an experiment', WRITES)
     async def finish_experiment(trader, experiment_id: int, results: Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60, description='Each rule of the test, with its figures on every coin')],
                                 note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')]) -> str:
-        """Write down the figures of an experiment, rule by rule and coin by coin, once. EDGE counts which meet the owner's four figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
+        """Write down the figures of an experiment, rule by rule and coin by coin, once. EDGE counts which meet the owner's three figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
         e = await store.experiment(trader, experiment_id)
         if e is None:
             raise Refused(f'You have no experiment {experiment_id}.')
@@ -775,7 +795,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         holds, almost = [f'{rule} on {cases.short(c.ticker)}' for rule, c, lacks in rows if not lacks], [f'{rule} on {cases.short(c.ticker)} ({lacks[0]})' for rule, c, lacks in rows if len(lacks) == 1]
         whole = ', '.join(f'{r.rule} {cases.signed(net)} in {n}' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([c.model_dump() for c in r.coins])) else '') if n else f'{r.rule} no trade' for r in results for n, _, net in [cases.together(r.coins)])
         odd = [f'{rule} on {cases.short(c.ticker)} gives {cases.signed(v)}, not {cases.signed(c.average_net_pct)}' for rule, c, _ in rows if (v := cases.odd_sum(c.model_dump())) is not None]
-        return (f'Experiment {experiment_id} is finished: {cases.holds_on("", len(holds), len(rows))}. A trade over all its coins together: {whole}. ' + (f'All four hold for {", ".join(holds)}. Of many tried some do by chance. Whether to launch it is yours to decide.' if holds else 'No rule meets all four on a coin.')
+        return (f'Experiment {experiment_id} is finished: {cases.holds_on("", len(holds), len(rows))}. A trade over all its coins together: {whole}. ' + (f'All three hold for {", ".join(holds)}. Of many tried some do by chance. Whether to launch it is yours to decide.' if holds else 'No rule meets all three on a coin.')
                 + (f' One is missing for {", ".join(almost[:20])}: one thing changed may be worth another test.' if almost else '')
                 + (f' CHECK YOUR FIGURES: the win rate with the average win and loss of {"; ".join(odd[:8])}. Say in a note which is wrong.' if odd else ''))
 
@@ -786,6 +806,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                             experiments: Annotated[list[cases.Stand], Field(max_length=20, description='The experiments it stands on, each with the name of the rule it uses. None: those of the version before, while its rule stays the same')] = [],
                             trades: Annotated[list[int], Field(max_length=20, description='Your trades that ended and that this change comes from, by number')] = [],
                             hold_hours: Annotated[int | None, Field(ge=1, le=720, description='The longest it holds a trade, in hours: then EDGE closes it. Test it with the same. None: that of the version before, for a new one the longest in read_account; more than that counts as that')] = None, entry: Annotated[alarms.Entry | None, Field(description='The entry rule as conditions EDGE judges itself. None: the one of the version before stays. Without conditions: that one with only what you give here changed, {"risk_pct": 1.5}')] = None,
+                            weighed: Annotated[Weighed | None, Field(description='To launch a rule: how the figures EDGE counted of it were weighed')] = None,
                             launch: Annotated[bool | None, Field(description='Your decision. true: you agree to it, and from now on EDGE goes in by itself whenever the entry rule comes true. false: you still doubt it, its signals are only written down and followed. None: as the version before, a new one is not launched')] = None,
                             retired: Annotated[bool, Field(description='true: stop using it')] = False) -> str:
         """Save a strategy or change one: a new version, the earlier ones stay. Only a strategy that is saved can open a trade. Give entry, the whole of its entry rule and nothing looser: from then on EDGE judges it at every close. With launch it goes in by itself at each new signal; where the rule is true already at this moment it waits for the next one;
@@ -824,6 +845,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         # one that is launched goes on, also with other coins, stops or risk; other conditions need the extreme (the user 2026-12-30: "A")
         if weak and not (before and before['launched'] and all(old.get(k) == judged.get(k) for k in ('side', 'timeframe', 'conditions', 'setup'))):
             raise Refused(f'To launch it your owner asks for at least one extreme among its conditions, those of setup too: {alarms.extreme_words(await worker.catalog())}. Where others count in its place (or), each of them is one. Test it with that condition, or save it with launch false: its signals are then written down and followed.')
+        if launched and not (before and before['launched'] and alarms.same_test(old, judged) and hold_hours == before['hold_hours']):
+            if not any(alarms.same_test(r['entry'], judged) and r['hold_hours'] == hold_hours for r in await store.counts(trader)):
+                raise Refused('To launch it EDGE must have counted this very rule with this longest time: have it counted with count_entry (strategy, for one that is saved; else entry), weigh what it says, then launch it.')
+            if weighed is None:
+                raise Refused('To launch it also give weighed: how many cases are enough here and why, how many ways were tried, and what you decide. No figure is asked for by EDGE: it is yours to judge.')
+            judge(most, weighed)
+        judgement = weighed.model_dump() if weighed else before and before.get('weighed') if judged and before and alarms.same_test(old, judged) else None
         if judged:
             a = alarms.alarm_of(name, judged)
             p, said = await rehearsed({**a, 'entry': launched}, 'come true')
@@ -831,7 +859,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         elif retired and mine and mine['strategy_id']:
             armed = {**mine, 'reason': 'Its strategy is retired.'}, 'removed', mine['past']
         try:
-            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched)
+            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched, judgement)
         except psycopg.errors.UniqueViolation as e:
             raise Refused('Another call saved a version of it at this moment. Read your journal and try again.') from e
         if retired:
@@ -841,25 +869,72 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             return f'{name} v{s["version"]} is saved, without an entry rule: EDGE cannot tell when it comes true, so it can neither be launched nor followed. Save it again with entry where its rules can be said as conditions.'
         return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it comes true.' + (' None of its conditions is an extreme of a futures or spot figure, which your owner asks for: it goes on as it is, so look for one that helps, test it and save it.' if weak else '') if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
 
+    # ---- a way of going in, counted by EDGE before anything goes in by it (the user 2026-12-31)
+
+    async def true_at(e, ticker, catalog):
+        """the newest close, of the last two, at which all of a point is true for a coin -> (that close or None, what is not true at the newest, in words)"""
+        step = seconds_of(e['timeframe'])
+        got = (await worker.check([{**alarms.for_worker(alarms.alarm_of('point', e), time.time() - 2.5 * step), 'tickers': [ticker]}])).get('new', {})
+        if got.get('error') or not got.get('coins'):
+            raise Unavailable(got.get('error') or f'{ticker} cannot be judged on {e["timeframe"]} now.')
+        closes = got['coins'][0]['closes'][-2:]
+        last = closes[-1]
+        words = alarms.rule_said(e, catalog)
+        lacks = '; '.join(w + (f' ({plain(v, 5)} now)' if v is not None else '') for w, on, v in zip(words, last.get('each') or [last['met']] * len(words), last.get('now') or [None] * len(words)) if not on)
+        return next((k['at'] for k in reversed(closes) if k['met']), None), lacks
+
+    def way_said(p, catalog):
+        e = p['entry']
+        return (f'{e["side"]} at the {e["timeframe"]} close where all of this is true: {"; ".join(alarms.rule_said(e, catalog))}. Goes in {alarms.enter_said(e, catalog)}. Stop {alarms.level_said(e, "stop", catalog)}, target {alarms.level_said(e, "target", catalog)}, {p["hold_hours"]} hours at most.')
+
+    @tool('Count an entry', WRITES)
+    async def count_entry(trader, ticker: Annotated[str, Field(description='The coin you mean it for; every coin is counted beside it')], entry: Annotated[alarms.Point | None, Field(description='What the market looks like when you go in, in figures, and the way in and out')] = None,
+                          strategy: Annotated[str | None, Field(description='In place of entry: the entry rule of this strategy of yours, as it is')] = None,
+                          point: Annotated[int | None, Field(ge=1, description='In place of both: a point that is being counted, or was')] = None) -> str:
+        """Have EDGE count one way of going in on every candle it has, on every coin, as a trade would go in and out live: how often it came, how often it won and what is needed to break even, the average win and loss, profit factor, the average with its interval, and what other stops and targets would have made. Every entry of your own
+        and every rule you launch stands on such a count, also when your owner asks for the trade. It takes a minute or two: for the few you mean, not to try hundreds, which is for your own tests. What is enough is yours to weigh; EDGE asks for no least number."""
+        known(ticker, await worker.coins(), 'coin that is read')
+        catalog = await worker.catalog()
+        if sum(x is not None for x in (entry, strategy, point)) != 1:
+            raise Refused('Give one of entry, strategy and point.')
+        if point is None:
+            most = (await store.terms(trader))['hold_hours']
+            if strategy is not None:
+                s = next((x for x in await store.strategies(trader) if x['name'] == strategy), None)
+                if not s or not s['entry']:
+                    raise Refused(f'You have no strategy {strategy!r} with an entry rule.')
+                e, hours = {**{k: v for k, v in s['entry'].items() if k not in alarms.BESIDE_THE_TEST}, 'coins': None}, min(s['hold_hours'] or most, most)
+            else:
+                e, hours = alarms.point(entry, catalog, await worker.coins(), max_risk_pct), min(entry.hold_hours or most, most)
+            point = await store.same_point(trader, e, hours) or await store.add_point(trader, ticker, e, hours)
+        begun = time.monotonic()
+        while (p := await store.point(trader, point)) and p['figures'] is None and not p['wrong'] and time.monotonic() - begun < COUNT_S:
+            await asyncio.sleep(1.5)
+        if p is None:
+            raise Refused(f'You have no point {point}.')
+        head = f'Point {point}: {way_said(p, catalog)}'
+        if p['figures'] is None:
+            return f'{head}\n' + (f'EDGE could not count it: {p["wrong"]}' if p['wrong'] else f'It is being counted, a minute or two for all coins: ask again with point {point}. Go on with something else meanwhile.')
+        day = (await store.points(trader, 1))[0]['day']
+        return '\n'.join([head, replayed.point_said(p, ticker), replayed.grid_said(p['figures'].get('grid'), True).strip(), f'You had {day} way{"s" * (day != 1)} of going in counted in the last day; what you tried in your own tests comes on top.',
+                          f'Have it weighed (weighed: how many cases are enough here and why, how many were tried, the verdict), then decide: open it with submit_decision, point {point}, while it is true; launch the rule with save_strategy; or look for a better one.'])
+
     @tool('Submit a decision', WRITES)
     async def submit_decision(trader, action: Annotated[Literal['open', 'close', 'adjust'], Field(description='adjust: another stop or target for an open position, or how near to them you are called')], ticker: Ticker,
-                              reasons: Annotated[str, Field(min_length=20, max_length=4000, description='The evidence for it, the evidence against it, and what would prove it wrong')], side: Literal['long', 'short'] | None = None,
-                              strategy: Annotated[str | None, Field(description='The name of a saved strategy; needed to open')] = None, stop: Annotated[float | None, Field(gt=0, description='A price. To open, none of stop and stop_atr takes that of the entry rule; the same of target')] = None,
-                              target: Annotated[float | None, Field(gt=0, description=f'A price, at least {LEAST_REWARD:g} times as far from the entry as the stop; there is no most. With adjust: none keeps the one there is')] = None,
-                              risk_pct: Annotated[float | None, Field(ge=.01, description=f'Percent of the balance lost if the stop is hit, at most {max_risk_pct:g}. A position worth less than the least one is raised to it. None: that of the entry rule, else the least one')] = None,
+                              reasons: Annotated[str, Field(min_length=20, max_length=4000, description='The evidence for it, the evidence against it, and what would prove it wrong')],
+                              strategy: Annotated[str | None, Field(description='The name of a saved strategy the trade belongs to; needed to open')] = None,
+                              point: Annotated[int | None, Field(ge=1, description='To open: the number of the point EDGE has counted (count_entry). Its side, its way in, its stop, target and longest time are those of the trade; all of it is true for this coin now')] = None,
+                              weighed: Annotated[Weighed | None, Field(description='To open: how the figures of that point were weighed')] = None,
+                              risk_pct: Annotated[float | None, Field(ge=.01, description=f'To open: percent of the balance lost if the stop is hit, at most {max_risk_pct:g}: less where the evidence is thin. A position worth less than the least one is raised to it. None: that of the entry rule of the strategy, else the least one')] = None,
                               confirmed_by: Annotated[list[alarms.Reading], Field(max_length=6, description='With open: the technical indicators that confirm the entry, of this coin, any family but "Contract". Their values are read for you')] = [],
-                              by_rule: Annotated[bool | None, Field(description='Needed to close: true when a rule of its strategy says to get out now, false when this is outside them. Both are allowed; the reasons say which rule, or why without one')] = None,
-                              stop_atr: Annotated[float | None, Field(gt=0, le=50, description='To open, in place of stop: so many ATR(14) from the price it goes in at, wherever that is')] = None, target_atr: Annotated[float | None, Field(gt=0, le=200, description='The same of target')] = None,
-                              timeframe: Annotated[str | None, Field(description='Whose ATR; none: that of the entry rule')] = None,
+                              stop: Annotated[float | None, Field(gt=0, description='To adjust an open position: a price; none keeps the one there is')] = None, target: Annotated[float | None, Field(gt=0, description='The same')] = None,
                               near_stop_pct: Annotated[float | None, Field(ge=0, le=50, description='To open or adjust: call me when the price is so many % from the stop, wherever it is moved to. 0: do not. None: as it is, to open that of the entry rule')] = None,
                               near_target_pct: Annotated[float | None, Field(ge=0, le=50, description='The same of the target')] = None,
-                              enter_at: Annotated[float | None, Field(gt=0, description='To open at a price that has not come yet, above or below: EDGE goes in when a 5-minute candle touches it, also while you are not called, and then calls you. Stop, target and Risk Reward are counted from it. None: at the next candle')] = None,
-                              wait_hours: Annotated[float | None, Field(gt=0, le=100_000, description='With enter_at: how long it waits; you are called when that is over. None: until you take it back with close')] = None,
-                              extreme: Annotated[alarms.Alternative | None, Field(description='To open: the extreme of a futures or spot figure that speaks for it, as a condition with its timeframe, true at its last close (within: at one of its last candles). read_account says whether you need one')] = None,
-                              proof: Annotated[Proof | None, Field(description='To move the stop or the target of an open trade: what the past says of it. Not needed where your owner asked for the move in this call, nor for an order that waits')] = None,
+                              by_rule: Annotated[bool | None, Field(description='Needed to close: true when a rule of its strategy says to get out now, false when this is outside them. Both are allowed; the reasons say which rule, or why without one')] = None,
+                              proof: Annotated[Proof | None, Field(description='To move the stop or the target of an open trade: what the past says of it. Not needed where your owner asked for the move in this call')] = None,
                               trade_id: Annotated[int | None, Field(description='To close or adjust: the number of the trade (read_account). Needed where you hold several of that coin')] = None) -> str:
-        """Open, close or adjust one position, and why. It is written down with the price of this moment and carried out on paper at the open of the next 5-minute candle: an entry, a close, and from then on
-        a moved stop or target. With enter_at an entry waits for its price; long and short of one coin may stand side by side, so the trade that follows this one can be placed with it. No call has to decide anything; hand_over ends it."""
+        """Open, close or adjust one position, and why. It is written down with the price of this moment and carried out on paper at the open of the next 5-minute candle: an entry, a close, and from then on a moved stop or target. An entry stands on a point EDGE has counted (count_entry), also one your owner asks for; one that goes in by an order
+        waits for its price. Long and short of one coin may stand side by side, so the trade that follows this one can be placed with it. No call has to decide anything; hand_over ends it."""
         coins, catalog = await worker.coins(), await worker.catalog()
         mine = await store.account(trader)
         acc, there = mine['account'], [t for t in mine['open'] if t['ticker'] == ticker]
@@ -871,78 +946,92 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             raise Refused(f'You hold no trade {trade_id} in {ticker}. Open: {", ".join(f"{t["trade_id"]} {t["ticker"]}" for t in mine["open"]) or "none"}.')
         held = None if action == 'open' else next((t for t in there if trade_id in (None, t['trade_id'])), None)
         order = held is not None and waits(held)
-        if action != 'open' and enter_at is not None or enter_at is None and wait_hours is not None:
-            raise Refused('enter_at belongs to an entry, and wait_hours to an enter_at. For another price take the order back with close and give a new one.')
         chosen = None
         if strategy is not None:
             chosen = next((s for s in await store.strategies(trader) if s['name'] == strategy), None)
             if chosen is None:
                 raise Refused(f'You have no strategy {strategy!r}. save_strategy writes one down.')
-        if action != 'open' and (stop_atr, target_atr, timeframe) != (None, None, None):
-            raise Refused('stop_atr, target_atr and timeframe belong to an entry; adjust gives prices.')
-        if stop is not None and stop_atr is not None or target is not None and target_atr is not None:
-            raise Refused('Give the stop and the target each once: as a price, or in ATR.')
-        plan = (chosen or {}).get('entry') if action == 'open' else None
-        lines = alarms.lines_of(plan) if plan and (stop, target, stop_atr, target_atr) == (None,) * 4 else {}               # stop and target are its rule's, whole: at the lines it names
-        if action == 'open':
-            if plan:
-                side, timeframe = side or plan['side'], timeframe or plan['timeframe']
-                stop_atr, target_atr = stop_atr or (plan['stop_atr'] if stop is None else None), target_atr or (plan['target_atr'] if target is None else None)
-        far = {}
         near = {'near_stop_pct': near_stop_pct, 'near_target_pct': near_target_pct}
+        if action != 'open' and (point or weighed or confirmed_by):
+            raise Refused('point, weighed and confirmed_by belong to an entry.')
+        if action == 'open' and (stop, target) != (None, None):
+            raise Refused('To open, the stop and the target are those of the point: a trade runs as it was counted. For others have another point counted.')
         if action == 'close' and any(v is not None for v in near.values()):
             raise Refused('near_stop_pct and near_target_pct belong to an entry or an adjust.')
-        if action == 'open' and plan:
-            near = {k: plan.get(k) if v is None else v for k, v in near.items()}
         if action == 'adjust' and stop is None and target is None and all(v is None for v in near.values()):
             raise Refused('adjust needs a new stop, a new target, near_stop_pct or near_target_pct.')
-        if action != 'open' and confirmed_by:
-            raise Refused('confirmed_by belongs to an entry.')
-        if extreme and action != 'open' or proof and action != 'adjust':
-            raise Refused('extreme belongs to an entry, proof to an adjust.')
+        if proof and action != 'adjust':
+            raise Refused('proof belongs to an adjust.')
         if (action == 'close') != (by_rule is not None) and not order:
             raise Refused('To close, also give by_rule: true when a rule of its strategy says to get out now, false when this is outside them.' if action == 'close' else 'by_rule belongs to a close.')
-        stood, evidence = [], ''
+        side = timeframe = enter_at = until = None
+        far, stood, evidence, p = {}, [], '', None
         if action == 'close' and held and ticker not in coins:       # the coin left the list with the trade in it: it must still be possible to get out
             if held['status'] != 'open':
                 raise Refused(f'{ticker} is not read any more, and your trade was not entered: it is dropped by itself.')
             price, closed = held['price'], held['read_to'].timestamp()
         else:
             known(ticker, coins, 'coin that is read')
-            sheet = await worker.sheet(ticker, [catalog['timeframes'][0]])
-            price, closed = sheet['price'], sheet['frames'][0]['closed_at']
-            base = enter_at or price                        # what it goes in at, as far as it is known
-            if stop_atr or target_atr:
-                atr = await atr_of(ticker, timeframe)
-                far = {k: v * atr for k, v in (('stop_distance', stop_atr), ('target_distance', target_atr)) if v}
-                d = 1 if side == 'long' else -1
-                stop, target = base - d * far['stop_distance'] if stop_atr else stop, base + d * far['target_distance'] if target_atr else target
-                if lines:
-                    away, there, room = laid({**plan, 'side': side}, base, atr, stands_at(await worker.sheet(ticker, await frames([l['timeframe'] for l in lines.values()])), lines))
-                    if not room:
-                        raise Refused(f'The line its target stands at, {alarms.named({**lines["target"], "raw": True}, catalog)}, leaves less than {LEAST_REWARD:g} times the stop. Wait, or give a stop and a target of your own.')
-                    stop, target, far = base - d * away['stop'], base + d * away['target'], {f'{k}_distance': v for k, v in away.items() if k not in there}
-            if action == 'open' and risk_pct is None and stop:
-                risk_pct = min(max_risk_pct, (plan or {}).get('risks', {}).get(ticker) or (plan or {}).get('risk_pct') or risk_at(acc['least_leverage'] if acc else 1, base, stop))
-            trade(action, side, chosen, stop, target, risk_pct, base, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct)
-            if action == 'open' and acc and acc['paused']:
-                raise Refused('Trading is paused by the owner: nothing can be opened.')
             if action == 'open':
+                missing = [n for n, v in (('strategy', strategy), ('point', point), ('weighed', weighed)) if v is None]
+                if missing:
+                    raise Refused(f'To open a trade, also give: {", ".join(missing)}. An entry stands on a point EDGE has counted (count_entry) and on how you weighed it, also one your owner asks for.')
+                judge(acc, weighed)
+                p = await store.point(trader, point)
+                if p is None:
+                    raise Refused(f'You have no point {point}. count_entry has one counted.')
+                counted, e = (p['figures'] or {}).get('coins', {}).get(ticker), p['entry']
+                if not counted or 'error' in counted:
+                    raise Refused(f'Point {point} is not counted for {ticker}: ' + (counted['error'] if counted else p['wrong'] or 'it is still being counted, ask for it with count_entry') + '.')
+                if acc and acc['paused']:
+                    raise Refused('Trading is paused by the owner: nothing can be opened.')
+                if acc is not None and acc['must_extreme'] and not alarms.extremes(e, catalog):
+                    raise Refused(f'Your owner asks for at least one extreme that speaks for an entry, and none of the conditions of point {point} is one: {alarms.extreme_words(catalog)}.')
+                came, lacks = await true_at(e, ticker, catalog)
+                if came is None:
+                    raise Refused(f'Point {point} is not true for {ticker} now, so its figures do not speak for this moment. Not true at the last {e["timeframe"]} close: {lacks}. Wait for it with an alarm, launch it as a strategy, or have the moment of now counted.')
+                side, timeframe, way = e['side'], e['timeframe'], e.get('enter')
+                lines = {**alarms.lines_of(e), **({'enter': way['line']} if way and way.get('line') else {})}
+                sheet = await worker.sheet(ticker, await frames([catalog['timeframes'][0], timeframe, *(l['timeframe'] for l in lines.values())]))
+                price, closed, at_ = sheet['price'], sheet['frames'][0]['closed_at'], stands_at(sheet, lines)
+                got = value_of(next(f for f in sheet['frames'] if f['tf'] == timeframe), 'atr', 'atr')
+                if not got or not got[0]:
+                    raise Refused(f'{ticker} has no ATR on {timeframe} now, so its stop cannot be laid.')
+                atr, d = got[0], 1 if side == 'long' else -1
+                if way:
+                    stands = at_.pop('enter', price)
+                    if stands is None:
+                        raise Refused(f'The line of its order, {alarms.named({**way["line"], "raw": True}, catalog)}, has no reading now.')
+                    enter_at, until = stands + way.get('away_atr', 0) * atr, datetime.fromtimestamp(came + way['within'] * seconds_of(timeframe), timezone.utc)
+                    if until <= datetime.now(timezone.utc):
+                        raise Refused(f'The order of point {point} would have been taken back by now.')
+                base = enter_at or price                    # what it goes in at, as far as it is known
+                away, laid_at, room = laid(e, base, atr, at_)
+                if not room:
+                    raise Refused(f'The line its target stands at, {alarms.named({**lines["target"], "raw": True}, catalog)}, leaves less than {LEAST_REWARD:g} times the stop now. Wait, or have another point counted.')
+                stop, target, far = base - d * away['stop'], base + d * away['target'], {f'{k}_distance': v for k, v in away.items() if k not in laid_at}
+                plan = chosen['entry'] or {}
+                near = {k: plan.get(k) if v is None else v for k, v in near.items()}
+                risk_pct = risk_pct or min(max_risk_pct, plan.get('risks', {}).get(ticker) or plan.get('risk_pct') or risk_at(acc['least_leverage'] if acc else 1, base, stop))
+                trade(action, side, chosen, stop, target, risk_pct, base, sheet['frames'][0]['fresh'], min(max_risk_pct, acc['risk_pct']) if acc else max_risk_pct)
                 stood = await confirmed(confirmed_by, ticker, catalog, acc is None or acc['must_confirm'])
-                evidence = await stands_out(extreme, ticker, catalog, coins, acc is not None and acc['must_extreme'])
-            if action != 'open' and not held:
-                raise Refused(f'You have no open position in {ticker}. Open: {", ".join(t["ticker"] for t in mine["open"]) or "none"}.')
-            if action == 'adjust':
+                evidence = f'Point {point}, counted by EDGE. {replayed.point_said(p, ticker)}'.replace('\n', ' ')
+            else:
+                sheet = await worker.sheet(ticker, [catalog['timeframes'][0]])
+                price, closed = sheet['price'], sheet['frames'][0]['closed_at']
+                if not held:
+                    raise Refused(f'You have no open position in {ticker}. Open: {", ".join(t["ticker"] for t in mine["open"]) or "none"}.')
+            if action == 'adjust' and order and (stop or target):
+                raise Refused('An order goes in as it was counted. For another stop or target take it back with close, and open the point that was counted with them.')
+            if action == 'adjust' and not order:
                 new, aim = stop or held['stop'], target or held['target']
-                if order:                                   # nothing has gone in yet: what holds for an entry holds for it, at the price it waits for
-                    trade('open', held['side'], {'status': 'active'}, new, aim, held['risk_pct'], held['enter_at'], True, acc['risk_pct'])
                 balance = acc['start_balance'] + sum(m['usd'] for m in mine['made'])
                 most = moved_too_far(held['side'], held['quantity'], held['entry'], held['stop'], new, balance * acc['risk_pct'] / 100) if held['status'] == 'open' else None
                 if most:
                     raise Refused(f'At a stop of {plain(new, 8)} this trade would lose more than {acc["risk_pct"]:g}% of the balance. The farthest its stop may stand is {plain(most, 8)}.')
-                if (stop or target) and not order and past(held['side'], price, new, aim):
+                if (stop or target) and past(held['side'], price, new, aim):
                     raise Refused(f'The price is {plain(price, 8)}: that stop or target is passed already. To get out, decide "close".')
-                if not order and (new, aim) != (held['stop'], held['target']):
+                if (new, aim) != (held['stop'], held['target']):
                     now = await store.call_now(trader)
                     asked = await store.owner_asked(trader, now and not now['over'] and now['run_id'])
                     if proof is None and not asked:
@@ -951,13 +1040,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         if evidence:
             reasons = f'{reasons[:3990 - len(evidence)].rstrip()}\n{evidence}'
         n = await store.add_decision(trader, {'action': action, 'ticker': ticker, 'side': side, 'strategy_id': chosen and chosen['strategy_id'], 'price': price, 'candle_closed_at': closed, 'stop': stop, 'target': target,
-                                              'risk_pct': risk_pct, 'reasons': reasons, 'confirmed_by': stood, 'by_rule': by_rule, 'trade_id': held and held['trade_id'], 'timeframe': timeframe, 'enter_at': enter_at, 'enter_until': wait_hours and datetime.now(timezone.utc) + timedelta(hours=wait_hours), **far, **near})
+                                              'risk_pct': risk_pct if action == 'open' else None, 'reasons': reasons, 'confirmed_by': stood, 'by_rule': by_rule, 'trade_id': held and held['trade_id'], 'timeframe': timeframe, 'enter_at': enter_at, 'enter_until': until,
+                                              'point_id': p and point, 'hold_hours': p and p['hold_hours'], 'weighed': weighed and weighed.model_dump(), **far, **near})
         told = ''
         if action == 'open':
-            test = next((r for r in (await store.tested(trader)).get(chosen['strategy_id'], []) if r['ticker'] == ticker), None)
-            told = f' Risk Reward {reward(base, stop, target):.2f}.' + cases.advice(test, ticker) + (f' Stop {plain(stop, 7)} and target {plain(target, 7)} move with the price it goes in at.' if len(far) == 2 else '')
-        after = (f'It waits for {plain(enter_at, 8)}, {100 * abs(enter_at / price - 1):.2f}% {"above" if enter_at >= price else "below"} the price of now, ' + (f'for at most {wait_hours:g} hours' if wait_hours else 'until you take it back with close') + '; read_account shows it.' if enter_at
-                 else 'It is taken back from the next 5-minute candle on, unless the price touched it before.' if order else 'It is carried out at the open of the next 5-minute candle; read_account shows it.') if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
+            told = f' Risk Reward {reward(base, stop, target):.2f}.' + (f' Stop {plain(stop, 7)} and target {plain(target, 7)} move with the price it goes in at.' if len(far) == 2 else '')
+        after = (f'It waits for {plain(enter_at, 8)}, {100 * abs(enter_at / price - 1):.2f}% {"above" if enter_at >= price else "below"} the price of now, until {when(until)}; read_account shows it.' if enter_at
+                 else 'It is taken back from the next 5-minute candle on, unless the price touched it before.' if order and action == 'close' else 'It is carried out at the open of the next 5-minute candle; read_account shows it.') if acc and acc['running'] else 'The engine does not run now, so nothing is traded on it yet.'
         return f'Decision {n} is written down: {action}{" " + side if side else ""} {ticker} at {plain(price, 10)}. {after}{told} End this call with hand_over.'
 
     async def atr_of(ticker, timeframe):
@@ -984,26 +1073,6 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         for r in rows:
             await store.add_decision(trader, r)
         return f'{len(rows)} written down as left: {", ".join(f"{r["side"]} {r["ticker"].split(":")[1]} ({r["why_not"]})" for r in rows)}. Each is followed to its end; read_account shows how it went.'
-
-    async def stands_out(given, ticker, catalog, coins, must):
-        """the extreme of a derivative an entry of its own stands on, as EDGE judges it at this moment -> its words, for the reasons"""
-        if given is None:
-            if must:
-                raise Refused(f'To open a trade, also give extreme: your owner asks for at least one extreme that speaks for it: {alarms.extreme_words(catalog)}. read_unusual and read_sheet show them.')
-            return ''
-        if given.timeframe is None:
-            raise Refused('extreme needs its timeframe.')
-        tf = known(given.timeframe, catalog['timeframes'], 'timeframe')
-        c = alarms.one(given.model_copy(update={'timeframe': None}), catalog, tf, coins)
-        if not alarms.extreme(c, catalog):
-            raise Refused(f'{alarms.said(c, catalog)} is no extreme. What counts as one: {alarms.extreme_words(catalog)}.')
-        got = (await worker.check([{'id': 'extreme', 'tickers': [ticker], 'timeframe': tf, 'match': 'all', 'conditions': [c]}])).get('extreme', {})
-        if got.get('error') or not got.get('coins'):
-            raise Unavailable(got.get('error') or f'{alarms.named(c, catalog)} of {ticker} cannot be read on {tf} now.')
-        last = got['coins'][0]['closes'][-1]
-        if not last['met']:
-            raise Refused(f'{alarms.said(c, catalog)} on {tf} is not true: it is {alarms.number(c, last["now"][0], catalog)} at the close of {when(datetime.fromtimestamp(last["at"], timezone.utc))}.')
-        return f'Extreme: {alarms.said(c, catalog)} on {tf}, {alarms.number(c, last["now"][0], catalog)} at the close of {when(datetime.fromtimestamp(last["at"], timezone.utc))}.'
 
     async def confirmed(given, ticker, catalog, must):
         """the technical indicators an entry stands on, as EDGE reads them at this moment"""

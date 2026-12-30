@@ -227,8 +227,8 @@ class Desk:
             return
         stop, target = d['stop_distance'] or (d['stop'] and abs(d['price'] - d['stop'])), d['target_distance'] or (d['target'] and abs(d['target'] - d['price']))
         await c.execute('''INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not, decision_id, answered_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, (SELECT hold_hours FROM ai_trader.strategy WHERE strategy_id = %s), %s, %s, %s, %s)''',
-                        (d['trader'], d['strategy_id'], d['ticker'], d['side'], d['timeframe'] or '5m', d['candle_closed_at'], stop, target, d['strategy_id'], *said))
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, (SELECT hold_hours FROM ai_trader.strategy WHERE strategy_id = %s)), %s, %s, %s, %s)''',
+                        (d['trader'], d['strategy_id'], d['ticker'], d['side'], d['timeframe'] or '5m', d['candle_closed_at'], stop, target, d['hold_hours'], d['strategy_id'], *said))
 
     async def trade_of(self, c, d):
         """the trade a close or an adjust means: by its number; without one the only trade of that coin that is alive"""
@@ -247,7 +247,7 @@ class Desk:
         test = await self.one(c, '''SELECT x.verdict FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = coalesce(e.rule, '')
             WHERE s.strategy_id = %s AND x.ticker = %s ORDER BY x.experiment_id DESC LIMIT 1''', d['strategy_id'], d['ticker'])
         s = await self.one(c, 'SELECT hold_hours FROM ai_trader.strategy WHERE strategy_id = %s', d['strategy_id'])
-        hours = min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours'])
+        hours = min(d['hold_hours'] or s['hold_hours'] or acc['hold_hours'], acc['hold_hours'])       # a point its AI had counted has a time of its own
         await c.execute('''INSERT INTO ai_trader.trade (trader, decision_id, created_at, ticker, side, strategy_id, tested, status, risk_pct, stop, first_stop, target, hold_hours, near_stop_pct, near_target_pct, enter_at, enter_until) VALUES (%s, %s, %s, %s, %s, %s, %s, 'entering', %s, %s, %s, %s, %s, %s, %s, %s, %s)''',
                         (acc['trader'], d['decision_id'], d['created_at'], d['ticker'], d['side'], d['strategy_id'], test is not None and test['verdict'] == 'supported', min(d['risk_pct'], acc['risk_pct']), d['stop'], d['stop'], d['target'], hours, d['near_stop_pct'], d['near_target_pct'], d['enter_at'], d['enter_until']))
         if d['enter_at']:
