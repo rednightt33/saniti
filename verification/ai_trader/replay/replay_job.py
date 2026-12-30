@@ -11,6 +11,8 @@ from psycopg.rows import dict_row
 P = json.load(open('params.json'))
 with psycopg.connect(os.environ.get('REPLAY_DB') or os.environ['DATABASE_URL'], row_factory=dict_row, options='-c default_transaction_read_only=on') as c:
     rows = c.execute("SELECT DISTINCT ON (trader, name) strategy_id, trader, name, version, status, launched, hold_hours, entry FROM ai_trader.strategy ORDER BY trader, name, version DESC").fetchall()
+    if P.get('open'):                                      # those the open positions went in by, in the version they did, and the launched ones
+        rows = c.execute("SELECT s.strategy_id, s.trader, s.name, s.version, 'active' AS status, s.launched, s.hold_hours, s.entry FROM ai_trader.strategy s WHERE s.strategy_id IN (SELECT strategy_id FROM ai_trader.trade WHERE status = 'open') OR (s.trader, s.name, s.version) IN (SELECT DISTINCT ON (trader, name) trader, name, version FROM ai_trader.strategy WHERE name IN (SELECT name FROM ai_trader.strategy WHERE strategy_id IN (SELECT strategy_id FROM ai_trader.trade WHERE status = 'open')) ORDER BY trader, name, version DESC)").fetchall()
 mine = [r for r in rows if r['status'] == 'active']
 have = [r for r in mine if r['entry']]
 
@@ -36,6 +38,14 @@ if P.get('words'):
     print('KINDS', json.dumps(kinds), 'CONDITIONS', json.dumps(collections.Counter(len(list(each(r['entry']))) for r in have)))
     print('KEYS', sorted({k for r in have for k in r['entry']}))
 json.dump([{**r} for r in have], open('tree/apps/asset-indicator-worker/strategies.json', 'w'), default=str)
+if P.get('state'):
+    import base64
+    import gzip
+    import urllib.request
+    with urllib.request.urlopen(urllib.request.Request('http://ai-trader-engine.railway.internal:8080/v1/state', headers={'x-ai-engine-key': os.environ['AI_ENGINE_KEY']}), timeout=40) as a:
+        z = base64.b64encode(gzip.compress(a.read(), 9)).decode()
+    for i in range(0, len(z), 30000):
+        print(f'Z{i // 30000:04d} {z[i:i + 30000]}', flush=True)
 r = subprocess.run(['node', '--max-old-space-size=1500', '--experimental-strip-types', '--no-warnings', '--import', '../backtest-worker/loader/register.mjs', 'replay.ts', ','.join(f'CRYPTO:{x}' for x in P['coins']), ','.join(P.get('tf', []))], cwd='tree/apps/asset-indicator-worker')
 print('JOB_DONE', r.returncode, flush=True)
 raise SystemExit(r.returncode)
