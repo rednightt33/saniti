@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER, no least number of cases to move a stop or a target; `ai-gateway` `41223a47`
+
+- **The user's go (2026-12-31 WIB):** "Hapus batas minimal 30 kejadian untuk menggeser stop dan target." The live site is untouched.
+- **`ai-gateway` `41223a47`** (it was `1d7766b5`) SUCCESS, `/health` ok; the same sentence in the texts of the ten scheduled tasks.
+- **Rollback:** `1d7766b5` and the texts of before.
+
 ## 2026-12-30 — EXEC-AI-TRADER, EDGE calls no AI for an unusual change by itself; `ai-trader-engine` `64da34b0`, `ai-gateway` `1d7766b5`
 
 - **The user's go (2026-12-31 WIB):** "Agree. Panggilan otomatis Edge. Dinonaktifkan dulu saja." The live site is untouched.
