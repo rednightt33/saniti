@@ -49,48 +49,102 @@ index 2baeed427..03824317d 100644
 +.idlg-group{margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-3)}
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/exhMock.ts b/apps/edge-bff/terminal/src/app/lab/deriv/exhMock.ts
 new file mode 100644
-index 000000000..1685366e4
+index 000000000..fef27f4ab
 --- /dev/null
 +++ b/apps/edge-bff/terminal/src/app/lab/deriv/exhMock.ts
-@@ -0,0 +1,38 @@
-+/* MOCK-UP ONLY: Exhaustion, one indicator for a coin and for a stock. The figures are worked out beside the page (exh/make.py) from real rows and handed over as window.__EXH[code]. */
+@@ -0,0 +1,79 @@
++/* MOCK-UP ONLY (EXEC-EXHAUSTION, coins first): the figures of the contract stand in window.__DERIV[code] as real rows of 5 minutes, hours and days, and are put on the chart's candles here;
++   the signs are counted by the page itself, so every setting works. */
 +import { startOf } from '../../../data/derivatives';
-+const SIGNS: Record<string, { axis: string[]; b: string[]; s: string[] }> = {
-+  coin:{ axis:['Fading', 'Held', 'Closing', 'Liquid.', 'Crowded'], b:['HAKA fading', 'buying held back', 'short covering', 'shorts liquidated', 'longs crowded'], s:['HAKI fading', 'selling held back', 'long unwinding', 'longs liquidated', 'shorts crowded'] },
-+  stock:{ axis:['Fading', 'Held', 'Volume', 'Brokers', 'Foreign'], b:['HAKA fading', 'buying held back', 'volume spike', 'top brokers buying less', 'foreign buying less'], s:['HAKI fading', 'selling held back', 'volume spike', 'top brokers selling less', 'foreign selling less'] } };
++import { DEFAULTS, F } from '../../../calc/indicators';
++import { absorbed, measure } from './formulas';
++type Col = (number | null)[];
++const AXIS = ['Fading', 'Held', 'Closing', 'Liquid.', 'Crowded'];
++const SAY = [['HAKA fading', 'buying held back', 'short covering', 'shorts liquidated', 'longs crowded'], ['HAKI fading', 'selling held back', 'long unwinding', 'longs liquidated', 'shorts crowded']];
 +export const EXH = /^dv_exh/;
-+const COLS = ['#f8b4ba', '#f23645', '#a5d8cf', '#089981', '#f1f1f1'];
++const COLS = ['#f8b4ba', '#f23645', '#a5d8cf', '#089981', '#f1f1f1'], five = [0, 1, 2, 3, 4];
++const P0 = { show:'Score', mark:3, marks:true, avg:50, far:2, s1:true, left:50, s2:true, moved:50, s3:true, s4:true, liq:97, s5:true, crowd:95, roll:5, trend:20, seen:5, hist:300, legend:'Show' };
++const whole = (v: any, least = 1) => Math.max(least, Math.floor(+v) || least);
++/** true at a candle when it was true there or on one of the m - 1 before it */
++const lately = (v: boolean[], m: number) => { let last = -1e9; return v.map((x, i) => { if (x) last = i; return i - last < m }) };
++const total = (v: Col, n: number): Col => { let sum = 0, gaps = 0; return v.map((x, i) => { x === null ? gaps++ : sum += x; if (i >= n) { const o = v[i - n]; o === null ? gaps-- : sum -= o } return i >= n - 1 && !gaps ? sum : null }) };
++const pct = (v: Col, q: any, n: number) => measure(v, { ref:'Percentile', ref_pct:Math.min(99.9, Math.max(50, +q || 95)), ref_len:n }).st;
++
++DEFAULTS.dv_exh = P0;
++F.dv_exh = ((B: any, given: any = {}) => {
++  const p = { ...P0, ...given }, D = B.D, C: number[] = B.C, H: number[] = B.H, L: number[] = B.L, n = C.length, none = () => new Array(n).fill(null), out: any = {};
++  for (const k of ['buy', 'sell', 'up', 'lo', 'big_b', 'big_s', 'held', 'shown', 'far', ...five.flatMap(k => [`r${k}`, `c${k}`, `b${k}`, `s${k}`])]) out[k] = none();
++  if (!D) return out;
++  const N = whole(p.hist, 5), A = whole(p.avg, 2), R = whole(p.roll), T = whole(p.trend, 2), M = whole(p.seen), mark = whole(p.mark), size = (v: Col): Col => v.map((x, i) => x === null ? null : x * C[i]);
++  /* how far the price is from its average, in standard deviations */
++  let sum = 0, sq = 0; const z: Col = C.map((c, i) => { sum += c; sq += c * c; if (i >= A) { sum -= C[i - A]; sq -= C[i - A] ** 2 } if (i < A - 1) return null; const m = sum / A, sd = Math.sqrt(Math.max(0, sq / A - m * m)); return sd > 0 ? (c - m) / sd : 0 });
++  const flow = total(D.fu, R), held = absorbed({ ...D, c:C } as any, { roll:1, moved:+p.moved, big_pct:90, big_len:N }, n), back = Math.max(1, Math.round(T / 2));
++  const dOi: Col = D.oi.map((x: number | null, i: number) => { const a = i >= back ? D.oi[i - back] : null; return x === null || !a ? null : x / a - 1 }), less = measure(dOi, { ref:'Percentile', ref_pct:80, ref_len:N }).st;
++  const fr = pct(D.fr, p.crowd, N), ls = pct(D.ls, p.crowd, N), near = Math.min(5, T), S: { far: boolean[]; e: boolean[][] }[] = [];
++  for (const [s, liq] of [[1, D.sh], [-1, D.lo]] as [number, Col][]) {
++    const far = lately(z.map(x => x !== null && s * x >= +p.far), M), ext = s > 0 ? H : L.map(x => -x);
++    const fading = C.map((_, i) => { if (!p.s1 || i < T || flow[i] === null) return false; let top = -Infinity, at = 0, best = 0; for (let j = i - T + 1; j <= i; j++) { if (ext[j] >= top) { top = ext[j]; at = j } const f = flow[j]; if (f !== null && s * f > best) best = s * f } return i - at < near && best > 0 && s * flow[i]! <= best * (+p.left) / 100 });
++    const on = pct(size(liq), p.liq, N);
++    S.push({ far, e:[fading, lately(held.big.map((x: number | null, i: number) => !!p.s2 && x === 1 && Math.sign(held.net[i]!) === s), M), C.map((c, i) => !!p.s3 && i >= back && s * (c - C[i - back]) > 0 && dOi[i] !== null && dOi[i]! < 0 && less[i] === -1),
++      lately(on.map((x, i) => !!p.s4 && x === 1 && (liq[i] ?? 0) > 0), M), lately(C.map((_, i) => !!p.s5 && (fr[i] === s || ls[i] === s)), M)] });
++  }
++  let was = [-1e9, -1e9];
++  for (let i = 0; i < n; i++) { if (z[i] === null) continue;
++    const c = S.map(x => x.far[i] ? x.e.reduce((a, e) => a + +e[i], 0) : 0); out.buy[i] = c[0]; out.sell[i] = -c[1] || 0; out.up[i] = mark; out.lo[i] = -mark; out.big_b[i] = +(c[0] >= mark); out.big_s[i] = +(c[1] >= mark); out.far[i] = S[0].far[i] ? 1 : S[1].far[i] ? -1 : 0; out.shown[i] = 0;
++    c.forEach((v, k) => { if (v < mark) return; if (i - was[k] > M && p.marks) { out.held[i] = k ? v : -v; out.shown[i] = 1 } was[k] = i });
++    five.forEach(k => { const b = S[0].e[k][i], s = S[1].e[k][i]; out[`b${k}`][i] = +b; out[`s${k}`][i] = +s; out[`r${k}`][i] = 4 - k + .9; out[`c${k}`][i] = b && (S[0].far[i] || !S[1].far[i]) ? (S[0].far[i] ? 1 : 0) : s ? (S[1].far[i] ? 3 : 2) : b ? 0 : 4 }) }
++  return out;
++}) as any;
++
++/** the rows of the finest list that reaches a timeframe, put on its candles: what traded is added up, a reading is the last one */
++const memo = new WeakMap<any, any>();
++function onCandles(api: any) {
++  const X = (window as any).__DERIV?.[String(api.symbol).split(':').pop()!]; if (!X) return undefined; if (memo.has(api.keys)) return memo.get(api.keys);
++  const src = X[/^(5m|15m|30m)$/.test(api.tf) ? '5m' : /^(1h|4h)$/i.test(api.tf) ? '1h' : '1D'], t: number[] = src.t, from = api.keys.map((k: string) => startOf(k)), n = from.length, O: any = {}; for (const k of ['fu', 'oi', 'ls', 'fr', 'lo', 'sh']) O[k] = new Array(n).fill(null);
++  let i = 0; t.forEach((x, j) => { while (i < n - 1 && from[i + 1] <= x) i++; if (x < from[i]) return; for (const k of ['fu', 'lo', 'sh']) if (src[k][j] !== null) O[k][i] = (O[k][i] ?? 0) + src[k][j]; for (const k of ['oi', 'ls', 'fr']) if (src[k][j] !== null) O[k][i] = src[k][j] });
++  memo.set(api.keys, O); return O;
++}
++
 +export function exhDef(r: any, base: any, api: any) {
-+  const code = String(api.symbol).split(':').pop()!, kind = /:/.test(api.symbol) ? 'coin' : 'stock', W = SIGNS[kind], ALL = (window as any).__EXH ?? {}; let X = ALL[code] ?? ALL[`${code}|3|both`];
-+  const use = (p: any) => { if (kind === 'stock') { const v = p.investors ?? ['Foreign', 'Domestic']; X = ALL[`${code}|${p.top ?? 3}|${v.length === 1 ? v[0] : 'both'}`] ?? X } };
-+  const at = new Map<any, number>((X?.t ?? []).map((t: any, i: number) => [kind === 'coin' ? t : t, i])), idx = api.keys.map((k: string) => at.get(kind === 'coin' ? startOf(k) : String(k).slice(0, 10)) ?? -1);
-+  const col = (f: (i: number) => number | null) => idx.map((i: number) => i < 0 ? null : f(i)), signs = (p: any) => p.show === 'Signs', mark = (p: any) => Math.max(1, +p.mark || 3);
-+  const rows = [0, 1, 2, 3, 4], isMark = r.key === 'dv_exh_marks';
++  const signs = (p: any) => p.show === 'Signs', mark = (p: any) => whole(p.mark ?? 3);
 +  const O = (o: any) => ({ role:'numeric_line', vis:true, w:1, rule:'single_line', cond:'', ...o }), state = (k: string) => O({ k, label:k, r:'state', role:'internal_state_not_plot', vis:false });
 +  const bar = (k: string, label: string, from: string, palette: string[], labels: string[]) => O({ k, label, r:'histogram', role:'histogram_bars', w:2, colors:palette.slice(0, 2), palette, paletteFrom:from, paletteLabels:labels, noBadge:true, silent:true });
 +  const line = (k: string, label: string) => O({ k, label, r:'line', role:'boundary_line', colors:['#000000'], lineStyle:'Dashed', mute:true, opacity:70, noBadge:true });
-+  const outs = isMark ? r.outs : [bar('buy', 'Buyer exhaustion', 'big_b', COLS.slice(0, 2), ['Below the mark', 'At the mark or more']), bar('sell', 'Seller exhaustion', 'big_s', COLS.slice(2, 4), ['Below the mark', 'At the mark or more']), line('up', 'Mark line'), line('lo', 'Mark line below zero'), state('big_b'), state('big_s')];
-+  const strips = rows.map(k => ({ ...bar(`r${k}`, W.axis[k], `c${k}`, COLS, []), base:4 - k + .1, names:k ? undefined : W.axis })).concat(rows.map(k => state(`c${k}`)) as any);
-+  const by = (k: string) => base.inputs.find((q: any) => q.key === k), head = (label: string) => ({ key:`h_${label}`, kind:'head', label }), int = (key: string, label: string, def: number, hint: string, max = 250) => ({ key, label, kind:'int', min:1, max, step:1, def, hint });
-+  const sel = (key: string, label: string, options: string[], def: string, hint?: string) => ({ key, label, kind:'select', options, labels:Object.fromEntries(options.map(o => [o, o])), def, hint }), sw = (key: string, label: string, hint: string) => ({ key, label, kind:'bool', def:true, hint });
-+  const multi = (key: string, label: string, ids: string[], def: string[], title: string) => ({ key, label, kind:'multi', def, options:() => ids.map(id => ({ id, label:id })), all:() => ids, title });
-+  const sorted = isMark ? base.inputs : kind === 'coin' ? [by('show'), by('mark'), sw('marks', 'Marks on the price', 'A dot and the number of signs on the candle that reaches the mark'), head('Price'), by('avg'), by('far'), head('Signs'), by('s1'), by('s2'), by('s3'), by('s4'), by('s5'), by('roll'), by('hist'), by('legend')]
-+    : [by('show'), by('mark'), sw('marks', 'Marks on the price', 'A dot and the number of signs on the candle that reaches the mark'), head('Price'), by('avg'), by('far'), head('Trade flow (HAKA/HAKI)'), sw('s1', 'HAKA/HAKI fading', 'A new high, and buyers are half as strong as they were; the mirror at a low'), sw('s2', 'Buying/selling held back', 'A large flow that hardly moves the price'), int('tf_window', 'Rolling days', 5, 'HAKA and HAKI of this many days together'),
-+      head('Broker flow'), sw('s4', 'Top brokers fading', 'The largest buyers buy half as much as they did; the mirror at a low'), sel('scope', 'Broker scope', ['Top-N cohort', 'Selected brokers', 'All brokers'], 'Top-N cohort'), int('top', 'Top N', 3, 'The largest net buyers at a high, the largest net sellers at a low', 20), multi('boards', 'Market board', ['Regular', 'Nego', 'Cash'], ['Regular'], 'Board'), multi('investors', 'Investor type', ['Foreign', 'Domestic'], ['Foreign', 'Domestic'], 'Investor'), int('window', 'Rolling days', 5, 'Net buying of this many days together'),
-+      head('Foreign and volume'), sw('s5', 'Foreign flow fading', 'Foreign investors buy half as much as they did; the mirror at a low'), sw('s3', 'Volume spike', 'Volume among the largest 5 % of the days before'), { ...by('hist'), def:120, label:'Usual over the last (days)' }, by('legend')];
-+  return { ...base, inputs:sorted.filter(Boolean).map((q: any) => ({ ...q })), ...(kind === 'stock' && !isMark ? { paneFilters:['top', 'boards', 'investors', 'window'] } : {}), reg:{ ...r, outs:isMark ? r.outs : [...outs, ...strips] }, job:undefined, noteClass:'dv-note', noteOuts:(isMark ? r.outs : [...outs, ...strips]).map((o: any) => o.k),
-+    outsOf:(p: any) => isMark ? r.outs.map((o: any) => ({ ...o, count:true, silent:true })) : signs(p) ? strips : outs, format:() => '', axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 ? '' : String(Math.abs(Math.round(v))),
-+    inkOf:() => null, title:(p: any) => isMark ? `Exhaustion Marks (${mark(p)} of 5 signs)` : signs(p) ? 'Exhaustion (signs)' : 'Exhaustion (signs, 0 to 5)',
-+    scaleOf:(pt: any) => pt.o.mute ? null : signs({ show:/^r\d/.test(pt.o.k) ? 'Signs' : '' }) ? { minValue:0, maxValue:5.6 } : { minValue:-5, maxValue:5 },
-+    keys:isMark ? undefined : (p: any) => signs(p) ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat: harga belum jauh']] : [['buy', 1, `Pembeli mulai habis, ${mark(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${mark(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']],
-+    compute:(p: any) => { use(p); if (!X) return {}; const m = mark(p);
-+      if (isMark) return { held:col(i => X.ms[i] ? X.ms[i] : X.mb[i] ? -X.mb[i] : null), shown:col(i => X.ms[i] || X.mb[i] ? 1 : 0) };
-+      const o: any = { buy:col(i => X.b[i]), sell:col(i => -X.s[i] || 0), up:col(() => m), lo:col(() => -m), big_b:col(i => +(X.b[i] >= m)), big_s:col(i => +(X.s[i] >= m)) };
-+      rows.forEach(k => { o[`r${k}`] = col(() => 4 - k + .9); o[`c${k}`] = col(i => { const b = X.eb[i][k], s = X.es[i][k], up = X.fb[i] || !X.fs[i] && b; return b && up ? (X.fb[i] ? 1 : 0) : s ? (X.fs[i] ? 3 : 2) : b ? 0 : 4 }) }); return o },
-+    note:(n: number, _raw: any, p: any) => { use(p); const i = idx[n]; if (i === undefined || i < 0) return ''; const side = X.fb[i] && X.b[i] >= X.s[i] ? 'b' : X.fs[i] ? 's' : ''; if (!side) return isMark ? '' : 'Price is near its average';
-+      const v = side === 'b' ? X.b[i] : X.s[i], names = (side === 'b' ? X.eb : X.es)[i].map((x: number, k: number) => x ? W[side as 'b' | 's'][k] : '').filter(Boolean).join(', '); if (isMark && v < mark(p)) return '';
-+      return `<b class="${side === 'b' ? 'down' : 'up'}">${side === 'b' ? 'Buyer' : 'Seller'} exhaustion ${v} of 5</b>${names ? ` · ${names}` : ` · price is far ${side === 'b' ? 'up' : 'down'}, no other sign yet`}` } };
++  const dots = [O({ k:'held', label:'Mark on the price', r:'bubble', role:'bubble', colors:['#089981', '#f23645'], on:'shown', every:true, count:true, silent:true, paletteLabels:['Seller exhaustion', 'Buyer exhaustion'] }), state('shown')], facts = ['far', ...five.flatMap(k => [`b${k}`, `s${k}`])].map(state);
++  const score = [bar('buy', 'Buyer exhaustion', 'big_b', COLS.slice(0, 2), ['Below the mark', 'At the mark or more']), bar('sell', 'Seller exhaustion', 'big_s', COLS.slice(2, 4), ['Below the mark', 'At the mark or more']), line('up', 'Mark line'), line('lo', 'Mark line below zero'), state('big_b'), state('big_s')];
++  const rows = five.map(k => ({ ...bar(`r${k}`, AXIS[k], `c${k}`, COLS, []), base:4 - k + .1, names:k ? undefined : AXIS })).concat(five.map(k => state(`c${k}`)) as any), all = [...score, ...rows, ...dots, ...facts];
++  const head = (label: string) => ({ key:`h_${label}`, kind:'head', label }), num = (key: string, label: string, hint: string, min = 1, max = 5000, step: number | string = 1, kind = 'int') => ({ key, label, kind, min, max, step, def:(P0 as any)[key], hint }), sw = (key: string, label: string, hint: string) => ({ key, label, kind:'bool', def:(P0 as any)[key], hint });
++  const seg = (key: string, label: string, options: string[], hint: string) => ({ key, label, kind:'select', options, labels:Object.fromEntries(options.map(o => [o, o])), def:(P0 as any)[key], hint, segment:true }), only = (k: string, q: any) => ({ ...q, when:(p: any) => (p[k] ?? true) !== false });
++  const inputs = [seg('show', 'Show', ['Score', 'Signs'], 'How many signs there are, or which ones'), num('mark', 'Mark from (signs)', 'Full colour, and a dot on the price, from this many signs', 1, 5), sw('marks', 'Marks on the price', 'A dot and the number of signs on the first candle that reaches the mark'),
++    head('Price'), num('avg', 'Average price of the last (candles)', 'What the price is far from', 2), num('far', 'Far from it (standard deviations)', 'Nothing is counted while the price is nearer', .5, 10, .5, 'num'),
++    head('Signs'), sw('s1', 'HAKA/HAKI fading', 'A new high while the net aggressive buying is well under its best; the mirror at a low'), only('s1', num('left', 'Net flow left (% of its best)', '50: half of the strongest of this move, or less', 0, 100)),
++    sw('s2', 'Buying/selling held back', 'A large flow that hardly moves the price, as in Absorption'), only('s2', num('moved', 'Price moved less than (% of usual)', '50: half of the move such a flow usually makes, or less', 0, 100)),
++    sw('s3', 'Positions closing', 'Open interest falls: a rise on short covering, a fall on long unwinding'),
++    sw('s4', 'Liquidations', 'Unusually many shorts closed by force in a rise, longs in a fall'), only('s4', num('liq', 'Liquidations above percentile', '97: among the largest 3 %', 50, 99.9, 'any', 'num')),
++    sw('s5', 'Crowded side', 'Funding or long accounts unusually high in a rise, unusually low in a fall'), only('s5', num('crowd', 'Crowded beyond percentile', '95: the highest and the lowest 5 %', 50, 99.9, 'any', 'num')),
++    head('Candles'), num('roll', 'Rolling candles', 'The aggressive buying and selling of this many candles together', 1), num('trend', 'Move over the last (candles)', 'Where the new high or low, and the strongest flow, are looked for', 2), num('seen', 'A sign counts for (candles)', 'How long a sign stays after its candle', 1, 100), num('hist', 'Usual over the last (candles)', 'What unusual is measured against, never later candles', 5),
++    seg('legend', 'Colour legend', ['Show', 'Hide'], 'What the colours mean, at the bottom left of the pane'), { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }];
++  return { ...base, inputs, reg:{ ...r, outs:all }, job:undefined, noteClass:'dv-note', noteOuts:all.map((o: any) => o.k), outsOf:(p: any) => [...(signs(p) ? rows : score), ...(p.marks === false ? [] : dots), ...facts], format:() => '', axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 ? '' : String(Math.abs(Math.round(v))),
++    inkOf:() => null, title:(p: any) => signs(p) ? 'Exhaustion (signs)' : 'Exhaustion (number of signs)', scaleOf:(pt: any) => pt.o.mute ? null : /^r\d/.test(pt.o.k) ? { minValue:0, maxValue:5.6 } : { minValue:-5, maxValue:5 },
++    keys:(p: any) => signs(p) ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat: harga belum jauh, tidak dihitung']] : [['buy', 1, `Pembeli mulai habis, ${mark(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${mark(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']],
++    compute:(p: any) => api.run('dv_exh', p, onCandles(api)),
++    note:(n: number, raw: any) => { const far = raw?.far?.[n] ?? null; if (far === null) return raw && n >= 0 ? 'Needs more candles' : ''; if (!far) return 'Price is near its average';
++      const k = far > 0 ? 0 : 1, names = five.filter(j => raw[(k ? 's' : 'b') + j][n]).map(j => SAY[k][j]); if (!names.length) return `Price is far ${k ? 'below' : 'above'} its average, no sign yet`;
++      return `<b class="${k ? 'up' : 'down'}">${k ? 'Seller' : 'Buyer'} exhaustion ${names.length} of 5</b> · ${names.join(', ')}` } };
 +}
+diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts b/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
+index c8b6b110d..02af71804 100644
+--- a/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
++++ b/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
+@@ -231,7 +231,7 @@ add('dv_strength', { plot:'Histogram', roll:1, big_len:100, ...SD, ref:'Off' },
+ /* absorption (the user 2026-12-27): a net flow on futures and how little of it reached the price. What the price usually does for such a flow is the line through zero of the
+    candles before, 300 at first; the part the price did not follow is what somebody took in. Large: the flow above the 95th percentile of those and less than a quarter of the usual
+    move, both settings. Rolling: the flow of the last candles and the price since the one before them, against totals of as many candles that end before these begin */
+-function absorbed(D: ContractBars, p: Params, n: number) {
++export function absorbed(D: ContractBars, p: Params, n: number) {
+   const N = Math.max(5, Math.floor(+p.big_len || 300)), R = rolling(p), most = Math.max(0, +(p.moved ?? 25)) / 100, net = rolled(D.fu, R, noTrade(D, false)), ret = each(n, i => { const a = D.c[i], b = i >= R ? D.c[i - R] : null; return a === null || !b ? null : 100 * (a / b - 1) }), size = measure(net.map((x, i) => x === null || ret[i] === null ? null : Math.abs(x)), byPct({ ...p, big_len:N })).up;
+   const usual = empty(n), took = empty(n), big = empty(n), w: [number, number][] = [], wait: [number, number, number][] = []; let xy = 0, xx = 0, old = 0, next = 0, edge: number | null = null;
+   for (let i = 0; i < n; i++) {
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/index.ts b/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
 index 4eccb7bca..66fdd742f 100644
 --- a/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
