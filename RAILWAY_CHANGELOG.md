@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1087 stage 1, UD1084 and ERRORS M1804 to M1817 on the beta: questions over time, what goes on from an answer; `edge-bff` `d5bca63b` on `2c99e039a`, `screener-table-beta` `f85ee39d` on `12f8354dc`
+
+The user: "Pasang dan bangun", to "Apakah saya pasang ke beta sekarang, dan bangun tabel nama broker sesuai mockup?".
+
+- **`screener-table-beta` `f85ee39d`** SUCCESS 18:15:35 UTC (CLI upload of the paths its Dockerfile copies; it was `2331458b`). The engine's fingerprint is the one before (`f7953d8d`), so no table was made anew: it had the table of 12:07 UTC at once (`table_in_use`, 141 MB).
+- **`edge-bff` `d5bca63b`** SUCCESS 18:19:35 UTC by the push of `main` `f995a468d` → `2c99e039a` (it was `41d18b1f` on `46e46062c`, the AI Trader's push of another session). `/version` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `41d18b1f` for the page, `2331458b` for the engine; either runs with the other.
+
 ## 2026-12-30 — `screener-table-volume` 5 → 10 GB (UD1022; the live site's Screener engine)
 
 The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 5 ke 10 GB".
