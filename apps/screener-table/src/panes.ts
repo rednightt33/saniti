@@ -20,6 +20,7 @@ import type { Traded } from './one.ts';
 import { INDEX } from './prices.ts';
 import { scaleOf, type Cond, type Screener } from './screen.ts';
 import { defOf, seriesAt } from './series-at.ts';
+import { drawnAs } from './states.ts';
 import { LONG } from './sums.ts';
 import { headOf, titleOf } from './words.ts';
 
@@ -40,7 +41,7 @@ export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] };
 
 /** how a figure can be drawn, or null: what is one number of today (a market cap), of a stretch between two days, of several timeframes at once, or of another page has no days to draw */
 export function drawable(S: Screener, c: Cond): Read | null {
-  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past || c.br?.includes('+')) return null; const def = defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
+  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past || c.br?.includes('+')) return null; const own = c.as && seriesOf(S, c), def = c.as ? own && drawnAs(own, c.i, c.as) : c.x ? seriesOf(S, c) : defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
   if (def.group !== 'tech') return daily && S.one ? { c, ind, def } : null; if (!daily && c.i in readSeries().day) return null; let reg: Entry | undefined, params: Record<string, unknown> | undefined, output = '', volume = 0, index = false; const frame = framed(S, def, c.tf); if (!frame) return null;
   walk(def.kind === 'line' ? [frame.lhs, frame.rhs] : frame.ref, x => { if (x.kind === 'indicator' && !reg) { reg = REG.get(x.indicator); params = x.params ?? {}; output = x.output } if (x.kind === 'price' && x.field === 'volume') volume ||= 20; if (x.fn === 'vs_index') index = true });
   if (index && !daily && !(c.tf in LONG)) return null; if (reg && readsTimeframes(reg.key, params as any).length) return null; if (!(c.tf in LONG) && !daily && !S.one) return null; if (daily || c.tf in LONG ? !S.bars : !S.frames[c.tf]) return null;

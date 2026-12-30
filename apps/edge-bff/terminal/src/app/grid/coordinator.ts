@@ -607,6 +607,7 @@ export function startGrid() {
   };
 
   gridHooks.front = () => ctxOf(S.active);                    // the chart a view of the right rail is about (app/railHooks.ts)
+  gridHooks.all = () => charts().flatMap(k => ctxOf(k) ?? []);  // and the others beside it (app/lab/chat: their settings of an indicator the one in front has not)
   return {
     /** after every build of the main page: its chart, its toolbar button, its label */
     life(ctx: Ctx) { S.main = ctx; readRights(); ensureButton(); S.key = ''; labels(); if (S.active) mirror(); hook();

@@ -1,6 +1,7 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
-import { asAsked } from './exact.ts';
+import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
+import { besides } from './marks.ts';
 import type { Range } from './flows.ts';
 import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
@@ -38,15 +39,16 @@ const brokers = (br: string): string => { const xs = codesOf(br); return xs.leng
 const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|against)$/;
 /** the group an average is of: a list's name (screen.ts meta.lists has a group's), else the name itself */
 const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every stock' : a.k === 'own_sec' ? 'its own sector' : a.k === 'own_ind' ? 'its own industry' : a.k === 'set' ? a.n.split(',').join(', ') : a.k === 'idx' ? `the stocks in ${called.get(a.n) ?? a.n}` /* each counted the same: not the index's own figure */ : called.get(a.n) ?? a.n;
-function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
+function name(i: Ind & { p: any[] }, c0: Cond): { len: string; rest: string[] } {
+  const c = withNumbers(i, c0);
   // a change of the price is told as one, over how long beside it, as a person says it: "Price change (5 days)"
   if (i.id === CHANGED) return { len: '', rest: [c.dates ? spanOf(c.dates) : step(c.tf, Number(i.p[0].o[c.p[i.p[0].k]].t))] };
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };
 /** a setting that says what the name is of (`as`: "Sector") puts its choice into the name: "Industry gain vs IHSG", and is not told beside it */
-const naming = <T extends Ind & { p: any[] }>(i0: T, c: Cond): T => { const i = asAsked(i0, c); const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
+const naming = <T extends Ind & { p: any[] }>(i0: T, c0: Cond): T => { const c = withNumbers(i0, c0), i = asAsked(i0, c); const called = (t: string) => ({ ...i, h: t, n: t, s: t, f: (i as any).f.map((f: Filter) => f.k === c.f ? { ...f, l: t } : f) }); if (i.id === CHANGED) return called('Price change');
   // what one broker bought less what it sold, in rupiah, is its net buying, whichever indicator has it
   if (c.br && c.p) { const s = sumsOf(i.id, c.f, Object.assign({}, ...i.p.map(q => q.o[c.p[q.k]]?.s))); if (s?.one && !s.of) return called('Net buying') } const as = (i.p as (Ind['p'][number] & { as?: string })[]).find(p => p.as && c.p[p.k] !== p.d); if (!as) return i; const to = as.o[c.p[as.k]].t as string, put = (t: string) => t.replace(new RegExp(as.as!, 'gi'), m => m[0] === m[0].toUpperCase() ? to : to.toLowerCase()); const x = i as any; return { ...x, h: put(x.h), ...(x.s ? { s: put(x.s) } : {}), f: x.f.map((f: Filter) => ({ ...f, l: put(f.l) })) } };
 /** the unit of the figure a condition has: a place among stocks is a percent of them */
@@ -86,7 +88,7 @@ export function wordsOf(c: Cond, i0: Ind & { h: string; s?: string; f: Filter[] 
   // the first so many by it: of all stocks, or of those that pass the rest (UD972)
   if (ranks(c)) return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, kind: 'number', head: c.past ? `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past` : headOf, text: `${named}${c.place ? `, ${placeT(c, lists)}` : ''}${c.sh ? `, change over ${step(c.tf, c.sh)}` : c.past ? ' against its own past' : ''}: among the ${plain(c.v ?? 0)} ${c.op === 'top' ? 'highest' : 'lowest'}${after(c) ? ' of those that pass the rest' : ''}` };
   // against its own past: said as a person says it, "the highest 10% of its last 40 days", with how far it stands as the figure of its column
-  if (c.past) { const [, days] = f.past![c.past]!, at = `${both(i, f, len)}${who}${on} `, its = `its last ${days} days`, k = plain(c.v ?? 0); return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, ...(c.past === 'avg' ? { avg: { of: `its own ${days} days`, v: null, n: 0 } } : {}), kind: 'number', head: c.past === 'avg' ? headOf : `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past`,
+  if (c.past) { const [, days] = f.past?.[c.past] ?? USUAL_PAST.sd, at = `${both(i, f, len)}${who}${on} `, its = `its last ${days} days`, k = plain(c.v ?? 0); return { ...base, unit: c.past === 'sd' ? 'SD' : c.past === 'pct' ? '%' : unit, ...(c.past === 'avg' ? { avg: { of: `its own ${days} days`, v: null, n: 0 } } : {}), kind: 'number', head: c.past === 'avg' ? headOf : `${i.f.length === 1 ? i.s ?? i.h : f.l} vs its past`,
     text: `${at}${c.past === 'avg' ? `${sideOf(c, v => value(v, unit))} its ${days}-day average` : c.past === 'pct' ? c.op === 'gt' ? `in the highest ${plain(100 - c.v!)}% of ${its}` : `in the lowest ${k}% of ${its}` : c.op === 'no' ? `more than ${k} SD from the average of ${its}` : `more than ${k} SD ${OP[c.op]} the average of ${its}`}${c.n > 1 ? `, on one of the last ${c.n} days` : ''}` } }
   // against one stock: as much or more, as little or less, with that figure and its day
   if (c.ref) { const day = c.ref.d || ref?.old ? `, ${ref?.day ? date(ref.day) : `${step(c.tf, c.ref.d)} ago`}` : ''; return { ...base, kind: 'number', head: headOf, text: `${both(i, f, len)}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''}${c.by ? ` ${sideOf(c, v => value(v, unit))}` : `: ${c.op === 'gt' ? 'as much as' : 'as little as'}`} ${c.ref.t}${ref?.v == null ? '' : ` (${value(Number(ref.v.toPrecision(3)), unit)}${day})`}${c.by ? '' : ` or ${c.op === 'gt' ? 'more' : 'less'}`}` } }

@@ -45,6 +45,8 @@ export interface ChatHost {
   alike(days: { from: string; to: string } | null, after: number, ids?: readonly string[]): Likeness | null;
   /** the indicators shown on the chart in front, as the service is told of them */
   shown(): { id: string; params: Record<string, unknown>; name: string }[];
+  /** the other charts beside the one in front, each with the indicators shown on it: for a list of stocks, where the one in front has the indicator not (EXEC UD1052) */
+  others?(): { t: string; shown: { id: string; params: Record<string, unknown> }[] }[];
   /** these stand on the chart in front, in place of those before; [] takes them off */
   show(xs: readonly Shape[]): void;
   /** these become the person's own drawings; false where the plan holds none */

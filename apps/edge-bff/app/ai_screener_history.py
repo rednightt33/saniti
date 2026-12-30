@@ -27,6 +27,8 @@ def turn_of(question, answer):
     """What is kept of one answer of the service, or None: the request it checked itself and the sentence for what it took for granted or left out, never the stocks with their figures."""
     if not isinstance(answer, dict) or answer.get('kind') not in (*KINDS, *WORDS) or not isinstance(question, str) or not question.strip():
         return None
+    if answer.get('need'):                               # its page asks once more, with what only its chart has: that answer is the one kept (UD1052)
+        return None
     turn = {'q': ' '.join(question.split())[:600], 'kind': answer['kind'], 'language': 'en' if answer.get('language') == 'en' else 'id'}
     if isinstance(answer.get('note'), str) and answer['note']:
         turn['note'] = answer['note'][:300]              # a part of the question that is not in the data stays said (ERRORS M1510)
