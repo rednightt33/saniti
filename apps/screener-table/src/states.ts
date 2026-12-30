@@ -52,10 +52,12 @@ export function known(id: string, p: Params): Params {
   const r = (BY_ID as Record<string, { params: { key: string }[] } | undefined>)[id]; let keys: string[]; if (r) keys = r.params.map(q => q.key); else try { keys = flowEntry(id, id).params.filter(q => q.condition && q.default !== undefined && !(q as { screener?: unknown }).screener && q.key !== 'ref' && !('ref' in ((q as { when?: object }).when ?? {}))).map(q => q.key) } catch { return {} }
   const out: Params = {}; for (const k of keys) if (p[k] !== undefined && p[k] !== null) { if (r) try { resolveParams(r as never, { [k]: p[k] }) } catch { continue } out[k] = p[k] } return out;
 }
+/** indicators read from a day the person picks: the chat reads them from so many days before each day, not from that one */
+export const anchored = (id: string): boolean => !!REG.get(id)?.params.some(q => (q.k ?? q.key) === 'anchor' && (q as { kind?: string }).kind === 'date');
 /** A series with an indicator's settings as they are on the chart, but for those named (`not`): every place in it where the indicator is read */
 export function drawnAs(def: SeriesDef, id: string, params: Params, not: ReadonlySet<string> = new Set()): SeriesDef {
-  const own = Object.fromEntries(Object.entries(known(id, params)).filter(([k]) => !not.has(k))); if (!Object.keys(own).length) return def; const out = structuredClone(def) as any;
-  const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || x.kind === 'flow' && x.metric === id) x.params = { ...x.params, ...own }; Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
+  const own = Object.fromEntries(Object.entries(known(id, params)).filter(([k]) => !not.has(k))); if (!Object.keys(own).length) return def; const out = structuredClone(def) as any, outs = (REG.get(id)?.outputs ?? []) as string[];
+  const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || x.kind === 'flow' && x.metric === id) { x.params = { ...x.params, ...own }; if (outs.includes(own.side as string) && outs.includes(x.output)) x.output = own.side /* the selling of a figure that has both is another line of it */ } Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
 }
 /** the unit of a figure read with the settings of the chart, where these give it another than the catalog's: lots in place of rupiah */
 export function unitDrawn(def: SeriesDef, was: SeriesDef | undefined, unit: string): string {

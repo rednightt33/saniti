@@ -8,7 +8,7 @@ import type { Limits } from '../../edge-bff/shared/states.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { numberOf } from './exact.ts';
 import { DAY, type Ind } from './keys.ts';
-import { defaultsOf, drawnAs, known, limitsOf, mainOf, REG, USUAL, type Row } from './states.ts';
+import { anchored, defaultsOf, known, limitsOf, mainOf, REG, USUAL, type Row } from './states.ts';
 import type { SaidCond } from './chat.ts';
 import { Refused, type Cond } from './screen.ts';
 
@@ -34,7 +34,7 @@ const LENGTH = /^(?:window|length|lookback|period|k_length|rsi_length|kama_lengt
 const legend = (n: string): string => n.replace(/^Trade Flow · /, '');
 /** An indicator as its legend calls it, with its length and what of its settings is another than usual: "Institutional vs Retail Net 20D (Nego)", "RSI 14" */
 export function nameOf(i: Entry, p: Params): string {
-  const own = known(i.id, p), usual = known(i.id, defaultsOf(i.id)), r = flowOf.get(i.id), base = r ? legend(String(r.name)) : (i.s ?? i.h ?? i.n), len = Object.keys(own).find(k => LENGTH.test(k) && typeof own[k] === 'number'), brokers = Array.isArray(own.brokers) && own.brokers.length ? SAID.brokers(own.brokers) : '';
+  const own = known(i.id, p), usual = known(i.id, defaultsOf(i.id)), r = flowOf.get(i.id), base = r ? legend(String(r.name)) : /^DV/.test(i.id) ? i.n /* futures and spot are told apart */ : (i.s ?? i.h ?? i.n), len = Object.keys(own).find(k => LENGTH.test(k) && typeof own[k] === 'number'), brokers = Array.isArray(own.brokers) && own.brokers.length ? SAID.brokers(own.brokers) : '';
   const other = Object.keys(own).filter(k => k !== len && k !== 'brokers' && !DRAWN.test(k) && !same(own[k], usual[k])).map(k => SAID[k] ? SAID[k](own[k]) : typeof own[k] === 'boolean' ? '' : typeof own[k] === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${own[k]}` : String([own[k]].flat().join(' + '))).filter(Boolean), more = [brokers, ...other].filter(Boolean).slice(0, 4);
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
 }
@@ -70,7 +70,7 @@ export function sayState(i: Entry, c: Pick<Cond, 'f' | 'st' | 'p' | 'x' | 'as' |
   const own = r.st.plain ? i.f.find(x => x.k === (r.f ? 's1' : c.f)) as { l?: string } | undefined : undefined, text = r.st.plain ? own?.l && i.f.length > 1 && !name.toLowerCase().startsWith(own.l.toLowerCase()) ? `${name}: ${own.l[0].toLowerCase()}${own.l.slice(1)}` : name : `${who} ${T[s]}`, pair: [string, string] | undefined = r.st.plain ? undefined : s === 'extreme' ? [`${who} ${T.extreme_high}`, `${who} ${T.extreme_low}`] : s === 'turns' ? [`${who} ${T.turns_up}`, `${who} ${T.turns_down}`] : s === 'back_to_normal' ? [`${who} back from below`, `${who} back from above`] : undefined, /* a figure that never goes below nothing has its average for a middle: which it is the page sees */ flat = !price && !two && !levels && R.mid === undefined && !r.st.up && !r.st.dn ? ({ positive: 'above its average', negative: 'below its average', turns: 'crosses its average', turns_up: 'crosses above its average', turns_down: 'crosses below its average' } as Partial<Record<State, string>>)[s] : undefined;
   const past = `${unit} before`, chart = there, limits = isFar(s) || s === 'normal' || s === 'back_to_normal', line = !limits || r.st.plain ? '' : ref ? ref.kind === 'sd' ? `${R.from === 'chart' ? 'The lines of your chart' : R.from === 'own' ? chart ? 'The band of your chart' : 'Its own band' : R.from === 'asked' ? 'As you asked' : 'Usual'}: ${R.from === 'usual' ? 'within ' : ''}${SD} ${R.from === 'usual' ? 'of' : 'from'} the average of the ${ref.n} ${past}.${R.from === 'usual' ? ' This indicator has no line of its own.' : ''}` : ref.kind === 'avg' ? `The line${R.from === 'chart' ? ' of your chart' : ''}: the average of its last ${ref.n} ${unit}.` : `The line${R.from === 'chart' ? ' of your chart' : ''}: higher than ${N(ref.q)}% of its last ${ref.n} ${unit}${r.st.meas && s !== 'extreme_high' ? ', or lower than as many' : ''}.`
     : levels ? `${[R.lo, R.hi].filter(x => x !== undefined).map(x => N(x!)).join(' and ')} ${R.lo !== undefined && R.hi !== undefined ? 'are its usual levels' : 'is its usual level'}${chart ? ' on your chart' : ''}.` : R.lines && chart ? 'Its lines as they are on your chart.' : '';
-  return { name, text, ...(pair ? { sides: pair } : {}), ...(flat ? { flat: `${who} ${flat}` } : {}), note: [line, chart || !REG.has(i.id) ? '' : `${name.replace(/ \(.*$/, '')} is not on your chart, so its usual setting is used.`].filter(Boolean).join(' ') };
+  return { name, text, ...(pair ? { sides: pair } : {}), ...(flat ? { flat: `${who} ${flat}` } : {}), note: [line, chart && anchored(i.id) ? 'Counted from 20 days before each day, not from the start picked on your chart.' : '', chart || !REG.has(i.id) ? '' : `${name.replace(/ \(.*$/, '')} is not on your chart, so its usual setting is used.`].filter(Boolean).join(' ') };
 }
 
 /* ---- the settings of the chart ---- */
@@ -81,8 +81,8 @@ export const kept = (id: string, p: Params): Params => { const r = REG.get(id); 
 const NAMED: [RegExp, RegExp][] = [[/^Foreign\b/, /\b(?:asing|foreign(?:ers?)?)\b/i], [/^(?:Domestic|Local)\b/i, /\b(?:lokal|domestik|domestic|local)\b/i], [/^Regular/, /\b(?:reguler|regular|pasar reg)\b/i], [/^Nego/, /\bnego\b/i], [/^(?:Institutions?)\b/, /\binsti\w*\b/i], [/^Buying/i, /\b(?:beli|buy\w*)\b/i], [/^Selling/i, /\b(?:jual|sell\w*)\b/i]];
 /** which settings the question itself names, by the names of the Terminal: these are not taken from the chart */
 export function namedKeys(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'>, set: readonly string[], chart: Params, words: string): Set<string> {
-  const out = new Set<string>(), wrote = new Set(set.map(y => String(y).split('=')[0].trim().toLowerCase())); if (c.br) for (const k of ['brokers', 'scope']) out.add(k);
-  for (const q of i.p as (Ind['p'][number] & { l?: string })[]) { const o = q.o[c.p[q.k]] as { t: string; s: Params }, own = c.x?.[q.k] !== undefined ? { [Object.keys(o.s)[0]]: c.x[q.k] } : o.s, differs = Object.entries(own).some(([k, v]) => chart[k] !== undefined && !same(chart[k], v)); if (!differs) continue;
+  const out = new Set<string>(), D = defaultsOf(i.id), wrote = new Set(set.map(y => String(y).split('=')[0].trim().toLowerCase())); if (c.br) for (const k of ['brokers', 'scope']) out.add(k);
+  for (const q of i.p as (Ind['p'][number] & { l?: string })[]) { const o = q.o[c.p[q.k]] as { t: string; s: Params }, usual = Object.fromEntries([...new Set(q.o.flatMap(y => Object.keys((y as { s: Params }).s)))].filter(k => D[k] !== undefined).map(k => [k, D[k]])) /* a choice that is the usual one writes nothing */, own: Params = c.x?.[q.k] !== undefined ? { [Object.keys(o.s)[0]]: c.x[q.k] } : { ...usual, ...o.s }, differs = Object.entries(own).some(([k, v]) => chart[k] !== undefined && !same(chart[k], v)); if (!differs) continue;
     const n = numberOf(o as never), said = wrote.has(q.k.toLowerCase()) || wrote.has(String(q.l ?? '').toLowerCase()) || n !== null && new RegExp(`(?<![\\d.,])${n}(?![\\d.,]*\\d|\\s*(?:%|persen|percent|sd\\b|standar|standard|kali|x\\b))`).test(words) || NAMED.some(([a, b]) => a.test(o.t) && b.test(words)); if (said) for (const k of Object.keys(own)) out.add(k) }
   return out;
 }
@@ -135,6 +135,7 @@ export function optionsOf<C extends Cond>(t: Term, said: State | null, base: C, 
   const out: { x: Item; i: Entry; c: C; on: boolean }[] = [], here = (id: string) => shown.some(x => x.id === id.split('.')[0]); for (const x of ((coin ? t.c : t.i) ?? []).map(itemOf)) {
     const i = get(x.id), st = stateFor(t, x, said); if (!i || !st) continue; const f = i.f.find(y => y.k === (x.f ?? (st === 'on' ? i.f.find(y => y.kind === 'signal')?.k : (i.f.find(y => y.kind === 'number') ?? i.f[0]).k))); if (!f) continue;
     const c0 = { id: base.id, i: i.id, f: f.k, op: f.kind === 'signal' ? 'in' : f.kind === 'line' ? 'ab' : 'gt', v: f.kind === 'number' ? 0 : null, v2: null, n: 1, p: Object.fromEntries(i.p.map(q => [q.k, q.d])), sh: 0, br: '', two: 0, pick: x.pick ?? (f as { pick?: { v: string }[] }).pick?.[0].v ?? '', tf: DAY, ...(base.w ? { w: base.w } : {}), ...(base.times ? { times: base.times } : {}), ...(st === 'on' ? {} : { st }) } as unknown as C;
+    if (base.i === i.id && base.f === f.k) { const c = { ...base, ...(st === 'on' ? {} : { st }) } /* the one written, with what the question named of it */; if (read(c)) out.push({ x, i, c, on: here(i.id) }); continue }
     const own = shown.find(y => y.id === i.id), as = own ? kept(i.id, own.params) : coin ? undefined : asOpened(i, c0, [], ''), c = as && Object.keys(as).length ? { ...c0, as } : c0; if (read(c)) out.push({ x, i, c, on: here(i.id) }) }
   return t.k !== 'shown' ? out : out.some(o => o.on) ? out.filter(o => o.on) : out.slice(0, 5);
 }
@@ -143,7 +144,7 @@ export const meantBy = (ts: readonly Term[], id: string, coin: boolean): Term | 
 
 /* ---- what the model is told, and wrote ---- */
 /** the rule of the states, beside a question over a chart: how one is written, right and wrong */
-export const STATE_RULE = 'In "days" and "test" op may be a state, v and v2 null, where the question gives no number: extreme (past its limits on either side: "ekstrem", "tidak biasa"), extreme_high, extreme_low ("sangat negatif", "oversold"), normal, positive ("masuk"), negative ("keluar"), rising, falling, turns, turns_up, turns_down, back_to_normal ("reda"), highest, lowest (of 120 candles). Right: {"i":"I13","f":"n1","op":"extreme_low","v":null} for "RSI oversold"; wrong: a number the question does not say. A number it says stays one; "2 standar deviasi" is past "sd", v 2.';
+export const STATE_RULE = 'In "days" and "test" op may be a state, v and v2 null, where no number is said: extreme ("ekstrem", "tidak biasa"), extreme_high, extreme_low ("sangat negatif", "oversold"), normal, positive ("masuk"), negative ("keluar"), rising, falling, turns, turns_up, turns_down, back_to_normal ("reda"), highest, lowest (of 120 candles). Right: {"i":"I13","f":"n1","op":"extreme_low","v":null} for "RSI oversold"; wrong: a number nobody said. A number it says stays one; "2 standar deviasi" is past "sd", v 2.';
 /** A band of its own past, over a chart: "di luar 2 standar deviasi" is a state with a band by its number. Null where it is held against that past in another way ("3 kali rata-ratanya") */
 export function pastState(i: Entry, c: SaidCond): { st: State; lim: Lim } | null {
   const w = String(c.past ?? '').toLowerCase(), s: State | null = c.op === 'above' ? 'extreme_high' : c.op === 'below' ? 'extreme_low' : c.op === 'outside' ? 'extreme' : null, v = Math.abs(c.v ?? 0); if (!s || c.by) return null; const n = (i.f.find(f => f.k === c.f) as { past?: Record<string, [unknown, number]> } | undefined)?.past;
