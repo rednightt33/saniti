@@ -10,12 +10,13 @@ import { MEANS, READ_AS } from '../../asset-indicator-worker/src/means.ts';
 import { partsOf } from '../../edge-bff/shared/screen-parts.ts';
 import { onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
+import { ours } from './own-words.ts';
 import { NoJson, parse, plainly, testOf, type Asked, type Cat, type Said, type SaidCond, type SaidTest } from './chat.ts';
 import { askedFor, exactly, nearestOf, numberOf, wordOf, type Exact } from './exact.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
 import { DAY, type Ind } from './keys.ts';
 import type { Message, Reply } from './model.ts';
-import { calledHere, saidOver, withName } from './on-chart.ts';
+import { TOO_MUCH, calledHere, saidOver, tooMuch, withName } from './on-chart.ts';
 import { bareIn, cannot as cannotOf, isBare, standsIn, toldBare } from './no-figure.ts';
 import { COIN_STATE_RULE, WhichOne, agrees, asOn, asOpened, itemOf, kept, meantBy, meantOf, nameOf, paramsOf, namesIt, namesPair, nextStates, optionsOf, readState, refitted, sameKind, sayState, saidState, shortName, stateOf, termOf, termsIn, toldTerms, READS, howOf as howState, type Marked, type Meant, type Read1, type Term, type Words } from './marks.ts';
 import { defaultsOf, drawnAs, type Row } from './states.ts';
@@ -36,7 +37,7 @@ export function coinOf(x: any): Coin | null {
   if (!x || typeof x !== 'object' || !isCoin(x.t)) return null; const no = (f: string, m: string): never => { throw new Refused(`on.${f}`, m) }, word = (v: unknown, most: number) => typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .&'()+-]/gu, '').trim().slice(0, most) : '';
   if (!Object.hasOwn(TFS, x.tf)) no('tf', `tf is ${JSON.stringify(x.tf)?.slice(0, 20)}. Send the candles of the chart: ${Object.keys(TFS).join(', ')}.`); const name = word(x.name, 20) || x.t.split(':')[1];
   if ((x.from == null) !== (x.to == null) || x.from != null && (!KEY.test(x.from) || !KEY.test(x.to) || x.from > x.to)) no('from', 'Send the first and the last candle picked, the earlier first, as "2026-12-01" or "2026-12-01T14:00", or neither.');
-  const shown = Array.isArray(x.shown) ? x.shown.filter((y: any) => y && typeof y.id === 'string' && y.id.length <= 20 && y.params && typeof y.params === 'object' && !Array.isArray(y.params)).slice(0, 60).map((y: any) => ({ id: y.id, params: y.params })) : [];
+  if (tooMuch(x.shown)) no('shown', TOO_MUCH); const shown = Array.isArray(x.shown) ? x.shown.filter((y: any) => y && typeof y.id === 'string' && y.id.length <= 20 && y.params && typeof y.params === 'object' && !Array.isArray(y.params)).slice(0, 60).map((y: any) => ({ id: y.id, params: y.params })) : [];
   return { t: x.t, name, full: word(x.full, 40), pair: word(x.pair, 20), tf: x.tf, contract: x.contract === true, spot: x.spot === true, ...(x.from != null ? { from: x.from, to: x.to } : {}), ...(shown.length ? { shown } : {}) };
 }
 /** a question over a coin's chart that is of the exchange in Jakarta all the same: it says so, or names a share by its code. It is read as ever, as if no chart stood beside it */
@@ -211,7 +212,7 @@ export async function questionOfCoin(q: string, turns: readonly CoinTurn[], b: B
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const said = parse(r.text); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
+      const said = ours(parse(r.text), [...turns.map(t => t.q), selected, q].join(' ')); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
       const other = [said.stock, ...(said.stocks?.only ?? [])].map(x => String(x ?? '').trim()).find(x => x && !names(c).some(n => same(n, x))); if (other && new RegExp(`(?<![\\p{L}\\d])${other.replace(/[^\p{L}\d]/gu, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(q)) return cannot(id ? `Chat ini menjawab tentang koin di chart. Buka ${other} dulu, lalu tanyakan lagi.` : `This chat answers about the coin on the chart. Open ${other} first and ask again.`);
       if (said.answer === 'cannot' || bareW) return done(cannotOf([...new Set([...(bareW ? bare.map(x => x.said) : []), ...(said.missing ?? []).map(x => text(x, 80)).filter(Boolean)])].slice(0, 6), said.choices, text, () => false, q));
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(x => ({ title: text(x.title, 90), detail: text(x.detail, 160) })).filter(x => x.title).slice(0, 4); if (text(said.question) && choices.length > 1) return done({ kind: 'ask', question: text(said.question), choices }); no('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }

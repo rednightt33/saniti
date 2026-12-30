@@ -24,7 +24,7 @@ export async function callModel(c: Client, model: string, level: string, message
     let x: any = null; try { x = JSON.parse(text) } catch { /* an error page */ }
     // an error may come inside a 200: the provider failed after OpenRouter had answered
     const status = r.ok ? x?.error?.code ?? x?.choices?.[0]?.error?.code ?? (x?.choices?.length ? 0 : 502) : r.status;
-    if (status) { if (k < 1 && (status === 429 || Number(status) >= 500) && performance.now() - t0 < c.timeoutMs / 2) { await new Promise(ok => setTimeout(ok, 700)); continue } throw new ModelError(status === 401 || status === 402 || status === 403 ? 'MODEL_KEY' : status === 429 ? 'MODEL_BUSY' : 'MODEL_REFUSED', `the model service answered ${status}`, Number(status) || null) }
+    if (status) { if (k < 1 && (status === 429 || Number(status) >= 500) && performance.now() - t0 < c.timeoutMs / 2) { await new Promise(ok => setTimeout(ok, 700)); continue } throw new ModelError(status === 402 ? 'MODEL_CREDIT' : status === 401 || status === 403 ? 'MODEL_KEY' : status === 429 ? 'MODEL_BUSY' : 'MODEL_REFUSED', `the model service answered ${status}`, Number(status) || null) }
     const u = x.usage ?? {}, m = x.choices[0].message ?? {}; return { text: typeof m.content === 'string' ? m.content : '', cut: x.choices[0].finish_reason === 'length', ms: Math.round(performance.now() - t0), tokens: { in: u.prompt_tokens ?? 0, cached: u.prompt_tokens_details?.cached_tokens ?? 0, out: u.completion_tokens ?? 0 }, usd: typeof u.cost === 'number' ? u.cost : 0, provider: String(x.provider ?? '') };
   }
 }

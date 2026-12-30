@@ -1,7 +1,7 @@
 /* A state marked over a chart (EXEC UD1052, src/marks.ts and states.ts, apps/edge-bff/shared/states.ts): what "extreme", "normal", "turned" are on each candle, the limits of every indicator, the settings of the chart followed for each of them, a
    trader's word with the indicators it may mean, and the answers of a press, for which no model is asked. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
-import { overChart, type ChartData, type DaysRead } from '../../edge-bff/ai_screener/src/over-days.ts';
+import { overChart, toldOver, type ChartData, type DaysRead } from '../../edge-bff/ai_screener/src/over-days.ts';
 import { stateOn, type Limits, type State } from '../../edge-bff/shared/states.ts';
 import { computeFlow, flowRows, tradeFlow, type FlowContext } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { BY_ID, calculate, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -138,4 +138,9 @@ test('the number in the words of a mark is the one its figure is worked out with
       const o = set < 0 ? null : q.o[set], num = o ? Object.values(o.s)[0] as number : says, a = await ask(`tandai saat ${i.s ?? i.n}${o ? ` ${num} hari` : ''} di atas angka itu`, [{ stock: T, conditions: [c(o ? [`${q.k}=${o.t}`] : [])] }], { on: { ...on, ...(on1 ? { shown } : {}) } }); if (a.kind !== 'days' || !a.read) continue;
       const read = settingsRead(a.read.conds[0].def, i.id)?.[key], w = a.words.conds[0], text = `${w.text} ${w.head}`; n++; if (num && read !== num) off.push(`${i.id} ${what}: read with ${read}, not ${num}`); if (read !== undefined && !new RegExp(`(?<![\\d.])${read}(?![\\d.])`).test(text)) off.push(`${i.id} ${what}: worked out with ${read}, told as "${w.text}"`); if (/(\b[A-Z][\w%.]* \d+\b)\b.* \1/.test(w.text)) off.push(`${i.id} ${what}: named twice, "${w.text}"`) } }
   assert.deepEqual(off, []); assert.ok(n > 90, `${n} read`);
+});
+test('one of several conditions is enough: a day counts from the first that is known there; all of them: only where all are (ERRORS M1750)', () => {
+  const met = () => [Uint8Array.from([1, 1, 1, 1, 1, 1]), Uint8Array.from([1, 1, 1, 1, 1, 1])];
+    const any = met(), all = met(), x = toldOver({ logic: 'any', need: 1, parts: [[0], [1]] }, any, [0, 2], [5, 3], 6); assert.deepEqual([x.from, x.to, x.each], [0, 5, [[0, 5], [2, 3]]]); assert.deepEqual([...any[1]], [0, 0, 1, 1, 0, 0]);
+    const y = toldOver({ logic: 'all', need: 2, parts: [[0], [1]] }, all, [0, 2], [5, 3], 6); assert.deepEqual([y.from, y.to, y.each], [2, 3, undefined]); assert.deepEqual([toldOver({ logic: 'all', need: 1, parts: [[0, 1]] }, met(), [0, 2], [5, 3], 6).from, toldOver({ logic: 'some', need: 2, parts: [[0], [1]] }, met(), [0, 2], [5, 3], 6).from], [0, 2]);
 });
