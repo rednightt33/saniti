@@ -290,7 +290,7 @@ derivHooks.def = (r, base, api: DerivApi) => {
       /* a candle with a price and no buyers and sellers: a part of it came from another source; and the open interest of a 5-minute candle that has just closed */
       const wait = !D || r.key !== 'dv_trap' ? 0 : trapDays(p) - Math.floor((ends[k] - (other(p) ? far() : c).begins()) / DAY);
       return told(said(r.key, k, raw, p, last, other(p) && waits() ? 'loading' : c.state, c.late, stopped ? stopped : !D || D.c[k] === null || D.c[k] === undefined ? '' : D.f[k] === null ? 'A part of this candle is not known yet: Binance’s file of the day comes the next day' : wait > 0 ? `Needs ${daysOf(p)} of futures data (${trapDays(p) - wait} so far)` : have > 0 && have < need ? `Needs ${need} candles of ${firstOf(D, r.key) ? 'futures data' : 'history'} (${have} so far)` : D.step === 300 && k === last - 1 && D.oi[k] === null && !c.late ? 'Being read' : lacking(r.key, k, raw, p, k === last)))
-        .replace('Top traders follow a day later', ends[k] < Date.now() / 1000 - 2 * DAY ? 'Binance has not given the top traders of this day yet' : 'Top traders follow a day later') },
+        .replace('Top traders follow a day later', ends[k] <= starts[last] - 2 * DAY ? 'Binance has not given the top traders of this day yet' : 'Top traders follow a day later') },
     /* the band never flattens the figure: the pane follows the figure, with a little room to see the band's edge; a level's bars start at
        the lowest in view (117,000 and 116,000 coins from zero are the same bar), the others stand on zero */
     scaleOf:(pt: any, whole: Range, seen?: () => Range | null) => { if (pt.o.mute) return r.key === 'dv_ls_zscore' ? whole : null;      // its two lines are what it is read against
