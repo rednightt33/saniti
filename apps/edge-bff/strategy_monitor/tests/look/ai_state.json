@@ -1307,7 +1307,11 @@
      "entry_at": 1798497600,
      "ended_at": 1798502100,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1339,7 +1343,11 @@
      "entry_at": 1798482000,
      "ended_at": 1798484100,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1371,7 +1379,11 @@
      "entry_at": 1798481100,
      "ended_at": 1798481700,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1403,7 +1415,11 @@
      "entry_at": 1798460100,
      "ended_at": 1798466100,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk short. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1435,7 +1451,11 @@
      "entry_at": 1798456800,
      "ended_at": 1798459800,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "Harga PUMP naik cepat karena banyak short dipaksa tutup, tetapi pembeli spot sudah berkurang. Saya masuk short dengan stop di atas puncak tadi. Yang melawan: tren 4 jam masih naik.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1467,7 +1487,11 @@
      "entry_at": 1798456200,
      "ended_at": 1798456500,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1499,7 +1523,11 @@
      "entry_at": 1798441500,
      "ended_at": 1798448700,
      "closing": true,
-     "why": null,
+     "why": {
+      "opened": "Funding PUMP negatif dan open interest naik: banyak yang membuka short di harga rendah. Saya masuk long. Lawannya: BTC masih turun.",
+      "confirmed_by": [],
+      "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
+     },
      "enter_at": null,
      "enter_until": null
     },
@@ -1531,7 +1559,11 @@
      "entry_at": 1798440000,
      "ended_at": 1798441200,
      "closing": false,
-     "why": null,
+     "why": {
+      "opened": "PUMP ditahan pembeli besar di spot, sementara posisi terbuka turun. Penjual tampak kehabisan tenaga. Saya salah kalau harga tutup di bawah stop.",
+      "confirmed_by": [],
+      "closed": null
+     },
      "enter_at": null,
      "enter_until": null
     }
@@ -2645,12 +2677,44 @@
    ],
    "strategies": [
     {
-     "name": "idea",
+     "name": "funding_xmr",
+     "version": 1,
+     "status": "retired",
+     "launched": false,
+     "rules": "Long XMR saat funding negatif. Dihentikan: terlalu jarang.",
+     "reason": "Masih dicatat dulu, belum diluncurkan.",
+     "experiments": [],
+     "side": "long",
+     "coins": [
+      "CRYPTO:XMR"
+     ],
+     "timeframe": "1h",
+     "own": [],
+     "at": 1798682405
+    },
+    {
+     "name": "dasar_btc_ditahan",
      "version": 1,
      "status": "active",
      "launched": false,
-     "rules": "rules of twenty letters",
-     "reason": "reason of twenty letters",
+     "rules": "Long BTC saat penjual besar di futures ditampung di dasar 24 jam, lalu harga menutup di atas EMA 20.",
+     "reason": "Masih dicatat dulu, belum diluncurkan.",
+     "experiments": [],
+     "side": "long",
+     "coins": [
+      "CRYPTO:BTC"
+     ],
+     "timeframe": "1h",
+     "own": [],
+     "at": 1798682405
+    },
+    {
+     "name": "idea",
+     "version": 2,
+     "status": "active",
+     "launched": true,
+     "rules": "Sama dengan versi 1, tetapi hanya PUMP dan HYPE, dan hanya bila likuidasi short sudah reda.",
+     "reason": "Di koin lain pembeli paksanya terlalu sedikit.",
      "experiments": [
       1
      ],
@@ -2663,7 +2727,13 @@
        "average_net_pct": 0.7000000000000001
       }
      ],
-     "at": 1798559063
+     "at": 1798678805,
+     "side": "short",
+     "coins": [
+      "CRYPTO:PUMP",
+      "CRYPTO:HYPE"
+     ],
+     "timeframe": "1h"
     }
    ],
    "experiments": [
@@ -2734,6 +2804,32 @@
      "at": 1798559087,
      "holds": 0,
      "pairs": 33
+    }
+   ],
+   "before": [
+    {
+     "name": "idea",
+     "version": 1,
+     "status": "active",
+     "launched": false,
+     "rules": "rules of twenty letters",
+     "reason": "reason of twenty letters",
+     "experiments": [
+      1
+     ],
+     "own": [
+      {
+       "experiment_id": 1,
+       "rule": "B",
+       "trades": 33,
+       "win_rate_pct": 50.0,
+       "average_net_pct": 0.7000000000000001
+      }
+     ],
+     "at": 1798559063,
+     "side": null,
+     "coins": null,
+     "timeframe": null
     }
    ]
   }

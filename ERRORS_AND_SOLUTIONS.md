@@ -25897,15 +25897,51 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1710 — The service the new Screener's browser tests run on did not start: ten tests of `main` and of every branch that merged it failed (found 2026-12-29 by the agent in GitHub's checks of `claude/indicator-board`; fixed on that branch, on no site: a helper of the tests)
+### M1712 — Beside a coin's chart the change of the open interest, and the positions opened and closed, were counted in dollars though told in percent (found 2026-12-30 by the agent, on the first questions to the real model, before any page asked them; fixed the same day in `5f8b4c68d`, on the beta; tested by its author only)
 
-- **Symptom:** GitHub's "edge-bff (1/2)" had ten errors of `tests/test_screener2_browser.py`, "the invented service did not start", on `dc0d96b96` (`main`) and on `27ebcdc71` alike.
-- **Verified root cause (the service started by hand):** `verification/screener/new_screener/serve.mjs` bundles the service's own code into a file of a temporary folder. Stage 2 of the Terminal's chat (`9897ff32e`) made `screen.ts` read `series-at.ts`, and with it `build.ts` and the engine: these ask for `@edge-lab`, a name only the service's loader knows, and find `series.json` and the engine's sources from their own folder (`import.meta`), which in the bundle is the temporary one.
-- **General class:** code of a service run from a bundle in another place: every module that finds a file beside itself, or uses a name its loader gives. Any new import of a service's module can bring one in.
-- **Fixed (permanent):** in the bundle each module of a service (`apps/<service>/src`, no service named) keeps its own place, whichever way it asks (`import.meta.url`, `dirname`, `filename`), and `@edge-lab` is the file the service's loader gives.
-- **Covers:** `screener-table`, `backtest-worker` and `screener-worker`, which it reads today, and any other service. **Not:** the two builds of the mock-up pages (`build.mjs` beside it), which run in a browser and read no file; a second name in a loader has to be added here too.
-- **Verified:** the service starts; the ten tests pass (82 s) with the Terminal and the Screener built from the merged tree.
-- **Lesson:** a change of a service's imports is tested with the pages' browser tests too: these run the service's code in a form of their own.
+- **Symptom:** "kalau open interest turun lebih dari 3% tapi harganya naik, 24 jam kemudian biasanya gimana?" on BTC's real candles of an hour gave 164 cases; a count made apart from it, from the contract's own rows, gave 111. No reader saw it: the engine with it ran on `screener-table-beta` for less than an hour, and no page asked it of a coin.
+- **Verified root cause (code):** `apps/screener-table/src/coin.ts` set the indicators' unit to `USDT` for every output that has the setting. The change of the open interest was then that of its worth, which falls with the price while nobody closes a thing; the longs and shorts opened and closed (DV10) were dollars under the words "% of open interest".
+- **Why no test saw it:** `tests/coin.test.ts` held the page's figures against the same formula with the same settings, so both were wrong together.
+- **General class:** a setting of an indicator taken over for all its outputs, where it changes what some of them mean; and a test whose expected value comes by the way it tests.
+- **Solution:** the unit is dollars only for an output told in dollars; every other one keeps the chart's own. A new test holds all 40 figures of the contract against the Terminal's indicators **as they stand on the chart**: a percentage the same number, an amount the same coins times the price (red with the old line). The case itself: 111, 49 up and 62 down, mean −0.14%, profit factor 0.85, the same both ways.
+- **Lesson:** a figure is checked against one that is come by another way.
+
+### M1711 — The Terminal's chat kept the chart's candles until the day changed (found 2026-12-30 by the agent, reading the code for stage 3; reproduced and fixed the same day in `fd5b428b4`, on the beta; tested by its author only)
+
+- **Symptom:** on candles shorter than a day a second question about marked candles, a test or big moves on the same day missed the candles that had closed since the first; on daily candles with live prices the day's candle stayed as it was at the first question. Reproduced beside a made-up coin: a new candle at 48,777.25 came between two questions, and the second still answered from the old ones.
+- **Verified root cause (code and the test):** `apps/edge-bff/ai_screener/src/beside-chart.ts` `mine()` kept what `H.data()` gave by ticker, timeframe and the last **day** (`chart.to`), not by the candles themselves.
+- **General class:** something kept by a key coarser than the thing it holds: here every timeframe under a day, and every price that runs.
+- **Solution (fixed, UD1045):** the chart tells a stamp of the candles it holds (how many, the newest one's time, price and volume: `apps/edge-bff/shared/chart-chat.ts` `stamp`), and what was read is kept by it: for IDX shares on 15 minutes to 4 hours as for coins. The two others that keep something of the chart, the times like the days picked and the drawings, hold no candles of their own.
+- **Test:** `apps/edge-bff/tests/test_ai_screener_beside_chart.py` `test_an_answer_of_a_coin_stands_until_it_is_updated`: red with the old key, green with the new one.
+- **Lesson:** what is kept of a running chart is kept by its newest candle, never by its date.
+
+### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the beta; tested by its author only)
+
+- **Symptom:** `tests/test_screener2_browser.py`, ten errors at setup, "the invented service did not start"; `Backend tests` red on `dc0d96b96`. No site was touched: the engine and both sites ran and answered.
+- **Verified root cause (code, the stand run by hand):** `verification/screener/new_screener/serve.mjs` packs `apps/screener-table/src/screen.ts` by itself. Since `9897ff32e` that file reads a series by name (`exact.ts`, for "RSI 10") through `build.ts`, which brings the table's builder and the lab's formulas (`@edge-lab`) with it, and those are not there. The agent had not run these tests: they need a PostgreSQL, and the local one stood still.
+- **General class:** a module that others take by itself quietly grows a heavy import: it bites every stand, page or worker that packs a file of the engine without the lab.
+- **Fixed (permanent):** `readSeries` stands in `series-at.ts`, which reads a file and imports nothing heavy; `build.ts` takes it from there. A test walks all that `screen.ts` imports and fails, with the way to it, where the builder, the calculation or the formulas come in.
+- **Covers:** every import `screen.ts` ever gets. **Not:** another file of the engine packed alone later: it needs its own line in that test.
+- **Verified:** the ten tests with a real PostgreSQL and browser, 44 tests of the AI Screener's and the connector's routes, all suites of the engine; the new test fails with the old import. The engine's fingerprint is unchanged.
+- **Lesson for the agent:** tests left out because the machine lacks something are named in the report and run before the deploy: the local PostgreSQL starts in seconds.
+
+### M1714 — An entry rule was shown under a version of its own, behind that of its strategy (found 2026-12-30 by claude-1 and claude-6; fixed in `3248c6e7e`, on `dev`; tested by its author only)
+
+- **Symptom:** `read_account` named the rule of `habis_jual_4h` v2 where the strategy was v3, and called `long_habis_short_dipaksa_long` v1 "NOT LAUNCHED" where v3 was launched and v1 had made trade 8.
+- **Verified root cause (every rule in force compared, 2026-12-30):** an entry rule is stored as an alarm, which counts its own versions. A strategy that stood without a rule at first, or was saved without a new one, is ahead of it: 20 of 103. And what the signals of a version made was told with the launch of that version alone, not with the one that replaced it.
+- **General class:** two counters for one thing, told by the name of the thing: every strategy whose rule came later than itself, on every AI, in the account and on the page.
+- **Fixed (permanent):** the rule carries the version of the strategy it belongs to (`alarms.NEWEST` `strategy_version`, read by the account and by `engine/state.py`); a version that was replaced says by which. The page has the versions trades went in by (`before`), for the rules of today are not theirs: 8 of 11 trades of that day.
+- **Covers:** every strategy and every AI, those to come too. **Not:** an alarm that is no entry rule: it has only its own version.
+- **Verified:** tests with a real PostgreSQL of the account, the journal and the page's answer.
+
+### M1713 — A pair nobody traded for five minutes was called late, and an entry of its AI would have been refused (found 2026-12-30 in claude-4's handoffs; fixed in `3248c6e7e`, on `dev`; tested by its author only)
+
+- **Symptom:** "NOT FRESH" beside CVX, DATA, XMR and RAY several times a day, while everything ran. An entry the AI makes itself is refused while it stands there (`checks.trade`); none had been yet.
+- **Verified root cause (the exchanges' own candles against ours, 26 to 28 December):** a candle needs a trade. CVX had no spot trade in 180 of 864 five-minute candles, RAY in 13, the same ones Binance counts zero trades in; XMR in 28, of which the 21 Kraken still gave agree. In all but one of the 306 candles missing the coin's futures did trade. DATA and LIT (Bybit) could not be asked from here.
+- **General class:** silence taken for a fault: "no newer candle" said both "nobody traded" and "nothing came". Every timeframe of every thinly traded pair, today's and those to come; the quarter hour and the hour too, where nobody traded in a whole one.
+- **Fixed (permanent, `apps/asset-indicator-worker/src/room.ts` `heard`, `clock`):** a frame whose candle is due is `quiet`, and fresh, where the feeds beside it speak: another coin has a newer candle, the coin's own contract goes on, and the contract's feed knows of no trade on spot after the last candle; and no 5-minute candle of the coin lies in a longer one that is missing. Else it is late, as before.
+- **Covers:** every coin and timeframe, with nothing named by hand. **Not:** a coin whose spot is not Binance's (XMR, LIT, DATA) and whose feed alone breaks while everything else goes on: no second source tells of its trades. The engine's own watch over prices (`engine/main.py` `late`) follows the contract too.
+- **Verified:** made-up markets with a pair that is quiet, traded once in between, traded by the contract's feed, alone, without its contract, and with a quarter hour that is missing though it was traded in.
 
 ### M1709 — The past of a rule that looks back was counted from a day where it could not look back yet (found 2026-12-30 by claude-7, whose own count was 7 where EDGE said 3; fixed in `ddce99364`, on `dev`; tested by its author only)
 

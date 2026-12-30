@@ -29,7 +29,8 @@ const HERE = import.meta.dirname, sha = (x: string | Buffer) => crypto.createHas
 /** `day`: the indicators that read the day's candles only, with the reason */
 /** what the place of each setting's choice means, by indicator: a table is read with the catalog it was made from only where the two agree */
 export const settingsOf = (c: Pick<Catalog, 'indicators'>): Record<string, Record<string, string[]>> => Object.fromEntries(c.indicators.map(i => [i.id, Object.fromEntries(i.p.map(p => [p.k, p.o.map(o => JSON.stringify(o.s))]))]));
-export const readSeries = (): { day: Record<string, string>; same: Record<string, string>; series: SeriesDef[] } => JSON.parse(fs.readFileSync(path.join(HERE, 'series.json'), 'utf8'));
+import { readSeries } from './series-at.ts';
+export { readSeries };
 export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, string][] }[]; presets: unknown[] } => withPast(JSON.parse(fs.readFileSync(path.join(HERE, '../catalog.json'), 'utf8')));
 /** the figures against a stock's own past (past.ts), made from the list of series and the Terminal's registry */
 export const readPast = (): SeriesDef[] => { const { series, same } = readSeries(); return pastSeries(readCatalog(), series, same) };

@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — UD1045, stage 3a of the Terminal's chat: over a coin's chart; `screener-table-beta` `8db5e8d3`, `edge-bff` `fbefe74a` on `57c695eb2`
+
+- **The user's go (2026-12-30):** "Ok gas", to "Boleh saya pasang tahap 3a ke beta dan mengujinya dengan 5 pertanyaan AI lagi?", with the build beside the five mock-ups sent and what Railway costs told. The live site is not in it.
+- **Sync (03:06 UTC):** `origin/main` `c8ac1a711` held already, nothing new on it to the last push; nothing WAITING or BUILDING. No migration, no variable, no new service, table, volume or schedule.
+- **1. `screener-table-beta` `527986f6`** SUCCESS 03:07 UTC (a CLI upload of `c457c1a95`; it was `1c7f4435`): the same fingerprint, the table `2026-12-29-7ca274977156` in use at once, 158 MB at the start.
+- **Five paid questions there** (orc-test-runner `892af8f6`, US$ 0.0117, 3.2 to 11.3 s, about 27,200 tokens each of which the provider keeps up to 25,700): longs liquidated far above the usual, the open interest down 3% with the price up and 24 hours after, the same with a target and a stop, funding and long/short now, why SOL fell. All read right; the fourth at its second try (it wrote an indicator's number that is none; the words are not logged). **Worked out on BTC's real candles they showed ERRORS M1712**: percentages of the open interest in dollars.
+- **2. `screener-table-beta` `8db5e8d3`** SUCCESS 03:17 UTC (`5f8b4c68d`): M1712, an indicator named in its two parts, a change told with its candles. The case counted twice, apart: 111, 49 up, 62 down, −0.14%, profit factor 0.85.
+- **3. `main` `c8ac1a711` to `57c695eb2`** (fast-forward): **`edge-bff` `fbefe74a`** SUCCESS, `/version` `57c695eb2` by 03:20 UTC, `/ready` 200. The page is handed to the signed-in admin alone (404 to anyone else, as it should be), so it was not opened there: seen on the built page with BTC's real rows.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). `asset-indicator-worker`'s words moved to a file of their own in Git (`contract.ts`); the service itself was not deployed. **Rollback:** `screener-table-beta` to `1c7f4435`, a revert of `4dddb6745`, `fd5b428b4`, `26531b7f3`, `40ad1f9be`, `4b6115eb5` and `5f8b4c68d` on `main`.
+
 ## 2026-12-30 — UD1034, stage 2 of the Terminal's chat: big days, a broker's trail, a test of the past, settings by their number; `screener-table-beta` `1c7f4435`, `edge-bff` `12cdb835` on `d7d4cbb71`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang tahap 2 chat Terminal ini ke beta sekarang?", with the build beside the mockup sent. The live site is not in it.

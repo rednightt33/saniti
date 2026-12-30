@@ -98,6 +98,8 @@ function railNav(): HTMLElement {
 /** the panel shown last (the account's alert settings, `panel`, UD335 8A), once this page read or chose it: a page built again
     in place opens on it at once and does not ask again */
 let last: View | null = null;
+/** a further view (the AI chat) stands open: it stays so over a change of the ticker, also between a share and a coin, which keep their folds apart (EXEC UD1045) */
+let inUse = false;
 /** UD604: what the Watchlist and the Alerts panel show, kept over a build in place (a ticker chosen from the list itself, a
     timeframe, a new live candle): the next build draws the panel at once as it stood, its place in the list included, and
     reads it again beside that. Without it every choice emptied the list it was made in ("Loading…"). A page that reloads
@@ -114,10 +116,13 @@ export function initRail(ctx: Ctx): void {
   const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
   if (!aside || !ws || !inner || document.getElementById('rpRail')) return;   // this build's rail is there already
   const ticker = ctx.SYMBOL;
-  let view: View = last ?? 'broker';
+  /* an instrument without broker data (a coin) has the further views alone, where there are any (EXEC UD1045); the view of the shares is kept for the next of them */
+  const more = railHooks.more.map(m => m.key as View), alone = !!ctx.M.market && more.length > 0;
+  let view: View = alone ? more.find(k => k === last) ?? more[0] : last ?? 'broker';
   aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
 
   const rail = railNav();
+  document.getElementById('rpCollapse')?.addEventListener('click', () => { inUse = false });
   rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
   aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins'));   // RF43: EDGE paints its pin
 
@@ -145,6 +150,7 @@ export function initRail(ctx: Ctx): void {
     if (byUser && v === view && !collapsed()) { (document.getElementById('rpCollapse') as HTMLElement | null)?.click(); paintRail(); return }
     view = last = v; aside!.dataset.view = v;
     if (collapsed()) (document.getElementById('rpExpand') as HTMLElement | null)?.click();
+    inUse = more.includes(v);
     paintRail();
     if (v !== 'watchlist') stopQuotes();
     if (v === 'watchlist') holdView(loadWatchlist());     // the panel the page opens on is filled when it is first seen
@@ -483,6 +489,8 @@ export function initRail(ctx: Ctx): void {
   paintRail();
   /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1080: it opened on Broker activity and turned) */
   const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail(); tellMore() };
-  if (last) open(last);
+  if (inUse && more.includes(view) && collapsed()) choose(view, false);
+  if (alone) { paintRail(); tellMore() }
+  else if (last) open(last);
   else holdView(alertsApi.settings().then(s => { if (!last) open(viewOf((s.settings as { panel?: unknown }).panel) ?? 'broker') }, () => {}));
 }

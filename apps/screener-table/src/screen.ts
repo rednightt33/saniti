@@ -27,7 +27,7 @@ export interface Avg { k: 'all' | 'idx' | 'sec' | 'ind' | 'grp' | 'own_sec' | 'o
 const summed = (q: object): boolean => 'sum' in q;
 const AVG: Record<Avg['k'], [field: string, name: string]> = { all: ['', 'every stock'], idx: ['indices', 'an index'], sec: ['sector', 'a sector'], ind: ['industry', 'an industry'], grp: ['groups', 'a group'], own_sec: ['sector', 'its own sector'], own_ind: ['industry', 'its own industry'], set: ['ticker', 'the stocks named'] };
 /** how many rupiah one of a unit is; 1 for what is no rupiah in millions or more */
-export const scaleOf = (u: string): number => u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1, money = (u: string): boolean => u.startsWith('Rp');
+export const scaleOf = (u: string): number => ({ T: 1e12, B: 1e9, M: 1e6 } as Record<string, number>)[/^(?:Rp|US\$) ([TBM])$/.exec(u)?.[1] ?? ''] ?? 1, money = (u: string): boolean => u.startsWith('Rp');
 /** the most stocks a person's own group holds */
 export const MAX_SET = 50;
 /** a figure as far from `m` as asked, or further */
