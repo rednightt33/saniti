@@ -5,7 +5,7 @@
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang perbaikan ini ke beta sekarang?", then "sync dulu": synced before the push.
 - **Sync (05:14 and 05:23 UTC):** `origin/main` `e7f569f93` held whole, nothing new on it; `live` `4355db7fa`; nothing WAITING or BUILDING. No migration, no variable.
 - **`main` `e7f569f93` to `44d3e9935`** (fast-forward, 05:23:34 UTC): **`edge-bff` `1036409f`** (it was `1b4918be`) SUCCESS, `/version` by 05:24:21, `/ready` 200, start-up without an error; screener-worker, telegram-monitor and market-ai-orc SKIPPED. The Screener's engine (`screener-table`, branch `live`) did not deploy: M1716 waits for the next move of `live`.
-- **What changes:** the server's memory after a scheduled scan (11:00, 15:00, 20:30 WIB); no page, figure or answer. Read back after the scan of 15:00 WIB: see M1715. **What the live site sees:** nothing.
+- **What changes:** the server's memory after a scheduled scan (11:00, 15:00, 20:30 WIB); no page, figure or answer. The slot of 15:00 WIB scanned nothing (pattern-worker slept: the data was that of the scan before), so its flat memory proves nothing; read back after the slot of 20:30 WIB: see M1715. **What the live site sees:** nothing.
 - **Rollback:** redeploy `1b4918be`, or a revert of `be973e6ec` on `main`.
 
 ## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
