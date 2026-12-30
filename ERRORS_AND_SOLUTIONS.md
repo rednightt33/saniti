@@ -25897,6 +25897,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1711 — The Terminal's chat keeps the chart's candles until the day changes (found 2026-12-30 by the agent, reading the code for stage 3; OPEN, not reproduced)
+
+- **Symptom (expected from the code, not seen):** on candles shorter than a day, a second question about marked candles, a test or big moves on the same day would miss the candles that closed since the first; on daily candles with live prices the day's candle would stay as it was at the first question.
+- **Cause (code):** `apps/edge-bff/ai_screener/src/beside-chart.ts` `mine()` keeps what `H.data()` gave by ticker, timeframe and the last **day** (`chart.to`), not by the last candle.
+- **What confirms it:** two questions in the lab with a live candle pushed between them (`verification/terminal_api/terminal_look/serve.mjs` LIVE), the second counting the new candle or not.
+- **General class:** something kept by a key coarser than the thing it holds: here every timeframe under a day, and every price that runs.
+- **Solution (proposed with stage 3, UD1045):** the key is the newest closed candle, and the running one is read anew each time. It bites IDX shares on 1 hour too, not coins alone.
+
 ### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the branch; tested by its author only)
 
 - **Symptom:** `tests/test_screener2_browser.py`, ten errors at setup, "the invented service did not start"; `Backend tests` red on `dc0d96b96`. No site was touched: the engine and both sites ran and answered.
