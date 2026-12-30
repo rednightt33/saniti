@@ -126,7 +126,7 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `WHOLE_MS` | `apps/screener-table/src/ask.ts` | 60000 | milliseconds for the model in all; edge-bff waits 75 seconds |
 | `MOST_AGAIN` | `apps/screener-table/src/ask.ts` | 10 | answers of a kept conversation worked out again at once |
 | `SLOW_MS` | `apps/screener-table/src/model.ts` | 4000 | after so long the model is asked a second time, the first answer is taken (6000 until UD1063: about half of the questions are asked twice now, US$ 0.0001 to 0.0003 more each) |
-| `MOST_STOCKS` | `apps/screener-table/src/average.ts` | 150 | stocks whose average prices are told in one table; each has a broker file of its own (46 banks: 3.2 s, 1.0 s of them CPU, about 25 MB for the moment; ERRORS M1771) |
+| `MOST_STOCKS` | `apps/screener-table/src/average.ts` | 150 | stocks whose average prices are told in one table; each has a broker file of its own (48 banks: 3.5 s; the largest sector, 139 stocks: 8.6 s, 3.5 s of them CPU, up to 55 MB for the moment; ERRORS M1771) |
 | `LONGEST` | `apps/screener-table/src/model.ts` | 12000 | tokens of a reply on High and Max |
 | `SOON` | `apps/screener-table/src/model.ts` | 6000 | tokens of a reply on Low |
 | `MAX_CONDITIONS` | `apps/screener-table/src/screen.ts` | 20 | conditions of a screen |
