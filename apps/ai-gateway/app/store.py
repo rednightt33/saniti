@@ -4,6 +4,7 @@ import json
 from psycopg.types.json import Jsonb
 
 from . import alarms, cases
+from .replayed import shared
 from .checks import OWNER
 from .pool import pool
 
@@ -115,19 +116,25 @@ class Store:
         return out
 
     async def replayed(self, trader):
-        """{strategy id: (what EDGE counted of it, what its own test said on the same coins)}; None where it cannot be read: the journal does not wait for it"""
+        """{strategy id: (what EDGE counted of it, what its own test said on the same coins, how much of it another AI goes in for too)}; None where it cannot be read: the journal does not wait for it"""
         try:
             return await self._replayed(trader)
         except Exception as e:  # noqa: BLE001
             print(json.dumps({'event': 'replays_not_read', 'error': type(e).__name__}), flush=True)
             return None
 
+    async def went_in(self, trader):
+        """the launched strategies of the other AIs with when each goes in, as EDGE counts them: what replayed.shared reads. Their rules are not told"""
+        return [{**r, 'at': r['at'] or {}} for r in await self._all('''SELECT s.trader, s.name, s.entry ->> 'side' AS side, r.figures -> 'at' AS at FROM ai_trader.strategy s JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader <> %s AND s.launched AND s.status = 'active'
+            AND r.figures ? 'at' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)''', (trader,))]
+
     async def _replayed(self, trader):
-        out = {r['strategy_id']: (r, []) for r in await self._all('SELECT r.*, s.trader FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %s', (trader,))}
+        out = {r['strategy_id']: (r, []) for r in await self._all("SELECT r.*, s.trader, s.entry ->> 'side' AS side FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %s", (trader,))}
         for x in await self._all('''SELECT r.strategy_id, x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) JOIN ai_trader.experiment_coin x
                 ON x.experiment_id = (r.figures -> 'test' ->> 0)::bigint AND x.rule = r.figures -> 'test' ->> 1 WHERE s.trader = %s AND r.figures -> 'coins' ? x.ticker::text ORDER BY x.ticker''', (trader,)):
             out[x['strategy_id']][1].append(x)
-        return out
+        others = await self.went_in(trader)
+        return {n: (r, own, shared({'side': r['side'], 'at': r['figures']['at']}, others) if (r['figures'] or {}).get('at') is not None else None) for n, (r, own) in out.items()}
 
     async def traded(self, trader):
         """{the name of a strategy: what the trades of all its versions made on each coin, and those that are open}"""

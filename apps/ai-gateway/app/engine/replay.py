@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 from psycopg.types.json import Jsonb
 
 from ..checks import FEE_PCT, LEAST_REWARD
-from ..replayed import beside, dates, figures
+from ..alarms import same_test
+from ..replayed import beside, dates, figures, usual
 from ..worker import Unavailable
 
 LOOK_S, DAILY, AGAIN = 60, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
@@ -18,7 +19,11 @@ DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, least(s.hol
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
     WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
         OR EXISTS (SELECT 1 FROM ai_trader.trade t WHERE t.strategy_id = s.strategy_id AND t.status IN ('entering', 'open')))
-    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
+    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ? 'at' OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
+# the tests its first version with any stood on: which dates a rule had seen when it was picked
+FIRST = '''SELECT v.entry, x.experiment_id, x.created_at, x.tickers::text[] AS tickers FROM ai_trader.strategy v CROSS JOIN LATERAL unnest(v.experiments) AS e(id) JOIN ai_trader.experiment x ON x.experiment_id = e.id
+    WHERE v.trader = %(t)s AND v.name = %(n)s AND v.version = (SELECT min(version) FROM ai_trader.strategy w WHERE w.trader = %(t)s AND w.name = %(n)s AND w.experiments <> '{}') ORDER BY x.experiment_id'''
+OLDER_SINCE = datetime(2026, 12, 30, 5, tzinfo=timezone.utc)                # from here on a test could ask for older data than the usual past (EXEC-AI-TRADER, "Data masa lalu")
 HANDED = "SELECT asked, created_at FROM ai_trader.call WHERE trader = %s AND name = 'history.csv' AND ok AND asked ->> 'experiment' = %s"
 KEEP = '''INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures, wrong) VALUES (%(id)s, %(now)s, CASE WHEN %(figures)s::jsonb IS NULL THEN NULL ELSE %(now)s::timestamptz END, %(figures)s, %(wrong)s)
     ON CONFLICT (strategy_id) DO UPDATE SET tried_at = excluded.tried_at, wrong = excluded.wrong, counted_at = coalesce(excluded.counted_at, replay.counted_at), figures = coalesce(excluded.figures, replay.figures)'''
@@ -80,7 +85,21 @@ class Replay:
             frames = await self.worker.past(list(s['told']), s['entry']['timeframe']) if handed else {}
             tested = {r['ticker'] for r in await self.rows(OWN, (s['test'], s['rule']))}
             given = {t: d for t, d in dates(handed, frames).items() if t in tested}
-        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given), wrong)
+        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given, await self.first(s)), wrong)
+
+    async def first(self, s):
+        """{tests, changed: whether its rule is another since, given: {coin: (from, to)}} of the first test of a strategy; None: it has none. given is empty where nobody wrote down what it read"""
+        tests = await self.rows(FIRST, {'t': s['trader'], 'n': s['name']})
+        if not tests:
+            return None
+        frames, given = await self.worker.past(list(s['told']), s['entry']['timeframe']), {}
+        for x in tests:
+            handed = await self.rows(HANDED, (s['trader'], str(x['experiment_id'])))
+            seen = dates(handed, frames) if handed else usual([t for t in x['tickers'] if t in s['told']], frames, x['created_at'].timestamp()) if x['created_at'] < OLDER_SINCE else {}
+            for t, (a, z) in seen.items():
+                was = given.get(t, (a, z))
+                given[t] = min(was[0], a), max(was[1], z)
+        return {'tests': [x['experiment_id'] for x in tests], 'changed': not same_test(tests[0]['entry'], s['entry']), 'given': {t: d for t, d in given.items() if t in s['told']}}
 
     async def keep(self, s, counted, wrong):
         async with self.desk.pool.connection() as c:

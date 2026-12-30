@@ -275,7 +275,7 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
         return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
-            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 500)] if s['entry'] and counts is not None else [])]))
+            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 900)] if s['entry'] and counts is not None else [])]))
     share = RULES_CHARS // max(1, min(many, len(active)))
     for least in (260, 220, 180, 140, 100, 60, 20):
         rows = [row(s, share, least) for s in active[:many]]

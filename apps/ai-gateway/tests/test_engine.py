@@ -2010,6 +2010,27 @@ def test_edge_counts_every_strategy_beside_its_ai_on_the_same_dates(stand):
     assert f['own'][0] == 81 and round(f['own'][2], 3) == round((50 * .8 + 31 * .5) / 81, 3)
 
 
+def test_what_a_strategy_made_on_the_dates_its_first_test_had_not_seen(stand):
+    """rules picked on dates they had won on lost on the others (the audit of 2026-12-30): both are told, side by side"""
+    armed(stand, hold=30)
+    n = own_test(stand, {A: (50, 60, .8)}, [(A, {'begins': T0 - 50 * D})])
+    stand.m.said = {A: wins(100, 60), B: wins(80, 40)}
+    replayed(stand)
+    f = counted(stand)['push1']['figures']
+    first = f['first']
+    assert (first['tests'], first['changed'], first['from']) == ([n], False, T0 - 50 * D) and first['in'][0] == 50 and first['out'][0] == 50 + 80, 'a coin its test did not have is outside altogether'
+    assert set(f['at']) == {A, B} and len(f['at'][A]) == 100
+    with stand.page() as page:
+        assert 'at' not in page(f'/v1/replay?trader={stand.trader}&name=push&version=1')[1]['figures'], 'the page is not sent when each trade was'
+    # a later version, tested again on all there is: the dates of the first test stay
+    stand.sql("INSERT INTO ai_trader.call (trader, name, asked, ok, ms, characters, created_at) VALUES (%s, 'history.csv', %s, true, 1, 1, to_timestamp(%s))", stand.trader, Jsonb({'experiment': str(n + 1), 'ticker': A, 'begins': T0 - 400 * D}), stand.m.now)
+    stand.sql("INSERT INTO ai_trader.experiment (experiment_id, trader, hypothesis, rules, tickers, timeframe, indicators) OVERRIDING SYSTEM VALUE VALUES (%s, %s, 'an idea of twenty letters', 'rules of twenty letters', %s, '5m', '{}')", n + 1, stand.trader, [A])
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched, experiments, experiment_rules) SELECT trader, name, 2, status, rules, reason, entry || '{\"stop_atr\": 3}', launched, ARRAY[%s]::bigint[], ARRAY['A'] FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", n + 1, stand.trader)
+    replayed(stand)
+    second = counted(stand)['push2']['figures']['first']
+    assert (second['tests'], second['changed'], second['in'][0], second['out'][0]) == ([n], True, 50, 130)
+
+
 def test_what_a_test_was_given_before_its_dates_were_written_down(stand):
     """the pasts handed out before 2026-12-30 say the day they were asked from, or nothing where it was the usual one"""
     armed(stand)

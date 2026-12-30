@@ -2,13 +2,15 @@
 a trade reads none of it.
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
+import bisect
 from datetime import date, datetime, timezone
 
 LEAST_CI = 5                                                # trades below which no confidence interval is given
 DIFFER_PCT, DIFFER_LEAST = 10, 3                            # the two differ where the number of trades does by more than this and by at least so many: on the same candles the same rule goes in as often
+SAME_HOURS = 24                                             # two entries on one coin and side this close together are told as the same trade (the user 2026-12-30: "Ok gas")
 ANOTHER_PCT = .25                                           # as often, but a trade made this much more or less (percent of the position): at the middle of 43 that agree they are .01 apart, 5 are farther than .15
 Z = 1.959964
-HEAD = 'EDGE also counts each by itself, on every candle it has: in at the close the rule comes true at, one 5-minute candle before a trade goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: in at the close the rule comes true at, one 5-minute candle before a trade goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def t95(n):
@@ -51,14 +53,28 @@ def dates(handed, frames):
     return out
 
 
-def figures(told, test, given):
+def usual(tickers, frames, until):
+    """dates() of a test from before older data could be asked for: all of the usual past, up to when it was written down"""
+    return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
+
+
+def figures(told, test, given, first=None):
     """what ai_trader.replay keeps. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
     good, coins = {t: x for t, x in told.items() if 'error' not in x}, {}
     same = {t: [v for at, v in x['trades'] if given[t][0] <= at < given[t][1]] for t, x in good.items() if t in given}
     for t, x in told.items():
         coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
     began = [x['since'] for x in good.values() if x['since']]
-    return {'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
+    # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
+    seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
+    if first and first['given']:
+        split = {True: [], False: []}
+        for t, x in good.items():
+            a, z = first['given'].get(t, (0, 0))
+            for at, v in x['trades']:
+                split[a <= at < z].append(v)
+        seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
+    return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
             **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 
@@ -79,8 +95,39 @@ def beside(f, own):
         net = lambda rows: sum(n * v for n, v in rows if v is not None) / max(1, sum(n for n, v in rows if v is not None))       # noqa: E731
         match.update(nets=[net([(f['coins'][t]['same'][0], f['coins'][t]['same'][4]) for t in both]), net([(said[t][0], said[t][2]) for t in both])], apart=[t for t in both if differ(f['coins'][t]['same'][0], said[t][0])])
         match['other'] = not match['differ'] and abs(match['nets'][0] - match['nets'][1]) > ANOTHER_PCT
-    return {**f, 'own': [trades, whole(1), whole(2)] if said else None, 'match': match,
+    return {**{k: v for k, v in f.items() if k != 'at'}, 'own': [trades, whole(1), whole(2)] if said else None, 'match': match,
             'coins': {t: {**c, 'own': said.get(t), 'match': pair(c['same'][0], said[t][0]) if t in both else None} for t, c in f['coins'].items()}}
+
+
+def shared(mine, others):
+    """how much of what a strategy goes in for another AI goes in for too: the same coin and side, at most SAME_HOURS apart. `mine`: {'side', 'at': {coin: [when]}}; `others`: the same with trader and name -> (percent of its trades, [(trader,
+    name, percent)] the most alike first); None: it has no trade"""
+    every, alike, all_of = SAME_HOURS * 3600, [], set()
+    total = sum(map(len, mine['at'].values()))
+    for o in others:
+        if o['side'] != mine['side']:
+            continue
+        hit = set()
+        for t, times in mine['at'].items():
+            there = o['at'].get(t) or []
+            for w in times:
+                i = bisect.bisect_left(there, w - every)
+                if i < len(there) and there[i] <= w + every:
+                    hit.add((t, w))
+        if hit:
+            alike.append((o['trader'], o['name'], 100 * len(hit) / total))
+            all_of |= hit
+    return (100 * len(all_of) / total, sorted(alike, key=lambda x: -x[2])) if total else None
+
+
+def more_said(f, same):
+    """what is told beside the count, for its AI to weigh; nothing is held back by it"""
+    out, few = '', lambda c: f'{c[0]} trades, {c[4]:+.2f}% a trade' if c[0] > 1 else f'1 trade, {c[4]:+.2f}%' if c[0] else 'none yet'         # noqa: E731
+    if s := f.get('first'):
+        out += f' Dates its first test ({", ".join(map(str, s["tests"]))}) had seen: {few(s["in"])}; dates outside of them: {few(s["out"])}' + (' (its rule was changed since)' if s['changed'] else '') + '.' if 'in' in s else ' Which dates its first test had seen is not known.'
+    if same:
+        out += f' Also gone in for by a launched strategy of another AI: {same[0]:.0f}% of its trades' + (f' ({", ".join(f"{t} {n} {p:.0f}%" for t, n, p in same[1][:3])})' if same[1] else '') + '.'
+    return out
 
 
 def count_said(c):
@@ -104,20 +151,20 @@ def match_said(b):
     return f' On the data you fetched for your test {b["test"][0]} it goes in {m["edge"]} times ({edge:+.2f}% a trade), you counted {m["own"]} ({own:+.2f}%){words}{f", but not on {where}" if where and not m["differ"] else f", most on {where}" if where else ""}.'
 
 
-def said(row, own=(), coins=False):
+def said(row, own=(), same=None, coins=False):
     """the line of a strategy in the journal of its AI. Whatever is wrong with it costs this line and not the journal: it is the memory of an AI (audit 2026-12-30: a count of one trade closed it)"""
     try:
-        return line_of(row, own, coins)
+        return line_of(row, own, coins, same)
     except Exception as e:  # noqa: BLE001
         return f'EDGE\'s own count could not be shown ({type(e).__name__}).'
 
 
-def line_of(row, own, coins=False):
+def line_of(row, own, coins=False, same=None):
     """`coins`: each coin by itself too. `row`: of ai_trader.replay, None: not counted yet"""
     if not row or row['figures'] is None:
         return f'EDGE could not count it: {row["wrong"]}' if row else 'EDGE has not counted it yet.'
     b = beside(row['figures'], own)
-    line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}'
+    line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}{more_said(b, same)}'
     if coins:
         line += ''.join(f'\n- {t.split(":")[1]}: ' + (f'could not be counted: {c["error"]}' if 'error' in c else f'{count_said(c["all"])}' + (f'; on the data you fetched for your test {c["match"]["edge"]} trades, you counted {c["match"]["own"]}' if c['match'] else '')) for t, c in b['coins'].items())
     return line + (f' Its last count was not whole: {row["wrong"]}' if row['wrong'] and not coins else '')

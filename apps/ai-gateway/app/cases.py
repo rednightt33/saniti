@@ -127,7 +127,7 @@ def short(ticker):
 
 def per_coin(tests, traded, coins=None):
     """what a strategy did on each coin it runs on (`coins`, None: every coin), in the tests of its own rule and in the trades of all its versions. The other coins of its tests are only counted: named here they were read as its own (audit 2026-12-30)"""
-    others, tests = [r for r in tests if coins and r['ticker'] not in coins], [r for r in tests if not coins or r['ticker'] in coins]
+    every, others, tests = tests, [r for r in tests if coins and r['ticker'] not in coins], [r for r in tests if not coins or r['ticker'] in coins]
     out, names = [], ', '.join(dict.fromkeys(r['rule'] for r in tests if r['rule']))
     for verdict, words in (('supported', 'held on'), ('rejected', 'lost, or did no better than without the signal, on'), ('unclear', 'unclear on')):
         those = [one_coin(r) for r in tests if r['verdict'] == verdict]
@@ -137,7 +137,8 @@ def per_coin(tests, traded, coins=None):
     if any(not r['rule'] for r in tests):
         said += f' {UNNAMED}'
     if others:
-        said += f' On {len(others)} other coin{"s" * (len(others) > 1)} of that test it does not run on, {sum(r["verdict"] == "supported" for r in others)} held.'
+        n, net = sum(r['trades'] for r in every), sum(r['trades'] * r['average_net_pct'] for r in every if r['average_net_pct'] is not None)
+        said += f' On {len(others)} other coin{"s" * (len(others) > 1)} of that test it does not run on, {sum(r["verdict"] == "supported" for r in others)} held' + (f'; over all {len(every)} coins together {signed(net / n)} a trade in {n}' if n else '') + '.'
     done, now = [r for r in traded if r['trades']], [n for r in traded for n in r.get('open') or []]
     if done:
         said += ' Traded, all versions: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in done) + '.'
