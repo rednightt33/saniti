@@ -3,7 +3,7 @@
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
-import type { AiApi, AiState, AiTalks } from './ai-types.ts';
+import type { AiApi, AiReplay, AiState, AiTalks } from './ai-types.ts';
 import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
 
 edge.ahead = pageAhead();
@@ -21,6 +21,7 @@ const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o)
 export const api: Api & AiApi = {
   ai: () => get<AiState>('/ai'),
   aiBars: (ticker, tf) => get<BarsAnswer>('/ai/bars' + q({ ticker, tf })),
+  aiReplay: (trader, name, version) => get<AiReplay>('/ai/replay' + q({ trader, name, version })),
   aiPause: (trader, paused) => send('POST', '/ai/pause', { trader, paused }),
   aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
   aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),

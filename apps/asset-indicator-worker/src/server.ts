@@ -13,6 +13,7 @@ import { itemOf, ITEMS } from './catalog.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import { AssetFiles } from './files.ts';
 import { glance, readLive, withContract } from './live.ts';
+import { askOf } from './replay.ts';
 import { Room } from './room.ts';
 import { mapText, sheetText } from './text.ts';
 
@@ -57,9 +58,14 @@ async function then(room: Room, q: URLSearchParams): Promise<unknown> {
 }
 /** the most candles of one past: a year of 5 minutes, three of 15 minutes; all there is of an hour and longer. Measured 2026-12-30 with all 82 indicators under the heap of the Dockerfile: 106,000 in 30 s, 245,000 end it */
 const PAST_MS = 120_000, MOST_WAITING = 12, MOST_PAST = 366 * DAY / STEP;
-/** the published past as CSV (past.ts), from the day `since` to the day `until` where they are named: one process at a time, a question waits for the one before it. `args`: what node is started with, by default as this process was */
-export function askPast(args: readonly string[] = [...process.execArgv, fileURLToPath(new URL('./past.ts', import.meta.url))], env = process.env) {
+/** one process at a time reads a past: a question waits for the one before it */
+export function queue() {
   let waiting = 0, turn: Promise<unknown> = Promise.resolve();
+  return <T>(run: () => Promise<T>): Promise<T> => { if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.'); waiting++; const mine = turn.then(run); turn = mine.catch(() => {}); return mine.finally(() => { waiting-- }) };
+}
+const QUEUE = queue(), program = (file: string) => fileURLToPath(new URL(file, import.meta.url));
+/** the published past as CSV (past.ts), from the day `since` to the day `until` where they are named. `args`: what node is started with, by default as this process was */
+export function askPast(args: readonly string[] = [...process.execArgv, program('./past.ts')], env = process.env, inTurn = QUEUE) {
   const run = (ask: readonly string[], res: http.ServerResponse) => new Promise<string | null>(ok => {
     if (res.destroyed) return ok(null);
     const p = spawn(process.execPath, [...args, ...ask], { env, stdio: ['ignore', 'pipe', 'pipe'], timeout: PAST_MS, killSignal: 'SIGKILL' }); let said = '';
@@ -74,9 +80,21 @@ export function askPast(args: readonly string[] = [...process.execArgv, fileURLT
     const tf = tfOf(one(q, 'tf')), s = TF_S[tf], since = day('since'), until = day('until'), at = (d: string) => Date.parse(d) / 1000, start = since ? Math.max(at(since), room.coins.get(ticker)?.reach[tf]?.from ?? -Infinity) : 0, n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, Date.now() / 1000) - start) / s) : 0;
     if (n > MOST_PAST) throw new Refusal(422, 'TOO_LONG', `Those are ${n.toLocaleString('en')} candles; one file holds at most ${MOST_PAST.toLocaleString('en')}, ${Math.floor(MOST_PAST * s / DAY)} days of ${tf}. Take it in parts, a file each, with the first and the last day of each.`);
     const ask = [ticker, tf, keysOf(q, Infinity).join(), since && String(start), until];
-    if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.');
-    waiting++; const mine = turn.then(() => run(ask, res)); turn = mine; const wrong = await mine.finally(() => { waiting-- });
+    const wrong = await inTurn(() => run(ask, res));
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });
+  };
+}
+/** entry rules on every candle there is of one coin and timeframe (replay.ts). It holds every indicator the rules read at once, over years: it has a heap of its own size (README.md "What it costs"), given back when it ends */
+const REPLAY_HEAP = '--max-old-space-size=1024';
+export function askReplay(args: readonly string[] = [...process.execArgv.filter(a => !a.startsWith('--max-old-space-size')), REPLAY_HEAP, program('./replay.ts')], env = process.env, inTurn = QUEUE) {
+  const run = (said: string) => new Promise<unknown>((ok, no) => {
+    const p = spawn(process.execPath, args, { env, stdio: ['pipe', 'pipe', 'pipe'], timeout: PAST_MS, killSignal: 'SIGKILL' }), out: Buffer[] = []; let wrong = ''; p.on('error', no); p.stdin.on('error', () => {}); p.stdin.end(said);
+    p.stdout.on('data', d => out.push(d)); p.stderr.on('data', d => { wrong = (wrong + d).slice(-500) }); p.on('close', (code, signal) => { if (code === 0) try { return ok(JSON.parse(Buffer.concat(out).toString())) } catch { wrong ||= 'no answer' } no(new Error(wrong || `ended with ${signal ?? code}`)) });
+  });
+  return async (room: Room, body: unknown): Promise<unknown> => {
+    const q = askOf(body); if (typeof q === 'string') throw new Refusal(422, 'INVALID_INPUT', q); if (!room.coins.has(q.ticker)) throw nothing(room, q.ticker); const from: Record<string, number> = {}, now = Date.now() / 1000;
+    for (const c of room.coins.values()) for (const [tf, r] of Object.entries(c.reach)) if (r) from[`${c.ticker}|${tf}`] = Math.max(r.from, now - MOST_PAST * TF_S[tf]);
+    try { return { ticker: q.ticker, timeframe: q.timeframe, rules: await inTurn(() => run(JSON.stringify({ ...q, from }))) } } catch (e) { if (e instanceof Refusal) throw e; log('warn', 'replay_failed', { ticker: q.ticker, timeframe: q.timeframe, message: (e as Error).message }); throw new Refusal(503, 'NOT_COUNTED', `The past of ${q.ticker} ${q.timeframe} could not be counted: ${(e as Error).message}`) }
   };
 }
 /** the questions that carry alarms */
@@ -92,7 +110,7 @@ async function bodyOf(req: http.IncomingMessage): Promise<unknown> {
   let s = ''; for await (const part of req) { s += part; if (s.length > MOST_BODY) throw new Refusal(413, 'TOO_LARGE', 'The request is too large.') }
   try { return JSON.parse(s) } catch { throw new Refusal(422, 'INVALID_INPUT', 'The request is not JSON.') }
 }
-export function makeServer(workerKey: string, room: Room, past = askPast()): http.Server {
+export function makeServer(workerKey: string, room: Room, past = askPast(), replay = askReplay()): http.Server {
   const key = Buffer.from(workerKey), known = (got: unknown) => { if (typeof got !== 'string') return false; const g = Buffer.from(got); return g.length === key.length && crypto.timingSafeEqual(g, key) };
   const send = (res: http.ServerResponse, status: number, body: unknown, type = 'application/json') => { const s = typeof body === 'string' ? body : JSON.stringify(body); res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(s), 'cache-control': 'no-store' }); res.end(s) };
   return http.createServer(async (req, res) => {
@@ -101,7 +119,7 @@ export function makeServer(workerKey: string, room: Room, past = askPast()): htt
       if (req.method !== 'GET' && req.method !== 'POST') throw new Refusal(404, 'NOT_FOUND', 'No such route.');
       if (url.pathname === '/health' && req.method === 'GET') return send(res, 200, room.health());
       if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
-      if (req.method === 'POST') return send(res, 200, await asked(room, url.pathname, await bodyOf(req)));
+      if (req.method === 'POST') { const body = await bodyOf(req); return send(res, 200, await (url.pathname === '/v1/replay' ? replay(room, body) : asked(room, url.pathname, body))) }
       if (url.pathname === '/v1/then') return send(res, 200, await then(room, url.searchParams));
       if (url.pathname === '/v1/past') return await past(room, url.searchParams, res);
       const a = answer(room, url); return a.text !== undefined ? send(res, 200, a.text, 'text/plain; charset=utf-8') : send(res, 200, a.json);

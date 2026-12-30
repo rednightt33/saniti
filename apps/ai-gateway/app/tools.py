@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import alarms, cases
+from . import alarms, cases, replayed
 from .cases import BEST_PCT, PROVEN_TRADES
 from .checks import BY_EDGE, FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WAIT_MINUTES, WHY_NOT, Refused, known, laid, reward, session, trade, waits
 from .door import trader_of_request
@@ -266,7 +266,8 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
     share, more = RULES_CHARS // max(1, min(ACTIVE_SHOWN, len(active))), lambda s: f' (all of it: read_journal with strategy "{s["name"]}")'
-    out.append('# Strategies, the newest version of each\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} ({"launched" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version{after(s)}: {cut(s["reason"], max(200, share // 4))}\n  {cut(cases.per_coin(j["tested"].get(s["strategy_id"], []), j["traded"].get(s["strategy_id"], [])), max(160, share // 5))}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
+    counted = lambda s: f'\n  {cut(replayed.said(*j["replayed"].get(s["strategy_id"], (None, ()))), 500)}' if s['entry'] else ''  # noqa: E731
+    out.append('# Strategies, the newest version of each' + (f'. {replayed.HEAD}' if any(s['entry'] for s in active) else '') + '\n' + ('\n'.join(f'- {s["name"]} v{s["version"]} ({"launched" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}): {cut(s["rules"], share * 3 // 4, more(s))}\n  Why this version{after(s)}: {cut(s["reason"], max(200, share // 4))}\n  {cut(cases.per_coin(j["tested"].get(s["strategy_id"], []), j["traded"].get(s["strategy_id"], [])), max(160, share // 5))}{counted(s)}' for s in active[:ACTIVE_SHOWN]) or 'None in use.')
                + (cut(f'\n{len(active) - ACTIVE_SHOWN} more are active, retire what you do not use: {", ".join(s["name"] for s in active[ACTIVE_SHOWN:])}', 1000) if len(active) > ACTIVE_SHOWN else ''))
     if any(not s['entry'] for s in active):
         out.append('# NO ENTRY RULE: EDGE cannot tell when these come true, so it can neither launch nor follow them. Save each again with entry\n' + cut(', '.join(s['name'] for s in active if not s['entry']), 400))
@@ -313,8 +314,9 @@ def after(s):
     return f' (after trade {", ".join(map(str, s["trades"][-5:]))})' if s['trades'] else ''
 
 
-def versions_text(rows):
-    return '\n\n'.join([f'# {rows[0]["name"]}, every version, newest first', section([f'v{s["version"]} ({s["status"]}, {when(s["created_at"])}{f", holds {s['hold_hours']} h at most" if s["hold_hours"] else ""}): {s["rules"]}\nWhy{after(s)}: {s["reason"]}' for s in rows], 40_000, 40_000),        # whole: the next version is written from it
+def versions_text(rows, counted=None):
+    """`counted`: {strategy id: what EDGE counted of it and what its own test said}"""
+    return '\n\n'.join([f'# {rows[0]["name"]}, every version, newest first', section([f'v{s["version"]} ({s["status"]}, {when(s["created_at"])}{f", holds {s['hold_hours']} h at most" if s["hold_hours"] else ""}): {s["rules"]}\nWhy{after(s)}: {s["reason"]}' + (f'\n{replayed.said(*counted[s["strategy_id"]], coins=True)}' if s['strategy_id'] in (counted or {}) else '') for s in rows], 40_000, 40_000),        # whole: the next version is written from it
                         *([f'# Its entry rule now, in the form save_strategy takes\n{json.dumps(alarms.written(rows[0]["entry"]), ensure_ascii=False)}'] if rows[0].get('entry') else [])])
 
 
@@ -587,7 +589,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         rows = await store.versions(trader, strategy)
         if not rows:
             raise Refused(f'You have no strategy {strategy!r}. read_journal without a name lists yours.')
-        return versions_text(rows)
+        return versions_text(rows, await store.replayed(trader))
 
     @tool('Read your account', READS)
     async def read_account(trader) -> str:
