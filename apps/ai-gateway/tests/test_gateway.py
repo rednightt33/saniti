@@ -720,7 +720,7 @@ def test_the_entry_rule_of_a_strategy_is_saved_for_edge_to_go_in_by(gateway, dat
     assert fake.rehearsed['quiet_seconds'] == 300 and fake.rehearsed['alarm']['setup'] == {'within': 6, 'conditions': [dict(indicator='dv_liquidations', output='bar_l', compare='value', op='above', level=0)]}
     assert fake.rehearsed['alarm']['conditions'][0] == dict(indicator='price', output=None, compare='value', op='above', level=None, than=dict(indicator='price', output='high', over=dict(how='max', n=3), before=1))
     account = says(gateway, 'read_account', trader=t)
-    assert 'NO ENTRY RULE' not in says(gateway, 'read_journal', trader=t) and '"second_push" v1 (HYPE, 1h; all of: Price: above' in account and 'The entry rule of a strategy that is NOT LAUNCHED: its signals are written down, nothing is traded. Not true since' in account
+    assert 'NO ENTRY RULE' not in says(gateway, 'read_journal', trader=t) and '"second_push" v2 (HYPE, 1h; all of: Price: above' in account and 'The entry rule of a strategy that is NOT LAUNCHED: its signals are written down, nothing is traded. Not true since' in account
     refuses(gateway, 'remove_alarm', 'is the entry rule of your strategy', trader=t, name='second_push', reason='It rings too much.')
     refuses(gateway, 'save_alarm', 'change it with save_strategy', trader=t, name='second_push', timeframe='1h', conditions=[dict(indicator='rsi', op='above', level=70)], reason='Another one.')
     said = says(gateway, 'save_strategy', **s, launch=True)
@@ -821,7 +821,72 @@ def test_a_wrong_name_is_answered_with_the_one_it_was_meant_for(gateway):
     alarm = lambda name: dict(trader='claude-steps', name='guessed', timeframe='1h', reason='To look at it.', conditions=[dict(indicator=name, op='above', level=1)])      # noqa: E731
     for wrong, right in (('dv_liquidation', 'dv_liquidations'), ('cvd', 'dv_cvd_futures'), ('RSI14', 'rsi'), ('absorption', 'dv_bubbles'), ('liquidations_long', 'dv_liquidations')):
         refuses(gateway, 'save_alarm', f'{wrong!r} is not an indicator. Do you mean {right}', **alarm(wrong))
-    refuses(gateway, 'save_alarm', "'zzz' is not an indicator. list_indicators names them", **alarm('zzz'))
+    refuses(gateway, 'save_alarm', "'zzz' is not an indicator. list_indicators without a name gives all of them", **alarm('zzz'))
+    # every tool that is given one answers alike (claude-6, 2026-12-30: bollinger_percent_b, refused by register_experiment without the right one)
+    meant = "'dv_liquidation' is not an indicator. Do you mean dv_liquidations"
+    refuses(gateway, 'read_recent', meant, ticker=BTC, timeframe='1h', indicators=['dv_liquidation'])
+    refuses(gateway, 'register_experiment', meant, hypothesis='Forced sellers are done there.', rules='Long at the next open, out after a day.', tickers=[BTC], timeframe='1h', indicators=['rsi', 'dv_liquidation'])
+    refuses(gateway, 'list_indicators', meant, indicator='dv_liquidation')
+
+
+def test_a_condition_beside_another_coin(gateway, fake):
+    """the user 2026-12-30: "Membandingkan 2 coin ok"; the hour and the day were turned down: they are shown, and no condition"""
+    s = dict(trader='claude-beside', name='weaker', rules='Short a coin that falls faster than BTC.', reason='Its buyers left while BTC stood.')
+    pct = lambda n: dict(how='change_pct', n=n)      # noqa: E731
+    weaker = dict(indicator='price', over=pct(72), op='below', level=-5, than=dict(indicator='price', over=pct(72), ticker=BTC))
+    said = says(gateway, 'save_strategy', **s, entry=dict(side='short', timeframe='1h', stop_atr=2, target_atr=3, tickers=['CRYPTO:HYPE'], conditions=[weaker]))
+    assert 'Price, its change over 72 candles in %: below Price of BTC, its change over 72 candles in %' in said, said
+    assert fake.rehearsed['alarm']['conditions'] == [dict(indicator='price', output=None, compare='value', op='below', level=-5, over=pct(72), than=dict(indicator='price', output=None, over=pct(72), ticker=BTC))]
+    refuses(gateway, 'save_strategy', "'CRYPTO:NO' is not a coin that is read", **s, entry=dict(side='short', timeframe='1h', stop_atr=2, target_atr=3, conditions=[{**weaker, 'than': dict(indicator='price', ticker='CRYPTO:NO')}]))
+    for output in ('hour', 'weekday'):
+        refuses(gateway, 'save_strategy', f'The price is its close, open, high, low, volume, not {output!r}', **s, entry=dict(side='short', timeframe='1h', stop_atr=2, target_atr=3, conditions=[dict(indicator='price', output=output, op='above', level=13)]))
+    assert 'more than 90% of the others in the window are lower' in says(gateway, 'list_indicators', indicator='rsi')
+
+
+def test_whatever_was_ever_written_can_be_found(gateway, database):
+    """45 notes to avoid stood nowhere (claude-1, 2026-12-29), and older tests, decisions and handovers were cut off"""
+    t, words = 'claude-finds', 'Long PUMP after 3 red days loses 0.4% a trade'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        first = c.execute("INSERT INTO ai_trader.note (trader, created_at, kind, ticker, text) VALUES (%s, now() - interval '9 days', 'avoid', 'CRYPTO:HYPE', %s) RETURNING note_id", (t, words + ' (100%_sure).')).fetchone()[0]
+        c.execute("INSERT INTO ai_trader.note (trader, kind, text) SELECT %s, 'avoid', 'Absorption number ' || n || ' leads nowhere: ' || repeat('it was tried coin by coin. ', 18) FROM generate_series(1, 50) n", (t,))
+        c.execute("INSERT INTO ai_trader.handoff (trader, created_at, saw) VALUES (%s, now() - interval '9 days', 'The basis of PUMP stood at its lowest.'), (%s, now(), 'Nothing new was seen this time.')", (t, t))
+    try:
+        journal = says(gateway, 'read_journal', trader='claude-2')
+        assert f'\n{first} HYPE: {words}' in journal and 'Before them, what each begins with: read_journal with find opens any of them' in journal and '100%_sure' in journal, 'every one of them is named at least'
+        found = says(gateway, 'read_journal', trader='claude-2', find='pump RED')
+        assert f'- {first} avoid, CRYPTO:HYPE ({t}, ' in found and '(100%_sure).' in found and found.startswith("What holds 'pump RED', newest first\n\n# What the AI traders say to avoid, 1\n"), found
+        assert says(gateway, 'read_journal', trader='claude-2', find=str(first)).count('\n- ') >= 1 and 'basis of PUMP' not in found, 'the handovers of another AI are its own'
+        assert 'basis of PUMP' in says(gateway, 'read_journal', trader=t, find='basis')
+        # a sign that means "anything" to the database is only a sign here
+        assert '100%_sure' in says(gateway, 'read_journal', trader=t, find='100%_s') and 'Nothing holds all of' in says(gateway, 'read_journal', trader=t, find='100%zzz')
+        many = says(gateway, 'read_journal', trader=t, find='absorption')
+        assert '# What the AI traders say to avoid, 50\n' in many and 'older ones are left out' not in many and len(many) < 50_000
+        refuses(gateway, 'read_journal', 'stands by itself', trader=t, find='absorption', strategy='x')
+        refuses(gateway, 'read_journal', 'stands by itself', trader=t, find='  ')
+    finally:
+        with psycopg.connect(database['owner'], autocommit=True) as c:
+            c.execute('ALTER TABLE ai_trader.note DISABLE TRIGGER USER')
+            c.execute('DELETE FROM ai_trader.note WHERE trader = %s', (t,))
+            c.execute('ALTER TABLE ai_trader.note ENABLE TRIGGER USER')
+
+
+def test_an_account_names_the_version_a_signal_is_of_and_the_chances_still_on_their_way(gateway, database):
+    """claude-6, 2026-12-30: "NOT LAUNCHED: 1 signals" of a version that was replaced, while the one in use is launched; and what was left showed only once it had ended"""
+    t = 'claude-versions'
+    s = dict(trader=t, name='flush', rules='Long where forced sellers are done.', reason='They have to sell, and then nobody does.')
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+        says(gateway, 'save_strategy', **s, entry=RULE)
+        says(gateway, 'save_strategy', **s, entry=RULE, launch=True)
+        ids = [r[0] for r in c.execute('SELECT strategy_id FROM ai_trader.strategy WHERE trader = %s ORDER BY version', (t,))]
+        c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not) VALUES (%s, %s, 'CRYPTO:HYPE', 'short', '1h', now() - interval '20 hours', 2, 3, 48, 'passed', 'not_launched')", (t, ids[0]))
+        c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not, entry, best_r, worst_r, read_to) VALUES (%s, %s, 'CRYPTO:HYPE', 'short', '1h', now() - interval '3 hours', 2, 3, 48, 'passed', 'ran', 100, 0.8, -0.25, '2026-12-30 03:00+00')", (t, ids[1]))
+        c.execute("INSERT INTO ai_trader.signal (trader, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not) VALUES (%s, 'CRYPTO:BTC', 'long', '1h', now(), 2, 3, 48, 'passed', 'condition')", (t,))
+        c.execute("INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not, entry, exit, ended_at, ended_by, result_r, best_r, worst_r) VALUES (%s, %s, 'CRYPTO:BTC', 'short', '1h', now() - interval '30 hours', 2, 3, 48, 'passed', 'ran', 100, 97, now(), 'target', 1.4, 1.5, -0.1)", (t, ids[1]))
+    mine = says(gateway, 'read_account', trader=t)
+    assert '- flush v1, since replaced by v2: 1 signals, 0 ended' in mine and '- flush v2: 2 signals, 1 ended' in mine and 'NOT LAUNCHED' not in mine.split('# What your entry rules make')[1].split('\n\n')[0], mine
+    left = mine.split('# Chances that were left, and how each goes by the rule\n')[1].split('\n\n')[0].split('\n')
+    assert len(left) == 3 and 'long BTC' in left[0] and left[0].endswith('; STILL FOLLOWED') and left[1].endswith('; STILL FOLLOWED: at best +0.80 R, at worst -0.25 R until 2026-12-30 03:00 UTC') and left[2].endswith('; target, +1.40 R'), left
 
 
 def test_an_entry_that_waits_for_its_price(gateway, database, fake):

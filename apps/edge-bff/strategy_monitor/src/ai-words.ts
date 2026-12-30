@@ -24,3 +24,9 @@ export function plain(c: Pick<AiAlarm['conditions'][number], 'words' | 'now' | '
 }
 /** an AI's own name for a thing: "btc_eth_rebut_ema_1h" is "BTC ETH rebut EMA 1h"; `coins`: the tickers there are */
 export const called = (name: string, coins: readonly string[]): string => up(name.split('_').map(w => coins.includes(w.toUpperCase()) ? w.toUpperCase() : w.replace(/^(ema|sma|rsi|oi|cvd|atr)(\d*)$/, (_, a, n) => a.toUpperCase() + (n && ' ' + n))).join(' '));
+/** what EDGE wrote when it went in by a rule (engine/desk.py signals): when that was, every condition by itself, each step that came before as one, and where its lines stood; null: the words are an AI's */
+export function byRule(s: string): { timeframe: string; at: string; held: string[] } | null {
+  const m = /^EDGE went in by itself: every condition of \S+ v\d+ was true at the (\S+) close of (.+? (?:UTC|WIB))\. ([^]+)$/.exec(s); if (!m) return null;
+  const [rule, ...lines] = m[3].split(/\.? (?=The (?:stop|target) stands at )/), k = rule.search(/(?:^|; )first, on /), own = k < 0 ? rule : rule.slice(0, k), steps = k < 0 ? [] : rule.slice(k).replace(/^; /, '').split(/; and (?=before that )/);
+  return { timeframe: m[1], at: m[2], held: [...own.split('; '), ...steps, ...lines].map(x => up(x.trim().replace(/\.$/, ''))).filter(Boolean) };
+}
