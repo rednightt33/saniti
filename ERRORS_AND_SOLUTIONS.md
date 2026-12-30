@@ -25897,6 +25897,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
+### M1712 — Beside a coin's chart the change of the open interest, and the positions opened and closed, were counted in dollars though told in percent (found 2026-12-30 by the agent, on the first questions to the real model, before the page was on the beta; fixed the same day in `5f8b4c68d`; tested by its author only)
+
+- **Symptom:** "kalau open interest turun lebih dari 3% tapi harganya naik, 24 jam kemudian biasanya gimana?" on BTC's real candles of an hour gave 164 cases; a count made apart from it, from the contract's own rows, gave 111. No reader saw it: the engine with it ran on `screener-table-beta` for less than an hour, and no page asked it of a coin.
+- **Verified root cause (code):** `apps/screener-table/src/coin.ts` set the indicators' unit to `USDT` for every output that has the setting. The change of the open interest was then that of its worth, which falls with the price while nobody closes a thing; the longs and shorts opened and closed (DV10) were dollars under the words "% of open interest".
+- **Why no test saw it:** `tests/coin.test.ts` held the page's figures against the same formula with the same settings, so both were wrong together.
+- **General class:** a setting of an indicator taken over for all its outputs, where it changes what some of them mean; and a test whose expected value comes by the way it tests.
+- **Solution:** the unit is dollars only for an output told in dollars; every other one keeps the chart's own. A new test holds all 40 figures of the contract against the Terminal's indicators **as they stand on the chart**: a percentage the same number, an amount the same coins times the price (red with the old line). The case itself: 111, 49 up and 62 down, mean −0.14%, profit factor 0.85, the same both ways.
+- **Lesson:** a figure is checked against one that is come by another way.
+
 ### M1711 — The Terminal's chat kept the chart's candles until the day changed (found 2026-12-30 by the agent, reading the code for stage 3; reproduced and fixed the same day, on the branch; tested by its author only)
 
 - **Symptom:** on candles shorter than a day a second question about marked candles, a test or big moves on the same day missed the candles that had closed since the first; on daily candles with live prices the day's candle stayed as it was at the first question. Reproduced beside a made-up coin: a new candle at 48,777.25 came between two questions, and the second still answered from the old ones.
