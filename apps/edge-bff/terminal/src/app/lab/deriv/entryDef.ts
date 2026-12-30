@@ -52,7 +52,7 @@ export function entryDef(r: any, base: any, api: DerivApi, contract: (tf: string
       const lots = S.lots.map(x => ({ t:x.t, price:x.price, net:p.unit === 'Coins' ? x.coins : x.coins * x.price })); for (const x of lots) { const k = candleAt(x.t); if (k >= 0) foot.set(k, (foot.get(k) ?? 0) + x.net) }
       return { id:w.name, name:w.name, codes:[w.name], side:'l', listed:false, c:w.c, ink:w.ink, down:w.down, held:w.futures ? 'still open' : 'bought', on:on.has(w.k), net:value(p, S), cost:S.avg, dist:dist(w, S, E.close), line:[], days:lots, foot, unit:unitOf(p), write, gain:(d => d === null ? '' : pct(d))(dist(w, S, E.close)) } });
     const lv: Lv = { shape:viewOf(p), s, e, ents, zones:[], names:false, show:true, unit:'Candles', costWord:'Avg entry', candles:t => t >= 0 && t < n ? [t, t] : null, day:t => moment(t < n ? starts[t] : t, !days, false) };         // a candle, or a moment
-    return Object.assign(out, { _lv:lv, _E:E, _from:from, _to:to, _rows:rowSeconds(c.tf), _begins:c.begins(), _spot:memo.spot });
+    return Object.assign(out, { _lv:lv, _E:E, _from:from, _to:to, _rows:rowSeconds(c.tf), _begins:c.begins(), _spot:memo.spot, _late:c.late && to > Date.now() / 1000, _stopped:c.quietSince().oi });
   };
   const why = (raw: any) => !api.live ? 'Needs live data' : raw?._state === 'loading' ? 'Loading' : raw?._state === 'failed' ? 'Could not be loaded: trying again' : raw?._state === 'none' ? 'No futures data for this coin' : 'No futures data in this period';
   const when = (raw: any) => raw?._from === undefined ? '' : spell(raw._from, raw._to);
@@ -70,7 +70,7 @@ export function entryDef(r: any, base: any, api: DerivApi, contract: (tf: string
     const group = (t: string, tip: string, l: Who[]) => l.length ? `<tr class="ldb-grp" title="${tip}"><td colspan="4">${t}</td></tr>${l.map(row).join('')}` : '', L = listed(p);
     const till = E.at === null ? 0 : E.at + raw._rows, price = E.close === null ? '' : `${till > Date.now() / 1000 ? 'Latest futures price' : `Futures price at ${till % DAY ? moment(till - 60, true, false) : `the end of ${moment(till - DAY, false, false)}`} UTC`}: ${api.price(E.close)}`;
     const rows = raw._rows, by = rows > 4 * HOUR ? 'daily' : '4-hour', first = E.times[0], spot = L.some(w => !w.futures);
-    const less = [first - raw._from >= Math.max(rows, 2 * HOUR) ? `Counted from ${moment(first, first % DAY !== 0)}: the futures data begins there` : '', rows > HOUR ? `Read from ${by} candles, which reach back this far; the hourly ones do not` : '',
+    const less = [raw._late ? 'Live figures are late' : raw._stopped && till > Date.now() / 1000 && L.some(w => w.futures) ? `Open interest stopped coming at ${moment(raw._stopped, true, false)} UTC` : '', first - raw._from >= Math.max(rows, 2 * HOUR) ? `Counted from ${moment(first, first % DAY !== 0)}: the futures data begins there` : '', rows > HOUR ? `Read from ${by} candles, which reach back this far; the hourly ones do not` : '',
       spot && raw._spot === null ? 'No spot data in this period' : spot && raw._spot - first >= Math.max(rows, 2 * HOUR) ? `Spot counted from ${moment(raw._spot, raw._spot % DAY !== 0)}: its data begins there` : '',
       L.some(w => w.futures) && E.gaps ? E.gaps === E.times.length ? 'Who opened and closed is not known in this period: no longs or shorts to count' : `Who opened and closed is not known in ${Math.max(1, Math.round(100 * E.gaps / E.times.length))}% of the period: longs and shorts miss that part` : ''].filter(Boolean);
     return head + `<div class="ldb-scroll"><table class="ldb-t ldb-ld"><thead><tr><th>Side</th><th title="${p.unit === 'Coins' ? 'Coins' : 'USDT, at the price they came in at'}">Amount</th><th title="The average price they came in at">Avg entry</th><th title="Their gain or loss at the price below">vs price</th></tr></thead><tbody>${
@@ -84,6 +84,6 @@ export function entryDef(r: any, base: any, api: DerivApi, contract: (tf: string
     view:true, paint:EntryPaint, hl:true, endLabels:true, box, boxSide:true, compute,
     pickPeriod, pickLabel, pickSpan, spanOn, spanColor:'#b45309',
     /* the row in the legend: the averages while the box is hidden, and why there is none */
-    note:(_i: number, raw: any, p: any) => !raw?._E ? why(raw) : p.box !== false ? '' : listed(p).filter(w => p[w.on] !== false && raw._E[w.k].avg !== null).map(w => `<b style="color:${w.ink}">${w.name}</b> ${api.price(raw._E[w.k].avg)}`).join(' · '),
+    note:(_i: number, raw: any, p: any) => !raw?._E ? why(raw) : p.box !== false ? '' : listed(p).filter(w => p[w.on] !== false && raw._E[w.k].avg !== null).map(w => `<b style="color:${w.ink}">${w.name}</b> ${api.price(raw._E[w.k].avg)}`).concat(raw._late ? ['live figures are late'] : []).join(' · '),
   };
 }

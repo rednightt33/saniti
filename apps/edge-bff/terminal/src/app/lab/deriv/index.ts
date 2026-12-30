@@ -2,16 +2,16 @@
    what is said while they are not there. Their words, lines and colours are look.ts, the formulas formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only
    (vite.config.ts). */
 import './deriv.css';
-import { PUBLISHED_DAYS, trapDays } from './formulas';
+import { byPrice, PUBLISHED_DAYS, RATIO_TOP, rolling, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
-import { amount, axis, daysOf, lacking, LINES, lookOf, NEEDS, pct1, said } from './look';
+import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
 import ROWS from './registry.json';
 import { contractOf, DAY, rowSeconds, startOf, type Contract } from '../../../data/derivatives';
 import { codeText } from '../../../../../shared/instrument-code';
 import { derivHooks, type DerivApi } from '../../derivHooks';
 import { entryDef } from './entryDef';
 import { inventoryDef } from './inventoryDef';
-export { lacking, said, unusual } from './look';
+export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
 
 /* a list of their own beside data/indRegistry.json (the user's plan, 2026-12-27): the Screener, the Backtest and the alerts read that one,
    and none of them has a coin's contract; an id no list of theirs holds is lab (catalog/releases.json) */
@@ -41,11 +41,16 @@ derivHooks.def = (r, base, api: DerivApi) => {
     memo = { key, out:heldOn([...rows(a, from), ...(from < Infinity ? rows(b, Infinity) : [])], days, starts, ends) }; return memo.out };
   const other = (p: any) => r.key === 'dv_trap' && trapDays(p) !== PUBLISHED_DAYS;
   return {
-    ...lookOf(r, base, codeText(api.symbol), api.tf), job:undefined,
+    ...lookOf(r, base, codeText(api.symbol), api.tf, () => api.view()), job:undefined,
     compute:(p: any) => api.live ? api.run(r.key, p, other(p) ? { ...figures().on(api.keys), held } as any : figures().on(api.keys)) : api.run(r.key, p, undefined as any),
-    note:(i: number, raw: any, p: any, shift = 0) => { if (!api.live) return 'Needs live data'; const c = contractOf(api.symbol, api.tf), k = i - shift, D = c.state === 'ready' ? c.on(api.keys) : null;
+    note:(i: number, raw: any, p: any, shift = 0) => { if (!api.live) return 'Needs live data'; if (i - shift > last) return ''; const c = contractOf(api.symbol, api.tf), k = i - shift, D: any = c.state === 'ready' ? c.on(api.keys) : null;
+      const quiet = D && k === last && READS[r.key] ? c.quietSince()[READS[r.key]] : null, stopped = quiet === null ? '' : `${READ_NAMES[READS[r.key]]} stopped coming at ${clock(quiet)}`, before = r.key === 'dv_ls_zscore' && D ? D.lsBefore.filter((x: any) => x !== null).length : 0, have = D ? before + k + 1 - firstOf(D, r.key) : 0, need = r.key === 'dv_ls_zscore' ? zNeeds(p, D?.step ?? DAY) : NEEDS[r.key]?.(p) ?? 0;
+      const more = !D || !raw ? [] : [unreadWhy(r.key, raw, p, k), r.key === 'dv_trap' && trapView(p) === 'ratio' && raw.st?.[k] && raw.up?.[k] === null ? `its reference line lies beyond ${RATIO_TOP}×` : '', r.key === 'dv_oi_flow' && !byPrice(p) && (raw.xl?.[k] ?? null) !== null && partly(D, k, rolling(p)) ? 'a part of the change in open interest is not known' : '',
+        r.key === 'dv_strength' && raw.spot?.[k] === null && raw.fut[k] !== null && D.s[k] !== null && k + 1 - firstOf(D, 'x_spot') < need ? `spot needs ${need} candles (${k + 1 - firstOf(D, 'x_spot')} so far)` : '',
+        SUMMED.has(r.key) && D.with[k] ? `with the ${D.with[k] * D.step / 60} minutes before it, which have no price candle` : ''].filter(Boolean), told = (t: string) => linesOf(r.key, p).every(x => (raw?.[x]?.[k] ?? null) === null) ? t : [t, ...more].filter(Boolean).join(' · ');
       /* a candle with a price and no buyers and sellers: a part of it came from another source; and the open interest of a 5-minute candle that has just closed */
       const wait = !D || r.key !== 'dv_trap' ? 0 : trapDays(p) - Math.floor((ends[k] - (other(p) ? far() : c).begins()) / DAY);
-      return said(r.key, k, raw, p, last, other(p) && waits() ? 'loading' : c.state, c.late, !D || D.c[k] === null || D.c[k] === undefined ? '' : D.f[k] === null ? 'A part of this candle is not known yet: Binance’s file of the day comes the next day' : wait > 0 ? `Needs ${daysOf(p)} of futures data (${trapDays(p) - wait} so far)` : k + 1 < (NEEDS[r.key]?.(p) ?? 0) ? `Needs ${NEEDS[r.key](p)} candles of history (${k + 1} so far)` : D.step === 300 && k === last - 1 && D.oi[k] === null && !c.late ? 'Being read' : lacking(r.key, k, raw, p, k === last)) },
+      return told(said(r.key, k, raw, p, last, other(p) && waits() ? 'loading' : c.state, c.late, stopped ? stopped : !D || D.c[k] === null || D.c[k] === undefined ? '' : D.f[k] === null ? 'A part of this candle is not known yet: Binance’s file of the day comes the next day' : wait > 0 ? `Needs ${daysOf(p)} of futures data (${trapDays(p) - wait} so far)` : have > 0 && have < need ? `Needs ${need} candles of ${firstOf(D, r.key) ? 'futures data' : 'history'} (${have} so far)` : D.step === 300 && k === last - 1 && D.oi[k] === null && !c.late ? 'Being read' : lacking(r.key, k, raw, p, k === last)))
+        .replace('Top traders follow a day later', ends[k] <= starts[last] - 2 * DAY ? 'Binance has not given the top traders of this day yet' : 'Top traders follow a day later') },
   };
 };

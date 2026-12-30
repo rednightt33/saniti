@@ -50,13 +50,13 @@ export function inventoryDef(r: any, base: any, api: DerivApi, contract: (tf: st
       memo = { key, I, day:lastDay(h, from, till, p), on:lines };
     }
     const first = LINES_OF.map(w => (out[w.out] = memo!.on[w.out]).findIndex((v: number | null) => v !== null)).filter(k => k >= 0);
-    return Object.assign(out, { _I:memo.I, _day:memo.day, _from:from, _to:to, _s:first.length ? Math.min(...first) : n, _rows:rowSeconds(c.tf), _late:c.late && to > Date.now() / 1000 });
+    return Object.assign(out, { _I:memo.I, _day:memo.day, _from:from, _to:to, _s:first.length ? Math.min(...first) : n, _rows:rowSeconds(c.tf), _late:c.late && to > Date.now() / 1000, _stopped:to > Date.now() / 1000 ? c.quietSince().oi : null });
   };
   const why = (raw: any) => !api.live ? 'Needs live data' : raw?._state === 'loading' ? 'Loading' : raw?._state === 'failed' ? 'Could not be loaded: trying again' : raw?._state === 'none' ? 'No futures data for this coin' : raw?._turned ? 'The period ends before it starts' : 'No futures data in this period';
   const has = (raw: any) => !!raw?._I && (raw._I.futuresFrom !== null || raw._I.spotFrom !== null), at = (t: number) => moment(t, t % DAY !== 0);
   /** what the lines leave out */
   const less = (raw: any, p: any): string[] => { const I = raw._I as Inventory, fut = listed(p).some(w => w.futures), spot = listed(p).some(w => !w.futures), rows = raw._rows, late = Math.max(rows, 2 * HOUR); return [
-    raw._late ? 'Live figures are late' : '',
+    raw._late ? 'Live figures are late' : raw._stopped && fut ? `Open interest stopped coming at ${at(raw._stopped)} UTC` : '',
     rows > HOUR ? `Read from ${rows > 4 * HOUR ? 'daily' : '4-hour'} candles, which reach back this far; the hourly ones do not` : '',
     fut && I.futuresFrom === null ? 'No futures data in this period' : fut && I.futuresFrom! - raw._from >= late ? `Futures counted from ${at(I.futuresFrom!)}: the data begins there` : '',
     fut && I.hole && I.hole[1] - I.hole[0] >= DAY ? `No futures data ${spell(...I.hole)}` : '',

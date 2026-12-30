@@ -4,19 +4,31 @@
 import '@edge-lab';
 import { bindAll, everyBar, holdsOn, oneBroker, reader, type Bound, type OnDays, type SeriesDef } from '../../shared/every-bar.ts';
 import { holds } from '../../shared/screen-parts.ts';
+import { stateOn, type Limits, type State } from '../../shared/states.ts';
 import { BOARDS, INVESTORS, type FlowRows } from '../../terminal/src/calc/flow.ts';
 import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 
 /** the same of a coin's chart, in one file with the formulas (over-coin.ts) */
 export { bigCoin, levelsOf, nowOf, overCoin } from './over-coin.ts';
 
-export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string } }
+export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
+/** what a state is read by, as the service writes it (apps/screener-table src/marks.ts) */
+export interface Marked { s: State; l: Limits; gap?: SeriesDef; pct?: 1; lo?: SeriesDef; hi?: SeriesDef; up?: SeriesDef; dn?: SeriesDef; meas?: Record<string, unknown>; flow?: 1; plain?: 1 }
+type Bar = ReturnType<typeof everyBar>;
+/** On which side a state stands on every candle (1, -1, 2 inside, 0 not, null unknown) and its figure there. `bar`: what a series says on each of them, null where the chart has not what it is read from */
+export function sidesOf(st: Marked, def: SeriesDef, N: number, bar: (d: SeriesDef) => Bar | null, side?: (v: (number | null)[]) => (number | null)[]): { side: (number | null)[]; v: (number | null)[] } | null {
+  const num = (x: ArrayLike<any> | undefined) => Array.from({ length: N }, (_, k) => { const y = x?.[k]; return typeof y === 'number' && Number.isFinite(y) ? y : null }), own = bar(def); if (!own) return null; let v = num(own.num);
+  if (st.up || st.dn) { const on = (d: SeriesDef | undefined) => { const b = d && bar(d); return !d ? undefined : b?.on ?? null }, U = on(st.up), D = on(st.dn); if (U === null || D === null) return null; const at = (x: ArrayLike<any>[] | undefined, k: number) => !!x?.some(s => !!s[k]), known = v.findIndex(y => y !== null); return { v, side: v.map((_, k) => known > 0 && k < known ? null : at(U, k) ? st.plain ? 2 : 1 : at(D, k) ? -1 : 0) } }
+  if (st.gap) { const g = bar(st.gap)?.num; if (!g) return null; const w = num(g); v = v.map((y, k) => y === null || w[k] === null || st.pct && !w[k] ? null : st.pct ? (y / w[k]! - 1) * 100 : y - w[k]!) }
+  const line = (d: SeriesDef | undefined) => { if (!d) return undefined; const b = bar(d); return !b ? null : b }, lo = line(st.lo), hi = line(st.hi); if (lo === null || hi === null) return null;
+  const beside = lo?.side || hi?.side ? v.map((_, k) => { const a = lo?.side!(k) ?? 0, b = hi?.side!(k) ?? 0; return !a && !b ? null : b & 1 ? 1 : a & 2 ? -1 : 0 }) : undefined; return { v, side: stateOn({ v, ...(beside ? { side: beside } : side ? { side: side(v) } : lo || hi ? { lo: num(lo?.num), hi: num(hi?.num) } : {}) }, st.s, st.l) };
+}
 /** what the service gives to read them by (apps/screener-table src/on-chart.ts) */
 export interface DaysRead { tf: string; conds: ReadCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][]; classes: Record<string, string>; /** of a test: the days of a split the prices are not adjusted for, and how far back the conditions look */ torn?: string[]; look?: number }
 /** the candles of the chart, its own broker rows on them (the Terminal's), and its trades of the day */
 export interface Candles { dates: readonly string[]; o: ArrayLike<number>; h: ArrayLike<number>; l: ArrayLike<number>; c: ArrayLike<number>; v: ArrayLike<number | null> }
 export interface ChartData extends Candles { /** IHSG's, for a gain beside it */ index?: Candles; rows?: FlowRows; trade?: readonly { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }[] }
-export interface OverChart { /** the candles on which they held, the oldest first, with each figure on them */ on: { k: number; v: Record<string, number | null> }[]; /** the first and the last candle on which it is known */ from: number; to: number }
+export interface OverChart { /** the candles on which they held, the oldest first, with each figure on them; `s`: of states, on which side: 1 up or buying, -1 down or selling, 0 neither */ on: { k: number; v: Record<string, number | null>; s?: -1 | 0 | 1 }[]; /** a state's figure goes below nothing: above and below it are its sides */ signed?: boolean; /** the first and the last candle on which it is known */ from: number; to: number }
 
 /** the Terminal's rows as the formulas' store has them: the same columns, none copied */
 const like = (R: FlowRows, dates: readonly string[]): BrokerRowsLike => ({ rows: R.n, dates, brokers: R.brokers, investor_types: [...INVESTORS], boards: BOARDS.map(b => b === 'Cash' ? 'Tunai' : b), D: R.t, B: R.b, I: R.inv, M: R.brd, BV: R.bv, SV: R.sv, BL: R.bl, SL: R.sl, BF: R.bf, SF: R.sf }) as unknown as BrokerRowsLike;
@@ -31,15 +43,22 @@ export function overChart(read: DaysRead, x: ChartData): OverChart | null {
   // one reader for all brokers together, and one for each broker by name
   const readers = new Map<string, ReturnType<typeof reader>>(), readerOf = (br: string) => { let r = readers.get(br); if (!r) { const rows = whole && (br ? oneBroker(whole, br) : whole); readers.set(br, r = reader({ bars, rows: () => rows, flow: (flow ?? { first: null, last: null, classification: {} }) as any }, () => rows, false)) } return r };
   const bound = (d: SeriesDef): Bound | null => (d.group === 'tech' || d.group.startsWith('tech-') || (d.group === 'trade' ? !!trade && !!R : !!R)) ? bindAll([d], ctx).bound[0] ?? null : null, num = (def: SeriesDef, br: string) => { const b = bound(def), r = readerOf(br), e = b && everyBar(b, r.t, r.full).num; return e ? (i: number) => { const y = e[i]; return typeof y === 'number' ? Math.fround(y) : NaN } : null };
-  const met: Uint8Array[] = [], figs: (((i: number) => number) | null)[] = [], known: number[] = []; let last = N - 1;
+  const met: Uint8Array[] = [], figs: (((i: number) => number) | null)[] = [], known: number[] = [], sides: ((number | null)[] | null)[] = []; let last = N - 1, signed: boolean | undefined;
   for (const c of read.conds) {
-    const b = bound(c.def); if (!b) return null; const r = readerOf(c.br), all = everyBar(b, r.t, r.full), own = c.how.kind === 'number' ? num(c.def, c.br) : null, other = c.with ? num(c.with.def, c.with.br) : null; if (c.how.kind === 'number' && !own || c.with && !other) return null;
+    if (c.st) { const r = readerOf(c.br), x = sidesOf(c.st, c.def, N, d => { const b = bound(d); return b && everyBar(b, r.t, r.full) }); if (!x) return null; const m = met1(c, x, N), a = x.side.findIndex(y => y !== null); if (a < 0) return null; let z = N - 1; if (c.def.group === 'flow' || c.def.group === 'trade') { while (z >= 0 && x.side[z] === null) z--; z = Math.min(z, c.def.group === 'flow' ? lastRow : z) } met.push(m.on); sides.push(m.side); signed = m.signed; figs.push(k => x.v[k] ?? NaN); known.push(a); last = Math.min(last, z); if (c.back) { m.on.fill(0, 0, Math.max(0, z + 1 - c.back)); if (read.logic === 'all') known.push(z + 1 - c.back) } continue }
+    sides.push(null); const b = bound(c.def); if (!b) return null; const r = readerOf(c.br), all = everyBar(b, r.t, r.full), own = c.how.kind === 'number' ? num(c.def, c.br) : null, other = c.with ? num(c.with.def, c.with.br) : null; if (c.how.kind === 'number' && !own || c.with && !other) return null;
     const on = holdsOn(c.how, N, own ?? (() => NaN), other, () => all); met.push(on); figs.push(own && !c.with ? own : null);
     // the first candle on which it can be told at all: a figure's own first, the first on which a line has two sides; a signal's is the first there is
     let until = N - 1; let k = 0; if (own) while (k < N && (Number.isNaN(own(k)) || other && Number.isNaN(other(k)))) k++; else if (all.side) while (k < N && !all.side(k)) k++; known.push(k); for (const g of [c.def.group, c.with?.def.group]) if (g === 'flow') { known.push(firstRow); until = Math.min(until, lastRow) } else if (g === 'trade') { known.push(x.dates.indexOf(trade!.dates[0])); until = Math.min(until, x.dates.indexOf(trade!.dates.at(-1)!)) }
     last = Math.min(last, until); if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') known.push(until + 1 - c.back) }
   }
   const from = Math.max(0, ...known), to = last, need = read.logic === 'all' ? read.parts.length : read.logic === 'any' ? 1 : read.need, on: OverChart['on'] = [];
-  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });
-  return { on, from: Math.min(from, N), to };
+  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });
+  return { on, from: Math.min(from, N), to, ...(signed === undefined ? {} : { signed }) };
 }
+/** the candles of a state, with the side each stands on. One of two sides has both its colours; of a state asked for on one side alone the colour says buying or selling, up or down, and an oscillator past its level has none: it is no direction */
+export function met1(c: { how: OnDays; st?: Marked }, x: { side: (number | null)[]; v: (number | null)[] }, N: number): { on: Uint8Array; side: (number | null)[]; signed: boolean } {
+  let under = false, over = false; for (const y of x.v) if (y !== null) { under ||= y < 0; over ||= y > 0 } const signed = under && over, one = c.st!.s === 'extreme_high' || c.st!.s === 'extreme_low'; return { on: holdsOn(c.how, N, k => x.side[k] === null ? NaN : x.side[k] ? 1 : 0, null, () => ({})), side: x.side.map(y => y === 2 || one && !signed ? 0 : y), signed };
+}
+/** the side a candle stands on: that of the states that hold there, none where they do not agree */
+export const toneOn = (sides: readonly ((number | null)[] | null)[], met: readonly Uint8Array[], k: number): { s?: -1 | 0 | 1 } => { const xs = sides.flatMap((s, j) => s && met[j][k] ? [s[k] ?? 0] : []).filter(Boolean); return !sides.some(Boolean) ? {} : { s: (xs.length && xs.every(y => y === xs[0]) ? xs[0] : 0) as -1 | 0 | 1 } };

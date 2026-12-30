@@ -563,6 +563,23 @@ def test_a_time_the_source_wrote_nothing_down_is_dark_and_a_quiet_hour_is_not(mo
     derivatives.dark.cache_clear()
 
 
+def test_a_day_the_source_wrote_a_trace_of_is_dark_and_a_calm_day_is_not(monkeypatch):
+    """8 November 2022, the fall of FTX: 0.42M USDT liquidated on 39 billion of volume, 2.3 % of the usual share; XMR near zero the same day (check round 2026-12-30, A3-1-F5)"""
+    D, n = derivatives.DAY, 90
+    volume, forced = {i * D: 1000.0 + 300 * (i % 7) for i in range(n)}, {i * D: (1000.0 + 300 * (i % 7)) * .01 * (1 + .6 * (i % 3)) for i in range(n)}
+    volume[50 * D], forced[50 * D] = 5000.0, 1.2                                                            # five times the volume, a 40th of the usual share
+    forced[60 * D] = volume[60 * D] * .0011                                                                 # a tenth: calm, and known
+    assert derivatives.thin_days(forced, volume) == [(50 * D, 51 * D)]
+    assert derivatives.thin_days({t: v for t, v in forced.items() if t != 70 * D}, volume) == [(50 * D, 51 * D), (70 * D, 71 * D)]      # none at all on a day the market traded
+    assert derivatives.thin_days({}, volume) == [] and derivatives.thin_days({i * D: 1.0 for i in range(9)}, {i * D: 1.0 for i in range(9)}) == []      # too few days to know the usual
+    series = {"_LQSELL": forced, "_LQBUY": {t: 0.0 for t in forced}, "": volume}
+    monkeypatch.setattr(derivatives.tv, "fetch_bars", lambda name, tf, **k: ([(t, 1, 1, 1, 1, v) for t, v in series[name.split(".P")[1]].items()] if tf == "1D" else [], "x"))
+    monkeypatch.setattr(derivatives.time, "time", lambda: n * D + 5)
+    derivatives.dark.cache_clear()
+    assert derivatives.dark() == ((50 * D, 51 * D),)
+    derivatives.dark.cache_clear()
+
+
 def test_what_nobody_wrote_down_is_not_told(monkeypatch):
     """a rate carried over candles in which another was paid, and no liquidation while the source was dark: empty, never the last rate and never 0"""
     D, item = derivatives.DAY, {"contract": "XUSDT", "asset_id": "CRYPTO:X", "multiplier": 1}

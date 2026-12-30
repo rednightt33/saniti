@@ -561,6 +561,10 @@ export function initFlow(ctx: Ctx) {
       announce(i);
     } finally { xhLock = false }
   };
+  /* another chart of the layout leads (Crosshair sync): its line stands on candle i here, and a crosshair set from code tells nobody, so this chart's figures stayed those of the newest candle under a line of days
+     before (check round 2026-12-30, A3-3: the line on 19 Dec, the figures of 24 Dec). They are written with the line, once a frame; null: the newest again */
+  let led: number | null | undefined;
+  ctx.tipAt = (i: number | null) => { if(led === undefined) requestAnimationFrame(() => { const to = led ?? null; led = undefined; if(life !== lifeId()) return; const at = to ?? N-1; if(at === ctx.lastTipIdx) return; showTip(at); announce(to) }); led = i !== null && i >= 0 && i < N ? i : null };
   flowChart.subscribeCrosshairMove(p => {
     if(xhLock || followerEcho(p, flowLeads)) return;
     xhLock = true;

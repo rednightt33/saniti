@@ -125,10 +125,14 @@ class State:
         f = self.funding.get(symbol)
         if f and at < f["at"]:                                  # the slower line
             return
-        if f and following > f["next"] and f["next"] - f["at"] < 60:      # the rate settled is the last one before its time
-            self.settled[symbol, f["next"]] = (f["rate"], round((following - f["next"]) / HOUR))
+        before = f["before"] if f else None                     # the settlement before the next one, where it was heard
+        if f and following > f["next"]:
+            heard = f["next"] - f["at"] < 60
+            if heard:                                           # the rate settled is the last one before its time, for the hours since the settlement before it: a contract that goes from 8 hours to 4 pays its last 8 (B3-3)
+                self.settled[symbol, f["next"]] = (f["rate"], round((f["next"] - before if before else following - f["next"]) / HOUR))
+            before = f["next"] if heard else None
         self.rates[symbol, int(at) // STEP * STEP] = rate
-        self.funding[symbol] = {"rate": rate, "next": following, "at": at, "since": f["since"] if f and f["next"] == following else at}
+        self.funding[symbol] = {"rate": rate, "next": following, "before": before, "at": at, "since": f["since"] if f and f["next"] == following else at}
 
     def reading(self, contract: str, series: str, points: list[tuple[int, float, float]], now: float) -> None:
         with self.lock:
@@ -309,8 +313,11 @@ def scope(conn) -> list[dict]:
         WHERE c.status = 'active' AND k.venue = %s AND k.status = 'active'
           AND EXISTS (SELECT 1 FROM asset_derivative_log l WHERE l.asset_key = c.asset_key AND l.dataset = 'FUTURES_5M' AND l.status = 'SUCCESS') ORDER BY c.asset_key""", (d.VENUE,)).fetchall()
     out = [dict(zip(("asset_id", "asset_key", "contract_key", "contract", "multiplier", "venue_key", "pair", "until", "spot_until", "funding_until"), r)) for r in rows]
+    left = {}
+    for key, dataset, start in conn.execute(LEFT_SQL, (LEFT_DAYS,)).fetchall():
+        left.setdefault((key, "futures" if dataset == "FUTURES_5M" else "spot"), []).append(start)
     for x in out:
-        x["part"] = 0
+        x["part"], x["left"] = 0, {kind: left.get((x["asset_key"], kind), []) for kind in ("futures", "spot")}
         x["pair"] = x["pair"] and d.ARCHIVE_NAME.get(x["pair"], x["pair"])
         if x["spot_until"] is None:                             # no spot history of this coin, so no live candles that would stand alone
             x["pair"] = None
@@ -523,7 +530,8 @@ def settlements(state: State, x: dict, last: tuple | None, now: float) -> list[i
         return []
     f = state.funding.get(x["contract"])
     stop = min(now - 180, f["since"] - 1) if f else now - 180
-    return list(range(last[0] + last[1] * HOUR, int(stop) + 1, last[1] * HOUR))
+    step = min(last[1] * HOUR, f["next"] - last[0]) if f and f["next"] > last[0] else last[1] * HOUR      # the next one comes sooner than the last one's hours: a shorter interval began
+    return list(range(last[0] + step, int(stop) + 1, step))
 
 
 def rate_at(series: dict[int, tuple] | None, t: int) -> float | None:
@@ -554,7 +562,12 @@ def only_file(conn, table: str, owner: str, key: int, start: int, step: int, can
                      (key, stamp(start), stamp(start + DAY), [stamp(t) for t in traded]))
 
 
-GONE_S = 3 * DAY                       # Binance leaves a day's file out now and then (XMR's readings of 17 December 2023): waited for this long, and longer while no later day's is out
+GONE_S = DAY                           # Binance leaves a day's file out now and then (XMR's readings of 17 December 2023, its candles of 28 December 2026): waited for a day longer than usual, and longer while no later day's is out.
+# What there is of the day is read then, the days after it wait no longer, and the day is asked for again for LEFT_DAYS (check round 2026-12-30, B3-2: three days of waiting held back three days of top traders)
+LEFT_DAYS = 30
+LEFT_SQL = """SELECT asset_key, dataset, extract(epoch FROM first_time)::bigint FROM asset_derivative_log l WHERE dataset IN ('FUTURES_5M', 'SPOT_TAKER_5M') AND status = 'SUCCESS' AND facts ->> 'left_out' = 'true'
+AND cutoff > (SELECT max(cutoff) FROM asset_derivative_log) - make_interval(days => %s)
+AND NOT EXISTS (SELECT 1 FROM asset_derivative_log n WHERE n.asset_key = l.asset_key AND n.dataset = l.dataset AND n.cutoff = l.cutoff AND n.status = 'SUCCESS' AND n.load_id > l.load_id) ORDER BY 3"""
 
 
 def day_files(kind: str, x: dict, start: int) -> list[str]:
@@ -591,7 +604,7 @@ def correct_futures(conn, x: dict, start: int, gone: bool = False) -> dict:
     read = {t: (r[0] and d.scaled(r[0], x["multiplier"]), *r[1:]) for t, r in readings.items()}
     live = [(had[stamp(t - STEP)], r) for t, r in read.items() if stamp(t - STEP) in had]
     facts = {"candles": len(rows), "candles_live": len(both), "close_off_pct": off([(a[0], b[4]) for a, b in both]), "volume_off_pct": off([(a[1], b[5]) for a, b in both]),
-             "taker_off_pct": off([(a[2], b[8]) for a, b in both]), "open_interest_off_pct": off([(a[3], r[0]) for a, r in live]), "ratio_off_pct": off([(a[4], r[2]) for a, r in live])}
+             "taker_off_pct": off([(a[2], b[8]) for a, b in both]), "open_interest_off_pct": off([(a[3], r[0]) for a, r in live]), "ratio_off_pct": off([(a[4], r[2]) for a, r in live])} | ({"left_out": True} if gone else {})
     with conn.transaction():
         only_file(conn, "asset_derivative_5m", "contract_key", key, start, STEP, candles)
         only_file(conn, "asset_derivative_1h", "contract_key", key, start, HOUR, candles)
@@ -612,7 +625,7 @@ def correct_spot(conn, x: dict, start: int, gone: bool = False) -> dict:
     had = {r[0]: r[1:] for r in conn.execute("SELECT bar_time, volume, taker_buy_volume FROM asset_taker_5m WHERE asset_key = %s AND bar_time >= %s AND bar_time < %s",
                                              (x["asset_key"], stamp(start), stamp(start + DAY)))}
     both = [(had[r[0]], r) for r in rows if r[0] in had]
-    facts = {"candles": len(rows), "candles_live": len(both), "volume_off_pct": off([(a[0], b[1]) for a, b in both]), "taker_off_pct": off([(a[1], b[4]) for a, b in both])}
+    facts = {"candles": len(rows), "candles_live": len(both), "volume_off_pct": off([(a[0], b[1]) for a, b in both]), "taker_off_pct": off([(a[1], b[4]) for a, b in both])} | ({"left_out": True} if gone else {})
     with conn.transaction():
         only_file(conn, "asset_taker_5m", "asset_key", x["asset_key"], start, STEP, candles)
         conn.execute("DELETE FROM asset_taker_1h WHERE asset_key = %s AND bar_time >= %s AND bar_time < %s", (x["asset_key"], stamp(start), stamp(start + DAY)))
@@ -634,14 +647,26 @@ def correct(conn, pool, items: list[dict], now: float) -> set[str]:
                         facts = run(conn, x, start)
                     except FileNotFoundError:
                         if not left_out(kind, x, start, today):
+                            if today - start > DAY:                                             # later than ever before: seen in the log, not only by what is missing on a page
+                                say("file_waited", asset=x["asset_id"], kind=kind, day=stamp(start).date())
                             break
-                        facts = run(conn, x, start, True) | {"left_out": True}
+                        facts = run(conn, x, start, True)
+                        x["left"][kind].append(start)
                 except (OSError, ValueError, LookupError, zipfile.BadZipFile) as e:
                     say("file_failed", asset=x["asset_id"], kind=kind, day=stamp(start).date(), error=type(e).__name__)
                     break
                 say("corrected", asset=x["asset_id"], kind=kind, day=stamp(start).date(), **facts)
                 x[column], since = start + DAY, min(since, start - HOUR)                        # its first reading belongs to the hour before
                 touched.add(x["asset_id"])
+            for start in list(x["left"][kind]):                 # a day left out whose files came after all
+                try:
+                    if (kind == "futures" or x["pair"]) and all(archive.get(u) for u in day_files(kind, x, start)):
+                        say("corrected", asset=x["asset_id"], kind=kind, day=stamp(start).date(), late=True, **run(conn, x, start))
+                        x["left"][kind].remove(start)
+                        since = min(since, start - HOUR)
+                        touched.add(x["asset_id"])
+                except (OSError, ValueError, LookupError, zipfile.BadZipFile) as e:
+                    say("file_failed", asset=x["asset_id"], kind=kind, day=stamp(start).date(), error=type(e).__name__)
         last, name = stamp(stamp(today).replace(day=1).timestamp() - DAY), x["contract"]
         try:
             if (x["funding_until"] or 0) < last.timestamp() and archive.get(f"{d.FILES}/{d.FUTURES}/monthly/fundingRate/{name}/{name}-fundingRate-{last:%Y-%m}.zip"):

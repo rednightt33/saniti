@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -1348,3 +1349,14 @@ def test_a_coin_published_before_the_short_file_gets_one_and_its_other_files_sta
     assert done['why'] == {'derivatives': 1} and p.written == 0 + (m['derivatives']['files']['board']['all']['key'] != gone['key']) + 1
     assert {e['key'] for tf, named in m['derivatives']['files'].items() if tf != 'board' for e in named.values()} == keys
     assert m['derivatives']['files']['board']['all']['sha256'] == gone['sha256'] and world.run()[0] == {'nothing_new': True}
+
+
+def test_the_trap_over_a_hole_reads_as_on_the_page():
+    """trap_rule.json is read by the page's own test too (terminal/tests/calc/derivatives.test.ts)"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(P.derivatives.__file__)), "trap_rule.json"), encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    for c in cases:
+        bars = [(i * 300, 50 + 3 * math.sin(i / 25), math.sin(i * 1.7), None if c["hole"][0] <= i < c["hole"][1] else 5000 + 300 * math.sin(i / 40)) for i in range(1000)]
+        got = P.derivatives.trapped(bars, [(i + 1) * 300 for i in c["at"]])
+        # the page's four are longs, shorts at a loss, then the two mean prices: the order of the files' columns tl, ts, el, es
+        assert [v and pytest.approx(v, rel=1e-8) for v in c["expected"]] == [got.get((i + 1) * 300) and list(got[(i + 1) * 300]) for i in c["at"]], c["hole"]
