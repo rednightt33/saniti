@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 305 item
+## Fitur baru menunggu cek pertama: 306 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -316,6 +316,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-older-past` | The past an AI trader tests on goes back as far as price and contract are both stored | `3528e7f19`, `ecd52dc65`, `76af765b2`, `de1c996a2` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-replay` | EDGE counts what each strategy would have made on every candle, beside the count of its AI | `41294d37c` | branch |
 | AI Trader: the paper engine and its page | `feature/ai-trader-talk` | The owner talks with an AI trader on the page, in one session of Claude | `41294d37c` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
@@ -4174,9 +4175,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 171 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 305 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 306 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2801** |
+| **Total** | | **2802** |
 
 Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

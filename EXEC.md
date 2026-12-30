@@ -32352,6 +32352,19 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 
 - Teks pemilik, kata demi kata, menjadi bagian 4 "Capital Utilization" di `apps/ai-gateway/task/thinking.md` (judulnya dari pemasang), dan dipasang ke sembilan scheduled task Claude 2 sampai 10. Claude 1 tidak berubah. Ini saran: batas 3%, posisi minimal 1x kecuali berisiko lebih dari 3%, dan syarat lain tetap.
 
+### Statistik strategi dihitung EDGE, di samping hitungan AI (user 2026-12-30: "Gas" untuk rekap enam pekerjaan)
+
+- **Keputusan user:** kedua hitungan berjalan beriringan beberapa hari, "dengan menggunakan hitungan AI sebagai prioritas utama"; AI melihat hitungan EDGE dan menulis kejanggalan di serah terimanya; "setiap error yang terjadi karena mesin edge tidak mampu menghitung statistik ... tidak boleh menghalangi trade". Mockup yang disetujui: `verification/ai_trader/replay/mockup_1_posisi.png`, `mockup_2_jendela.png`.
+- **Angka usulan pemasang yang disetujui:** "They differ" bila jumlah trade di tanggal yang sama berbeda lebih dari 10% dan minimal 3; CI 95% mulai 5 trade; rekap sesudah 3 hari (2 Jan 2027). Ketiganya hanya tampilan.
+- **Penghitungnya** (`apps/asset-indicator-worker/src/replay.ts`, `POST /v1/replay`): aturan masuk dinilai fungsi yang sama dengan yang live (`alarm.ts rings`), di semua candle yang ada (1h dan 4h dengan berkas lama, 5m dan 15m berkas biasa). Stop, target, garis, batas waktu dan "satu posisi" seperti mesin (`checks.py laid`, `rules.py through`); biaya 0,1% per sisi. Proses sendiri, satu antrean dengan data uji AI, heap 1 GB yang kembali saat selesai. **Tidak dihitung:** keputusan AI di tengah trade, dan funding.
+- **Kapan** (`apps/ai-gateway/app/engine/replay.py`): dalam semenit sesudah strategi disimpan, semuanya lagi sekali sehari sesudah 09:00 WIB; versi yang dipakai posisi terbuka ikut. Gagal: sebabnya dicatat, angka lama tetap, dicoba lagi sejam kemudian; bila layanannya baru menyala atau tidak menjawab, semenit kemudian dan tidak dicatat sebagai gagal.
+- **Terpisah dari trade:** tugas sendiri di mesin, koneksi database sendiri per langkah. Yang membuka, mengikuti dan menutup trade tidak membaca `ai_trader.replay`. Diuji dengan penghitung yang tidak pernah menjawab, yang menjawab ngawur, dan tabel yang terkunci atau hilang: trade tetap masuk dan keluar di target.
+- **Tanggal yang sama** (`app/replayed.py`): tanggal data tiap uji diturunkan dari catatan pengambilan data (`ai_trader.call`), yang mulai sekarang juga menyimpan `begins`. Uji yang datanya diambil lewat uji lain tidak punya tanggal: "Not compared".
+- **Yang dibaca AI** (`read_journal`): satu kalimat di atas daftar strateginya (`replayed.HEAD`) dan satu baris per strategi; per koin bila satu strategi diminta. Teks kesepuluh scheduled task tidak berubah.
+- **Halaman** (`ai-replay.ts`, `/ai/replay`): di posisi, di jendela posisi dan di jendela strategi; ditanya saat dibuka, bukan ikut jawaban utama halaman.
+- **Kotak chat:** jawabannya dikirim ulang hanya bila ada yang baru (ERRORS M1742).
+- **Diukur sebelum dibangun** (`verification/ai_trader/replay/`): sekitar 6 detik prosesor per koin dan timeframe, 0,2 sampai 2,5 detik per aturan; perkiraan $1,25 sebulan untuk 120 perubahan strategi sehari dan $0,15 untuk putaran harian.
+
 ### Kotak chat dengan AI di halaman (user 2026-12-30: "E2 ok", lalu "Ok" untuk mockup dan empat halnya)
 
 - **Yang disetujui:** satu sesi Claude untuk satu obrolan; AI menunggu 60 menit sesudah jawaban terakhirnya; satu pesan paling panjang 4.000 huruf; tombol chat di tabel menggantikan tombol petir ("Call now" tetap di Settings); wewenang AI dalam obrolan sama seperti biasa. Mockup: `verification/ai_trader/talk/mockup_1.png`.

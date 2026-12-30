@@ -76959,6 +76959,33 @@
    "from": "fix"
   },
   {
+   "key": "feature/ai-trader-replay",
+   "finding_id": "AI Trader statistics counted by EDGE",
+   "title": "EDGE counts what each strategy would have made on every candle, beside the count of its AI",
+   "errors": [
+    "M1742"
+   ],
+   "finding": "To check: that the counter goes in, out and pays as the live engine does (a line that is passed, a target too near, one position at a time, a candle that opens beyond the stop, a trade whose end is not in the candles); that nothing that opens, follows or closes a trade reads or waits for it, however it fails; that a failure keeps the figures of before, says why and is tried again; that the dates of an AI's test are those of the data it was given, and that two counts are only called the same or different on them; that the AI is told its own count is the main one and that nothing is held back; that the page says so where there is no count; that an open talk is sent again only when something in it is new.",
+   "fix_note": "database/migrations/20261230_110_ai_trader_replay.sql; apps/asset-indicator-worker/src/replay.ts, server.ts (askReplay, queue), past.ts (pastInput); apps/ai-gateway/app/replayed.py, engine/replay.py, engine/main.py, worker.py, main.py (begins), store.py, tools.py; apps/edge-bff/app/ai_trader.py (packed, sent); apps/edge-bff/strategy_monitor/src/ai-replay.ts, ai-chat.ts",
+   "author_test": "97 tests of the indicator service (8 new, one against an independent count on the past an AI is given), 197 of the gateway and the engine with a real PostgreSQL (four ways the counter fails while a trade goes in and comes to its target), 15 of the page's server, 104 of the page and its 21 browser parts, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Statistik strategi dihitung EDGE, di samping hitungan AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-trader-talk",
    "finding_id": "AI Trader talk",
    "title": "The owner talks with an AI trader on the page, in one session of Claude",

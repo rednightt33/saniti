@@ -25980,6 +25980,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
 
+### M1742 — An open talk with an AI trader was sent whole every 2.5 seconds, though nothing was new (found 2026-12-30 from the user's question "ini ada biaya tambahan nggak ya dari sisi Railway?"; fixed the same day, on `dev` and the beta; tested by its author only)
+
+- **Symptom:** `/api/strategy/v1/ai/talk` answered every question of the page with all of the talk, uncompressed: 14 KB at 20 messages, 40 KB at 60. A panel left open for a day at 60 messages: about $2 a month of outgoing traffic ($0.05 a GB).
+- **Verified root cause (`apps/edge-bff/app/ai_trader.py` `ai_talk`):** `Cache-Control: no-store`, no ETag, no compression; the routes beside it (`/ai`, `/ai/bars`) have all three, each written out by itself, and the new one was not given them.
+- **General class:** a route that a page asks again and again, whose answer mostly stands still. Any new one of this file.
+- **Fixed (permanent):** `packed` and `sent`, one way for every reading route of the tab: compressed, with an ETag over what it says without its own clock, 304 while it stands. The page counts the seconds of "Working on it" from when an answer was new, for one from the browser's cache holds an old clock (`ai-chat.ts` `heard`).
+- **Covers:** `/ai`, `/ai/bars`, `/ai/talk`, `/ai/replay`. **Not:** an answer that is large and does change: `/ai` is 440 KB compressed and goes out whole when one price moves. Measured and told to the user, not changed.
+- **Verified:** `tests/test_ai_trader.py` (the clock alone: 304 and no body; one new message: the whole talk), the browser part `aitalk` (20 checks at four widths).
+
 ### M1735 — Asked for older data, an AI trader got less of it (found by claude-1 and claude-8 2026-12-30 07:05 UTC, an hour after the older past was installed; fixed the same day, on `dev`; tested by its author only)
 
 - **Symptom:** with `&from=2019-12-01` behind the address of a past, DATA gave 4,189 candles of 1 hour instead of 15,283, GRAM 4,336 instead of 15,947, HYPE 13,886 instead of 15,972; PEPE and XMR began two months after the day that was said.
