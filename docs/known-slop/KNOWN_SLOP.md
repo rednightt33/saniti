@@ -1560,7 +1560,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1739 | "Positive" of a figure never below nothing took every stock of the market | KS-21 |
 | M1740 | A chat opened again marked other days than it did: the days and candles it was asked on were not kept | KS-24 |
 | M1741 | A field the model's form does not have was told to it; it went without a word and the number left meant another thing | KS-44, KS-24 |
-| M1742 | Phrases of everyday language stood in the list of traders' words, so a plain question was read as jargon | KS-44 |
+| M1743 | Phrases of everyday language stood in the list of traders' words, so a plain question was read as jargon | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
