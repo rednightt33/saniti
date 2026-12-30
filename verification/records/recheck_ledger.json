@@ -81545,7 +81545,8 @@
     "42c9fefb5",
     "7d06cca88",
     "df9160406",
-    "4a097f555"
+    "4a097f555",
+    "6c91cbd40"
    ],
    "fix_note": "EXEC UD1092",
    "author_test": "By its author only.",
@@ -81659,6 +81660,33 @@
    "author_test": "By its author only: tests/topics.test.ts.",
    "recheck_action": "Many questions at once against a small budget, with calls that fail and with calls given up; what is booked goes back to nothing when all are done.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1822"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1823"
+   ],
+   "key": "agent_20261230-parts/M1823",
+   "finding_id": "M1823",
+   "title": "How often a broker bought, not how much",
+   "finding": "\"Asing lewat broker mana yang paling sering beli BBCA 3 bulan ini?\" was answered with the brokers by how much they bought, without a word.",
+   "fix_commits": [
+    "6c91cbd40"
+   ],
+   "fix_note": "ERRORS M1823, Solution",
+   "author_test": "By its author only: tests/free.test.ts; 46 of 46 brokers of BBCA against the raw broker files.",
+   "recheck_action": "\"Paling sering\", \"konsisten\", \"rajin\", \"most often\" of buying and of selling, for several stocks, with and without days and clients, against the raw files; \"paling banyak\" stays by amount.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1823"
   }
  ]
 }

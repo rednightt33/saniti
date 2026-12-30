@@ -26301,7 +26301,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
-### M1823 — "Broker mana yang paling sering beli BBCA?" told who bought most, not who bought most often (found 2026-12-30 by the agent in the trial of EXEC UD1092; fixed the same day on the branch; the beta has it still; tested by its author only)
+### M1823 — "Broker mana yang paling sering beli BBCA?" told who bought most, not who bought most often (found 2026-12-30 by the agent in the trial of EXEC UD1092; fixed the same day in `6c91cbd40`, on the branch; the beta has it still; tested by its author only)
 
 - **Symptom:** the answer was the table of BBCA's brokers by how much each bought, first YU with Rp 2.42 trillion; on the most days bought KK and SQ, 44 of them, with Rp 42.2 billion and less than nothing. No word on it.
 - **Verified root cause:** the model writes the card of a stock's brokers, or the table by broker, for any question of them. Both tell amounts. Its own note said that it read "sering" as so many times, and the note is not shown over a table.
