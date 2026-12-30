@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-30 — Seven idle services stopped: the older AI's chain (`market-ai-orc`, `market-web-governor`, `market-sql-governor`, `market-audit-store`, `Postgres-E8GM`) and staging (`DB2`, `market-brief-staging-poc`)
+
+- **The user's go (2026-12-30):** "Hentikan 7 layanan", to "Boleh saya menghentikan ketujuh layanan di tabel pertama, tanpa menghapus data dan pengaturannya?" The table named the seven.
+- **Why (read from Railway's logs and usage):** always on, 471 MB on average over 7 days (about USD 4.7 a month), without a sign of use. `market-ai-orc`: no POST in 30 days, only `GET /v1/models` and `/ready`; `market-web-governor`: no `/v1/` request in 30 days; `market-sql-governor`: only its hourly cleanup, with 0 datasets, in 7 days; `market-audit-store`, `DB2` and the staging page: no log line in 7 days; `Postgres-E8GM`: no checkpoint since 24 December. The last three are inferred: Railway counts no private traffic.
+- **How:** `deploymentStop`, 16:36 UTC. Nothing deleted: services, variables, volumes and deployments stay; no variable, setting or migration. No run was active (no question had come in).
+- **Read back:** all seven `deploymentStopped`, instance STOPPED. The beta and the live site answer `/ready` 200 on the commits they ran before; the Screener's connector answers. The beta's older AI chat has no backend until orc runs again; how its page looks meanwhile was not looked at.
+- **Never delete `market-ai-orc`:** `screener-table` and `screener-table-beta` read `OPENROUTER_API_KEY` from its variables by reference.
+- **They can start again by themselves:** a push to `main` that touches `apps/market-ai-orc/`, `apps/market-web-governor/`, `apps/market-sql-governor/` or `apps/market-audit-store/` deploys that service.
+- **Way back:** start (redeploy) the deployment, the database first: `Postgres-E8GM` `2d040d1b`, `market-audit-store` `8c7fd84f`, `market-sql-governor` `547488fb`, `market-web-governor` `73a71a3c`, `market-ai-orc` `763d7a13`; staging `DB2` `77156906`, `market-brief-staging-poc` `c850883b`.
+
 ## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
 
 - **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.
