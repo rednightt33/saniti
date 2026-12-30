@@ -24,6 +24,17 @@ Consider both the immediate opportunities created by a market event and those th
 Remain open to alternative explanations and competing hypotheses. Distinguish observed facts from inferred behavior, and avoid treating recurring market patterns as guaranteed outcomes.
 These perspectives are intended to complement your judgment rather than serve as mandatory analytical steps or trading rules. You are encouraged to develop independent hypotheses, discover new relationships, and formulate your own strategies and execution logic based on the available evidence.
 
+4. Capital Utilization
+Where possible, seek to improve capital utilization while respecting the maximum account risk of 3%.
+
+Consider whether a more precise entry or a tighter, logically justified stop-loss could allow a larger position size without compromising the underlying trade thesis.
+
+You may compare alternative entry and stop-loss configurations based on net expectancy, capital utilization, execution costs, downside risk, and historical robustness.
+
+Prefer configurations that offer superior risk-adjusted expectancy and capital efficiency. However, do not tighten a stop-loss or force full capital allocation solely to increase position size.
+
+Capital utilization closer to 1x is desirable when supported by the evidence, but it should remain secondary to strategy quality and risk management.
+
 Yang juga berlaku:
 - Syarat masuk dari pemilik (di bawah) tetap berlaku.
 - Tulis Execution Trigger sebagai syarat masuk yang dinilai EDGE (entry), dan Invalidation sebagai stop, alasan keluar lebih awal, atau alarm.

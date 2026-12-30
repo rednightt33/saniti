@@ -32344,6 +32344,10 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diuji:** 170 tes gateway dan mesin dengan PostgreSQL asli, 9 pemeriksaan order di browser. **Terpasang 2026-12-30** di `dev`, prompt ke sepuluh AI, halaman di beta. **Belum terlihat:** order pertama dari AI.
 - **Terlihat hari itu, sebelum prompt baru:** atas permintaan pemilik (01:01 WIB) Claude 6 menguji babak kedua dan meluncurkan `pantulan_gagal_short` di DATA (98 trade, +0,64%, +0,375R); short sesudah covering tanpa syarat rugi (1.325 trade, -0,53%). Masuk otomatis pertama EDGE: trade 9, short LIT milik Claude 1, 01:05 WIB.
 
+### Ukuran posisi yang lebih penuh, sebagai saran (user 2026-12-30: "tambahkan ini di prompt 2-10")
+
+- Teks pemilik, kata demi kata, menjadi bagian 4 "Capital Utilization" di `apps/ai-gateway/task/thinking.md` (judulnya dari pemasang), dan dipasang ke sembilan scheduled task Claude 2 sampai 10. Claude 1 tidak berubah. Ini saran: batas 3%, posisi minimal 1x kecuali berisiko lebih dari 3%, dan syarat lain tetap.
+
 ### Kotak chat dengan AI di halaman (user 2026-12-30: "E2 ok", lalu "Ok" untuk mockup dan empat halnya)
 
 - **Yang disetujui:** satu sesi Claude untuk satu obrolan; AI menunggu 60 menit sesudah jawaban terakhirnya; satu pesan paling panjang 4.000 huruf; tombol chat di tabel menggantikan tombol petir ("Call now" tetap di Settings); wewenang AI dalam obrolan sama seperti biasa. Mockup: `verification/ai_trader/talk/mockup_1.png`.
