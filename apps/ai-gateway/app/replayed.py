@@ -99,7 +99,7 @@ def match_said(b):
         return ' Not compared with your test: the dates of its data are not known.' if b.get('own') else ''
     # by what each trade made too: a rule that lost as often as another won was "the same" (audit 2026-12-30)
     (edge, own), away = m['nets'], abs(m['nets'][0] - m['nets'][1])
-    words = '. THEY DIFFER' if m['differ'] else '. AS OFTEN, WITH ANOTHER RESULT' if m['other'] else ': the same' if m['edge'] == m['own'] and away < .05 else ': nearly the same'
+    words = '. THEY DIFFER' if m['differ'] else f'. {"" if m["edge"] == m["own"] else "NEARLY "}AS OFTEN, WITH ANOTHER RESULT' if m['other'] else ': the same' if m['edge'] == m['own'] and away < .05 else ': nearly the same'
     where = ', '.join(f'{t.split(":")[1]} {b["coins"][t]["same"][0]} for {b["coins"][t]["own"][0]}' for t in m['apart'])
     return f' On the data you fetched for your test {b["test"][0]} it goes in {m["edge"]} times ({edge:+.2f}% a trade), you counted {m["own"]} ({own:+.2f}%){words}{f", but not on {where}" if where and not m["differ"] else f", most on {where}" if where else ""}.'
 
