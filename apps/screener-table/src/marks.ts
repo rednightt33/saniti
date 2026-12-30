@@ -28,8 +28,10 @@ export function paramsOf(i: Ind, c: Pick<Cond, 'p' | 'x' | 'as' | 'br'>): Params
 const flowOf = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>, listed = (v: unknown): string => (Array.isArray(v) ? v.map(String) : String(v ?? '').split(',').map(x => x.trim())).sort().join(','), same = (a: unknown, b: unknown) => a === b || listed(a) === listed(b);
 /** a figure that is bought less sold, whoever's */
 const NET = /\b(?:net|buys? − sells|buyers minus sellers|minus retail|buyers vs sellers|buy vs sell)\b/i, isNet = (i: Entry): boolean => /^FL/.test(i.id) && NET.test(`${i.n} ${i.f.map(f => (f as { l?: string }).l ?? '').join(' ')}`);
-const SAID: Record<string, (v: any) => string> = { boards: v => listed(v).split(',').join(' + '), investors: v => listed(v).includes(',') ? 'all clients' : listed(v), brokers: v => [v].flat().join(', '), window: v => `${v}D`, top: v => `Top ${v}`, side: v => v === 'sell' ? 'selling' : 'buying', measure: v => String(v), ma_type: v => String(v), source: v => String(v) };
-const LENGTH = /^(?:window|length|lookback|period|k_length|rsi_length|kama_length|sma_length|lookback_length|di_length)$/, DRAWN = /^(?:bb_mult|ma_length|slow_window|unit|scope|rank|inst|retail|lag|even)$/;
+/** a class of brokers with the person's own list of them */
+const chosen = (what: string) => (v: any): string => !Array.isArray(v) ? '' : `${v.length > 4 ? `${v.length} brokers` : v.join('+')} as ${what}`;
+const SAID: Record<string, (v: any) => string> = { inst: chosen('institutions'), retail: chosen('retail'), boards: v => listed(v).split(',').join(' + '), investors: v => listed(v).includes(',') ? 'all clients' : listed(v), brokers: v => [v].flat().join(', '), window: v => `${v}D`, top: v => `Top ${v}`, side: v => v === 'sell' ? 'selling' : 'buying', measure: v => String(v), ma_type: v => String(v), source: v => String(v) };
+const LENGTH = /^(?:window|length|lookback|period|k_length|rsi_length|kama_length|sma_length|lookback_length|di_length)$/, DRAWN = /^(?:bb_mult|ma_length|slow_window|unit|scope|rank|lag|even)$/;
 /** the name of a flow indicator, without the family every one of its kind carries */
 const legend = (n: string): string => n.replace(/^Trade Flow · /, '');
 /** An indicator as its legend calls it, with its length and what of its settings is another than usual: "Institutional vs Retail Net 20D (Nego)", "RSI 14" */
@@ -39,6 +41,13 @@ export function nameOf(i: Entry, p: Params): string {
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
 }
 
+/** whether a choice says something else than the chart has: "Top 3 buyers" where it is the top 6 there. Its length is written into the choice itself (exact.ts withNumbers) */
+export const unsaid = (s: Params, as: Params): boolean => Object.entries(s).some(([k, v]) => as[k] !== undefined && !LENGTH.test(k) && listed(as[k]) !== listed(v));
+/** that choice in the words of the chart: "Top 6", "Top 3, Foreign", "Nego" */
+export function saidInstead(i: Ind, s: Params, as: Params): string {
+  const m = { ...defaultsOf(i.id), ...s, ...as }, few = listed(m.investors); if ('scope' in s) return [m.scope === 'topn' ? SAID.top(m.top) : m.scope === 'selected' ? SAID.brokers(m.brokers) : '', few && !few.includes(',') ? few : m.scope === 'all' ? 'all clients' : ''].filter(Boolean).join(', ');
+  return Object.keys(s).map(k => SAID[k] ? SAID[k](m[k]) : String(m[k])).filter(Boolean).join(', ');
+}
 /** settings of a chart that no choice of the catalog names, where they are another than usual: "high" of an RSI of the highs */
 export function besides(i: Ind, as: Params): string[] {
   const own = known(i.id, as), usual = known(i.id, defaultsOf(i.id)), told = new Set(i.p.flatMap(q => q.o.flatMap(o => Object.keys(o.s)))); return Object.keys(own).filter(k => !told.has(k) && !LENGTH.test(k) && !DRAWN.test(k) && !same(own[k], usual[k])).map(k => SAID[k] ? SAID[k](own[k]) : typeof own[k] === 'boolean' ? '' : typeof own[k] === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${own[k]}` : String([own[k]].flat().join(' + '))).filter(Boolean).slice(0, 3);
@@ -84,11 +93,15 @@ export interface OnChart { id: string; params: Params }
 export const kept = (id: string, p: Params): Params => { const r = REG.get(id); return !r ? {} : Object.fromEntries(r.params.map(q => q.k ?? q.key!).filter(k => p[k] !== undefined).map(k => [k, p[k]])) };
 /** a word of the question that names a choice which is the usual one, and so is written nowhere */
 const NAMED: [RegExp, RegExp][] = [[/^Foreign\b/, /\b(?:asing|foreign(?:ers?)?)\b/i], [/^(?:Domestic|Local)\b/i, /\b(?:lokal|domestik|domestic|local)\b/i], [/^Regular/, /\b(?:reguler|regular|pasar reg)\b/i], [/^Nego/, /\bnego\b/i], [/^(?:Institutions?)\b/, /\binsti\w*\b/i], [/^Buying/i, /\b(?:beli|buy\w*)\b/i], [/^Selling/i, /\b(?:jual|sell\w*)\b/i]];
+/** what stands behind a number that is no length: a share, a distance, a count of stocks, a day of a month */
+const NO_LENGTH = String.raw`\s*(?:%|persen|percent|sd\b|standar|kali|x\b|saham|stocks?\b|teratas|terbesar|tertinggi|terendah|(?:jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)[a-z]*\b|[-/]\s*\d)`;
 /** which settings the question itself names, by the names of the Terminal: these are not taken from the chart */
-export function namedKeys(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'>, set: readonly string[], chart: Params, words: string): Set<string> {
+export function namedKeys(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'> & Partial<Pick<Cond, 'v' | 'v2' | 'w' | 'times' | 'sh' | 'n'>>, set: readonly string[], chart: Params, words: string): Set<string> {
+  // a number that says something else of the condition names no setting: "above 10 on one of the last 5 days" is no window of 5 days
+  const spent = [c.v, c.v2, c.w ?? ((c.n ?? 1) > 1 ? c.n : null), c.times, c.sh || null], named = (n: number) => (words.match(new RegExp(`(?<![\\d.,]|(?:tanggal|tgl\\.?|date)\\s+)${n}(?![\\d.,]*\\d|${NO_LENGTH})`, 'gi')) ?? []).length > spent.filter(x => x === n).length;
   const out = new Set<string>(), D = defaultsOf(i.id), wrote = new Set(set.map(y => String(y).split('=')[0].trim().toLowerCase())); if (c.br) for (const k of ['brokers', 'scope']) out.add(k);
   for (const q of i.p as (Ind['p'][number] & { l?: string })[]) { const o = q.o[c.p[q.k]] as { t: string; s: Params }, usual = Object.fromEntries([...new Set(q.o.flatMap(y => Object.keys((y as { s: Params }).s)))].filter(k => D[k] !== undefined).map(k => [k, D[k]])) /* a choice that is the usual one writes nothing */, own: Params = c.x?.[q.k] !== undefined ? { [Object.keys(o.s)[0]]: c.x[q.k] } : { ...usual, ...o.s }, differs = Object.entries(own).some(([k, v]) => chart[k] !== undefined && !same(chart[k], v)); if (!differs) continue;
-    const n = numberOf(o as never), said = wrote.has(q.k.toLowerCase()) || wrote.has(String(q.l ?? '').toLowerCase()) || n !== null && new RegExp(`(?<![\\d.,])${n}(?![\\d.,]*\\d|\\s*(?:%|persen|percent|sd\\b|standar|standard|kali|x\\b))`).test(words) || NAMED.some(([a, b]) => a.test(o.t) && b.test(words)); if (said) for (const k of Object.keys(own)) out.add(k) }
+    const n = numberOf(o as never), said = wrote.has(q.k.toLowerCase()) || wrote.has(String(q.l ?? '').toLowerCase()) || n !== null && named(n) || NAMED.some(([a, b]) => a.test(o.t) && b.test(words)); if (said) for (const k of Object.keys(own)) out.add(k) }
   return out;
 }
 /** Two of one indicator stand on the chart and the question does not say which: the person says it */

@@ -221,6 +221,10 @@
     "thinking": false,
     "free": null
    },
+   "talk": {
+    "said": null,
+    "waiting": false
+   },
    "next_check": 1798696506,
    "alarms": [
     {

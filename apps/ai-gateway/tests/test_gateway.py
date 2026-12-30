@@ -70,7 +70,7 @@ def test_the_tools_say_what_they_do(gateway, mode):
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
-    assert reads == {'read_market', 'read_unusual', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 18
+    assert reads == {'read_market', 'read_unusual', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 19
     for t in tools:
         assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
         assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
@@ -1010,3 +1010,49 @@ def test_a_distance_in_atr_and_a_price_are_not_both_given(gateway):
     refuses(gateway, 'submit_decision', 'belong to an entry', trader=t, action='adjust', ticker=BTC, reasons=WHY, stop_atr=2)
     said = says(gateway, 'submit_decision', **entry, stop_atr=2, target=110, timeframe='1h')
     assert 'Risk Reward 2.50' in said and 'move with the price' not in said, 'a target at a swing stays where it is'
+
+
+def test_an_ai_answers_its_owner_and_waits(gateway, database, monkeypatch):
+    """the owner 2026-12-30, "E2 ok": what is said on the page reaches the session, its answer the page, and the session waits for the next word at an address"""
+    from app import main, tools
+    monkeypatch.setattr(main, 'WAIT_S', .5)
+    monkeypatch.setattr(main, 'WAIT_LOOK_S', .1)
+    t = 'claude-session'
+    with psycopg.connect(database['owner'], autocommit=True, row_factory=dict_row) as c:
+        one = lambda q, *a: c.execute(q, a).fetchone()      # noqa: E731
+        run = one("INSERT INTO ai_trader.run (trader, called_at, reasons) VALUES (%s, clock_timestamp(), '[]') RETURNING run_id", t)['run_id']
+        c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
+        refuses(gateway, 'answer_owner', 'Your owner began no talk in this call', trader=t, call=run, text='Halo')
+        talk = one("INSERT INTO ai_trader.talk (trader, title) VALUES (%s, 'Short') RETURNING talk_id", t)['talk_id']
+        ask = lambda words: one("INSERT INTO ai_trader.said (talk_id, by, words) VALUES (%s, 'owner', %s) RETURNING said_id", talk, words)['said_id']      # noqa: E731
+        waits = lambda: one('SELECT waits_at FROM ai_trader.run WHERE run_id = %s', run)['waits_at']      # noqa: E731
+        # it is shown under a reading once, and given with a writing
+        first = ask('Cari short.')
+        assert f'YOUR OWNER SAYS (talk {talk}): Cari short.' in says(gateway, 'read_market', trader=t) and 'YOUR OWNER SAYS' not in says(gateway, 'read_market', trader=t)
+        refuses(gateway, 'hand_over', 'Not yet: see to this first', trader=t, call=run, saw='Nothing at all stands out.')
+        assert one('SELECT run_id FROM ai_trader.said WHERE said_id = %s', first)['run_id'] == run, 'a refusal shows them, so it has them'
+        refuses(gateway, 'answer_owner', 'You have no experiment 999999', trader=t, call=run, text='Ini.', about=['experiment 999999'])
+        assert 'Go on' in says(gateway, 'answer_owner', trader=t, call=run, text='Saya cari dulu.', more=True) and waits() is None
+        says(gateway, 'read_sheet', trader=t, ticker=BTC, timeframes=['1h'])
+        says(gateway, 'save_strategy', trader=t, call=run, name='talked_about', rules='Short what the crowd bought late, one position a coin.', reason='From the talk with my owner today.')
+        text = says(gateway, 'answer_owner', trader=t, call=run, text='Sudah: **satu** ide.\n\n- short', about=['strategy talked_about'])
+        said = one("SELECT * FROM ai_trader.said WHERE talk_id = %s AND by = 'ai' ORDER BY said_id DESC LIMIT 1", talk)
+        assert [n for n, _ in said['did']] == ['read_sheet', 'save_strategy'] and 'CRYPTO:BTC' in said['did'][0][1] and said['about'] == [{'kind': 's', 'id': 'talked_about'}] and waits() is not None
+        assert 'run_in_background true and timeout 4500000' in text and 'claude-session' in text
+        address = re.search(r"'(http[^']+/data/wait[^']+)'", text)[1]
+        assert httpx.get(address).text == '' and httpx.get(address.replace(f'call={run}', f'call={run - 1}')).status_code in (401, 429), 'the address is of this call alone'
+        # the next word ends the waiting, once; the session is at work again
+        ask('Bagus. Uji sejak 2020.')
+        came = httpx.get(address).text
+        assert came.startswith(f'# NEW since call {run} began') and 'Uji sejak 2020.' in came and f'answer_owner (call {run})' in came and waits() is None
+        assert httpx.get(address).text == '' and waits() is not None
+        # it works although it said it would wait
+        says(gateway, 'read_market', trader=t)
+        assert waits() is None
+        # an hour without a word
+        monkeypatch.setattr(tools, 'WAIT_MINUTES', 0)
+        says(gateway, 'answer_owner', trader=t, call=run, text='Selesai.')
+        assert httpx.get(address).text.startswith('Your owner has said nothing for 0 minutes. Hand over now')
+        assert 'your last talks' in says(gateway, 'read_journal', trader=t) and 'you: Selesai.' in says(gateway, 'read_journal', trader=t)
+        says(gateway, 'hand_over', trader=t, call=run, saw='We talked about shorts and one idea.')
+        assert httpx.get(address).text.startswith('This session is over')

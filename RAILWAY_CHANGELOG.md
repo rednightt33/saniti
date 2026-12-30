@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-30 — UD1052 steps 2 and 3: lists of stocks with the charts' own settings, prices and net buying; `edge-bff` `1e2fb649` on `8d59c6dba`, `screener-table-beta` `42c0ec83`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.
+- **Step 2.** Sync: `origin/main` `f8003f2de` (the futures audit's page) merged; the look checks (`look_check11.mjs`, `chat_check.mjs` 46), 68 tests of generated files and the page's browser tests on the merged build. **1. `screener-table-beta` `3c57f63c`, `3d9b7efe`** (it was `56ac0374`) and **`a4e1e5b1`** 07:19 UTC, SUCCESS: the same fingerprint, the table in use at once. Five paid questions (US$ 0.0027), all read right. **2. `main` `f8003f2de` to `8d59c6dba`** (fast-forward): **`edge-bff` `1e2fb649`** SUCCESS, `/version` `8d59c6dba`, `/ready` 200.
+- **Step 3** has no page of its own. **3. `screener-table-beta` `2013c725`** (`49091a1fb`) SUCCESS 07:53 UTC; the broker sums made again whole in their third form, 472 days, 1,160 MB (1,044 before), 27 s. Five paid questions (US$ 0.0066), all read right with the chart's settings, but slow (3.6 to 32 s) and 135 to 249 MB: ERRORS M1737. **4. `bf2365a5`** (`1a8f9c0a0`) 08:03, **`8513dc90`** (`79d973ff7`) 08:10, **`42c0ec83`** (`b97011f1f`) 08:13, SUCCESS: the same lists again without a model, 0.5 to 3.6 s each, 126 to 218 MB over nine in a row.
+- **Migration, variable, new service, schedule:** none; two `MALLOC_` settings stand in the image. **Cost:** 116 MB more on the beta's volume, about US$ 0.02 a month. **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** `screener-table-beta` to `56ac0374` (it makes the sums again in the older form), a revert of `be2f8fcf7`, `ceb9c782a` and `43dd9b8be` on `main`.
+
+## 2026-12-30 — EXEC-AI-TRADER: the owner talks with an AI on the page; `ai-gateway` `@@GW@@`, `ai-trader-engine` `@@EN@@` on `@@SHA@@`, `edge-bff` `@@EB@@` on `@@MAIN@@`
+
+- **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.
+- **1. Migration `20261230_100`** (`DATABASE_CHANGELOG.md`), @@APPLIED@@ UTC. **2. `ai-gateway` `@@GW@@`** (it was `fa9d17ed`) and **3. `ai-trader-engine` `@@EN@@`** (it was `8962696a`) SUCCESS. **4. `main` to `@@MAIN@@`** (fast-forward): **`edge-bff` `@@EB@@`**.
+- **Read back:** @@BACK@@
+- **Variable, new service:** none. **Cost:** a talk is text: under a cent a month; a session that waits asks the gateway about once a minute. **Rollback:** `edge-bff` a revert of the page's part, `ai-trader-engine` `8962696a`, `ai-gateway` `fa9d17ed`; the tables may stay.
+
 ## 2026-12-30 — EXEC-AI-TRADER: a first day never gives less of the past; `terminal-api` `c2a7a5e2`, `asset-indicator-worker` `7456c413`, `ai-gateway` `fa9d17ed`
 
 - **The user's go (2026-12-30):** "Ok", to the fix of ERRORS M1735 on `dev`. The live site is not in it.
