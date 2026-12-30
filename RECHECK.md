@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 304 item
+## Fitur baru menunggu cek pertama: 307 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -316,6 +316,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-older-past` | The past an AI trader tests on goes back as far as price and contract are both stored | `3528e7f19`, `ecd52dc65`, `76af765b2`, `de1c996a2` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-replay` | EDGE counts what each strategy would have made on every candle, beside the count of its AI | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-talk` | The owner talks with an AI trader on the page, in one session of Claude | `41294d37c` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
@@ -328,9 +329,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-states` | The Terminal's chat marks a state of any indicator: extreme, normal, positive, rising, turned, back to normal, highest | `55adccd2e`, `41b7f6d46`, `cf5331453` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-lists` | The Terminal's chat lists stocks with the settings of the charts, and the stocks like marked days | `be2f8fcf7`, `ceb9c782a`, `43dd9b8be` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-net` | Lists of stocks by net buying with any setting of the chart, on any day | `48f3c3dfa`, `49091a1fb`, `1a8f9c0a0`, `79d973ff7`, `b97011f1f` | beta |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-drawings` | The eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's own page | `b94ac9630`, `966d56a7b`, `d83111ea9` | beta |
+| Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 | Strategy Monitor: the Indicators tab | `feature/indicator-board` | A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours | `e1e6a0e07`, `4da2fceca`, `3b3a69567`, `b4e96f9a7`, `7f8d32551`, `4b2655d89`, `d45346003`, `1b609c315` | beta |
 
-## Menunggu uji ulang: 1642 item
+## Menunggu uji ulang: 1646 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -693,7 +696,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 13 | 0 | 13 | 0 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 17 | 0 | 16 | 1 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -4080,7 +4083,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261229-inventory-audit/agent5-A5-7` | Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked | `d24e2b750` | beta | M1692 | 0 |
 | `agents_20261229-inventory-audit/agent5-A5-8` | Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed | `d24e2b750` | beta | M1694 | 0 |
 
-### The AI chat in the Terminal's right panel (a lab module) (13)
+### The AI chat in the Terminal's right panel (a lab module) (17)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4097,6 +4100,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-terminal-chat/M1722` | Stocks like some days leave an indicator out without a word, and answer of today when a past day is asked for | `be2f8fcf7`, `ceb9c782a`, `43dd9b8be` | beta | M1722 | 0 |
 | `agent_20261230-terminal-chat/M1736` | A number of the question that says something else is taken for the length of an indicator | `48f3c3dfa` | beta | M1736 | 0 |
 | `agent_20261230-terminal-chat/M1737` | A list by a figure of every broker blocks the engine for 18 seconds and leaves it 114 MB larger | `1a8f9c0a0`, `79d973ff7`, `b97011f1f` | beta | M1737 | 0 |
+| `agent_20261230-terminal-chat/M1738` | "Ritel beli" marked the days on which institutions bought | `b94ac9630`, `d83111ea9` | beta | M1738 | 0 |
+| `agent_20261230-terminal-chat/M1739` | "Positive" of a figure that is never below nothing takes every stock of the market | `b94ac9630` | beta | M1739 | 0 |
+| `agent_20261230-terminal-chat/M1740` | A chat opened again worked its marks out over other days and candles than it was asked on | `966d56a7b` | beta | M1740 | 0 |
+| `agent_20261230-terminal-chat/M1741` | "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have | `d50eb516c` | branch | M1741 | 0 |
 
 ### The Screener page (1)
 
@@ -4168,7 +4175,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1642 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1646 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4176,9 +4183,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 171 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 304 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 307 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2797** |
+| **Total** | | **2804** |
 
 Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

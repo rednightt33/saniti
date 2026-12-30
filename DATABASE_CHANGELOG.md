@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: what EDGE counts of a strategy
+
+- **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work with three figures of the installer (they differ: another number of trades by more than 10% and at least 3; a confidence interval from 5 trades; a summary after 3 days). The live site is not in it.
+- **`20261230_110_ai_trader_replay.sql`** (sha256 `daf883ea…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 09:59 UTC), then applied (10:00 UTC), before the services. A new table `ai_trader.replay`, one row a version of a strategy: when it was tried and counted, the figures, and why a count failed. `ai_trader_engine` reads, adds and changes, `ai_trader_runtime` reads; nobody deletes. No row changed; the services of before ran on it.
+- **Read back:** its five columns, the rights, 252 strategies and 16 trades as before, no row. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/replay/migrate_110_*.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-30 — EXEC-AI-TRADER: the talks of the owner with an AI
 
 - **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.

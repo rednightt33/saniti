@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103` (dev)
+
+- **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work, its three figures and its cost of about $1.4 a month. The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. Migration `20261230_110`** (`DATABASE_CHANGELOG.md`), 10:00 UTC. **2. `asset-indicator-worker` `940d1421`** (it was `7456c413`) SUCCESS 10:01 UTC. **3. `ai-gateway` `c256d97f`, then `2d5616b6`** (it was `62d360e9`) and **4. `ai-trader-engine` `7058fe96`, then `e1fda103`** (it was `9bac672f`) SUCCESS 10:01 and 10:06 UTC. The second upload: a count asked for while the coins are still being read after a start is made at the next look and does not stand as failed for an hour.
+- **Read back:** the gateway's `/health` ok; the first counts at 10:03 UTC, equal to those of their AIs (claude-9 `low_palsu_1h_btc` 42 trades and +1.30% both, claude-2 `squeeze_gagal_short` 93 and +0.71% both).
+- **Variable, new service, schedule:** none. **Cost:** about $1.4 a month of processor and memory (estimated from a measurement, `verification/ai_trader/replay/`); an open talk costs less than before (ERRORS M1742).
+- **Rollback:** `ai-trader-engine` `9bac672f`, `ai-gateway` `62d360e9`, `asset-indicator-worker` `7456c413`; the table may stay.
+
+## 2026-12-30 — EXEC UD1057 on the beta: the eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's page; `edge-bff` `f0744ba3` on `59682296d`, `screener-table-beta` `a24bdde5` on `d50eb516c`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang keempat bagian ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` `b756a2be` locked to `live`.
+- **Sync:** `main` stood on `911e47e5f`, merged and tested before the push; nothing WAITING or BUILDING. Every `generated_file` test on the merged result: 68 and 2 passed.
+- **1. `screener-table-beta` `b9c969b8`** (`59682296d`) SUCCESS 09:29 UTC. **2. `main` `911e47e5f` to `59682296d`: `edge-bff` `f0744ba3`** SUCCESS, `/version` `59682296d`, `/ready` 200. No migration, no variable.
+- **Five paid questions on it (US$ 0.0068):** four read right; "saham gorengan yang lagi sideways" found none (ERRORS M1741). **3. `screener-table-beta` `a24bdde5`** (`d50eb516c`) SUCCESS 09:33 UTC, its table and broker sums as they were, 146 MB at the start.
+- **Its next table is worked out whole, once:** the engine's identity is another since `apps/backtest-worker/src/grammar.ts` changed on `main` (another session's); until then the table of 29 December is read.
+- **Rollback:** `edge-bff` `8c87ee54` (`99bacb777`), `screener-table-beta` `42c0ec83` (`b97011f1f`); a page before it asks for no last chat, and the turns it kept since hold one field more, which it does not read.
+
+## 2026-12-30 — EXEC-COIN-ALERTS: alerts on coins on the beta; `edge-bff` `a881a36c` and `alert-worker` `f699bf48` on `c1ee5f8c2`
+
+- **The user's go (2026-12-30):** "Ok sure", to "Boleh saya pasang alert koin ke beta, mencakup ketiga langkah di atas?" (the database, the alert engine's lock opened, the beta's pages). The live site's pages are not in it; its alerts are read by the same engine, and it holds none.
+- **Sync:** `main` moved four times while the tests ran (the AI traders' talk, the Terminal's chat, twice records); each was taken in and tested before the push. Nothing WAITING or BUILDING.
+- **1. The migration** `20261230_010`, before the code (DATABASE_CHANGELOG this date). **2. `main` `f812695b5` to `c1ee5f8c2`: `edge-bff` `a881a36c`** SUCCESS, `/version` `c1ee5f8c2`.
+- **3. `alert-worker` `f699bf48`** (it was `dfe706ed`, locked to `live`) SUCCESS 08:44 UTC, by staged changes of this service alone, accepted: the source `main` **pinned to the commit `c1ee5f8c2`** (no push reaches it), `TERMINAL_URL` and `TERMINAL_PROXY_KEY` to `terminal-api`, `ASSET_REDIS_URL` new (the read-only user of Redis-Assets, a reference), five watch paths more.
+  At its start: `live_coins=true`, the beta's one alert read, none unreadable, the live site's feed empty. The other engines and the live site as they were. `engine_lock.py` names the three steps that lock it again (LIVE_PROMOTION.md section 1b).
+- **Tried on what runs** (`verification/terminal_api/alerts/coins_install/live_try.mjs`, on orc-test-runner, no account and no alert of anybody touched): it takes a price at 30m, a futures indicator and an average on a coin, and refuses by name what it should; then the same code for 11 minutes on the live sources with 12 alerts on HYPE, BTC and CVX at 5m: **32 firings, all 32 equal to what Redis-Assets holds of their candles**, none late, none twice, a price 6 to 21 seconds after the close, a futures figure 37 to 130. One reading of open interest came after its 120 seconds and was not judged (3 of 253 candles in two hours came late).
+- **`.railway/railway.ts`** by hand; `railway config plan` was not run (a project token may not link).
+- **Cost:** about US$ 2 a month at 120 alerts on 12 coins (300 MB, 0.022 vCPU), nothing worth naming with a few. **Rollback:** the source back to branch `live` and the two addresses to `terminal-api-live`, a revert of `c1ee5f8c2` on `main`; the migration may stay.
+
 ## 2026-12-30 — EXEC-INDICATOR-BOARD: the Indicators tab of the Strategy Monitor; `asset-publisher` `224449cf` and `terminal-api` `9cb2c09c` on `1b609c315`, `edge-bff` `8c87ee54` on `99bacb777`
 
 - **The user's go:** 2026-12-29 "Ok", to "Boleh saya pasang tab Indicators ke beta (`asset-publisher`, `terminal-api`, lalu `edge-bff`) setelah pemeriksaan GitHub lulus semua?", and "Ok" to a session of its own in the environment "Default" for the two uploads, each of which the user allowed there too; 2026-12-30 "Oke, gabungkan.", to "Boleh saya pasang `edge-bff` ke beta sekarang, tanpa menunggu putaran GitHub berikutnya?". The live site is not in it.
@@ -41,6 +70,7 @@
 - **3. `asset-price-loader` `81f74cf1`** with `LOADER_STEPS` `migrate,derivatives_long`, `LOADER_ONLY` BTC, ETH and XMR (the only coins with a figure on the two days), `LOADER_CUTOFF` 2026-12-30T00:00Z: three SUCCESS, 57 s, the cache dropped (DATABASE_CHANGELOG this date). `LOADER_STEPS` `migrate` and `LOADER_ONLY` `*` again since, without a deploy.
 - **Not installed:** `asset-indicator-worker` (the AI traders' engine) reads the contract by the same rules with its next upload: of 6,247,605 figures compared 12 differ, all in CVX's five minutes and under 0.1 % of themselves.
 - **Cost:** none. **Rollback:** `edge-bff` `327d1faa`, `asset-derivative-feed` `33fcab85`; the loader's rows are made again by the loader before it.
+- **Seen at work since:** the files of 29 December came at 08:47 UTC; XMR's 28 December, which Binance left out, was passed over (`left_out=true`) and its 29 December corrected the same minute (288 candles, price and volume 0 % off): ERRORS M1731.
 
 ## 2026-12-30 — UD1052 step 1: the Terminal's chat marks a state of any indicator; `screener-table-beta` `56ac0374`, `edge-bff` `327d1faa` on `cf5331453`
 

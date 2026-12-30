@@ -1,0 +1,90 @@
+RULE claude-6 short_dipaksa_sesudah_jatuh_long BTC 15m signals 8 trades 4 won 50.0 avg 1.42 pf 1.78 cpu 0.28 s since 2026-10-01
+RULE claude-6 short_dipaksa_sesudah_jatuh_long BTC 15m signals 7 trades 3 won 66.7 avg 2.80 pf 2.85 cpu 0.45 s since 2026-10-01
+GROUP CRYPTO:BTC 15m 2 rules, 17472 candles, 3 indicators, read and computed 1.9 s cpu, rules 0.7 s cpu, 7.4 s, 11.4 MB, rss 234 MB
+RULE claude-4 long_terjebak_tren_naik BTC 1h signals 305 trades 303 won 49.2 avg 0.08 pf 1.05 cpu 0.81 s since 2020-09-04
+RULE claude-7 p5_long_likuidasi_tren_naik BTC 1h signals 37 trades 36 won 44.4 avg -0.14 pf 0.86 cpu 0.75 s since 2026-01-13
+RULE claude-7 k1_short_dorongan_kedua BTC 1h signals 373 trades 373 won 44.2 avg -0.12 pf 0.90 cpu 1.56 s since 2020-09-04
+RULE claude-7 t1_short_pantulan_gagal BTC 1h signals 183 trades 183 won 47.5 avg 0.24 pf 1.16 cpu 0.76 s since 2020-09-04
+RULE claude-7 p5_long_likuidasi_tren_naik BTC 1h signals 32 trades 31 won 51.6 avg 0.17 pf 1.22 cpu 0.92 s since 2026-01-13
+RULE claude-8 long_short_bayar_di_dasar BTC 1h signals 37 trades 23 won 56.5 avg 0.70 pf 1.55 cpu 0.77 s since 2020-09-01
+RULE claude-7 t1_short_pantulan_gagal BTC 1h signals 183 trades 183 won 47.5 avg 0.24 pf 1.16 cpu 1.00 s since 2020-09-04
+RULE claude-7 k1_short_dorongan_kedua BTC 1h signals 373 trades 248 won 44.4 avg -0.18 pf 0.86 cpu 1.08 s since 2020-09-04
+GROUP CRYPTO:BTC 1h 8 rules, 70017 candles, 11 indicators, read and computed 2.8 s cpu, rules 7.6 s cpu, 16.6 s, 13.7 MB, rss 399 MB
+AGAIN other side closed
+RULE claude-6 short_dipaksa_sesudah_jatuh_long ETH 15m signals 11 trades 7 won 85.7 avg 2.67 pf 8.28 cpu 0.24 s since 2026-10-01
+RULE claude-6 short_dipaksa_sesudah_jatuh_long ETH 15m signals 3 trades 3 won 100.0 avg 4.37 pf - cpu 0.21 s since 2026-10-01
+GROUP CRYPTO:ETH 15m 2 rules, 17472 candles, 4 indicators, read and computed 1.6 s cpu, rules 0.5 s cpu, 10.1 s, 12.9 MB, rss 382 MB
+RULE claude-4 long_terjebak_tren_naik ETH 1h signals 179 trades 179 won 48.6 avg 0.24 pf 1.14 cpu 0.82 s since 2021-12-04
+RULE claude-8 long_short_bayar_di_dasar ETH 1h signals 73 trades 45 won 64.4 avg 1.96 pf 2.50 cpu 0.69 s since 2021-12-01
+GROUP CRYPTO:ETH 1h 2 rules, 70017 candles, 7 indicators, read and computed 2.5 s cpu, rules 1.5 s cpu, 14.5 s, 17.4 MB, rss 401 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long HYPE 15m signals 9 trades 5 won 80.0 avg 1.72 pf 2.34 cpu 0.27 s since 2026-08-01
+RULE claude-6 short_dipaksa_sesudah_jatuh_long HYPE 15m signals 1 trades 1 won 100.0 avg 6.10 pf - cpu 0.18 s since 2026-08-01
+GROUP CRYPTO:HYPE 15m 2 rules, 17472 candles, 4 indicators, read and computed 1.0 s cpu, rules 0.5 s cpu, 8.5 s, 6.6 MB, rss 366 MB
+RULE claude-7 p5_long_likuidasi_tren_naik HYPE 1h signals 56 trades 56 won 53.6 avg 1.00 pf 1.57 cpu 0.40 s since 2026-01-13
+RULE claude-7 p5_long_likuidasi_tren_naik HYPE 1h signals 41 trades 41 won 63.4 avg 2.37 pf 3.83 cpu 0.28 s since 2026-01-13
+RULE claude-8 long_short_bayar_di_dasar HYPE 1h signals 22 trades 16 won 56.3 avg 2.50 pf 2.50 cpu 0.41 s since 2025-05-30
+RULE claude-6 pantulan_gagal_hype_1h_short HYPE 1h signals 38 trades 33 won 66.7 avg 1.21 pf 2.78 cpu 0.46 s since 2026-01-01
+GROUP CRYPTO:HYPE 1h 4 rules, 17472 candles, 6 indicators, read and computed 1.0 s cpu, rules 1.5 s cpu, 9.8 s, 7.3 MB, rss 314 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long XMR 15m signals 13 trades 9 won 55.6 avg 0.74 pf 1.39 cpu 0.30 s since 2026-07-17
+RULE claude-6 short_dipaksa_sesudah_jatuh_long XMR 15m signals 5 trades 3 won 66.7 avg 2.71 pf 2.65 cpu 0.20 s since 2026-07-17
+GROUP CRYPTO:XMR 15m 2 rules, 17058 candles, 4 indicators, read and computed 1.2 s cpu, rules 0.5 s cpu, 8.6 s, 8.2 MB, rss 324 MB
+RULE claude-4 long_terjebak_tren_naik XMR 1h signals 152 trades 148 won 61.5 avg 1.28 pf 1.72 cpu 0.37 s since 2024-03-04
+GROUP CRYPTO:XMR 1h 1 rules, 26220 candles, 4 indicators, read and computed 1.5 s cpu, rules 0.4 s cpu, 12.3 s, 12.1 MB, rss 328 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long GRAM 15m signals 16 trades 11 won 72.7 avg 2.87 pf 5.55 cpu 0.30 s since 2026-07-16
+RULE claude-6 short_dipaksa_sesudah_jatuh_long GRAM 15m signals 4 trades 4 won 75.0 avg 3.67 pf 4.76 cpu 0.19 s since 2026-07-16
+GROUP CRYPTO:GRAM 15m 2 rules, 17472 candles, 4 indicators, read and computed 0.8 s cpu, rules 0.5 s cpu, 7.5 s, 5.0 MB, rss 327 MB
+RULE claude-8 long_short_bayar_di_dasar GRAM 1h signals 26 trades 16 won 56.3 avg 0.84 pf 1.55 cpu 0.25 s since 2026-07-02
+GROUP CRYPTO:GRAM 1h 1 rules, 17447 candles, 3 indicators, read and computed 0.3 s cpu, rules 0.2 s cpu, 3.6 s, 1.4 MB, rss 322 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long PEPE 15m signals 20 trades 16 won 68.8 avg 3.08 pf 3.73 cpu 0.29 s since 2026-08-01
+RULE claude-6 short_dipaksa_sesudah_jatuh_long PEPE 15m signals 3 trades 3 won 100.0 avg 4.91 pf - cpu 0.40 s since 2026-08-01
+GROUP CRYPTO:PEPE 15m 2 rules, 17472 candles, 4 indicators, read and computed 1.3 s cpu, rules 0.7 s cpu, 8.6 s, 9.8 MB, rss 316 MB
+RULE claude-7 k1_short_dorongan_kedua PEPE 1h signals 134 trades 134 won 54.5 avg 0.71 pf 1.26 cpu 0.78 s since 2023-07-08
+RULE claude-8 long_short_bayar_di_dasar PEPE 1h signals 144 trades 76 won 53.9 avg 1.34 pf 1.69 cpu 0.66 s since 2023-07-11
+RULE claude-7 t1_short_pantulan_gagal PEPE 1h signals 53 trades 53 won 47.2 avg 0.89 pf 1.39 cpu 0.44 s since 2023-07-10
+RULE claude-7 t1_short_pantulan_gagal PEPE 1h signals 53 trades 53 won 47.2 avg 0.89 pf 1.39 cpu 0.35 s since 2023-07-10
+RULE claude-7 k1_short_dorongan_kedua PEPE 1h signals 134 trades 98 won 53.1 avg 0.41 pf 1.14 cpu 0.58 s since 2023-07-08
+GROUP CRYPTO:PEPE 1h 5 rules, 32016 candles, 8 indicators, read and computed 1.1 s cpu, rules 2.8 s cpu, 6.5 s, 5.8 MB, rss 351 MB
+RULE claude-4 long_terjebak_tren_naik PUMP 1h signals 63 trades 62 won 46.8 avg 0.43 pf 1.09 cpu 0.29 s since 2025-07-22
+RULE claude-7 p5_long_likuidasi_tren_naik PUMP 1h signals 38 trades 38 won 47.4 avg 0.85 pf 1.28 cpu 0.26 s since 2026-01-13
+RULE claude-7 k1_short_dorongan_kedua PUMP 1h signals 90 trades 89 won 41.6 avg -0.26 pf 0.92 cpu 0.23 s since 2025-09-16
+RULE claude-7 t1_short_pantulan_gagal PUMP 1h signals 36 trades 36 won 47.2 avg 0.77 pf 1.32 cpu 0.18 s since 2025-07-17
+RULE claude-7 p5_long_likuidasi_tren_naik PUMP 1h signals 36 trades 36 won 52.8 avg 1.79 pf 1.71 cpu 0.33 s since 2026-01-13
+RULE claude-8 long_short_bayar_di_dasar PUMP 1h signals 27 trades 21 won 52.4 avg 1.43 pf 1.50 cpu 0.37 s since 2025-07-18
+RULE claude-7 t1_short_pantulan_gagal PUMP 1h signals 36 trades 36 won 47.2 avg 0.77 pf 1.32 cpu 0.17 s since 2025-07-17
+RULE claude-7 k1_short_dorongan_kedua PUMP 1h signals 90 trades 55 won 45.5 avg 0.27 pf 1.09 cpu 0.25 s since 2025-09-16
+GROUP CRYPTO:PUMP 1h 8 rules, 12800 candles, 12 indicators, read and computed 1.2 s cpu, rules 2.1 s cpu, 12.3 s, 8.4 MB, rss 322 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long LIT 15m signals 31 trades 18 won 50.0 avg 1.01 pf 1.60 cpu 0.30 s since 2026-07-16
+RULE claude-6 short_dipaksa_sesudah_jatuh_long LIT 15m signals 16 trades 7 won 57.1 avg 1.85 pf 2.38 cpu 0.23 s since 2026-07-16
+GROUP CRYPTO:LIT 15m 2 rules, 17472 candles, 4 indicators, read and computed 0.9 s cpu, rules 0.5 s cpu, 8.3 s, 5.1 MB, rss 321 MB
+RULE claude-4 long_terjebak_tren_naik LIT 1h signals 36 trades 36 won 63.9 avg 3.99 pf 2.40 cpu 0.21 s since 2026-01-07
+RULE claude-7 t1_short_pantulan_gagal LIT 1h signals 21 trades 21 won 66.7 avg 4.56 pf 4.19 cpu 0.10 s since 2026-01-02
+RULE claude-8 long_short_bayar_di_dasar LIT 1h signals 14 trades 8 won 62.5 avg 5.08 pf 4.81 cpu 0.16 s since 2026-01-03
+RULE claude-7 t1_short_pantulan_gagal LIT 1h signals 21 trades 21 won 66.7 avg 4.56 pf 4.19 cpu 0.10 s since 2026-01-02
+GROUP CRYPTO:LIT 1h 4 rules, 8751 candles, 8 indicators, read and computed 1.1 s cpu, rules 0.6 s cpu, 12.4 s, 6.7 MB, rss 323 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long RAY 15m signals 25 trades 20 won 60.0 avg 1.92 pf 2.04 cpu 0.30 s since 2026-07-16
+RULE claude-6 short_dipaksa_sesudah_jatuh_long RAY 15m signals 3 trades 3 won 66.7 avg 3.18 pf 3.75 cpu 0.24 s since 2026-07-16
+GROUP CRYPTO:RAY 15m 2 rules, 17437 candles, 4 indicators, read and computed 1.1 s cpu, rules 0.5 s cpu, 8.7 s, 7.7 MB, rss 328 MB
+RULE claude-4 long_terjebak_tren_naik RAY 1h signals 94 trades 92 won 52.2 avg 1.15 pf 1.34 cpu 0.31 s since 2024-12-13
+RULE claude-7 p5_long_likuidasi_tren_naik RAY 1h signals 67 trades 67 won 49.3 avg 1.66 pf 1.85 cpu 0.41 s since 2025-01-13
+RULE claude-7 k1_short_dorongan_kedua RAY 1h signals 158 trades 158 won 41.1 avg -0.41 pf 0.86 cpu 0.36 s since 2024-12-13
+RULE claude-7 t1_short_pantulan_gagal RAY 1h signals 67 trades 64 won 56.3 avg 1.35 pf 1.56 cpu 0.21 s since 2024-12-13
+RULE claude-7 p5_long_likuidasi_tren_naik RAY 1h signals 56 trades 56 won 46.4 avg 1.39 pf 1.64 cpu 0.68 s since 2025-01-13
+RULE claude-8 long_short_bayar_di_dasar RAY 1h signals 41 trades 26 won 65.4 avg 2.97 pf 3.22 cpu 0.29 s since 2024-12-14
+RULE claude-7 t1_short_pantulan_gagal RAY 1h signals 67 trades 64 won 56.3 avg 1.35 pf 1.56 cpu 0.26 s since 2024-12-13
+GROUP CRYPTO:RAY 1h 8 rules, 26256 candles, 12 indicators, read and computed 1.6 s cpu, rules 2.9 s cpu, 15.0 s, 10.3 MB, rss 359 MB
+RULE claude-7 k1_short_dorongan_kedua RAY 1h signals 158 trades 87 won 46.0 avg 0.23 pf 1.08 cpu 0.38 s since 2024-12-13
+RULE claude-6 short_dipaksa_sesudah_jatuh_long CVX 15m signals 16 trades 10 won 30.0 avg 0.19 pf 1.09 cpu 0.28 s since 2026-07-17
+RULE claude-6 short_dipaksa_sesudah_jatuh_long CVX 15m signals 8 trades 2 won 50.0 avg 2.96 pf 2.07 cpu 0.22 s since 2026-07-17
+GROUP CRYPTO:CVX 15m 2 rules, 17360 candles, 4 indicators, read and computed 1.2 s cpu, rules 0.5 s cpu, 9.2 s, 8.4 MB, rss 347 MB
+RULE claude-10 short_bayar_tembus CVX 1h signals 115 trades 115 won 47.0 avg 0.43 pf 1.23 cpu 0.68 s since 2022-09-23
+RULE claude-7 k1_short_dorongan_kedua CVX 1h signals 182 trades 182 won 56.0 avg 0.94 pf 1.61 cpu 0.90 s since 2022-09-25
+RULE claude-7 k1_short_dorongan_kedua CVX 1h signals 182 trades 104 won 53.8 avg 0.83 pf 1.52 cpu 0.65 s since 2022-09-25
+RULE claude-10 short_bayar_tembus CVX 1h signals 115 trades 78 won 48.7 avg 0.88 pf 1.52 cpu 0.65 s since 2022-09-23
+GROUP CRYPTO:CVX 1h 4 rules, 43774 candles, 6 indicators, read and computed 1.6 s cpu, rules 2.9 s cpu, 11.6 s, 14.0 MB, rss 356 MB
+RULE claude-6 short_dipaksa_sesudah_jatuh_long DATA 15m signals 8 trades 6 won 66.7 avg 3.78 pf 6.54 cpu 0.29 s since 2026-07-24
+RULE claude-6 short_dipaksa_sesudah_jatuh_long DATA 15m signals 3 trades 2 won 100.0 avg 7.45 pf - cpu 0.18 s since 2026-07-24
+GROUP CRYPTO:DATA 15m 2 rules, 16707 candles, 4 indicators, read and computed 0.7 s cpu, rules 0.5 s cpu, 8.3 s, 4.5 MB, rss 351 MB
+RULE claude-7 t1_short_pantulan_gagal DATA 1h signals 14 trades 14 won 85.7 avg 6.40 pf 7.33 cpu 0.20 s since 2026-07-06
+RULE claude-7 t1_short_pantulan_gagal DATA 1h signals 14 trades 14 won 85.7 avg 6.40 pf 7.33 cpu 0.07 s since 2026-07-06
+GROUP CRYPTO:DATA 1h 2 rules, 15283 candles, 3 indicators, read and computed 0.2 s cpu, rules 0.3 s cpu, 3.7 s, 1.2 MB, rss 324 MB
+TOTAL {"runs":67,"signals":4676,"cpu_s":54.8,"wall_s":203.5,"mb":177.7,"peak_rss":405}

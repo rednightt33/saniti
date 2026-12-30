@@ -9,7 +9,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/pause   {trader, paused}: it is not called and opens nothing; open trades keep their stop and target
   POST /api/strategy/v1/ai/limit   {trader, calls_per_day}: the most calls in a day (WIB) for its own reasons
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
-  GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest)
+  GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest); asked every few seconds while it is open (304 while nothing is new)
+  GET  /api/strategy/v1/ai/replay  ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI
   POST /api/strategy/v1/ai/say     {trader, message, talk?}: the owner's words in a talk, in a new one without its number
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
   POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away
@@ -40,6 +41,21 @@ TELL_WITHIN = 24 * 3600                     # what happened longer ago is not to
 SILENT_SECONDS = 900                        # an engine that has not looked at a trader, or has not answered, for this long stands still
 WHY_MOST = 1500                             # characters of a reason in a message; the whole of it is on the page
 ENDS = {'stop': 'the stop', 'target': 'the target', 'ai': 'closed by the AI', 'gap': 'opened past the stop', 'time': 'its time was over'}
+
+
+def packed(content, same=None):
+    """(gzip bytes, etag) of an answer. `same`: what it says without what moves by itself, a clock"""
+    return gzip.compress(content, 5), '"' + hashlib.sha256(content if same is None else same).hexdigest()[:32] + '"'
+
+
+def sent(request, gz, etag):
+    """to a page that asks again and again: nothing but "the same" while it has not changed, for every byte that leaves Railway is paid"""
+    headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-cache', 'ETag': etag}
+    if request.headers.get('if-none-match') == etag:
+        return Response(status_code=304, headers=headers)
+    if accepts_gzip(request):
+        return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
+    return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
 
 
 def not_ready(message='The AI Trader engine does not answer right now. The page asks again by itself.'):
@@ -149,7 +165,7 @@ class AiTrader:
             self.failing, self.since = 0, None
             # the engine's clock moves with every answer: it is not part of what changed
             same = json.dumps({**value, 'now': 0, 'coins_at': 0, 'traders': [{**t, 'read_at': (t['read_at'] or 0) // 60} for t in value['traders']]}, separators=(',', ':'), sort_keys=True).encode()
-            self.kept, self.at = (gzip.compress(r.content, 5), '"' + hashlib.sha256(same).hexdigest()[:32] + '"', value), self.clock()
+            self.kept, self.at = (*packed(r.content, same), value), self.clock()
             return self.kept
 
     async def bars(self, ticker, tf):
@@ -167,7 +183,7 @@ class AiTrader:
             raise LayoutError(404, {'code': 'NO_CANDLES', 'message': 'No candles are held for this coin.'})
         if r.status_code != 200:
             raise not_ready('The candles could not be read right now. Try again in a few seconds.')
-        got = gzip.compress(r.content, 5), '"' + hashlib.sha256(r.content).hexdigest()[:32] + '"'
+        got = packed(r.content)
         self.charts.pop((ticker, tf), None)
         self.charts[(ticker, tf)] = (*got, now)
         while len(self.charts) > MOST_BARS:
@@ -224,35 +240,37 @@ class AiTrader:
         @app.get(BASE + '/ai')
         async def ai_state(request: Request, p: Principal = Depends(reader)):
             gz, etag, _ = await self.state()
-            headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-cache', 'ETag': etag}
-            if request.headers.get('if-none-match') == etag:
-                return Response(status_code=304, headers=headers)
-            if accepts_gzip(request):
-                return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
-            return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
+            return sent(request, gz, etag)
 
         @app.get(BASE + '/ai/bars')
         async def ai_bars(request: Request, ticker: str = Query(pattern=r'^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$'), tf: Literal['5m', '1h'] = '5m', p: Principal = Depends(reader)):
-            gz, etag = await self.bars(ticker, tf)
-            headers = {'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-cache', 'ETag': etag}
-            if request.headers.get('if-none-match') == etag:
-                return Response(status_code=304, headers=headers)
-            if accepts_gzip(request):
-                return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
-            return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
+            return sent(request, *await self.bars(ticker, tf))
 
-        @app.get(BASE + '/ai/talk')
-        async def ai_talk(trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), talk: int | None = Query(None, ge=0, le=10**12), p: Principal = Depends(reader)):
+        async def read(path):
+            """what the engine says to a question of the page, as it says it"""
             if not self.ready:
                 raise not_ready('The AI Trader is not set up on this server yet.')
             try:
-                r = await asyncio.to_thread(self.ask, 'GET', f'/v1/talk?trader={trader}' + ('' if talk is None else f'&talk={talk}'))
-                said = r.json()
+                r = await asyncio.to_thread(self.ask, 'GET', path)
+                return r.status_code, r.content, r.json()
             except (httpx.HTTPError, ValueError) as e:
                 raise not_ready() from e
-            if r.status_code != 200:
-                raise invalid('trader', 'There is no such AI trader.') if r.status_code == 422 else not_ready()
-            return Response(json.dumps(said, ensure_ascii=False), media_type='application/json', headers={'Cache-Control': 'private, no-store'})
+
+        @app.get(BASE + '/ai/replay')
+        async def ai_replay(request: Request, trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), name: str = Query(pattern=r'^[a-z][a-z0-9_]{2,39}$'), version: int = Query(ge=1, le=999_999), p: Principal = Depends(reader)):
+            status, content, _ = await read(f'/v1/replay?trader={trader}&name={name}&version={version}')
+            if status in (404, 422):
+                raise LayoutError(404, {'code': 'NO_STRATEGY', 'message': 'There is no such strategy.'})
+            if status != 200:
+                raise not_ready()
+            return sent(request, *packed(content))
+
+        @app.get(BASE + '/ai/talk')
+        async def ai_talk(request: Request, trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), talk: int | None = Query(None, ge=0, le=10**12), p: Principal = Depends(reader)):
+            status, content, said = await read(f'/v1/talk?trader={trader}' + ('' if talk is None else f'&talk={talk}'))
+            if status != 200:
+                raise invalid('trader', 'There is no such AI trader.') if status == 422 else not_ready()
+            return sent(request, *packed(content, json.dumps({**said, 'now': 0}, sort_keys=True).encode()))
 
         def change(name, fields):
             """one thing the owner does to one AI: the engine judges it, its refusal is shown as it says it"""

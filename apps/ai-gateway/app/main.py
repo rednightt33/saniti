@@ -26,6 +26,7 @@ from . import config
 from .checks import Refused
 from .door import Door, trader_of_request
 from .links import FREE, Links
+from .replayed import begins
 from .store import Store
 from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
 from .worker import Unavailable, Worker
@@ -112,8 +113,9 @@ def create_app(settings=None, store=None, worker=None):
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
+        frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
         past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
-        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days}
+        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
 
         async def parts():
             size, wrong = 0, 'cut off'

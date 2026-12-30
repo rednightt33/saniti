@@ -48,7 +48,7 @@ const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
 interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
-export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
+export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
 const READ = new Set(PRICE.flatMap(x => x.mtf).map(tf => tf === 'daily' ? '1D' : tf));
@@ -71,7 +71,7 @@ export class Room {
       // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: well at 20 coins, dead at 30)
       const all = await this.src.tickers(), list = [...all.filter(t => this.coins.has(t)), ...all.filter(t => !this.coins.has(t))].slice(0, MOST_COINS), out = all.filter(t => !list.includes(t)); this.gates.list.ok(); this.listedAt = now;
       if (out.join() !== this.leftOut.join()) this.log(out.length ? 'error' : 'info', 'coins_left_out', { most: MOST_COINS, tickers: out }); this.leftOut = out;
-      for (const t of list) if (!this.coins.has(t)) { this.coins.set(t, { ticker: t, published: null, past: {}, reach: {}, askedAt: 0, seen: '', readAt: 0, frames: new Map(), loaders: [], due: 0, rows: new Map(), error: 'starting', refused: false }); this.log('info', 'coin_added', { ticker: t }) }
+      for (const t of list) if (!this.coins.has(t)) { this.coins.set(t, { ticker: t, published: null, past: {}, first: {}, reach: {}, askedAt: 0, seen: '', readAt: 0, frames: new Map(), loaders: [], due: 0, rows: new Map(), error: 'starting', refused: false }); this.log('info', 'coin_added', { ticker: t }) }
       for (const t of [...this.coins.keys()]) if (!list.includes(t)) { this.coins.delete(t); this.log('info', 'coin_removed', { ticker: t }) }
     } catch (e) { this.down('list', e, now) }
     const coins = [...this.coins.values()].filter(c => !c.refused); if (!coins.length) return;
@@ -89,7 +89,7 @@ export class Room {
   }
   /** a new publication: what a sheet needs of it is kept, the rest let go */
   private take(c: Coin, p: Published) {
-    c.past = Object.fromEntries(TIMEFRAMES.map(tf => [tf, pastOf(p, tf)])); c.reach = Object.fromEntries(TIMEFRAMES.map(tf => [tf, reachOf(p, tf)])); for (const tf of TIMEFRAMES) p.bars[tf] = cut(p.bars[tf], keepOf(tf));
+    c.past = Object.fromEntries(TIMEFRAMES.map(tf => [tf, pastOf(p, tf)])); c.first = Object.fromEntries(TIMEFRAMES.map(tf => [tf, p.bars[tf].t[p.bars[tf].t.length - c.past[tf]]])); c.reach = Object.fromEntries(TIMEFRAMES.map(tf => [tf, reachOf(p, tf)])); for (const tf of TIMEFRAMES) p.bars[tf] = cut(p.bars[tf], keepOf(tf));
     c.rows = new Map(); c.published = p;
     if (!p.contract) return;
     for (const tf of TIMEFRAMES) {
@@ -276,7 +276,7 @@ export class Room {
   }
   health(now = Date.now()) {
     return { ok: true, left_out: this.leftOut, last_tick_at: this.lastTickAt ? new Date(this.lastTickAt).toISOString() : null, list: this.gates.list.health(), files: this.gates.files.health(), live: this.gates.live.health(),
-      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those the published past gives (past.ts) */ past: c.past[f.tf], /** and with the older files */ reach: c.reach[f.tf], ...this.clock(c, f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
+      coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, /** those the published past gives (past.ts) */ past: c.past[f.tf], /** when the first of them opened */ first: c.first[f.tf], /** and with the older files */ reach: c.reach[f.tf], ...this.clock(c, f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }
 /** how many candles of a publication a past gives (past.ts): all, or where the coin is older than its files those after the first SETTLE */

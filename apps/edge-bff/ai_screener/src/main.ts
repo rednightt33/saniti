@@ -14,7 +14,7 @@ theme(); addEventListener('storage', e => { if (e.key === THEME || e.key === nul
 
 async function open(): Promise<void> {
   const card = document.getElementById('card')!, say = (t: string) => { card.innerHTML = `<div class="opening" role="status">${t}</div>` }; say('Loading…');
-  try { const B = CHART ? await loadBeside() : null, a = B?.open(api, Said), s = await (a ?? api).start(); card.innerHTML = ''; start(a ?? api, s); a?.stands() }
+  try { const B = CHART ? await loadBeside() : null, a = B?.open(api, Said), s = await (a ?? api).start(); card.innerHTML = ''; const p = start(a ?? api, s); a?.stands(p) }
   catch (e) { say('<b>The AI Screener could not open</b><p></p><button type="button" class="btn">Try again</button>'); card.querySelector('p')!.textContent = e instanceof Said ? e.message : 'Reload the page. If it happens again, tell us with Support.'; card.querySelector('button')!.onclick = () => void open(); if (!(e instanceof Said)) console.error(e) }
 }
 void open();

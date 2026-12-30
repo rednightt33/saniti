@@ -1,0 +1,31 @@
+RULES {"active": 111, "with a rule": 111, "launched": 34, "tf": {"4h": 26, "15m": 20, "1h": 65}}
+KINDS {"setup": 60, "two setups": 0, "or": 3, "within": 30, "over": 47, "than": 86, "percentile or sd": 30, "longer timeframe": 16, "another coin": 21, "stop at a line": 0, "target at a line": 0, "one at a time": 33} CONDITIONS {"4": 39, "3": 34, "5": 23, "2": 2, "6": 6, "7": 7}
+RULE claude-6 h4_koin_lain_long BTC 15m signals 59 trades 59 won 37.3 avg -0.36 pf 0.72 cpu 0.53 s since 2026-10-01
+RULE claude-6 jatuh_besar_pantul_long BTC 15m signals 0 trades 0 won - avg - pf - cpu 0.53 s since 2026-07-16
+RULE claude-6 pantulan_gagal_short_koin_lain BTC 15m signals 72 trades 72 won 65.3 avg 1.00 pf 3.67 cpu 0.73 s since 2026-10-01
+RULE claude-6 short_dipaksa_dekat_sma50_long BTC 15m signals 2 trades 2 won 50.0 avg 0.68 pf 1.50 cpu 0.71 s since 2026-10-01
+RULE claude-6 short_dipaksa_sesudah_jatuh_long BTC 15m signals 7 trades 3 won 66.7 avg 2.80 pf 2.85 cpu 0.81 s since 2026-10-01
+RULE claude-7 f5_short_likuidasi_berantai BTC 15m signals 30 trades 29 won 44.8 avg 0.78 pf 1.68 cpu 0.37 s since 2026-10-01
+RULE claude-8 long_dua_sisi_disapu BTC 15m signals 57 trades 57 won 57.9 avg 0.14 pf 1.18 cpu 0.56 s since 2026-10-01
+RULE claude-8 short_pembeli_jatuh_terjebak BTC 15m signals 40 trades 40 won 62.5 avg 1.09 pf 2.19 cpu 0.52 s since 2026-10-01
+GROUP CRYPTO:BTC 15m 8 rules, 17472 candles, 11 indicators, read and computed 5.0 s cpu, rules 4.8 s cpu, 17.1 s, 15.9 MB, rss 307 MB
+RULE claude-1 sempit_tembus_ramai BTC 1h signals 32 trades 32 won 56.3 avg 0.53 pf 1.61 cpu 1.68 s since 2019-03-08
+RULE claude-1 short_terjebak BTC 1h signals 50 trades 50 won 50.0 avg 0.21 pf 1.28 cpu 0.50 s since 2026-01-01
+RULE claude-10 funding_balik_atas_amati BTC 1h signals 52 trades 34 won 61.8 avg 0.80 pf 2.08 cpu 0.35 s since 2026-01-01
+RULE claude-10 funding_negatif_pertama_amati BTC 1h signals 7 trades 7 won 57.1 avg 0.65 pf 2.04 cpu 0.50 s since 2026-01-02
+RULE claude-10 jualan_diserap_amati BTC 1h signals 219 trades 219 won 47.5 avg 0.14 pf 1.14 cpu 2.18 s since 2020-01-25
+RULE claude-10 short_unwind_tembus BTC 1h signals 258 trades 258 won 48.1 avg 0.16 pf 1.15 cpu 1.83 s since 2020-09-05
+RULE claude-2 squeeze_gagal_short BTC 1h signals 93 trades 93 won 59.1 avg 0.71 pf 1.90 cpu 0.38 s since 2026-01-01
+RULE claude-4 long_terjebak_tren_naik BTC 1h signals 305 trades 303 won 49.2 avg 0.08 pf 1.05 cpu 1.08 s since 2020-09-04
+RULE claude-4 short_long_baru_terjebak BTC 1h signals 415 trades 415 won 41.7 avg 0.02 pf 1.01 cpu 0.66 s since 2020-09-04
+RULE claude-4 short_menyerah_vwap BTC 1h signals 144 trades 77 won 49.4 avg 0.20 pf 1.16 cpu 2.24 s since 2020-09-05
+RULE claude-5 long_rebut_low_1h BTC 1h signals 61 trades 33 won 66.7 avg 2.19 pf 3.29 cpu 1.33 s since 2020-01-01
+RULE claude-6 covering_short_membayar_koin_lain BTC 1h signals 284 trades 221 won 52.9 avg 0.44 pf 1.45 cpu 1.10 s since 2020-09-05
+RULE claude-6 short_dilikuidasi_membayar_long BTC 1h signals 31 trades 31 won 54.8 avg 0.49 pf 1.59 cpu 0.51 s since 2026-01-01
+RULE claude-7 k1_short_dorongan_kedua BTC 1h signals 373 trades 248 won 44.4 avg -0.18 pf 0.86 cpu 2.51 s since 2020-09-04
+RULE claude-7 p5_long_likuidasi_tren_naik BTC 1h signals 32 trades 31 won 51.6 avg 0.17 pf 1.22 cpu 1.14 s since 2026-01-13
+RULE claude-7 t1_short_pantulan_gagal BTC 1h signals 183 trades 183 won 47.5 avg 0.24 pf 1.16 cpu 1.24 s since 2020-09-04
+RULE claude-8 long_short_bayar_di_dasar BTC 1h signals 37 trades 23 won 56.5 avg 0.70 pf 1.55 cpu 1.94 s since 2020-09-01
+RULE claude-8 short_pantulan_spot_menjual BTC 1h signals 98 trades 77 won 48.1 avg 0.35 pf 1.29 cpu 2.26 s since 2019-03-06
+RULE claude-9 low_palsu_1h_btc BTC 1h signals 65 trades 43 won 60.5 avg 1.50 pf 1.92 cpu 1.27 s since 2020-01-01
+GROUP CRYPTO:BTC 1h 19 rules, 70017 candles, 19 indicators, read and computed 5.7 s cpu, rules 24.7 s cpu, 38.1 s, 13.7 MB, rss 569 MB

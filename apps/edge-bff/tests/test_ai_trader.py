@@ -26,7 +26,7 @@ ON = {'ai_trader_engine_url': 'http://engine', 'ai_trader_engine_key': KEY}
 
 class Engine:
     def __init__(self):
-        self.state, self.asked, self.fail = copy.deepcopy(SAID), [], None
+        self.state, self.asked, self.fail, self.talk = copy.deepcopy(SAID), [], None, None
 
     def handler(self, r):
         assert r.headers[A.KEY_HEADER] == KEY
@@ -40,7 +40,10 @@ class Engine:
             return httpx.Response(200, json={'ticker': q['ticker'], 'step': 300, 'c': [1, 2, len(self.asked)]}) if q['ticker'] != 'CRYPTO:NO' else httpx.Response(404, json={'error': {'code': 'NO_CANDLES'}})
         if r.url.path == '/v1/talk':
             q = dict(r.url.params)
-            return httpx.Response(200, json={'asked': q, 'talks': []}) if q['trader'] == 'claude-1' else httpx.Response(422, json={'error': {'code': 'INVALID_INPUT', 'message': 'no'}})
+            return httpx.Response(200, json={'asked': q, 'now': len(self.asked), 'talks': [], 'talk': self.talk}) if q['trader'] == 'claude-1' else httpx.Response(422, json={'error': {'code': 'INVALID_INPUT', 'message': 'no'}})
+        if r.url.path == '/v1/replay':
+            q = dict(r.url.params)
+            return httpx.Response(200, json={'asked': q, 'figures': None}) if q['name'] == 'push' else httpx.Response(404, json={'error': {'code': 'NO_STRATEGY', 'message': 'no'}})
         if r.url.path in ('/v1/limit', '/v1/call', '/v1/uncall', '/v1/say'):
             b = json.loads(r.content)
             return httpx.Response(200, json={**b, 'id': 5}) if b['trader'] == 'claude-1' else httpx.Response(409, json={'error': {'code': 'PAUSED', 'message': 'It is paused. Continue it first.'}})
@@ -100,6 +103,37 @@ def test_the_owner_calls_plans_and_limits(settings, store, engine):
         engine.fail = 'gone'
         assert c.get(BASE + '/ai/talk?trader=claude-1').status_code == 503
         assert c.post(BASE + '/ai/limit', headers=h, json={'trader': 'claude-1', 'calls_per_day': 3}).status_code == 503
+
+
+def test_a_talk_is_sent_again_only_when_something_was_said(settings, store, engine):
+    """an open talk is asked for every few seconds; the whole of it went out each time, though nothing was new (the user 2026-12-30: "ini ada biaya tambahan nggak ya dari sisi Railway?")"""
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
+        login(c)
+        engine.talk = {'id': 1, 'said': [{'id': i, 'text': 'halo ' * 40} for i in range(60)]}
+        ask = BASE + '/ai/talk?trader=claude-1'
+        r = c.get(ask, headers={'accept-encoding': 'gzip'})
+        assert r.json()['talk'] == engine.talk and r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-cache'
+        again = c.get(ask, headers={'if-none-match': r.headers['etag']})
+        assert again.status_code == 304 and again.content == b'', 'the clock of the engine alone is no news'
+        engine.talk['said'].append({'id': 61, 'text': 'baru'})
+        new = c.get(ask, headers={'if-none-match': r.headers['etag']})
+        assert new.status_code == 200 and new.json()['talk']['said'][-1]['text'] == 'baru' and new.headers['etag'] != r.headers['etag']
+
+
+def test_the_statistics_of_a_strategy(settings, store, engine):
+    with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
+        c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
+        ask = BASE + '/ai/replay?trader=claude-1&name=push&version=2'
+        assert c.get(ask).status_code == 401 and engine.asked == []
+        login(c)
+        r = c.get(ask)
+        assert r.json() == {'asked': {'trader': 'claude-1', 'name': 'push', 'version': '2'}, 'figures': None} and c.get(ask, headers={'if-none-match': r.headers['etag']}).status_code == 304
+        assert c.get(BASE + '/ai/replay?trader=claude-1&name=gone&version=1').json()['error']['code'] == 'NO_STRATEGY'
+        for q in ('trader=claude-1&name=push', 'trader=claude-1&name=Push&version=1', 'trader=claude-1&name=push&version=0', 'trader=claude-1&name=push%26x&version=1'):
+            assert c.get(f'{BASE}/ai/replay?{q}').status_code == 422, q
+        engine.fail = 'gone'
+        assert c.get(ask).json()['error']['code'] == 'AI_TRADER_NOT_READY'
 
 
 def test_the_candles_of_a_coin(settings, store, engine):
