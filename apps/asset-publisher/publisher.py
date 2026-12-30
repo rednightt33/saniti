@@ -739,7 +739,8 @@ class Publisher:
             if state:
                 self.store.put('state.json', json.dumps({**state, 'refs': refs}, separators=(',', ':')).encode(), 'application/json')
             return {'logos': len(chosen)}
-        parts = {'bars': PART_BARS, 'older': sorted(self.older), 'deep': sorted(self.deep)}
+        # `deep` stands beside `parts`, not in it: another one there writes every asset again, and it concerns the coins with a contract alone (derivatives.due `depth`)
+        parts = {'bars': PART_BARS, 'older': sorted(self.older)}
         everything = mode == 'backfill' or state.get('format') != FORMAT or state.get('parts') != parts or state.get('seen_load') is None
         changes = {}
         if not everything:
@@ -792,7 +793,7 @@ class Publisher:
         replaced |= {e['key'][len(PREFIX) + 1:] for n, e in (state.get('refs') or {}).items() if e.get('key') != (refs.get(n) or {}).get('key')}
         through = max(self.price_days(), default='') or None
         finished = self.clock()
-        new = {'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'parts': parts, 'finished_at': finished.isoformat(), 'price_through': through,
+        new = {'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'parts': parts, 'deep': sorted(self.deep), 'finished_at': finished.isoformat(), 'price_through': through,
                'seen_load': state.get('seen_load') if only else head, 'assets': listed, 'left_out': left, 'refs': refs,
                'run': {'mode': mode, 'todo': len(todo), 'why': why, 'gone': len(gone), 'files_written': self.written, 'bytes': self.bytes,
                        'rows_read': self.read_rows, 'parts_read_whole_after_a_count': self.reread,
@@ -820,8 +821,8 @@ def verify(conn, store, only=None):
     """Every published file against the database, candle by candle -> the list of differences."""
     assets, _ = read_assets(conn)
     problems, files, candles = [], 0, 0
-    held = (store.get_json('state.json') or {}).get('parts') or {}
-    older, deep = set(held.get('older', [])), set(held.get('deep', []))
+    held = store.get_json('state.json') or {}
+    older, deep = set((held.get('parts') or {}).get('older', [])), set(held.get('deep', []))
     with_candles = []
     contracts = derivatives.contracts(conn)
 
