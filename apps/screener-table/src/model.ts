@@ -29,14 +29,18 @@ export async function callModel(c: Client, model: string, level: string, message
   }
 }
 
+/** how long a call that still writes is waited for once the other has come back cut off */
+export const PATIENT_MS = 12_000;
 export const SLOW_MS = 4000 /* 6 s before 2026-12-30 (UD1063, the user: "Tiga dan 4 oke"): of 46 answers on High 22 took more than 4 s, 10 more than 6; a call more costs US$ 0.0001 to 0.0003 */;
 /** An answer that does not come for a while is thought over at length, now and then, by chance (UD937: one question took 215 tokens once and 5,846 another time; 8 in 100 answers took more than 6 s and a fifth of the cost). The same
-    model is then asked once more (`again`), and the first answer is taken; the other call is given up. `level`: the reasoning of the answer taken. */
-export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS): Promise<{ reply: Reply; level: string; /** a second call was made and given up */ given?: 1 }> {
+    model is then asked once more (`again`), and the first whole answer is taken; the other call is given up. One that was cut off at its longest is no answer while the other still writes: it was taken because it came first, and the good one thrown away (11 of 100
+    questions of 2026-12-30; ERRORS M1812), so the other has `PATIENT_MS` more. `level`: the reasoning of the answer taken. */
+export async function callSoon(c: Client, m: Model, level: string, messages: Message[], schema: unknown, slowMs = SLOW_MS, patient = PATIENT_MS): Promise<{ reply: Reply; level: string; /** a second call was made and given up */ given?: 1 }> {
   const t0 = performance.now(), ask = (l: string) => { const stop = new AbortController(); return { stop, answer: callModel({ ...c, timeoutMs: c.timeoutMs - (performance.now() - t0), stop: stop.signal }, m.id, l, messages, schema).then(reply => ({ reply: { ...reply, ms: Math.round(performance.now() - t0) }, level: l })) } };
   const first = ask(level); let timer: ReturnType<typeof setTimeout>;
   const late = new Promise<null>(ok => { timer = setTimeout(() => ok(null), slowMs) }), soon = await Promise.race([first.answer, late]).finally(() => clearTimeout(timer)); if (soon) return soon;
-  const second = ask(m.again); try { return { ...await Promise.any([first.answer, second.answer]), given: 1 } } catch (e) { throw (e as AggregateError).errors[0] } finally { first.stop.abort(); second.stop.abort() }
+  const second = ask(m.again), two = [first.answer, second.answer], whole = two.map(p => p.then(async x => { if (x.reply.cut) await new Promise(ok => setTimeout(ok, patient)); return x })), both = Promise.allSettled(two).then(xs => { const x = xs.find(y => y.status === 'fulfilled'); if (!x) throw (xs[0] as PromiseRejectedResult).reason; return (x as PromiseFulfilledResult<{ reply: Reply; level: string }>).value });
+  try { return { ...await Promise.any([...whole, both]), given: 1 } } catch (e) { throw (e as AggregateError).errors[0] } finally { first.stop.abort(); second.stop.abort() }
 }
 
 /** US dollars per million tokens of the models offered, from OpenRouter's public list (no key is sent), read again after some hours; null where it cannot be read: the page then shows no price */
