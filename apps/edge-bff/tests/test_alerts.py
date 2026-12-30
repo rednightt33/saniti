@@ -901,13 +901,19 @@ def test_an_alert_of_a_coin(app, store, monkeypatch):
         assert r.status_code == 422 and r.json()['error']['field'] == field, (body['ticker'], r.text)
     s = A.AlertStore(store, 'beta', 'https://edge.example')
     a, at = made.json(), datetime(2026, 12, 30, 19, 0, 40, tzinfo=timezone.utc)                                      # 02:00 of the next day in WIB
-    s.apply({'firing_id': 'c1', 'alert_id': a['alert_id'], 'bar_time': '2026-12-30T18:30', 'values': {'close': 88000, 'value': 1.2e6, 'target': 1e6}, 'detected_at': at.timestamp() * 1000}, _star, now=at)
+    s.apply({'firing_id': 'c1', 'alert_id': a['alert_id'], 'bar_time': '2026-12-30T18:30', 'values': {'close': 88000, 'value': 1.2e6, 'target': 1e6, 'pair': 'BTCUSDT'}, 'detected_at': at.timestamp() * 1000}, _star, now=at)
     row = app.get('/api/v1/alerts/log?ticker=CRYPTO:BTC').json()['events'][0]
-    assert (row['ticker'], row['message'], row['data_words']) == ('CRYPTO:BTC', 'BTC, 30m at 88,000', '30m bar of 18:30 UTC')
+    assert (row['ticker'], row['message'], row['data_words']) == ('CRYPTO:BTC', 'BTCUSDT, 30m at 88,000', '30m bar of 18:30 UTC')
+    assert A.message_of(a, {'close': 5}) == 'BTC, 30m at 5' and A.code_text('BBRI') == 'BBRI'          # no pair known: its code without the class
     assert A.data_words('1h', '2026-12-29T18:00', None, False, at, 'CRYPTO:BTC') == '1h bar of Tue 29 Dec, 18:00 UTC' and A.data_words('1h', '2026-12-31T01:00', None, False, at) == '1h bar of 01:00'
-    mail = repr(A.alert_email(a, 'text', at, '2026-12-30T18:30', None, False, {}, 'https://edge.example'))
-    assert 'https://edge.example/terminal?s=CRYPTO%3ABTC' in mail and 'delayed' not in mail and 'EDGE alert: BTC, 30m' in mail
+    mail = repr(A.alert_email(a, 'text', at, '2026-12-30T18:30', None, False, {'pair': 'BTCUSDT'}, 'https://edge.example'))
+    assert 'https://edge.example/terminal?s=CRYPTO%3ABTC' in mail and 'delayed' not in mail and 'EDGE alert: BTCUSDT, 30m' in mail
     assert 'delayed about 10 minutes' in repr(A.alert_email({**a, 'ticker': 'BBRI'}, 'text', at, '2026-12-30T10:30', None, False, {}, 'https://edge.example'))
+    # the exchange's hours hold nothing back of a coin, whose market never closes; a custom window is the person's own and does
+    night = datetime(2026, 12, 27, 20, 0, tzinfo=timezone.utc)                                                      # Monday 03:00 in WIB
+    hours = {'settings': {'schedule': {'mode': 'market_hours'}}}
+    assert A.in_schedule(A.schedule_of(a, hours), night) and not A.in_schedule(A.schedule_of({**a, 'ticker': 'BBRI'}, hours), night)
+    assert not A.in_schedule(A.schedule_of({**a, 'notify': {'schedule': {'mode': 'custom', 'days': [1], 'from': '09:00', 'to': '16:00'}}}, hours), night)
     # a futures indicator is lab: no plan holds it
     monkeypatch.setattr(A.allow, 'allow_of', lambda p, worker: {'indicator': ['I13'], 'flow_indicator': [], 'candle_pattern': [], 'screener_metric': [], 'timeframe': []})
     r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', conditions=[FUTURES]))

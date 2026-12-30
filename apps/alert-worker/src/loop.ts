@@ -81,7 +81,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   }
   const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
-  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}) });
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
   return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };
 }
 

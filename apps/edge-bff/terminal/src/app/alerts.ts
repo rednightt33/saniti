@@ -103,7 +103,7 @@ function alertButton(): void {
 }
 
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
-  const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf, isAssetCode(ctx.SYMBOL)), coin = ctx.M.market ? { currency:ctx.M.market.quote, price:(v: number) => ctx.priceText ? ctx.priceText(v) : String(v) } : {};
+  const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf, isAssetCode(ctx.SYMBOL)), coin = ctx.M.market ? { currency:ctx.M.market.quote, label:ctx.M.market.label, price:(v: number) => ctx.priceText ? ctx.priceText(v) : String(v) } : {};
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
   let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];

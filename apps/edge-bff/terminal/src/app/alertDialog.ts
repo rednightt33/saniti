@@ -43,7 +43,7 @@ export interface AlertDrawingTarget { setId: string; drawingId: string; kind: st
   ends?: string }
 export interface AlertDialogOpen {
   /** a coin (EXEC-COIN-ALERTS): the currency of its price and how the chart writes one (0.00001234); absent: rupiah, whole */
-  currency?: string; price?: (v: number) => string;
+  currency?: string; price?: (v: number) => string; label?: string;
   ticker: string; timeframe: AlertTimeframe; sources: AlertSourceOption[];
   source?: string;                       // the option the condition opens on (the legend menu's indicator)
   /** UD548: the indicator the alert is opened from (its options' group): the lists are the price's and its own only; absent (the
@@ -174,6 +174,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const op = c.op as LineOp, ids = CHANNEL_OPS.includes(op) ? [c.upper, c.lower] : MOVE_OPS.includes(op) ? [] : [c.target];
     return ids.some(id => (byId.get(id) ?? bandById.get(id)?.line)?.flow) })());
   const flowNow = () => srcFlow() || lineFlow();
+  const called = o.label ?? codeText(o.ticker);              // a coin by the name of its chart (BTCUSDT), as its messages call it
   const words1 = (v: number, unit: string | null | undefined) => unit === 'price' && o.price && Number.isFinite(v) ? o.price(v) : valueWords(v, unit);
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
@@ -189,7 +190,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
 
   const back = document.createElement('div'); back.className = 'idlg-back al-back';
   back.innerHTML = `<div class="idlg al-dlg" role="dialog" aria-label="${o.edit ? 'Edit alert' : 'Create alert'}">
-    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(codeText(o.ticker))}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
+    <div class="idlg-head"><h2>${o.edit ? 'Edit alert on' : 'Create alert on'} <span class="al-symw al-onsym">${logoHtml(o.ticker, 'tk-sm')}<span class="al-sym">${esc(called)}</span></span></h2><button class="idlg-x" type="button" aria-label="Close">${XICON}</button></div>
     <div class="idlg-body al-body"></div>
     <div class="al-err" role="alert" hidden></div>
     <div class="idlg-foot"><span class="sp"></span><button class="idlg-btn" type="button" data-act="cancel">Cancel</button><button class="idlg-btn pri" type="button" data-act="ok">${o.edit ? 'Save' : 'Create'}</button></div></div>`;
@@ -467,10 +468,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       : c && c.target === 'value' && c.value !== '' ? words1(Number(c.value), src?.unit) : undefined;
     // a distance from a line or its bands is read in its own unit, not as the close: the word, no example (UD548)
     const gap = !!c && (GAP_OPS.includes(c.op as LineOp) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target));
-    return { ticker: codeText(o.ticker), interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
+    return { ticker: called, interval: tf, close, value: !gap && src?.source.kind === 'price' && src.source.field === 'close' ? close : undefined, target: gap ? undefined : target,
       time: WIB_HM.format(new Date()), name: name || autoName() || 'Alert' };
   };
-  const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${codeText(o.ticker)}, ${tf} ${name || autoName()}`;
+  const wordsNow = () => message.trim() ? messageWords(message, examples()) : `${called}, ${tf} ${name || autoName()}`;
   const msgBtn = document.createElement('button'); msgBtn.type = 'button'; msgBtn.className = 'al-msgbtn al-setv'; msgBtn.dataset.fk = 'message';
   msgBtn.innerHTML = `<span class="al-msgtxt"></span>${CHEV}`; msgBtn.onclick = () => { nameBefore = [name, nameTouched]; view = 'message'; paint() };
   const showMessage = () => { const w = wordsNow(); (msgBtn.firstChild as HTMLElement).textContent = w; msgBtn.title = w; msgBtn.setAttribute('aria-label', `Edit message: ${w}`) };
@@ -628,7 +629,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     }
     item(!!n.sound, 'Play sound', 'Only while an EDGE page is open.', v => { n.sound = v ? 'chime' : null }, soundRow);
     const sc: Schedule = n.schedule ?? o.schedule ?? { mode: '24/7' };
-    const schedOpts: PickOpt[] = SCHEDULES.map(x => ({ ...x, label: x.v === 'custom' ? 'Custom' : x.t,
+    const schedOpts: PickOpt[] = SCHEDULES.map(x => ({ ...x, ...(o.currency && x.v === 'market_hours' ? { side: 'a coin never closes: all day' } : {}), label: x.v === 'custom' ? 'Custom' : x.t,
       sub: x.v === 'market_hours' ? 'Mon–Fri' : x.v === 'custom' ? daysWords(sc.days ?? []) : undefined }));
     const schedPick = pick(schedOpts, sc.mode, 'Schedule', v => {
       n.schedule = v === 'custom' ? { mode: 'custom', days: sc.days ?? [1, 2, 3, 4, 5], from: sc.from ?? '09:00', to: sc.to ?? '16:00' } : { mode: v as Schedule['mode'] };
@@ -668,7 +669,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
     // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
-    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${codeText(o.ticker)}, ${o.edit?.timeframe ?? tf}`;
+    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${called}, ${o.edit?.timeframe ?? tf}`;
     body.innerHTML = '';
     const grid = document.createElement('div'); grid.className = 'al-grid'; body.appendChild(grid);
     const cell = (label: string, el: HTMLElement, mid = true) => {

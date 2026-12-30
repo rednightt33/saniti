@@ -32,7 +32,7 @@ function published(end: number, bases: readonly string[], contract = true): Publ
   const bars: Published['bars'] = {}, docs: Record<string, any[]> = {};
   for (const tf of bases) { const t: number[] = []; for (let x = START; x < end; x += S[tf]) t.push(x); const b = t.map(x => fold(tf, x)); bars[tf] = { t, o: b.map(x => x[0]), h: b.map(x => x[1]), l: b.map(x => x[2]), c: b.map(x => x[3]), v: b.map(x => x[4]) };
     const R = new Rows(S[tf]), live: any[] = []; for (let x = START; x < end; x += 300) live.push(row(x)); R.addLive(live, null); docs[tf] = [{ columns: ['t', ...COLUMNS], t, ...Object.fromEntries(COLUMNS.map((n, k) => [n, t.map(x => R.rows.get(x)?.[k] ?? null)])), paid: { t: [], rate: [] }, every: { futures: true, spot: true } }] }
-  return { stamp: `p${end}`, instrument: null as any, bars, yearBars: {}, contract: contract ? { name: 'BTCUSDT', docs } : null };
+  return { stamp: `p${end}`, instrument: { pair: 'BINANCE:BTCUSDT' } as any, bars, yearBars: {}, contract: contract ? { name: 'BTCUSDT', docs } : null };
 }
 class World {
   now = 0; midnight = D0; reads = 0; away = false; filesAway = false; hole = false; contract = true; lateUntil = 0;
@@ -74,7 +74,7 @@ test('a futures alert waits until the candle and its contract are whole, then fi
   const w = new World(), always = over(contract('DV03', 'oi'), 0), t = D0 + 5 * 3600;
   w.feed(alert(1, '1h', always), alert(2, '1h', over({ kind: 'price', field: 'close' }, 0)), alert(3, '5m', always), alert(4, '30m', always));
   assert.deepEqual(await w.at(t - 100), [[ID(1), '2026-12-21T03:00'], [ID(3), '2026-12-21T04:50'], [ID(4), '2026-12-21T04:00']]);      // met when it is made: it rings at once, for the newest whole candle (UD470 B, as a Flow alert does)
-  assert.deepEqual(await w.at(t - 80), []);
+  assert.deepEqual(await w.at(t - 80), []); assert.equal((await w.source.frame(T, '1h', false, w.now * 1000, new Map()))!.pair, 'BTCUSDT');      // a message calls it as its chart does
   assert.deepEqual((await w.at(t + 5)).map(x => x[0]), [ID(2)]);                        // the price's candle has closed; open interest of its last 5 minutes is on its way
   assert.deepEqual((await w.at(t + 75)).map(x => x[0]).sort(), [ID(1), ID(3), ID(4)]);
   assert.deepEqual(await w.at(t + 90), []);

@@ -31,6 +31,8 @@ COPY apps/edge-bff/shared/price-rows.ts ./apps/edge-bff/shared/price-rows.ts
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
 COPY apps/edge-bff/shared/alert-geometry.ts ./apps/edge-bff/shared/alert-geometry.ts
 # the coins (EXEC-COIN-ALERTS): the asset door's readers, the contract's rows and the formulas of the futures indicators
+COPY apps/edge-bff/shared/instruments.ts ./apps/edge-bff/shared/instruments.ts
+COPY apps/edge-bff/shared/instrument-code.ts ./apps/edge-bff/shared/instrument-code.ts
 COPY apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/derivativeRows.ts
 COPY apps/edge-bff/terminal/src/app/lab/deriv ./apps/edge-bff/terminal/src/app/lab/deriv
 COPY apps/asset-indicator-worker/src ./apps/asset-indicator-worker/src
@@ -44,4 +46,5 @@ WORKDIR /app/apps/alert-worker
 USER node
 EXPOSE 8080
 # loader/register.mjs: the Terminal's sources resolve under Node as under Vite (ERRORS M249)
-CMD ["node", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]
+# the two limits make the runtime collect before it asks for more: with 120 alerts on 12 coins it held 544 MB without them and 300 with (EXEC-COIN-ALERTS); 10,000 alerts of stocks hold 251 MB
+CMD ["node", "--max-old-space-size=512", "--max-semi-space-size=8", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]

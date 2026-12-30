@@ -9,6 +9,7 @@ import { aggregateRows, bucketKey } from '../../edge-bff/terminal/src/data/timef
 import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { barKey } from '../../edge-bff/shared/price-rows.ts';
+import { pairText } from '../../edge-bff/shared/instruments.ts';
 import type { AssetFiles, Published } from '../../asset-indicator-worker/src/files.ts';
 import { candle, contractRows } from '../../asset-indicator-worker/src/live.ts';
 import type { Contract5m, LiveRow } from '../../asset-indicator-worker/src/live.ts';
@@ -31,7 +32,7 @@ const baseOf = (tf: string) => tf === '1W' || tf === '1M' ? '1D' : tf, keyOf = (
 export interface CoinRedis { pipeline(commands: (string | number)[][]): Promise<Reply[]> }
 type Nums = Float64Array;
 interface Candles { t: Nums; O: Nums; H: Nums; L: Nums; C: Nums; V: Nums }
-interface Kept { at: number; stamp: string; bars: Candles; /** the contract's published rows, packed: laid out as rows for a reading and let go (as rows they held 100 MB for 20 alerts) */ docs: Packed[] | null; /** the end of the contract's published candles */ whole: number }
+interface Kept { at: number; stamp: string; pair: string; bars: Candles; /** the keys of the published candles, made with the first reading and shared by the later ones */ keys: string[] | null; /** the contract's published rows, packed: laid out as rows for a reading and let go (as rows they held 100 MB for 20 alerts) */ docs: Packed[] | null; /** the end of the contract's published candles */ whole: number }
 
 /** the end of the week (Monday to Sunday) or the month a day is in, UTC seconds */
 export function periodEndUtc(day: string, tf: '1W' | '1M'): number {
@@ -54,7 +55,7 @@ export class CoinSource {
     let p: Published | null; try { p = await this.files.read(ticker, was?.stamp ?? '', [base]); this.filesGate.ok(now) } catch (e) { if ((e as Error).name !== 'NotSupported') this.filesGate.fail(e, now); if (was) return was; throw e }
     if (!p) { was!.at = now; return was! }
     const b = p.bars[base], docs = p.contract?.docs[base] ?? [], n = (x: number[]) => Float64Array.from(x);
-    const got: Kept = { at: now, stamp: p.stamp, bars: { t: n(b.t), O: n(b.o), H: n(b.h), L: n(b.l), C: n(b.c), V: n(b.v) }, docs: contract && p.contract ? docs.map(pack) : null, whole: Math.max(0, ...docs.map((d: any) => (d.t.at(-1) ?? -Infinity) + SECONDS[base])) };
+    const got: Kept = { at: now, stamp: p.stamp, pair: pairText(p.instrument?.pair), bars: { t: n(b.t), O: n(b.o), H: n(b.h), L: n(b.l), C: n(b.c), V: n(b.v) }, keys: null, docs: contract && p.contract ? docs.map(pack) : null, whole: Math.max(0, ...docs.map((d: any) => (d.t.at(-1) ?? -Infinity) + SECONDS[base])) };
     this.kept.set(k, got); return got;
   }
   /** hashes of Redis-Assets, read once a cycle however many alerts ask for them; null: it is down, and the published candles are read alone */
@@ -97,7 +98,7 @@ export class CoinSource {
     const tail = more.at(-1), stamp = `${tf}:${p.stamp}:${p.bars.t.length}:${more.length}:${tail ? `${tail.b}:${tail.closed}:${tail.row.join()}` : ''}${contract ? `:${through}:${rows?.rows.at(-1)?.join() ?? ''}:${rows?.paid.t.at(-1) ?? ''}` : ''}${tf === '1W' || tf === '1M' ? `:${now / 1000 >= periodEndUtc(keyOf(tail?.b ?? last, '1D'), tf)}` : ''}`;
     const make = () => {
       const b = p.bars, col = (k: 'O' | 'H' | 'L' | 'C' | 'V', i: number) => [...b[k], ...more.map(x => x.row[i])], t = [...b.t, ...more.map(x => x.b)];
-      let r = { t, dates: t.map(x => keyOf(x, base)), O: col('O', 0), H: col('H', 1), L: col('L', 2), C: col('C', 3), V: col('V', 4), closeMs: t.map((x, i) => i >= b.t.length && !more[i - b.t.length].closed ? null : (x + s) * 1000) as (number | null)[] };
+      let r = { t, dates: (p.keys ??= Array.from(b.t, x => keyOf(x, base))).concat(more.map(x => keyOf(x.b, base))), O: col('O', 0), H: col('H', 1), L: col('L', 2), C: col('C', 3), V: col('V', 4), closeMs: t.map((x, i) => i >= b.t.length && !more[i - b.t.length].closed ? null : (x + s) * 1000) as (number | null)[] };
       if (contract && !more.length) { let n = r.t.length; while (n && !whole(r.t[n - 1], true)) n--; if (n < r.t.length) r = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v as unknown[]).slice(0, n)])) as unknown as typeof r }
       if (tf === '1W' || tf === '1M') {
         const days = r, agg = aggregateRows(days.dates.map((d, i) => ({ d, o: days.O[i], h: days.H[i], l: days.L[i], c: days.C[i], v: days.V[i] })), tf === '1W' ? 'W' : 'M'), lastDay = days.t.length - 1, end = days.t.length ? days.closeMs[lastDay] === null ? days.t[lastDay] : days.t[lastDay] + DAY : 0;
@@ -110,6 +111,6 @@ export class CoinSource {
       return { r, calc };
     };
     let made: ReturnType<typeof make> | undefined; const get = () => made ??= make();
-    return { get keys() { return get().r.dates }, get closeMs() { return get().r.closeMs }, get calc() { return get().calc }, stamp, live: !!live, built: () => made?.calc ?? null };
+    return { get keys() { return get().r.dates }, get closeMs() { return get().r.closeMs }, get calc() { return get().calc }, stamp, live: !!live, built: () => made?.calc ?? null, ...(p.pair ? { pair: p.pair } : {}) };
   }
 }

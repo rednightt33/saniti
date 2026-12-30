@@ -134,8 +134,8 @@ def _said(i, whole=True):
     return html.escape(i.get('text') or '', False) + ''.join(f'\n\n<b>{html.escape(h, False)}</b>\n{html.escape(t, False)}' for h, t in [*(i.get('parts') or []), *(i.get('more') or [] if whole else [])])
 
 
-# an asset's code without its class (CRYPTO:BTC reads BTC), as in an email (alerts.py code_text)
-_code = lambda i: html.escape(i['ticker'].rsplit(':', 1)[-1], False)
+# a coin's pair, or an asset's code without its class (CRYPTO:BTC reads BTC), as in an email (alerts.py code_text)
+_code = lambda i: html.escape((i.get('values') or {}).get('pair') or i['ticker'].rsplit(':', 1)[-1], False)
 
 
 def compose(items, origin):

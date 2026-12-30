@@ -182,7 +182,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const sent = (e: AlertEvent) => { const p = M.sentParts(e.sent); return (via(p.went) + p.not.map(n => `<span class="pill${/failed|not sent/i.test(n) ? ' neg' : ''}">${esc(n)}</span>`).join('')) || '—' };
     // the user 2026-12-19 ("klik row alert ya maka otomatis akan mark alert as read"): a click on an unread firing marks it read
     const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"${e.read_at ? '' : ' tabindex="0" title="Click to mark as read"'}><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
-      <td class="l"><span class="nm">${esc(e.alert_name)}</span></td><td class="l stk"><span class="stkw">${logo(e.ticker)}<b>${esc(codeText(e.ticker))}</b></span></td>
+      <td class="l"><span class="nm">${esc(e.alert_name)}</span></td><td class="l stk"><span class="stkw">${logo(e.ticker)}<b>${esc((e.values as { pair?: string } | undefined)?.pair ?? codeText(e.ticker))}</b></span></td>
       <td class="l msg">${esc(e.message)}</td><td class="l mono">${esc(M.dataOf(e))}</td><td class="l sent">${sent(e)}</td></tr>`).join('');
     const none = `<tr class="norow"><td colspan="6" class="empty">${q || logTicker ? 'No firing matches the search.' : `No alert fired ${logDays === 1 ? 'today' : `in ${logDays === 90 ? 'the 90 days kept' : `${logDays} days`}`}.`}</td></tr>`;
     const mk = logDir < 0 ? '▼' : '▲';

@@ -122,9 +122,12 @@ def is_ticker(ticker):
     return isinstance(ticker, str) and (TICKER.fullmatch(ticker) is not None or is_asset(ticker))
 
 
-def code_text(ticker):
-    """What a person reads for a code: an asset's without its class (CRYPTO:BTC reads BTC; shared/instrument-code.ts codeText)."""
-    return ticker.rsplit(':', 1)[-1]
+PAIR = re.compile(r'[A-Z0-9]{2,24}')
+
+
+def code_text(ticker, values=None):
+    """What a person reads for a code: a coin's pair where the firing names it (BTCUSDT, as on its chart), else its code without the class (CRYPTO:BTC reads BTC; shared/instrument-code.ts codeText)."""
+    return (values or {}).get('pair') or ticker.rsplit(':', 1)[-1]
 
 
 PLACEHOLDER = re.compile(r'\{\{\s*(ticker|interval|close|value|target|time|name)\s*\}\}')
@@ -411,6 +414,13 @@ def alert_of(row):
 
 # ---- schedule and message ----------------------------------------------------------------------------------------------
 
+def schedule_of(alert, settings):
+    """The schedule an alert's notices follow: its own, else the account's. "Market hours" are the exchange's: a coin's market never closes, so on a coin they hold nothing back (EXEC-COIN-ALERTS; the window says it)."""
+    own = (alert['notify'] or {}).get('schedule')
+    out = {'schedule': own} if own else (settings['settings'] if settings else {})
+    return {} if is_asset(alert['ticker']) and (out.get('schedule') or {}).get('mode') == 'market_hours' else out
+
+
 def in_schedule(settings, moment):
     """Whether a notification may go at `moment` (UTC) by the owner's schedule: 24/7 (default), market_hours (Mon-Fri,
     MARKET_HOURS WIB) or custom {days: [1..7], from: 'HH:MM', to: 'HH:MM'} (WIB; Monday is 1)."""
@@ -481,12 +491,13 @@ def figure(x):
 def message_of(alert, values):
     """The alert's message with its placeholders filled (CONTRACT.md 2.5); one without a value reads as a dash."""
     v = values or {}
-    fill = {'ticker': code_text(alert['ticker']), 'interval': alert['timeframe'], 'name': alert['name'],
+    name = code_text(alert['ticker'], v)
+    fill = {'ticker': name, 'interval': alert['timeframe'], 'name': alert['name'],
             'close': v.get('close'), 'value': v.get('value'), 'target': v.get('target'), 'time': v.get('time')}
     def one(m):
         x = fill.get(m.group(1))
         return '—' if x is None else figure(x)
-    return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{code_text(alert["ticker"])}, {alert["timeframe"]} {alert["name"]}'
+    return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{name}, {alert["timeframe"]} {alert["name"]}'
 
 
 BAR_TIME = re.compile(r'^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?')
@@ -567,18 +578,18 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     note = ('Sent late: the alert engine was catching up. ' if late else '') + \
         ('' if is_asset(alert['ticker']) else 'Prices are delayed about 10 minutes. ') + 'Manage this alert in the Terminal or on the Alerts page.'
     # ERRORS I2-13: the text part's rows one under another, as the table (no blank line between them)
-    lines = [f'{alert["name"]}: {code_text(alert["ticker"])}, {alert["timeframe"]}', text, '\n'.join(f'{k}: {x}' for k, x in rows),
+    lines = [f'{alert["name"]}: {code_text(alert["ticker"], v)}, {alert["timeframe"]}', text, '\n'.join(f'{k}: {x}' for k, x in rows),
              *([f'Open in Terminal: {link}'] if link else []), note]
     table = ''.join(f'<tr><td style="padding:8px 0;color:#666;border-top:1px solid #eee">{email_texts.escape(k)}</td>'
                     f'<td style="padding:8px 0;text-align:right;border-top:1px solid #eee">{email_texts.escape(str(x))}</td></tr>' for k, x in rows)
     html = [f'<strong style="font-size:17px">{email_texts.escape(alert["name"])}</strong><br>'
-            f'<span style="color:#666">{email_texts.escape(code_text(alert["ticker"]))}, {email_texts.escape(alert["timeframe"])}</span>',
+            f'<span style="color:#666">{email_texts.escape(code_text(alert["ticker"], v))}, {email_texts.escape(alert["timeframe"])}</span>',
             email_texts.escape(text),
             f'<table style="width:100%;border-collapse:collapse;font-size:14px">{table}</table>',
             *([f'<a href="{email_texts.escape(link)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#1a1a1a;'
                f'color:#fff;text-decoration:none;font-weight:600">Open in Terminal</a>'] if link else []),
             f'<span style="color:#666;font-size:13px">{email_texts.escape(note)}</span>']
-    return email_texts._mail(f'EDGE alert: {code_text(alert["ticker"])}, {alert["timeframe"]} · {alert["name"]}', lines, html)
+    return email_texts._mail(f'EDGE alert: {code_text(alert["ticker"], v)}, {alert["timeframe"]} · {alert["name"]}', lines, html)
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
@@ -832,7 +843,7 @@ class AlertStore:
             # UD467: a firing held for the schedule is not sent to the page until it is delivered (deliver_due gives it a
             # new event id then, so the stream sends it as it goes)
             return c.execute('''SELECT e.event_id, e.alert_id, e.alert_name, e.ticker, e.timeframe, e.fired_at, e.bar_time,
-                    e.data_date, e.late, e.message, e.sent, e.deliver_at, a.notify->>'sound' AS sound
+                    e.data_date, e.late, e.message, e."values", e.sent, e.deliver_at, a.notify->>'sound' AS sound
                     FROM edge_bff.alert_events e LEFT JOIN edge_bff.alerts a ON a.alert_id = e.alert_id AND a.owner_key = e.owner_key
                     WHERE e.owner_key=%s AND e.site=%s AND e.event_id > %s
                       AND NOT (e.deliver_at IS NOT NULL AND e.sent::text LIKE '%%"deferred"%%')
@@ -878,8 +889,7 @@ class AlertStore:
                 # stopped is not
                 if a and a['status'] in ('active', 'expired'):
                     settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
-                    own = (a['notify'] or {}).get('schedule')
-                    sched = {'schedule': own} if own else (settings['settings'] if settings else {})
+                    sched = schedule_of(a, settings)
                     if not in_schedule(sched, now):
                         later = next_open(sched, now)
                         if later is not None:             # the schedule changed and is closed now: its next opening
@@ -1013,6 +1023,8 @@ class AlertStore:
             values = {k: v for k, v in (firing.get('values') or {}).items() if k in ('close', 'value', 'target', 'time')}
             if isinstance((firing.get('values') or {}).get('label'), str):    # what the value is, for a short message (readingLabel)
                 values['label'] = firing['values']['label'][:120]
+            if is_asset(a['ticker']) and PAIR.fullmatch(str((firing.get('values') or {}).get('pair') or '')):
+                values['pair'] = firing['values']['pair']                     # BTCUSDT: what a coin is called on its chart
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
             # ERRORS D-03: one that waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a
@@ -1021,8 +1033,7 @@ class AlertStore:
             late = late or waited > LATE_SECONDS
             log_only = bool(firing.get('log_only')) or not deliverable(fired, now)
             settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
-            own = (a['notify'] or {}).get('schedule')                  # UD343: the alert's own schedule, else the account's
-            sched = {'schedule': own} if own else (settings['settings'] if settings else {})
+            sched = schedule_of(a, settings)                           # UD343: the alert's own schedule, else the account's
             # ERRORS D2-06: judged at the moment the worker read the firing, not when edge-bff applies it
             open_now = in_schedule(sched, fired)
             # UD467 (check round r2 D-03): a firing that read broker data (its data date: a Flow alert, a price alert's evening
