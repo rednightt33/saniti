@@ -46,8 +46,11 @@ export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
   stack.appendChild(note);
   return note;
 }
+/** whether the right side is folded: a page without broker data (a coin, whose right side is the chat alone, EXEC UD1045) keeps a choice of its own, folded until it is opened there */
+const alone = () => document.body.classList.contains('no-broker');
+export const rightFold = { get:() => alone() ? store.get('ml.broker.coin') ?? '1' : store.get('ml.broker.collapsed'), put:(v: string | null) => alone() ? v === null ? store.remove('ml.broker.coin') : store.set('ml.broker.coin', v) : v === null ? store.remove('ml.broker.collapsed') : store.set('ml.broker.collapsed', v) };
 export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>
-  ((side === 'stats' ? store.get('ml.stats.collapsed') : store.get('ml.broker.collapsed')) ?? (brokerLater ? '1' : '0')) === '1';
+  ((side === 'stats' ? store.get('ml.stats.collapsed') : rightFold.get()) ?? (brokerLater ? '1' : '0')) === '1';
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 /** EXEC-QA5-FIX (QA 2026-11-07, S-08): an axis tick keeps two decimals, so 1,250 reads 1.25K, not "1.3K" beside 1.3K */
@@ -105,6 +108,7 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
       { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:labelOf(img.dataset.t!).slice(0, 2) }));
   }, true);
 };
+export const logoVersion = (ticker: string): string | undefined => LOGOS?.[ticker];
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
 /* EXEC-CRYPTO-PAGES T2: what a person reads for an instrument's code. An asset's code is CLASS:CODE (CRYPTO:BTC), which no
    label, title or tooltip shows: its own symbol from the instrument list (BTC), or the code without its class where the

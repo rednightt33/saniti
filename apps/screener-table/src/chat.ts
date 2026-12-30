@@ -80,7 +80,7 @@ export function chartOf(q: string, turns: readonly Turn[], cat: Cat, S: Screener
 const NAMES = [...new Set((JSON.stringify(SCHEMA).match(/"properties":\{|"(\w+)":(?=\{)/g) ?? []).map(x => x.slice(1, x.indexOf('"', 1))).filter(x => x.length > 1 && !['properties', 'items'].includes(x)))], FORM = new RegExp(`['"\u2018\u201c\`](?:${NAMES.join('|')})['"\u2019\u201d\`]|\\b(?:${NAMES.filter(x => x.includes('_')).join('|')})\\b`, 'g');
 
 /* ---- the dictionary: the catalog's own words ---- */
-type Cat = { indicators: any[]; radar: any[]; missing: [string, string][]; timeframes: string[] };
+export type Cat = { indicators: any[]; radar: any[]; missing: [string, string][]; timeframes: string[] };
 /** `named`: the indicator's own name says what the filter is of, so it is not said twice (94 of the catalog's lines) */
 const filterOf = (f: any, range?: [number, number] | null, named = false) => f.kind === 'number' ? `${f.k} number${named ? '' : ` "${f.l}"`}${f.u && (named || !f.l.endsWith(f.u)) ? ` in ${f.u}` : ''}${range ? ` [${range[0]} to ${range[1]}]` : ''}${f.x ? ', can cross' : ''}${f.ch ? ', change' : ''}${f.past ? `, past${Object.keys(f.past).length < 3 ? ` ${Object.keys(f.past).map(k => PAST_WORD[k as PastKind]).join('/')} only` : ''}` : ''}` : f.kind === 'line' ? `${f.k} line "${f.l}"${f.two ? ' (needs second)' : ''}` : `${f.k} ${f.st ? 'state' : 'event'} "${f.l}"${f.pick ? ` pick ${f.pick.map((p: any) => `${p.v}=${p.t}`).join(', ')}` : ''}`;
 /** the comparisons with a stock's own past, in the words of the form */
@@ -648,7 +648,7 @@ export function nearby(q: string, a: Ask, cat: Cat): Refused | null {
 }
 /** the JSON of an answer, also from inside a code block */
 const KINDS = (SCHEMA as any).properties.answer.enum as string[] /* the form's own list: a new kind of answer is read as soon as it can be written */;
-const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!KINDS.includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write ${KINDS.map(k => `"${k}"`).join(', ')}.`); return inForm(x, SCHEMA, '', false) };
+export const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!KINDS.includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write ${KINDS.map(k => `"${k}"`).join(', ')}.`); return inForm(x, SCHEMA, '', false) };
 /** whose trades a question about brokers is of; "broker asing" is a kind of broker, and no client */
 /** "siapa yang akumulasi ADMR 10 hari dan harga rata-ratanya berapa": the card of the brokers has no price, and the half asked of it was left out without a word (ERRORS M1685) */
 export const PRICED = /\bharga\s+(?:rata|modal|beli|jual)|\b(?:average|avg)\s+(?:price|cost|buy|sell|beli|jual)|\brata-?\s?rata\s+(?:harga|beli|jual)|\bmodal(?:nya)?\b|\bat what price\b|\bdi harga berapa\b/i;

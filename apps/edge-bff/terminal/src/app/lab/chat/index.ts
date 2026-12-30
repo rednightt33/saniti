@@ -5,13 +5,15 @@
    The frame lives outside <body> (as the frames of the multi-chart grid do), over the panel's place: a build of the page on another ticker or timeframe replaces <body>, and the conversation goes on. */
 import './chat.css';
 import { CHAT_HOST, type ChatChart, type ChatHost, type Shape } from '../../../../../shared/chart-chat';
-import { labelOf, type Ctx } from '../../context';
+import { labelOf, logoVersion, onLogos, type Ctx } from '../../context';
 import { gridHooks, inCell } from '../../gridHooks';
 import { onDispose, onEveryDispose } from '../../life';
 import { pickTicker } from '../../pick';
 import { railHooks, type RailPlace } from '../../railHooks';
 import { askLocked } from '../../locked';
 import { bucketKey, isIntraday, tfText, type Timeframe } from '../../../data/timeframe';
+import { contractOf, SECONDS, startOf } from '../../../data/derivatives';
+import { longer } from './frames';
 import { NONE, alike, wayOf, type Figure, type Two } from '../../../../../shared/alike';
 import { level, trend, turns, type Bars } from './geometry';
 import { overlay, type Overlay } from './overlay';
@@ -41,8 +43,8 @@ function paint(): void {
 let mine = false; const heard = new WeakSet<Ctx>();
 function hear(c: Ctx): void {
   if (heard.has(c)) return; heard.add(c); const select = c.selectRangeOnChart, doc = c.container.ownerDocument;
-  c.selectRangeOnChart = (done, cancelled) => { const own = mine; mine = false; select((from, to, candles) => { if (own) { picked = { t:c.SYMBOL, from:day(from), to:day(to) }; paint(); tell() } done(from, to, candles) }, cancelled) };
-  doc.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB' && !e.repeat) { mine = true; setTimeout(() => { mine = false }) } }, true);
+  c.selectRangeOnChart = (done, cancelled) => { const own = mine; mine = false; select((from, to, candles) => { if (own) { picked = { t:c.SYMBOL, ...(c.M.market && isIntraday(tf(c)) ? { from:candles[0].slice(0, 16), to:candles[1].slice(0, 16) } /* a coin trades through the day: its candles, not their days */ : { from:day(from), to:day(to) }) }; paint(); tell() } done(from, to, candles) }, cancelled) };
+  doc.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB' && !e.repeat && !coinOf(c)) { mine = true; setTimeout(() => { mine = false }) } }, true);
 }
 
 /* ---- the indicators shown on it, and the times that were like some of its candles (alike.ts) ---- */
@@ -56,13 +58,15 @@ function figureOf(x: Seen, C: ArrayLike<number>): (Figure & { say(v: number): st
   if (x.unit === 'price') return { name:`Price vs ${name}`, v:over((y, k) => (C[k] / y - 1) * 100), say:few('%') }; if (x.unit.startsWith('price_difference')) return { name, v:over((y, k) => y / C[k] * 100), say:few('%') }; if (/cumulative/.test(x.unit)) return { name, v:l.v, way:true, say:() => '' }; if (x.unit === 'raw_volume') return { name, v:l.v, own:'volume', say:few('×', 2) };
   return { name, v:l.v, say:/^%$|^percent/.test(x.unit) ? few('%') : x.unit === 'x' ? few('×', 2) : /^(index_|oscillator|0-100|days|sd)/.test(x.unit) ? few('') : x.say };
 }
-const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number] => { if (!d) return [Math.max(0, c.N - NONE), c.N - 1]; const t = tf(c), a = isIntraday(t) ? c.dates.findIndex(k => day(k) >= d.from) : candleOf(c, d.from); return [a, candleOf(c, d.to)] };
+const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number] => { if (!d) return [Math.max(0, c.N - NONE), c.N - 1]; const t = tf(c), a = isIntraday(t) ? c.dates.findIndex(k => k.slice(0, d.from.length) >= d.from) : candleOf(c, d.from); return [a, candleOf(c, d.to)] };
 
 /* ---- what the chat asks of it ---- */
-const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
+/** a coin, or another instrument of the asset door, as the chat is told of it */
+const coinOf = (c: Ctx): ChatChart['coin'] => { const M = c.M as any, m = M.market; return M.mode === 'live' && m ? { name:m.unit || m.label, pair:m.label, contract:!!M.perpetual, spot:!!M.perpetual?.spot, clock:m.timezone || 'UTC', ...(logoVersion(c.SYMBOL) ? { logo:logoVersion(c.SYMBOL) } : {}) } : undefined };
+const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, stamp:[c.N, c.dates[c.N - 1], c.closes[c.N - 1], c.volume.at(-1)?.value].join(' '), ...(coinOf(c) ? { coin:coinOf(c) } : {}), ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
 const host: ChatHost = {
   chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => { const d = front()?.container.ownerDocument; if (e.key === 'Escape' && !d?.querySelector('.rs-layer')) return /* the chat's own: a menu of it that closes */; if (e.key !== 'Escape' && document.activeElement === frame) { frame?.blur(); window.focus() } /* what it begins hears the keys that follow */ d?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })) },
-  pick:() => { const c = front(); if (!c) return; const d = c.container.ownerDocument, ask = () => { mine = true; c.selectRangeOnChart(() => { /* heard above */ }) }; frame?.blur(); window.focus(); d.dispatchEvent(new KeyboardEvent('keydown', { key:'b', code:'KeyB', altKey:true, bubbles:true })); if (!d.querySelector('.rs-layer')) ask() /* Broker activity is not ready, or holds no broker data */ },
+  pick:() => { const c = front(); if (!c) return; const d = c.container.ownerDocument, ask = () => { mine = true; c.selectRangeOnChart(() => { /* heard above */ }) }; frame?.blur(); window.focus(); if (coinOf(c)) return ask() /* Alt+B there is Futures & Spot Loaders' own, which adds itself to the chart */; d.dispatchEvent(new KeyboardEvent('keydown', { key:'b', code:'KeyB', altKey:true, bubbles:true })); if (!d.querySelector('.rs-layer')) ask() /* Broker activity is not ready, or holds no broker data */ },
   unpick:() => { picked = null; paint(); tell() },
   open:t => { const c = front(); if (!c || c.SYMBOL === t) return; const w = c.container.ownerDocument.defaultView as any; if (c === main) pickTicker(t, c.SYMBOL); else w?.__mcChart?.pick(t) },
   levels:xs => { const c = front(); if (!c) return []; const b = bars(c), ss = turns(b); return xs.map((x): Shape => { const l = level(b, x.v, x.tone === 'down', ss); return { id:x.id, kind:'level', v:x.v, tone:x.tone, label:x.label, note:l.touches > 1 ? `turned ${l.touches} times` : l.at < 0 ? '' : `${l.high ? 'peak' : 'bottom'} of ${at(c, l.at)}`, ...(l.lo !== undefined ? { lo:l.lo, hi:l.hi, at:c.dates[l.from!] } : {}) } }) },
@@ -75,7 +79,7 @@ const host: ChatHost = {
     const bare = read.length ? null : [{ name:'Price', v:C, own:'price' as const, say:(v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%` }, { name:'Volume', v:c.volume.map((v: any) => v.none ? null : v.value ?? null) as (number | null)[], own:'volume' as const, say:(v: number) => `${v.toFixed(1)}×` }], figs = bare ?? read.map(r => r.f), [a, z] = spanOf(c, d), r = alike(figs, a, z, c.N); if (!r) return null;
     const told = (xs: readonly Two[]) => xs.map(([v, w], k) => ({ v:figs[k].say(v), w:wayOf(w, r.sd[k][1]) })), key = (i: number) => c.dates[i], one = (p: { from: number; to: number; figs: Two[] }) => ({ from:key(p.from), to:key(p.to), chg:p.from ? (C[p.to] / C[p.from - 1] - 1) * 100 : 0, later:p.to + after < c.N ? (C[p.to + after] / C[p.to] - 1) * 100 : null, figs:told(p.figs) });
     return { from:key(a), to:key(z), n:z - a + 1, by:figs.map((f, k) => ({ id:read[k]?.x.id ?? f.name, name:f.name, color:(read[k] && (read[k].x.lines.find(y => y.role === 'center_line') ?? read[k].x.lines[0]).color) || '#171717' })), figs:told(r.figs), hidden:all.filter(x => !x.seen).map(x => short(x.title)), bare:use.filter(x => !read.some(y => y.x === x)).map(x => short(x.title)),
-      near:r.near.map(one), next:r.next && { ...one(r.next), at:figs[r.next.at[0]].name, went:r.next.at[1] === 1 }, since:key(r.since), until:key(r.until), late:r.since > BEFORE_LATE ? figs[r.late].name : null, after } },
+      near:r.near.map(one), next:r.next && { ...one(r.next), at:figs[r.next.at[0]].name, went:r.next.at[1] === 1 }, since:key(r.since), until:key(r.until), late:r.since > BEFORE_LATE ? figs[r.late].name : null, after, times:!!c.M.market && isIntraday(tf(c)) } },
   show:xs => { shapes = xs; lit = null; paint() },
   keep:xs => {
     const c = front(), w = c?.container.ownerDocument.defaultView as any, dm = w?.marketLabDrawings?.manager; if (!c || !dm) return false; if ((c.M as any).locks?.feature?.('terminal.drawings')) { askLocked({ kind:'feature', id:'terminal.drawings', name:'Chart drawings' }); return false }
@@ -99,11 +103,24 @@ const host: ChatHost = {
         dm.add({ kind:top ? 'arrow-mark-up' : 'arrow-mark-down', text:String(s.n), points:[point(c.dates[i], top ? k.low : (tip === null ? null : c.candle.coordinateToPrice(tip) as number | null) ?? k.high)], style:{ color:'#0070f3', textColor:'#0070f3', fontSize:12, bold:true, width:1, lineStyle:0 } }) } }
     return true },
   light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (!s || s.kind === 'level' || s.kind === 'trend') return; const i = candleOf(c, s.kind === 'day' || s.kind === 'note' ? s.at : s.from), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
-  data:async () => {
-    const c = front(); if (!c) return null; const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
+  price:v => front()?.priceText(v) ?? String(v),
+  now:() => { const m = (front()?.M as any)?.market; return new Date(Date.now() + (m ? m.utcOffsetSeconds ?? 0 : 7 * 3600) * 1000).toISOString().slice(0, 16) },
+  data:async want => {
+    const c = front(); if (!c) return null; if (coinOf(c)) return ofCoin(c, want); const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
     const [trade, ihsg] = daily ? await Promise.all([M.loadTradeFlow ? M.loadTradeFlow().catch(() => null) : null, M.loadIhsg ? M.loadIhsg().catch(() => null) : null]) : [null, null], x = (ihsg as { time: string; value: number }[] | null)?.map(p => p.value);
     return { dates:c.dates, o:col(k => k.open), h:col(k => k.high), l:col(k => k.low), c:col(k => k.close), v:c.volume.map((v: any) => v.none ? null : v.value ?? null), ...(daily && c.flowRows ? { rows:c.flowRows } : {}), ...(trade?.length ? { trade } : {}), ...(x?.length ? { index:{ dates:(ihsg as any[]).map(p => p.time), o:x, h:x, l:x, c:x, v:x.map(() => null) } } : {}) } },
 };
+/** A coin's candles as they stand, or longer ones put together from them, and its contract on them: what the chart has loaded, or loads for its own indicators, and no more (the user 2026-12-30: "pakai saja yang uda ada di DB kita"). Nothing is waited
+    for beyond the first reading of the contract's file; without it the prices are answered from */
+const DATA_TF: Record<string, Timeframe> = { daily:'D', weekly:'W', monthly:'M' }, FIRST_MS = 6000;
+async function ofCoin(c: Ctx, want?: string) {
+  const own = tf(c), to = want ? DATA_TF[want] ?? want as Timeframe : own, v = c.volume.map((x: any) => x.none ? null : x.value ?? null) as (number | null)[], raw = { dates:c.dates, o:c.ohlc.map(k => k.open), h:c.ohlc.map(k => k.high), l:c.ohlc.map(k => k.low), c:c.ohlc.map(k => k.close), v };
+  const x = to === own ? raw : longer(raw, own, to); if (!x || !x.dates.length) return null; const M = c.M as any, last = x.dates[x.dates.length - 1], end = to === 'M' ? Date.UTC(+last.slice(0, 4), +last.slice(5, 7), 1) / 1000 : startOf(last.slice(0, 16)) + (SECONDS[to] ?? (to === 'W' ? 7 : 1) * 86400);
+  let contract = null; if (M.perpetual) { const k = contractOf(c.SYMBOL, to); if (k.state === 'loading') await Promise.race([k.first, new Promise(r => setTimeout(r, FIRST_MS))]); if (k.state === 'ready') contract = k.on(x.dates) as unknown as Record<string, unknown> }
+  return { ...x, contract, running:end > Date.now() / 1000 };
+}
+/** the contract's file begins to load with the chat, so that it is there before the first question is read */
+const ready = () => { const c = front(); if (c && place?.shown() && (c.M as any).perpetual && coinOf(c)) contractOf(c.SYMBOL, tf(c)) };
 /** a candle's key as the drawings store a time (data/chartTime.ts) */
 const toTime = (c: Ctx, key: string) => { const i = candleOf(c, key), k = i < 0 ? key : c.dates[i]; return k.length > 10 ? Date.parse(`${k}:00Z`) / 1000 : k };
 
@@ -121,14 +138,14 @@ function open(): void {
 }
 const inFrame = (what: string) => (frame?.contentDocument?.querySelector(`[data-a="${what}"]`) as HTMLElement | null)?.click();
 
-gridHooks.onFront = () => { const c = front(); if (c) hear(c); paint(); tell(); head() };
-function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.name, x.tfName, `data to ${long(x.to)}`].join(' · ') }
+gridHooks.onFront = () => { const c = front(); if (c) hear(c); paint(); tell(); head(); ready() };
+function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.coin?.pair ?? x.name, x.tfName, x.coin ? 'Live' : `data to ${long(x.to)}`].join(' · ') }
 
 railHooks.more.push({ key:'chat', title:'AI chat', icon:'<path d="M12.5 7H9a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h.5v3l3.5-3H19a3 3 0 0 0 3-3v-1.5"/><path d="M19.5 5.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>',
   mount(at, ctx) {
     if (inCell()) return; main = ctx; place = at; if (picked && picked.t !== ctx.SYMBOL && front() === ctx) picked = null;
     at.acts.innerHTML = `<button type="button" class="icon-btn rl-act" data-c="hist" title="History" aria-label="History">${SV('<path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5H5M8 5v3l2 1.3"/>')}</button><button type="button" class="icon-btn rl-act" data-c="new" title="New chat" aria-label="New chat">${SV('<path d="M8 3v10M3 8h10"/>')}</button>`;
     at.acts.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-c]'); if (b) inFrame(b.dataset.c!) });
-    head(); const seen = () => { if (at.shown()) open(); follow(); paint() }; new ResizeObserver(fit).observe(at.body); addEventListener('resize', follow); ctx.displayHooks.push(() => paint());
-    onDispose(() => { if (drawnOn === ctx) drawnOn = null; over.delete(ctx) }); queueMicrotask(() => { hear(ctx) /* once every part of the build has begun */; seen(); tell() }); return seen;
+    head(); const seen = () => { if (at.shown()) { open(); ready() } follow(); paint() }; new ResizeObserver(fit).observe(at.body); addEventListener('resize', follow); ctx.displayHooks.push(() => paint());
+    onDispose(() => { if (drawnOn === ctx) drawnOn = null; over.delete(ctx) }); queueMicrotask(() => { hear(ctx) /* once every part of the build has begun */; seen(); tell() }); onLogos(tell); return seen;
   } });
