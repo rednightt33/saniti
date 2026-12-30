@@ -34,55 +34,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ALPHA-SMI-MTF — dipindah ke `EXEC.md` EXEC-ALPHA-SMI-MTF (dimulai 2026-12-14: "mulai kerjakan UD235 di branch")
 
-## COIN-ALERTS — alert untuk koin dan indikator futures, lalu Watchlist koin (rencana ditulis 2026-12-30; user: "Mungkin bisa segera disiapkan plan supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures yang ada di kripto"; menunggu go)
-
-**Keadaan sekarang, dibaca dari kode 2026-12-30.** Tombol Alert di halaman koin redup ("Alerts are not available for crypto yet", `terminal/src/app/alerts.ts` `alertsNotYet`). Yang menahannya, satu per satu:
-
-| Bagian | Yang hanya kenal saham | Berkas |
-|---|---|---|
-| Server EDGE | kode ticker 1-12 huruf/angka; `CRYPTO:BTC` ditolak | `app/alerts.py` `TICKER`, `apps/alert-worker/src/sites.ts` `TICKER` |
-| Mesin alert: harga | jam bursa (WIB, tutup 16:30, minggu Senin-Jumat), IHSG sebagai pembanding, Redis saham | `market.ts`, `live.ts` |
-| Mesin alert: indikator | membaca daftar indikator saham; DV01-DV19 tidak ada di dalamnya dan tidak ada data futures yang dimuat | `conditions.ts`, `backtest-worker/src/grammar.ts` `seriesOfRef` |
-| Jendela Alert di Terminal | jenis keluaran tiap indikator (garis, sinyal, keadaan) belum ditulis untuk DV | `shared/alert-output-kinds.json`, `alertModel.ts` `Source` |
-| Database | `CHECK (ticker ~ '^[A-Z0-9]{1,12}$')` di tabel alert dan log | migrasi `20261217_010` |
-| Timeframe | 30M ada di grafik koin, tidak ada di alert | `ALERT_TIMEFRAMES`, `TIMEFRAMES` |
-| Pesan | menulis kode ticker apa adanya, tautan ke saham, jadwal "Market hours" bursa | `app/alerts.py`, `static/`, `edge_bff/alerts/src` |
-| Panel kanan koin | hanya obrolan AI (UD1045) | `terminal/src/app/rail.ts` |
-
-Mesin `asset-indicator-worker` (AI trader) sudah membaca semua indikator koin, tetapi **tidak dipakai langsung**: setelannya tetap (alert harus mengikuti setelan di grafik, UD464 nomor 5), hanya candle yang sudah tutup, dan tidak mengenal gambar (garis tren). Yang dipakai ulang adalah pembacanya: berkas dan candle langsung (`files.ts`, `live.ts`), baris futures (`derivativeRows.ts`) dan rumusnya (`formulas.ts`), jadi angka alert sama dengan angka di grafik.
-
-**Kelas masalahnya.** Mesin yang ditulis untuk satu pasar menyimpan jam, kalender, pembanding dan daftar indikatornya sebagai tetapan. Obatnya bukan daftar koin, melainkan "pasar" sebagai sifat instrumen (jam, zona waktu, sumber harga, sumber data tambahan) yang dibaca dari katalog aset; emas, FX atau saham luar nanti memakai jalan yang sama tanpa kode baru untuk tiap ticker.
-
-**Tahap**
-1. **Harga, indikator teknikal dan gambar di koin.** Ticker berkelas diterima; candle dari berkas aset dan Redis-Assets; hari, minggu dan bulan UTC, buka 24 jam; tanpa pembanding IHSG; 30M ditambahkan untuk koin; tombol Alert menyala, lonceng di grafik, panel Alerts di sisi kanan koin; halaman Alerts, pemberitahuan, email dan Telegram menulis "BTCUSDT" dan membuka grafik koinnya; jadwal "Market hours" tidak berlaku untuk koin (pesan tetap dikirim, dan jendelanya mengatakan itu).
-2. **Indikator futures.** Sumber ketiga `contract` di samping `indicator` dan `flow`: 15 dari 19 indikator. Contoh: "Funding Rate di atas 30% setahun", "Liquidations long melewati garis persentil 95", "Open Interest Flow: Long buildup di atas 2%", "HAKA/HAKI Strength melewati rata-ratanya", "Absorption muncul". Setelan di grafik ikut terbaca, juga Reference line dan Read by. Tidak ikut: All vs Top Traders (datanya sehari terlambat), Loaders dan dua Inventory (menghitung periode, bukan per candle).
-3. **Kapan berbunyi.** Harga dan indikator teknikal seperti saham (candle berjalan atau saat tutup). Futures **saat candle tutup**: open interest dan rasio akun datang sampai 70 detik sesudah harga, jadi mesin menunggu sampai 5 menit terakhirnya utuh, paling lama 120 detik (aturan yang sudah dipakai mesin AI trader). Data belum datang: ditunggu, lalu dicatat "tidak terbaca", tidak pernah dihitung dari data setengah.
-4. **Watchlist koin.** Halaman Watchlist membaca satu berkas harian untuk 862 saham. Untuk koin: daftar terpisah berisi harga langsung, perubahan 24 jam, funding, perubahan open interest, porsi akun long, likuidasi 24 jam; angkanya dari berkas dan Redis yang sudah ada. Tampilannya dibuat sebagai mockup dulu.
-
-**Mesin mana (diperiksa 2026-12-30; user: "assess dulu costnya dr sisi server kita / ada alert worker see apakah we can use it").** Mesinnya cukup: `alert-worker` memakai 136 MB dan 0,001 vCPU, memegang satu alert di beta dan **nol di situs live** (log `alert_feed` 27-30 Des). Yang menahan hanya kuncinya: sejak 2026-12-27 ia dipasang dari branch `live` saja (LIVE_PROMOTION.md 1b), dan `main` 669 commit di depan `live`. Jalannya:
-- **A (disarankan): pakai yang ada, kuncinya dibuka sementara.** Sumbernya kembali ke `main` dan `TERMINAL_URL`-nya ke `terminal-api` (yang menyajikan data futures), seperti sebelum 27 Desember. Dikunci lagi saat `live` maju membawa kode koin, sebelum akun dibuka untuk umum. Risikonya: kesalahan di mesin ini terasa di alert situs live; sekarang di sana tidak ada alert satu pun.
-- **B: salinan `alert-worker-beta`** sampai koin dibawa ke live, lalu dihapus. Mesin live tidak tersentuh sama sekali; bayar dua mesin selama itu.
-- Tidak disarankan: dititipkan di `asset-indicator-worker`. Datanya sudah ada di sana, tetapi mesin AI trader dibatasi 256 MB dan alert yang ramai akan memperlambat keputusannya.
-
-Tabel `edge_bff.alerts` memakai kolom `site`, jadi alert kedua situs terpisah di jalan mana pun. Satu migrasi kecil: `edge_bff.alerts` dan log-nya menolak kode selain 1-12 huruf/angka (`20261217_010`, dua `CHECK`), jadi aturannya dilonggarkan untuk kode berkelas (`CRYPTO:BTC`); kode lama tetap berlaku.
-
-**Biaya** (RAM $10 per GB dan prosesor $20 per vCPU sebulan). Diukur 2026-12-30: satu grafik koin 1H dengan data futures dua tahun 5,7 MB; satu indikator futures di 17.448 candle rata-rata 13 ms prosesor (terberat Absorption 35 ms), dihitung sekali tiap candle tutup; mesin alert yang ada dengan 10 instrumen dan 6.000 candle: 45-54 ms prosesor per putaran 15 detik untuk 20 alert, 190 ms untuk 100, 1.000 ms untuk 500. Candle koin berjalan 24 jam, jadi putaran itu terjadi sepanjang hari, dan grafik 17.000 candle dihitung tiga kali lebih lama:
-
-| Pemakaian | Tambahan memori | Tambahan prosesor | A: tambahan sebulan | B: salinan sebulan |
-|---|---|---|---|---|
-| 20 alert, 8 grafik | sekitar 65 MB | 0,003-0,01 vCPU | $0,7-0,9 | $2,1-2,3 |
-| 100 alert, 20 grafik | sekitar 160 MB | 0,013-0,04 vCPU | $1,9-2,4 | $3,3-3,8 |
-| 500 alert, semua koin dan timeframe | sekitar 650 MB | 0,07-0,2 vCPU | $8-10 | $9-12 |
-
-Layanan lain praktis tidak bertambah: `terminal-api` ditanya nama berkas sekali tiap 5 menit per koin, Redis-Assets dibaca beberapa KB per putaran (jaringan privat tidak ditagih), Postgres hanya menulis saat alert dibuat atau berbunyi, bucket tidak bertambah berkas. Belum diukur: mesin jadi dengan kode koin; diuji beban sebelum dipasang.
-
-**Bukti yang diminta sebelum dipasang.** (a) Setiap indikator, setiap timeframe: nilai yang dibaca alert sama dengan nilai grafik di candle yang sama, di data HYPE, BTC dan satu koin sepi. (b) Alert dijalankan mundur di 30 hari data asli: berapa kali berbunyi dan di candle mana, dibandingkan dengan hitungan terpisah. (c) Tepi waktu: 00:00 UTC, akhir minggu, bulan, tahun. (d) Data terlambat, Redis kosong, mesin dimulai ulang: tidak ada alert palsu dan tidak ada yang hilang diam-diam. (e) Semua alert saham yang ada menghasilkan bunyi yang sama persis (sidik `digest` uji beban). (f) Uji yang mencakup kasus lain: satu instrumen tiruan dengan jam dan zona berbeda.
-
-**Berlaku juga untuk:** aset non-kripto berikutnya (emas, FX) lewat sifat "pasar"; indikator futures baru lewat registry (uji merah sampai jenis keluarannya ditulis). **Tidak berlaku untuk:** Strategy Monitor dan AI trader, yang punya mesin dan aturan sendiri.
-
-**Risiko.** Funding dan open interest hari berjalan bersifat sementara sampai arsip resmi Binance datang besoknya: alert mencatat angka yang dibaca saat itu, dan log menandainya "angka sementara". Koin yang tidak diperdagangkan 5 menit tidak punya candle: alertnya tidak dibaca, bukan dianggap salah.
-
-**Pertanyaan ke user:** UD1052 di register (`EXEC.md`).
+## COIN-ALERTS — dipindah ke `EXEC.md` EXEC-COIN-ALERTS (rencana 2026-12-30; go tahap 1 sampai 3 user 2026-12-30: "A"; tahap 4, Watchlist koin, menunggu mockup)
 
 ## ALERT-WORKER-LONG-READINGS — the alert worker's two long readings at 10,000 alerts (ERRORS M952, L-07 and E-03; found 2026-12-18)
 
