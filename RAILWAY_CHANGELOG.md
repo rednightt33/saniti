@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
+
+- **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1715 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.
+- **Read back:** SUCCESS 04:37:21 UTC, `/ready` 200, `/version` `4355db7fa`, the bot ready. No code, variable or migration. The memory rises again at each scan until M1715's fix is on it. **Rollback:** none needed.
+
+## 2026-12-30 — EXEC-AI-TRADER: what the AIs could not see or say, and the page that is searched and says why; `asset-indicator-worker` `c63c4db7`, `ai-trader-engine` `1ead2b37`, `ai-gateway` `cd60c367` on `5f424de44`, `edge-bff` `1b4918be` on `ab471bce3`
+
+- **The user's go (2026-12-30):** "Ok usulan di apply", "Ok, boleh. Rekap sekali lagi dan jalankan", and to the page's mock-up "sudah OK nanti dijalankan barengan perbaikan diatas". The hour and the day as a condition were turned down and are not in it. The live site is not in it.
+- **Sync (04:28 UTC):** `origin/main` `f5e3005d2` merged; nothing WAITING or BUILDING. No migration, no variable, no new service.
+- **1. `asset-indicator-worker` `c63c4db7`** (it was `74693fdc`) SUCCESS 04:30 UTC: a figure beside another coin's, a quiet pair told from a late one (ERRORS M1713). **2. `ai-trader-engine` `1ead2b37`** (it was `28ccc7ce`) SUCCESS 04:31, ten slots, all connected. **3. `ai-gateway` `cd60c367`** (it was `ad96e668`) SUCCESS 04:32, `/health` ok. **4. `main` `f5e3005d2` to `ab471bce3`** (fast-forward): **`edge-bff` `1b4918be`** SUCCESS, `/version` `ab471bce3`, `/ready` 200.
+- **Every rule in force counted before and after** (`verification/ai_trader/reach/rules_job.py`, read only): 114 rules, 3,832 times true on their past, none different. A count begun one minute after the start missed CVX, DATA and RAY, which were still being loaded; the memory read then was 299 MB, 188 MB after.
+- **Read back:** claude-6's account names `long_habis_short_dipaksa_long` v1 "since replaced by v3" (before: "NOT LAUNCHED") and shows two chances still followed.
+- **The instructions of Claude 2 to 10** (scheduled tasks, no Railway): the owner's text on market dynamics, compared character by character after it was put in (04:20 UTC).
+- **Cost:** none expected. **Rollback:** `ai-gateway` `ad96e668`, `ai-trader-engine` `28ccc7ce`, `asset-indicator-worker` `74693fdc` (once no rule names another coin beside a figure), a revert of the page's part of `3248c6e7e`.
+
 ## 2026-12-30 — UD1045, stage 3a of the Terminal's chat: over a coin's chart; `screener-table-beta` `8db5e8d3`, `edge-bff` `fbefe74a` on `57c695eb2`
 
 - **The user's go (2026-12-30):** "Ok gas", to "Boleh saya pasang tahap 3a ke beta dan mengujinya dengan 5 pertanyaan AI lagi?", with the build beside the five mock-ups sent and what Railway costs told. The live site is not in it.
@@ -668,6 +683,18 @@ The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses;
 - **`main` `02d2030c4` to `fe729ed35`** (fast-forward, 01:26 UTC): **`edge-bff` `3af2bd80`** SUCCESS (`/version` `fe729ed35`, `/ready` 200). No page, service, variable or migration changes. Rollback: `127e537f`.
 - **What the live site sees:** nothing (`/version` `4355db7fa`).
 - **`terminal-publisher` `24c4a9a0`, its first scheduled run** (00:34 to 00:39 UTC): done, no failed family, nothing to write (no new market day); the cleaning took old versions alone, `tradeflow` of 27 December and `tradeflow-long` stand in the bucket.
+
+## 2026-12-27 — The beta, then the live site, on `4355db7fa`: one sign-in box, Net Flow Streak's repairs, 18 indicators of the Screener (`edge-bff` `746eb984`, `edge-bff-live` `eca60040`)
+
+- **The user's go (2026-12-27):** "Pasang beta lalu live", to "Boleh saya pasang ke beta, lalu ke live kalau beta aman?", with everything that moves named.
+- **Sync (17:14 and 17:21 UTC):** the branch held all of `origin/main` (`fd4df46b1`) and `live` was its ancestor; nothing WAITING or BUILDING; no active user run.
+- **1. `main` `fd4df46b1` → `4355db7fa`** (fast-forward, 17:17:59 UTC): **`edge-bff` `746eb984`** SUCCESS (`/version`, `/ready` 200); screener-worker and telegram-monitor SKIPPED. All 14 pages opened as the admin: figures, no page error. (The first pass opened them side by side and let the pages save: the account's kept list of open tabs on the beta holds the check's pages until
+  the owner's browser saves again.)
+- **2. `live` `5827ebeaf` → `4355db7fa`** (fast-forward, 17:22:13 UTC); the push started all six by itself, SUCCESS by 17:23:32: **`edge-bff-live` `eca60040`** (`/version`), **`terminal-api-live` `f9514da8`**, **`screener-table` `8b64d02b`**, **`broker-pnl-worker` `a7b1c8f0`**, **`alert-worker` `dfe706ed`**, **`pattern-worker` `9d028375`** (the last three: the same code, a README in their folders).
+- **What the live site got:** M1509 (UD955: one box, one sentence, no "Example", no line of the history window), M1500 and M1503 (Net Flow Streak on an intraday chart), M1499, the new Screener's 18 indicators of Broker P&L, Sector Analysis and the Leaderboard (UD943). The AI Screener and the coins stay the beta's. No variable, no migration.
+- **3. `screener-table` `b756a2be`** (17:36, the same commit once more): its first table was made without the three pages' figures (ERRORS M1716); now 21,411 series, nothing waiting.
+- **Read back on the live site:** the HTTP and browser smokes as expected; 15 places that ask a visitor to sign in show the one box; the bot ready; `engine_lock.py` every engine locked, `live_branch_services.py` 0 problems. Not read: the pages as a Paid account (the check accounts are off).
+- **Rollback:** `live` back is not a fast-forward: redeploy `7363bd0c` (edge-bff-live), `c1ca3298`, `66ea2769`, `ff4ecae8`, `f87aaa04`, `d8c4dcb6`; the beta `20a2684a`.
 
 ## 2026-12-27 — `asset-indicator-worker` `eb219dcb`, leaner and without the chart patterns (the first upload, `0efca979`, read no coin: ERRORS M1542); the branch of stage 1 to `main` (EXEC-AI-TRADER)
 

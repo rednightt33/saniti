@@ -63,5 +63,5 @@ describe('golden grammar (EXEC-BACKTEST-REVAMP P0.1)', () => {
     // run 2026-11-23, INDICATOR_BETA_TO_LIVE.md part B)
     const recorded = Object.fromEntries(Object.keys(want).map(k => [k, got[k] ?? null]));
     expect(JSON.parse(JSON.stringify(recorded))).toEqual(want);
-  });
+  }, 60_000);   // about 2.3 s alone: a heavy test's own timeout on a slow runner (5.03 s in the CI of 4355db7fa on `live`, passed on `main`)
 });
