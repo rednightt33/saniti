@@ -246,7 +246,12 @@ SELECT * FROM (
    (SELECT left(string_agg(ticker || ': ' || last_error, '; '), 110) FROM "Monitoring_Feature04_Ticker" k WHERE k.execution_id = m.execution_id AND k.status = 'FAILED') FROM "Monitoring_Feature04" m WHERE m.updated_at > '{s}') x ORDER BY t''',
     'Pemberitahuan Telegram yang gagal terkirim': '''SELECT created_at, source_table, notification_type, send_status, left(last_error, 90) sebab FROM "Telegram_Notification_Log" WHERE created_at > '{s}' AND send_status <> 'SENT' ORDER BY 1''',
 }
-QUESTIONS = f"SELECT * FROM {VIEW} WHERE asked_at > '{{s}}' ORDER BY asked_at"
+
+
+def questions(start):
+    if sql(f"SELECT to_regclass('{VIEW}')")[1][0][0] is None:       # ditanya dulu, supaya log Postgres tidak berisi error dari pemeriksaan ini
+        raise RuntimeError('does not exist')
+    return sql(f"SELECT * FROM {VIEW} WHERE asked_at > '{iso(start)}' ORDER BY asked_at")
 
 
 def show_sql(name, f):
@@ -265,7 +270,7 @@ def trouble(S, found):
     print('\n## LOG: error dan kegagalan sejak pemeriksaan terakhir (semua layanan)')
     n, sample = collections.Counter(), {}
     for l in found:
-        if S.get(l['s'], {}).get('name', '').endswith('-runner'): continue       # pekerjaan sekali jalan milik sesi lain
+        if S.get(l['s'], {}).get('name', '').endswith(('-runner', 'pgweb')): continue       # pekerjaan sekali jalan milik sesi lain, dan pembacaan ini sendiri
         event = str(l['a'].get('event') or '')
         said = event if BAD.search(event) else l['msg'] if (l['sev'] == 'error' or BAD.search(l['msg'])) and not NOISE.search(l['msg']) else ''
         if not said and l['a'].get('error') not in (None, '', 'null', []) or l['a'].get('refused_at'):
@@ -347,7 +352,7 @@ def main():
              'deploys': x.submit(deployments, start - D.timedelta(minutes=20)),
              'bad': x.submit(logs, 'failed OR error OR refused OR unavailable OR FAILED OR @level:error', start), 'events': x.submit(logs, '@event:done OR @event:check OR @event:JOB_DONE OR @event:published OR @event:mode_done', day),
              'scans': x.submit(logs, '@event:http AND @status:200 AND @method:GET', day), 'tables': x.submit(logs, '@event:table OR @event:TABLE_FAILED OR @event:file_left_out OR @event:state_unavailable', NOW - D.timedelta(days=4)),
-             'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(sql, QUESTIONS.format(s=iso(start)))}
+             'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(questions, start)}
         R = {s: x.submit(executions, s) for s, v in S.items() if v.get('cronSchedule')}
         Q = {k: x.submit(sql, v) for k, v in QUERIES.items()} | {k: x.submit(sql, v.format(s=iso(late))) for k, v in SINCE_QUERIES.items()}
 
