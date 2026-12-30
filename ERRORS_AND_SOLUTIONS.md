@@ -25855,7 +25855,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1780 — Every alert on a futures indicator made in the window was refused by the server (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, none of the five saw it: found by the agent while fixing A5-4-F8; fixed the same day in `b1c1d4263`, `f0d52032e` on the branch, not deployed; tested by its author only)
+### M1780 — Every alert on a futures indicator made in the window was refused by the server (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, none of the five saw it: found by the agent while fixing A5-4-F8; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** "at names test.lhs, which is not an indicator or Flow source of this condition" (422) on Create, for all 15 futures indicators, on the beta since the alerts on coins were installed. An alert on a coin's price or on a usual indicator was taken.
 - **Verified root cause:** `checked_src` (`apps/edge-bff/app/alerts.py`) took the kinds `indicator` and `flow`; the window names a third, `contract`, in `src`. The browser check answered the window in the server's place, and the server's own test sent a condition without `src`.
@@ -25865,7 +25865,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** refused before, taken after (`tests/test_alerts.py` test_m1780_*; `derivatives_check.mjs` path 13, 14 bodies).
 - **Lesson:** a trial through the API proves the engine, not the window: the live trial of the same morning made its alerts with the API and saw nothing.
 
-### M1779 — Nothing said that the pinned alert engine and the page had moved apart (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-5-F10; fixed the same day in `f6655047a` on the branch, not deployed; tested by its author only)
+### M1779 — Nothing said that the pinned alert engine and the page had moved apart (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-5-F10; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** the engine runs one commit of `main` while the beta's window goes on; the drawing geometry, the futures outputs and the words are files of both.
 - **Verified root cause:** `scripts/engine_lock.py` said whether an engine is locked, not what it runs.
@@ -25875,7 +25875,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** on the live project: alert-worker 12 files apart from the live site, screener-table 69 from the beta; `scripts/tests/test_engine_lock.py`.
 - **Lesson:** a lock that says "locked" must also say to what.
 
-### M1778 — In a grid of charts the Alert button and Alt+A made the alert on chart 1 (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F2; fixed the same day in `b1c1d4263`, `f0d52032e` on the branch, not deployed; tested by its author only)
+### M1778 — In a grid of charts the Alert button and Alt+A made the alert on chart 1 (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F2; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** chart 2 (TRXUSDT, 5m) chosen, the toolbar's Alert pressed: "Create alert on BTCUSDT, 1h".
 - **Verified root cause:** the grid hands the toolbar's buttons to the chosen chart by a list (`FWD`, `grid/coordinator.ts`) that did not hold `#alertBtn`; Alt+A was read by the page's own document.
@@ -25885,7 +25885,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `derivatives_check.mjs` path 14: the button, the key, and chart 1 again when that is chosen.
 - **Lesson:** the subject of an action is the thing chosen, not the thing the page was built on.
 
-### M1777 — The alert window offered what the engine does not do, and left unsaid what decides whether an alert arrives (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F8, A5-2-F6, A5-4-F9, A5-4-F11, A5-4-F13, A5-4-F14, A5-5-F8; fixed the same day in `bae447369`, `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1777 — The alert window offered what the engine does not do, and left unsaid what decides whether an alert arrives (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F8, A5-2-F6, A5-4-F9, A5-4-F11, A5-4-F13, A5-4-F14, A5-5-F8; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** "Once per minute" on a futures figure fired once a candle; "also while the bar is still open" stood over an alert read at the close; an expiry of 23:59 on a UTC chart was WIB without saying so; a price of 0 was taken; the same alert could be made twice without a word; nothing said that toast, browser and sound come from an open page only.
 - **Verified root cause:** the window's triggers, hints and notes were written for a stock's price and not derived from what the condition reads.
@@ -25895,7 +25895,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/test_alerts.py`, `derivatives_check.mjs` paths 13 and 14.
 - **Lesson:** a hint is a promise: it is derived from the rule that keeps it.
 
-### M1776 — A price typed 97.500 or 97,500 became another number without a word (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F5; fixed the same day in `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1776 — A price typed 97.500 or 97,500 became another number without a word (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F5; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** in the alert window "97.500" was read 97.5 and "97,500" 97.5 or nothing, by the browser's language; the alert was made and never fired.
 - **Verified root cause:** `<input type="number">` reads by the browser's own rules and hands the page a number or an empty text; what was typed is lost.
@@ -25905,7 +25905,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/alertCoin.test.ts` (18 writings), `derivatives_check.mjs` path 14.
 - **Lesson:** say what was read, not only that it was read.
 
-### M1775 — The Alerts page called every futures condition "Futures figure", and a signal "Crossing Up 0.5" (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F8; fixed the same day in `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1775 — The Alerts page called every futures condition "Futures figure", and a signal "Crossing Up 0.5" (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-4-F8; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** "Futures figure Greater Than 1,200,000" for liquidations and for open interest alike; the search did not find them by name.
 - **Verified root cause:** the names of lab indicators stand in no file of a public page; the page had no other way to know them.
@@ -25915,7 +25915,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `alerts/tests/model.test.ts`, `tests/test_alerts.py`.
 - **Lesson:** what must be read elsewhere travels with the thing.
 
-### M1774 — Of alerts that fired together one was announced; "sent" was written for notices nobody got, and "Once only" alerts were spent on them (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F2, A5-3-F4, A5-3-F7, A5-3-F12, A5-3-F14; fixed the same day in `bae447369` on the branch, not deployed; tested by its author only)
+### M1774 — Of alerts that fired together one was announced; "sent" was written for notices nobody got, and "Once only" alerts were spent on them (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F2, A5-3-F4, A5-3-F7, A5-3-F12, A5-3-F14; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** three alerts within five seconds: one browser notification; the Log said "sent" for all. A browser that was never asked, or refused, was "sent" too. A Once only alert whose email or Telegram failed later stayed stopped. The sound was left to the first tab, which a browser keeps silent until it was clicked. Two candles read in one go queued one email and logged two.
 - **Verified root cause:** the shell dropped a notification within 5 s of the last (`static/edge-app.js`); edge-bff knew that a page was open, not whether it may notify; `reached_person` counts what is queued; the email's key was the alert, its text and the moment.
@@ -25925,7 +25925,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/test_alerts.py`, `tests/test_telegram_alerts.py`, `tests/test_alert_chart_browser.py` (three firings at once, a browser without leave).
 - **Lesson:** a thing is spent when it arrived, not when it was posted.
 
-### M1773 — Open chart of a coin's alert did nothing, and a message's link opened the chart on the timeframe used last (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F9, A5-3-F10, A5-3-F11, A5-4-F4, A5-4-F7; fixed the same day in `bae447369` on the branch, not deployed; tested by its author only)
+### M1773 — Open chart of a coin's alert did nothing, and a message's link opened the chart on the timeframe used last (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F9, A5-3-F10, A5-3-F11, A5-4-F4, A5-4-F7; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** the toast went and no chart came for `CRYPTO:BTC`; the button of an email or Telegram opened the ticker on whatever timeframe and layout were last open; a coin's toast said "~10 min delayed"; two alerts in one Telegram message lost the words the person had written.
 - **Verified root cause:** `shared/alert-open.ts` had an IDX pattern of its own beside `isInstrumentCode`; the link named the ticker alone; the shell's delay line and the bundle knew only stocks and strategies.
@@ -25935,7 +25935,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/test_alert_chart_browser.py`, `tests/test_telegram_alerts.py`.
 - **Lesson:** one place knows what a code looks like.
 
-### M1772 — Prices of cheap coins were written 0, or as the same number (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F3, A5-3-F8, A5-4-F6, A5-4-F10; fixed the same day in `bae447369`, `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1772 — Prices of cheap coins were written 0, or as the same number (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F3, A5-3-F8, A5-4-F6, A5-4-F10; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** PEPE at 0.0000071: "Close 0" in Telegram, 0.0001 for the price and its level in an email, 0.000007 in the alert's name; two levels 0.0000068 and 0.0000071 had one name; an edit showed the rounded name only; `{{time}}` sent a raw UTC key called WIB.
 - **Verified root cause:** five formats, each with a fixed number of decimals (`figure`, `number`, `fmtNum`, `NUM`, `valueWords`).
@@ -25945,7 +25945,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/test_alerts.py`, `tests/test_telegram_alerts.py`, `alertCoin.test.ts`.
 - **Lesson:** a price of 0 on a page is a format, not a market.
 
-### M1771 — While the price feed was away the clock closed candles with half their trades, and alerts judged them for good (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F4; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1771 — While the price feed was away the clock closed candles with half their trades, and alerts judged them for good (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F4; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a feed away from 10:20: at 11:02 the hour stood closed at 101, its last known price; the true close was 98. An alert on the close judged 101 and never looked again.
 - **Verified root cause:** both price workers close by the wall clock what no later candle closes (`rows_of`, `close_bars`), whether or not the feed was heard until the candle's end.
@@ -25955,7 +25955,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `test_worker.py`, `test_idx_redis_worker.py`, each red before.
 - **Lesson:** an end needs a witness.
 
-### M1770 — Setting a chart to another unit rewrote the alerts and kept their numbers (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-2-F2; fixed the same day in `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1770 — Setting a chart to another unit rewrote the alerts and kept their numbers (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-2-F2; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** "Funding above 8" (% a year) read the rate of one payment (0.01) after the chart was set to "A payment", on every coin: it could not fire again. Liquidations in coins read in USDT rang at every candle.
 - **Verified root cause:** an alert follows its indicator's settings (the user 2026-12-19, UD464 5: "alert should stick to value"), and a setting that says what a number counts is followed as any other.
@@ -25965,7 +25965,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `alertCoin.test.ts`; `alertFollow.test.ts` unchanged.
 - **Lesson:** following a value means following what it counts.
 
-### M1769 — Alerts that could never fire were accepted, and the level of a running total moved with the files (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F10, A5-2-F3, A5-2-F4, A5-2-F7, A5-5-F7; fixed the same day in `f17ea9393`, `b1c1d4263` on the branch, not deployed; tested by its author only)
+### M1769 — Alerts that could never fire were accepted, and the level of a running total moved with the files (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F10, A5-2-F3, A5-2-F4, A5-2-F7, A5-5-F7; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a percentile line of 300 candles on a weekly chart with 82, a coin without a futures contract: accepted, Active, silent. A cumulative CVD above 5,000: its count begins at the first candle loaded, which moves at the turn of a month or year (next: 1 January 2027), so the level means another height from then on.
 - **Verified root cause:** `validate` checked the form and never read the data; a sum since the first candle has no fixed height.
@@ -25975,7 +25975,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `apps/alert-worker/tests/coins.test.ts`, `alertCoin.test.ts`.
 - **Lesson:** try the thing once on what there is.
 
-### M1768 — A drawn line was read at another height than the chart shows it, or not at all (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F6, A5-1-F7, A5-4-F1, A5-4-F3; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1768 — A drawn line was read at another height than the chart shows it, or not at all (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F6, A5-1-F7, A5-4-F1, A5-4-F3; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a trend line with its second point in the future: 137.5 for the engine, 125 on the chart; one with a point older than the candles loaded: no line, no alert, no word.
 - **Verified root cause:** `barIndexOf` (`shared/alert-geometry.ts`) counted weekdays after the last candle and had no place before the first; the drawing library measures time by the median distance of the last 50 candles.
@@ -25985,7 +25985,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the library's rule beside ours on five kinds of candles (`geometry.test.ts`); the checker's own lines measured again: 0.00 apart.
 - **Lesson:** the chart is the promise; the engine reads the chart.
 
-### M1767 — An alert nobody was reading stood there as "Active", and the watcher was silent (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F6, A5-5-F5, A5-5-F6; fixed the same day in `bae447369`, `b1c1d4263`, `905a4dd82` on the branch, not deployed; tested by its author only)
+### M1767 — An alert nobody was reading stood there as "Active", and the watcher was silent (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-3-F6, A5-5-F5, A5-5-F6; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** Redis away, a feed gone quiet, a coin without files, an engine that starts again every minute: the list said Active, Telegram said nothing.
 - **Verified root cause:** the engine counted failures and told nobody whose alert it was; the watcher read the stocks' source alone and called an engine that answers between two falls healthy.
@@ -25995,7 +25995,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `loop.test.ts`, `coins.test.ts`, `test_alerts.py`, `test_alert_health.py`, telegram-monitor's tests, `page_check.mjs` at four widths.
 - **Lesson:** "on" is not "working".
 
-### M1766 — A weekly or monthly futures alert counted the running week into the last closed one (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-2-F1; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1766 — A weekly or monthly futures alert counted the running week into the last closed one (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-2-F1; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** BTC, longs liquidated in the week that had closed: 318M for the engine, 187M on the chart.
 - **Verified root cause:** `Rows.on` folds the 5 minutes from a candle's start to the next start; the last closed week had no next start, so the days of the running week were added.
@@ -26005,7 +26005,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coins.test.ts`: four figures against the week counted alone.
 - **Lesson:** an open end is a value, not a default.
 
-### M1765 — 15-minute and longer futures alerts were judged on the open interest of the 5 minutes before (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F12, A5-1-F13, A5-2-F5; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1765 — 15-minute and longer futures alerts were judged on the open interest of the 5 minutes before (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F12, A5-1-F13, A5-2-F5; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a change of 0.065% for a true 0.283% when the last reading came later than 120 s; the candle was not looked at again. A candle left open in the middle of the list was passed over.
 - **Verified root cause:** one wait (120 s) for every figure, then the candle was judged with what there was.
@@ -26015,7 +26015,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coins.test.ts`; the replay of 42 alerts over 28 days: 1,992 firings, 0 wrong.
 - **Lesson:** when the wait ends, say "unknown".
 
-### M1764 — One coin without files silenced the others, and about 300 coin-and-timeframe pairs ended the engine (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-5-F1, A5-5-F2; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1764 — One coin without files silenced the others, and about 300 coin-and-timeframe pairs ended the engine (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-5-F1, A5-5-F2; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** an alert on a coin that is not published: five of eight other coins were not read. At 250-300 pairs the process ran out of memory (512 MB) and began again, over and over.
 - **Verified root cause:** a 404 of one coin closed the gate meant for a source that is away; every pair kept its own list of candle keys (text), and nothing was ever let go.
@@ -26025,7 +26025,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coins.test.ts`; loaded with 300, 500 and 1,000 pairs; 2,500 stock alerts decide the same as before in all 12 scenarios.
 - **Lesson:** measure at the number that ends it.
 
-### M1763 — An edited or resumed alert was deaf for the rest of its candle, and a hit of the old condition was written under the new name (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F3, A5-3-F1, A5-3-F5; fixed the same day in `f17ea9393`, `bae447369` on the branch, not deployed; tested by its author only)
+### M1763 — An edited or resumed alert was deaf for the rest of its candle, and a hit of the old condition was written under the new name (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F3, A5-3-F1, A5-3-F5; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a weekly alert that fired on Monday, moved to another level on Tuesday: nothing until next Monday. A hit read a second before the edit was logged as the new alert's and spent it.
 - **Verified root cause:** a firing's id was the alert and the candle; the state was emptied by an edit, the ids were not.
@@ -26035,7 +26035,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `engine.test.ts`, `test_alerts.py`.
 - **Lesson:** what starts anew gets a new name.
 
-### M1762 — An alert fired on an old candle, and a frozen price rang for hours (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F1, A5-1-F5, A5-5-F4; fixed the same day in `f17ea9393` on the branch, not deployed; tested by its author only)
+### M1762 — An alert fired on an old candle, and a frozen price rang for hours (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F1, A5-1-F5, A5-5-F4; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** a new alert while the live prices were away fired at once on yesterday's close, on one coin on a candle 40 days old. With the price worker stopped, the last forming candle was read as the price now: 360 firings of a per-minute alert in six hours.
 - **Verified root cause:** with no forming candle the newest closed one is the price now (UD470 B: right after the exchange closes); nothing asked whether the prices were still being written.
@@ -26178,6 +26178,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a mark moved by code while the figures beside it wait for an event of the user (KS-23, KS-14).
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
+
+### M1744 — A rule of an AI trader was judged on the last figure known, hours old, where its candle had none (found 2026-12-30 by a sub-agent of the audit the user asked for; verified by the author; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom (reproduced, not seen live):** open interest and long/short that stop coming for three hours while the price goes on: the figures of those candles are null, and a rule "open interest above 0" was true at each of them. 28 of 35 launched strategies read a figure of the contract this way. The figures the ten AIs read over 400 candles of 11 coins had one hole in 187 series, so no trade is known to have gone in by it.
+- **Verified root cause (`apps/asset-indicator-worker/src/relative.ts` `pointAt`, `pointsOf`):** the number of a candle is the newest one up to 30 days before it, made for the sheet, which says its age ("late 36"); the judge of alarms and entry rules took the same function and has no place for an age. It undid the null that `derivativeRows.ts` sets on stale open interest.
+- **General class:** "absent" turned into "last seen" between the one who knows and the one who decides. Hit too: alarms, `read_unusual`, a stop or a target at a line, the photograph of a signal, the figures of a handoff, EDGE's own counts, and any new source that can stop.
+- **Fixed (permanent):** a candle has its own number or none (`ownPointAt`), live and in the past; a sum over candles and the change of a running sum are those of all candles or none (`whole`); a rule with a figure missing is "not known" (`Seen.known`) and not "false": what stayed true does not ring again after the hole, and the engine asks for that close again until the next one comes (`desk.py` `heard`). A spot candle that still runs is none (`live.ts`). A reading its source has moved past is marked `missing` and is no line and no photograph (`reading.py`).
+- **Covers:** every rule, live, rehearsed and counted. **Not:** the sheet still shows the last value with its age; an average, a highest, a lowest and a place leave a hole out as long as half is there; a percentile after a hole of months reaches back over it (1 trade in the books' counts).
+- **Verified:** the auditor's own proofs run against the mended code; `tests/alarm.test.ts`, `alarm-live.test.ts`, `live.test.ts`, `test_engine.py` (a close whose figures come late is judged when they are there).
+
+### M1745 — What was no trade could hold up every stop of the AI traders' paper engine, and a price feed that stood still was told to nobody (found 2026-12-30 by a sub-agent of the audit; verified by the author; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom (reproduced, not seen live):** (1) an answer of the indicator service that cannot be read, to the question for the hourly row of the account or for the alarms, ended the look before a trade was followed, again every 10 seconds. (2) While the engine asked for candles (up to 20 s) an AI's own close was refused: `LockNotAvailable`. (3) A coin whose spot candles stop while its contract goes on: the stop was not followed for hours, and `prices_late` said nothing. (4) An adjust before the entry candle left the row with another stop than the engine kept. (5) A decision that committed after a higher number was never carried out.
+- **Verified root cause (`apps/ai-gateway/app/engine`):** (1) `desk.look` wrote the row in the transaction of the trades, and `main.once` took only `Unavailable` for a failure. (2) `FOR UPDATE` keeps out the foreign key of a new decision. (3) the newest of candle and contract stood for "heard" whatever the service said of the coin. (4) `levels` chained the adjust to the levels of before the entry. (5) the highest number read was the mark.
+- **General class:** work of another weight in the same transaction, lock or alarm as the one that must not stop.
+- **Fixed (permanent):** each part after the trades by itself (`apart`); what cannot be read is no answer (`worker.py` `_json`); `FOR NO KEY UPDATE`; the contract stands for a price only while the service says that nobody trades the coin; an adjust names only what it moves (`held`); a decision of the last ten minutes that was not handled is.
+- **Not:** measuring, calling and following still run one after another in one process, and stops are read from closed 5-minute candles: with real orders the stop has to rest at the exchange.
+- **Verified:** `test_engine.py`, eight new tests, each red on the engine of before.
+
+### M1746 — The journal of an AI trader said things the books did not: launched strategies left out, others called launched, coins and tests of others, and for ten strategies it did not open (found 2026-12-30 by sub-agents of the audit; verified by the author; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** 8 of 34 launched strategies stood by name alone under "retire what you do not use", one with an open trade; 21 rows of "NOT LAUNCHED" were launched; 2 of 108 texts said LAUNCHED and were not, others another risk or more hours; "the same" for 154 trades beside 170, and for -1.80% beside +2.10%. `read_journal` with one strategy failed for ten of them from 10:02 to 10:52 UTC (a count of one trade has no interval, and the line formatted None).
+- **Verified root cause (`apps/ai-gateway/app/tools.py`, `store.py`, `cases.py`, `replayed.py`):** twelve were shown in the order of their names; what is launched was looked up by the experiments of the newest version, and a version saved without naming its tests lost them (ten in use, seven launched); state was told only by the words its AI once wrote; the comparison looked at the number of trades alone.
+- **General class:** state told by prose, by position or by one label for several things, where the row itself could say it.
+- **Fixed (permanent):** first those with an open position, then every launched one, then the newest; "EDGE runs: …" is written from the rule; only a strategy's own coins, the others counted; a version keeps the tests of the one before while its rule is the same (`alarms.same_test`; migration `20261230_120` gave them back to nine); two counts are the same only when a trade made the same too; a line that cannot be written costs that line. Prices carry their time, a condition of the last candles the figure of the candle it was true at, `report.csv` names what a column holds, a test's address says that `time` is the open.
+- **Verified:** `test_gateway.py` (six new tests), the ten journals written from a copy of the books, and three read on `dev`.
 
 ### M1742 — An open talk with an AI trader was sent whole every 2.5 seconds, though nothing was new (found 2026-12-30 from the user's question "ini ada biaya tambahan nggak ya dari sisi Railway?"; fixed the same day, on `dev` and the beta; tested by its author only)
 

@@ -23,7 +23,7 @@ export interface AiState { now: number; coins: { ticker: string; price: number; 
 /** [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs */
 export type AiCount = [number, Nn, Nn, Nn, Nn, Nn, Nn, Nn];
 /** `all`: every candle EDGE has, from `since`; `same`: the dates of its AI's own test, from `from`; own: what that test said, [trades, won %, a trade %]; match: how often each goes in on the same dates */
-export interface AiCounted { since: Nn; all: AiCount; same?: AiCount; from?: number; own: [number, Nn, Nn] | null; match: { edge: number; own: number; differ: boolean } | null }
+export interface AiCounted { since: Nn; all: AiCount; same?: AiCount; from?: number; own: [number, Nn, Nn] | null; match: { edge: number; own: number; differ: boolean; /** as often, but each trade made another average */ other?: boolean } | null }
 /** the statistics of one version of a strategy as EDGE counts them; none: not counted yet, or `wrong` says why not */
 export interface AiReplay { timeframe: string | null; counted_at: Nn; wrong: string | null; figures: AiCounted & { test: [number, string] | null; coins: Record<string, Partial<AiCounted> & { error?: string }> } | null }
 export interface AiApi { ai(): Promise<AiState>; aiReplay(trader: string, name: string, version: number): Promise<AiReplay>; aiBars(ticker: string, tf: '5m' | '1h'): Promise<BarsAnswer>; aiPause(trader: string, paused: boolean): Promise<unknown>; aiLimit(trader: string, calls_per_day: number): Promise<unknown>;

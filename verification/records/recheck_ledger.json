@@ -43,11 +43,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -93,12 +93,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -121,11 +120,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -148,11 +147,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -175,11 +174,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -202,11 +201,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -229,12 +228,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -280,12 +278,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -331,11 +328,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -358,11 +355,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -385,11 +382,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -412,11 +409,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -439,12 +436,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -467,12 +463,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -495,11 +490,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -522,12 +517,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -550,12 +544,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -601,12 +594,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -629,11 +621,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -656,12 +648,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -684,11 +675,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -711,12 +702,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -739,13 +729,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263",
-    "905a4dd82"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -768,11 +756,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -795,12 +783,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -823,11 +810,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -850,11 +837,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -877,11 +864,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -904,11 +891,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -954,11 +941,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -981,11 +968,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1008,12 +995,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "b1c1d4263",
-    "f0d52032e"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1036,11 +1022,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1063,11 +1049,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1090,11 +1076,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1117,12 +1103,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1145,11 +1130,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1172,11 +1157,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1199,12 +1184,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "open",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1227,12 +1211,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1255,12 +1238,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1306,12 +1288,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1334,12 +1315,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1362,11 +1342,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1389,11 +1369,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1439,11 +1419,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1466,13 +1446,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263",
-    "905a4dd82"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1495,13 +1473,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263",
-    "905a4dd82"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1524,12 +1500,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f17ea9393",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1552,12 +1527,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "bae447369",
-    "b1c1d4263"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1603,11 +1577,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "f6655047a"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -1630,12 +1604,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "b1c1d4263",
-    "f0d52032e"
+    "01ed39a0c"
    ],
    "from": "fix"
   },
@@ -78626,6 +78599,35 @@
     "f8003f2de"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-audit",
+   "finding_id": "AI Trader audit",
+   "title": "A rule is judged on its own candle, a stop is followed whatever else fails, and an AI is told what stands in the books",
+   "errors": [
+    "M1744",
+    "M1745",
+    "M1746"
+   ],
+   "finding": "To check: that no rule, alarm, line or count takes a figure older than its candle; that a hole neither ends nor begins a signal, and that a close whose figures come late is judged once and only while it is the newest; that no part of a look beside the trades can stop or delay them; that an AI can close while candles are read; that a coin whose price stands still is told of and a quiet one is not; that the journal names every launched strategy, says its state from the row, and fits an answer whatever is in it; that a version keeps a test only of the same rule.",
+   "fix_note": "apps/asset-indicator-worker/src/relative.ts (ownPointAt, whole), alarm.ts (Seen.known, ago, then), room.ts (checked), sheet.ts (missing), live.ts, contract.ts (EVEN); apps/ai-gateway/app/engine/desk.py (heard, held, levels, apart), main.py (prices), worker.py (_json), reading.py, tools.py (strategies_text, runs_text, report_csv), cases.py (per_coin), store.py (NOT_TRADED, HOLDS), replayed.py; database/migrations/20261230_120_ai_trader_tests_stay.sql",
+   "author_test": "100 tests of the indicator service, 216 of the gateway and the engine with a real PostgreSQL, 15 of the page's server, 104 of the page; the proofs of the auditors run against the mended code; three journals read on dev, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Audit keandalan oleh tujuh sub-agent\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
   },
   {
    "key": "feature/ai-trader-replay",

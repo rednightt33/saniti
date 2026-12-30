@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-COIN-ALERTS, the fixes of the audit: `edge-bff` `905b2884` and `telegram-monitor` `dcf92683` on `01ed39a0c`, `alert-worker` `52834a76` on `112ca0c62`, `asset-redis-worker` `3b8c72f7`, `idx-redis-worker` `0bbdb784`
+
+- **The user's go (2026-12-30):** "Ok agree", to "Boleh saya pasang perbaikannya sekarang ke semua bagian di atas, termasuk yang dipakai situs live, lalu membangun aturan sentuh sesudahnya?" (the parts named in the question: the beta's page and server, the alert engine, both price workers, the watcher's Telegram).
+- **Sync:** `origin/main` `75b28ee03` held by the branch; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `75b28ee03` to `01ed39a0c`: `edge-bff` `905b2884`** (it was `1ba59592`) and **`telegram-monitor` `dcf92683`** SUCCESS 11:28 UTC, `/ready` 200; two minutes later the beta moved on to `112ca0c62` with another session's push, which holds this one.
+- **2. `alert-worker` `52834a76`** (it was `f699bf48`, `c1ee5f8c2`) SUCCESS 11:30 UTC. **Asked for `01ed39a0c`, deployed `112ca0c62`**: with a staged source, `commitSha` holds later pushes off, but the deployment itself takes the newest commit of the branch (the service's configuration still says `01ed39a0c`).
+  The two differ for the engine in `asset-indicator-worker/src` alone (a half-built spot row is read as none, a new list the alerts do not read); its 96 tests pass on `112ca0c62`, the commit the beta runs too. Whoever pins an engine reads the deployed commit afterwards (LIVE_PROMOTION.md 1b).
+- **3. `asset-redis-worker` `3b8c72f7`** (it was `cbc28149`; `deploy.sh` at `112ca0c62`) SUCCESS 11:32 UTC: 486 assets, 10 sockets, every window compared, 0 missed, 0 wrong. **4. `idx-redis-worker` `0bbdb784`** (it was `d30fcd60`; its folder of the same commit) SUCCESS 11:34 UTC, 18:34 WIB, the exchange closed: 954 securities, 56 of 56 sockets, frames arriving.
+  Prices stood still for about half a minute in each.
+- **The live site** (`4355db7fa`, `/ready` 200) shares the alert engine and the stock price worker; it holds no alert.
+- **Rollback:** `alert-worker`: its source to `c1ee5f8c2` (`f699bf48`); `asset-redis-worker` `cbc28149`; `idx-redis-worker` `d30fcd60`; `edge-bff` `1ba59592` and `telegram-monitor` as before `dcf92683`; in any order: each reads what the other's version before writes.
+
+## 2026-12-30 — EXEC-AI-TRADER, the audit of seven sub-agents: `asset-indicator-worker` `be285605`, `ai-trader-engine` `047e2255`, `ai-gateway` `14662ead`, `edge-bff` `7d637930` on `112ca0c62`
+
+- **The user's go (2026-12-30):** "Setelah temuan tersebut ada, kamu verifikasi kembali, dan unless ada yang perlu saya konfirmasi, feel free untuk lakukan deployment." New conditions, limits, risk, cost and looks are not in it and were not touched. The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `ai-gateway` `3283a3b3`** (it was `2d5616b6`) SUCCESS 10:52 UTC: the journal of one strategy opens again (ERRORS M1746). **2. `asset-indicator-worker` `be285605`** (it was `940d1421`) SUCCESS 11:20 UTC (M1744). **3. `ai-trader-engine` `047e2255`** (it was `e1fda103`) SUCCESS 11:21 UTC (M1744, M1745). **4. `ai-gateway` `f2658ecb`** SUCCESS 11:21 UTC (M1746). **5. Migration `20261230_120`** (`DATABASE_CHANGELOG.md`), 11:24 UTC. **6. `main` `01ed39a0c` to `112ca0c62`: `edge-bff` `7d637930`** (it was `905b2884`) SUCCESS 11:30 UTC, `/version` `112ca0c62`: two sentences of the AI Trader tab. **7. `ai-gateway` `14662ead`** SUCCESS 11:30 UTC: one wording.
+- **Seen after it:** trades followed at each 5-minute close, two AIs called, three journals read. No variable, no service, no change of cost.
+- **Rollback:** `asset-indicator-worker` `940d1421`, `ai-trader-engine` `e1fda103`, `ai-gateway` `2d5616b6`, in any order: each reads the answers of the other's version before.
+
 ## 2026-12-30 — EXEC UD1060 on the beta: one fixed sentence for whatever cannot be answered; `edge-bff` `1ba59592` and `screener-table-beta` `412ebd52`, both on `4af774721`
 
 - **The user's go (2026-12-30):** "ok", to "Boleh saya pasang kalimat baku ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine locked to `live`.

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 307 item
+## Fitur baru menunggu cek pertama: 308 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -316,6 +316,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-older-past` | The past an AI trader tests on goes back as far as price and contract are both stored | `3528e7f19`, `ecd52dc65`, `76af765b2`, `de1c996a2` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-audit` | A rule is judged on its own candle, a stop is followed whatever else fails, and an AI is told what stands in the books | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-replay` | EDGE counts what each strategy would have made on every candle, beside the count of its AI | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-talk` | The owner talks with an AI trader on the page, in one session of Claude | `41294d37c` | beta |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
@@ -340,7 +341,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
-| Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 51 | 0 | 0 | 51 | 0 | 0 |
+| Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 51 | 0 | 51 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -714,57 +715,57 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261230-coin-alerts-audit/A5-1-F1` | A new, edited or resumed alert fires on an old candle when the live candles are away | `f17ea9393` | branch | M1762 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F3` | An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat | `f17ea9393`, `bae447369` | branch | M1763 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `f17ea9393` | branch | M1771 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F5` | A frozen forming candle is read as the price now for hours | `f17ea9393` | branch | M1762 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F6` | A coin's trend line, ray or channel with a point in the future is read at the wrong price (weekends skipped) | `f17ea9393` | branch | M1768 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F7` | A drawing anchored before the history the engine loads is silent for ever, with no error | `f17ea9393` | branch | M1768 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F8` | 'Once per minute' on a futures figure fires once per candle | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F10` | A CVD 'Cumulative' alert level depends on how much history the engine happens to load | `f17ea9393`, `b1c1d4263` | branch | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F12` | Liquidations, funding and spot figures are not waited for before a candle is judged | `f17ea9393` | branch | M1765 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F13` | A candle in the middle of the list still marked running is skipped silently | `f17ea9393` | branch | M1765 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F1` | Weekly and monthly futures alerts add the running week/month to the last closed candle | `f17ea9393` | branch | M1766 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F2` | Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin | `b1c1d4263` | branch | M1770 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F3` | Cumulative CVD (and OBV, PVT, ADL, NVI, PVI) is counted from wherever the published window starts, and jumps when it moves (next: 1 January 2027) | `f17ea9393`, `b1c1d4263` | branch | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F4` | Alerts whose line or baseline never exists on that coin/timeframe are accepted and stay silent for ever | `f17ea9393`, `b1c1d4263` | branch | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F5` | 15m and longer alerts are judged on the previous 5 minutes' open interest when the last reading is over 120 s late, and never again | `f17ea9393` | branch | M1765 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F6` | 'Once per minute' and 'also while the bar is open' do not hold for alerts with a futures figure | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F7` | 'Moving Up (%)' is offered on sizes that are often zero and never fires from zero | `f17ea9393`, `b1c1d4263` | branch | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F1` | After an alert is edited or turned on again, a hit on a candle that already fired is dropped silently | `f17ea9393`, `bae447369` | branch | M1763 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F2` | Alerts that fire together: only one browser notification; the others are never announced and "once" alerts are spent | `bae447369` | branch | M1774 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F3` | Telegram shows coin prices wrong: "Close 0" for PEPE/SHIB/BONK, two decimals under $1 | `bae447369`, `b1c1d4263` | branch | M1772 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F4` | Browser channel is recorded "sent" when the browser can show nothing; a "once" alert is then spent | `bae447369` | branch | M1774 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F5` | A firing read under the OLD condition is applied to the edited (or paused then resumed) alert, under its new name and message, and spends it | `f17ea9393`, `bae447369` | branch | M1763 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F6` | Nothing tells the person when alerts cannot work: the list stays "Active" | `bae447369`, `b1c1d4263`, `905a4dd82` | branch | M1767 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F7` | A "once" alert is spent when the email or Telegram is only queued, then fails | `bae447369` | branch | M1774 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F8` | Messages, emails and alert names round small coin prices wrong | `bae447369`, `b1c1d4263` | branch | M1772 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F9` | Telegram drops each alert's own message when two or more fire together | `bae447369` | branch | M1773 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F10` | A coin's toast and browser notification say "~10 min delayed" | `bae447369` | branch | M1773 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F11` | The email and Telegram link opens the coin on whatever timeframe and layout were last used | `bae447369` | branch | M1773 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F12` | The sound plays only in the tab holding the lock, which may be one never clicked (so muted by the browser) | `bae447369` | branch | M1774 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-3-F14` | Several late firings of one alert with a fixed message: log says emailed for each, one email is queued, each counts toward the day's limit | `bae447369` | branch | M1774 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F1` | A trend line with a point older than the alert timeframe's history never fires, and the window accepts it | `f17ea9393` | branch | M1768 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F2` | In a grid of charts the toolbar Alert button makes the alert on chart 1, not on the selected chart | `b1c1d4263`, `f0d52032e` | branch | M1778 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F3` | A line with a point drawn into the future is read at a different price than the chart draws it (the engine skips weekends) | `f17ea9393` | branch | M1768 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F4` | Open chart of a fired coin alert does nothing (toast and browser notification); from the Alerts page it loses the layout | `bae447369` | branch | M1773 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F5` | A price typed with a comma, or with a dot as thousands mark, is silently changed to another number | `b1c1d4263` | branch | M1776 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F6` | Prices of cheap coins are rounded in the alert's name, message, notices and the Alerts page, and the exact level can be seen nowhere | `bae447369`, `b1c1d4263` | branch | M1772 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F7` | Toast and browser notification call a coin's price "~10 min delayed" | `bae447369` | branch | M1773 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F8` | The Alerts page does not say which futures figure an alert reads, and writes a signal as "Crossing Up 0.5" | `b1c1d4263` | branch | M1775 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F10` | The {{time}} placeholder says "Bar time (WIB)" but sends the raw bar key, which is UTC for a coin | `bae447369`, `b1c1d4263` | branch | M1772 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F11` | With a futures figure in the alert, "Once per minute" and "Once per bar" act only at the candle close, against their own hints | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F13` | A price of 0 or a negative price is accepted and can never fire | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-4-F14` | The same alert can be made twice with no word, giving two notices for one event | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F1` | One alert on a coin with no published files silences the other coins' alerts | `f17ea9393` | branch | M1764 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F2` | The engine runs out of memory at about 250-300 distinct coin+timeframe pairs | `f17ea9393` | branch | M1764 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F4` | The engine never checks how old the price is: stale candles ring as if now | `f17ea9393` | branch | M1762 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F5` | When alerts cannot work, the watcher is silent and the person is never told | `bae447369`, `b1c1d4263`, `905a4dd82` | branch | M1767 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F6` | One coin's feed going quiet, or the price worker dying, is told to nobody | `bae447369`, `b1c1d4263`, `905a4dd82` | branch | M1767 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F7` | An alert that can never ring is accepted and stays Active for ever | `f17ea9393`, `b1c1d4263` | branch | M1769 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F8` | Defaults reach only an open EDGE tab; the dialog does not say that a closed or sleeping computer gets nothing | `bae447369`, `b1c1d4263` | branch | M1777 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-5-F10` | Nothing notices when the pinned engine and the moving page part | `f6655047a` | branch | M1779 | 0 |
-| `errors/M1780` | Every alert on a futures indicator made in the window was refused by the server | `b1c1d4263`, `f0d52032e` | branch | M1780 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F1` | A new, edited or resumed alert fires on an old candle when the live candles are away | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F3` | An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `01ed39a0c` | beta | M1771 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F5` | A frozen forming candle is read as the price now for hours | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F6` | A coin's trend line, ray or channel with a point in the future is read at the wrong price (weekends skipped) | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F7` | A drawing anchored before the history the engine loads is silent for ever, with no error | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F8` | 'Once per minute' on a futures figure fires once per candle | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F10` | A CVD 'Cumulative' alert level depends on how much history the engine happens to load | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F12` | Liquidations, funding and spot figures are not waited for before a candle is judged | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F13` | A candle in the middle of the list still marked running is skipped silently | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F1` | Weekly and monthly futures alerts add the running week/month to the last closed candle | `01ed39a0c` | beta | M1766 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F2` | Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin | `01ed39a0c` | beta | M1770 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F3` | Cumulative CVD (and OBV, PVT, ADL, NVI, PVI) is counted from wherever the published window starts, and jumps when it moves (next: 1 January 2027) | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F4` | Alerts whose line or baseline never exists on that coin/timeframe are accepted and stay silent for ever | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F5` | 15m and longer alerts are judged on the previous 5 minutes' open interest when the last reading is over 120 s late, and never again | `01ed39a0c` | beta | M1765 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F6` | 'Once per minute' and 'also while the bar is open' do not hold for alerts with a futures figure | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F7` | 'Moving Up (%)' is offered on sizes that are often zero and never fires from zero | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F1` | After an alert is edited or turned on again, a hit on a candle that already fired is dropped silently | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F2` | Alerts that fire together: only one browser notification; the others are never announced and "once" alerts are spent | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F3` | Telegram shows coin prices wrong: "Close 0" for PEPE/SHIB/BONK, two decimals under $1 | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F4` | Browser channel is recorded "sent" when the browser can show nothing; a "once" alert is then spent | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F5` | A firing read under the OLD condition is applied to the edited (or paused then resumed) alert, under its new name and message, and spends it | `01ed39a0c` | beta | M1763 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F6` | Nothing tells the person when alerts cannot work: the list stays "Active" | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F7` | A "once" alert is spent when the email or Telegram is only queued, then fails | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F8` | Messages, emails and alert names round small coin prices wrong | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F9` | Telegram drops each alert's own message when two or more fire together | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F10` | A coin's toast and browser notification say "~10 min delayed" | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F11` | The email and Telegram link opens the coin on whatever timeframe and layout were last used | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F12` | The sound plays only in the tab holding the lock, which may be one never clicked (so muted by the browser) | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-3-F14` | Several late firings of one alert with a fixed message: log says emailed for each, one email is queued, each counts toward the day's limit | `01ed39a0c` | beta | M1774 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F1` | A trend line with a point older than the alert timeframe's history never fires, and the window accepts it | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F2` | In a grid of charts the toolbar Alert button makes the alert on chart 1, not on the selected chart | `01ed39a0c` | beta | M1778 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F3` | A line with a point drawn into the future is read at a different price than the chart draws it (the engine skips weekends) | `01ed39a0c` | beta | M1768 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F4` | Open chart of a fired coin alert does nothing (toast and browser notification); from the Alerts page it loses the layout | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F5` | A price typed with a comma, or with a dot as thousands mark, is silently changed to another number | `01ed39a0c` | beta | M1776 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F6` | Prices of cheap coins are rounded in the alert's name, message, notices and the Alerts page, and the exact level can be seen nowhere | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F7` | Toast and browser notification call a coin's price "~10 min delayed" | `01ed39a0c` | beta | M1773 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F8` | The Alerts page does not say which futures figure an alert reads, and writes a signal as "Crossing Up 0.5" | `01ed39a0c` | beta | M1775 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F10` | The {{time}} placeholder says "Bar time (WIB)" but sends the raw bar key, which is UTC for a coin | `01ed39a0c` | beta | M1772 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F11` | With a futures figure in the alert, "Once per minute" and "Once per bar" act only at the candle close, against their own hints | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F13` | A price of 0 or a negative price is accepted and can never fire | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-4-F14` | The same alert can be made twice with no word, giving two notices for one event | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F1` | One alert on a coin with no published files silences the other coins' alerts | `01ed39a0c` | beta | M1764 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F2` | The engine runs out of memory at about 250-300 distinct coin+timeframe pairs | `01ed39a0c` | beta | M1764 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F4` | The engine never checks how old the price is: stale candles ring as if now | `01ed39a0c` | beta | M1762 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F5` | When alerts cannot work, the watcher is silent and the person is never told | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F6` | One coin's feed going quiet, or the price worker dying, is told to nobody | `01ed39a0c` | beta | M1767 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F7` | An alert that can never ring is accepted and stays Active for ever | `01ed39a0c` | beta | M1769 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F8` | Defaults reach only an open EDGE tab; the dialog does not say that a closed or sleeping computer gets nothing | `01ed39a0c` | beta | M1777 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-5-F10` | Nothing notices when the pinned engine and the moving page part | `01ed39a0c` | beta | M1779 | 0 |
+| `errors/M1780` | Every alert on a futures indicator made in the window was refused by the server | `01ed39a0c` | beta | M1780 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4234,9 +4235,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 180 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 307 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 308 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2864** |
+| **Total** | | **2865** |
 
 Dari 180 baris `open`, 113 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -25,7 +25,7 @@ const candles = (n: number) => `${n} candle${n === 1 ? '' : 's'}`;
 
 /** the number beside its own last candles: '[avg 1.2M, +2.3 sd, p99, ABOVE ITS LINE]' */
 export function beside(x: Item, q: Read): string {
-  const p = q.last.at(-1); if (!p || p.sd === null || x.outs.find(o => o.k === q.k)!.aside) return ''; const line = sideOfLine(x, q);
+  const p = q.beside; if (!p || p.sd === null || x.outs.find(o => o.k === q.k)!.aside) return ''; const line = sideOfLine(x, q);
   return ` [${q.kind === 'figure' && p.avg !== null ? `avg ${num(+p.avg.toPrecision(4))}, ` : ''}${p.sd < 0 ? '-' : '+'}${Math.abs(p.sd).toFixed(1)} sd, p${Math.round(place(p)!)}${line ? `, ${line > 0 ? 'ABOVE' : 'BELOW'} ITS LINE` : ''}]`;
 }
 /** one output in words; null: a flag that is off and has been for a while */
@@ -68,13 +68,13 @@ export function frameText(f: Frame): string {
   }
   return out.join('\n');
 }
-export function sheetText(s: Sheet): string {
+export function sheetText(s: Sheet, now = Date.now()): string {
   const l = s.loaders.map(x => { const p = (v: number | null) => v === null ? 'not known' : `${num(v)} (price ${signed(+(100 * (s.price / v - 1)).toPrecision(3))}%)`; return `Average entry of what came in over ${x.days} days and is still open: longs ${p(x.longs)}, shorts ${p(x.shorts)}; spot buyers ${p(x.spot)}.` });
-  return [`# ${s.symbol} (${s.ticker}), ${s.pair} on ${s.venue}${s.contract ? `, contract ${s.contract}` : ''}`, `Price ${num(s.price)}`, ...l, HOW, ...s.frames.map(frameText)].join('\n\n');
+  return [`# ${s.symbol} (${s.ticker}), ${s.pair} on ${s.venue}${s.contract ? `, contract ${s.contract}` : ''}`, `Price ${num(s.price)}, as of ${when(Math.floor(now / 1000))}`, ...l, HOW, ...s.frames.map(frameText)].join('\n\n');
 }
 /** every coin in a few lines */
-export function mapText(all: ReturnType<Room['map']>, most = 6): string {
-  const out: string[] = ['# All coins', 'Per timeframe: whose figure stands in the outer 2% of the coin\'s own 30 days (1D: 180 days), with its percentile (p0 the lowest, p100 the highest); which futures or spot figure stands outside the reference line of its chart, with the figure; and what began in the last 2 candles, or ended.'];
+export function mapText(all: ReturnType<Room['map']>, most = 6, now = Date.now()): string {
+  const out: string[] = [`# All coins, their prices as of ${when(Math.floor(now / 1000))}`, 'Per timeframe: whose figure stands in the outer 2% of the coin\'s own 30 days (1D: 180 days), with its percentile (p0 the lowest, p100 the highest); which futures or spot figure stands outside the reference line of its chart, with the figure; and what began in the last 2 candles, or ended.'];
   for (const s of all as any[]) {
     if (!s.frames) { out.push(`## ${s.ticker}: not available (${s.error})`); continue }
     out.push(`## ${s.symbol}: ${num(s.price)}, 1h ${s.change['1h'] === null ? '?' : signed(s.change['1h'])}%, 4h ${s.change['4h'] === null ? '?' : signed(s.change['4h'])}%, 24h ${s.change['24h'] === null ? '?' : signed(s.change['24h'])}%`);
