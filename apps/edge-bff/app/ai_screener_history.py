@@ -17,10 +17,19 @@ from .screener2 import failure
 
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
+TICKER, STAMP = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,39}\Z'), re.compile(r'\d{4}-\d\d-\d\d(T\d\d:\d\d)?\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
 KINDS = ('screen', 'table', 'days', 'stock', 'test')     # answers with a request the service works out again
-WORDS = {'cannot': ('missing', 'note'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
+WORDS = {'cannot': ('missing', 'note', 'next'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
+
+
+def chart_of(over):
+    """The chart of the Terminal a question was asked beside (UD1057): its ticker, its candles and the days picked on it; None where it was none."""
+    if not isinstance(over, dict) or not isinstance(over.get('t'), str) or not TICKER.match(over['t']):
+        return None
+    days = {k: over[k] for k in ('from', 'to') if isinstance(over.get(k), str) and STAMP.match(over[k])}
+    return {'t': over['t'], **({'tf': over['tf']} if isinstance(over.get('tf'), str) and len(over['tf']) <= 10 else {}), **(days if len(days) == 2 else {})}
 
 
 def turn_of(question, answer):
@@ -73,7 +82,7 @@ def clipped(x, depth=7):
 def replies(turns, worked):
     """The answers of a conversation opened again, in its order: those of KINDS as the service worked them out (`worked`, in the same order), the others as they were said."""
     left = iter(worked)
-    return [{'kind': t['kind'], **{k: [] if k in ('missing', 'choices', 'items') else '' for k in WORDS[t['kind']] if k != 'used'}, **(t.get('said') or {})} if t['kind'] in WORDS else next(left) for t in turns]
+    return [{'kind': t['kind'], **{k: [] if k in ('missing', 'choices', 'items') else '' for k in WORDS[t['kind']] if k not in ('used', 'next')}, **(t.get('said') or {})} if t['kind'] in WORDS else next(left) for t in turns]
 
 
 def named(data):
@@ -97,13 +106,15 @@ class History:
     def connect(self):
         return self.store.connect()
 
-    def write(self, owner, history_id, question, response, began=None):
-        """After the answer (a background task): one question more of a conversation, its first one makes the row. `began`: when it was asked. A conversation removed while its answer was on the way stays
+    def write(self, owner, history_id, question, response, began=None, over=None):
+        """After the answer (a background task): one question more of a conversation, its first one makes the row. `began`: when it was asked; `over`: the chart beside it. A conversation removed while its answer was on the way stays
         removed; one asked on in after its removal (another tab) begins anew, without what was removed (ERRORS M1615)."""
         try:
             turn = turn_of(question, said(response))
             if turn is None:
                 return
+            if chart_of(over):
+                turn['on'] = chart_of(over)
             with self.connect() as c:
                 c.execute(f'DELETE FROM edge_bff.ai_screener_history WHERE {OLD} OR {GONE}')
                 # another owner's id: no row is touched (the WHERE of the update), and nothing says so
@@ -128,6 +139,18 @@ class History:
             return []
         return [{'id': r['history_id'], 'at': r['asked_at'].isoformat(), 'q': r['qs'][0], 'more': ' '.join(r['qs'][1:])[:600], 'n': r['last'].get('n'),
                  'top': [t for t in r['last'].get('top') or [] if t]} for r in found]
+
+    def last(self, owner, ticker):
+        """The conversation asked in last that holds a question beside this ticker's chart; None where there is none."""
+        if not TICKER.match(ticker):
+            raise failure(422, 'INVALID_INPUT', 'on must be the ticker of the chart, for example on=INDY.', 'on')
+        try:
+            with self.connect() as c:
+                row = c.execute(f'''SELECT history_id FROM edge_bff.ai_screener_history WHERE owner_key = %s AND removed_at IS NULL AND NOT {OLD}
+                    AND turns @> %s ORDER BY asked_at DESC LIMIT 1''', (owner, Jsonb([{'on': {'t': ticker}}]))).fetchone()
+        except psycopg.errors.UndefinedTable:
+            return None
+        return row and row['history_id']
 
     def turns(self, owner, history_id):
         with self.connect() as c:

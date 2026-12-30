@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261230_110_ai_trader_replay.sql sha256=daf883ead162da9c2b5b0229e6ff1d93b2a88aa9d0243ff737dda797d53e2316
+OUT {"q": "columns", "ms": 10, "part": 0, "rows": [["strategy_id bigint, tried_at timestamp with time zone, counted_at timestamp with time zone, figures jsonb, wrong text"]]}
+OUT {"q": "rights", "ms": 5, "part": 0, "rows": [["ai_trader_engine", "INSERT,SELECT,UPDATE"], ["ai_trader_runtime", "SELECT"]]}
+OUT {"q": "engine reads", "ms": 5, "part": 0, "rows": [[0]]}
+OUT {"q": "gateway reads", "ms": 3, "part": 0, "rows": [[0]]}
+OUT {"q": "books", "ms": 5, "part": 0, "rows": [[252, 16, 0]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

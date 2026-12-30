@@ -1132,7 +1132,9 @@ function manager(chart: any, series: any, opts: any): any {
     exportJSON: () => dm.exportJSON(),
     importJSON: (json: string) => { dm.importJSON(json); base = dm.exportJSON(); syncRemove() },
     onChange: (fn: (json: string) => void) => listeners.push(fn),
-    manager: dm
+    manager: dm,
+    /** taken away as a person takes them: where an alert reads one it is asked first (the AI chat's list of what was kept, app/lab/chat) */
+    drop: (ids: string[]) => okToRemove(ids).then(yes => { if(yes) ids.forEach(id => dm.remove(id)) })
   };
   (window as any).marketLabDrawings = Drawings;
   return Drawings;

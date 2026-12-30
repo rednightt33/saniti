@@ -1,0 +1,103 @@
+/* What the entry rules of the AI traders would have made on every candle EDGE has (the user 2026-12-30: each strategy has its statistics counted by EDGE beside those its AI counted). The rule is judged by the same
+   function as live (alarm.ts `rings`): it goes in when all of it becomes true at a close, not while it stays so; stop, target and the longest time are laid as the engine lays them (apps/ai-gateway app/checks.py `laid`,
+   engine/rules.py `through`). Not in it: what an AI does with a trade meanwhile, and funding.
+   Run as a process of its own (server.ts `askReplay`), so it holds up neither the sheets nor the alarms nor a trade: a question on stdin, the answer on stdout. */
+import '@edge-lab';
+import { pathToFileURL } from 'node:url';
+import { all, alarmOf, placeOf, PRICE, priceOf, rings } from './alarm.ts';
+import type { Alarm, Past } from './alarm.ts';
+import { TF_S, TIMEFRAMES, windowOf } from './bars.ts';
+import type { Bars } from './bars.ts';
+import { itemOf } from './catalog.ts';
+import type { Item } from './catalog.ts';
+import { compute } from './compute.ts';
+import { loadConfig } from './config.ts';
+import { AssetFiles } from './files.ts';
+import type { Published } from './files.ts';
+import { framesFor, pastInput, spanFrom } from './past.ts';
+import { pastOf } from './room.ts';
+
+export const MOST_RULES = 40;
+const ATR = 'atr', KINDS = ['stop', 'target'] as const;
+type Kind = typeof KINDS[number];
+interface Line { indicator: string; output: string | null; timeframe: string; gap: number }
+export interface Rule { id: string; alarm: Alarm; up: 1 | -1; far: Record<Kind, number>; lines: Partial<Record<Kind, Line>>; /** no second trade on a coin while one is open */ alone: boolean; hours: number }
+/** what the engine counts with: the cost of one side in percent, and the least Risk Reward a target at a line may leave */
+export interface Terms { cost_pct: number; least_reward: number }
+/** `from`: where the past of a coin and timeframe begins with its older files, "CRYPTO:BTC|1h": seconds */
+export interface Ask extends Terms { ticker: string; timeframe: string; rules: { id: string; entry: any; hours: number }[]; from: Record<string, number> }
+/** trades: when each went in (seconds) and what it made after costs, in percent of the entry; since: the first close the rule could be judged at, null: never */
+export type Told = { id: string; error: string } | { id: string; since: number | null; until: number; trades: [number, number][] };
+
+/** an entry rule as the engine keeps it, or the words of what is wrong with it */
+export function ruleOf(x: Ask['rules'][number]): Rule | string {
+  const e = x.entry ?? {}, alarm = alarmOf({ id: x.id, tickers: e.coins ?? null, timeframe: e.timeframe, match: e.match ?? 'all', conditions: e.conditions, ...(e.setup ? { setup: e.setup } : {}) }); if (typeof alarm === 'string') return alarm;
+  if (e.side !== 'long' && e.side !== 'short') return `side is long or short, not ${e.side}.`; const far = { stop: e.stop_atr, target: e.target_atr }, lines: Rule['lines'] = {};
+  if (!KINDS.every(k => far[k] > 0) || !(x.hours > 0)) return 'stop_atr, target_atr and hours are numbers above 0.';
+  for (const k of KINDS) { const l = e[`${k}_at`]; if (!l) continue; const tf = l.timeframe ?? e.timeframe; if (!(tf in TF_S) || l.indicator !== PRICE && !itemOf(l.indicator)?.outs.some(o => o.k === l.output)) return `the line of the ${k} is not in the catalog.`; lines[k] = { indicator: l.indicator, output: l.output ?? null, timeframe: tf, gap: l.gap_atr ?? 0 } }
+  return { id: x.id, alarm, up: e.side === 'long' ? 1 : -1, far, lines, alone: !!e.one_at_a_time, hours: x.hours };
+}
+/** where the stop and the target go: [distance, whether it is that of a line] of each, null: a target at its line stands too near */
+function laid(r: Rule, price: number, atr: number, at: Partial<Record<Kind, number | null>>, t: Terms): Record<Kind, [number, boolean]> | null {
+  const cost = price * 2 * t.cost_pct / 100, wide = Math.max(1, cost / (atr * r.far.stop)), out: Record<Kind, [number, boolean]> = { stop: [atr * r.far.stop * wide, false], target: [atr * r.far.target * wide, false] };
+  for (const [k, way] of [['stop', -r.up], ['target', r.up]] as const) {
+    const line = at[k], away = line ? way * (line - price) : 0, gap = atr * (r.lines[k]?.gap ?? 0), there = k === 'stop' ? Math.max(cost, away + gap) : away - gap; if (!(away > 0 && there < out[k][0])) continue;
+    if (k === 'target' && Math.round(100 * there / out.stop[0]) / 100 < t.least_reward) return null; out[k] = [there, true];
+  }
+  return out;
+}
+/** the trades of a rule that became true at the closes `at`: in at the next open, out at the stop, the target or when its time is over; the stop first where one candle reached both. One the candles do not follow to its end is
+    left out. `line`: where a line of its stop or target stands at the close of candle i */
+export function trades(r: Rule, b: Bars, at: readonly number[], atr: ArrayLike<number | null>, line: (k: Kind, i: number) => number | null, t: Terms): [number, number][] {
+  const s = TF_S[r.alarm.timeframe], opens = new Map(b.t.map((x, i) => [x, i])), hold = Math.max(1, Math.round(r.hours * 3600 / s)), out: [number, number][] = [], up = r.up; let free = 0;
+  for (const close of at) {
+    const i = opens.get(close), a = i === undefined ? null : atr[i - 1]; if (i === undefined || !a || r.alone && i < free) continue;
+    const now = b.c[i - 1], far = laid(r, now, a, { stop: r.lines.stop && line('stop', i - 1), target: r.lines.target && line('target', i - 1) }, t); if (!far) continue;
+    const p = b.o[i], stop = (far.stop[1] ? now : p) - up * far.stop[0], goal = (far.target[1] ? now : p) + up * far.target[0]; if (up * (p - stop) <= 0 || up * (goal - p) <= 0) continue;
+    let x: number | null = null, j = i;
+    for (const end = i + hold; j < Math.min(end, b.t.length) && x === null; j++) {
+      const o = b.o[j], worst = up > 0 ? b.l[j] : b.h[j], best = up > 0 ? b.h[j] : b.l[j];
+      x = j > i && (up * (o - stop) <= 0 || up * (o - goal) >= 0) ? o : up * (worst - stop) <= 0 ? stop : up * (best - goal) >= 0 ? goal : j === end - 1 ? b.c[j] : null;
+    }
+    free = j; if (x === null) continue; out.push([close, 100 * (up * (x - p) - t.cost_pct / 100 * (x + p)) / p]);
+  }
+  return out;
+}
+/** `read(ticker, timeframes, from)`: the publication of a coin, with its older files where `from` is a time */
+export async function replay(q: Ask, read: (ticker: string, frames: readonly string[], from: number | null) => Promise<Published | null>): Promise<Told[]> {
+  const rules = q.rules.map(x => ({ id: x.id, r: ruleOf(x) })), good = rules.flatMap(x => typeof x.r === 'string' ? [] : [x.r]), base = `${q.ticker}|${q.timeframe}`, need = new Map<string, Set<string>>([[base, new Set([ATR])]]);
+  const put = (ticker: string, tf: string, key: string) => { const k = `${ticker}|${tf}`; if (!need.has(k)) need.set(k, new Set()); if (key !== PRICE) need.get(k)!.add(key) };
+  for (const r of good) { for (const c of all(r.alarm)) { const p = placeOf(r.alarm, c, q.ticker); put(p.ticker, p.tf, c.indicator); if (c.than) put(c.than.ticker ?? p.ticker, p.tf, c.than.indicator) } for (const l of Object.values(r.lines)) put(q.ticker, l.timeframe, l.indicator) }
+  const held = new Map<string, Past>(), wrong = new Map<string, string>();
+  for (const [k, keys] of need) {
+    const [ticker, tf] = k.split('|'), items = [...keys].map(x => itemOf(x)!) as Item[], from = q.from[k] ?? null;
+    try {
+      const p = await read(ticker, framesFor(tf, [...keys]), from); if (!p) throw new Error('nothing is published'); const bars = p.bars[tf], input = pastInput(p, tf, items); if (!input.contract && items.some(x => x.source === 'contract')) throw new Error('its contract has no published past');
+      const { values, failed } = compute(input, items); if (failed.length) throw new Error(failed.map(f => `${f.key}: ${f.error}`).join('; '));
+      let first = bars.t.length - pastOf(p, tf); while (from !== null && first < bars.t.length && bars.t[first] < from) first++; held.set(k, { tf, bars, values, from: first, n: windowOf(tf) });
+    } catch (e) { if (k === base) throw e; wrong.set(k, `${ticker} ${tf}: ${(e as Error).message}`) }              // another coin or timeframe that is away costs the rules that read it, not the others
+  }
+  const own = held.get(base)!, atr = own.values.get(ATR)!.atr, until = own.bars.t.at(-1)! + TF_S[q.timeframe];
+  return rules.map(({ id, r }) => {
+    if (typeof r === 'string') return { id, error: r };
+    const lost = [...need.keys()].find(k => wrong.has(k) && (all(r.alarm).some(c => { const p = placeOf(r.alarm, c, q.ticker); return k === `${p.ticker}|${p.tf}` || k === `${c.than?.ticker}|${p.tf}` }) || Object.values(r.lines).some(l => k === `${q.ticker}|${l.timeframe}`))); if (lost) return { id, error: wrong.get(lost)! };
+    const of = all(r.alarm).map(c => { const p = placeOf(r.alarm, c, q.ticker), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past }), got = rings(r.alarm, own.bars, of, own.from, 0);
+    return { id, since: got.since, until, trades: trades(r, own.bars, got.at, atr, (k, i) => lineAt(r.lines[k]!, held.get(`${q.ticker}|${r.lines[k]!.timeframe}`)!, own.bars.t[i] + TF_S[q.timeframe]), q) };
+  });
+}
+/** a line at a close, from the candle of its timeframe that had closed last */
+function lineAt(l: Line, p: Past, close: number): number | null { const s = TF_S[l.timeframe], t = p.bars.t; let a = 0, z = t.length; while (a < z) { const m = (a + z) >> 1; if (t[m] + s <= close) a = m + 1; else z = m } if (!a) return null; if (l.indicator === PRICE) return priceOf(p.bars, l.output, a - 1); const v = p.values.get(l.indicator)?.[l.output!]?.[a - 1]; return typeof v === 'number' && Number.isFinite(v) ? v : null }
+
+/** the question of a request, or the words of what is wrong with it */
+export function askOf(x: any): Omit<Ask, 'from'> | string {
+  if (typeof x?.ticker !== 'string' || !TIMEFRAMES.includes(x.timeframe)) return `ticker is a coin and timeframe one of ${TIMEFRAMES.join(', ')}.`;
+  if (![x.cost_pct, x.least_reward].every(v => Number.isFinite(v) && v >= 0)) return 'cost_pct and least_reward are numbers from 0.';
+  if (!Array.isArray(x.rules) || !x.rules.length || x.rules.length > MOST_RULES || x.rules.some((r: any) => typeof r?.id !== 'string' || r?.entry?.timeframe !== x.timeframe)) return `rules is a list of 1 to ${MOST_RULES}, each with an id and an entry rule of this timeframe.`;
+  return { ticker: x.ticker, timeframe: x.timeframe, rules: x.rules, cost_pct: x.cost_pct, least_reward: x.least_reward };
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  try {
+    let s = ''; for await (const part of process.stdin) s += part; const cfg = loadConfig(), files = new AssetFiles({ url: cfg.terminalUrl, proxyKey: cfg.proxyKey, fileOrigin: cfg.fileOrigin });
+    process.stdout.write(JSON.stringify(await replay(JSON.parse(s), (ticker, frames, from) => files.read(ticker, '', frames, from === null ? undefined : spanFrom(from)))));
+  } catch (e) { process.stderr.write((e as Error).message); process.exitCode = 1 }
+}
