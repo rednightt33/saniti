@@ -8,7 +8,7 @@ export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c
 export const rupiah = (v: number): string => Math.abs(v) >= 100 || Number.isInteger(v) ? price(v) : num(v, 2);
 type Of<S> = Extract<Tabled['data'], { shape: S }>;
 const B = (t: string) => `<b>${t}</b>`;
-export const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+export const MON = /* @__PURE__ */ 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const NAMES: Record<string, [string, string, string]> = { sector: ['Sector', 'sectors', 'sektor'], industry: ['Industry', 'industries', 'industri'], index: ['Index', 'indices', 'indeks'], group: ['Group', 'groups', 'grup'], size: ['Size', 'sizes', 'ukuran'], investor: ['Investor', 'kinds of investors', 'jenis investor'], broker: ['Broker', 'brokers', 'broker'] };
 /** stocks of no sector or industry stand last, whatever their figure, and are not counted among them */
 export const NONE = 'Not classed', UNKNOWN = [NONE, 'Market cap not known'];
