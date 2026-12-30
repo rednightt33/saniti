@@ -18,7 +18,7 @@ var EdgeSession = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // apps/edge-bff/shared/edge-session.ts
+  // shared/edge-session.ts
   var edge_session_exports = {};
   __export(edge_session_exports, {
     CATALOG_URL: () => CATALOG_URL,
