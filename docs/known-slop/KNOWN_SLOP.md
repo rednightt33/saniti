@@ -831,6 +831,18 @@ names what to measure.
   ```
 - **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
+### KS-45 Silence taken for "all is well": an old value read as now, a notice written down as sent, a state that says "on" while nobody works
+
+- **Looks like.** An alert "Active" while its prices stopped an hour ago; one that fires on yesterday's close because Redis still answers; a candle closed by the clock while its feed was away; "sent" beside a notification no browser showed; an engine that starts again every minute and is called healthy.
+- **Why.** The code asks whether an answer came, not how old it is or whether it arrived; the state shown is the wish (it is switched on) and not the work (it was read).
+- **Detect (measured).** Stop each source while the thing runs (its writer, not only its server), wait past its rhythm, and read what the page, the log and the watcher say. A page that says the same as before is this class. For a notice: refuse the browser's permission, end the mail or Telegram unsent, and read the log.
+- **Code.**
+  ```ts
+  /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
+  /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
+  ```
+- **Examples.** M1762 (360 firings on a frozen price), M1767, M1771, M1774, M1779.
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1561,6 +1573,25 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1740 | A chat opened again marked other days than it did: the days and candles it was asked on were not kept | KS-24 |
 | M1741 | A field the model's form does not have was told to it; it went without a word and the number left meant another thing | KS-44, KS-24 |
 | M1743 | Phrases of everyday language stood in the list of traders' words, so a plain question was read as jargon | KS-44 |
+| M1762 | An alert fired on an old candle, and a frozen price rang for hours | KS-45 |
+| M1763 | An edited or resumed alert was deaf for the rest of its candle, and an old hit was written under its new name | KS-20 |
+| M1764 | One coin without files silenced the others; about 300 pairs ended the engine | KS-14, KS-39 |
+| M1765 | Longer futures alerts were judged on the open interest of the 5 minutes before | KS-14, KS-19 |
+| M1766 | A weekly or monthly futures alert counted the running week into the closed one | KS-16 |
+| M1767 | An alert nobody was reading stood there as "Active", and the watcher was silent | KS-45 |
+| M1768 | A drawn line was read at another height than the chart shows it, or not at all | KS-17 |
+| M1769 | Alerts that could never fire were accepted; the level of a running total moved with the files | KS-22, KS-19 |
+| M1770 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
+| M1771 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
+| M1772 | Prices of cheap coins were written 0, or as the same number | KS-15, KS-21 |
+| M1773 | Open chart of a coin's alert did nothing; a message's link opened the timeframe used last | KS-23, KS-41 |
+| M1774 | Of alerts that fired together one was announced; "sent" was written for notices nobody got | KS-45 |
+| M1775 | The Alerts page called every futures condition "Futures figure" | KS-35, KS-21 |
+| M1776 | A price typed 97.500 became another number without a word | KS-22, KS-44 |
+| M1777 | The alert window offered what the engine does not do, and left unsaid what decides whether an alert arrives | KS-21, KS-24 |
+| M1778 | In a grid the Alert button and Alt+A made the alert on chart 1 | KS-41, KS-24 |
+| M1779 | Nothing said that the pinned alert engine and the page had moved apart | KS-45, KS-27 |
+| M1780 | Every alert on a futures indicator made in the window was refused by the server | KS-29, KS-24 |
 
 ### Checker findings with no ERRORS entry
 

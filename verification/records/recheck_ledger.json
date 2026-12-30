@@ -25,6 +25,1594 @@
  },
  "rows": [
   {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F1",
+   "finding_id": "A5-1-F1",
+   "title": "A new, edited or resumed alert fires on an old candle when the live candles are away",
+   "errors": [
+    "M1762"
+   ],
+   "finding": "agent 1, A5-1-F1, critical: what a trader sees: Price has been 90 all day. 'close > 100' is saved while Redis fails one read: it fires at once with yesterday's 120, late=false, so a toast/email/Telegram goes and a 'once' alert is spent. · cause: coins.ts:88-108 and market.ts:154,173 fall back to published candles only; engine.ts:127 takes 'no forming candle' to mean 'market closed' and fires the newest closed candle (UD470 B) whatever its age. One failed read closes the shared liveGate for 15-120 s (gate.ts). · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. stale.mjs cases C and E: 5m/1h/1D fire at 2026-12-30 14:00 on bar 2026-12-29 close 120; with publication 3 days late, on bar 2026-12-26T23:00. stock.mjs: BBCA 1D mid-session fires 'bar 2026-12-29 close 5200' while today's live candle is 4000 and Redis is unreadable. · also: Stocks mid-session; coin with a gap to the published files; Redis-Assets just restarted and still empty (by code); every timeframe and trigger.",
+   "fix_note": "ERRORS M1762, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1762 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1762",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F2",
+   "finding_id": "A5-1-F2",
+   "title": "A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted",
+   "errors": [],
+   "finding": "agent 1, A5-1-F2, critical: what a trader sees: 'Price crosses above 100', once: price goes to 101 for 10 s inside the hour and back to 99: nothing on once, per bar, per minute, and nothing later. Previous close 100.5, dip to 98, back to 101 in the same candle: no crossing at all. TradingView would fire both. · cause: A forming candle is read only by its last price (C) every 15 s; crosses compare consecutive closes (backtest core conditions.ts:151-160). The window (alertDialog.ts:73-76) does not say so. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. wick.mjs: all close conditions 'NEVER FIRES'; the same with field High fires at 10:25:15. A wick shorter than 15 s is caught only if a reading lands in it. · also: Drawings (line, channel), price against an average, 'less than'; all timeframes; coins and stocks.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1071",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F3",
+   "finding_id": "A5-1-F3",
+   "title": "An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat",
+   "errors": [
+    "M1763"
+   ],
+   "finding": "agent 1, A5-1-F3, high: what a trader sees: Alert fired today on 1D; the trader changes 100 to 120 (or turns it on again). Price reaches 120 the same day: no notice, no log row. On 1W/1M deaf for the rest of the week or month. · cause: engine.ts:105 firing_id = alert_id:bar; edge-bff app/alerts.py apply() returns None when that id exists (SELECT 1 ... firing_id) and the worker is acked. An edit resets state (patch), not the ids. · how to reproduce: EDGE_TEST_POSTGRES_URL=...5551 pytest -s tests/test_zz_probe.py (copy of /tmp/claude-0/s/880491391793/scratchpad/audit4/1/probe_dedup_after_edit.py): once 1D, bar 1W, once 1h: after the edit state={} status=active, second firing event_id=None. · also: Resume/bulk resume of a triggered 'once'; a pane's settings followed by the Terminal (conditions patched); Flow alerts (same id).",
+   "fix_note": "ERRORS M1763, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1763 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1763",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F4",
+   "finding_id": "A5-1-F4",
+   "title": "A candle closed by the clock during a feed outage is judged with a partial price, and never again",
+   "errors": [
+    "M1771"
+   ],
+   "finding": "agent 1, A5-1-F4, high: what a trader sees: Feed drops at 10:20. At 11:02 the 10:00 hour candle is written 'closed' at 101; the true close is 98. 'Once per bar close above 100' fires for something that did not happen. With partial 99 and true 103 it stays silent for good. · cause: asset-redis-worker/worker.py:134 ended = ... or now >= t+length+GRACE_S(120) and sweep_once closes it with the 5m it has; engine.ts:149 moves seen past it. · how to reproduce: venv python /tmp/claude-0/s/880491391793/scratchpad/audit4/1/partial.py: the sweeper writes the 1h row closed=1 from 5 of 12 candles. bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. partial_engine.mjs: fires '11:02:07 bar 10:00 close 101' (true 98); nothing for 99/103. · also: idx-redis-worker closes by clock the same way (its closable(), by code, suspected); every timeframe up to 1D (1W/1M are built from 1D); 'once' is spent by it.",
+   "fix_note": "ERRORS M1771, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1771 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1771",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F5",
+   "finding_id": "A5-1-F5",
+   "title": "A frozen forming candle is read as the price now for hours",
+   "errors": [
+    "M1762"
+   ],
+   "finding": "agent 1, A5-1-F5, high: what a trader sees: asset-redis-worker stops at 14:00: 'once a minute' keeps firing 360 times in 6 h on the frozen 101; a new 'once' alert at 20:00 fires on it; 'bar close' alerts are silent; no log line, no gap. · cause: coins.ts:98 and market.ts: closeMs null only because the stored closed flag is 0; no age check on a forming candle. Also a coin TradingView refuses after a worker restart (sweep only 'ready' assets, by code). · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. stale.mjs case D. · also: Stocks when idx-redis-worker stops (by code; alert_health tells the admin of a stale feed, the alerts still fire).",
+   "fix_note": "ERRORS M1762, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1762 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1762",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F6",
+   "finding_id": "A5-1-F6",
+   "title": "A coin's trend line, ray or channel with a point in the future is read at the wrong price (weekends skipped)",
+   "errors": [
+    "M1768"
+   ],
+   "finding": "agent 1, A5-1-F6, high: what a trader sees: A 1h line from yesterday 100 to next Monday 200: the engine reads 137.5 now, the line by the clock is 125. The alert fires at the wrong price, and the line moves by itself as the days pass. · cause: shared/alert-geometry.ts barIndexOf/weekdaysBetween (lines ~104, 143-166): after the last bar it counts weekdays only, for coins too; a coin trades 7 days. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. draw.mjs part 1: daily coin, point 10 days ahead: engine 158.82, calendar 150.00; 1h: 137.50 vs 125.00. · also: Parallel channel, ray, extended line; the dialog's 'now' value (drawings.ts valueNow) uses the same function. How the chart itself places the future point was not checked in a browser.",
+   "fix_note": "ERRORS M1768, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1768 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1768",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F7",
+   "finding_id": "A5-1-F7",
+   "title": "A drawing anchored before the history the engine loads is silent for ever, with no error",
+   "errors": [
+    "M1768"
+   ],
+   "finding": "agent 1, A5-1-F7, high: what a trader sees: A line or rectangle whose first point is older than the two newest file blocks (5m: 1-2 months, 15m: 3-6) never fires; the dialog accepted it. An armed one goes silent when a block rolls off at a month/quarter boundary. · cause: coins.ts published() reads only what a chart opens with (files.ts read without span: current+archive); alert-geometry.ts barIndexOf returns null before keys[0], so drawingSeries returns null and conditions.ts gives an all-zero signal. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. draw.mjs part 2: 'close above line at 50' (price 100): anchor inside history fired, anchor older did not, 0 log lines. · also: A line drawn on 1D or after scrolling back, alerted on a lower interval. Stocks publish their whole intraday history in the archive file, so not them (publisher.py docstring).",
+   "fix_note": "ERRORS M1768, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1768 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1768",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F8",
+   "finding_id": "A5-1-F8",
+   "title": "'Once per minute' on a futures figure fires once per candle",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 1, A5-1-F8, medium: what a trader sees: 1h open-interest alert, condition true all hour: 1 notice; the price alert beside it 60. The window says 'Every minute while the condition stays met'. · cause: coins.ts:91,98 gives closed candles only for contract alerts, so engine.ts's live-candle minute branch never runs. · how to reproduce: probe_futures_minute_and_feed_stop.ts case H. · also: A 4h or 1D futures alert: once in 4 h or a day.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F9",
+   "finding_id": "A5-1-F9",
+   "title": "After an outage hits are only logged, or not even that, and the person is told nothing",
+   "errors": [],
+   "finding": "agent 1, A5-1-F9, medium: what a trader sees: Candle closes above 100 while the engine is down. Back in 4 min: sent; 30 min: sent 'late'; 3 h: Log row only, no notice; 26 h: nothing at all. A 1D signal read more than 1 h late is never sent. · cause: engine.ts LOG_ONLY_MS 1 h, CATCH_UP_MS 24 h (design UD330); no per-person 'alerts were not running from..to' notice. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. outage.mjs first block. · also: Same after Redis or contract-feed outage (contract alerts hold at 'through'; probe case I: silent, 0 log lines, no gap: not visible in /health at all).",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1072",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F10",
+   "finding_id": "A5-1-F10",
+   "title": "A CVD 'Cumulative' alert level depends on how much history the engine happens to load",
+   "errors": [
+    "M1769"
+   ],
+   "finding": "agent 1, A5-1-F10, medium: what a trader sees: Same candle: CVD 428 with history from 3 days back, 244 from 2. 'CVD above 300' is true or false by the files loaded, and jumps when a month block rolls off. · cause: lab/deriv/formulas.ts:113 sums from the first candle of the frame; alertOutputs.ts offers cvd as a level. · how to reproduce: probe_cvd_level.ts. · also: Other running sums offered as levels (not checked).",
+   "fix_note": "ERRORS M1769, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1769 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1769",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F11",
+   "finding_id": "A5-1-F11",
+   "title": "A hit on the forming candle is lost if the engine restarts before edge-bff fetches it",
+   "errors": [],
+   "finding": "agent 1, A5-1-F11, medium: what a trader sees: A deploy or crash within about 10-25 s of the touch: the price has gone back, the notice never comes. With edge-bff down for longer, every forming-candle hit held in memory goes. · cause: sites.ts pending is memory only; edge-bff still holds the state from before. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. outage.mjs second block: 1 pending before the restart, 0 firings after. · also: All triggers but bar close; both sites.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1071",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F12",
+   "finding_id": "A5-1-F12",
+   "title": "Liquidations, funding and spot figures are not waited for before a candle is judged",
+   "errors": [
+    "M1765"
+   ],
+   "finding": "agent 1, A5-1-F12, low: what a trader sees: A candle whose Binance lines dropped is judged while the liquidation sum is still empty (filled 130 s later): never alerted. · cause: coins.ts 'late' looks at open interest and accounts only (K2 is about those two); asset-derivative-feed FILL_AT=130. · how to reproduce: Read from code; not run. · also: 1h and longer: one empty 5m empties the whole sum (derivativeRows.ts sumRows).",
+   "fix_note": "ERRORS M1765, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1765 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1765",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-1-F13",
+   "finding_id": "A5-1-F13",
+   "title": "A candle in the middle of the list still marked running is skipped silently",
+   "errors": [
+    "M1765"
+   ],
+   "finding": "agent 1, A5-1-F13, low: what a trader sees: If a feed ever writes the next candle without closing the previous one, that close is never judged. · cause: engine.ts:142 age = now - null > CATCH_UP, and seen moves past it. The current writers close both in one write, so not reached today. · how to reproduce: Seen when a first version of partial_engine.mjs left such a row: nothing fired for close 101 > 100. · also: Both markets.",
+   "fix_note": "ERRORS M1765, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1765 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1765",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F1",
+   "finding_id": "A5-2-F1",
+   "title": "Weekly and monthly futures alerts add the running week/month to the last closed candle",
+   "errors": [
+    "M1766"
+   ],
+   "finding": "agent 2, A5-2-F1, critical: what a trader sees: A 1W alert 'Longs liquidated > 250M USDT' made on Saturday 26 Dec fires at once, dated week of 14 Dec, value 318M; the chart draws 187M for that week. 'CVD per candle > 0' fires with +2,103 while the chart shows -5,634. 79-86 of 198 output/setting combinations differ from the pane on the newest closed 1W/1M candle (BTC, HYPE, PEPE, CVX): sums include the running period, open interest, ratio, trap and paid rate are today's. · cause: apps/alert-worker/src/coins.ts:106 and :111: r.t drops the running week/month, but the Rows still hold its days; apps/edge-bff/terminal/src/data/derivativeRows.ts:158-159 (on(), fold) gives every row at or after the last start to the last candle; :173 takes `end` = Infinity for it (paid). · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/fold.mjs (value table); eval.mjs (the two false firings); sweep.mjs BTC,HYPE,PEPE,CVX 1W,1M (counts). · also: 1W and 1M of all 15 indicators; any first reading (new alert, edit, the settings follow of F2) and any closed week first read late (worker down or feed late past Monday 00:05). Price indicators and stocks are not affected.",
+   "fix_note": "ERRORS M1766, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1766 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1766",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F2",
+   "finding_id": "A5-2-F2",
+   "title": "Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin",
+   "errors": [
+    "M1770"
+   ],
+   "finding": "agent 2, A5-2-F2, critical: what a trader sees: Alert 'Funding > 8' (% a year); the trader switches the pane to 'A payment': the alert is patched, threshold still 8, never fires again. 'Longs liquidated > 5,000,000' (USDT) then pane to Coins: 5 -> 0 hits in 168 hours. 'CVD per candle > 500' then pane to USDT: 43 -> 89 hits. 'Accounts long% > 70' then Ratio: 24 -> 0. No word; alerts of the same indicator on other coins change too, and the patch clears the alert's state so a now-true condition fires at once. · cause: apps/edge-bff/terminal/src/app/alertModel.ts followedParams copies every setting the alert holds, `unit`, `per`, `show`, `by` included, and leaves the threshold; app/alerts.ts followIndicators patches all alerts (every ticker) naming the indicator; apps/edge-bff/app/alerts.py:777-778 sets state='{}'. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/follow.mjs (the real followed(), checkConditions and readCondition on BTC 1h). · also: DV01/02/03/05/10 unit, DV04 per, DV06 show, DV10 by. Stocks by the same code: Flow indicators with a Lot/Rupiah unit (FL13-16, FL23, FL38, FL46) - read in flowRegistry.json, not run.",
+   "fix_note": "ERRORS M1770, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1770 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1770",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F3",
+   "finding_id": "A5-2-F3",
+   "title": "Cumulative CVD (and OBV, PVT, ADL, NVI, PVI) is counted from wherever the published window starts, and jumps when it moves (next: 1 January 2027)",
+   "errors": [
+    "M1769"
+   ],
+   "finding": "agent 2, A5-2-F3, high: what a trader sees: A level alert on cumulative CVD, or a line drawn on that pane, suddenly means something else. At the first publication holding January candles 5m drops November, 15m drops Jul-Sep, 30m drops Jan-Jun, 1h drops 2025; BTC 1h level moves by +527,188 BTC, 5m by +54,179. A 'CVD > X' set 10,000 BTC above the line fired on the first cycle after the window moved. · cause: apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts:167 sums from the first row given; asset-publisher/publisher.py:528-535 and derivatives.py:223-224 publish as opening parts only the last two calendar blocks (terminal-api main.py parts_of), which both chart and engine read. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/eval.mjs (part 2, the window cut in the harness; only December files are here, so the block drop itself is read from code); the jump sizes are sums of the 1D file. · also: Every month on 5m, quarter on 15m, half year on 30m, year on 1h. OBV-family indicators on coins by the same window (and stock intraday, suspected, not run).",
+   "fix_note": "ERRORS M1769, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1769 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1769",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F4",
+   "finding_id": "A5-2-F4",
+   "title": "Alerts whose line or baseline never exists on that coin/timeframe are accepted and stay silent for ever",
+   "errors": [
+    "M1769"
+   ],
+   "finding": "agent 2, A5-2-F4, high: what a trader sees: 'Funding above its reference line', 'Liquidations beyond its line', 'Large selling absorbed', HAKA/HAKI on 1W or 1M, or on a young coin, save without a word and cannot fire: HYPE 1W 24 outputs empty, BTC 1M 23, CVX/PEPE 1W 16 (default settings). The pane says 'Needs 300 candles'; the alert window, the list and the log say nothing. · cause: formulas.ts:99 (no line until ref_len values; PCT ref_len 300, big_len 300); alertOutputs.ts `marked` gives 0, not empty; neither checkContract (contract.ts) nor the dialog looks at how many candles the coin has. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/never.mjs · also: Z-score with a long `days` on 5m/15m (the window holds 1-6 months) by the same mechanism (suspected).",
+   "fix_note": "ERRORS M1769, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1769 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1769",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F5",
+   "finding_id": "A5-2-F5",
+   "title": "15m and longer alerts are judged on the previous 5 minutes' open interest when the last reading is over 120 s late, and never again",
+   "errors": [
+    "M1765"
+   ],
+   "finding": "agent 2, A5-2-F5, high: what a trader sees: BTC 15m 06:00: the engine judges OI change 0.065% and short buildup 0.065%, the chart shows 0.283% once the reading is in. An alert '> 0.2%' stays silent (or the reverse fires). · cause: apps/alert-worker/src/coins.ts:91-93: after WAIT_S the 5m row with no OI is counted; derivativeRows.ts sumRows keeps the last known reading and sums the other two changes, so a whole-looking candle is made of two thirds. K2 covers only the 5m alert that skips; this one gets a wrong value. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/late.mjs (the last 5m row's OI and ratio withheld, then given). · also: 1h/4h/1D/30m (smaller error: 0.4065 vs 0.4110 on 1h), OI, OI Flow, long/short ratio.",
+   "fix_note": "ERRORS M1765, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1765 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1765",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F6",
+   "finding_id": "A5-2-F6",
+   "title": "'Once per minute' and 'also while the bar is open' do not hold for alerts with a futures figure",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 2, A5-2-F6, medium: what a trader sees: 1h, 'Once per minute', conditions true all hour: the price alert gives 60 notices, the open-interest alert 1, price AND open interest 1. The same window offers both with 'Every minute while the condition stays met'. A price condition combined with a futures one is read only at candle closes, so an intrabar crossing is not seen. · cause: coins.ts:102-103 hands closed candles only for a contract frame; engine.ts fires a closed candle once (`:close`). alertDialog.ts:72-76 and :732 offer all four triggers with the same hints. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/minute.mjs · also: All futures indicators; on 1D 'once per minute' is once a day.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F7",
+   "finding_id": "A5-2-F7",
+   "title": "'Moving Up (%)' is offered on sizes that are often zero and never fires from zero",
+   "errors": [
+    "M1769"
+   ],
+   "finding": "agent 2, A5-2-F7, low: what a trader sees: BTC 5m 'Longs liquidated moving up 100% in 1 bar': 196 of 832 jumps above 100k USDT came from 0 and did not fire. · cause: screener/src/core/transforms.ts:270 (no percent when the base is 0); alertOutputs.ts marks every unsigned value `pos`. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/gaps.mjs · also: Liquidations, buildups, trap sizes, absorbed sizes.",
+   "fix_note": "ERRORS M1769, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1769 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1769",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-2-F8",
+   "finding_id": "A5-2-F8",
+   "title": "A crossing over a candle with no value is lost",
+   "errors": [],
+   "finding": "agent 2, A5-2-F8, low: what a trader sees: If open interest or the ratio is missing for one candle and the figure is on the other side afterwards, 'Crossing' never fires. · cause: backtest/src/core/conditions.ts:156-158 compares with the previous candle only; NaN is false. Read from code; on the 5m files interior holes are rare (CVX 1 OI candle of 8,351). · how to reproduce: Read conditions.ts:151-160. · also: moving up/down over N bars, enters/exits (conditions.ts:180-182), stocks.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md EXEC-COIN-ALERTS, log 2026-12-30 (A5-2-F8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F1",
+   "finding_id": "A5-3-F1",
+   "title": "After an alert is edited or turned on again, a hit on a candle that already fired is dropped silently",
+   "errors": [
+    "M1763"
+   ],
+   "finding": "agent 3, A5-3-F1, critical: what a trader sees: A 1D \"once per bar\" alert fires at 90,000 in the morning; the trader raises it to 95,000. The price reaches 95,000 the same day: no toast, email, Telegram or log row. The alert stays Active. For 1W/1M the rest of the week or month is silent. · cause: apps/alert-worker/src/engine.ts:93 the firing id is alert_id:bar (no revision); apps/edge-bff/app/alerts.py:1019 apply returns None for an id already in the log. An edit or resume resets state (alerts.py:778, :803), so the engine fires again with the same id. · how to reproduce: probe_a3_refire.mjs (real Sites+step: both readings give a_555...:2026-12-30) and cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_refire.py -> \"R1 new level hit the same day -> None active log rows 1\"; R2 (once, edited, resumed): None, active. · also: every timeframe; coins and stocks; trigger once after resume; the immediate fire-on-create reading (UD470) after an edit. A once alert also marks the bar fired in the worker, so a one-time cross is gone for good.",
+   "fix_note": "ERRORS M1763, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1763 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1763",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F2",
+   "finding_id": "A5-3-F2",
+   "title": "Alerts that fire together: only one browser notification; the others are never announced and \"once\" alerts are spent",
+   "errors": [
+    "M1774"
+   ],
+   "finding": "agent 3, A5-3-F2, critical: what a trader sees: Three alerts (BTC, ETH, SOL) fire on one candle close while EDGE is in a background tab. One notification appears (BTC). With browser-only notices the other two show nothing at all, ever; all three are Triggered and the log says sent. With the default toast+browser the other two are only toasts on a tab not being looked at. · cause: apps/edge-bff/static/edge-app.js:3840-3843 notice = voice && t - noticeAt > 5000; a skipped notification is neither queued nor summarised. edge-bff has already recorded sent and spent the once alert. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_browser.py -k same_candle -> notifications [BTC only], toasts 0, all three status triggered, sent {browser: sent}. · also: candle closes make simultaneous firings normal (bar_close alerts always coincide); the backlog after a reconnect; stocks at 16:30.",
+   "fix_note": "ERRORS M1774, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1774 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1774",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F3",
+   "finding_id": "A5-3-F3",
+   "title": "Telegram shows coin prices wrong: \"Close 0\" for PEPE/SHIB/BONK, two decimals under $1",
+   "errors": [
+    "M1772"
+   ],
+   "finding": "agent 3, A5-3-F3, high: what a trader sees: PEPE at 0.0000071 reads \"Close 0\"; DOGE 0.12345 reads \"0.12\"; XRP 0.5234 \"0.52\"; 0.00712 \"0.01\"; SOL 123.456 \"123.5\". A small indicator value (funding 0.0000125) reads \"Funding rate 0\". · cause: apps/edge-bff/app/telegram_alerts.py:104-113 number(): price=True forces 2 places under 10, 1 place from 10 to 1,000. · how to reproduce: /tmp/claude-0/s/880491391793/scratchpad/venv/w/bin/python /tmp/claude-0/s/880491391793/scratchpad/audit4/3/p_numbers.py (run from aud3/apps/edge-bff) · also: 322 coins in apps/asset-price-loader/derivatives.json, many below $1. IDX closes are whole numbers, so stocks are not hit for prices; ratios under 0.0001 are.",
+   "fix_note": "ERRORS M1772, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1772 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1772",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F4",
+   "finding_id": "A5-3-F4",
+   "title": "Browser channel is recorded \"sent\" when the browser can show nothing; a \"once\" alert is then spent",
+   "errors": [
+    "M1774"
+   ],
+   "finding": "agent 3, A5-3-F4, high: what a trader sees: An alert with browser notification fires while the person is elsewhere, on a device where permission was never granted (asked only in the Terminal create dialog) or was denied: nothing appears, the alert reads Triggered, the log says it went by browser. · cause: apps/edge-bff/app/alerts.py apply(): toast/browser are 'sent' when any page of the owner has the stream open (page_open); permission is never reported. static/edge-app.js:3836-3843 shows nothing without permission unless the tab is focused. Also (suspected, not testable here): no service worker exists, so new Notification() throws on Android Chrome (swallowed by try/catch) and iOS Safari has no Notification; and a computer asleep less than ~4.5 min still counts as an open page. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_browser.py -k without_permission -> notifications [], toasts 0, status triggered, sent {browser: sent}. · also: stocks and coins; phones; a second device.",
+   "fix_note": "ERRORS M1774, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1774 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1774",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F5",
+   "finding_id": "A5-3-F5",
+   "title": "A firing read under the OLD condition is applied to the edited (or paused then resumed) alert, under its new name and message, and spends it",
+   "errors": [
+    "M1763"
+   ],
+   "finding": "agent 3, A5-3-F5, high: what a trader sees: The trader changes \"above 90,000\" to \"above 150,000\" while the old firing is on its way: a notice says \"BTC above 150000: SELL all\" at close 90,010, and the new once alert is Triggered without ever having been checked. After pause+resume a 30-minute-old firing is delivered and spends the alert. · cause: apps/edge-bff/app/alerts.py:998-1019 apply() compares no revision with the firing; apps/alert-worker/src/sites.ts:129 keeps a waiting firing of the old definition and only deletes its state. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_api.py -k \"edit_between or pause_resume\" -> E1 status triggered, log message \"BTC above 150000: SELL all\" close 90010; E2 applied and toast sent. · also: window: up to one 15 s exchange normally, up to 60 min during an edge-bff outage or deploy; held Flow firings (deliver_due) read the alert at delivery time too.",
+   "fix_note": "ERRORS M1763, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1763 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1763",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F6",
+   "finding_id": "A5-3-F6",
+   "title": "Nothing tells the person when alerts cannot work: the list stays \"Active\"",
+   "errors": [
+    "M1767"
+   ],
+   "finding": "agent 3, A5-3-F6, high: what a trader sees: Engine down for an hour, an alert the engine holds with an error, a coin with no data or a failing price source: the Alerts page and Terminal show Active (the page even shows \"Prices live\"). Firings older than an hour are later logged as too late. · cause: apps/alert-worker/src/loop.ts:118,135-136,157 errors and missing frames are only logged; sites.ts:143 the exchange answer carries no per-alert status; alerts.py serves no health field; alerts/src/app.ts has none. K1 is about the operator; this is the person. · how to reproduce: Read of the named lines; grep for unreadable/health/worker in alerts/src finds no status shown. · also: stocks and coins, both sites (alert_health runs on the beta only).",
+   "fix_note": "ERRORS M1767, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1767 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1767",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F7",
+   "finding_id": "A5-3-F7",
+   "title": "A \"once\" alert is spent when the email or Telegram is only queued, then fails",
+   "errors": [
+    "M1774"
+   ],
+   "finding": "agent 3, A5-3-F7, high: what a trader sees: Telegram-only once alert: bot blocked, or Telegram/network unreachable for about 3 minutes (retries 5, 30, 120 s), or email bounced/failed: the person hears nothing and the alert stays Triggered. Only the log row changes to failed/blocked. · cause: apps/edge-bff/app/alerts.py:541 reached_person counts 'sent' = queued; the unsent hooks only rewrite the log row. telegram_alerts.py:64 four tries in 155 s. Also telegram_not_linked / email_failed at apply time spend it (by design D2-05). · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_api.py -k \"blocked or outage\" -> T1 triggered {telegram_blocked}; T2 tries 5/30/120 then failed, triggered. · also: email_suppressed, email_failed, email_expired.",
+   "fix_note": "ERRORS M1774, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1774 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1774",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F8",
+   "finding_id": "A5-3-F8",
+   "title": "Messages, emails and alert names round small coin prices wrong",
+   "errors": [
+    "M1772"
+   ],
+   "finding": "agent 3, A5-3-F8, medium: what a trader sees: Price 0.000074 and target 0.00008 both read \"0.0001\" in toast, email and Telegram text; 0.000123 reads \"0.0001\". The default alert name shows PEPE level 0.0000037675 as \"0.000004\" and 0.0000004 as \"0\". · cause: apps/edge-bff/app/alerts.py:479 figure(): 4 decimals under 1,000, more only when the result is \"0\"; terminal/src/app/alertModel.ts:412 fmtNum maximumFractionDigits 6. · how to reproduce: p_numbers.py; node Intl with maximumFractionDigits 6 on 0.0000037675 and 0.0000004. · also: every coin between about 0.00005 and 0.01 (email, message placeholders); below about 0.00001 (names).",
+   "fix_note": "ERRORS M1772, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1772 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1772",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F9",
+   "finding_id": "A5-3-F9",
+   "title": "Telegram drops each alert's own message when two or more fire together",
+   "errors": [
+    "M1773"
+   ],
+   "finding": "agent 3, A5-3-F9, medium: what a trader sees: Thirty alerts on one candle arrive as one message: 20 lines of ticker, name and close, \"+10 more in EDGE\"; \"CLOSE THE LONG\" is absent. · cause: apps/edge-bff/app/telegram_alerts.py:155 told() uses reading() only for alerts (contract section 8 says so). · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_api.py -k thirty -> \"T3 own message text present: False\". · also: stocks too.",
+   "fix_note": "ERRORS M1773, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1773 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1773",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F10",
+   "finding_id": "A5-3-F10",
+   "title": "A coin's toast and browser notification say \"~10 min delayed\"",
+   "errors": [
+    "M1773"
+   ],
+   "finding": "agent 3, A5-3-F10, medium: what a trader sees: \"5m bar of 10:00 UTC · ~10 min delayed\" on a live coin price: a trader may distrust or discount the notice. The Alerts page head pill says the same for all. · cause: apps/edge-bff/static/edge-app.js:3800 dataLine adds it whenever there is no data_date; alerts/src/app.ts:114. Email and Telegram get it right. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_browser.py -k coin_toast. · also: Alerts page pill.",
+   "fix_note": "ERRORS M1773, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1773 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1773",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F11",
+   "finding_id": "A5-3-F11",
+   "title": "The email and Telegram link opens the coin on whatever timeframe and layout were last used",
+   "errors": [
+    "M1773"
+   ],
+   "finding": "agent 3, A5-3-F11, medium: what a trader sees: A 5m alert's \"Open chart\" from Telegram or email opens BTC on 1D (the stored ml.tf), without the alert's layout or drawing. The in-app toast does open tf and layout. · cause: apps/edge-bff/app/alerts.py:577 and telegram_alerts.py compose(): /terminal?s=CODE only. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_link.py -> frame /terminal-app/?in=edge&s=CRYPTO:BTC, ml.tf 1D. · also: stocks too.",
+   "fix_note": "ERRORS M1773, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1773 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1773",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F12",
+   "finding_id": "A5-3-F12",
+   "title": "The sound plays only in the tab holding the lock, which may be one never clicked (so muted by the browser)",
+   "errors": [
+    "M1774"
+   ],
+   "finding": "agent 3, A5-3-F12, medium: what a trader sees: Two EDGE tabs restored after a browser restart, the trader works in the second: no chime, although the alert has one. · cause: apps/edge-bff/static/edge-app.js:3762 the first tab takes the Web Lock; :3840 only it plays; a browser lets audio start only in a page clicked or typed in. · how to reproduce: test_probe_a3_voice.py proves only the first tab plays (clicked tab B: no tones). Headless Chromium does not enforce autoplay, so the muting itself is not proven. · also: browser notification follows the same lock but needs no click.",
+   "fix_note": "ERRORS M1774, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1774 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1774",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F13",
+   "finding_id": "A5-3-F13",
+   "title": "A Custom schedule cannot cross midnight",
+   "errors": [],
+   "finding": "agent 3, A5-3-F13, low: what a trader sees: A trader in WIB cannot say 19:00 to 02:00 (US hours for coins): refused. A workaround window mutes price firings for good (only broker-data firings are held). · cause: apps/edge-bff/app/alerts.py:357 to must come after from; same in the dialog. · how to reproduce: checked_schedule({mode:custom, days:[1], from:19:00, to:02:00}) -> INVALID_INPUT. · also: account and per-alert schedules.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1073",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-3-F14",
+   "finding_id": "A5-3-F14",
+   "title": "Several late firings of one alert with a fixed message: log says emailed for each, one email is queued, each counts toward the day's limit",
+   "errors": [
+    "M1774"
+   ],
+   "finding": "agent 3, A5-3-F14, low: what a trader sees: After a catch-up the log shows three emails sent; one arrives. · cause: apps/edge-bff/app/alerts.py:1109 the outbox key is alert + message hash + detected_at; firings of one reading share detected_at; enqueue ignores the conflict and _email still returns sent. · how to reproduce: cp /tmp/claude-0/s/880491391793/scratchpad/audit4/3/test_probe_a3_*.py into aud3/apps/edge-bff/tests; EDGE_TEST_POSTGRES_URL=...5553 pytest -q -s -p no:warnings tests/test_probe_a3_mailkey.py -> 3 rows sent, 1 queued. · also: stocks too.",
+   "fix_note": "ERRORS M1774, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1774 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1774",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F1",
+   "finding_id": "A5-4-F1",
+   "title": "A trend line with a point older than the alert timeframe's history never fires, and the window accepts it",
+   "errors": [
+    "M1768"
+   ],
+   "finding": "agent 4, A5-4-F1, critical: what a trader sees: A line drawn on the daily chart (or 4h) is shown on the 5m chart; right-click, Add alert on trend line, Create succeeds, the alert shows as active and never rings. The window only omits the \"now X\" figure. · cause: apps/edge-bff/shared/alert-geometry.ts barIndexOf returns null for a key before keys[0]; drawingSeries then returns null for trend-line/ray/extended-line (also channel, rectangle, price-range, fib by the same at[] !== null test); apps/alert-worker/src/conditions.ts readCondition returns an all-zero signal (if (!geo)). checkConditions does not look at the points. A coin frame holds only the opening parts (asset-indicator-worker/src/files.ts read without span): for 5m at most two monthly parts. · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=oldline node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs) then cd aud4/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs audit4/4/old.mjs. Output: points 2026-09-29 -> 2027-05-15, 5m keys from 2026-11-20; window \"Close Crossing trend line\" with no \"now\"; sent and no error; drawingSeries: null; engine check accepts: true; bars on which it would fire, of 10000: 0 (prices swinging through the line on every bar). · also: Month roll: an alert that works today stops silently when the older monthly part leaves the two that are read (deduced from the code, not run). Lower timeframes of stocks, whose intraday history is also limited.",
+   "fix_note": "ERRORS M1768, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1768 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1768",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F2",
+   "finding_id": "A5-4-F2",
+   "title": "In a grid of charts the toolbar Alert button makes the alert on chart 1, not on the selected chart",
+   "errors": [
+    "M1778"
+   ],
+   "finding": "agent 4, A5-4-F2, critical: what a trader sees: Chart 2 is selected (black frame; toolbar shows its coin ETH and 5M). Press Alert: the window opens on BTCUSDT, 1h (chart 1) and Create sends CRYPTO:BTC 1h. A trader who trusts the toolbar has an alert on the wrong coin. · cause: apps/edge-bff/terminal/src/app/grid/coordinator.ts:348 FWD lists the toolbar buttons forwarded to the selected chart and #alertBtn is not in it; app/alerts.ts alertButton() is bound to chart 1's ctx. · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=grid node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs). Output: toolbar says (chart 2 selected): CRYPTO:ETH 5m; toolbar Alert button -> Create alert on BTCUSDT, 1h; the toolbar window creates: CRYPTO:BTC 1h Close Crossing 88,000. Picture audit4/4/grid_alert.png. Alt+A with focus inside chart 2 opens correctly in the frame. · also: Alt+A while focus is on the main document (after using the toolbar) goes to chart 1 by the same code (read, not run). Stocks and coins.",
+   "fix_note": "ERRORS M1778, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1778 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1778",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F3",
+   "finding_id": "A5-4-F3",
+   "title": "A line with a point drawn into the future is read at a different price than the chart draws it (the engine skips weekends)",
+   "errors": [
+    "M1768"
+   ],
+   "finding": "agent 4, A5-4-F3, critical: what a trader sees: Coin 1D: line from 15 Nov to a point in May; the chart line at the newest candle is about 85,539 but the window says \"now 86,270\" and the engine alerts there (0.85% off, and the line rotates as days pass). Coin 1h line with its second point 3 days ahead over a weekend: engine 160.00, chart 133.33. · cause: alert-geometry.ts barIndexOf: after the last bar, daily keys use weekdaysBetween and intraday keys skip Saturday and Sunday (weekdaysBetween, the w !== 0 && w !== 6 loop). The chart places a future point by plain time (lightweight-charts-drawing gn(): o-1+(t-r)/interval; app/drawings.ts gives the manager no future axis). · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=line node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs) then cd aud4/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs audit4/4/line.mjs: engine 86270.00, chart 85539.33; read 30 days later 86090.78, 90 days later 85802.26; 1h engine 160.00 chart 133.33. Picture audit4/4/line_D.png. · also: Stocks too: BBRI daily line drawn ahead, engine 3775.61 against chart 3752.77 (P=stockline, stockline.mjs); decision 2A (weekend is not a bar) was applied in the engine but not on the chart. Parallel channels use the same index.",
+   "fix_note": "ERRORS M1768, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1768 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1768",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F4",
+   "finding_id": "A5-4-F4",
+   "title": "Open chart of a fired coin alert does nothing (toast and browser notification); from the Alerts page it loses the layout",
+   "errors": [
+    "M1773"
+   ],
+   "finding": "agent 4, A5-4-F4, high: what a trader sees: A coin alert rings, the trader clicks Open chart: the toast disappears and nothing opens. A browser notification click only focuses the window. · cause: apps/edge-bff/shared/alert-open.ts TICKER = /^[A-Z0-9]{1,12}$/ rejects CRYPTO:BTC, so alertChart() returns null; static/edge-app.js openAlertChart returns false; openChart (line 3803) has no fallback and the toast was already removed (line 3820). · how to reproduce: node audit4/4/toast.mjs (runs the shell's own generated edge-workspace.js, openAlertChart and openChart): BBRI -> stores ticker, opens Terminal; CRYPTO:BTC -> NOTHING. node audit4/4/open.mjs: alertChart null for CRYPTO:BTC and CRYPTO:PEPE. · also: Alerts page row / Open chart for a coin falls back to plain navigation (edge-app.js:468): coin and timeframe open, but no layout and no line shown (read, not run). tabTicker uses the same pattern.",
+   "fix_note": "ERRORS M1773, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1773 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1773",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F5",
+   "finding_id": "A5-4-F5",
+   "title": "A price typed with a comma, or with a dot as thousands mark, is silently changed to another number",
+   "errors": [
+    "M1776"
+   ],
+   "finding": "agent 4, A5-4-F5, high: what a trader sees: Typing 0,0000071 on PEPE leaves 00000071 in the field and creates \"Close Crossing 71\"; 0,5 becomes 5; 1.000 (Indonesian one thousand) becomes 1; 1.000,5 becomes 1.0005. No warning. · cause: alertDialog.ts num(): <input type=\"number\">; the browser drops the characters it does not take and value is read as Number(). · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=price node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs) ({\"typed\":\"0,0000071\",\"fieldValue\":\"00000071\",\"sentValue\":71}); audit4/4/numlocale.mjs: same in headless Chromium for en-US, id-ID, de-DE with page lang=\"en\". Real desktop Chrome/Firefox with an Indonesian system language was not tested. · also: Every number field of the window (bounds, amount, fib). Stocks and coins.",
+   "fix_note": "ERRORS M1776, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1776 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1776",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F6",
+   "finding_id": "A5-4-F6",
+   "title": "Prices of cheap coins are rounded in the alert's name, message, notices and the Alerts page, and the exact level can be seen nowhere",
+   "errors": [
+    "M1772"
+   ],
+   "finding": "agent 4, A5-4-F6, high: what a trader sees: PEPE alert at 0.0000041 is named \"Close Crossing 0.000004\"; 0.0000071 reads 0.000007. Telegram/email/toast message: a close of 0.000123456 reads 0.0001, 0.07123456 reads 0.0712. The Edit window shows only the name. · cause: alertModel.ts fmtNum maximumFractionDigits 6 (name, and so the stored message); app/alerts.py figure() 4 decimals below 1,000 unless it would print 0; alerts/src/model.ts NUM 6 decimals; alertDialog.ts Edit shows fixedBox(o.edit.name). · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=price node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs) (name \"Close Crossing 0.000004\", value sent 0.0000041); python: from app.alerts import figure -> figure(0.000123456)=\"0.0001\", figure(5e-05)=\"0.0001\", figure(0.00054999)=\"0.0005\"; node words.bundle.mjs: \"Close Crossing 0.000007\". · also: Alert stands at the right value (sent exact). Two levels 0.0000068 and 0.0000071 get one name. Stock values below 1 (indicators) likewise.",
+   "fix_note": "ERRORS M1772, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1772 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1772",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F7",
+   "finding_id": "A5-4-F7",
+   "title": "Toast and browser notification call a coin's price \"~10 min delayed\"",
+   "errors": [
+    "M1773"
+   ],
+   "finding": "agent 4, A5-4-F7, medium: what a trader sees: Every coin notice ends \"... 5m bar of 10:30 UTC · ~10 min delayed\", though coin prices are live. A trader may dismiss or re-judge the signal. · cause: static/edge-app.js:3800 dataLine appends \"~10 min delayed\" whenever there is no data_date; app/alerts.py:1123 (Telegram) and the email exclude coins. · how to reproduce: Read of edge-app.js:3800 against alerts.py:1123 (not run in a browser). · also: Toast and browser notification only.",
+   "fix_note": "ERRORS M1773, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1773 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1773",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F8",
+   "finding_id": "A5-4-F8",
+   "title": "The Alerts page does not say which futures figure an alert reads, and writes a signal as \"Crossing Up 0.5\"",
+   "errors": [
+    "M1775"
+   ],
+   "finding": "agent 4, A5-4-F8, medium: what a trader sees: A liquidation \"starts\" alert reads \"Futures figure Crossing Up 0.5\"; the line under the name is just \"Futures\". Different futures alerts read alike. · cause: alerts/src/model.ts seriesWords returns \"Futures figure\" for kind contract and outKind treats it as a value, so isSignal is false; watches() skips contract names. · how to reproduce: node audit4/4/words.bundle.mjs (bundle of words.mjs): state \"starts\" -> \"Futures figure Crossing Up 0.5\" | \"Futures\". · also: Search on the page cannot find them by indicator.",
+   "fix_note": "ERRORS M1775, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1775 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1775",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F9",
+   "finding_id": "A5-4-F9",
+   "title": "\"End of day\" and custom expiry end at 23:59 WIB (16:59 UTC) on a coin's UTC chart, with no time zone shown",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 4, A5-4-F9, medium: what a trader sees: A coin trader sets End of day; the list shows \"Wed 30 Dec, 23:59\". The alert dies 7 hours before the coin's day (UTC, as on the chart) ends. · cause: alertDialog.ts expiryOf: T23:59:00+07:00; WIB_END format has no zone name. · how to reproduce: Code read (alertDialog.ts expiryOf and WIB_END); not run. · also: Week/month unaffected. Custom date.",
+   "fix_note": "ERRORS M1777, Solution (the clock is named; which day ends it is asked)",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1073",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F10",
+   "finding_id": "A5-4-F10",
+   "title": "The {{time}} placeholder says \"Bar time (WIB)\" but sends the raw bar key, which is UTC for a coin",
+   "errors": [
+    "M1772"
+   ],
+   "finding": "agent 4, A5-4-F10, medium: what a trader sees: Preview shows the current WIB clock; the notice reads \"BTCUSDT at 2026-12-30T10:30\" (UTC, unlabelled, 7 hours from WIB). · cause: alertModel.ts PLACEHOLDER_WORDS time; alertDialog.ts examples() uses WIB_HM; app/alerts.py message_of passes the key string through figure(). · how to reproduce: python: message_of({...coin, message \"{{ticker}} at {{time}}\"}, {\"time\":\"2026-12-30T10:30\"}) -> \"BTCUSDT at 2026-12-30T10:30\". · also: Stocks: right zone but raw \"T\" format.",
+   "fix_note": "ERRORS M1772, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1772 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1772",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F11",
+   "finding_id": "A5-4-F11",
+   "title": "With a futures figure in the alert, \"Once per minute\" and \"Once per bar\" act only at the candle close, against their own hints",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 4, A5-4-F11, medium: what a trader sees: Window says \"Every minute while the condition stays met\" and \"also while the bar is still open\"; a 5m alert true for 30 minutes gives 6 notices, not 30; a price condition ANDed with a futures one is not read intrabar, so a touch is not seen. The note speaks of \"a futures figure\" only. · cause: alert-worker/src/coins.ts pops every candle that is not closed and whole for a contract alert; engine.ts step has no live bar; alertDialog.ts offers all four triggers. · how to reproduce: node audit4/4/minute.mjs: notices 6 (10:00:00 ... 10:25:00). · also: A 1D futures alert: \"once per minute\" rings once a day.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F12",
+   "finding_id": "A5-4-F12",
+   "title": "The window does not say how a price level is judged: the last price seen about every 15 s, never the high or low; a stock is about 10 minutes late",
+   "errors": [],
+   "finding": "agent 4, A5-4-F12, medium: what a trader sees: A trader reads \"Crossing 100, also while the bar is still open\" as a touch. A wick that goes through and returns between two reads, with the candle closing back, never rings. · cause: The default subject is Close; engine.ts reads the forming bar's close each cycle and, after the close, the closed bar's close (conditions.ts). alertDialog.ts has no words on either; \"delayed\" appears only in notices. · how to reproduce: Code read (engine.ts, conditions.ts, TRIGGERS hints in alertDialog.ts); not run against a feed. · also: Every price and drawing alert.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1071",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F13",
+   "finding_id": "A5-4-F13",
+   "title": "A price of 0 or a negative price is accepted and can never fire",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 4, A5-4-F13, low: what a trader sees: \"Close Crossing -5\" or \"0\" is created and stays active for ever. · cause: alertDialog.ts num() and conditionOf have no lower bound for a price; the worker accepts it. · how to reproduce: cd aud4/verification/terminal_api/terminal_look && P=price node aud4_probe.mjs (copy of the probe: audit4/4/aud4_probe.mjs) (typed -5 and 0: sent, no error). · also: Volume below 0 likewise.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-4-F14",
+   "finding_id": "A5-4-F14",
+   "title": "The same alert can be made twice with no word, giving two notices for one event",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 4, A5-4-F14, low: what a trader sees: A price alert leaves no mark on the chart (and a coin has no Alerts panel, K4), so a trader sets it again; both ring. · cause: app/alerts.py AlertStore.create inserts without comparing; the window does not check the list. · how to reproduce: Code read; P=price sent repeated POSTs that were all accepted by the stand-in (the stand-in does not prove the server). · also: Stocks and coins.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F1",
+   "finding_id": "A5-5-F1",
+   "title": "One alert on a coin with no published files silences the other coins' alerts",
+   "errors": [
+    "M1764"
+   ],
+   "finding": "agent 5, A5-5-F1, critical: what a trader sees: Alerts show Active and never ring. After a start, 5 of 8 good coins fired 0 times in 30 min; in a running engine 5 of 8 stopped loading new publications and fell into a gap (silent) within 3 days. · cause: apps/asset-indicator-worker/src/files.ts:44 throws a plain Error on 404 (not NotSupported); apps/alert-worker/src/coins.ts:54-55 puts it on filesGate, which is one for all coins of both sites (backoff up to 2 min; a coin never read throws, a cached one is returned stale without a refresh). The stock reader treats 404 as DATA_MISSING and keeps the gate open. Triggers: a coin delisted or set inactive or left out (asset-publisher/publisher.py run(): `gone` deletes its manifest), a newly listed coin not yet published, or any API create with a code that does not exist (server.ts validateBody and app/alerts.py create_alert check the form only). · how to reproduce: cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_badcoin.mjs  ->  'one bad coin: AAA:0 BNB:7 BTC:7 DOGE:7 ETH:0 HYPE:0 SOL:0 XMR:0 XRP:0'; tests/_probe_badcoin2.mjs  ->  day 3 ETH/HYPE/SOL/XMR/XRP 1 firing instead of 24, last publication read = day 0, gaps listed. SITES order is beta first (sites.ts), so a beta alert would starve the live site's coin alerts once coins are live. · also: Any per-coin error of files.read (a missing timeframe file, one bad part, a sha mismatch) does the same.",
+   "fix_note": "ERRORS M1764, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1764 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1764",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F2",
+   "finding_id": "A5-5-F2",
+   "title": "The engine runs out of memory at about 250-300 distinct coin+timeframe pairs",
+   "errors": [
+    "M1764"
+   ],
+   "finding": "agent 5, A5-5-F2, critical: what a trader sees: Every alert of everybody (stocks and coins, beta and live) stops; the engine restarts, loads the same feed, dies again. · cause: apps/alert-worker/Dockerfile CMD --max-old-space-size=512. coins.ts keeps per (coin, timeframe) its candles and ~17,000 key strings; loop.ts keeps each frame's keys and closeMs per alert. CoinSource.kept/lasting are never evicted (only set), so deleted or paused alerts keep their memory until a restart. The admin has no alert cap; 486 coins x 8 timeframes are offered; ten users with 25 alerts each on different coins or timeframes reach it. railway.json restartPolicyType ON_FAILURE, max 10 retries, then it stays down. · how to reproduce: cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_load.mjs 300 500 (node flags + --max-old-space-size=512 --max-semi-space-size=8)  ->  'FATAL ERROR ... JavaScript heap out of memory' after 21 s; 300 300 and 300 360 same; 200 200 pairs rss 740 MB heap 449 MB; 40 coins x 6 timeframes (240) heap 425 MB; 12 coins/500 alerts 347 MB, fine. Made-up files of the published size, price alerts only (futures alerts hold more). · also: Stock alerts and the live site share the process.",
+   "fix_note": "ERRORS M1764, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1764 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1764",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F3",
+   "finding_id": "A5-5-F3",
+   "title": "A price that touches the level with a wick, or between two 15 s readings, never rings",
+   "errors": [],
+   "finding": "agent 5, A5-5-F3, high: what a trader sees: Chart shows the candle high far above the alert price; no notice, on any trigger. A stop or breakout level is missed. · cause: The dialog's price condition is Close (terminal/src/app/alertModel.ts:128); loop.ts reads the running candle's close once every ALERT_EVAL_SECONDS=15; on a closed candle only its close is judged. High/Low are used only if the person picks them as the subject. · how to reproduce: cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_wick.mjs  ->  'candle 01:00 high 600 close 110.34 level 500 | firings of 4 Price crossing up 500 alerts (every trigger): 0'. · also: Stocks (10-minute delayed bars, same rule), drawings read with Close, live-bar hits during an engine restart are lost the same way.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1071",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F4",
+   "finding_id": "A5-5-F4",
+   "title": "The engine never checks how old the price is: stale candles ring as if now",
+   "errors": [
+    "M1762"
+   ],
+   "finding": "agent 5, A5-5-F4, high: what a trader sees: Price feed dead while Redis answers: a 'once per minute' alert rang 360 times in 6 h on a 6-hour-old price, not marked late. Redis down or a coin removed from the feed: a new alert rings at once on a candle up to 23 h (40 days in the probe) old, sent to email/Telegram, and a Once alert is spent. · cause: coins.ts frame(): no heartbeat or age test; a running candle stays 'live' for ever if nobody closes it (engine.ts step, minute trigger re-fires on the unchanged bar); with no live rows the published candles are read and UD470 B fires the newest closed one with late=false; app/alerts.py apply judges lateness from detected_at, not from the candle's close. · how to reproduce: cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_frozen.mjs  ->  'minute alert 360 ... new once alert fires on 10:00 while now 16:01, late:false'; tests/_probe_stale_new.mjs. · also: Stocks: same engine.ts with idx-redis-worker's running bar.",
+   "fix_note": "ERRORS M1762, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1762 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1762",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F5",
+   "finding_id": "A5-5-F5",
+   "title": "When alerts cannot work, the watcher is silent and the person is never told",
+   "errors": [
+    "M1767"
+   ],
+   "finding": "agent 5, A5-5-F5, high: what a trader sees: Alert stays 'Active'. No Telegram to the operator either when every alert fails, all are unreadable after an engine change, coin sources fail, or the engine crash-loops. · cause: app/alert_health.py:115-129 reads neither last_cycle.failed, sites.*.unreadable nor coins (K1); unreadable counter resets on any good read, so 'down' needs 3 failures in a row; loop.ts:136 `if (!f) continue` is silent. GET /api/v1/alerts carries no engine or data state. · how to reproduce: cd aud5/apps/edge-bff && PYTHONPATH=. python /tmp/claude-0/s/880491391793/scratchpad/audit4/5/probe_health.py  ->  60 minutes, no message for: 20/20 failed, 20 unreadable, coin sources failing, crash loop up 2 of 3 or 1 of 3 readings. Control (gone for good): one 'down', never repeated. · also: Worse than K1: crash loop and failed/unreadable are also unseen; stocks too.",
+   "fix_note": "ERRORS M1767, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1767 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1767",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F6",
+   "finding_id": "A5-5-F6",
+   "title": "One coin's feed going quiet, or the price worker dying, is told to nobody",
+   "errors": [
+    "M1767"
+   ],
+   "finding": "agent 5, A5-5-F6, high: what a trader sees: That coin's alerts stay silent (or see F4). A coin with published contract files but no live 5-minute rows: its 1h futures alert is judged once a day, 23 of 24 hits log-only, nothing sent. · cause: asset-redis-worker/worker.py watch(): only everything (60 s) or a venue with >=5 coins (15 min); asset-derivative-feed/worker.py watch(): last_heard is per connection and read_at any series; its contract list is read only at start (main()). Nobody watches asset:worker:heartbeat for alerting (the derivative feed does not watch the price worker; alert_health reads only the IDX feed). coins.ts takes through=published end when no live rows. · how to reproduce: python /tmp/claude-0/s/880491391793/scratchpad/audit4/5/probe_feed_watch.py -> one of three contracts silent 1 h: told nothing. cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_nofeed.mjs -> 'firings at 12-22T00:50 | log only 23 | sent 1'. Price-worker death: by code. The daily 01:20 UTC check reports a price gap only next day. · also: Per-coin open interest/ratio outage (beyond K2: never judged, permanently).",
+   "fix_note": "ERRORS M1767, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1767 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1767",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F7",
+   "finding_id": "A5-5-F7",
+   "title": "An alert that can never ring is accepted and stays Active for ever",
+   "errors": [
+    "M1769"
+   ],
+   "finding": "agent 5, A5-5-F7, medium: what a trader sees: A coin delisted/renamed, a futures alert on a coin without a contract (or that loses it), a code that does not exist: Active, no word. · cause: server.ts validateBody checks the code's form only; coins.ts:88-89 returns null; loop.ts:136 skips without a log or count. asset-redis-worker scope() deletes a removed coin's bars, the publisher its manifest (then F1). · how to reproduce: tests/coins.test.ts 'a coin without a contract' (frame null); validateBody of CRYPTO:AAA -> ok true (_probe_badcoin.mjs). · also: Stocks: a code that stopped being published.",
+   "fix_note": "ERRORS M1769, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1769 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1769",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F8",
+   "finding_id": "A5-5-F8",
+   "title": "Defaults reach only an open EDGE tab; the dialog does not say that a closed or sleeping computer gets nothing",
+   "errors": [
+    "M1777"
+   ],
+   "finding": "agent 5, A5-5-F8, medium: what a trader sees: Set an alert, sleep, laptop sleeps: nothing arrives; after 1 h the hit is only in the Log. · cause: alertDialog.ts:186-188 default toast+browser, email off, Telegram only if linked; hint 'Shows even when EDGE is in another tab or minimised' (alertDialog.ts:606-607). UD332 5A (only while a tab is open) is in ALERTS_RULES.md, not on screen. · how to reproduce: Read of those lines. · also: Stocks.",
+   "fix_note": "ERRORS M1777, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1777 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1777",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F9",
+   "finding_id": "A5-5-F9",
+   "title": "One noisy alert uses the whole daily email limit of the person's other alerts",
+   "errors": [],
+   "finding": "agent 5, A5-5-F9, medium: what a trader sees: A 'once per minute' alert with email takes 20 emails in 20 minutes; the important alert later that day is only 'Email not sent: daily limit'. · cause: app/alerts.py:1089-1102 _email counts per owner per WIB day; no per-alert share. · how to reproduce: Code read (file:line). · also: Paid users only; Telegram has no limit.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verified by the auditor; confirmed by the agent",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "EXEC.md UD1074",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-coin-alerts-audit/A5-5-F10",
+   "finding_id": "A5-5-F10",
+   "title": "Nothing notices when the pinned engine and the moving page part",
+   "errors": [
+    "M1779"
+   ],
+   "finding": "agent 5, A5-5-F10, medium: what a trader sees: After a formula or setting change on the beta page the alert rings at the old value, or keeps old settings while the chart shows new ones, without a word. · cause: The engine is pinned to c1ee5f8c2; no script or test compares its formulas/settings with the page's (engine_lock.py checks the live lock only). alerts.ts:211 and 255 swallow a refused PATCH of followed settings. Since c1ee5f8c2 formulas.ts changed only by a constant (PCT_MOST), so no wrong value today. · how to reproduce: git diff c1ee5f8c2 HEAD -- apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts; grep of scripts/ and tests for a pin guard: none. · also: Stocks (indicator code shared).",
+   "fix_note": "ERRORS M1779, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1779 names, red on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1779",
+   "run": "agents_20261230-coin-alerts-audit",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1780",
+   "finding_id": "M1780",
+   "title": "Every alert on a futures indicator made in the window was refused by the server",
+   "errors": [
+    "M1780"
+   ],
+   "finding": "ERRORS M1780, Symptom: \"at names test.lhs, which is not an indicator or Flow source of this condition\" (422) on Create, for all 15 futures indicators, on the beta since the alerts on coins were installed.",
+   "fix_note": "ERRORS M1780, Solution",
+   "author_test": "By its author only: tests/test_alerts.py test_m1780_*, derivatives_check.mjs path 13 (the bodies the window sent, given to the server's own check).",
+   "recheck_action": "Make an alert from each futures indicator in the window against a real edge-bff; look for other requests whose browser checks answer in the server's place.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1780",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alert: audit 30 Desember (koin dan saham)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "recheck-r1/R1-1",
    "execution": "EXEC-MU-ACCOUNTS",
    "area": "Akun dan keamanan: re-check ronde 1 (R1)",
