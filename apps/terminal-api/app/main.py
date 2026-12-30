@@ -279,14 +279,14 @@ ALGO_PARTS = ('recent', 'older')
 
 
 def past_of(m):
-    """{timeframe: {from, begins}} of a coin with a contract: the first candle its price and its contract are both published of, the older parts included
-    (/bundle `since`), and the first one each column of the contract is known of (epoch seconds)."""
+    """{timeframe: {from, price, begins}} of a coin with a contract: the first candle its price and its contract are both published of, the older parts included
+    (/bundle `since`), the first one of its price, and the first one each column of the contract is known of (epoch seconds)."""
     out = {}
     for tf, begins in ((m.get('derivatives') or {}).get('begins') or {}).items():
         files = (m.get('datasets') or {}).get('price', {}).get('files') or {}
         price = instant(((m.get('intraday') or {}).get(tf, {}).get('history') or {}).get('published_from') if tf != '1D' else min((f['first'] for f in files.values()), default=None))
         if price is not None and 'c' in begins:
-            out[tf] = {'from': int(max(price, begins['c'])), 'begins': begins}
+            out[tf] = {'from': int(max(price, begins['c'])), 'price': int(price), 'begins': begins}
     return out
 
 

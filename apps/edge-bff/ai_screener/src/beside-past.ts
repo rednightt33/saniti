@@ -5,11 +5,12 @@ import type { Shape } from '../../shared/chart-chat.ts';
 import { d1, span } from './beside-chart.ts';
 import { bigDays, mean, median, runs, tested, trail, TURN, type Case, type Leg, type Series } from './past.ts';
 import { esc } from './view.ts';
+import type { Chip } from './beside-marks.ts';
 import type { SeekAsk } from './api.ts';
 import type { OverChart } from './over-days.ts';
 
 /** an answer the chart itself gave: its sentence, what it was understood as, its table (of which `sel` is looked at), its note and its shapes */
-export interface Found { say: string; chips: string[]; own(sel: string | null, all: boolean, off?: ReadonlySet<string>): string; note: string; shapes: Shape[]; /** the one that stands out before a press */ lead: string | null; /** how many rows it has */ rows?: number }
+export interface Found { say: string; chips: (string | Chip)[]; /** another indicator may be taken for the word asked with */ change?: boolean; own(sel: string | null, all: boolean, off?: ReadonlySet<string>): string; note: string; shapes: Shape[]; /** the one that stands out before a press */ lead: string | null; /** how many rows it has */ rows?: number }
 export interface At { /** the stock, the candles' own name where they are not a day's, and the range looked at: the days picked, or those the chart shows */ t: string; daily: boolean; a: number; z: number; picked: boolean; id: boolean; q: string; /** of a coin: how its prices are written, and so many candles as a time ("24h") */ price?: (v: number) => string; long?: (n: number) => string }
 
 const ID = (t: string, id: boolean) => id ? t.replace(/[.,]/g, c => c === '.' ? ',' : '.') : t, tone = (v: number | null) => v === null || !/[1-9]/.test(num(Math.abs(v), 1)) ? '' : v < 0 ? 'dn' : 'up', B = (t: string) => `<b>${t}</b>`, day = (k: string) => k.length > 10 ? k : k.slice(0, 10);

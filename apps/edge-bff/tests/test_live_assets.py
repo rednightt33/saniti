@@ -352,6 +352,9 @@ def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract
     assert files == [*live, 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']
     page = (APPS / 'edge-bff/terminal/src/data/derivativeRows.ts').read_text()                # and the page reads a live row by its place
     assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == files[1:]
+    # a holder of any of the futures indicators is served: DV18 and DV19 were in none of the list (check round 2026-12-30)
+    registry = json.loads((APPS / 'edge-bff/terminal/src/app/lab/deriv/registry.json').read_text(encoding='utf-8'))
+    assert live_prices.DERIVATIVES_ITEMS == tuple(f'terminal.indicator:{r["id"]}' for r in registry)
     assert (live_prices.DERIVATIVES_DAYS - 1) == named('asset-derivative-feed/worker.py', 'WINDOW_DAYS')['WINDOW_DAYS']
     ask = lambda c, query: c.get(f'/api/v1/live/derivatives?{query}')
     with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:

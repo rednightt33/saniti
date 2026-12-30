@@ -39,7 +39,7 @@ def turn(q, r):
     if k == 'table':
         return {'q': q, 'ask': r['ask'], 'table': r['table']}
     if k == 'days':
-        return {'q': q, 'stock': r['stock'], 'ask': r['ask'], **{x: r[x] for x in ('alike', 'seek') if r.get(x)}}
+        return {'q': q, 'stock': r['stock'], 'ask': r['ask'], **{x: r[x] for x in ('alike', 'seek') if r.get(x)}, **({'term': {k: r['term'][k] for k in ('w', 'at', 'i', 'near', 'st') if r['term'].get(k) is not None}} if r.get('term') else {})}
     if k == 'stock':
         return {'q': q, 'stock': r['stock'], **{x: r[x] for x in ('part', 'over') if r.get(x)}}
     if k == 'test':

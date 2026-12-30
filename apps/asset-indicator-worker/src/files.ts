@@ -10,8 +10,8 @@ import { empty, TF_S, TIMEFRAMES } from './bars.ts';
 import type { Bars } from './bars.ts';
 
 export interface Instrument { symbol: string; name: string; pair: string; venue: string; quote: string; decimals: number | null }
-/** where the past of a timeframe begins, the older files included: the first candle that both the price and the contract are published of, and the first one each column of the contract is known of */
-export interface Reach { from: number; begins: Record<string, number> }
+/** where the past of a timeframe begins, the older files included: the first candle that both the price and the contract are published of, the first one of the price, and the first one each column of the contract is known of */
+export interface Reach { from: number; price?: number; begins: Record<string, number> }
 export interface Published { stamp: string; reach?: Record<string, Reach>; instrument: Instrument; bars: Record<string, Bars>; yearBars: Record<string, number | null>; contract: { name: string; docs: Record<string, any[]> } | null }
 export interface FilesOptions { url: string; proxyKey: string; fileOrigin: string; fetch?: typeof fetch; timeoutMs?: number; maxBytes?: number }
 /** an asset this service cannot read, for a reason that waiting does not change */

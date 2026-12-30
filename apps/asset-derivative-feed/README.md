@@ -25,7 +25,7 @@ derivatives"). The history is `apps/asset-price-loader` (steps `derivatives`, `d
 - **Redis** (keys and the form of a row: top of `worker.py`): the database is the truth for closed candles, memory for the running one. An emptied or absent Redis is written anew once it is back; the database goes on meanwhile.
   The sites' read-only user reads the keys, and the channel `asset:derivatives` once asset-redis-worker runs with its new `READER_RULES`. edge-bff reads the keys for the Terminal's indicators (`GET /api/v1/live/derivatives`).
 - **Database away:** closed candles stay in memory for 8 hours and are written at the next try.
-- **A day's file that is not there** is waited for 3 days, then passed over once a later day's is out (`left_out` in the log; ERRORS M1526).
+- **A day's file that is not there** is waited for a day longer than usual, then passed over once a later day's is out (`left_out` in the log; ERRORS M1526, M1731): what there is of the day is read (the readings without the candles), the days after it go on, and it is asked for again for 30 days (`LEFT_DAYS`). Each hour of waiting past the usual writes `file_waited`.
 - **The heartbeat's `at`** is when Binance was last heard on its quietest connection (a spot one 10 minutes later): the page's "late" and the alarm follow it, not the process (ERRORS M1523).
 - **Telegram** (`Asset_Derivatives_Live`): Binance silent for 2 minutes, no new reading for 20, nothing stored for 15, and the end of each. That this service itself is gone is told by asset-redis-worker (no heartbeat for 5 minutes).
 - **New contracts** are read at the start only: restart the service after loading more coins (`derivatives`, then `derivatives_5m`).

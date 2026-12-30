@@ -1185,7 +1185,7 @@ export function initIndicators(ctx: Ctx) {
   const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
     return o.contrast ? alpha(i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0], o.alpha ?? 1) : i !== null && o.palette ? palInk(s, o, i) : s.color };
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
-    const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
+    const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params, inst.raw).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
     /* a low pane keeps its legend, laid over the bars and a little transparent, and the bars keep their height (the user 2026-12-28: "Kotak legendnya dibuat menutupi chart saja") */
     const slim = er.height < 90, shut = !!inst.params.legendShut;
     if(!keys.length) { if(inst.keysEl) inst.keysEl.hidden = true; return 0 }
@@ -1214,7 +1214,9 @@ export function initIndicators(ctx: Ctx) {
     const right = sr.right - er.right;
     /* ERRORS M767 (A9-09): an axis too narrow for its top label and the chevron (a multi-chart cell's) takes the chevron
        at the plot's right edge, the row ending before it; a wider axis keeps it over the axis, clear of its labels */
-    const narrow = axis < 62;
+    /* and so does one whose newest figure stands under it: the chevron hid the unit of it (check round 2026-12-30, A3-1: −56.52K read "−56.5", 5.32M "5.32") */
+    if(inst.foldBtn) inst.foldH = inst.foldBtn.offsetHeight || inst.foldH;
+    const narrow = inst.foldOff = axis < 62 || badgeUnder(inst, axis); inst.foldAxis = axis;
     inst.row.style.right = (right + axis + 6 + (narrow ? 28 : 0)) + 'px';
     if(inst.foldBtn) { inst.foldBtn.style.top = (top - 2) + 'px'; inst.foldBtn.style.right = (narrow ? right + axis + 2 : right + 3) + 'px' }
     if(inst.moveBox) {                                       // EXEC-PANE-ORDER: centred on the row's first line, left of it
@@ -1257,14 +1259,24 @@ export function initIndicators(ctx: Ctx) {
   const lastBadges = (inst, left: boolean): number[] => { const own = !left && inst.badgePrim ? inst.badgePrim.axis.map(a => a.coordinate()) : [];
     return own.length ? own : (inst.parts || []).flatMap(pt => { if(!pt.series || (pt.o.scale === 'left') !== left || !partShown(inst, pt) || !pt.series.options().lastValueVisible) return [];
       const d = pt.series.dataByIndex(N - 1, -1), y = d && isN(d.value) ? pt.series.priceToCoordinate(d.value) : null; return y === null ? [] : [y] }) };
+  /** the figures the last-value badges say, and where */
+  const badgesSaid = (inst): [number, string][] => { const own = inst.badgePrim ? inst.badgePrim.axis.map(a => [a.coordinate(), a.text()] as [number, string]) : [];
+    return own.length ? own : (inst.parts || []).flatMap(pt => { if(!pt.series || pt.o.scale === 'left' || !partShown(inst, pt) || !pt.series.options().lastValueVisible) return [];
+      const d = pt.series.dataByIndex(N - 1, -1), y = d && isN(d.value) ? pt.series.priceToCoordinate(d.value) : null; return y === null ? [] : [[y, pt.series.priceFormatter().format(d.value)]] }) };
+  /** whether a badge would reach under the chevron over the axis (it stands 4 px under the pane's top, 3 px from its right): a badge gives way upwards to one right below it; near its edge the chevron stays where it is */
+  const badgeUnder = (inst, axis: number): boolean => { const h = inst.foldH; if(!h) return false; try { const all = badgesSaid(inst).sort((a, b) => a[0] - b[0]);
+    return all.some(([y, t], k) => y - (all[k + 1] ? Math.max(0, 18 - (all[k + 1][0] - y)) : 0) < 4 + h + (inst.foldOff ? 14 : 9) && tickWidth(t) + 9 > axis - 3 - h) } catch(e) { return false } };
+  /** the axis was drawn again: a figure that moved under the chevron, or an axis that grew, places the row again */
+  const foldAgain = (inst) => { if(inst.foldAsk || !inst.foldBtn) return; inst.foldAsk = requestAnimationFrame(() => { inst.foldAsk = 0; if(!inst.series || !list.includes(inst)) return;
+    let axis = 0; try { axis = chart.priceScale('right', inst.series.getPane().paneIndex()).width() } catch(e) { /* a pane being removed */ } if(axis && (axis !== inst.foldAxis || (axis < 62 || badgeUnder(inst, axis)) !== inst.foldOff)) placeRow(inst) }) };
   /** the fold chevron over the pane's axis: the lowest line it covers, and the room left of it for a label (null: not over the axis) */
   const chevronOn = (inst): { foot: number; room: number } | null => { const b = inst.foldBtn as HTMLElement | null, el = inst.series?.getPane?.()?.getHTMLElement?.(); if(!b || !el || !b.offsetHeight) return null;
     let w = 0; try { w = chart.priceScale('right', inst.series.getPane().paneIndex()).width() } catch(e) { /* no such scale */ }
-    const r = b.getBoundingClientRect(), p = el.getBoundingClientRect(); return w < 62 ? null : { foot:r.bottom - p.top + 4, room:r.left - (p.right - w) } };     // a narrow axis has it over the plot (placeRow)
+    const r = b.getBoundingClientRect(), p = el.getBoundingClientRect(); return w < 62 || inst.foldOff ? null : { foot:r.bottom - p.top + 4, room:r.left - (p.right - w) } };     // a narrow axis has it over the plot (placeRow)
   const tickCtx = document.createElement('canvas').getContext('2d');
   const tickWidth = (text: string): number => { const f = (chart.options() as any).layout; tickCtx!.font = `${f?.fontSize || 12}px ${f?.fontFamily || 'Inter, sans-serif'}`; return tickCtx!.measureText(text).width + 12 };   // with the axis' padding before it
   const clearTicks = (inst, fmt: (v: number) => string, series: () => any, left = false) => (vs: readonly number[]) => {
-    let ys: number[] = [], chev: ReturnType<typeof chevronOn> = null; try { ys = lastBadges(inst, left); chev = left ? null : chevronOn(inst) } catch(e) { /* a pane being built or removed */ }
+    let ys: number[] = [], chev: ReturnType<typeof chevronOn> = null; try { ys = lastBadges(inst, left); chev = left ? null : chevronOn(inst); if(!left) foldAgain(inst) } catch(e) { /* a pane being built or removed */ }
     return vs.map(v => { let y: number | null = null; try { y = series()?.priceToCoordinate(v) ?? null } catch(e) { /* as above */ }
       return y !== null && (chev && y < chev.foot && tickWidth(fmt(v)) > chev.room || ys.some(b => Math.abs(b - y!) < TICK_CLEAR)) ? '' : fmt(v) });
   };
@@ -2286,11 +2298,13 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-FLOW-NEW-3: what each indicator follows (its first or last candle in view), from its definition */
     list.forEach(inst => { if(!inst.def.viewBound) return; const k = inst.def.viewKey ? inst.def.viewKey(inst.params) : inst.params.anchor === 'view' ? String(fv) : null;
       if(k !== null && inst.viewAt !== k) { inst.viewAt = k; recompute(inst) } });
+    /* a colour legend whose words hang on the candles in view (a candle with no reference line yet is not "usual") is written again where they changed */
+    list.forEach(inst => { if(!inst.def.keys || inst.params.legend === 'Hide' || inst.fold || inst.on === false) return; const now = inst.def.keys(inst.params, inst.raw).map(x => x[2]).join('|'); if(inst.keysSaid !== now) { inst.keysSaid = now; placeRow(inst) } });
     { const sided = list.filter(i => i.boxSide && i.box && !i.box.hidden); if(sided.length) { sided.forEach(i => { i.boxSide.key = null }); placeBoxes() } }
   };
   const follow = viewFollower(followView);
   followPointer(follow);
-  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(list.some(inst => inst.def.viewBound)) follow.moved() });
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(list.some(inst => inst.def.viewBound || inst.def.keys)) follow.moved() });
 
   function paintRow(inst, i = ctx.lastTipIdx) {
     if(!inst.row || (inst.def.multi && !inst.disp)) return;          // still being built
@@ -3291,7 +3305,7 @@ export function initIndicators(ctx: Ctx) {
     list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals,
       guides:(i.guideLines || []).map(([, pl]) => pl.options().price) })),
     /* every indicator of the chart as a reader of its figures needs it: whether it is seen (the eye open, its pane not folded), and the lines and columns drawn of it, candle by candle */
-    figures: () => list.map(i => ({ id:i.def.reg?.id ?? i.def.id, params:{ ...i.params }, title:i.def.title(i.params) as string, seen:drawn(i), zone:(i.def.reg?.zone ?? '') as string, unit:(i.def.reg?.unit ?? '') as string, say:(v: number) => String(i.def.format ? i.def.format(v) : v),
+    figures: () => list.map(i => ({ id:i.def.reg?.id ?? i.def.id, params:{ ...i.params }, title:i.def.title(i.params) as string, seen:drawn(i), zone:(i.def.reg?.zone ?? '') as string, unit:(i.def.reg?.unit ?? '') as string, say:(v: number) => String(i.def.format ? i.def.format(v) : v), pane:i.def.pane === 'sub' ? paneOfInst(i) : null,
       lines:(i.parts || []).filter((pt: any) => partShown(i, pt) && i.disp?.[pt.o.k] && !/^(marker|state|cells|blocks|strip)$/.test(pt.o.r)).map((pt: any) => ({ k:pt.o.k as string, label:(pt.o.label ?? '') as string, role:(pt.o.role ?? '') as string, color:(i.style.out[pt.o.k]?.color ?? '') as string, v:i.disp[pt.o.k] as (number | null)[] })) })),
     export: () => JSON.stringify(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on }))),
     import: json => { [...list].forEach(remove); restore(JSON.parse(json)); held = null; save() },

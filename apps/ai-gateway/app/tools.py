@@ -421,10 +421,12 @@ BEGINS = {'oi': 'open interest', 'ls': 'long and short accounts', 'fr': 'running
 
 def further(frame, step, now):
     """how far back a coin's past goes with the older files, where that is further than it goes without them, and which futures figures begin later"""
-    reach = frame.get('reach')
-    if not reach or reach['from'] > now - (frame['past'] + 2) * step - 2 * 86400:
+    reach, day = frame.get('reach'), lambda t: datetime.fromtimestamp(t, timezone.utc).date().isoformat()
+    if not reach:
         return ''
-    day = lambda t: datetime.fromtimestamp(t, timezone.utc).date().isoformat()  # noqa: E731
+    if reach['from'] > now - (frame['past'] + 2) * step - 2 * 86400:
+        traded = reach['begins'].get('c')
+        return f'; its futures figures from {day(traded)}' if traded and traded > reach['from'] + 7 * 86400 else ''
     late = [f'{name} from {day(t)}' for k, name in BEGINS.items() if (t := reach['begins'].get(k)) and t > reach['from'] + 7 * 86400]
     return f'; from {day(reach["from"])}: {(now - reach["from"]) / step:,.0f} candles' + (f', {", ".join(late)}' if late else '')
 

@@ -21,7 +21,7 @@ export function long(n: number, tf: string, id: boolean): string {
   const s = n * S[tf], w = (v: number, a: string, b: string) => id ? `${v} ${a}` : `${v} ${b}${v === 1 ? '' : 's'}`; if (tf === 'weekly') return w(n, 'minggu', 'week'); if (tf === 'monthly') return w(n, 'bulan', 'month');
   return s % 86400 === 0 && (s > 86400 || tf === 'daily') ? w(s / 86400, 'hari', 'day') : s % 3600 === 0 ? w(s / 3600, 'jam', 'hour') : w(s / 60, 'menit', 'minute');
 }
-const brief = (n: number, tf: string): string => long(n, tf, false).replace(/ (\w)\w*$/, '$1'), head1 = (tf: string) => tf === 'daily' ? 'Day' : tf === 'weekly' ? 'Week' : tf === 'monthly' ? 'Month' : tf === '1h' ? 'Hour' : 'Candle';
+export const brief = (n: number, tf: string): string => long(n, tf, false).replace(/ (\w)\w*$/, '$1'), head1 = (tf: string) => tf === 'daily' ? 'Day' : tf === 'weekly' ? 'Week' : tf === 'monthly' ? 'Month' : tf === '1h' ? 'Hour' : 'Candle';
 const usual = (tf: string, id: boolean) => tf === 'daily' ? id ? 'hari' : 'day' : tf === '1h' ? id ? 'jam' : 'hour' : 'candle', CAND: Record<string, [string, string]> = { '5m': ['5 menit', '5-minute'], '15m': ['15 menit', '15-minute'], '30m': ['30 menit', '30-minute'], '1h': ['1 jam', '1-hour'], '4h': ['4 jam', '4-hour'], daily: ['harian', 'daily'], weekly: ['mingguan', 'weekly'], monthly: ['bulanan', 'monthly'] };
 /** an amount of US$: short in a table and on the chart, in words in a sentence */
 export function usd(v: number, words: 'id' | 'en' | null = null, plus = false): string {
