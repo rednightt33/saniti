@@ -75717,7 +75717,7 @@
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
-    "a95c33b93"
+    "7a0139575"
    ],
    "from": "feature"
   }
