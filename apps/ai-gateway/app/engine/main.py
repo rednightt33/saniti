@@ -31,10 +31,11 @@ from .. import config
 from ..alarms import for_worker
 from ..checks import MOST_SAID
 from ..pool import pool
+from ..reading import seconds_of
 from ..worker import Unavailable, Worker
 from . import state, talk
 from .caller import Caller
-from .desk import WIB, Desk, next_due
+from .desk import SHIFT_TF, WIB, Desk, next_due
 from .replay import Replay, shown as replay_shown
 
 LOOK_S, LATE_S, LOCK, KEY_HEADER, COINS_S = 10, 180, 'ai_trader.engine', 'x-ai-engine-key', 20
@@ -85,6 +86,7 @@ class Engine:
             return
         await self.prices(60)
         mine = await self.alarms()
+        await self.shifted()
         for trader in self.s.traders:
             try:
                 called = await self.desk.look(trader, mine.get(trader, ()))
@@ -112,6 +114,21 @@ class Engine:
             self.said['alarms'] = words
             log('alarms_not_read' if words else 'alarms_read', why=words)
         return mine
+
+    async def shifted(self):
+        """what became very unusual at the newest close of the coins that are held, asked once a close: the one before stands until its contract is there"""
+        try:
+            async with self.pool.connection() as c:
+                held = [r['ticker'] for r in await (await c.execute("SELECT DISTINCT ticker::text AS ticker FROM ai_trader.trade WHERE status = 'open'")).fetchall()]
+            self.desk.shifted, step = {t: x for t, x in self.desk.shifted.items() if t in held}, seconds_of(SHIFT_TF)
+            due = [t for t in held if t not in self.desk.shifted or self.clock() >= self.desk.shifted[t]['at'] + step]
+            self.desk.shifted.update({x['ticker']: x for x in (await self.worker.became(due, SHIFT_TF) if due else []) if not x['waits']})
+            words = None
+        except (Unavailable, psycopg.Error, LookupError, TypeError, ValueError) as e:
+            words = type(e).__name__ if isinstance(e, psycopg.Error) else str(e)[:300] or type(e).__name__
+        if self.said.get('shifts') != words:
+            self.said['shifts'] = words
+            log('shifts_not_read' if words else 'shifts_read', why=words)
 
     async def bars(self, ticker, tf):
         """a coin's candles on the grid of its timeframe, in the form of the Strategy Monitor's chart (edge-bff strategy_monitor/src/types.ts BarsAnswer): skip says how many candles are missing before one"""

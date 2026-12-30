@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ..checks import FEE_PCT, LEAST_REWARD
 from ..alarms import same_test
-from ..replayed import beside, dates, figures, usual
+from ..replayed import GRID, beside, dates, figures, usual
 from ..worker import Unavailable
 
 LOOK_S, DAILY, AGAIN = 60, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
@@ -19,7 +19,7 @@ DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, least(s.hol
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
     WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
         OR EXISTS (SELECT 1 FROM ai_trader.trade t WHERE t.strategy_id = s.strategy_id AND t.status IN ('entering', 'open')))
-    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ? 'fine' OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
+    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
 # the tests its first version with any stood on: which dates a rule had seen when it was picked
 FIRST = '''SELECT v.entry, x.experiment_id, x.created_at, x.tickers::text[] AS tickers FROM ai_trader.strategy v CROSS JOIN LATERAL unnest(v.experiments) AS e(id) JOIN ai_trader.experiment x ON x.experiment_id = e.id
     WHERE v.trader = %(t)s AND v.name = %(n)s AND v.version = (SELECT min(version) FROM ai_trader.strategy w WHERE w.trader = %(t)s AND w.name = %(n)s AND w.experiments <> '{}') ORDER BY x.experiment_id'''
@@ -63,7 +63,7 @@ class Replay:
             for i in range(0, len(those), MOST_RULES):
                 part = those[i:i + MOST_RULES]
                 try:
-                    said = {r['id']: r for r in await self.worker.replay(ticker, tf, [{'id': str(s['strategy_id']), 'entry': s['entry'], 'hours': s['hours']} for s in part], FEE_PCT, LEAST_REWARD)}
+                    said = {r['id']: r for r in await self.worker.replay(ticker, tf, [{'id': str(s['strategy_id']), 'entry': s['entry'], 'hours': s['hours']} for s in part], FEE_PCT, LEAST_REWARD, GRID)}
                 except Unavailable as e:
                     said, why = {}, str(e)
                     later |= {s['strategy_id'] for s in part} if e.soon else set()

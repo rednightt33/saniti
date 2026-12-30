@@ -3,7 +3,7 @@ import { entries } from '../../edge-bff/terminal/src/app/lab/deriv/entries.ts';
 import type { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
-import { itemOf } from './catalog.ts';
+import { itemOf, MARKS } from './catalog.ts';
 import type { Item, Kind } from './catalog.ts';
 import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
@@ -29,6 +29,20 @@ export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: str
   const out: Readings = new Map();
   for (const x of items) { const v = c.values.get(x.key), got = v ? readOne(x, v, bars, tf) : []; if (got.length) out.set(x.key, got) }
   return out;
+}
+
+/** very unusual: so many standard deviations from the mean, or past this percentile on either side, of its own last candles; or a flag that says itself that something is far out (catalog.ts MARKS). What calls an AI trader for a coin it
+    holds (the user 2026-12-30: "harus ensure setiap pemeriksaan itu triggernya jelas. Boleh masukkan kriteria tidak biasa sebagai trigger") */
+export const VERY = { sd: 3, pct: 99 };
+const RAISED = new Set(MARKS.filter(m => m.compare === 'value' && m.level === .5).map(m => `${m.indicator}.${m.output}`));
+const isVery = (q: Read, p: Point | null | undefined): boolean | null => !p ? null : q.kind === 'flag' ? p.x > .5 : p.sd === null || p.lo === null || p.hi === null ? null : Math.abs(p.sd) >= VERY.sd || p.lo > VERY.pct || p.hi < 100 - VERY.pct;
+export interface Became { indicator: string; output: string; source: Item['source']; value: number; sd: number | null; pct: number | null }
+/** the indicators that became very unusual at the newest candle and were not at the one before, each once, by its own figure or its flag */
+export function became(all: Readings): Became[] {
+  return [...all].flatMap(([key, reads]) => {
+    const x = itemOf(key)!, q = reads.find(q => { const o = x.outs.find(o => o.k === q.k); return !!o && !o.late && !o.aside && (q.kind === 'figure' || RAISED.has(`${key}.${q.k}`)) && isVery(q, q.last[CLOSES]) === true && isVery(q, q.last[CLOSES - 1]) === false });
+    if (!q) return []; const p = q.last[CLOSES]!, flag = q.kind === 'flag'; return [{ indicator: key, output: q.k, source: x.source, value: sig(p.x), sd: flag ? null : sig(p.sd!, 3), pct: flag ? null : sig(place(p)!, 3) }];
+  });
 }
 
 /** a reading in the outer 2 % of its window on either side: an indicator's own figure (catalog.ts `aside`), the farthest where it has several, the most unusual first. About one candle in 15 stands here with one

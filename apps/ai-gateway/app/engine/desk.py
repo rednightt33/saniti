@@ -11,7 +11,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..checks import FEE_PCT, LEAST_REWARD, OWNER, TALKS, WAIT_HEARD_S, laid, reward, seen, waits
+from ..checks import FEE_PCT, HELD_MINUTES, LEAST_REWARD, OWNER, TALKS, WAIT_HEARD_S, laid, reward, seen, waits
 from ..reading import plain, seconds_of, stands_at, value_of
 from ..worker import Unavailable
 from . import rules
@@ -32,6 +32,8 @@ GONE = timedelta(minutes=30)                                # an entry or a clos
 TALK_CHARS = 14_000                                         # what a new session is given of the talk before it, the newest
 POSITIONS_TOLD = 30                                         # of the open positions in a call, the newest; the rest are counted
 RATES = 24                                                  # candles before the first one read, for the last known funding rate: the one of the newest candle comes after its price
+SHIFT_TF, SHIFT_FROM, SHIFT_FUTURES, SHIFT_AGAIN = '15m', 3, 2, timedelta(hours=2)          # `shifts`. Measured on 17 trades of 28 to 30 Dec 2026: 6 calls a day for a position; without the two hours 14, at 2 deviations about 20
+SHIFT_TOLD, SHIFT_CHARS, SHIFTED = 10, 1100, 'UNUSUAL CHANGE'
 CARRIED, FIRST, PASSED = 'Your last call ended without a handoff', 'This is your first call', 'minutes have passed since your last call'
 OWNER_WITHIN = timedelta(minutes=60)                        # a call the owner asked for that could not be made by then is missed: its moment has passed
 
@@ -61,7 +63,7 @@ def kept(reasons):
     """the reasons as ai_trader.run keeps them: never longer than its column, whatever anybody wrote; the AI is told them whole"""
     out = []
     for r in reasons[:MOST_REASONS]:
-        most = OWNER_CHARS if OWNER in r[:60] else MOST_REASON
+        most = OWNER_CHARS if OWNER in r[:60] else SHIFT_CHARS if r.startswith(SHIFTED) else MOST_REASON
         out.append(r if len(r) <= most else r[:most - 1] + '…')
     while len(json.dumps(out, ensure_ascii=False).encode()) > MOST_BYTES:
         out.pop()
@@ -113,6 +115,7 @@ class Desk:
         self.judged = {}                                    # {(alarm id, coin): the close it was last judged at}
         self.coins = ()                                     # every coin the indicator service reads or is about to (main.py prices)
         self.newest = {}                                    # {coin: when its newest 5-minute candle closed}
+        self.shifted = {}                                   # {coin that is held: what became very unusual at its newest 15-minute close} (main.py shifted)
         self.failed = set()                                 # what does not work now: (trader, part of a look), ('trade', its id)
         self.study, self.sub_agents = Study(self), ()       # sub_agents: those whose task has them divide their research, for the page
         self.off_since = {}                                 # {trader: when its alarms were last judged before this process}
@@ -148,6 +151,14 @@ class Desk:
             why = list(eng['pending'])
             handled = await self.decisions(c, acc, eng, why)
             await self.trades(c, acc, why)
+            try:
+                async with c.transaction():                 # what calls its AI beside a trade holds up none
+                    await self.shifts(c, acc, why)
+                self.failed.discard((trader, 'shifts'))
+            except psycopg.OperationalError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                self.say((trader, 'shifts'), 'part_failed', trader=trader, part='shifts', error=type(e).__name__, sqlstate=getattr(e, 'sqlstate', None))
             latest = await self.one(c, LATEST, trader)
             await c.execute('UPDATE ai_trader.engine SET ticked_at = %s, decision_id = %s, pending = %s WHERE trader = %s', (self.now(), handled, Jsonb(kept(why[-MOST_REASONS:])), trader))
         # what is not a trade comes after them, each by itself: the hourly row of the account once held up every stop when it could not be read (audit 2026-12-30)
@@ -303,6 +314,21 @@ class Desk:
                 self.say(('trade', t['trade_id']), 'trade_failed', trade=t['trade_id'], ticker=t['ticker'], error=type(e).__name__, sqlstate=getattr(e, 'sqlstate', None))
             else:
                 why += said
+
+    async def shifts(self, c, acc, why):
+        """its AI is called when SHIFT_FROM indicators or more of a coin it holds became very unusual at one 15-minute close, SHIFT_FUTURES of them futures or spot figures, SHIFT_AGAIN apart at least for a position (the user 2026-12-30: "harus ensure setiap
+        pemeriksaan itu triggernya jelas. Boleh masukkan kriteria tidak biasa sebagai trigger"). `shifted`: what the indicator service said of the newest close (main.py shifted). The first call names every trade on that coin"""
+        rows = await (await c.execute("SELECT trade_id, ticker::text AS ticker, side, entry_at, shift_at FROM ai_trader.trade WHERE trader = %s AND status = 'open' AND ticker = ANY(%s) ORDER BY trade_id FOR NO KEY UPDATE", (acc['trader'], list(self.shifted)))).fetchall()
+        for ticker in dict.fromkeys(t['ticker'] for t in rows):
+            x, those = self.shifted[ticker], [t for t in rows if t['ticker'] == ticker and t['entry_at'] < at(self.shifted[ticker]['at'])]
+            closed, new = at(x['at']), x['became']
+            if len(new) < SHIFT_FROM or sum(k['source'] == 'contract' for k in new) < SHIFT_FUTURES or all(t['shift_at'] and closed - t['shift_at'] < SHIFT_AGAIN for t in those):
+                continue
+            catalog = await self.names()
+            said = [alarms.named(k, catalog) + (f' {k["sd"]:+.1f} sd, p{k["pct"]:g}' if k['sd'] is not None else '') for k in sorted(new, key=lambda k: k['source'] != 'contract')]
+            why.append(f'{SHIFTED} in {ticker} at the {SHIFT_TF} close of {closed:%d %b %H:%M} UTC, where you hold {", ".join(f"trade {t["trade_id"]} ({t["side"]})" for t in those)}: {len(new)} indicators became very unusual there that were not a candle before: '
+                       f'{"; ".join(said[:SHIFT_TOLD])}{f"; and {len(said) - SHIFT_TOLD} more" if len(said) > SHIFT_TOLD else ""}. What does it change for the idea of the trade, its target and its stop?')
+            await c.execute('UPDATE ai_trader.trade SET shift_at = %s WHERE trade_id = ANY(%s)', (closed, [t['trade_id'] for t in those]))
 
     async def follow(self, c, acc, t, levels, why):
         # the candles that opened since the decision (its first one begins the trade), or since the last one read
@@ -624,6 +650,8 @@ class Desk:
             n, _ = await self.silent(c, acc['trader'])
             return run['called_at'] + timedelta(minutes=min(MOST_SILENCE_MINUTES, AFTER_SILENCE_MINUTES * 2 ** max(0, min(n, 5) - 1))), CARRIED
         m = latest['next_check_minutes'] or acc['rest_minutes']
+        if m > HELD_MINUTES and await self.one(c, "SELECT 1 AS x FROM ai_trader.trade WHERE trader = %s AND status = 'open' LIMIT 1", acc['trader']):
+            m = HELD_MINUTES
         return latest['created_at'] + timedelta(minutes=m), f'{m} {PASSED}'
 
     async def used(self, c, trader):

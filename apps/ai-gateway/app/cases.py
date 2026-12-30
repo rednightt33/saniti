@@ -17,7 +17,9 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
-PROVEN_TRADES, BEST_PCT = 30, 5                             # what the owner calls passed (`judged`): so many trades on the coin, and a gain also without its best ones
+PROVEN_TRADES = 30                                          # what the owner calls passed (`judged`): so many trades on the coin, and an average that is above zero for sure
+FOUR = f'{PROVEN_TRADES} trades, a gain after costs, more than without the signal, and an average above zero for sure (the lower end of its 90% confidence interval)'
+WANTED = 2                                                  # what the owner looks for: an average win so many times the average loss. An aim, no condition (2026-12-30)
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
 
@@ -29,7 +31,9 @@ class CoinResult(BaseModel):
     win_rate_pct: float | None = Field(None, ge=0, le=100, description='Needed when there were trades')
     average_net_pct: float | None = Field(None, ge=-100, le=1000, description='Needed when there were trades')
     without_signal_pct: float | None = Field(None, ge=-100, le=1000, description='The average of going in without the signal, on the same coin over the same time')
-    without_best_pct: float | None = Field(None, ge=-100, le=1000, description=f'The average without the best {BEST_PCT}% of its trades, at least one of them left out')
+    average_win_pct: float | None = Field(None, ge=0, le=1000, description='The average of the trades that won. Needed when some did')
+    average_loss_pct: float | None = Field(None, ge=-100, le=0, description='The average of the trades that did not, 0 or below. Needed when some did not')
+    ci_low_pct: float | None = Field(None, ge=-1000, le=1000, description='The lower end of the 90% confidence interval of average_net_pct: the average minus t(95%, trades - 1) standard errors, 1.70 at 30 trades and 1.65 at many. Trades that ran at the same time are not independent: say so in the note where there are many')
 
 
 class RuleResult(BaseModel):
@@ -58,6 +62,11 @@ def checked(results, tickers):
         for c in r.coins:
             if (c.trades > 0) != (c.win_rate_pct is not None) or (c.trades > 0) != (c.average_net_pct is not None):
                 raise Refused(f'Rule {r.rule}, {c.ticker}: {"with trades it needs win_rate_pct and average_net_pct" if c.trades else "without a trade it has no win_rate_pct and no average_net_pct"}.')
+            missing = [k for k, some in (('average_win_pct', c.win_rate_pct), ('average_loss_pct', c.win_rate_pct is not None and 100 - c.win_rate_pct)) if some and getattr(c, k) is None]
+            if missing:
+                raise Refused(f'Rule {r.rule}, {c.ticker}: give {" and ".join(missing)} too. Your owner looks for an average win of {WANTED} times the average loss or more, so every test says both.')
+            if c.trades and c.ci_low_pct is not None and c.ci_low_pct > c.average_net_pct:
+                raise Refused(f'Rule {r.rule}, {c.ticker}: the lower end of the interval ({c.ci_low_pct:g}) is above the average ({c.average_net_pct:g}).')
     return results
 
 
@@ -71,16 +80,17 @@ def rule_of(e, name):
     return name or (names[0] if names else '')
 
 
-def judged(trades, net, other, rest):
+def judged(trades, net, other, low):
     """the verdict of a rule on a coin, by the owner's four conditions and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
-    without the signal; unclear, anything between. The migration 20261229_150 counted the tests of before the same way"""
-    if trades >= PROVEN_TRADES and None not in (net, other, rest) and net > 0 and net > other and rest > 0:
+    without the signal; unclear, anything between. The fourth was a gain without the best 5% of the trades until 2026-12-30 (the user: "diganti dengan batas bawah confidence interval"): of 1,508 results 824 had fallen by that alone, most of them few big wins,
+    which is what a far target makes. Tests of before keep their verdict"""
+    if trades >= PROVEN_TRADES and None not in (net, other, low) and net > 0 and net > other and low > 0:
         return 'supported'
     return 'rejected' if trades > 0 and (net <= 0 or other is not None and net <= other) else 'unclear'
 
 
 def verdict_of(c):
-    return judged(c.trades, c.average_net_pct, c.without_signal_pct, c.without_best_pct)
+    return judged(c.trades, c.average_net_pct, c.without_signal_pct, c.ci_low_pct)
 
 
 def overall(results):
@@ -98,10 +108,29 @@ def holds_on(verdict, holds, pairs):
 
 def weak(r):
     """which of the four conditions a rule lacks on a coin"""
-    net, other, rest = r['average_net_pct'], r['without_signal_pct'], r['without_best_pct']
+    net, other, low = r['average_net_pct'], r['without_signal_pct'], r['ci_low_pct']
     said = [f'{r["trades"]} trades, fewer than {PROVEN_TRADES}'] * (r['trades'] < PROVEN_TRADES) + ['no gain after costs'] * (net is None or net <= 0)
     said += ['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net is not None and net <= other)
-    return said + (['without_best_pct is not given'] if rest is None else [f'no gain without its best {BEST_PCT}% of trades'] * (rest <= 0))
+    return said + (['ci_low_pct is not known (a test from before it was asked for: count it from the same trades again)' if r.get('average_win_pct') is None and net is not None else 'ci_low_pct is not given'] if low is None else ['its average may still be zero: the lower end of its 90% interval is not above it'] * (low <= 0))
+
+
+def payoff(rows):
+    """how many times the average loss the average win is, over all these coins (a dict each); None: not known, or it never lost"""
+    won = lost = gain = loss = 0
+    for r in rows:
+        if r['trades'] and (r.get('average_win_pct') is not None or r.get('average_loss_pct') is not None):
+            w = r['trades'] * r['win_rate_pct'] / 100
+            won, lost, gain, loss = won + w, lost + r['trades'] - w, gain + w * (r['average_win_pct'] or 0), loss + (r['trades'] - w) * (r['average_loss_pct'] or 0)
+    return gain / won / (-loss / lost) if won and lost and loss else None
+
+
+def odd_sum(c):
+    """where the average is not what the win rate, the average win and the average loss of a coin give: one of the four is wrong"""
+    if not c['trades'] or None in (c['win_rate_pct'], c['average_net_pct']) or c['average_win_pct'] is None and c['average_loss_pct'] is None:
+        return None
+    share = c['win_rate_pct'] / 100
+    gives = share * (c['average_win_pct'] or 0) + (1 - share) * (c['average_loss_pct'] or 0)
+    return gives if abs(gives - c['average_net_pct']) > .1 + .02 * ((c['average_win_pct'] or 0) - (c['average_loss_pct'] or 0)) else None
 
 
 def together(coins):

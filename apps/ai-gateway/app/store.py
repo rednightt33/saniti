@@ -11,9 +11,9 @@ from .pool import pool
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT confirmed_by FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
          'SELECT tested, close_from, hold_hours FROM ai_trader.trade LIMIT 0', 'SELECT least_leverage FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0',
-         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm FROM ai_trader.account LIMIT 0',
+         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm, must_extreme FROM ai_trader.account LIMIT 0',
          'SELECT watch FROM ai_trader.handoff LIMIT 0', 'SELECT size FROM ai_trader.file LIMIT 0',
-         'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
+         'SELECT verdict, ci_low_pct FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
          'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT figures FROM ai_trader.replay LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT s.about, r.waits_at FROM ai_trader.said s, ai_trader.talk t, ai_trader.run r LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
@@ -36,10 +36,10 @@ STRATEGIES = 'SELECT DISTINCT ON (name) strategy_id, name, version, status, rule
 NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')}) s JOIN ai_trader.strategy v ON v.trader = %(t)s AND v.name = s.name CROSS JOIN LATERAL unnest(v.experiments) AS e(id)
     WHERE s.status = 'active' AND s.launched AND (coalesce(jsonb_typeof(s.entry->'coins'), 'null') <> 'array' OR s.entry->'coins' ? x.ticker::text) AND (e.id = x.experiment_id OR EXISTS (SELECT 1 FROM ai_trader.experiment_coin y
         WHERE y.experiment_id = e.id AND y.ticker = x.ticker AND y.trades = x.trades AND abs(y.average_net_pct - x.average_net_pct) < .006)))'''
-OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.experiment_id, x.rule, x.ticker::text AS ticker, x.verdict, x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
+OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.experiment_id, x.rule, x.ticker::text AS ticker, x.verdict, x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct, x.average_win_pct, x.average_loss_pct, x.ci_low_pct, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
 # what holds by the owner's four conditions and is not launched, the best rule of each test on each coin; and what lacks one of the four. Told, no more: what is launched is the AI's to decide
 HOLDS = f"SELECT * FROM (SELECT DISTINCT ON (ticker, trades, round(average_net_pct::numeric, 2)) * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY ticker, trades, round(average_net_pct::numeric, 2), experiment_id DESC) q ORDER BY average_net_pct DESC LIMIT 20"
-ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + (x.without_best_pct > 0)::int = 3 AND {NOT_TRADED}
+ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.trades >= 30)::int + (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + coalesce(x.ci_low_pct > 0, false)::int = 3 AND {NOT_TRADED}
     ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades >= 30 DESC, trades DESC LIMIT 10'''
 # what the entry rule of each strategy made, whatever its AI did with it
 # newest: the version in use now, where that is another; its signals before are those of a rule that was changed since
@@ -103,8 +103,8 @@ class Store:
             r = await (await c.execute('INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, win_rate_pct, average_net_pct, note) VALUES (%s, %s, %s, %s, %s, %s, %s) '
                                        'ON CONFLICT (experiment_id) DO NOTHING RETURNING experiment_id', (experiment_id, trader, cases.overall(results), *cases.together(results[0].coins), note))).fetchone()
             for rule, x in [(q.rule, x) for q in results for x in q.coins] if r else ():
-                await c.execute('INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, without_best_pct) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
-                                (experiment_id, trader, rule, x.ticker, cases.verdict_of(x), x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct))
+                await c.execute('INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, average_win_pct, average_loss_pct, ci_low_pct) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                                (experiment_id, trader, rule, x.ticker, cases.verdict_of(x), x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.average_win_pct, x.average_loss_pct, x.ci_low_pct))
         return r is not None
 
     async def tested(self, trader):
@@ -242,6 +242,15 @@ class Store:
 
     async def add_note(self, trader, kind, ticker, text, trade_id=None, cause=None, replaces=None):
         return (await self._one('INSERT INTO ai_trader.note (trader, kind, ticker, text, trade_id, cause, replaces) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING note_id', (trader, kind, ticker, text, trade_id, cause, replaces)))['note_id']
+
+    async def terms(self, trader):
+        """what a strategy of it is held to; a slot the engine has not begun yet has no account and nothing is traded for it"""
+        return await self._one('SELECT hold_hours, must_extreme FROM ai_trader.account WHERE trader = %s', (trader,)) or {'hold_hours': 168, 'must_extreme': False}
+
+    async def owner_asked(self, trader, run_id):
+        """whether the owner spoke in a call, on the page or in the call itself; one that its owner began by hand (no number) is their own"""
+        return not run_id or (await self._one('''SELECT r.owner OR EXISTS (SELECT 1 FROM ai_trader.added a WHERE a.run_id = r.run_id AND a.owner) OR EXISTS (SELECT 1 FROM ai_trader.said s WHERE s.run_id = r.run_id AND s.by = 'owner') AS asked
+            FROM ai_trader.run r WHERE r.trader = %s AND r.run_id = %s''', (trader, run_id)) or {'asked': False})['asked']
 
     async def call_now(self, trader):
         """the newest call of an AI, and whether it handed over"""
