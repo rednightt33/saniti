@@ -1,6 +1,6 @@
 # TEMUAN pemeriksaan EDGE tiap jam
 
-Pemeriksaan terakhir: 2026-12-30T23:39:18+07:00
+Pemeriksaan terakhir: 2026-12-30T23:50:48+07:00
 
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
@@ -16,6 +16,8 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | T3 | 28/12 | harga intraday PKPK | penutupan 70, harian 700 | TradingView membagi hari itu dua kali sesudah stock split 1:10. Sudah tercatat di EXEC, ada pengingat sesi lain 31/12 18:05. | SUDAH DIKETAHUI |
 | T4 | 30/12 17:09 | indikator F04 PKPK | 857 dari 858 selesai | `RepairRequired` sesudah riwayat PKPK ditarik ulang. Barisnya sudah lengkap lagi (30/12 = 695, sama dengan harga harian). | SELESAI |
 | T5 | 30/12 23:39 | sesi pemeriksaan | 0 alat EDGE MCP (beta) | Konektornya terpasang dan tersambung di akun, tetapi `enabledInChat: false`: alatnya tidak dimuat di sesi terjadwal. Sebabnya tidak disebut oleh alat. Akibatnya C2 dan pengulangan hasil C1 tidak bisa dikerjakan. | MENUNGGU USER (pengaturan konektor pada scheduled task) |
+| T6 | 30/12 23:41 | asset-indicator-worker | 417 ke 723 MB (23:47), masih 573 MB pukul 23:51; biasanya 315 sampai 510 | Mulai 4 menit sesudah pemasangan ulang 23:37. Pola yang sama sesudah pemasangan 20:04: 500 sampai 714 MB pukul 20:06 sampai 20:22, lalu kembali ke 303 pukul 20:38; saat itu RAILWAY_CHANGELOG mencatat 117 strategi AI trader dihitung ulang, selesai 20:23. Dugaan: hitung ulang yang sama; log layanan tidak menyebutnya. | DISELIDIKI: pastikan sudah kembali ke sekitar 320 MB pada pemeriksaan berikutnya |
+| T7 | 30/12 23:50 | watch.py (skrip pemeriksaan) | 2 jadwal 06:00 WIB (idx-price-recovery-cron, fixed-income-price-us-cron) tertulis "TIDAK JALAN" pukul 23:00 | Salah alarm: `ticks()` membaca jam WIB dari TEMUAN.md sebagai jam UTC. Keduanya berjalan 30/12 06:02 dan 06:03. Diperbaiki (awalnya diubah ke UTC dulu), diuji dengan awal WIB dan UTC. | SELESAI |
 
 ## 2. Yang memang selalu begitu (jangan dilaporkan sebagai masalah)
 
@@ -27,6 +29,8 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 - Sengaja dihentikan user 30/12 23:36 WIB, bukan gangguan: market-ai-orc, market-web-governor, market-sql-governor, market-audit-store, Postgres-E8GM, DB2, market-brief-staging-poc (sekitar 471 MB). Kalau salah satunya menyala lagi, sebut: push ke `main` yang menyentuh foldernya menyalakannya sendiri.
 - Baris F04 pada hari terakhir lebih sedikit (869, hari sebelumnya 885 sampai 895): 13 obligasi AS baru masuk paginya (06:00), sisanya kode yang tidak punya baris hari itu (30/12: BBMD, MAPB, NATO, SMMA, TCID, beberapa ETF).
 - terminal-publisher juga berjalan di luar jamnya: dipicu harga baru (sekitar 17:04) dan intraday baru (sekitar 17:42).
+- `watch.py` mengambil 30 jalan terakhir tiap cron. Dengan `--since` lebih dari sekitar 14 jam, postgres-memory-cron tertulis "TIDAK JALAN" untuk jam yang lebih lama: batas daftar, bukan gangguan.
+- asset-publisher pagi (07:35) lama, 30/12 49,5 menit: 486 koin diterbitkan ulang sesudah harga harian masuk. Selesai baik.
 
 ## 3. Memori: proses yang sudah dinilai (sekali saja)
 
@@ -48,7 +52,7 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 30/12 23:25 | breakout dan volume | menembus tertinggi 20 hari, volume di atas 2x | benar: 9 dari 9; nyaris masuk (penutupan sama dengan tertingginya, volume 1,73x) memang tidak |
 | 30/12 23:25 | asing | net buy asing 5 hari di atas Rp 20 miliar | benar: 11 dari 11, angkanya sama; BUVA (17,51) memang tidak |
 
-Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5).
+Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
 Belum diuji: broker, sektor, pola grafik, Radar, screen siap pakai, tanggal lampau, timeframe 1h dan 4h, volatilitas, untung-rugi broker, musiman, candlestick.
 

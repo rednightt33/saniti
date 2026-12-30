@@ -181,7 +181,8 @@ def ticks(cron, start, end):
             out |= set(range(lo_, hi_ + 1, int(step or 1)))
         return out
     m, h, dom, mon, dow = (part(x, *r) for x, r in zip(cron.split(), ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))))
-    t, out = start.replace(second=0, microsecond=0) + D.timedelta(minutes=1), []
+    # Jadwal Railway dalam UTC, sedangkan TEMUAN.md menulis waktunya dalam WIB.
+    t, out = start.astimezone(UTC).replace(second=0, microsecond=0) + D.timedelta(minutes=1), []
     while t <= end:
         if t.minute in m and t.hour in h and t.day in dom and t.month in mon and (t.isoweekday() % 7 in dow or t.isoweekday() in dow):
             out.append(t)
