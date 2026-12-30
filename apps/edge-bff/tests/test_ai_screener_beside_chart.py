@@ -521,3 +521,12 @@ def test_a_coins_tables_fit_the_panel(chat, width):
         assert 'As of 30 Dec' in f.locator('.an').last.inner_text(), q
     assert re.search(r'Win rate\s+\d+%\s+Avg win\s+\S+\s+Avg loss\s+\S+\s+Profit factor', f.inner_text('.ai-t'))
     assert set(f.evaluate('() => [...document.querySelectorAll(".an *, .me")].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).map(e => getComputedStyle(e).fontSize)')) <= {'12px', '11.5px', '11px', '10.5px', '8.5px'}
+
+
+def test_a_long_list_of_drawings_shows_whole_lines(chat):
+    p, f = chat
+    p.evaluate("window.mine = Array.from({ length: 14 }, (_, k) => ({ g: 'g' + k, name: k % 3 ? 'Support and resistance' : 'Institutional vs Retail Net 20D, extreme and Price change below 0', much: '3 lines', day: '2026-12-23', hidden: k > 2 })); window.move({})")
+    f.click('.dw button[data-c="dw"]')
+    cut = "(() => { const b = document.querySelector('.dw-b').getBoundingClientRect(), l = document.querySelector('.dw-l').getBoundingClientRect(); return [l.bottom <= innerHeight && l.right <= innerWidth, Math.min(...[...document.querySelectorAll('.dw-r')].map(r => r.getBoundingClientRect()).filter(r => r.top < b.bottom - 1).map(r => b.bottom - r.bottom))] })()"
+    fits, short = f.evaluate(cut)
+    assert fits and short >= -.5 and bar(f)[1] == '3 of 14 shown'
