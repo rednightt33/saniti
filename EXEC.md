@@ -30771,6 +30771,16 @@ Layanan lain praktis tidak bertambah: `terminal-api` ditanya nama berkas sekali 
 
 **Log**
 - 2026-12-30: go; mulai dibangun di branch.
+- 2026-12-30: tahap 1 sampai 3 selesai ditulis di branch sesi, **belum ada yang dipasang**. Bukti yang diminta:
+  (a) `apps/alert-worker/tests/coins.test.ts`: setiap keluaran dari 15 indikator sama dengan yang digambar panelnya, di tiap candle, 5m sampai 1W (data buatan);
+  (b) uji mundur di data asli (`verification/terminal_api/alerts/coin_replay/`): BTC, HYPE dan CVX, 28 hari di 1H dan 1D, HYPE 2 hari di 5m; 49 alert, 2.683 penutupan candle, **2.014 bunyi sama dengan hitungan terpisah (numpy), nol yang kurang, lebih, dobel, terlambat atau berbeda angka**;
+  (c) dan (d) akhir hari, minggu dan bulan UTC, data yang terlambat, Redis dan berkas yang mati, mesin yang dimulai ulang: tes yang sama;
+  (e) 2.500 alert saham di dua pasar tiruan (`scripts/loadtest.ts`, seed 1 dan 2): sidik sama di 12 dari 12 pembacaan, sebelum dan sesudah;
+  (f) aset yang pasarnya tidak buka 24 jam ditolak oleh pembacanya (`asset-indicator-worker/src/files.ts`), sampai ada kalendernya.
+  Jendela Alert: 14 indikator dari jendela sampai diterima mesin (`derivatives_check.mjs` "an alert on a coin"). Beban: 120 alert di 12 koin dan 3 timeframe, 300 MB dan 0,022 vCPU (tanpa batas memori di image: 544 MB).
+- Belum dibuat dari tahap 1: panel Alerts di sisi kanan koin (tampilan baru: mockup dulu, bersama tahap 4). Tanda "angka sementara" di log (bagian Risiko) belum ada: alert mencatat angka yang dibacanya saat itu.
+- Saat dipasang: (1) migrasi `20261230_010` di dev; (2) kunci `alert-worker` dibuka: sumber ke `main`, `TERMINAL_URL` dan kuncinya ke `terminal-api`, variabel baru `ASSET_REDIS_URL` (akun baca Redis-Assets), dan watch path baru: `/apps/edge-bff/shared/instruments.ts`,
+  `/apps/edge-bff/shared/instrument-code.ts`, `/apps/edge-bff/terminal/src/data/derivativeRows.ts`, `/apps/edge-bff/terminal/src/app/lab/deriv/**`, `/apps/asset-indicator-worker/src/**`; (3) `main` untuk halaman dan mesinnya. Tiap langkah menunggu konfirmasi user.
 
 ## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
 

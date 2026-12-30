@@ -76665,6 +76665,32 @@
     "f8003f2de"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alerts on coins (the Terminal, the Alerts page, alert-worker)",
+   "errors": [],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/coin-alerts",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1055",
+   "title": "Alerts on coins, 15 of the futures indicators among them",
+   "finding": "To check: that an alert on a coin fires on the candle the chart shows it on, once, on 5m to 1M and 30m, in UTC; that every output offered of a futures indicator is what its pane draws with the settings of the chart; that nothing is judged before open interest and accounts are there or 120 seconds past; that a hole, a source that is away, a coin without a contract and a restart fire nothing false and lose nothing silently; that a coin is called by its pair in the window, the page, the notice, the email and Telegram, and the link opens its chart; that 'Market hours' hold nothing back on a coin; that a stock's alerts fire as before.",
+   "fix_commits": [
+    "80b1f73f3",
+    "8eabe047a"
+   ],
+   "fix_note": "",
+   "author_test": "apps/alert-worker/tests/coins.test.ts, terminal/tests/alertCoin.test.ts, tests/test_alerts.py, derivatives_check.mjs (an alert on a coin), coin_replay (2,014 firings on real candles counted apart), loadtest.ts digests of 2,500 stock alerts, 2026-12-30.",
+   "evidence": "verification/terminal_api/alerts/coin_replay/"
   }
  ]
 }
