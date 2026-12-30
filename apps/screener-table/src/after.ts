@@ -86,7 +86,10 @@ export function reachOf(def: { now?: unknown; ev?: unknown }): number {
   walk(def.now); walk(def.ev); return Math.min(n, 260);
 }
 /** on which bars a condition holds, as the Screener would say on each of them (screen.ts column, daily): the reading itself is shared with the page (every-bar.ts) */
-export function onBars(S: Screener, c: Cond, N: number, series: (c: Cond) => Series, bars: () => ReturnType<typeof everyBar>): Uint8Array { const d = onDays(S, c); return holdsOn(d, N, d.kind === 'number' ? series(c) : () => NaN, c.with ? series(c.with.c) : null, bars) }
+export function onBars(S: Screener, c: Cond, N: number, series: (c: Cond) => Series, bars: () => ReturnType<typeof everyBar>): Uint8Array {
+  // some candles back is the same stretch without its newest part, as it stood so many bars before (ERRORS M1770)
+  const d0 = onDays(S, c), ago = c.ago ?? 0, d = ago ? { ...d0, n: Math.max(1, d0.n - ago), ...(d0.w === undefined ? {} : { w: d0.w - ago }) } : d0, on = holdsOn(d, N, d.kind === 'number' ? series(c) : () => NaN, c.with ? series(c.with.c) : null, bars); if (!ago) return on; const out = new Uint8Array(N); out.set(on.subarray(0, Math.max(0, N - ago)), Math.min(N, ago)); return out;
+}
 /** what of a condition its days are read by */
 export function onDays(S: Screener, c: Cond): OnDays {
   const of = (x: Cond) => { const i = S.ind(x.i) as Ind; return unitOf(i, i.f.find((y: Filter) => y.k === x.f)!, x.p) }, f = (S.ind(c.i) as Ind).f.find((x: Filter) => x.k === c.f)!, num = f.kind === 'number', unit = num ? of(c) : '';

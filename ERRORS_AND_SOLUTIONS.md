@@ -24807,6 +24807,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class.** A chain of shell commands whose later steps assume the earlier ones worked: any generate, check, commit, push line.
 - **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
 - **Status.** Fixed.
+- **Again 2026-12-30** (`758e0fdf7`, the branch of the AI Screener, `docs/known-slop/KNOWN_SLOP.md` alone, put right minutes later): the list of the conflicted files was printed by the same command that joined one of them and committed. Neither the catalogue's test nor the ledger's sees the marks. A merge that conflicts ends the command; the files are joined, then `git diff --check` and the commit in the next.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
 ### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
@@ -25836,7 +25837,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1801 — On a phone a window opened from the Terminal's right panel lay under that panel, unseen (found 2026-12-30 by the author, while trying a finger on the Terminal's charts; the user: "Oke, perbaiki"; fixed in `60df3eabf`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1801 — On a phone a window opened from the Terminal's right panel lay under that panel, unseen (found 2026-12-30 by the author, while trying a finger on the Terminal's charts; the user: "Oke, perbaiki"; fixed in `60df3eabf` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** at 1100 px and below, "Open Broker inventory in a window" (and Institutional vs Retail, Foreign × Domestic, Broker summary, Top brokers) seemed to do nothing: the window opened behind the panel that covers the chart.
 - **Verified root cause:** the panel is a drawer there, above every window by design (`floatwin.ts`: z-index 80 over 50 to 59), so that it can be opened over one. Nothing made it leave when it was the one that opened the window.
@@ -25846,7 +25847,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `terminal_look/finger_check.mjs`: three windows at 390 px in front, closed with the panel back, the button's own fold kept.
 - **Lesson:** what a button opens is looked for at the point where it should be seen (`elementFromPoint`), not in the page's code.
 
-### M1800 — After a tap that also chose a line, a dot or a day the crosshair was gone, on Sector's large charts and in the Institutional vs Retail window (found 2026-12-30 by the author, while trying a finger on every chart; fixed in `4275e5612` and `2c8bbd7e1`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1800 — After a tap that also chose a line, a dot or a day the crosshair was gone, on Sector's large charts and in the Institutional vs Retail window (found 2026-12-30 by the author, while trying a finger on every chart; fixed in `4275e5612` and `2c8bbd7e1` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** a tap shows the crosshair for a moment; after 6 of 9 taps in Sector's Cumulative return window it was gone, and always in the Terminal's Institutional vs Retail window. The figures under it could not be read by a finger there.
 - **Verified root cause (events logged in the built page):** a browser follows a tap with a mousemove of its own, then the click. The click chooses what stands there and the chart is drawn again without its crosshair. Sector's own cure (SECTOR-QA-20261214 F-05, `keepTap`) remembered the tapped place and let it go at the first mousemove: the browser's own, just before the click.
@@ -25856,7 +25857,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** 9 of 9 taps in Sector's window; `verification/charts/finger_check.mjs` and `terminal_look/finger_check.mjs` tap every chart.
 - **Lesson:** a touch is tried with the browser's touch input, never with made-up pointer events: only the first brings the stand-in events.
 
-### M1790 — Long/Short Trap of another number of days than 3 said a different figure in every timeframe (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1790 — Long/Short Trap of another number of days than 3 said a different figure in every timeframe (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** HYPE, 2 days, 07:00 WIB: 66.8 % of the open positions at a loss were longs on 15 minutes, 51.6 % on an hour. Against every 5 minutes: 15 minutes 1.2 points off in the median (12 % of the candles over 5 points), an hour 2.6 (23 %).
 - **Verified root cause:** `lab/board/coin.ts` `held` counted what is still open from the rows of the candle itself (15 minutes) or of an hour. A position stands at the close of the row it opened in, so an hour of openings stood at one price. The 3 days are the publisher's, from 5 minutes, and were right.
@@ -25866,7 +25867,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** HYPE's real files: 0.00 points off in the last 24 hours, 1 and 2 days, 15m and 1h; `coin.test.ts` (1, 2, 3 days in five timeframes against every 5 minutes; fails on the old code).
 - **Lesson:** Before a proof by comparison is believed, one side has to be counted another way: both files were held side by side with the same formula, and both were wrong alike.
 
-### M1791 — The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1791 — The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** Sorted high to low, Longs liquidated began with $0 and ended with the largest; "Lower than 99 % of the last 300" stood beside the largest of them; "Sort by most extreme" was right by accident only.
 - **Verified root cause:** `sheet.ts` `value` and `place` took the signed figure. The Terminal draws one of two sides under zero: longs liquidated, longs at a loss, buying absorbed, positions closed, sold.
@@ -25876,7 +25877,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `board.test.ts`: every one-sided figure of every futures indicator, a large coin over a small one (fails on the old code).
 - **Lesson:** What a bar's direction means is said once, where the figure is declared, and every reader asks there.
 
-### M1792 — "Only if also" on longer candles read what nobody knew yet (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1792 — "Only if also" on longer candles read what nobody knew yet (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** A 5-minute column with "RSI 1h low" beside it: the candle of 16:05 was coloured by the RSI the hour had at 16:59. Latest and the 24h map showed signals that could not have been seen.
 - **Verified root cause:** `sheet.ts` `also` took the longer candle that holds the moment as it is now, closed or not.
@@ -25886,7 +25887,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coin.test.ts`: for four moments and four timeframes, every figure of all 23 indicators on the candles "as they stood" is that of a coin that was given nothing later; `board.test.ts`: a fall in the last ten minutes of an hour (fails on the old code).
 - **Lesson:** A figure at a moment is tested against one computed by something that has no later data at all.
 
-### M1793 — Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1793 — Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** At 16:00 to about 16:06 every cell of the three on an hour is empty, on 5 minutes always.
 - **Verified root cause:** Binance's account ratio of 5 minutes comes a minute after they end; the running candle had no row with one, and its figure was that of its own rows.
@@ -25896,7 +25897,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coin.test.ts`: 5, 15 and 60 minutes, one to four readings late.
 - **Lesson:** A cell that is empty at a regular time is a rule missing, not data missing.
 
-### M1794 — HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1794 — HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** A futures figure beyond its own 95th percentile without a colour, and coloured ones within it: on 5 minutes about half of each (four coins). The sentence of the settings said "above the 95th percentile"; for Funding, CVD, Trap and Buyers % it also left out that a low has to be under the middle.
 - **Verified root cause:** The Terminal stacks both markets in one pane and draws one line for the stack; the cell holds one of the two and took that line.
@@ -25906,7 +25907,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `cell.test.ts`: for every futures figure and kind of limit, the line drawn is the one that coloured, and the middle that is named is the one that kept a side out.
 - **Lesson:** What a cell says, what colours it and what the chart draws are held together by one test over all figures.
 
-### M1795 — The Indicators tab said "Live" of figures that were not (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1795 — The Indicators tab said "Live" of figures that were not (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** No live price ever came: "Loading" beside 32 cells coloured from the files of 07:00. The futures service dead before the page was opened: "Live" for ever. One coin stopped: "Live". A stream that hangs: "Live" for 6 minutes, never asked for again. The session ended: nothing says so, and the prices do not come back after signing in again. A coin whose files failed for 79 seconds was not asked for again for 12 hours, under "EDGE tries again".
 - **Verified root cause:** Age was measured from the newest coin only and only after the first word (`index.ts` `pill`, `frame.ts`); `door.ts` read neither the server's own `worker` and `live` nor its silence, and took "signed out" for "never again"; `feed.ts` gave up after three tries.
@@ -25916,7 +25917,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `door.test.ts`, `feed.test.ts`, `board.test.ts`; look check part fresh: each of these states in the built page, and back again by itself.
 - **Lesson:** A page is opened once with every service dead: what it says then is what it is worth.
 
-### M1796 — One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1796 — One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** RSI 15 in place of 14: the full files of 11 coins with their futures rows, the worker from 50 to 400 MB and one picture up to 1.6 s (7 s on a slow phone). Settings tried and left kept their figures. At the first opening on the beta 8 streams and 2.8 MB for what one gives in 0.7.
 - **Verified root cause:** `coin.ts` `enough` refused every number above the first setting; `sheet.ts` emptied its figures at 3,000 only; full files were never let go; `feed.ts` opened the stream anew 250 ms after every coin's file, and a coin nobody traded in the last minutes of a day, or one without rows, made every question a day long for all.
@@ -25926,7 +25927,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** HYPE: RSI 15 and 21, EMA 50 stay on the short file (at most 2e-7 off); EMA 200 keeps 1,200 of 8,712 candles, 7e-5 off, no other colour. `coin.test.ts`, `feed.test.ts` (11 files one by one: 2 streams, no day asked for twice). One picture of 11 coins: 97 to 104 ms with every coin moving.
 - **Lesson:** What data is needed is measured on the data, once, and forgotten when it is no longer needed.
 
-### M1797 — On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1797 — On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** On an iPhone nothing opened a cell's menu; after a tap the chart lay below the screen; in Add indicator three indicators could not be pressed because the choices lay over the list; a field enlarged the page.
 - **Verified root cause:** The menus listened to `contextmenu`, which an iPhone never says; nothing brought the chart into view; the list had a height of its own beside a part that takes what it needs; letters of 13 px in fields; the three dots stood on every title and over its limit.
@@ -25936,7 +25937,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** look check part phone, 390x664 and 360x640 with a real touch: 13 checks each.
 - **Lesson:** A new page is opened once at 360x640 with touch and every control is pressed.
 
-### M1798 — The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1798 — The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** "Nothing was extreme in the last 24 hours" with no file read yet; with 1D chosen over a column of 1h the line above the chart said the hour's figure without a word; 999 became 99.9, "97,5" became 99.9, each followed by "Settings saved".
 - **Verified root cause:** `lists.ts` judged an empty list alone; `index.ts` `detail` is the column's; `rule.ts` clamped, and a field of type number gives a comma back as nothing.
@@ -25946,7 +25947,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `board.test.ts`; look check parts windows, fresh, cells.
 - **Lesson:** Every text for "nothing" is read once with nothing loaded.
 
-### M1799 — One press in six on a cell of the Indicators tab did nothing (found 2026-12-30 by the author, while testing the tab with a finger; fixed in `41dd99fcc`, on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
+### M1799 — One press in six on a cell of the Indicators tab did nothing (found 2026-12-30 by the author, while testing the tab with a finger; fixed in `41dd99fcc` on the beta since 2026-12-30 (`f70276fbc`); tested by its author only)
 
 - **Symptom:** A press of 90 ms on a cell whose figure changes: 4 of 24 did not pick it; of 320 ms, 7 of 24. No error, nothing in a log.
 - **Verified root cause:** `table.ts` writes a cell's inside anew when its figure changes, several times a second. A press that began on an element that is gone by its end is no click: a browser's own rule. Measured by putting the old rule back.
@@ -26259,21 +26260,173 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
 - **Lesson:** a limit is measured on what is sent, not on what was typed.
 
-### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+### M1770 — "3 candles ago" is read as "in the last 3 candles", which leaves that very candle out, and "at least 9 candles ago" cannot be asked (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** "berapa jumlah saham di sektor energi dan sektor keuangan yang MACD golden cross 3 candle lalu dan RSI menembus ke atas 30 minimal 9 candle lalu?" gave 7 stocks, in 15.5 s and two tries. The note says how it was read (in the last 3; back to 20), so nothing is hidden, but none of the seven is what was asked: their newest MACD crossings are 0, 1 and 2 candles old.
 - **Verified root cause:** a crossing has `within` alone, how far back at most (`src/screen.ts`: `for (let d = 0; d < c.n; d++)`, so 3 looks at today, 1 and 2 candles ago). The form has no place for one candle, nor for the nearest one a crossing may be from, so the model takes what there is (`src/chat.ts`, the rule of `within`).
 - **General class:** a moment in the past that is a point or a lower bound, read as an upper bound. Every event of the catalog: crossings, candle patterns, breakouts, signals, on every timeframe, on the page, in the Terminal's chat and in the connector.
-- **Proposed (the form and the engine):** a window with two ends, from so many to so many candles ago; "3 candle lalu" both ends 3, "minimal 9 candle lalu" from 9 to as far as is kept (20), "dalam 3 candle terakhir" as now. Where only the newest event of a stock is kept (`X`, `Y` of an event), one that came again since is told as such.
+- **Solution (permanent; the form and the engine):** `ago`, the nearest candle a condition may have held on, beside the farthest: "3 candle lalu" both ends 3, "minimal 9 candle lalu" 9 to 20, "dalam 3 candle terakhir" as before. For prices on daily, weekly and monthly candles the engine looks at each of the 20 candles (a bit a day, made on demand in `src/history.ts`), so an event that came again since is not lost. What the question says is read by the program too (`momentsIn`), and a form that says another moment is asked for once more (`atMoment`).
+- **Covers:** crossings, signals, sides of a line, numbers and chart patterns; the page, the Terminal's chat (marks on the chart too) and the connector. **Not:** candles shorter than a day and figures of broker data, of which the last event alone is kept: a stock on which it came again since is left out, and the answer says so. Not coins, which have a reading of their own.
+- **Verified:** over 60 random conditions, more than 15 of them some candles back, give the stocks the Screener itself gives on those days (`tests/history.test.ts`); on the real figures of 23 December, energy stocks whose RSI fell under 30 between 5 and 10 candles back: 16, the same 16 as worked out apart from the published prices; the MACD of properties and infrastructures 3 candles back likewise (7, 6 of them with the volume spike). The model read four such questions right at the first try.
 - **Lesson:** a note that says "read as" is no answer where the engine holds the figures for the right one.
 
-### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; OPEN, asked of the user)
+### M1771 — An average price asked for a whole sector is answered with "EDGE cannot answer this question", though it can for twelve stocks (found 2026-12-30 in a question of the user's; fixed the same day in `0f79ec041` and `c7a5265f6`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
 
 - **Symptom:** "harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor teknologi, 1 November sampai 23 Desember 2026": three tries, 14.8 s, then the fixed sentence. Nothing says that 41 stocks are too many, or that naming some of them works.
 - **Verified root cause:** `src/figures.ts` refuses more than 12 stocks (`MOST_STOCKS` in `src/average.ts`: each stock has a broker file of its own), the refusal is told to the model alone, which can neither choose twelve by itself nor say why. The same request for BBCA, INDY and ADRO is answered; the six averages of BBCA and INDY are those of the raw broker rows to the rupiah.
 - **General class:** a limit of the program told to the model and not to the person: any request whose size, and not its meaning, is refused (stocks of an average price, of a table by the day, of figures of one's own).
-- **Proposed (the engine):** more stocks at once after a measurement of its seconds and memory, or the twelve these brokers bought most of with "12 of 41" and a button for the next; and in every case the limit told to the person in place of the fixed sentence.
+- **A second root cause, found with the model's own answer after the first fix:** "broker AK, BK dan ZP, investor asing" was written as four buyers, the three brokers with all of their clients and the foreigners beside them. Four are one too many, so it was refused; the second try put the three brokers together, which was refused too.
+- **Solution (permanent; the engine):** up to 150 stocks in one table, their files read 12 at once (`MOST_STOCKS`, `AT_ONCE`); of more, the 150 most traded, and the answer says so. The table begins with what the first buyer bought most, or with the prices furthest below what was paid where the lowest are asked; "Last vs buy" says how far. **TEMPORARY:** foreigners or domestic investors named as the clients of brokers are put on each of them by the program (`theirs` in `chat.ts`, a pattern of words): it covers average prices of named brokers alone, not a condition, a ranking or a type of broker. The general fix is EXEC UD1082 (who bought is told to the model once, and asked for in one place). Several brokers as one (`AK+BK`) are one buyer, as their net buying is.
+- **Measured (on Railway, reading alone):** 38 stocks of healthcare 4.9 s eight at once; 46 banks 3.2 s twelve at once, 1.0 s of it CPU, 4.7 MB read, about 25 MB for the moment; 200 days 5.1 s. The largest sector (139 stocks): 8.4 to 8.6 s, 3.3 to 3.5 s of it CPU, 11.2 MB read; over 250 days 12.4 s, 20.5 MB, about 55 MB for the moment. An answer is kept, so the same one again takes no reading.
+- **Covers:** sectors, industries, indices, groups and the stocks an answer above found. **Not:** the connector, which has no average price of a broker (the user's rule on raw broker data).
+- **Verified:** KLBF, SILO and MIKA by AK, BK and ZP for foreign clients, 2 November to 23 December, equal the rupiah and lots of the raw broker rows added up apart.
 - **Lesson:** a refusal for size ends in a smaller answer or in the limit itself, never in "cannot".
+
+### M1785 — "Which broker bought most of a sector's stocks" was answered with "EDGE cannot answer this question" (found 2026-12-30 by the agent in the ten combinations the user ordered, c9; fixed the same day in `0f79ec041` and `a36edec4e`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
+
+- **Symptom:** "broker mana yang paling banyak beli saham sektor energi bulan ini dan di harga rata-rata berapa?": three tries, 17 s, then the fixed sentence.
+- **Verified root cause:** a table by `broker` was there for one stock alone (`src/chat.ts`, M1670); of several it was refused, although the engine keeps what every broker bought of every stock by the day (`src/flows.ts`).
+- **General class:** a way to group that works for one thing and is refused for several, where the figures for several are there. The same can be asked by type of broker, which `investor` answers.
+- **Solution (permanent; the engine):** `src/by-broker.ts`: each broker's net buying of the stocks together, in the regular market, the stocks it bought most, and whose clients where the question says it. An average price is not put together over stocks of different prices; the program says so itself, and what the model writes of it is left out.
+- **Covers:** any list of stocks, over a window or between two days, on the page and in the chat. **Not:** the connector (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor"; `tests/by-broker.test.ts` holds that no route of it answers). Not a crossing table of brokers and stocks.
+- **Verified:** NI, XL and HP over the energy stocks, 1 to 23 December: 271.4, 229.2 and 177.9 billion rupiah, as the raw broker files of the 17 days added up apart.
+- **Lesson:** where the figures are kept by stock, day and broker, each way to add them up is asked for sooner or later.
+
+### M1786 — "Paling banyak dibeli" without "asing", as soon as the question named a number of days (found 2026-12-30 by the agent while building UD1062; fixed the same day in `9efefdddf`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author only)
+
+- **Symptom:** a table of foreign net buying by sector over 5 days said "Dalam 5 hari terakhir. Paling banyak dibeli: Industrials"; between two dates the same table says "Paling banyak dibeli asing".
+- **Verified root cause:** `sentence` in `ai_screener/src/table-words.ts` puts "asing" behind the first words of the sentence, and looks for them at its start, where the days had been put before it.
+- **General class:** a text changed by its place after another part was put in front of it.
+- **Solution (permanent):** the sentence is finished first, the days are put before it after that, in one sentence, with the last day of the broker data where the prices are newer (UD1062).
+- **Covers:** every table by group. **Not:** nothing known.
+- **Lesson:** a sentence made of parts is tested with every part it can have, together.
+
+### M1817 — "Healthcare: saham dengan Momentum tertinggi" listed ten of 38 stocks that all have the same figure (found 2026-12-30 by the agent in the user's picture; fixed the same day in `e230c8315`, on the branch; tested by its author only)
+
+- **Symptom:** a row of a table by sector was pressed; the page asked for the ten stocks of Healthcare with the highest Momentum. All read 102.4, and the ten shown were the first by the alphabet, under "Ini 10 saham teratas".
+- **Verified root cause:** `screenOf` (`apps/edge-bff/ai_screener/src/tables.ts`) ranks a row's stocks by the table's own figure, whatever it is. "Sector rotation: Momentum" is a figure of the sector, the same for each stock of it.
+- **General class:** a ranking by a figure that belongs to the group: every figure of the part "Sector strength", by sector and by industry.
+- **Solution (permanent):** the engine tells of a figure whether every stock of a row has one and the same (`same`, read from the figures, no list of names); such a row opens with all its stocks and no ranking. A ranking asked in words whose stocks all have one figure says so: "All 38 stocks have the same figure, so none comes first".
+
+### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; open: a mockup is with the user, UD1089)
+
+- **Symptom:** "Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic" added a column "Top buyers − sellers, Rp".
+- **Verified root cause:** no answer has a place for it. The brokers are told by name of one stock (its card), or of several stocks added together (`by-broker.ts`). The figures are there: every broker's net buying of every stock, by its clients, is on the engine's disk (`flows.ts`).
+- **Plan:** a table with a row for each stock and its three brokers by name and amount; the AI Screener and the Terminal's chat only, never the connector (the user's rule).
+
+### M1815 — An average price could not be added to a list, nor a table put in the order of its own column: twice "EDGE tidak dapat menjawab" (found 2026-12-30 by the user, picture with two X; fixed the same day in `e230c8315`, on the branch; tested by its author only)
+
+- **Symptom:** (1) "tammbah average price pricenya, broker domestic" under a list: cannot. The same asked anew ("keluarkan average price broker domestic") was answered. (2) "yang harga latestnya terjauh dari avg buynya?" under that table: cannot, though its column "Last vs buy" says it.
+- **Verified root cause:** the beta's log of 17:41 and 17:42 UTC. (1) `refused_at=["columns[0].i"]`: the model wrote the average price as a column, rightly, and the program refused it, for it is told in a table of figures alone; after the refusal the model gave up. (2) Nothing refused: the form had no place for "in the order of this column", so the model said cannot.
+- **General class:** a thing one kind of answer can show, asked for beside another kind; and an answer that cannot be asked on by what stands in it.
+- **Solution (permanent):** (1) an average price asked as a column makes the table of the very stocks above, with their figures beside it (`besideAverage`, `src/chat.ts`): of a ranking, of a list by conditions, of one stock, and of a table that gets one more column. (2) `table.sort` names the column the rows go by: the last price against the average buy, the farthest on either side, average buy or sell, net, or the first figure. The sentence says the first three.
+- **Not covered:** a condition by an average price over the whole market ("semua saham yang harganya 10% di bawah rata-rata beli asing"): it needs the file of every stock (stage 2).
+
+### M1814 — The average price somebody paid mixed the shares of before and after a stock split: PRDA "876" beside a price of 535 (found 2026-12-30 by the agent in the user's picture; fixed the same day in `e230c8315`, on the branch; tested by its author only)
+
+- **Symptom:** in "average price broker domestic" of Healthcare PRDA stood at an average buy of 876 and "−39.0%".
+- **Verified root cause:** PRDA split 1 for 5 on 18 December, inside the 10 days. The publisher marks in its files whether the broker lots stand on the prices' shares (`basis`; read from the published `actions` file of 27 December: PRDA `pending` until its window of 21 days ends). `onPriceBasis` brings the lots over only where it is decided (`terms`); `average.ts` added up lots of two kinds of shares and did not look at the status.
+- **General class:** any price worked out of rupiah over lots across a corporate action whose footing is not decided. On 30 December also GIAA (`pending`), PPGL and VKTR (`unresolved`), and PKPK, which split 1 for 10 on 29 December, after the newest broker day.
+- **Solution (permanent, by the publisher's own status, no name of a stock):** `One.brokers` hands over the undecided actions; where one lies between the first day and the newest price, no average price is told, the rupiah stay, and the note names the stock, the action and its day. The same in the table of one stock's brokers.
+- **The same mechanism elsewhere:** the Backtest leaves such a value empty already (`backtest-worker/src/basis.ts`). **Not here:** net buying in rupiah, which no split changes.
+- **Not covered:** until the status is decided (PRDA: 8 January 2027) its average price is not told at all.
+
+### M1813 — "Remove filter big brokers" took off another filter and left the one of that name, and one sentence was half English and half Indonesian (found 2026-12-30 by the user on the beta, two pictures; fixed the same day in `98ee6191b`, on the branch; tested by its author only)
+
+- **Symptom:** a screen held RSI, "Net buying by type (Institutions, Foreign clients ...)" and "Topic: Big brokers: accumulation". Asked "remove filter big brokers", the answer took off the net buying and kept the topic. Its sentence: "Filter net buying by broker type (institutions, foreign clients) was removed; the bandar accumulation topic stays. Ada 17 saham yang broker besarnya akumulasi ...".
+- **Verified root cause:** (1) the model is told the screen above in the words of its form, not of the page (`src/chat.ts` `question`, the line "The screen above holds"): "Net buying by broker type" and "topic brokers accumulation". The name "Big brokers" stands nowhere in what it reads, so it took the nearest. Nothing held the answer against the name. (2) The note is the model's, the rest of the sentence the program's in the language the model gives as a field; the two were not held together. In 159 earlier notes they never differed: it takes an English question in a conversation in Indonesian.
+- **General class:** a person calls a thing by the name the screen shows, and the reader knows it by another. Every chip whose name is not the form's: topics, Radar lists, a ranking, a size, an index by its code.
+- **Solution (permanent, the names derived from the page's own words, `src/taken-off.ts`):** the line gives the chips as the page writes them. An answer to a question that takes something off is held against it: what was named is gone, and what was not named is still there; else it is asked for once more, with both told by name. The second answer stands. The rule stands in the text the model reads. The sentence takes the language of the note, unless the question is plainly in the other.
+- **The same fix elsewhere:** "hapus RSI", "buang lq45", "hilangkan syarat RSI dan big broker". **Not here:** "hapus kolom RSI" (a column has its own way), "asing buang BBCA" (it sells).
+- **Not covered:** a thing called by neither its name nor its topic's ("hapus yang tadi"): the model's own reading; a test, a table or a figure over time asked to lose a condition is not held against its chips.
+
+### M1812 — One answer in nine was thrown away for one that had been cut off: of two calls under way the first to come was taken, whole or not (found 2026-12-30 by the agent in a hundred of the thousand questions; fixed the same day in `6d7485f67`, on the branch; tested by its author only)
+
+- **Symptom:** 11 of 100 answers came back "cut off", were asked again, and ended as 5 "cannot", 2 unread and 4 answers, after 24 to 51 s. The user's question over BBTN (M1808) lost its first try the same way.
+- **Verified root cause:** an answer that does not come within 4 s is asked for once more with little thought, and the first of the two is taken (`src/model.ts` `callSoon`; 4 s since UD1063). The light call may write 6,000 words and the first one 12,000. All 11 were cut at exactly 6,000: the light call ran into its own limit, "came first", and the other, still writing, was given up.
+- **General class:** a race that takes whatever comes first, also what is no answer. Any model whose second call has another limit (MiMo too).
+- **Solution (permanent):** a call that was cut off is no answer while the other still writes: that one has 12 s more; both cut, the first of them counts at once and is asked again as before.
+- **Seen after:** the same 11 questions asked again: one still cut off, by both calls, ten not; two that were "cannot" answered; the middle wait 35 s before and 23 s after.
+- **Not covered:** a question both calls think over to their limits; and the time itself, which is the words written (UD1083).
+
+### M1811 — "Which locals are absorbing?" was answered with the foreigners, and the price the big buyers paid with a support of the chart (found 2026-12-30 by the agent in the same hundred questions; fixed the same day in `6d7485f67`, on the branch; tested by its author only)
+
+- **Symptom:** "foreigners keep selling TLKM but price holds, which locals are absorbing?" told the brokers of the foreign clients. "tip dapet harga beli bandar WIRG di 150, masuk akal gak" told support and resistance. "top buyernya sudah beli >5% saham beredar" was held against the value traded, not the shares there are.
+- **Verified root cause:** (1) `clientsIn` (`src/chat.ts`) knew "local" and not "locals", so of two sides named it saw one; and with both named it did not look which one the question asks for. (2) A price somebody paid is made a table of average prices only where the model wrote `brokers`; written `levels`, nothing held it against the question's words. (3) The rule on a figure held against market cap has "market cap" alone.
+- **General class:** the question names the side it asks for, and the program's check reads one word of it.
+- **Solution (permanent):** of two sides the one the question word stands beside; what big buyers paid is a price of the brokers, unless the question names a level; "% saham beredar" beside "market cap" in the rule.
+
+### M1809 — One sequence of events asked in two wordings was screened over 20 days once and over 5 the other time, and "divergence" was two different figures (found 2026-12-30 by the agent, over the user's question whether the AI Screener can follow a sequence; fixed the same day with stage 1 of EXEC UD1087 in `b425a1709`, on the branch; tested by its author only)
+
+- **Symptom:** "saham yang sudah break divergence, kemudian break resistance, dan sekarang stochasticnya di bawah 40" was read as the MACD divergence within 20 days; the same with "urutannya: bullish divergence dulu, sesudah itu break resistance" as EDGE Divergence within 5. Both answers were empty. For the first that was wrong by the other reading: with EDGE Divergence and 20 days two stocks met it that day (GDYR, HMSP; prices to 2026-12-30). For the second, asked of liquid stocks (Rp 10B a day or more), 20 days finds none either.
+- **Verified root cause:** the order itself was read right both times (`after`), and the engine tells it right. (1) The rule on `within` (`apps/screener-table/src/chat.ts`, "No time said: 5 for a crossing or an event"; 20 for "sebelumnya", "pernah", "sempat") says nothing of events that follow one another, so the model takes either. (2) The dictionary gives "divergence" two clear figures (`terms.json`: EDGE Divergence and the MACD's) and no default, and the answer does not offer the other.
+- **General class:** a value the person did not name (a length, one of two figures for one word) left to the model, so the same question has more than one answer. Every sequence of events; every word of the dictionary with two clear figures.
+- **Solution (proposed, permanent):** the program, not the model, sets what was not said: every event of a sequence without a length takes the longest kept, told in the note; a word with two clear figures takes the first of the dictionary, and the other is one press away.
+- **Limits found beside it, not defects:** a sequence reads daily candles alone and 20 trading days back, and is asked of many stocks only: not of one stock's days, nor of what prices did after it.
+- **Built:** as proposed. `chained` in `src/chat.ts`: events in order without a length are looked for over 20 days, and the note says so; the dictionary's first figure of "divergence" is EDGE Divergence, "break divergence" its "Rise confirmed", the other reading one press away (`terms.json` `or`). Asked again with the rules of the branch: read so, GDYR and RUNS on the figures of 23 December.
+
+### M1808 — "How low did it go while it was under 1x" had no place in any answer: the model thought to its limit twice and answered nothing (found 2026-12-30 by the user, over BBTN's Trade Flow Ticket Size Ratio: "berapa max bottom ... ketika dia turun menembus 1X dan naik menembus 1X?"; fixed the same day with stage 1 of EXEC UD1087 in `b425a1709`, on the branch; tested by its author only)
+
+- **Symptom:** the fixed sentence of UD1060 with "Coba satu atau dua syarat dulu.", after 50.1 s and US$ 0.0095.
+- **Verified (the service's log):** four calls, 12,000 words written, both answers cut off at their limit before a word of the form (`refused_at`: "The answer is no JSON of the given form (it was cut off").
+- **Root cause, structural:** an answer is one of eight fixed kinds, and what can be asked of a figure depends on the kind. Tried on the engine with one condition of each sort: 23 of 56 pairs of a condition and a kind of answer are refused, among them the days of a crossing or a candle on the page, and anything held against its own past but a list of stocks.
+  What is wanted back (how deep, how long, how often, on average, since when, the record) has a place in almost none. The rules answer this with examples: 285 sentences of questions in 33,900 characters.
+- **General class:** a question is put together of parts (whose, which figure, in what state, over which time, what is wanted of it), and the answers are not. Every new combination is a gap, and a rule for it closes that one alone (M1588, M1605, M1688, M1806).
+- **Solution (proposed, permanent):** one calculator of those parts in the engine, and a form that names the parts (EXEC UD1087). Beside it, an answer cut off is asked again with little thought, not with the same.
+- **Built:** the calculator of parts (AI_SCREENER.md section 11), and a light second try after an answer that was cut off. The user's question asked again with the rules of the branch: "Paling rendah 0,73×, tercatat 1 Des 2026", its stretches under 1× beside it, the lowest marked in the indicator's pane. The first try was still cut off there, for another reason: M1812.
+
+### M1807 — Applying the repository's `.railway/railway.ts` would delete the beta's Screener engine and its data (found 2026-12-30 by the agent in the plan of a resize; nothing was applied; open: the file waits for a pull of its own)
+
+- **Symptom:** `railway config plan` for one volume's size listed 9 deletions and 8 other changes: the service `screener-table-beta` and its volume, variables of `asset-price-loader`, `asset-redis-worker`, `orc-test-runner` and `stockbit-updater`, a health check of `alert-worker`.
+- **Verified root cause:** the file is written by hand where services are made or changed outside it, and says of `screener-table-beta` only in a comment that it is "not declared here"; what the file does not name, the plan deletes.
+- **General class:** a declaration that is older than what it declares, applied whole. Any session that applies it for a small change of its own can do this.
+- **Way until then (TEMPORARY):** a change is made on a copy pulled that moment, the plan is read line by line, and the plan file itself is applied (`config plan --out`, `config apply --plan`), never the repository's file. **To do:** `railway config pull` into the repository with its comments kept, and a test that every service of the project stands in it.
+- **Lesson:** `railway config apply` reads the whole file; "0 destructive" is read in the plan before it, every time.
+
+### M1806 — "Kapan AK beli unusual?" was answered "cannot", though the figure is there for any broker (found 2026-12-30 by the user in the Terminal's chat over ANTM, and again over INDY: "kapan AK membeli secara tidak wajar"; fixed the same day with stage 1 of EXEC UD1087 in `b425a1709`, on the branch; tested by its author only)
+
+- **Symptom:** the fixed sentence of UD1060, and offered beside it "Kapan asing beli tidak biasa di ANTM". The model wrote as missing: "net buy tidak biasa oleh satu broker (AK)".
+- **Verified:** nothing is missing. Written by hand over the same chart, the same question is taken without a refusal as FL11 of one broker with the state "extreme_high", as FL21 (its rank among its own last days) and as FL41; the raw broker rows give days for both stocks. The rules hold "tidak biasa", "tidak wajar" to one indicator, `lb_unusual`, which knows foreigners and domestic investors alone (`src/chat.ts`, the line on Nego), while the rule of states over a chart calls the same word "extreme" of any figure (`src/marks.ts` STATE_RULE); no word of the dictionary (`terms.json`) stands for it, and a "cannot" of the model is passed on without a look at whether an indicator can hold what was named.
+- **Suspected, not yet confirmed:** that the first of the two rules is what the model followed. The check: the two questions asked again some times at one provider with the rule put right.
+- **General class:** a word that says how a figure stands against its own past ("tidak biasa", "tidak wajar", "abnormal") tied to one indicator, so it fails for whoever that indicator does not know: one broker, institutions, retail brokers, the biggest buyers; and a "cannot" nobody checks.
+- **Looked at by a second model too** (the user, 2026-12-30: "Coba deh consult ke Fable"), its claims checked in the code: "cannot" is the one answer that nothing checks (`chat.ts:595-597`); the only rule for the word leads to an indicator without brokers (`chat.ts:212`, and that indicator's synonyms); over a chart no hint of the dictionary is made of a buyer's words; the same mistake came back three times (AI_SCREENER.md section 7: M1588, M1605, M1688) because each time the person's word was written into the rules. Of the 31 "cannot" or unread among 269 recorded answers it judges 11 wrong, 13 right, 6 on the border, 1 not to be told; at least three of the 11 are fixed since.
+- **Found in checking it:** in a list of stocks FL11 of one broker is refused against its own past ("not kept long enough"), while FL21 of one broker is taken. A refusal that names indicators only by "reads one broker" can so lead to a second refusal and no answer.
+- **Solution (proposed, permanent), in this order:** (1) the program checks a "cannot": where every part the model calls missing is known to the catalog, the dictionary, the states or the brokers, and no word of the question is one without a figure, it is sent back once with the figures that can hold them, each tried by the program before it is named; a second "cannot" stands. (2) The rule on "tidak biasa" becomes one on any figure and any buyer, no longer than now. (3) The same figures as a hint before the question. No nearest figure is taken by the program itself (UD1060).
+- **Built:** (1) and (2) as proposed (`src/gives.ts`: each part the model calls missing is looked up and tried by the program; the rule of "tidak biasa" is of any figure and any buyer), (3) for a buyer named (`toldBuyers`). "kapan AK beli unusual?" over ANTM asked again with the rules of the branch: answered, as AK's rank among its own days above 90%, in 3.6 s. **Suspected before, now seen:** with the rule put right the model takes the figure at the first try.
+
+### M1810 — "Net sell" told as open to four readings where the question says whose it is, and told as read by a figure it was not (found 2026-12-30 by the agent in the ten questions of eight parts the user ordered, m4 and m5; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** "asing ... net sell di pasar reguler" was read right, and the note said: "net sell" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside "broker ritel net sell, investor domestik net buy" it named the figure of the domestic investors as the reading of the retail brokers' selling.
+- **Verified root cause:** `readings` in `src/heard.ts` tells of each trader's word one of whose indicators stands in the list, whatever that condition is of. A word of buying or selling says only the side; with the buyer named nothing is open.
+- **General class:** a note made from the words of the question and not from what was worked out.
+- **Solution (permanent):** a word at least half of whose indicators are figures of a buyer (read from the catalog's settings) is not told, and offers no other figure, where the question names the buyer; a buyer's own name ("investor domestik") is not told where the figure has it as a setting. Alone ("saham yang net sell") it is told as before.
+- **Covers:** foreigners, domestic investors, institutions, retail brokers and brokers by code. **Not:** "bandar", which stays open to several figures.
+
+### M1804 — "Industri telekomunikasi" was read as one of the two telecommunication industries (found 2026-12-30 by the agent in the same ten questions, m6; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** Telecommunication Services, 8 stocks, was taken and said in the note; Wireless Telecommunication Services, 10 stocks, was not.
+- **Verified root cause:** the model picks one name of the list, and nothing says that another name is a kind of it.
+- **General class:** an everyday word that covers several names of a list. In the lists of today this is the one pair whose shorter name ends the longer one; "Coal" and "Oil, Gas & Coal Support" are two different things.
+- **Solution (permanent):** a sector or industry whose name ends in the one taken is taken with it (`kindsToo` in `src/chat.ts`, read from the lists), and the note says so; not where the question writes the shorter name itself, or leaves the other out.
+- **Covers:** sectors and industries on the page and in the chat. **Not:** an everyday word for names that have no word in common, which stays the model's to read.
+
+### M1805 — The note of a table said it counts to 30 December, and its figures end on the 23rd (found 2026-12-30 by the agent in the same ten questions, m7; fixed the same day in `2c2173c50`, on the branch; tested by its author only)
+
+- **Symptom:** "Desember 2026 dihitung sampai 30 Desember 2026" over the foreign net buying of 1 to 23 December.
+- **Verified root cause:** days after the last broker day are cut from what is asked, and the model's sentence on them was put right for a list alone (`trimmed`, M1678), not for a table.
+- **General class:** a check made for one kind of answer that others need as well (KS-23).
+- **Solution (permanent):** a table's note goes through the same check, its average prices too.
+- **Covers:** every shape of table. **Not:** nothing known.
+
+### M1787 — The model was told how to fill the form and nowhere what the data is: a broker, an investor type and a type of broker stood beside one another as if they were one thing (found 2026-12-30 by the user, from M1771: "Asing dianggap pembeli keempat ... kita harus cari root cause generalnya"; the first step fixed in `30b5865ea`, on the beta since 2026-12-30 (`8c24e53e3`); tested by its author and in a blind trial)
+
+- **Symptom:** "broker AK, BK dan ZP, investor asing" was written as four buyers. Of 40 misreadings since 27 December, 15 are of a meaning the model was never told, 11 of a form without a place for it, 14 the program's own (the agent's own reading of their causes).
+- **Verified root cause:** 28,700 characters of rules say how each thing is written; what the model is called for stood in one sentence, and what a broker, an investor type or a market is, nowhere. The texts contradicted one another where they touched it: a rule read "Domestik, institusi, ritel: by type of broker" (domestic is an investor type), `terms.json` took "broker lokal" and "investor lokal" for one word, "dalam 5 hari terakhir" was a setting in one place and `within` in another, IHSG "no list of stocks" and the first of the lists, and what is not there was at once to be noted, left out and refused.
+- **General class:** rules added one by one for each misreading, without the picture they rest on. Every question of who, when or how much, on every indicator that asks it.
+- **Solution, step 1 (permanent, `src/context.ts`):** the picture first, in ten points and one order, each thing said once; the rules keep how it is written, and those that said it again or otherwise were cut or put right. Reviewed by three agents (Opus 5.6, high) against the code, 1,952 earlier questions and 86 asked on the beta: 47 findings, checked again one by one by the main agent; two rested on a test table without prices and were not taken (candle patterns are there on weekly candles; one broker over all markets is accepted).
+- **And in the program:** a word of buying or selling beside a named buyer ("domestik lagi buang") is no longer told as a figure that knows no buyer (`heard.ts`, read from the catalog's own settings).
+- **Covers:** the page, the Terminal's chat and the connector (its `how_to_ask`, since the user's "Update conector jg" of the same day). **Step 2, waits for the user:** who bought asked for in one place of the form for the 52 indicators that have it under four names, held by the program; and who owns a broker, which is published and dropped by `src/build.ts`.
+- **Lesson:** before a second rule on the same words is written, ask what the model would have to know for neither to be needed.
 
 ### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 
@@ -26408,6 +26561,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a mark moved by code while the figures beside it wait for an event of the user (KS-23, KS-14).
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
+
+### M1803 — A strategy whose coins alone were changed stood there as never tested (found 2026-12-30 while reading what an AI is told of a new version; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** a version saved with other `tickers` and nothing else was answered with "It stands on no test", and its row lost the experiments of the version before; the page and the journal then had no test beside it.
+- **Verified root cause:** `apps/ai-gateway/app/alarms.py` `BESIDE_THE_TEST` names what a test of a rule does not depend on, and the coins were not among it, though a test is written down coin by coin.
+- **General class:** a list of what may change without a new test that misses a field: the coins, and any field an entry rule gets later (a stop that follows the price is no such field: it changes the test).
+- **Fixed (permanent):** `coins` is in the list. A coin the test was never tried on is told so by itself (`cases.per_coin`). The longest time (`hold_hours`), which stands beside the rule, now is part of the test: with another one the tests are named anew.
+- **Verified:** `tests/test_gateway.py` `test_the_week_and_a_time_that_stays_with_what_was_tested`; the suites of gateway and engine (235).
+
+### M1802 — EDGE's count of a strategy went in 5 minutes before a trade does, so that a trade could have its stop reached in the count and not live (found 2026-12-30 in the first daily audit; changed the same day on the user's "Ok", on `dev`; tested by its author only)
+
+- **Symptom:** trade 10 (claude-6, long LIT): by its rule stopped at 2.1258, itself still open, its stop at 2.1203. The fills of eight trades were −0.4% to +1.5% off the count's.
+- **Verified root cause:** the count (`apps/asset-indicator-worker/src/replay.ts`) and the signals that are followed (`apps/ai-gateway/app/engine/study.py`) went in at the close itself, on the candles of the rule; a trade goes in one 5-minute candle later, and its stop and target are laid from there.
+- **General class:** a count of the past that does not go in, or out, as the engine does: every strategy, coin and timeframe, and any other asset once it is traded.
+- **Fixed (permanent):** where a coin's 5-minute candles are there (`fine`, since 2026-11-06) the count follows a trade on them as the engine does: in 5 minutes after the close, out at the stop, the target or the first open after its time. A stop or target at a line stays at its line. A coin whose 5-minute candles cannot be read is not counted, instead of counted the other way unseen.
+- **Not covered:** before `fine` it goes in at the close, as before. **Measured on the same dates (2,431 trades, 117 strategies, `day.py` `compare`):** +1.14% a trade as live, +1.21% at the close; 119 trades (4.9%) end won one way and lost the other; the launched ones +1.80% and +2.00%. So the older figures are a little too good.
+- **Verified:** `tests/replay.test.ts` (9), `tests/test_engine.py` (`fixed`, `by_rule`), the suites of gateway and engine (225).
 
 ### M1784 — A published file that was dropped on the way was given up at once: an AI got no test data, and EDGE's counts missed a coin for an hour (found 2026-12-30 in the hourly report; fixed the same day, on `dev`; tested by its author only)
 

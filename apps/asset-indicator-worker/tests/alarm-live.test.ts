@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Alarm } from '../src/alarm.ts';
 import { STEP } from '../src/bars.ts';
+import { itemOf, ITEMS, MARKS } from '../src/catalog.ts';
 import type { Room } from '../src/room.ts';
 import { contractOf, START, walk } from './fakes.ts';
 import { A, B, closers, days, five, mkt, stand, T } from './stand.ts';
@@ -60,6 +61,20 @@ test('an entry rule rings live where the past has it: figures over candles, agai
   const want = Object.fromEntries(all.map(a => [a.id, past(s.room, a, T - 10 * STEP)])); assert.deepEqual(Object.fromEntries(r.rang), want); assert.ok(Object.values(want).every(v => v.length), JSON.stringify(Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v.map(t => (t - T) / STEP)]))));
   // the figures it was judged on come with it, and what stood beside them
   const [k] = s.room.check([all[0]], T + 28 * STEP + 80)[0].coins[0].closes.slice(-1), b = s.room.coins.get(A)!.frames.get('5m')!.bars, n = b.c.length - 1; assert.deepEqual([k.now[0], k.beside[0]].map(v => v!.toPrecision(6)), [b.c[n], Math.max(b.h[n - 1], b.h[n - 2], b.h[n - 3])].map(v => v.toPrecision(6)));
+});
+test('what became very unusual at a close: 3 deviations, past percentile 99 or 1, or a flag of its own, and not at the close before', async () => {
+  const s = await stand([mkt(A), mkt(B)], T + 100); await s.look(); let seen = 0;
+  for (const [tf, coins] of [['15m', [A, 'CRYPTO:NOPE', B]], ['1h', [A]]] as const) for (const x of s.room.became(coins, tf)) {
+    assert.equal(x.waits, false); const own = [...new Set([...ITEMS.map(i => i.key)])], cols: Record<string, (number | null)[]> = {}; for (let i = 0; i < own.length; i += 12) Object.assign(cols, s.room.history(x.ticker, tf, own.slice(i, i + 12), 400)!.columns);
+    const very = (key: string, o: any, k: number): boolean | null => {
+      const all = cols[`${key}.${o.k}`], v = all?.slice(0, all.length - k); if (!v || v.at(-1) === null) return null; if (o.kind === 'flag') return v.at(-1) === 1;
+      const w = v.filter((y): y is number => y !== null).slice(-itemOf(key)!.window.len), y = w.at(-1)!, m = w.reduce((a, b) => a + b, 0) / w.length, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length); if (w.length < itemOf(key)!.window.len) return null;
+      return Math.abs(y - m) >= 3 * sd && sd > 1e-9 * Math.abs(m) || 100 * w.filter(q => q < y).length / (w.length - 1) > 99 || 100 * (w.filter(q => q <= y).length - 1) / (w.length - 1) < 1;
+    }, raised = new Set(MARKS.filter(m => m.compare === 'value' && m.level === .5).map(m => `${m.indicator}.${m.output}`));
+    const want = ITEMS.filter(i => i.outs.some(o => !o.late && !o.aside && (o.kind === 'figure' || raised.has(`${i.key}.${o.k}`)) && very(i.key, o, 0) === true && very(i.key, o, 1) === false)).map(i => i.key).sort();
+    assert.deepEqual(x.became.map(q => q.indicator).sort(), want, `${x.ticker} ${tf}`); seen += want.length; for (const q of x.became) assert.equal(q.source, itemOf(q.indicator)!.source);
+  }
+  assert.ok(seen > 0, 'some did'); assert.deepEqual(s.room.became(['CRYPTO:NOPE'], '15m'), []);
 });
 test('what is unusual now is what an alarm of that condition says, and how often it begins what a rehearsal counts', async () => {
   const s = await stand([mkt(A), mkt(B)], T + 100); s.room.recount(); await s.look(); assert.equal(s.room.unusual('5m').days, null, 'not counted yet'); s.room.recount(); let u = s.room.unusual('5m');

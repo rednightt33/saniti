@@ -1,5 +1,46 @@
 # Railway changelog
 
+## 2026-12-30 — `screener-table-volume` 5 → 10 GB (UD1022; the live site's Screener engine)
+
+The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 5 ke 10 GB".
+
+- **Before:** `screener-table-volume` (`b9025248`, `/data`, sfo) 2,537 of 5,000 MB used. **Now:** 10,000 MB, 2,537 used, READY (read back 15:52 UTC).
+- **How:** `railway config plan` of the repository's `.railway/railway.ts` showed nine deletions beside the resize, `screener-table-beta` and its volume among them (ERRORS M1807), so it was not applied. A copy of the live configuration was pulled into the scratchpad (`config pull --variables=unmanaged`; its plan:
+  "already up to date"), the one number changed there, the plan written to a file (one change, "safe") and that file applied.
+- **It restarted the engine**, though the plan said "deployEffect none": deployment `e5c18d9b` SUCCESS 15:52:46 UTC in place of `b756a2be`, the same commit `4355db7fa` and the same image; it had its table within 6 s. The live site answered 200 after it.
+- **Way back:** none, a volume cannot be made smaller. Billed by what is used, not by its size.
+
+## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
+
+- **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.
+- **Sync:** `origin/main` (`c74f7fab4`) merged before; nothing WAITING or BUILDING. The beta had moved to `f70276fbc` by another session (its files of the alerts and the phone), which is in this commit.
+- **1. `screener-table-beta` `2331458b`** (it was `7cdcd8dc`) SUCCESS 14:09 UTC. **2. `main` `c74f7fab4` to `8c24e53e3`: `edge-bff` `0132dcd1`** (it was `de30fd85`) SUCCESS 14:24 UTC, `/version` `8c24e53e3`. No migration, no variable; the table was not worked out again.
+- **Read back:** the connector's `how_to_ask` begins with the market and its data. On the engine, no model asked (`verification/screener/new_screener/tables_live.py`): average prices of AK, BK and ZP for foreign clients in 39 healthcare stocks 2.8 s, of all foreigners in the 139 stocks of the largest sector 7.6 s, the brokers of the energy stocks 0.1 s; asked again 0.03 s.
+- **Rollback:** `screener-table-beta` from `d44346b5b`; `main` back to the pages of `f70276fbc` by a revert.
+
+## 2026-12-30 — EXEC-AI-TRADER, every entry on statistics EDGE counted; `asset-indicator-worker` `55144e3c`, `ai-gateway` `da43075e`, `ai-trader-engine` `49a2cc72`
+
+- **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya", to the mock-up of the card and the list of what it asks; "Oke, wajib lah untuk statistician". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `55144e3c`** (it was `3c82294b`) SUCCESS 17:32 UTC. **2.** `20261230_150_ai_trader_points.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `da43075e`** (it was `0866316d`) and **`ai-trader-engine` `49a2cc72`** (it was `2a95c2d5`) SUCCESS 17:42 UTC. **4.** The texts of the ten scheduled tasks, read back letter for letter; Claude 7's with its owner's briefing ("Oke, pasang ke Claude 7."). **5.** The page with the push of this commit (`edge-bff`). No variable.
+- **Read back:** one point on all 11 coins by the deployed service, 116 s for all of them; beside a count written apart from it, on six coins, 42 trades of 43 within a hundredth of a percent, one apart by the order of prices within a candle.
+- **Rollback:** the three services to the deployments named; the new columns and the table may stay.
+
+## 2026-12-30 — EXEC-AI-TRADER, stage one of the ways out; `asset-indicator-worker` `3c82294b`, `ai-gateway` `0866316d`, `ai-trader-engine` `2a95c2d5`
+
+- **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang", to a list of twelve, and "Kemudian batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `3c82294b`** (it was `150bd150`) SUCCESS 16:39 UTC. **2.** `20261230_140_ai_trader_exits.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `0866316d`** (it was `5420ce14`) and **`ai-trader-engine` `2a95c2d5`** (it was `a143fcb8`) SUCCESS 16:40 UTC. **4. The ten scheduled tasks:** their text, read back and compared with the file it was sent from; nobody had changed one since. **5. The beta's page** with this push: the talk carries what the owner has open. No variable. The table of stops and targets costs some 15 ms a strategy and coin once a day: no change of cost.
+- **First look:** 16:40 UTC, `claude-1` and `claude-4` called for an unusual change of XMR, which both hold: 8 indicators at the 16:30 close.
+- **Rollback:** `ai-trader-engine` `a143fcb8`, `ai-gateway` `5420ce14`, then `asset-indicator-worker` `150bd150`, and the texts of before (`git show f5e9ec9db:apps/ai-gateway/task/`); the columns of the migration may stay, `hold_hours` goes back by its last lines.
+
+## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?" The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `150bd150`** (it was `7b6b49f2`) SUCCESS 13:04 UTC. **2. `ai-gateway` `5420ce14`** (it was `2197c863`) and **`ai-trader-engine` `a143fcb8`** (it was `e1a0d899`) SUCCESS 13:05 UTC (ERRORS M1802). **3.** `20261230_130_ai_trader_signals_as_live.sql` (DATABASE_CHANGELOG). All 117 strategies counted again by 13:23 UTC. No variable, no change of cost.
+- **Rollback:** the three deployments before, engine first; then the migration's UPDATE once more, and the counts are due at the next day's round.
+
 ## 2026-12-30 — EXEC-INDICATOR-BOARD: charts moved by a finger, the audit's nine fixes of the Indicators tab, a window in front of the phone's panel; `edge-bff` `de30fd85` on `f70276fbc`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang semuanya ke beta sekarang?" (charts by finger, the Terminal's window on a phone, the nine fixes of the Indicators tab). The live site is not in it.

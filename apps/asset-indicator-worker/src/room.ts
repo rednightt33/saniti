@@ -23,8 +23,8 @@ import { sig } from './read.ts';
 import type { Col } from './read.ts';
 import { comparedOf, ownPointAt } from './relative.ts';
 import type { Point } from './relative.ts';
-import { beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
-import type { Loaders, Readings } from './sheet.ts';
+import { became, beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
+import type { Became, Loaders, Readings } from './sheet.ts';
 
 export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
@@ -251,6 +251,13 @@ export class Room {
     const seen = this.check(MARKS.map((m, i) => ({ id: String(i), tickers: null, timeframe: tf, match: 'all' as const, conditions: [m] })));
     const ends = seen.flatMap(x => x.coins.map(k => k.closes.at(-1)!.at)), at = ends.length ? Math.max(...ends) : null;
     return { timeframe: tf, days: held?.days ?? null, at, marks: MARKS.map((m, i) => ({ ...m, per_day: held?.per_day[i] ?? null, now: seen[i].coins.filter(x => x.closes.at(-1)!.met && (x.waits || x.closes.at(-1)!.at === at)).map(x => x.ticker) })) };
+  }
+  /** what became very unusual (sheet.ts `became`) at the newest close of some coins. waits: the contract of that close is not there yet, so ask again. A coin that is not read, or whose candles have a hole, is left out */
+  became(tickers: readonly string[], tf: string): { ticker: string; at: number; waits: boolean; became: Became[] }[] {
+    return tickers.flatMap(ticker => {
+      const f = this.coins.get(ticker)?.frames.get(tf); if (!f?.bars.t.length || f.gap) return []; const at = f.bars.t.at(-1)! + TF_S[tf], waits = f.contract !== null && f.contractAt !== at;
+      return [{ ticker, at, waits, became: waits ? [] : [...(f.contract ? became(f.contract.readings) : []), ...became(f.price.readings)] }];
+    });
   }
   /** whether the 5-minute candles of a coin come: they do too where nobody trades its spot pair for a while, for then there is no candle (CVX on Binance: one in five, 26 to 28 Dec 2026, the same ones its exchange has without a trade, while
       its futures went on). Told from a feed that stands still by what comes beside it: a newer candle of another coin, the coin's own contract, and no trade of the pair that the contract's feed knows of */

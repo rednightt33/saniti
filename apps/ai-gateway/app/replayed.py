@@ -5,30 +5,40 @@ A count is [trades, won %, average win %, average loss %, a trade %, its 95% con
 import bisect
 from datetime import date, datetime, timezone
 
+LEAST_GRID = 30                                             # trades below which stops and targets are not compared
 LEAST_CI = 5                                                # trades below which no confidence interval is given
 DIFFER_PCT, DIFFER_LEAST = 10, 3                            # the two differ where the number of trades does by more than this and by at least so many: on the same candles the same rule goes in as often
 SAME_HOURS = 24                                             # two entries on one coin and side this close together are told as the same trade (the user 2026-12-30: "Ok gas")
 ANOTHER_PCT = .25                                           # as often, but a trade made this much more or less (percent of the position): at the middle of 43 that agree they are .01 apart, 5 are farther than .15
-Z = 1.959964
-HEAD = 'EDGE also counts each by itself, on every candle it has: in at the close the rule comes true at, one 5-minute candle before a trade goes in live. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
+Z, Z90 = 1.959964, 1.644854                                 # of a 95% and of a 90% interval
+# the ways out every strategy is counted with beside its own, on the same entries: stops in ATR, targets in times the stop (the user 2026-12-30: a table EDGE counts for each strategy, so that an AI need not guess)
+GRID = {'stops': [1, 1.5, 2, 3, 4], 'times': [1.2, 2, 3, 5]}
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
-def t95(n):
-    """the 97.5th percentile of Student's t with n degrees of freedom (Cornish-Fisher; within .01 from n = 4 on)"""
-    z = Z
+def student(n, z=Z):
+    """how many standard errors an interval reaches with n degrees of freedom, where it reaches z with many (Student's t by Cornish-Fisher; within .01 from n = 4 on)"""
     return z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2) + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3)
 
 
-def count(net):
-    """the count of trades that made these percents"""
+def count(net, z=Z):
+    """the count of trades that made these percents (or R)"""
     n, won, lost = len(net), [v for v in net if v > 0], [v for v in net if v <= 0]
     if not n:
         return [0, *[None] * 7]
     mean = sum(net) / n
-    wide = t95(n - 1) * (sum((v - mean)**2 for v in net) / (n - 1) / n)**.5 if n >= LEAST_CI else None
+    wide = student(n - 1, z) * (sum((v - mean)**2 for v in net) / (n - 1) / n)**.5 if n >= LEAST_CI else None
     two = lambda v: None if v is None else round(v, 2)  # noqa: E731
     return [n, two(100 * len(won) / n), two(sum(won) / len(won)) if won else None, two(sum(lost) / len(lost)) if lost else None, two(mean), *([None, None] if wide is None else [two(mean - wide), two(mean + wide)]),
             two(sum(won) / -sum(lost)) if sum(lost) else None]
+
+
+def grid_of(rows):
+    """what each stop and target of GRID made of the same entries, in R after costs, and last what the rule's own did: [trades, won %, average win, average loss, average, the lower end of its 90% interval] each. `rows`: a trade each, None where it is not over"""
+    if not rows:
+        return None
+    cells = [count([v for v in column if v is not None], Z90) for column in zip(*rows)]
+    return {**GRID, 'cells': [[*c[:6]] for c in cells]}
 
 
 def day_of(text):
@@ -58,12 +68,15 @@ def usual(tickers, frames, until):
     return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
 
 
-def figures(told, test, given, first=None):
-    """what ai_trader.replay keeps. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
+def figures(told, test, given, first=None, picked=None):
+    """what ai_trader.replay and ai_trader.point keep. `picked`: when it was chosen (seconds): what came since is told apart, for only that proves anything.
+    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
     good, coins = {t: x for t, x in told.items() if 'error' not in x}, {}
     same = {t: [v for at, v in x['trades'] if given[t][0] <= at < given[t][1]] for t, x in good.items() if t in given}
+    own_r = lambda rows: count([r[-1] for r in rows if r[-1] is not None], Z90)[4:7]          # noqa: E731
+    late = lambda x: [v for at, v in x['trades'] if picked is not None and at >= picked]      # noqa: E731
     for t, x in told.items():
-        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
+        coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
     began = [x['since'] for x in good.values() if x['since']]
     # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
     seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
@@ -74,8 +87,10 @@ def figures(told, test, given, first=None):
             for at, v in x['trades']:
                 split[a <= at < z].append(v)
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
-    return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
-            **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
+    # fine: from when on a trade was followed on 5-minute candles, as live
+    return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
+            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
+            'grid': grid_of([r for x in good.values() for r in x.get('grid') or ()]), **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 
 def differ(edge, own):
@@ -139,6 +154,36 @@ def count_said(c):
     return f'{n} trade{"s" * (n > 1)}, {won:.0f}% won, {net:+.2f}% a trade' + (f' ({", ".join(more)})' if more else '')
 
 
+def times_said(c):
+    """'3.1x': how many times the average loss the average win is"""
+    return f'{c[2] / -c[3]:.1f}x' if c[2] is not None and c[3] else 'no loss' if c[2] is not None else 'no win'
+
+
+def cell_said(c):
+    return f'{c[4]:+.2f} R a trade, {c[1]:.0f}% won, average win {times_said(c)} the average loss' + (f', {c[5]:+.2f} R at least (90%)' if c[5] is not None else '')
+
+
+def best_of(g):
+    """the cell whose average is the highest for sure, and which it is; None: too few trades to compare"""
+    rated = [(c[5], i) for i, c in enumerate(g['cells'][:-1]) if c[0] >= LEAST_GRID and c[5] is not None]
+    return max(rated)[1] if rated else None
+
+
+def grid_said(g, whole=False):
+    """what other stops and targets would have made of the same entries"""
+    if not g or not g['cells'][-1][0]:
+        return ''
+    own, best, many = g['cells'][-1], best_of(g), len(g['cells']) - 1
+    place = lambda i: f'stop {g["stops"][i // len(g["times"])]:g} ATR, target {g["times"][i % len(g["times"])]:g} times that'      # noqa: E731
+    out = f' Its way out: {cell_said(own)}.' + (f' Best of {many} stops and targets on the same entries: {place(best)}: {cell_said(g["cells"][best])}' + ('. The best of many looks better than it is: test it as an experiment' if whole else '') + '.' if best is not None else f' Fewer than {LEAST_GRID} trades: too few to compare stops and targets.')
+    if whole:
+        out += '\nEvery stop and target on the same entries, in R after costs: the average a trade (won %, average win in times the average loss); * its lower end (90%) is above 0'
+        for i, stop in enumerate(g['stops']):
+            row = g['cells'][i * len(g['times']):(i + 1) * len(g['times'])]
+            out += f'\n- stop {stop:g} ATR: ' + ', '.join(f'target {n:g}x {c[4]:+.2f}{"*" * bool(c[5] is not None and c[5] > 0)} ({c[1]:.0f}%, {times_said(c)})' if c[0] else f'target {n:g}x no trade' for n, c in zip(g['times'], row))
+    return out
+
+
 def match_said(b):
     """how the two counts stand to each other, in words"""
     m = b.get('match')
@@ -149,6 +194,30 @@ def match_said(b):
     words = '. THEY DIFFER' if m['differ'] else f'. {"" if m["edge"] == m["own"] else "NEARLY "}AS OFTEN, WITH ANOTHER RESULT' if m['other'] else ': the same' if m['edge'] == m['own'] and away < .05 else ': nearly the same'
     where = ', '.join(f'{t.split(":")[1]} {b["coins"][t]["same"][0]} for {b["coins"][t]["own"][0]}' for t in m['apart'])
     return f' On the data you fetched for your test {b["test"][0]} it goes in {m["edge"]} times ({edge:+.2f}% a trade), you counted {m["own"]} ({own:+.2f}%){words}{f", but not on {where}" if where and not m["differ"] else f", most on {where}" if where else ""}.'
+
+
+def shape_said(c, r):
+    """a count with what makes it: '24 cases, 33% won (35% needed to break even), average win +3.49%, average loss -1.87% (1.9x), profit factor 0.93, -0.09% a trade (-0.11 R, 90% interval -0.55 to +0.33)'"""
+    n, won, win, loss, net, _, _, factor = c
+    if not n:
+        return 'no case'
+    need = f' ({100 * -loss / (win - loss):.0f}% needed to break even)' if win and loss else ''
+    return (f'{n} case{"s" * (n > 1)}, {won:.0f}% won{need}' + (f', average win {win:+.2f}%' if win is not None else '') + (f', average loss {loss:+.2f}%' if loss is not None else '') + (f' ({times_said(c)})' if win and loss else '')
+            + (f', profit factor {factor:g}' if factor is not None else '') + f', {net:+.2f}% a trade' + (f' ({r[0]:+.2f} R' + (f', 90% interval {r[1]:+.2f} to {r[2]:+.2f}' if r[1] is not None else '') + ')' if r and r[0] is not None else ''))
+
+
+def point_said(p, ticker=None):
+    """what EDGE counted of a point, its own coin first. `p`: a row of ai_trader.point"""
+    f, t = p['figures'], ticker or p['ticker']
+    if f is None:
+        return f'could not be counted: {p["wrong"]}' if p['wrong'] else 'is being counted'
+    own, many = f['coins'].get(t), sum('error' not in c for c in f['coins'].values())
+    reached = lambda x: f' It came true {x["signals"]} times; the others are orders that were not reached, or came while a trade of it was open on the coin.' if x.get('signals') is not None else ''        # noqa: E731
+    out = f'{t.split(":")[1]}: ' + ('not read' if own is None else f'could not be counted ({own["error"]})' if 'error' in own else f'{shape_said(own["all"], own["r"])}.{reached(own)}')
+    out += f'\nAll {many} coins together: {shape_said(f["all"], f["r"])}.{reached(f)}'
+    if f['after'][0]:
+        out += f'\nSince it was picked: {shape_said(f["after"], None)}.'
+    return out + (f'\nNot whole: {p["wrong"]}' if p['wrong'] else '')
 
 
 def said(row, own=(), same=None, coins=False):
@@ -164,7 +233,7 @@ def line_of(row, own, coins=False, same=None):
     if not row or row['figures'] is None:
         return f'EDGE could not count it: {row["wrong"]}' if row else 'EDGE has not counted it yet.'
     b = beside(row['figures'], own)
-    line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}{more_said(b, same)}'
+    line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}{grid_said(b.get("grid"), coins)}{more_said(b, same)}'
     if coins:
         line += ''.join(f'\n- {t.split(":")[1]}: ' + (f'could not be counted: {c["error"]}' if 'error' in c else f'{count_said(c["all"])}' + (f'; on the data you fetched for your test {c["match"]["edge"]} trades, you counted {c["match"]["own"]}' if c['match'] else '')) for t, c in b['coins'].items())
     return line + (f' Its last count was not whole: {row["wrong"]}' if row['wrong'] and not coins else '')

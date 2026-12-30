@@ -1,0 +1,4 @@
+9. Setiap masuk punya sekurangnya satu kondisi ekstrem dari indikator derivatif (futures atau spot) sebagai alasannya. Ekstrem berarti salah satu: persentil 95 ke atas atau 5 ke bawah; 2 standar deviasi atau lebih dari rata-ratanya; Long/Short Z-Score 2 ke atas atau -2 ke bawah; atau ditandai EDGE sendiri (Liquidations, Long/Short Trap, Absorption, Taker Futures, Taker Spot). Indikator teknikal tidak dihitung, tetapi boleh menjadi syarat tambahan. Funding yang sekadar negatif belum ekstrem.
+   - Strategi: salah satu syarat di entry, boleh di setup. EDGE menolak meluncurkan yang tidak punya; boleh disimpan dengan launch false.
+   - Posisi yang Anda buka sendiri: salah satu syarat di titik masuknya (count_entry).
+   - Strategi yang sudah diluncurkan tanpa itu tetap berjalan. Cari batas ekstrem yang membantu, uji, lalu simpan versi barunya.

@@ -32,7 +32,7 @@ KEY = 'c' * 43
 SOURCE = Path(__file__).resolve().parents[2] / 'screener-table/src'
 COND = {'type': 'object', 'properties': {'i': {'type': 'string'}, 'op': {'enum': ['above', 'below']}}, 'required': ['i', 'op']}
 FORM = {'schema': {'logic': {'enum': ['all', 'any', 'some']}, 'need': {'type': 'integer'}, 'conditions': {'type': 'array', 'items': COND}, 'stocks': {'type': 'object'}, 'rank': {'type': 'object'}, 'like': {'type': 'object'}, 'figures': {'type': 'array'},
-                   'something_new': {'type': 'string'}}, 'groups': {'by': {'type': 'array'}, 'first': {'type': 'integer'}, 'order': {'enum': ['highest', 'lowest']}, 'figures': {'type': 'array', 'items': {'how': 1}}}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
+                   'something_new': {'type': 'string'}}, 'groups': {'by': {'type': 'array'}, 'first': {'type': 'integer'}, 'order': {'enum': ['highest', 'lowest']}, 'figures': {'type': 'array', 'items': {'how': 1}}}, 'measure': {'type': 'object', 'required': ['of', 'tell']}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
 DATES = {'price': '2026-12-23', 'broker': '2026-12-22', 'flow': False, 'patterns': {'daily': {'as_of': '2026-12-23'}, '1h': {'as_of': '2026-12-22'}}}
 RSI = {'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'n': 1, 'p': {'period': 2}, 'tf': 'daily'}
 ASK = {'logic': 'all', 'need': 1, 'conds': [RSI, {**RSI, 'id': 'c2', 'i': 'macross', 'f': 's1', 'op': 'in', 'v': None}], 'uni': {}}
@@ -342,6 +342,16 @@ def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, en
     assert 'conditions is missing' in call(site, 'test_condition')[1]
 
 
+def test_a_figure_over_time_is_a_sentence_and_its_table_and_its_indicator_goes_by_the_readers_rights(site, engine):
+    parts = {'of': ['BBTN'], 'fig': {**RSI, 'id': 'f1'}, 'tell': 'lowest', 'per': 'period', 'which': None}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'measure': parts}, {})
+    engine.answers['/v1/said/measure'] = (200, {'ask': ASK, 'measure': parts, 'says': 'BBTN: 24.1 on 14 Dec 2026.', 'parts': ['BBTN', 'RSI (14)', 'below 40'], 'heads': ['Period', 'Lowest'], 'rows': [['10 – 14 Dec', '24.1']], 'of': 3, 'notes': ['Prices to 23 Dec.'], 'dates': DATES}, {})
+    bad, text = call(site, 'measure_over_time', conditions=[{'i': 'I13'}], measure={'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}], 'measure': {'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}} and asked(engine, '/v1/said/measure')[0]['body'] == {'ask': ASK, 'measure': parts, 'rows': 1}
+    assert text.startswith('Read as: BBTN, RSI (14), below 40\n') and 'BBTN: 24.1 on 14 Dec 2026.\n\nPeriod | Lowest\n10 – 14 Dec | 24.1\n2 more are not shown here.\n\nPrices to 23 Dec.' in text
+    assert 'measure is missing' in call(site, 'measure_over_time', conditions=[{'i': 'I13'}])[1] and "no 'stocks' here" in call(site, 'measure_over_time', measure={'of': ['BBTN']}, stocks={})[1]
+
+
 def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine):
     """UD1011: the same test as the AI Screener's, and package 3, which is this caller's alone."""
     engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
@@ -511,7 +521,7 @@ def test_what_the_ai_screener_can_answer_the_connector_can(settings):
     answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
     routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
     used = {t[5] for t in connector.TOOLS.values()}
-    assert len(routes) == 6 and routes <= used and all(f"{path}'" in server for path in used)
+    assert len(routes) == 7 and routes <= used and all(f"{path}'" in server for path in used)
     # one side of a stock: each is told here, but for who bought most (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor")
     parts = re.findall(r"'(\w+)'", re.search(r'export const PARTS = \[(.+?)\]', (SOURCE / 'facts.ts').read_text()).group(1))
     assert set(parts) - {'all', *connector.SIDES} == {'brokers'} and set(connector.SIDES) <= set(parts)

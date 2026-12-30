@@ -117,4 +117,4 @@ export const Q = [
   ['d9', 'coba lagi tapi yang likuid saja', [{ c: [flow, streak(2)], s: { value_from: 10 } }], [['asing beli 3 hari dan aggressive buy baru positif', { c: [flow, streak(2)] }, ['RSI 14 below 60']]]],
   ['d10', 'stocks on any radar list with RSI below 50', [{ c: [rsi('below', 50)], s: ANY(1) }]],
 ];
-export const saidOf = x => ({ answer: 'screen', language: 'id', note: '', logic: x.logic ?? 'all', need: 1, conditions: x.c, stocks: { sectors: [], industries: [], indices: [], groups: [], cap_from: null, cap_to: null, value_from: null, price_from: null, radar: [], ...x.s }, rank: x.r ?? null, what: [], question: '', choices: [], missing: [] });
+export const saidOf = x => ({ answer: 'screen', language: 'id', note: '', logic: x.logic ?? 'all', need: 1, conditions: x.c, stocks: { sectors: [], industries: [], indices: [], groups: [], cap_from: null, cap_to: null, value_from: null, price_from: null, radar: [], ...x.s }, rank: x.r ?? null, ...(x.t ? { topics: x.t } : {}), what: [], question: '', choices: [], missing: [] });

@@ -114,6 +114,20 @@ class Entry(BaseModel):
                                                                                 'so positions may stack: test it the same way')
 
 
+class Enter(BaseModel):
+    """An entry by an order that waits for its price, in place of going in at the next candle."""
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    line: Level | None = Field(None, description='The line it stands at, as it stood at the close (gap_atr is not used here). None: it is laid from the close itself')
+    away_atr: float = Field(0, ge=-50, le=50, description='So many ATR(14) of the rule\'s timeframe above that line or close; below: negative. A short order half an ATR above the price: 0.5. For a price your owner names, how far it is from the price of now')
+    within: int = Field(ge=1, le=300, description='For how many candles of the rule\'s timeframe it waits')
+
+
+class Point(Entry):
+    """One way of going in, exact enough to be counted: what the market looks like at that moment (conditions, setup), how it goes in, and the way out. Coins, risk and one_at_a_time are no part of it."""
+    enter: Enter | None = Field(None, description='An order that waits. None: at the next candle')
+    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held; none: the longest in read_account')
+
+
 class Reading(BaseModel):
     """One figure of an indicator."""
     model_config = ConfigDict(extra='forbid')
@@ -208,6 +222,28 @@ def entry(e: Entry, catalog, coins, max_risk_pct, before=None):
             **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct', 'one_at_a_time') if (v := getattr(e, k))}}
 
 
+def point(p: Point, catalog, coins, max_risk_pct):
+    """a point as it is stored: an entry rule for every coin, with the way in"""
+    if p.conditions is None:
+        raise Refused('Give conditions: what the market looks like at the moment it goes in, in figures.')
+    e = {k: v for k, v in entry(p, catalog, coins, max_risk_pct).items() if k not in ('risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')} | {'coins': None}
+    if p.enter is None:
+        return e
+    if p.enter.line is None and not p.enter.away_atr:
+        raise Refused('An order stands at a line, or so many ATR from the close (away_atr). To go in at the next candle leave enter out.')
+    return {**e, 'enter': {**({'line': {k: v for k, v in level(p.enter.line, catalog, e['timeframe']).items() if k != 'gap_atr'}} if p.enter.line else {}), **({'away_atr': p.enter.away_atr} if p.enter.away_atr else {}), 'within': p.enter.within}}
+
+
+def enter_said(e, catalog=None):
+    """how it goes in: 'by an order at Long/Short Trap, average entry of the shorts, 0.5 ATR above it, which waits 16 candles'"""
+    w = e.get('enter')
+    if not w:
+        return 'at the next candle'
+    away = w.get('away_atr', 0)
+    off = f'{abs(away):g} ATR {"above" if away > 0 else "below"} ' if away else ''
+    return f'by an order {off or "at "}{named({**w["line"], "raw": True}, catalog) if w.get("line") else "the close"}, which waits {w["within"]} candle{"s" * (w["within"] > 1)}'
+
+
 def written(e):
     """an entry rule in the form save_strategy takes, to be copied and changed"""
     steps, s = [], e.get('setup')
@@ -226,14 +262,56 @@ def changed(old, new):
     return '; '.join(f'{"tickers" if k == "coins" else k} {said(old.get(k))} -> {said(new.get(k))}' for k in SINGLE if old.get(k) != new.get(k))
 
 
-# what a test of a rule does not depend on: how much is risked, when its AI is called, whether a second position goes in beside one
-BESIDE_THE_TEST = ('risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')
+# what a test of a rule does not depend on: how much is risked, when its AI is called, whether a second position goes in beside one, on which coins it runs: a test tells each coin by itself, and one it was not tried on is told so
+BESIDE_THE_TEST = ('coins', 'risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')
 
 
 def same_test(old, new):
     """whether what was tested of one entry rule is a test of the other"""
     rest = lambda e: {k: v for k, v in e.items() if k not in BESIDE_THE_TEST and v is not None}       # noqa: E731
     return bool(old and new) and rest(old) == rest(new)
+
+
+# an extreme of a derivative (the user 2026-12-30: "wajib paling tidak mengikutsertakan 1 kondisi ekstrim on why it went in", "Angka ekstrim yang saya maksud adalah angka di indikator derivatif"): so far out at least
+EXTREME_PCT, EXTREME_SD = 95, 2
+
+
+def extreme(c, catalog):
+    """whether a condition as it is stored asks for an extreme of a futures or spot figure: percentile 95 and above or 5 and below, 2 standard deviations or more, or as far as a mark of EDGE's own (asset-indicator-worker src/catalog.ts MARKS: a flag it raises
+    itself, a figure that is counted in deviations already). What is an extreme comes from the catalog, so that a new indicator is known here without a change"""
+    item, out = out_of(c, catalog)
+    if not out or item['group'] != 'Contract' or c.get('than') or c['level'] is None:
+        return False
+    up, level = c['op'].endswith('above'), c['level']
+    if c['compare'] != 'value':
+        return c['compare'] == 'percentile' and (level >= EXTREME_PCT if up else level <= 100 - EXTREME_PCT) or c['compare'] == 'sd' and (level >= EXTREME_SD if up else level <= -EXTREME_SD)
+    how = (c.get('over') or {}).get('how')
+    if out['kind'] == 'flag':
+        return up and level >= 0 and how in (None, 'sum', 'mean', 'max') and any(m['output'] == c['output'] for m in marks_of(c, catalog))
+    return how is None and any(m['compare'] == 'value' and m['op'].endswith('above') == up and (level >= m['level'] if up else level <= m['level']) for m in marks_of(c, catalog) if m['output'] == c['output'])
+
+
+def marks_of(c, catalog):
+    return [m for m in catalog.get('marks', ()) if m['indicator'] == c['indicator']]
+
+
+def extremes(e, catalog):
+    """the conditions of an entry rule, those of what came before among them, that are such an extreme whichever way they come true: where others count in the place of one, each of them is"""
+    steps, s = [], e
+    while s:
+        steps.append(s)
+        s = s.get('setup')
+    return [c for s in steps for c in s['conditions'] if all(extreme(x, catalog) for x in (c, *(c.get('or') or ())))]
+
+
+def extreme_words(catalog):
+    """what counts as one, for an AI"""
+    own = []
+    for m in catalog.get('marks', ()):
+        item, out = out_of(m, catalog)
+        if out and item['group'] == 'Contract' and m['compare'] == 'value':
+            own.append(named(m, catalog) if out['kind'] == 'flag' else said(m, catalog))
+    return f'a futures or spot figure (family "Contract") at percentile {EXTREME_PCT} and above or {100 - EXTREME_PCT} and below, or {EXTREME_SD} standard deviations or more from its mean' + (f', or one EDGE marks itself ({"; ".join(own)})' if own else '')
 
 
 def alarm_of(name, e):

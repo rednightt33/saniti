@@ -71,9 +71,13 @@ class Worker:
         """how often it would have rung in the candles held; it reads weeks of every coin, one after another"""
         return await self._post('/v1/rehearse', {'alarm': alarm, 'quiet_seconds': quiet_seconds}, 90)
 
-    async def replay(self, ticker, timeframe, rules, cost_pct, least_reward):
-        """[{id, since, until, trades: [[when, percent]]} or {id, error}]: what entry rules would have made on every candle there is of a coin. It waits for the pasts asked for before it"""
-        return (await self._post('/v1/replay', {'ticker': ticker, 'timeframe': timeframe, 'rules': rules, 'cost_pct': cost_pct, 'least_reward': least_reward}, PAST_S))['rules']
+    async def became(self, tickers, timeframe):
+        """[{ticker, at, waits, became: [{indicator, output, source, value, sd, pct}]}]: what became very unusual at the newest close of each of these coins; waits: its contract is not there yet"""
+        return self._json(await self._get('/v1/became', tickers=','.join(tickers), tf=timeframe))['coins']
+
+    async def replay(self, ticker, timeframe, rules, cost_pct, least_reward, grid=None):
+        """[{id, since, until, trades: [[when, percent]], grid} or {id, error}]: what entry rules would have made on every candle there is of a coin. It waits for the pasts asked for before it"""
+        return (await self._post('/v1/replay', {'ticker': ticker, 'timeframe': timeframe, 'rules': rules, 'cost_pct': cost_pct, 'least_reward': least_reward, **({'grid': grid} if grid else {})}, PAST_S))['rules']
 
     async def catalog(self):
         if self.held is None or self.clock() - self.held_at > CATALOG_S:

@@ -3,7 +3,7 @@
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
-import type { AiApi, AiReplay, AiState, AiTalks } from './ai-types.ts';
+import type { AiApi, AiEntry, AiReplay, AiState, AiTalks } from './ai-types.ts';
 import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
 
 edge.ahead = pageAhead();
@@ -22,12 +22,13 @@ export const api: Api & AiApi = {
   ai: () => get<AiState>('/ai'),
   aiBars: (ticker, tf) => get<BarsAnswer>('/ai/bars' + q({ ticker, tf })),
   aiReplay: (trader, name, version) => get<AiReplay>('/ai/replay' + q({ trader, name, version })),
+  aiEntry: (trader, trade) => get<AiEntry>('/ai/entry' + q({ trader, trade })),
   aiPause: (trader, paused) => send('POST', '/ai/pause', { trader, paused }),
   aiLimit: (trader, calls_per_day) => send('POST', '/ai/limit', { trader, calls_per_day }),
   aiCall: (trader, o) => send('POST', '/ai/call', { trader, ...o }),
   aiUncall: (trader, id) => send('POST', '/ai/uncall', { trader, id }),
   aiTalk: (trader, talk) => get<AiTalks>('/ai/talk' + q({ trader, talk })),
-  aiSay: (trader, message, talk) => send('POST', '/ai/say', { trader, message, ...(talk ? { talk } : {}) }),
+  aiSay: (trader, message, talk, about) => send('POST', '/ai/say', { trader, message, ...(talk ? { talk } : {}), ...(about ? { about } : {}) }),
   aiTheme: (trader, o) => send('POST', '/ai/theme', { trader, ...o }),
   state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),

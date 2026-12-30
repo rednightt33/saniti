@@ -116,6 +116,20 @@ def side_by_side(q):
     return tabled('figures', [], {}, cols=cols, rows=[{'t': r['t'], 'name': r['name'], 'last': r['last'], 'v': [(k * 7 + j * 3) % 50 - 20.4 for j in range(len(cols))]} for k, r in enumerate(ROWS[:5])], of=5, next={'id': [], 'en': []}, notes=['Under it.']) | {'says': {'id': 'Ini angkanya.', 'en': 'x'}}
 
 
+def measured(m):
+    """An answer of the calculator (EXEC UD1087): twelve weeks of a figure, or as many months, as the request says; every part a button but the one there is nothing else for."""
+    from datetime import date, timedelta
+    week, tell = m['per'] == 'week', {'total': 'total', 'average': 'average'}[m['tell']]
+    days = [date(2026, 9, 28) + timedelta(days=7 * k) if week else date(2026, k + 1, 1) for k in range(12)]
+    groups = [{'k': d.isoformat() if week else d.isoformat()[:7], 'from': d.isoformat(), 'to': (d + timedelta(days=4)).isoformat(), 'n': 5, 'of': 5, 'v': 1e8 * (k % 5 + 1), 'avg': 2e7, 'lo': 1e7, 'hi': 3e7, 'sd': 1, 'chg': 1, 'later': None, 'day': 2e7 * (k % 5 + 1), 'prev': 12.5 if k % 2 else -40.0} for k, d in enumerate(days)]
+    menu = lambda now, xs: [{'text': t, **({'on': 1} if t == now else {'m': x})} for t, x in xs]        # noqa: E731
+    return {'kind': 'measure', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': []}, 'measure': m, 'notes': [], 'next': {'id': ['Kalau per bulan?'], 'en': []}, 'says': {'id': f'<b>{tell}</b> {m["per"]}.', 'en': 'x'},
+            'pack': {'of': m['of'], 'fig': {'en': 'Volume', 'id': 'volume', 'u': 'shares', 'own': 'volume'}, 'state': None, 'per': m['per'], 'tell': m['tell'], 'which': 'newest', 'h': 5, 'now': '2026-12-23', 'today': '2026-12-23', 'tf': 'daily'},
+            'names': [{'t': m['of'][0], 'm': {'groups': groups, 'hit': [11], 'from': days[0].isoformat(), 'to': '2026-12-23', 'of': 60, 'n': 60, 'now': 1, 'all': 1, 'mean': 1}}],
+            'parts': [{'k': 'of', 'text': 'AAXX', 't': 'AAXX', 'menu': [{'text': 'AAXX', 't': 'AAXX', 'on': 1}, {'text': 'ABXX', 't': 'ABXX', 'm': {'of': ['ABXX']}}]}, {'k': 'fig', 'text': 'Volume', 'menu': []},
+                      {'k': 'per', 'text': f'by {m["per"]}', 'menu': menu(m['per'].title(), [('Week', {'per': 'week'}), ('Month', {'per': 'month', 'which': None})])}, {'k': 'tell', 'text': tell, 'b': 1, 'menu': menu(tell.title(), [('Total', {'tell': 'total'}), ('Average', {'tell': 'average'})])}]}
+
+
 def with_chart(q):
     """An answer of one stock with the chart above it (UD1032): one side of it, a list of one, the days it met a condition (none), and which stock is meant."""
     base, drawn = {'language': 'id', 'by': BY, 'note': '', 'dates': DATES}, {**side_by_side('panel')['data']['chart']}
@@ -130,6 +144,8 @@ def with_chart(q):
 
 
 def answer(q):
+    if 'per minggu' in q:
+        return measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None})
     if 'berchart' in q:
         return with_chart(q)
     if 'panel' in q or 'angka' in q:
@@ -185,6 +201,8 @@ def serve(route):
             return route.fulfill(json={'items': [{'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
         if path.endswith('/screen'):
             SCREENS.append(json.loads(req.post_data))
+            if 'measure' in SCREENS[-1]:
+                return route.fulfill(json=measured(SCREENS[-1]['measure']))
             if 'cols' in SCREENS[-1]:
                 return route.fulfill(json=with_columns(SCREENS[-1]))
             return route.fulfill(json={k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')})
@@ -410,6 +428,40 @@ def test_a_sector_pressed_shows_its_stocks_and_no_model_is_asked(page):
     page.click('.an tr[data-w]')
     page.wait_for_timeout(100)
     assert len(SCREENS) == 1
+
+
+CARD = """() => { const e = [...document.querySelectorAll('.an')].at(-1), t = e.querySelector('.ms'), R = [...t.rows], box = t.parentElement.getBoundingClientRect(), of = c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect() }, n = R[0].cells.length;
+  const gaps = Array.from({ length: n - 1 }, (_, k) => Math.min(...R.map(r => of(r.cells[k + 1]).left)) - Math.max(...R.map(r => of(r.cells[k]).right))); return { gaps, rows: R.length - 1, heights: [...new Set(R.map(r => Math.round(r.getBoundingClientRect().height)))], over: t.scrollWidth - t.parentElement.clientWidth, hi: t.querySelectorAll('tr.hi').length, at: R.findIndex(r => r.className === 'hi'),
+  right: box.right - Math.max(...R.map(r => of(r.cells[n - 1]).right)), left: Math.min(...R.map(r => of(r.cells[0]).left)) - box.left, chips: [...e.querySelectorAll('.prt')].map(c => Math.round(c.getBoundingClientRect().height)), cut: [...e.querySelectorAll('.prt')].some(c => c.getBoundingClientRect().right > innerWidth), logos: [...e.querySelectorAll('.prt img')].map(i => i.naturalWidth) } }"""
+
+
+def test_a_question_over_time_stands_as_its_parts_and_each_can_be_changed_without_the_model(page):
+    """EXEC UD1087, the mockup of 2026-12-30: the row of the answer marked, five rows and then all, a menu for each part, and a part changed asks the engine alone."""
+    ask(page, 'volume per minggu')
+    page.wait_for_selector('.an .ms')
+    page.wait_for_timeout(200)
+    x = page.evaluate(CARD)
+    assert x['rows'] == 5 and x['heights'] == [32] and x['over'] <= 0 and (x['hi'], x['at']) == (1, 1) and set(x['chips']) == {26} and not x['cut'] and all(x['logos']), x
+    assert max(x['gaps']) - min(x['gaps']) <= 2 and min(x['gaps']) >= 12 and abs(x['left'] - 12) <= 1 and abs(x['right'] - 12) <= 1, x
+    page.click('.an [data-ms="rows"]')
+    assert page.locator('.an .ms tbody tr').count() == 12 and page.locator('.an [data-ms="rows"]').inner_text() == 'Show less'
+    # the menu: in the window, the one taken in focus, closed by Escape with the focus back on its part
+    SCREENS.clear(), SENT.clear()
+    part = page.locator('.an [data-ms="part"]').nth(1)
+    part.click()
+    b = page.locator('.ms-m').bounding_box()
+    assert b['x'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width'] and b['y'] + b['height'] <= page.viewport_size['height'] and page.evaluate('document.activeElement.innerText') == 'Week' and 'No AI, no cost' in page.locator('.ms-m').inner_text()
+    page.keyboard.press('Escape')
+    assert page.locator('.ms-m').count() == 0 and page.evaluate('document.activeElement.dataset.ms') == 'part'
+    page.keyboard.press('Enter')
+    page.keyboard.press('ArrowDown')
+    page.keyboard.press('Enter')
+    page.wait_for_function('() => [...document.querySelectorAll(".an .prt")].some(e => e.innerText.trim() === "by month")')
+    sent, = SCREENS
+    assert sent['measure'] == {'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'month', 'tell': 'total', 'which': None} and not SENT and page.locator('.me').count() == 1 and page.locator('.an .ms tbody tr').count() == 5
+    # it goes with the next question as what it is now
+    ask(page, 'x')
+    assert SENT[-1]['turns'][-1]['measure']['per'] == 'month'
 
 
 def test_a_new_default_reaches_who_had_the_default_and_no_one_who_chose(page, monkeypatch):
