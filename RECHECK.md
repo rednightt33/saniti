@@ -334,7 +334,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/one-sentence` | One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks | `ffd78ffc8` | beta |
 | Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 
-## Menunggu uji ulang: 1646 item
+## Menunggu uji ulang: 1705 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -703,6 +703,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 0 | 59 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4166,21 +4167,85 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-futures-audit/A3-16` | Negative Offset: the newest candles say "Read when the candle closes" | `f8003f2de` | beta | M1728 | 0 |
 | `agents_20261230-futures-audit/A3-17` | 999,999 is written "1000.00K", 999,999,999 "1000.00M" | `f8003f2de` | beta | M1734 | 0 |
 
+### The AI Screener and the AI chat in the Terminal's right panel (lab) (59)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261230-screener-audit3/words-1` | "Golden cross MA20 sama MA50" marks MACD (8,21,5) turning positive, because MACD stands on the chart | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/words-2` | The program turns the side round: "lose VWAP" is marked as crossing ABOVE, "tidak uptrend" as bullish, "volatilitas rendah" as low volume | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-3` | "Tandai saat asing jual tapi harganya naik" marks days on which foreigners BOUGHT | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-4` | "Harganya belum naik" is answered with stocks that crashed; the flat ones are left out, and the note explains only the other word | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-5` | "Tren naik", "uptren", "bullish trend", "lagi bagus" are told as "distance to the last peak above 1 SD": most of those stocks are in a downtrend | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-6` | Words with their own side or candle are told as another, often the opposite: "three black crows" as Three White Soldiers, "cross down" as golden cross, "sign of weakness" as breakout | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-7` | "Tandai saat kena ARB" marks 410 ordinary days, rises included | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-8` | "All time high" is a one-year high, and nothing says so but the chip | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-9` | A word of kind "none" is not held: written twice, its stand-in is given as the answer | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-10` | Parts of a question that can be dropped or turned with no check: "selain/kecuali", days other than "minggu lalu", lower-case codes, "salah satu/ato", P/E and dividend | `4f11bf7a3`, `50fa62d12` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-11` | "Kenapa turun dalam banget di sini?" over 12-23 Oct is answered with 30 December | `163968f4c`, `f70fb0623` | branch | M1752 | 0 |
+| `agents_20261230-screener-audit3/words-12` | "Berapa persen saham LQ45 di atas MA200?" gets no percent, and a note that says it was worked out | `4f11bf7a3`, `50fa62d12` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-13` | A length written in words is dropped: "dalam tujuh hari" is tested over 20 days | `4f11bf7a3`, `50fa62d12` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-14` | "CVD divergence", "OBV divergence", "hidden divergence", "basis" are marked by something that is none of them | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/words-15` | Dates and messages that mislead: a period over the turn of a year, and "try 1D" on a 1D chart | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/abuse-1` | The settings of the chart's indicators have no limit of length: a question of 10 characters can carry 100,000 more to the paid model | `f70fb0623` | branch | M1755 | 0 |
+| `agents_20261230-screener-audit3/abuse-3` | A slow call that is given up is counted at the price of the quick one that answered in its place | `f70fb0623` | branch | M1755 | 0 |
+| `agents_20261230-screener-audit3/abuse-4` | A sentence the model writes stands as EDGE's own, unchecked: a wrong number of stocks, a price target, 'beli sekarang', an address | `f70fb0623` | branch | M1755 | 0 |
+| `agents_20261230-screener-audit3/abuse-5` | Work that no choice of the table has is charged as if it were read from it, and two kinds of question are under no limit at all | `f70fb0623` | branch | M1755 | 0 |
+| `agents_20261230-screener-audit3/figures-1` | "harganya belum naik" gives the stocks that fell MORE than IHSG, not those that have not risen | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/figures-2` | "berapa persen ...?" is never answered: the percent is not in the answer, while the sentence says it was worked out | `4f11bf7a3`, `50fa62d12` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/figures-3` | "Mengikuti chart Anda" is written while the list uses another ranking or unit than the chart has | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/figures-4` | Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost | `50fa62d12`, `bcda7ddfe` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-5` | A setting the question itself names is ignored for indicators without choices (MACD, ATR, Stochastic, Supertrend, CCI, PPO, Keltner): the chart's is taken and claimed | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/figures-6` | Net Flow / Turnover or Persistence of the "Top gross buyers" becomes the net buying of FOREIGNERS, not the nearest choice | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/figures-7` | Broker Buy Breadth as "Number of brokers" is listed with a % sign | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-11` | "kenapa turun dalam banget di sini?" over 12 to 23 October is answered with why INDY fell on 30 December | `163968f4c`, `f70fb0623` | branch | M1752 | 0 |
+| `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-13` | Names and chips that contradict or hide the setting used | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/marks-1` | A number of days said for something else (how long after, or in an earlier question) silently replaces the length the indicator has on the chart | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/marks-2` | The chip names another length than the one that was worked out: "Net 20D above 10%" over figures of 5, 7 or 10 days | `43b48cf61`, `50fa62d12`, `163968f4c` | branch | M1747 | 0 |
+| `agents_20261230-screener-audit3/marks-3` | "Pernah kayak gini nggak": the answer stops at 12 periods and gives 12 as the count, and the share that rose is of those 12 alone | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-4` | A question about broker data asked over a chart that is not 1D never finishes: "Reading the chart..." stays, with the buttons twice | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/marks-5` | "Tandai saat asing jual tapi harganya naik" marks days on which foreigners bought | `50fa62d12` | branch | M1748 | 0 |
+| `agents_20261230-screener-audit3/marks-6` | Conditions joined with "atau" are read only where all of them have data: the newest days and all older ones are left out unsaid, and the figure in the table is of the wrong one | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-7` | Nothing tells that marks of broker or trade data end a week before the chart does | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-8` | With a percentile or average line on the chart "ekstrem" marks the high side alone, under two chips that say both sides | `163968f4c` | branch | M1751 | 0 |
+| `agents_20261230-screener-audit3/marks-9` | "Kapan lagi seperti ini" without days picked cannot be answered while a broker or trade indicator is on the chart, and blames days nobody picked | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-10` | "Di sisi beli", green, on days when institutions were net sellers | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-11` | On another timeframe a mark covers one candle of its day or week, the last or the first | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-12` | "Harga nyentuh bollinger band bawah" counts closes under the band, not touches | `163968f4c` | branch | M1751 | 0 |
+| `agents_20261230-screener-audit3/marks-13` | Words of an answer that a reader stumbles over | `f70fb0623` | branch | M1753 | 0 |
+| `agents_20261230-screener-audit3/marks-14` | Beside a coin a condition on a line is named as something it is not: "SMA 35 above SMA 35" | `163968f4c` | branch | M1751 | 0 |
+| `agents_20261230-screener-audit3/marks-15` | "Kenapa turun dalam banget di sini?" over picked days is answered with another day, though the chat can answer it | `163968f4c`, `f70fb0623` | branch | M1752 | 0 |
+| `agents_20261230-screener-audit3/marks-16` | "Tertinggi/terendah 120 hari" on days without a price change is decided by a rounding rest | `163968f4c` | branch | M1751 | 0 |
+| `agents_20261230-screener-audit3/process-1` | "Ask again" does nothing in the Terminal's chat, after every failure and after Stop | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-2` | An answer with marked days opened again shows a second table under the first, with other days and other figures | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-3` | A question typed for the chart in front goes to the stock of the answer that arrives while it is typed | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-4` | "Reading the chart…" for ever (and two rows of buttons) when the chart has other candles than the question was asked on | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-5` | "Coba di 1D": the chart is put on 1D, and the answer still says "Coba di 1D" | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-6` | When a file of the page or the chart's data does not load, the chat on 1D answers "cannot be read on this timeframe. Try 1D" | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-7` | "Two different days" is said once, then gone: after a condition is taken off, and when the answer is opened from the history | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-8` | After five questions "balik ke yang pertama" cannot be answered, and neither the model nor the person is told | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-9` | While the broker sums or daily prices are being prepared the person is told to name an indicator, and two calls are paid | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-10` | OpenRouter's 402 (credit used up) is told as "its key is refused. The key OPENROUTER_API_KEY has to be renewed" | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-11` | A slow answer is signed "Low" though High was chosen, and shows half of what is counted against the day | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-13` | A long indicator name pushes "5 days later" out of the panel, at its usual width too | `f70fb0623` | branch | M1754 | 0 |
+| `agents_20261230-screener-audit3/process-14` | On a phone the model's name is cut where the models differ: "DeepSeek V4.1 Flash 1…" | `f70fb0623` | branch | M1754 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1646 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1705 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 171 |
+| `open` | belum diperbaiki | 177 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 308 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2805** |
+| **Total** | | **2870** |
 
-Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 177 baris `open`, 110 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

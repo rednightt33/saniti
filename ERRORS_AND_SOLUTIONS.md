@@ -25855,6 +25855,88 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1747 — The settings a question names, or the chart has, were not those the figure was worked out with, and the answer named others (found 2026-12-30 by three agents of the check the user asked for, EXEC UD1061; each worked out again by the agent on raw prices and broker rows; fixed the same day in `4f11bf7a3`, `50fa62d12` and `163968f4c`, on the beta; tested by its author only)
+
+- **Symptom:** "golden cross MA20 sama MA50" beside a MACD was marked as "MACD turns positive"; "insti flow sangat negatif, 5 hari kemudian" was read at 5 days on a chart of 13 (−1.4% where the chart's own gives +1.0%), and a "5 hari" of an earlier question did the same to the next one; "insti flow 10 hari di atas 10%" was worked out at 10 days under a chip that said 20; "MACD 5 35 5" beside a chart of 8/21/5 gave 8/21/5 under "Mengikuti chart Anda"; a concentration in rupiah was listed in lots under the same words; 47 brokers stood there as "47%".
+- **Verified root cause:** (a) a number anywhere in the last questions counted as a length (`namedKeys`, `asShown`); (b) the words of a mark were built from the Terminal's defaults and the chart, never from what the condition had (`wordsHere`); (c) only settings that are a choice of the catalog had a place in the form; (d) "followed" was judged by comparing two names, and no name says the unit or by what a figure is ranked (`listedOn`).
+- **General class:** what is computed and what is said of it are made in two places from two sources. Every indicator with a setting, every way to a list, a mark, a test, a share and a coin.
+- **Solution (at the words and at the reading):** `paramsOf` is the one source of both; `lengthsOnly` takes out how long after and how long ago, and an earlier question counts only where it names the indicator; `numbers-asked.ts` reads the numbers behind an indicator's name; two readings are told apart by the settings the figure differs by (`apartBy`, `S.matters`), and both are named by them.
+- **Verified:** `tests/marks.test.ts` asks every indicator with a length three ways (named, the chart's, neither) and compares the number in the words with the one in the series that is read; `tests/audit3.test.ts`, `tests/listed.test.ts`.
+- **Lesson:** a label is derived from the request that was run, and a test holds the two together for the whole catalog.
+
+### M1748 — The traders' words led to the other side, to a neighbour, or to a list to pick from where only one thing is meant (found 2026-12-30 by an agent of the same check; fixed the same day in `50fa62d12`, on the beta; tested by its author only)
+
+- **Symptom:** "lose VWAP" marked the days the price came back over it; "ritel jual" was read as the institutions buying; "volatilitas rendah" as low volume, "tidak uptrend" as bullish; "asing jual tapi harganya naik" was a sum of 50 days, on 147 of whose 210 days foreigners bought; "belum naik" as weaker than the IHSG, which had fallen 15%, so 120 of 355 stocks that had not risen were missing and 26 that had stood there; "three black crows" asked which candle was meant; "insider borong" was answered, on the model's second try, with foreigners.
+- **Verified root cause:** `terms.json` gave a word its indicator and not its side, or the nearest one; a second answer of the model stood, whatever it put in the word's place; and a word that was taken was told only where it had several readings.
+- **General class:** a word is matched and what it says of the figure is not checked. All 277 words, over a chart, a coin and the whole market.
+- **Solution (at the dictionary and at the check behind it):** every word was read again with its side (`agrees`, `saysIt`), one word for each candle pattern; a denial ("bukan uptrend") turns it; the second try is held as the first (`standsIn`), but where the question defines the word itself; every word that was taken for something is told.
+- **Verified:** the filters of all words run on the invented market and, by a script, 106 of them on the real one; `tests/heard.test.ts`, `tests/marks.test.ts`.
+- **Lesson:** a dictionary entry is a figure **and** a side; it is tried with its opposite.
+
+### M1749 — Parts of a question went missing without a word: "selain", "kemarin", numbers in words, codes in small letters, how many (found 2026-12-30 by an agent of the same check with replies written by hand, and by the agent in "berapa persen saham LQ45"; fixed the same day in `4f11bf7a3` and `50fa62d12`, on the beta; tested by its author only)
+
+- **Symptom:** "saham selain bank" could give the banks; "RSI di bawah 30 kemarin" today's; "net buy asing antm" another stock's; "5 saham" ten; "lima ratus miliar" five billion; "berapa persen" a count and no percent.
+- **Verified root cause:** the checks after the model (`lost`, `slip`, `either`, `timeless`) read digits, capitals and "atau" alone.
+- **General class:** a check made for the form the first case had. KS-44.
+- **Solution (at the checks):** `said-in.ts` reads number words, codes in small letters, exclusions, past days and counts; `kept`, `anotherDay`, `asMany`, `denied` ask for them once, each with a right and a wrong form.
+- **Verified:** `tests/audit3.test.ts`: each is asked for once and stands when written so again; whole questions cost no second call.
+- **Lesson:** a new check is tried with the same thing said in words, in small letters and in slang.
+
+### M1750 — A number that was replaced was told only if the model wrote so, and the program threw its note away; a fault of the program was sent back to the model as its own (found 2026-12-30 by an agent of the same check, the second by the agent while fixing it; fixed the same day in `50fa62d12`, on the beta; tested by its author only)
+
+- **Symptom:** "RSI 10" on the page is worked out at 9: with an empty note nobody knew. Beside a chart "Likuid dibaca sebagai ..." vanished as soon as the program had a word of its own. A pattern built wrong in the new code came back as "The answer is no JSON of the given form", twice, each time paid for.
+- **Verified root cause:** nothing compared the numbers of the question with those of the request; `listedOn` set the note in place of adding to it; the reader of the reply took every `SyntaxError` for bad JSON.
+- **General class:** what the person has to know rests on the model's goodwill; an error class that two sources throw.
+- **Solution:** `replaced` writes the sentence itself; the model's sentences stay unless they are of the same settings; `NoJson` is the reader's own error.
+- **Verified:** `tests/audit3.test.ts`.
+- **Lesson:** a guarantee is the program's to give; a caught error is one that only that place can throw.
+
+### M1751 — Marks were told in words that say something else: "SMA 35 above SMA 35", a touch that is a close, an extreme of one side under two chips (found 2026-12-30 by an agent of the same check; fixed the same day in `163968f4c`, on the beta; tested by its author only)
+
+- **Symptom:** beside a coin a price over its average read "SMA 35 above SMA 35" and a crossing "above"; "nyentuh bollinger" counted closes under the band, 21 periods against 52 touches, and said half of it; with a percentile line on the chart "ekstrem" marked the high side alone.
+- **Verified root cause:** a coin had a function of its own for the words (`wordsOfCoin`) that put the indicator's name before the comparison whatever stood there; the low side of a percentile line was read for one state of three (`shared/states.ts`).
+- **General class:** two functions for one thing; a rule given to one of its cases.
+- **Solution:** `withName` for shares and coins; the mirror of the line for every state that has two sides; an average on the chart is a middle and no limit; `byClose` says that the close was read.
+- **Verified:** `tests/coin.test.ts`, `tests/audit3.test.ts`, `ai_screener/tests/told-whole.test.ts`.
+- **Lesson:** a state is tried on both of its sides with every kind of line the chart can have.
+
+### M1752 — "Kenapa turun di sini?" over days picked on the chart was answered with the newest day (found 2026-12-30 by three agents of the same check in answer t15 of the beta; fixed the same day in `163968f4c` and `f70fb0623`, on the beta; tested by its author only)
+
+- **Symptom:** 12 to 23 October picked (−14.9%); the answer told of −3.4% on 30 December, with a small grey line that the days picked were no part of it.
+- **Verified root cause:** the program held the days picked for the brokers alone; the card of "why" knows the newest day only.
+- **General class:** context the person gave, used by one kind of answer and not by the others.
+- **Solution (in the program):** over days picked, "why" is the big days among them, with who bought and sold, after what they came to together (`chat.ts`, `bigFound`).
+- **Verified:** `tests/audit3.test.ts`, `tests/test_ai_screener_beside_chart.py`.
+- **Lesson:** what the person picked goes before what an answer usually is of.
+
+### M1753 — An answer beside a chart left out what limits it: twelve told as the count of 51, days without data unsaid, "di sisi beli" over net selling (found 2026-12-30 by an agent of the same check; fixed the same day in `f70fb0623`, on the beta; tested by its author only)
+
+- **Symptom:** "pernah kayak gini" said up in 10 of 12 where it was 35 of 51; "RSI di bawah 40 atau net ratio ..." was read only where both had data, so 30 December went unmarked; marks of broker data ended a week before the chart and nothing said so; days on which institutions sold were "di sisi beli"; a period over New Year showed one year; a mark of a day covered one candle of an hour.
+- **Verified root cause:** the search ended at the number it draws (`shared/alike.ts`); one range for all conditions whatever joins them (`over-days.ts`, `over-coin.ts`); the side was taken from the band and not from the figure's sign.
+- **General class:** a bound of the drawing or of the data taken into the figure, and not told. KS-14, KS-44.
+- **Solution (at the reading):** all are counted, the twelve closest drawn, and said; `toldOver`; `dataTo` names the day the data goes to; the side only where the sign agrees; both years; a day from its first candle to its last.
+- **Verified:** `ai_screener/tests/told-whole.test.ts`, `tests/marks.test.ts`.
+- **Lesson:** a figure says over which cases it is before it says what they show.
+
+### M1754 — Ways out that led nowhere in the chat: "Ask again" dead, "Reading the chart…" for ever, "Coba di 1D" on 1D, a second table, a question that went to the stock left before (found 2026-12-30 by two agents of the same check; fixed the same day in `f70fb0623`, on the beta; tested by its author only)
+
+- **Symptom:** as the title. Besides: what did not load was called a wrong timeframe; "dua hari yang berbeda" went away with a condition taken off; after five questions "balik ke yang pertama" had no first; data being prepared cost two calls and asked for an indicator's name; credit used up was told as a key to renew, with the setting's name; an answer that High did not finish was signed "Low"; a note of the model was left out of the plain days.
+- **Verified root cause:** the page's button carried the chat's own attribute; a reading that ends at once wrote its words before the waiting was put over them; null meant "wrong candles" and "failed" alike; the sentence was made at the question and not at the list; four turns were sent and nothing told of the others.
+- **General class:** a state with two meanings, and a way to the same place that lacks what the other has (KS-11, KS-24, KS-26).
+- **Solution:** `OWN` names the chat's presses; a reading begins after the drawing that asks for it; `failed` beside "cannot be read"; `apart` is a field of the list; the first question goes along with how many are left out (`gap`); `BEING_MADE`, `MODEL_CREDIT`, `slow`.
+- **Verified:** six tests in Chromium (`tests/test_ai_screener_beside_chart.py`), `tests/audit3.test.ts`.
+- **Lesson:** every way out is pressed once after each way in.
+
+### M1755 — A question of ten characters could carry a hundred thousand more to the paid model, and a sentence of the model stood as EDGE's (found 2026-12-30 by an agent of the same check; fixed the same day in `f70fb0623`, on the beta; tested by its author only)
+
+- **Symptom:** the settings of a chart's indicators had no limit of length: a list of brokers of 127 KB became 104,605 characters before the question, sent up to four times. "BBCA pasti naik 50% ke Rp 12.000, beli sekarang" stood word for word before a list. Twenty conditions with lengths of their own took 8 s of the one maker and were charged as 21 of 3,000 units; a press on an answer passed no limit.
+- **Verified root cause:** `onOf` looked at the shape of the settings and not at their size; the model's free sentences were cut to a length and read by nobody; units counted conditions, not work.
+- **General class:** a limit held for the parts one thinks of (the question, the selected text, the turns) and not for the whole request; text of a model shown as one's own.
+- **Solution (at the door):** settings are numbers, short words and lists of 150 at most, and what is told of them is bounded; `own-words.ts` reads every free sentence: no address, no advice, no certainty, in a note no figure that stands neither in the question nor in the request; `charge.ts` bills a series, a past day and a test where they are made.
+- **Verified:** `tests/audit3.test.ts`; of 683 notes of earlier trials none was changed but two lists of ranges.
+- **Open, asked of the user:** what one account may spend in a day (UD1027) and what the page's own route hands out of broker data (UD1022).
+- **Lesson:** a limit is measured on what is sent, not on what was typed.
+
 ### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
 
 - **Symptom:** before "saham yang naik sejak akhir tahun lalu" the model was told that there is no figure of "akhir tahun" (a way to write "window dressing"); before "saham yang asing jual saat naik", RSI above 70 ("sell on strength"). Seen in what the model is told, not in an answer of the beta.

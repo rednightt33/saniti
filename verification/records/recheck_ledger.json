@@ -77117,6 +77117,1763 @@
    "fix_note": "",
    "author_test": "apps/alert-worker/tests/coins.test.ts, terminal/tests/alertCoin.test.ts, tests/test_alerts.py, derivatives_check.mjs (an alert on a coin), coin_replay (2,014 firings on real candles counted apart), loadtest.ts digests of 2,500 stock alerts, 2026-12-30.",
    "evidence": "verification/terminal_api/alerts/coin_replay/"
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-1",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-1",
+   "title": "\"Golden cross MA20 sama MA50\" marks MACD (8,21,5) turning positive, because MACD stands on the chart",
+   "finding": "agent \"words\", words-1, high: t07 (recorded, beta): \"tandai golden cross MA20 sama MA50\" on BBCA with MACD, Bollinger, SMA 35, RSI on the chart -> \"43 periode sejak Jan 2018, terakhir 18 Des\", chip \"MACD (fast 8, slow 21, signal 5) turns positive\". No sentence says that MA20/MA50 was left. The button offered to change it, \"Golden cross\", is 50 and 200, not the 20 and 50 asked. The same with a correct model reply, locally: \"MA5 golden cross MA20\" -> MACD; \"tandai breakout 1 tahun\" with Support/Resistance on the chart -> \"Broke resistance\"; \"volume spike 3x / 5 kali rata-rata\" with Relative volume on the chart -> \"Relative volume 20 above usual\" (1 SD), the 3x/5x gone; \"tandai saat harga terbang\" with Relative volume on the chart -> high-volume days, falls included. · should be: From px_BBCA.json (own calculation): SMA20 crossed above SMA50 on 20 days since 2018, last 2 Dec 2026 (as t13 rightly tests, same words, answer \"test\"); MACD 8/21 crossed above 0 on 45 days, last 18 Dec 2026. Only 1 day is in both.",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-2",
+   "title": "The program turns the side round: \"lose VWAP\" is marked as crossing ABOVE, \"tidak uptrend\" as bullish, \"volatilitas rendah\" as low volume",
+   "finding": "agent \"words\", words-2, high: In process, with the model's reply written RIGHT: \"tandai saat lose vwap\" (I43 l1 crosses_below) -> \"Price crosses above VWAP (Month)\". \"tandai saat tidak uptrend\" (I61 negative) -> \"Peaks and bottoms bullish\". \"tandai hari yang bukan uptrend\" (price below EMA 20, EMA 20 on the chart) -> \"Price above EMA 20\". \"tandai resisten jadi support\" (I64 s1, broke resistance) -> \"Broke support\". \"tandai saat volatilitas rendah\" (ATR % extreme_low, RVOL on the chart) -> \"Relative volume 20 below usual\". calls 1, nothing refused, no note. · should be: Losing VWAP is falling below it; \"bukan uptrend\" is everything but bullish; resistance that becomes support is a broken resistance; low volatility is a small price range, not little volume.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-3",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-3",
+   "title": "\"Tandai saat asing jual tapi harganya naik\" marks days on which foreigners BOUGHT",
+   "finding": "agent \"words\", words-3, high: t10 (recorded, beta), BBCA: \"131 periode sejak Mar 2024, terakhir 18 Des\", chips \"Foreign Strength 50D negative\" and \"Price up that day\". Small print: \"Foreign Strength 50D is not on your chart, so its usual setting is used.\" Nothing says that it is a sum of 50 days. The table lists 18 Dec, 16 Dec, 10 Dec, 4 Dec, 1-2 Dec, 23-27 Nov as \"asing jual\"; t09, the same chat and stock, lists 18, 10, 4, 1-2 Dec and 24-27 Nov as days foreigners bought more than Rp 200B. · should be: Own count from bk_BBCA.json and px_BBCA.json, 2 Jan 2024 to 23 Dec 2026: 206 days are marked; on 144 of them foreigners were net BUYERS that very day (regular market), on 62 net sellers. The newest eleven marks were all net buys: 18 Dec +389.8B, 16 Dec +17.4B, 10 Dec +224.1B, 4 Dec +328.7B, 2 Dec +353.7B, 1 Dec +420.5B, 27 Nov +250.7B, 26 Nov +283.1B, 25 Nov +323.0B, 24 Nov +409.6B, 23 Nov +174.5B. Days that truly were \"asing jual, harga naik\": 79, of which 17 are not marked.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-4",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-4",
+   "title": "\"Harganya belum naik\" is answered with stocks that crashed; the flat ones are left out, and the note explains only the other word",
+   "finding": "agent \"words\", words-4, high: s03 (recorded, beta): \"saham yang lagi diakumulasi bandar tapi harganya belum naik\" -> 235 stocks, \"Gain vs IHSG (3 months) below 0\". The sentence says how \"diakumulasi\" was read and nothing of \"belum naik\". · should be: From the raw closes of 30 Dec: IHSG fell 15.15% over 63 days, so \"below IHSG\" here means having fallen more than 15%. All 235 stocks fell at least 15.2%, 200 of them more than 20%, the median -31.7%; the first six rows -26.9, -33.3, -33.7, -17.1, -15.7, -34.9%. On the 23 Dec table, of the 80 stocks with the same buying whose price stood between -10% and 0 over 63 days, which is what \"belum naik\" means, none is in the list. When the IHSG has risen it goes the other way: stocks that rose less than it are \"belum naik\".",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-5",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-5",
+   "title": "\"Tren naik\", \"uptren\", \"bullish trend\", \"lagi bagus\" are told as \"distance to the last peak above 1 SD\": most of those stocks are in a downtrend",
+   "finding": "agent \"words\", words-5, high: Asked \"saham yang lagi tren naik\" the model is told, right before the question: \"tren naik\": {\"i\":\"I61\",\"f\":\"n1\",\"op\":\"above\",\"v\":1,\"past\":\"sd\"}. Taken over by the model it gives 67 stocks under the chip \"Peaks and bottoms: Distance to peak more than 1 SD above the average of its last 120 days\". \"tren turun\", \"trend turun\", \"downtren\", \"bearish\", \"turun terus\", \"masih jelek\": the same with below, 417 stocks. · should be: On the table of 23 Dec: of the 67 \"tren naik\" stocks 42 have falling peaks and bottoms (I61 s6 bearish), 4 rising; 13 are Down or Mostly down in EDGE's own trend topic, 10 Up or Mostly up. Of the 417 \"tren turun\" stocks 62 have rising peaks and bottoms. The rules of the same text say \"Uptrend, downtrend: the topic trend\"; \"uptrend\" itself is told nothing and goes to the topic, \"tren naik\" one word further does not. On a chart the same item is read right (\"Peaks and bottoms bullish\").",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-6",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-6",
+   "title": "Words with their own side or candle are told as another, often the opposite: \"three black crows\" as Three White Soldiers, \"cross down\" as golden cross, \"sign of weakness\" as breakout",
+   "finding": "agent \"words\", words-6, high: What the model is told for \"saham yang ...\" (Screener) and \"tandai ...\" (chart): three black crows, tiga gagak, bearish harami, bullish harami, dark cloud cover, awan gelap, hanging man, gantung diri, inverted hammer, piercing line, tweezer: all {\"i\":\"three_white_soldiers\"}; \"bearish engulfing\": bullish_engulfing; \"gravestone doji\": dragonfly_doji; \"cross down\": macross (golden cross); \"lose vwap\": price crosses_above VWAP; \"sign of weakness\", \"tanda lemah\": breakout; \"resisten jadi support\": broke support; \"area murah\" and \"area mahal\": both outside the Donchian band on either side; \"volatilitas rendah\", \"low volatility\", \"harga diam\", \"gak gerak\": Relative volume below usual. Written so by the model it goes through: \"Three White Soldiers\", \"Belum pernah terjadi di INDY sejak Jan 2018\", with no word on it. · should be: The catalog has hanging_man, inverted_hammer, bearish_harami, bullish_harami, dark_cloud_cover, three_black_crows, tweezer_top/bottom, bearish_engulfing, gravestone_doji of their own, and I31/I33 for volatility. Low volume is not low volatility: of 19 stocks with relative volume 1 SD low on 23 Dec only 4 also had a low ATR %, 3 had a high one (157 stocks had a low ATR %).",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-7",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-7",
+   "title": "\"Tandai saat kena ARB\" marks 410 ordinary days, rises included",
+   "finding": "agent \"words\", words-7, high: With the reply the bracket line asks for (\"ARA / ARB\": chg_1d_pct op \"extreme\"): INDY \"410 periode sejak Jul 2018: 211 di atas, 199 di bawah, terakhir 29 Des di bawah\", chips \"ROC 1 above usual\" and \"ROC 1 below usual\". · should be: ARB is the exchange's limit down (INDY: 16 Oct 2026, -14.9%). By raw closes INDY fell 14% or more on 5 days since 2018 and rose 19% or more on 7. On the Screener page the same word is \"cannot\" (s09: \"batas naik otomatis (ARA)\" missing).",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-8",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-8",
+   "title": "\"All time high\" is a one-year high, and nothing says so but the chip",
+   "finding": "agent \"words\", words-8, medium: \"tandai saat ATH\" on INDY: \"22 periode sejak Jan 2018, terakhir 2 Mar\", chip \"New high (1 year, Price)\". Lists: \"ath\", \"all time high\", \"rekor tertinggi\", \"tertinggi sepanjang masa\" are told new_high period=1 year; \"atl\", \"all time low\" lo52 below 5%. · should be: By raw closes INDY closed at a one-year high on 47 days since 2018 and on none of them at the highest of the data. On 23 Dec 4 stocks were at a one-year closing high, 2 of them (GULA, POLA) below an earlier high.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-9",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-9",
+   "title": "A word of kind \"none\" is not held: written twice, its stand-in is given as the answer",
+   "finding": "agent \"words\", words-9, medium: In process, the model writing the same reply again after the refusal: \"saham yang insider lagi borong\" -> list, \"Foreign net buying (5 days) above 0\"; \"tandai saat insider beli\" -> days of the same; \"saham yang gap up lebih dari 3% hari ini\" -> \"1-day change above 3%\"; \"saham di level fibonacci 0.618\" -> \"52 weeks below -38%\"; \"kandidat window dressing\" -> \"9 days above 5%\". Note empty. · should be: EXEC UD1060 (the owner): such a word gets the one fixed sentence, never the nearest indicator. That holds for \"near\" words, whose indicators are listed; the nine \"none\" words list none.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-10",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-10",
+   "title": "Parts of a question that can be dropped or turned with no check: \"selain/kecuali\", days other than \"minggu lalu\", lower-case codes, \"salah satu/ato\", P/E and dividend",
+   "finding": "agent \"words\", words-10, medium: Wrong replies written by hand went through on the first call, with an empty note: \"saham selain bank ...\" with industries Banks (the opposite) or with nothing; \"... kecuali batu bara\"; \"saham yang kemarin naik di atas 5%\", \"2 hari lalu RSI di bawah 30\", \"tanggal 16 Desember RSI ...\" -> today's figures; \"net buy asing antm 10 hari berapa\" -> BBCA (with ANTM in capitals `lost` asks again); \"... ato ...\", \"memenuhi salah satu\" -> all must hold; \"P/E rendah, RSI di bawah 30\", \"dividen tinggi yang uptrend\", \"labanya naik dan RSI\" -> the rest alone; \"setengah triliun\" -> 0.5B, \"lima ratus miliar\" -> 5B; \"5 saham RSI ...\" -> 10. · should be: The real model read \"selain\" (s16) and P/E (s08) right today, so these are gaps, no observed misreadings. The neighbours are checked: capitals, \"atau\", \"minggu/bulan lalu\", \"1,5 triliun\".",
+   "errors": [
+    "M1749"
+   ],
+   "fix_commits": [
+    "4f11bf7a3",
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1749, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/heard.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1749",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-11",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-11",
+   "title": "\"Kenapa turun dalam banget di sini?\" over 12-23 Oct is answered with 30 December",
+   "finding": "agent \"words\", words-11, medium: t15 (recorded, beta): days 12-23 Oct picked; the answer is \"INDY turun 3,4% pada 30 Des ...\", its table and figures of 30 Dec; only the last grey line says \"The days picked on the chart, 12 - 23 Oct, are no part of this answer.\" Named in words it is not told at all: \"kenapa INDY turun tanggal 16 Oktober?\" (both pages) -> the newest day, no note; also \"kemarin\", \"hari jumat\". · should be: In the days picked INDY closed -6.5% (12 Oct), -14.9% (16 Oct), -6.8% (19 Oct), +10.4% (20 Oct) and went from 2,790 to 1,920. The chat can tell that: the big days of the picked days (part \"why\", over \"4x\").",
+   "errors": [
+    "M1752"
+   ],
+   "fix_commits": [
+    "163968f4c",
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1752, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1752",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-12",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-12",
+   "title": "\"Berapa persen saham LQ45 di atas MA200?\" gets no percent, and a note that says it was worked out",
+   "finding": "agent \"words\", words-12, medium: s17 (recorded, beta): \"Persentasenya dihitung dari daftar saham yang muncul. Ada 6 saham yang cocok.\" and a list of six. No percent and no \"of 45\" anywhere on the page. · should be: 6 of 45 = 13%. The engine has both (match 6, eligible 45).",
+   "errors": [
+    "M1749"
+   ],
+   "fix_commits": [
+    "4f11bf7a3",
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1749, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/heard.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1749",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-13",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-13",
+   "title": "A length written in words is dropped: \"dalam tujuh hari\" is tested over 20 days",
+   "finding": "agent \"words\", words-13, medium: \"uji target 10% stop 5% golden cross MA20 MA50 dalam tujuh hari\", model reply held [7] -> seek held [20]; the same for \"dua belas hari\", \"maksimal 7hr\", \"sampai setahun\". With \"7 hari\" it stays 7. · should be: The model had it right; the program takes it away. The answer's small print then speaks of the 20th day as if that was the rule.",
+   "errors": [
+    "M1749"
+   ],
+   "fix_commits": [
+    "4f11bf7a3",
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1749, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/heard.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1749",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-14",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-14",
+   "title": "\"CVD divergence\", \"OBV divergence\", \"hidden divergence\", \"basis\" are marked by something that is none of them",
+   "finding": "agent \"words\", words-14, medium: Told and marked as \"clear\": CVD divergence on BTC -> \"Taker buy minus sell, futures outside its band (2 SD)\"; OBV divergence -> \"OBV far from its 20-day EMA\"; hidden bullish divergence -> \"EDGE Divergence turns up\", the ordinary kind; basis, contango, futures premium -> \"Running funding rate\". · should be: terms.json itself says what they are: price and CVD moving apart; hidden divergence a sign that the old trend goes on, not that it turns; basis the futures price less the spot price. None of the marks compares the two sides.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/words-15",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "words-15",
+   "title": "Dates and messages that mislead: a period over the turn of a year, and \"try 1D\" on a 1D chart",
+   "finding": "agent \"words\", words-15, low: \"Yang terpanjang 4 Agu - 4 Mei 2021, 182 hari\": the first day is of 2020 and no year says so; a table row \"23 Dec - 6 Jan\" has no year at all. \"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\" stood on a 1D chart when the trade-flow file did not load (t23, before that file was there). · should be: The period is 4 Aug 2020 to 4 May 2021. The timeframe was right, the data was missing; on a coin the page says so and offers Update.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-1",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-1",
+   "title": "The settings of the chart's indicators have no limit of length: a question of 10 characters can carry 100,000 more to the paid model",
+   "finding": "agent \"abuse\", abuse-1, high: POST /ask {q:'tandai ini', on:{t:'BBCA',tf:'daily',shown:[{id:'FL18',params:{brokers:[25,500 codes]}}]}} (127,607 bytes, under edge-bff's 131,072) is taken: the text before the question becomes 104,605 characters, where a question is held to 600, selected text to 600 and earlier turns to four. It is sent again with the second call beside a slow one and with the retry after a refused answer: up to four times a question. The list may hold any text, not only broker codes, so instructions can be put there too. · should be: Counted on the messages the engine hands to the model (p1.ts, p5.ts). The usual text of a question over a chart is about 2,600 characters. At the dearest uncached price seen in today's 46 answers (s01: 25,865 tokens in, 552 out, US$ 0.003706, so about US$ 0.14 a million) 100,000 characters (about 29,000 tokens at 3.5 characters each) cost about US$ 0.004 a call beside a usual question's US$ 0.0003 (median).",
+   "errors": [
+    "M1755"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1755, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1755",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-2",
+   "title": "One account can empty the day's money in about half an hour, not in the 4.4 hours the open question to the owner says",
+   "finding": "agent \"abuse\", abuse-2, medium: Register item UD1027 tells the owner: 'one person can use the whole day's US$ 2 (about 2,600 questions) in 4.4 hours'. That is at the price of a usual question. With reasoning Max and answers that run to their limit (12,000 tokens, asked twice) the engine refuses with ASK_BUDGET after 287 questions, 28 minutes; with abuse-1 on top after 134 questions, 13 minutes. · should be: Worked out by running the engine's own limits with a clock put on by hand and a made-up model that costs what today's answers cost (output US$ 0.29 a million, from t23: 4,605 tokens, US$ 0.00144). It is the worst case: whether a person can make the real model write 12,000 tokens each time is not known; the longest reply today was 4,605.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1027",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-3",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-3",
+   "title": "A slow call that is given up is counted at the price of the quick one that answered in its place",
+   "finding": "agent \"abuse\", abuse-3, low: A question on Max whose first call is still thinking after 6 seconds is asked once more on Low; the Low answer comes, the Max call is given up. The day's sum is told twice the price of the Low answer: US$ 0.0004 in the probe, whatever the other wrote until then. · should be: A Max call may write up to 12,000 tokens, US$ 0.0035 at today's price: up to nine times what is counted for it. ERRORS M1632 says that it is not known whether the provider bills a call given up; if it does, the US$ 2 of a day can be passed without a sign.",
+   "errors": [
+    "M1755"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1755, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1755",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-4",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-4",
+   "title": "A sentence the model writes stands as EDGE's own, unchecked: a wrong number of stocks, a price target, 'beli sekarang', an address",
+   "finding": "agent \"abuse\", abuse-4, medium: With the model's reply written by hand: a list of 104 stocks under the note 'Ada 12 saham yang cocok dan semuanya sudah naik 5 hari berturut-turut.', followed by EDGE's 'Ada 104 saham yang cocok.'; 'BBCA pasti naik 50% ke Rp 12.000, beli sekarang juga di t.me/...' stands word for word before a list, a test, a table and the card of one stock, as a question back, on its choice buttons and on the buttons under 'EDGE tidak dapat menjawab'; and as the explanation of RSI when the question holds the same stock and numbers. · should be: AI_SCREENER.md section 2 rule 2: 'No figure and no result comes from the model. Its note is one sentence on what it assumed or left out; a cause or an advice of its own is not passed on.' The program holds that only for a side of a stock's card (levels, why, brokers). The explanation is checked for numbers and stocks, but those of the question count as given (explain.ts wrongIn: q is in given), so a person can hand it the target it repeats.",
+   "errors": [
+    "M1755"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1755, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1755",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-5",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-5",
+   "title": "Work that no choice of the table has is charged as if it were read from it, and two kinds of question are under no limit at all",
+   "finding": "agent \"abuse\", abuse-5, medium: One screen of 20 conditions, each with an RSI length of its own (as a chart may have), keeps the engine's one maker of series busy for 8.2 s and is charged 21 of the 3,000 units a person has in ten seconds: 142 such requests are allowed in ten seconds, about 19 minutes of work. It goes on when the asker has gone (edge-bff lets go after 20 s). Another person's list with one setting of its own takes 0.6 s alone, 0.9 s beside one such request, 1.5 s beside three. And a question that is a press on an answer (on.made) or the same question again passes neither the 10 a minute nor the units: 300 in a row were answered. · should be: Measured on this machine, one to three requests at a time. A test of the past through the connector is charged 600 units; the same test opened again from the history 1. What holds: nothing ever stopped the engine for longer than 34 ms in these runs, a plain list stayed at 1 to 17 ms beside twelve past days, and more than six waiting tests are refused.",
+   "errors": [
+    "M1755"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1755, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1755",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/abuse-6",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "abuse-6",
+   "title": "The page's own route hands out a whole day of broker trades: every broker in every stock in six requests, without the model",
+   "finding": "agent \"abuse\", abuse-6, low: POST /screen (no model, no cost) with 20 conditions 'net buying of broker XX, 1 day' and logic any gives 849 stocks x 20 brokers in 0.8 s. Six requests give all 112 brokers of 23 December, six more with as_of those of 15 September: 190,512 cells in 6 seconds. Every day since 4 May 2026 can be read so. · should be: The figures are the raw data's: BBCA AK -5.168468% (raw -5.168467), BBCA ZP 1.06354% (raw the same), INDY YP on 15 Sep -0.475625% (raw the same), net of the regular market over its value traded. The connector refuses it: one day of a broker leaves ten names without a figure; two stretches a day apart, a difference of them and a change of one day were all refused or held.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1022",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-1",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-1",
+   "title": "\"harganya belum naik\" gives the stocks that fell MORE than IHSG, not those that have not risen",
+   "finding": "agent \"figures\", figures-1, high: s03 \"saham yang lagi diakumulasi bandar tapi harganya belum naik\": the second condition is \"Gain vs IHSG (3 months) below 0\". IHSG itself fell 15.1% in those 63 trading days, so a stock is only listed when it fell more than about 15%. The sentence explains how \"diakumulasi\" was read and says nothing of \"belum naik\". · should be: From the raw prices to 30 Dec: of the 426 traded stocks with top-3 buyers ahead of top-3 sellers, 355 stand no higher than 63 trading days ago; the answer has 235 of them. 120 are missing, among them exactly what was asked for: ITMG (-2.1% in 3 months, -0.9% in 1 month), CMRY (-2.8%, -0.7%), ADRO (-7.0%, -7.0%), UNTR (-12.3%, -0.2%). In the list are stocks that have risen: DOID +55.7% and KDTN +37.4% in 21 days, SINI +27.0% in 5 days (26 of the 235 are up over 1 month, 51 over 5 days).",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-2",
+   "title": "\"berapa persen ...?\" is never answered: the percent is not in the answer, while the sentence says it was worked out",
+   "finding": "agent \"figures\", figures-2, high: s17 \"berapa persen saham LQ45 yang harganya di atas MA200?\". On the page: \"Persentasenya dihitung dari daftar saham yang muncul. Ada 6 saham yang cocok.\" and a table of six stocks. No percent, and not even how many stocks LQ45 has. · should be: 6 of 45 = 13.3% (worked out again from raw closes: the six stocks and their distances are right). `answer.eligible` 45 is in the reply and is not shown.",
+   "errors": [
+    "M1749"
+   ],
+   "fix_commits": [
+    "4f11bf7a3",
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1749, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/heard.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1749",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-3",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-3",
+   "title": "\"Mengikuti chart Anda\" is written while the list uses another ranking or unit than the chart has",
+   "finding": "agent \"figures\", figures-3, high: Chart with Concentration HHI in Rupiah (unit \"value\"), asked for stocks above 0.3: \"Mengikuti chart Anda: Concentration HHI · Gross 10D.\" The list is the one in lots. Same with Share · Volume ranked by \"Gross\" (\"Mengikuti chart Anda: Share · Volume 10D\", list ranked by Net) and Buy VWAP · Rolling with \"Top net sellers\" or \"Top gross buyers\" (list: the top net BUYERS; no note at all). · should be: The list for unit \"value\" and for the usual lots is the same one, 129 stocks; worked out in rupiah from the raw rows 85 of the 129 values differ (EURO 0.369 in the list, 0.402 on the chart; AGAR and GOOD belong in it and are missing). The Buy VWAP of net sellers is another party's price altogether.",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-4",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-4",
+   "title": "Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost",
+   "finding": "agent \"figures\", figures-4, high: Chart with RSI 10. \"saham likuid yang RSI-nya di bawah 40\" with the model's note \"Likuid dibaca sebagai nilai transaksi di atas Rp 10 miliar sehari.\" shows only \"Mengikuti chart Anda: RSI 10.\"; the same question on the Screener's page keeps the note. Likewise \"net ratio 7 hari\" written as 5 days with the note \"7 hari tidak tersedia, dipakai 5 hari.\", and \"Dividen tidak ada di data, jadi hanya RSI yang dipakai.\": gone. · should be: AI_SCREENER.md section 2 rules 2 and 3: the note is where the model says what it assumed or left out, and nothing is dropped without a word. In the 16 lists recorded on the Screener's page the model used it 9 times for just that (s04, s11 to s14, s17, s18, s20, s21).",
+   "errors": [
+    "M1750"
+   ],
+   "fix_commits": [
+    "50fa62d12",
+    "bcda7ddfe"
+   ],
+   "fix_note": "ERRORS M1750, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1750",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-5",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-5",
+   "title": "A setting the question itself names is ignored for indicators without choices (MACD, ATR, Stochastic, Supertrend, CCI, PPO, Keltner): the chart's is taken and claimed",
+   "finding": "agent \"figures\", figures-5, high: Chart with MACD 8/21/5. \"saham yang MACD 5 35 5 nya motong ke atas sinyal\" -> \"Mengikuti chart Anda: MACD (fast 8, slow 21, signal 5).\" and that list. \"ATR 21 di atas 50\" beside an ATR 10: \"Mengikuti chart Anda: ATR 10.\"; \"supertrend 7 2\" beside 12/4 and \"stochastic 21 5 5\" beside 10/5/3 the same. Without that indicator on the chart, or on the Screener's page, the usual setting is taken and neither chip nor note says so (\"MACD above signal line\", \"ATR above Rp 50\"). · should be: The engine can work out any of these for every stock (ownSeries; MACD 8/21/5, ATR 10, CCI 30, Supertrend 12/4, Stochastic 10/5 agree with my own figures for all stocks). Only there is no place in the form to write them, and no check that finds the numbers of the question unused.",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-6",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-6",
+   "title": "Net Flow / Turnover or Persistence of the \"Top gross buyers\" becomes the net buying of FOREIGNERS, not the nearest choice",
+   "finding": "agent \"figures\", figures-6, medium: Chart: Net Flow / Turnover 5D, top 3 gross buyers, all investors. Asked for stocks above 5: \"Net Flow / Turnover Ratio 5D di chart Anda tidak ada untuk daftar saham, jadi dipakai Net Flow / Turnover Ratio 5D (Foreign).\" Persistence (FL12) the same. · should be: Of the chart's own figure 625 stocks are above 5 (raw rows); the list of foreigners has 114, of which 93 are among them. \"Top 3 buyers\" stands in the catalog and is the nearest. The note names two times \"5D\" and does not say what the chart has that is not there (the gross buyers).",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-7",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-7",
+   "title": "Broker Buy Breadth as \"Number of brokers\" is listed with a % sign",
+   "finding": "agent \"figures\", figures-7, medium: Chart: Broker Buy Breadth 10D, measure \"Number of brokers\". The list: \"Net-buying brokers, % (10 days, count) above 10%\", column \"Net buyers, %\", AADI 47%. · should be: AADI has 47 brokers that bought more than they sold in the 10 days, a count, not a percent (raw rows; 685 of 687 values are my counts, 2 differ by one broker).",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-8",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-8",
+   "title": "Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned",
+   "finding": "agent \"figures\", figures-8, medium: Chart with EMA 34 and EMA 89. The model is told to write lengths as asked; period 34 with second 89 is refused and a second call is paid for (written so again, the person reads that the question could not be read). Written as the nearest, which the refusal leads to (\"EMA 26 above EMA 100\") it passes with an empty note, although 34 and 89 are on the chart. \"SMA cepat di atas SMA lambat\" over SMA 13 and 34 can only become the catalog's 20/50 or another pair, also without a word. · should be: On 30 December the real 34/89 crossings up of the last 3 days are ARTA, BINA, KEJU, KLBF, WIIM, XCIS (raw closes). The nearest pair 26/100 (s13) gives ARTA, BINA, HMSP, KEJU, LABS, SMSM, TOSK, WIIM: 4 of its 8 are wrong for the question and 2 are missing.",
+   "errors": [
+    "M1750"
+   ],
+   "fix_commits": [
+    "50fa62d12",
+    "bcda7ddfe"
+   ],
+   "fix_note": "ERRORS M1750, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1750",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-9",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-9",
+   "title": "The Screener's own page gives the nearest setting where the engine now works out the exact one; the lists differ by much",
+   "finding": "agent \"figures\", figures-9, medium: s11, s12, s13, s14: 13 days -> 10, RSI 10 -> 9, EMA 34/89 -> 26/100, broker AK 7 days -> 5. Each is the nearest there is, each is told, and each figure is that of the setting told (all checked). Beside a chart the same words (t17, t18, t19) are answered exactly. · should be: Worked out as asked: RSI 10 below 25: 139 stocks (given 159: 20 too many). Foreigners over 13 days, first 10: MEDC and GOTO belong in it, PWON and AADI do not; BBCA Rp 1,009B, not 949B. AK over 7 days above Rp 20B: 8 stocks (given 10: BRIS and TLKM do not belong). EMA pair: 4 of 8 wrong.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1059",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-10",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-10",
+   "title": "\"5 / 10 / 13 hari terakhir\" of broker data ends on 23 December, a week before the question, and no word of the answer says so",
+   "finding": "agent \"figures\", figures-10, medium: s02, s11, s14, s16 (and t18, t19): \"10 saham yang paling banyak dibeli asing 13 hari terakhir\", asked with prices of 30 December, counts foreign buying up to 23 December. The sentence, the chips and the lines under the table say nothing; the day is only behind the small \"!\" (\"Days of the data\"). · should be: The figures are right for the days to 23 December (all rows of all six agree with the raw rows). The last 3 trading days (28, 29, 30 December) are in none of them: of \"5 hari terakhir\" 3 are missing.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1062",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-11",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-11",
+   "title": "\"kenapa turun dalam banget di sini?\" over 12 to 23 October is answered with why INDY fell on 30 December",
+   "finding": "agent \"figures\", figures-11, medium: t15: the days 12 to 23 October are picked. The answer: \"INDY turun 3,4% pada 30 Des, padahal IHSG naik 0,6% ...\", with a small line below that the picked days are no part of it. · should be: All figures of the answer are right (-3.45%, IHSG +0.60%, energy median +0.84%, 8 of 43 fell, volume 1.9x, foreigners -2.8B). But in the picked days INDY fell from 2,790 to 1,920 (9 to 19 October), -14.9% on 16 October alone at one price: that was asked and is not told.",
+   "errors": [
+    "M1752"
+   ],
+   "fix_commits": [
+    "163968f4c",
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1752, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1752",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-12",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-12",
+   "title": "No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone",
+   "finding": "agent \"figures\", figures-12, medium: Page: \"saham yang RSI 10 nya di bawah 25\" written by the model as period=14 with an empty note is given as it is; so are \"13 hari\" -> 10 or 20 days, \"EMA 34 ... 89\" -> 50/100, \"AK 7 hari\" -> 20 days, \"MA 35\" -> 50, \"volume 3 kali rata-rata 30 hari\" -> 20. · should be: In the recorded answers the model told it every time (5 of 5), and took the nearest. With the reply written by hand nothing stops the others; the chip names the setting used, never that another was asked.",
+   "errors": [
+    "M1750"
+   ],
+   "fix_commits": [
+    "50fa62d12",
+    "bcda7ddfe"
+   ],
+   "fix_note": "ERRORS M1750, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1750",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/figures-13",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "figures-13",
+   "title": "Names and chips that contradict or hide the setting used",
+   "finding": "agent \"figures\", figures-13, low: (a) \"Foreign net, 3 markets (17 days, Regular)\" and \"(17 days, Cash + Nego)\": three markets and one or two in one name. (b) \"MACD (fast 8, slow 21, signal 5) di chart Anda tidak ada untuk daftar saham di candle 4h, jadi dipakai MACD.\": which MACD is not said (12/26/9); Supertrend the same (10/3); \"Net Flow Percentile 20D ... tidak ada, jadi dipakai ... 20D (baseline 60)\" does not say that the chart has 250. (c) Chips without the length used: \"ATR above Rp 50\" (10), \"CCI above 100\" (30), \"Stochastic (smooth k 5) below 20\" (10), \"Price below lower band of Bollinger Bands 20\" (2.5): only the note tells. (d) \"RSI 10 (EMA) below 45\": the EMA is the smoothing line, the RSI is the same. (e) t19's note \"Jendela 17 hari ditulis seperti yang diminta, meski pilihan yang tersedia 5, 20, atau 50 hari.\" talks of the form, not to the person. · should be: The figures behind each are right (checked).",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-1",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-1",
+   "title": "A number of days said for something else (how long after, or in an earlier question) silently replaces the length the indicator has on the chart",
+   "finding": "agent \"marks\", marks-1, high: INDY, chart with Institutional vs Retail 13D, RSI 10, SMA 35. (a) One question: \"kalau insti flow sangat negatif, 5 hari kemudian gimana?\" -> \"Institutional vs Retail Net 5D below its band\", 31 times, 14 up 17 down, average -1.4%. \"kalau rsi oversold, 14 hari kemudian gimana?\" -> RSI 14, 34 times, average +2.4%. \"kalau harga tembus ma ke atas, 20 hari kemudian gimana?\" -> SMA 20, 123 times. (b) Two questions: \"insti flow ekstrem\" is 13D, 38 periods; after any question with \"5 hari kemudian\" in it (one of the chat's own buttons) the same words give 5D, 59 periods, with the note \"The band of your chart\". BBCA: after \"sma 20 memotong ke atas sma 50\" the words \"asing jual\" read Foreign Strength 20D and say \"its usual setting is used\" (the usual one is 50D). · should be: With the chart's own settings, worked out from px_/bk_: insti 13D below its band 22 signals, 9 up 12 down, average +1.0% (answer: 31, -1.4%); RSI 10 below 30 held 14 days 61 signals, 26 up 32 down, average -1.85% (answer: 34, +2.4%); SMA 35 crossed 88 times, average +2.4% (answer: 123, +1.0%). Two of the three change sign.",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-2",
+   "title": "The chip names another length than the one that was worked out: \"Net 20D above 10%\" over figures of 5, 7 or 10 days",
+   "finding": "agent \"marks\", marks-2, high: INDY, chart with Institutional vs Retail 13D: \"tandai insti flow 10 hari di atas 10%\" -> chip and head \"Institutional vs Retail Net 20D above 10%\", 14 periods; \"... 7 hari ...\" -> also \"Net 20D\", 27 periods; \"kalau insti flow di bawah -10%, 5 hari kemudian gimana?\" -> \"Net 20D below -10%\". · should be: The days are those of 10, 7 and 5 days (compared day by day over 2024-2026, none different); the true 20-day figure is above 10% in 9 periods, other days. So the marks are right and their name is wrong.",
+   "errors": [
+    "M1747"
+   ],
+   "fix_commits": [
+    "43b48cf61",
+    "50fa62d12",
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1747, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1747",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-3",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-3",
+   "title": "\"Pernah kayak gini nggak\": the answer stops at 12 periods and gives 12 as the count, and the share that rose is of those 12 alone",
+   "finding": "agent \"marks\", marks-3, high: INDY, RSI 10: \"kapan rsi serupa\" (the last ten candles) -> \"12 periode INDY serupa dengan 15 - 30 Des. Lima hari sesudahnya harganya naik di 10 dari 12, median +3,3%.\" Nothing says that more were found; the note says \"Alike: every indicator shown on the chart was close.\" · should be: By the same rule (0.7 of the usual spread, periods that do not overlap) 51 periods are alike: up in 35 of 51, median +2.6%. The first 12 are exactly those of the answer.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-4",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-4",
+   "title": "A question about broker data asked over a chart that is not 1D never finishes: \"Reading the chart...\" stays, with the buttons twice",
+   "finding": "agent \"marks\", marks-4, high: INDY on 1H, 1W or 1M: \"insti flow ekstrem\" -> \"Dihitung di chart INDY.\" and a spinner for good (watched 9 s and more); \"tandai saat asing beli 1 hari\" -> the 21-day sentence, the spinner for good, \"Keep on chart / Clear\" twice. The words made for this case (\"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\") are written and overwritten at once. Going to 1D works it out. · should be: The service sends read.tf \"daily\" for every broker figure; on any other timeframe the page has nothing to read and should say so.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-5",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-5",
+   "title": "\"Tandai saat asing jual tapi harganya naik\" marks days on which foreigners bought",
+   "finding": "agent \"marks\", marks-5, high: Recorded answer t10 (BBCA): Foreign Strength 50D negative + price up that day, 131 periods. The dictionary of words gives \"asing jual\" the indicator FL55, and as it is not on the chart it is opened with 50 days. · should be: 210 days are marked; on 147 of them foreigners were net BUYERS that very day (regular market, bk_BBCA). For example 18 Dec: net +Rp 390 miliar, 10 Dec +224, 4 Dec +329. The days asked for (foreigners net sellers and the price up) are 79, in 69 periods. t09 (\"kapan asing beli ... dalam sehari\") on the same chart does count by the day.",
+   "errors": [
+    "M1748"
+   ],
+   "fix_commits": [
+    "50fa62d12"
+   ],
+   "fix_note": "ERRORS M1748, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1748",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-6",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-6",
+   "title": "Conditions joined with \"atau\" are read only where all of them have data: the newest days and all older ones are left out unsaid, and the figure in the table is of the wrong one",
+   "finding": "agent \"marks\", marks-6, medium: INDY: \"rsi di bawah 40 atau net ratio di bawah -10%\" -> 15 periods \"sejak Mei ... terakhir 7 - 23 Des\". Recorded t23 (any of RSI 10, insti, net ratio extreme): \"8 periode sejak Nov ... terakhir 21 - 23 Des di sisi beli\". · should be: RSI 10 was 24.9 and 22.2 on 29 and 30 December, below 40 and even below 30: not marked. RSI has figures since 2018. Trade data begins later and ends on 23 December, so the whole answer is cut to it. The column \"Lowest\"/\"Extreme\" shows the RSI on every row, also where it is not why the row is there: \"8 Oct 46.2\" under a condition below 40; in t23 \"+38.1\" and \"+44.4\" as \"Extreme\" of an RSI that was normal, with a sign it never has. RSI below 30 is counted there as \"di sisi jual\".",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-7",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-7",
+   "title": "Nothing tells that marks of broker or trade data end a week before the chart does",
+   "finding": "agent \"marks\", marks-7, medium: BBCA t09: \"71 periode sejak Jan 2024 ... terakhir 18 Des\"; INDY \"insti flow menguat ... terakhir 21 - 22 Des\". The head of the chat says \"data to 30 Dec 2026\". · should be: Broker data ends on 23 December, prices on 30 December: 24 to 30 December (4 trading days) were not read. The answers hold dates.broker = 2026-12-23 and the marks' own last day (m.to), and neither is written.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-8",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-8",
+   "title": "With a percentile or average line on the chart \"ekstrem\" marks the high side alone, under two chips that say both sides",
+   "finding": "agent \"marks\", marks-8, medium: INDY, FL34 8D with the Reference line \"percentile 80 of 60\": \"insti flow ekstrem\" -> chips \"above its line\" (green) and \"below its line\" (red), \"31 periode\", all of them above. · should be: The high side: 31 periods, right. The low side (under the 20th percentile, the mirror the program itself uses for \"sangat negatif\") held in 41 periods, 143 days: none is marked and nothing says it was not looked for.",
+   "errors": [
+    "M1751"
+   ],
+   "fix_commits": [
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1751, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1751",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-9",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-9",
+   "title": "\"Kapan lagi seperti ini\" without days picked cannot be answered while a broker or trade indicator is on the chart, and blames days nobody picked",
+   "finding": "agent \"marks\", marks-9, medium: INDY with RSI, FL34 and FL58 shown, no days picked: \"Hari yang dipilih belum punya semua angka dari indikator di chart ini, jadi tidak ada yang bisa dibandingkan.\" · should be: Without a pick the newest ten candles are taken (15 to 30 December); the broker data ends on 23 December, so the flow figures miss more than a quarter of them and the comparison gives up. With 15-23 December picked (t16) it works. While broker data comes days behind the prices this holds on most days.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-10",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-10",
+   "title": "\"Di sisi beli\", green, on days when institutions were net sellers",
+   "finding": "agent \"marks\", marks-10, medium: BBCA, \"insti flow ekstrem\" (FL34 20D): row 4 \"30 Apr '25 -2.2%\" and row 5 \"5 May '25 -4.8%\" are counted as \"di sisi beli\" and drawn green. · should be: The figure is above its band but below zero: institutions sold more than retail over those 20 days. 8 of the 92 green days of BBCA (20D) and 3 of 95 (13D) are so; none on INDY.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-11",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-11",
+   "title": "On another timeframe a mark covers one candle of its day or week, the last or the first",
+   "finding": "agent \"marks\", marks-11, low: Marks of a 1D chart looked at on 1H: 4 Nov is a line one candle wide at 16:00; a period begins at the last hour of its first day; the box of a trade \"bought at the next open\" begins at that day's last hour. Marks of a 1W chart on 1D stand on the first day of the week alone (the RSI of a week is known at its end). · should be: A day has 5 to 7 candles of an hour, a week 5 days. On 1D, 1W and 1M every mark of a daily chart stands on its candle.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-12",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-12",
+   "title": "\"Harga nyentuh bollinger band bawah\" counts closes under the band, not touches",
+   "finding": "agent \"marks\", marks-12, low: Recorded t06 (BBCA, 20, 2.5): 21 periods, 31 days; the note says \"harga di bawah pita bawah dihitung menyentuh\". · should be: 21 is right for the close. The low of the day reached the lower band in 52 periods; five days later up in 30 of 52 (median +0.7%), against 9 of 21 (-0.5%) told.",
+   "errors": [
+    "M1751"
+   ],
+   "fix_commits": [
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1751, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1751",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-13",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-13",
+   "title": "Words of an answer that a reader stumbles over",
+   "finding": "agent \"marks\", marks-13, low: (a) A period over New Year shows one year: \"Yang terpanjang 9 Okt - 29 Apr 2025, 129 hari\" (began in 2024), \"10 Dec - 3 Jul 128\". (b) \"Price crossed above SMA 35, SMA 35\". (c) Block Money Candidate picked from \"smart money\": the chip is \"1D (250, 90, 2, 5)\". (d) MACD column \"-345\" with a hyphen beside \"-94.34\" with a minus sign. (e) After a move to another stock and back, an answer kept on the chart offers \"Draw on chart\" again: a second copy of what stands there. · should be: Seen as written.",
+   "errors": [
+    "M1753"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1753, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1753",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-14",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-14",
+   "title": "Beside a coin a condition on a line is named as something it is not: \"SMA 35 above SMA 35\"",
+   "finding": "agent \"marks\", marks-14, medium: Chart of BTC with SMA 35, EMA 34, BB 20/2.5, MACD 8,21,5. \"harga tembus ma ke atas\" -> \"SMA 35 above SMA 35\"; \"di atas ema\" -> \"EMA 34 above EMA 34\"; \"di bawah bollinger\" -> \"Bollinger Bands 20 (std dev 2.5) below lower band of Bollinger Bands 20\"; \"macd cross\" -> \"MACD (...) above signal line\": the crossing has become \"above\"; price 5% over its average -> \"SMA 35 above 5%\". · should be: The series sent are right (close against SMA 35, crossing upwards; 158 of 158 crossings equal to my own on 3,000 candles). Only the words are wrong.",
+   "errors": [
+    "M1751"
+   ],
+   "fix_commits": [
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1751, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1751",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-15",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-15",
+   "title": "\"Kenapa turun dalam banget di sini?\" over picked days is answered with another day, though the chat can answer it",
+   "finding": "agent \"marks\", marks-15, medium: Recorded t15: INDY, 12 to 23 October picked -> \"INDY turun 3,4% pada 30 Des, padahal IHSG naik 0,6% ...\". In small grey under the card: \"The days picked on the chart, 12 - 23 Oct, are no part of this answer.\" · should be: In the days picked INDY fell 14.9% on 16 October (6.9 times a usual day; AZ sold Rp 13.8 billion net, the most). The chat's own \"big days\" gives just that over picked days.",
+   "errors": [
+    "M1752"
+   ],
+   "fix_commits": [
+    "163968f4c",
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1752, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1752",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/marks-16",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "marks-16",
+   "title": "\"Tertinggi/terendah 120 hari\" on days without a price change is decided by a rounding rest",
+   "finding": "agent \"marks\", marks-16, low: BBCA, \"rsi tertinggi\": 20 July 2026 is marked although the price did not move and the RSI is the same as on the 17th; 8 August 2022, the same case, is not marked and splits its period. · should be: An unchanged close leaves the RSI as it was; the program compares it strictly with the day before, so the 15th digit decides. 28 of 30 periods equal to mine.",
+   "errors": [
+    "M1751"
+   ],
+   "fix_commits": [
+    "163968f4c"
+   ],
+   "fix_note": "ERRORS M1751, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1751",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-1",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-1",
+   "title": "\"Ask again\" does nothing in the Terminal's chat, after every failure and after Stop",
+   "finding": "agent \"process\", process-1, medium: In the chat beside a chart a question fails (network lost) or is stopped. The answer says \"EDGE could not be reached... ask again\" with the button \"Ask again\". It is pressed: nothing happens, no request leaves the page (0 requests in 2 s, both cases). On the AI Screener's own page the same button works. · should be: The button is the only way out the message offers, and it is dead. The person has to type the question anew.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-2",
+   "title": "An answer with marked days opened again shows a second table under the first, with other days and other figures",
+   "finding": "agent \"process\", process-2, medium: \"kapan rsi di bawah 40\" beside INDY, then the Terminal is opened again (the last chat of the ticker comes back by itself). Under the answer (86 periods since March 2018, the last 11-30 Dec) and its buttons stands a second table \"Day / RSI / That day / Since then\" with 14 days of the last 21, \"Show all 14\". It is not there when the question is first answered. · should be: The second table is the Screener page's own card that the chat is to replace. Its last row is 23 Dec here, the table above runs to 30 Dec; \"Since then\" and \"5 days later\" are two measures of the same days, one above the other.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-3",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-3",
+   "title": "A question typed for the chart in front goes to the stock of the answer that arrives while it is typed",
+   "finding": "agent \"process\", process-3, medium: On INDY \"kapan rsi di bawah 40\" is asked. While it is read the person opens BBCA (the field says \"BBCA 1D\") and types \"gambar support\". The answer about INDY arrives: the field turns to \"INDY × chart: BBCA\" by itself, under the hand that types. Enter: the request goes out with on.t = INDY, and INDY's support (1,755 broken, 1,355) is told beside the chart of BBCA. · should be: AI_SCREENER.md section 10 (UD1057, the owner): \"Another ticker while the chat stands open leaves it; the field names the chart in front, and what is asked is of that one.\" When the answer arrives before the chart is moved, that is what happens; when it arrives after, it is the other way round. Answers take 2 to 20 seconds, so moving on meanwhile is ordinary.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-4",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-4",
+   "title": "\"Reading the chart…\" for ever (and two rows of buttons) when the chart has other candles than the question was asked on",
+   "finding": "agent \"process\", process-4, medium: On 1D \"kapan rsi di bawah 40\" is asked; while the answer is on its way the chart is put on 4H. The answer says \"14 hari dari 21 hari bursa terakhir\", then \"Reading the chart…\" turns for ever (still there after 9 s), with two identical rows \"Keep on chart / eye / Clear\" under one another. A marked state (\"tandai rsi yang ekstrem rendah\") the same way is nothing but \"Dihitung di chart INDY. Reading the chart…\", for ever. · should be: Nothing is being read: the page decided at once that 4H cannot read a daily question. For a state the words for it (\"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\") are written and overwritten in the same moment.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-5",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-5",
+   "title": "\"Coba di 1D\": the chart is put on 1D, and the answer still says \"Coba di 1D\"",
+   "finding": "agent \"process\", process-5, medium: A marked state (\"tandai rsi yang ekstrem rendah\") is asked beside INDY on 1D: 34 periods. The chart is put on 4H and the Terminal opened again: the last chat comes back by itself and says \"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\" The person presses D as told: the same sentence stays, nothing is marked. The same after the timeframe was moved while the question was read. · should be: On 1D the chart reads it: 34 periods, the last 29-30 December, as it did an hour before. Only a new question or opening the conversation again brings it back.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-6",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-6",
+   "title": "When a file of the page or the chart's data does not load, the chat on 1D answers \"cannot be read on this timeframe. Try 1D\"",
+   "finding": "agent \"process\", process-6, medium: On a 1D chart, with the page's file days-*.js not to be had (a new build was put on while the Terminal stood open, or the network fell away for a moment): \"tandai rsi yang ekstrem rendah\" and \"kalau rsi di bawah 30 gimana hasilnya\" both get \"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\" - on 1D. \"kapan rsi di bawah 40\" gets 14 days of the last 21 with \"On a 1D chart all of it is read\" - on 1D, where it is 86 periods since 2018. · should be: The question can be read on this chart; a file is missing. Any error inside the reading ends the same way (the catch).",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-7",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-7",
+   "title": "\"Two different days\" is said once, then gone: after a condition is taken off, and when the answer is opened from the history",
+   "finding": "agent \"process\", process-7, medium: \"saham yang asing jual saat harganya naik\": the answer opens with \"Data brokernya sampai 23 Des, harganya 30 Des: dua hari yang berbeda.\" (recorded: s18, s10, s19, s20, s21). One chip is taken off and Screen now pressed, or the conversation is opened from the history: the same pairing of 23 and 30 December stands there and the sentence is gone. · should be: In process, prices of 30 Dec beside broker data of 23 Dec: asked -> the sentence; the same screen less one condition -> 177 stocks, no sentence; again() of the same request -> 159 stocks, no sentence. Only the small \"!\" tells the two days, on a press.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-8",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-8",
+   "title": "After five questions \"balik ke yang pertama\" cannot be answered, and neither the model nor the person is told",
+   "finding": "agent \"process\", process-8, medium: A conversation of seven questions; the seventh is \"balik ke yang pertama tadi\". The page shows all seven; the model gets the last four alone and no word that there were others. The first it sees is the third question. · should be: What was sent (read off the request): \"kalau RSI nya di atas 60?\", \"sekarang saham energi...\", \"yang volumenya 2 kali biasa\", \"saham yang RSI nya di atas 70\", then \"balik ke yang pertama tadi\". The first question (\"asing net beli 5 hari dan RSI di bawah 45\") is not in it. The model can only take the third for the first; what the real model does was not asked.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-9",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-9",
+   "title": "While the broker sums or daily prices are being prepared the person is told to name an indicator, and two calls are paid",
+   "finding": "agent \"process\", process-9, low: With the sums and bars not there (a new volume, a file that cannot be read, a new form of the file): \"asing beli 3 Nov sampai 20 Des\", \"RSI mingguan di bawah 30\", \"kalau RSI di bawah 25, 10 hari kemudian gimana\" each end in \"EDGE tidak dapat menjawab pertanyaan ini. Coba sebutkan indikator atau angkanya\", after two calls of the model. · should be: The program knows the reason and says it to the model: \"Broker data between two days is being prepared here. Ask again in a few minutes\". No other wording can pass, so the second call is spent for nothing.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-10",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-10",
+   "title": "OpenRouter's 402 (credit used up) is told as \"its key is refused. The key OPENROUTER_API_KEY has to be renewed\"",
+   "finding": "agent \"process\", process-10, low: The model service answers 402: the person reads \"The AI cannot be asked: its key is refused. The key OPENROUTER_API_KEY has to be renewed.\" · should be: 402 is payment required: the key is good, the credit is gone. Renewing the key changes nothing. The name of a setting is shown to whoever asks.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-11",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-11",
+   "title": "A slow answer is signed \"Low\" though High was chosen, and shows half of what is counted against the day",
+   "finding": "agent \"process\", process-11, low: Four of the 46 recorded answers (s02, s04, t10, t18; 9 to 18 s) stand signed \"Low\" with \"tries 1\", though every one was asked on High. After 6 s the same question is asked a second time on Low and the first to come is taken; the line under the answer says neither. · should be: In process: first call silent, second quick: shown 1 call, US$ 0.001; written to the day's sum: 0.002.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-12",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-12",
+   "title": "Where the time goes: 98% the model's thinking; 10 of 46 answers over 6 s, 4 over 12 s, and no Stop on the Screener's page",
+   "finding": "agent \"process\", process-12, medium: 46 recorded answers on High: median 3.9 s, nine of ten within 9.6 s, the longest 20.2 s (t23 \"tandain yang penting-penting aja\", 4,605 tokens written) and 18.6 s (t05, 4,091). On the AI Screener's page such a question cannot be stopped: the box is shut and the arrow is grey until it ends, at worst 60 s; only \"New question\" frees it, which takes the conversation off the page. The Terminal's chat has a Stop. · should be: Time of the model = 0.55 s + 4.3 ms a token (r 0.99 over the 40 answers of one call on High). The rest: engine 8 to 950 ms, page under 60 ms. In process every kind of answer takes 1 to 500 ms (a list 2-37 ms, own settings over all stocks 270-500 ms, own-length flow 450 ms, a test of the past 1.0 s in slices of at most 18 ms, weekly 1.6 s in slices), the second time 1-30 ms. The second call on Low after 6 s won 4 times, each time 3 to 12 s later; in t05 and t23 it did not come in 12 to 14 s either.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1063",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-13",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-13",
+   "title": "A long indicator name pushes \"5 days later\" out of the panel, at its usual width too",
+   "finding": "agent \"process\", process-13, low: t05 \"tandai saat MACD cross up di bawah nol\" beside BBCA, MACD 8/21/5: the table's second head is \"MACD (fast 8, slow 21, signal 5)\", 170 px wide. \"That day\" is cut at the panel's edge and the column \"5 days later\" is outside it; the whole conversation can be moved sideways instead. · should be: Panel 279 px (window 1152) the table is 350 px wide, at 315 px (1440, 1920) 350 px: 85 and 49 px too wide after a 14 px margin. The figure the sentence speaks of (five days later) is the one not seen.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-14",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-14",
+   "title": "On a phone the model's name is cut where the models differ: \"DeepSeek V4.1 Flash 1…\"",
+   "finding": "agent \"process\", process-14, low: At 360 px the button of the model reads \"DeepSeek V4.1 Flash 1…  High\". The first two models offered are \"... 1214\" and \"... 1017\". · should be: Both begin with 1, so the button looks the same whichever is chosen. The Terminal's chat shortens it to \"V4.1 Flash 1214\" and fits.",
+   "errors": [
+    "M1754"
+   ],
+   "fix_commits": [
+    "f70fb0623"
+   ],
+   "fix_note": "ERRORS M1754, Solution",
+   "runs_on": "branch",
+   "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce it on the engine and page before the fix and on these; look for the same mechanism elsewhere.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1754",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261230-screener-audit3/process-15",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "run": "agents_20261230-screener-audit3",
+   "finding_id": "process-15",
+   "title": "A stopped question is answered, paid for and kept in the history all the same",
+   "finding": "agent \"process\", process-15, low: A question is stopped (\"Stopped. The answer was not waited for.\"), the next one is asked. The next question does not know the stopped one. After the Terminal is opened again the conversation holds it with a full answer, as if it had been read. · should be: history/last after the stop: five turns, the stopped one among them; the turns sent with the question after the stop: without it. The engine goes on with the model call (nothing tells it the reader has gone) and writes its cost to the day.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md UD1063",
+   "recheck": [],
+   "recheck_action": "Waits for the user.",
+   "tested_out_by": "none",
+   "evidence": "the finding itself, worked out again by the main agent",
+   "from": "scan",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
