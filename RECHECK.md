@@ -330,6 +330,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-lists` | The Terminal's chat lists stocks with the settings of the charts, and the stocks like marked days | `be2f8fcf7`, `ceb9c782a`, `43dd9b8be` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-net` | Lists of stocks by net buying with any setting of the chart, on any day | `48f3c3dfa`, `49091a1fb`, `1a8f9c0a0`, `79d973ff7`, `b97011f1f` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-drawings` | The eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's own page | `b94ac9630`, `966d56a7b`, `d83111ea9` | beta |
+| The AI chat in the Terminal's right panel (a lab module) | `feature/one-sentence` | One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks | `ffd78ffc8` | beta |
 | Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 | Strategy Monitor: the Indicators tab | `feature/indicator-board` | A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours | `e1e6a0e07`, `4da2fceca`, `3b3a69567`, `b4e96f9a7`, `7f8d32551`, `4b2655d89`, `d45346003`, `1b609c315` | beta |
 
@@ -696,7 +697,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 17 | 0 | 16 | 1 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 18 | 0 | 18 | 0 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -4083,7 +4084,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261229-inventory-audit/agent5-A5-7` | Column '24h' shows the whole count when the period is shorter than 24 hours, and the period's last day when a past period is picked | `d24e2b750` | beta | M1692 | 0 |
 | `agents_20261229-inventory-audit/agent5-A5-8` | Opens and closes inside one 5 minutes cancel: forced closes in a cascade can read as 'shorts opened' with no long closed | `d24e2b750` | beta | M1694 | 0 |
 
-### The AI chat in the Terminal's right panel (a lab module) (17)
+### The AI chat in the Terminal's right panel (a lab module) (18)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4103,7 +4104,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-terminal-chat/M1738` | "Ritel beli" marked the days on which institutions bought | `b94ac9630`, `d83111ea9` | beta | M1738 | 0 |
 | `agent_20261230-terminal-chat/M1739` | "Positive" of a figure that is never below nothing takes every stock of the market | `b94ac9630` | beta | M1739 | 0 |
 | `agent_20261230-terminal-chat/M1740` | A chat opened again worked its marks out over other days and candles than it was asked on | `966d56a7b` | beta | M1740 | 0 |
-| `agent_20261230-terminal-chat/M1741` | "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have | `d50eb516c` | branch | M1741 | 0 |
+| `agent_20261230-terminal-chat/M1741` | "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have | `d50eb516c` | beta | M1741 | 0 |
+| `agent_20261230-terminal-chat/M1743` | Everyday phrases were read as words of traders | `ffd78ffc8` | beta | M1743 | 0 |
 
 ### The Screener page (1)
 

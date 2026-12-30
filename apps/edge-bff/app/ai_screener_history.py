@@ -20,7 +20,7 @@ ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 TICKER, STAMP = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,39}\Z'), re.compile(r'\d{4}-\d\d-\d\d(T\d\d:\d\d)?\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
 KINDS = ('screen', 'table', 'days', 'stock', 'test')     # answers with a request the service works out again
-WORDS = {'cannot': ('missing', 'note'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
+WORDS = {'cannot': ('missing', 'note', 'next'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 
@@ -82,7 +82,7 @@ def clipped(x, depth=7):
 def replies(turns, worked):
     """The answers of a conversation opened again, in its order: those of KINDS as the service worked them out (`worked`, in the same order), the others as they were said."""
     left = iter(worked)
-    return [{'kind': t['kind'], **{k: [] if k in ('missing', 'choices', 'items') else '' for k in WORDS[t['kind']] if k != 'used'}, **(t.get('said') or {})} if t['kind'] in WORDS else next(left) for t in turns]
+    return [{'kind': t['kind'], **{k: [] if k in ('missing', 'choices', 'items') else '' for k in WORDS[t['kind']] if k not in ('used', 'next')}, **(t.get('said') or {})} if t['kind'] in WORDS else next(left) for t in turns]
 
 
 def named(data):

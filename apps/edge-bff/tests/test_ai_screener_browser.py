@@ -43,6 +43,7 @@ RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n
 SCREENS = []
 SENT = []
 POLICY = {}
+NO_ANSWER = ['EDGE tidak dapat menjawab pertanyaan ini.', 'Coba sebutkan indikator atau angkanya, misalnya “RSI di bawah 30”.']       # whatever cannot be answered: one sentence (EXEC UD1060)
 HISTORY = ['P/E BBCA berapa?', 'support AAXX', 'yang dipakai apa saja']
 
 
@@ -136,7 +137,7 @@ def answer(q):
     if 'support' in q or 'broker' in q or 'uji' in q:
         return of_one(q)
     if 'P/E' in q:
-        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['P/E'], 'note': ''}
+        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['P/E'], 'note': '', 'next': {'id': ['Saham yang lagi sideways', 'RSI di bawah 30'], 'en': ['Saham yang lagi sideways', 'RSI di bawah 30']}}
     if 'kolom' in q:
         return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'changed': {'added': ['RSI 14', 'Foreign net buying, 5 days'], 'removed': []}, **with_columns({'cols': [RSI14, NET5]})}
     if 'tren' in q:
@@ -585,7 +586,7 @@ def test_the_history_holds_every_question_and_the_next_one_goes_on_from_it(page)
     page.locator('#hist [data-id]').filter(has_text='P/E BBCA').first.click()
     page.wait_for_function('document.querySelectorAll(".an .by").length === 3')
     page.locator('.kx-c').wait_for()
-    assert page.locator('.me').all_inner_texts() == HISTORY and 'belum bisa menjawab' in page.locator('.an').nth(0).inner_text()
+    assert page.locator('.me').all_inner_texts() == HISTORY and page.locator('.an').nth(0).locator('.no0').inner_text().split('\n\n') == NO_ANSWER
     assert page.evaluate("document.activeElement.matches('.cp textarea')"), 'the row that was pressed is gone, and the focus is not lost with it (ERRORS M1681)'
     SENT.clear()
     ask(page, 'lalu?')

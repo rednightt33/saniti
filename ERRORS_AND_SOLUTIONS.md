@@ -25855,6 +25855,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1743 — "Akhir tahun" and "jual saat naik" were read as words of traders, so a question that can be answered was told of nothing or of RSI (found 2026-12-30 by the agent, reading the dictionary for EXEC UD1060; fixed the same day in `ffd78ffc8`, on the beta; tested by its author only)
+
+- **Symptom:** before "saham yang naik sejak akhir tahun lalu" the model was told that there is no figure of "akhir tahun" (a way to write "window dressing"); before "saham yang asing jual saat naik", RSI above 70 ("sell on strength"). Seen in what the model is told, not in an answer of the beta.
+- **Verified root cause:** `terms.json` lists phrases of everyday language among the ways to write a jargon word; the program looks for the phrase alone.
+- **General class:** a list of words matched without what stands around them. The more a match decides, the more a plain phrase in it costs: with UD1060 it would have ended the question.
+- **Solution (at the list):** three phrases left out ("naik berkali lipat" of "multibagger" too); of the 34 words without a figure every other way to write them was read. What a match may do is bounded as well: the model's answer goes back once and stands where the word means something else (`src/no-figure.ts`).
+- **Verified:** `tests/heard.test.ts` asks five such questions.
+- **Lesson:** a phrase that means something without the jargon is no synonym of it.
+
 ### M1741 — "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have (found 2026-12-30 by the agent in its five questions on the beta, minutes after EXEC UD1057 went there; fixed the same hour in `d50eb516c`, in the engine `screener-table-beta` `a24bdde5`; tested by its author only)
 
 - **Symptom:** the word was told as "higher than 90% of all stocks" (`"v":90,"place_in":"all"`); the answer held "ATR in percent above 90%", which no stock is, and said nothing of it.

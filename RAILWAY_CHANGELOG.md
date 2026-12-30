@@ -1,19 +1,28 @@
 # Railway changelog
 
-## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103` (dev)
+## 2026-12-30 — EXEC UD1060 on the beta: one fixed sentence for whatever cannot be answered; `edge-bff` `1ba59592` and `screener-table-beta` `412ebd52`, both on `4af774721`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya pasang kalimat baku ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine locked to `live`.
+- **Sync:** `main` had moved to `f62416e86` while the go was asked (EXEC-AI-TRADER of another session, `edge-bff` `f6e45736`, which reached SUCCESS before this one): merged, and tested on the merge.
+- **1. `screener-table-beta` `412ebd52`** SUCCESS 10:23 UTC. **2. `main` `f62416e86` to `4af774721`: `edge-bff` `1ba59592`**, `/version` `4af774721`, `/ready` 200. No migration, no variable.
+- **Rollback:** `edge-bff` `f6e45736` (`f62416e86`), `screener-table-beta` `a24bdde5` (`d50eb516c`); either page reads either engine's answers.
+
+## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103`, `edge-bff` `f6e45736` on `f62416e86`
 
 - **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work, its three figures and its cost of about $1.4 a month. The live site is not in it.
 - **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
 - **1. Migration `20261230_110`** (`DATABASE_CHANGELOG.md`), 10:00 UTC. **2. `asset-indicator-worker` `940d1421`** (it was `7456c413`) SUCCESS 10:01 UTC. **3. `ai-gateway` `c256d97f`, then `2d5616b6`** (it was `62d360e9`) and **4. `ai-trader-engine` `7058fe96`, then `e1fda103`** (it was `9bac672f`) SUCCESS 10:01 and 10:06 UTC. The second upload: a count asked for while the coins are still being read after a start is made at the next look and does not stand as failed for an hour.
-- **Read back:** the gateway's `/health` ok; the first counts at 10:03 UTC, equal to those of their AIs (claude-9 `low_palsu_1h_btc` 42 trades and +1.30% both, claude-2 `squeeze_gagal_short` 93 and +0.71% both).
+  **5. `main` `134cc3403` to `f62416e86`** (fast-forward): **`edge-bff` `f6e45736`** SUCCESS 10:14 UTC.
+- **Read back:** the beta's `/version` `f62416e86`; the gateway's `/health` ok. The first round, 113 strategies in ten minutes with a restart between (94 of them in seven): every one counted, none failed; its first counts at 10:03 UTC, equal to those of their AIs (claude-9 `low_palsu_1h_btc` 42 trades and +1.30% both, claude-2 `squeeze_gagal_short` 93 and +0.71% both).
 - **Variable, new service, schedule:** none. **Cost:** about $1.4 a month of processor and memory (estimated from a measurement, `verification/ai_trader/replay/`); an open talk costs less than before (ERRORS M1742).
-- **Rollback:** `ai-trader-engine` `9bac672f`, `ai-gateway` `62d360e9`, `asset-indicator-worker` `7456c413`; the table may stay.
+- **Rollback:** `edge-bff` `f0744ba3` (`59682296d`), `ai-trader-engine` `9bac672f`, `ai-gateway` `62d360e9`, `asset-indicator-worker` `7456c413`; the table may stay. The page of the beta was not opened with the user's account.
 
 ## 2026-12-30 — EXEC UD1057 on the beta: the eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's page; `edge-bff` `f0744ba3` on `59682296d`, `screener-table-beta` `a24bdde5` on `d50eb516c`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang keempat bagian ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` `b756a2be` locked to `live`.
 - **Sync:** `main` stood on `911e47e5f`, merged and tested before the push; nothing WAITING or BUILDING. Every `generated_file` test on the merged result: 68 and 2 passed.
 - **1. `screener-table-beta` `b9c969b8`** (`59682296d`) SUCCESS 09:29 UTC. **2. `main` `911e47e5f` to `59682296d`: `edge-bff` `f0744ba3`** SUCCESS, `/version` `59682296d`, `/ready` 200. No migration, no variable.
+- **CI, read once:** on its records commit `134cc3403` Backend tests, Generated files and the look-ahead gate are green; Record statuses was red (M1741 said "on the beta" for a fix that only the engine ran), right again since `edge-bff` runs `4af774721`.
 - **Five paid questions on it (US$ 0.0068):** four read right; "saham gorengan yang lagi sideways" found none (ERRORS M1741). **3. `screener-table-beta` `a24bdde5`** (`d50eb516c`) SUCCESS 09:33 UTC, its table and broker sums as they were, 146 MB at the start.
 - **Its next table is worked out whole, once:** the engine's identity is another since `apps/backtest-worker/src/grammar.ts` changed on `main` (another session's); until then the table of 29 December is read.
 - **Rollback:** `edge-bff` `8c87ee54` (`99bacb777`), `screener-table-beta` `42c0ec83` (`b97011f1f`); a page before it asks for no last chat, and the turns it kept since hold one field more, which it does not read.

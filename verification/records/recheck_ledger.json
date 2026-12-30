@@ -75990,6 +75990,33 @@
    "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1057"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1743"
+   ],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/one-sentence",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1060",
+   "title": "One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks",
+   "finding": "To check: that a question with such a word (gorengan, multibagger, fibonacci, a word nobody knows), alone and beside other conditions, on the AI Screener's page, over a chart and over a coin's, gives the one sentence and buttons that can be pressed and answered; that the rest of the question stands first among them; that no plain question is refused for it (\"sejak akhir tahun\", \"asing jual saat naik\"); that what the program knows (no such stock, a coin has no brokers) is still said; that a chat opened again shows the same.",
+   "fix_commits": [
+    "ffd78ffc8"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/beside-drawings.ts, beside-chart.ts, terminal/src/app/lab/chat/index.ts, app/ai_screener_history.py, apps/screener-table/src/heard.ts, marks.ts, terms.json",
+   "author_test": "By its author only: tests/heard.test.ts, chat, coin and marks tests, the page's browser tests, the build beside the mockup; the model's answers written by hand.",
+   "evidence": "EXEC.md UD1060"
+  },
+  {
    "run": "agent_20261230-terminal-chat",
    "open_row": "",
    "recheck": [],
@@ -76077,7 +76104,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76097,6 +76124,33 @@
    "fix_note": "ERRORS M1741, Solution",
    "author_test": "By its author only: tests/heard.test.ts, the request without a model.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1741"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1743"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Read the ways to write the other words of terms.json for phrases that mean something without the jargon.",
+   "key": "agent_20261230-terminal-chat/M1743",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1743",
+   "title": "Everyday phrases were read as words of traders",
+   "finding": "Before \"saham yang naik sejak akhir tahun lalu\" the model was told that there is no figure of \"akhir tahun\"; before \"saham yang asing jual saat naik\", RSI above 70.",
+   "fix_commits": [
+    "ffd78ffc8"
+   ],
+   "fix_note": "ERRORS M1743, Solution",
+   "author_test": "By its author only: tests/heard.test.ts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1743"
   },
   {
    "key": "agents_20261230-futures-audit/A3-1-F1",
