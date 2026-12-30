@@ -32658,6 +32658,32 @@ setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan in
 - **Langkah 3:** `main` `c1ee5f8c2` ke `99bacb777` (fast-forward) 08:44 UTC; hanya `edge-bff` yang berganti: `8c87ee54`, SUCCESS 08:45 UTC, `startup_done` menyebut commit itu, tidak ada kesalahan di log.
 - **Yang belum:** tab ini belum dibuka di beta oleh agen (alamat beta tidak diizinkan jaringan lingkungan sesi ini); menunggu user melihatnya. Dari Terminal yang baru: Open Interest Flow dibaca dari arah harga (ikut otomatis); warna kontras UD1050 tidak ada di tab ini.
 
+### Audit lima agen (user 2026-12-30: "assign 5 subagent Opus 5,6 high to audit result", dengan memori, data macet, data menyesatkan, kebenaran dan kegunaan angka, alur data harian, tampilan di desktop dan handphone)
+
+Laporan lengkap: `verification/strategy_monitor/indicators_audit/` (1-angka, 2-alur, 3-tampilan, 4-memori, 5-guna). Tidak ada yang diubah oleh auditor. "Dicek" = diulang oleh sesi ini.
+
+**Benar:** harga (619 angka, 7 koin) dan RSI, Stochastic, EMA terhadap TradingView; sekitar 333 ribu angka futures dan spot dihitung ulang dari baris 5 menit; berkas 11 koin; sambungan berkas dan live (4,8 juta angka, data tiruan); malam pergantian tahun; memori
+server (sekitar 10 MB per tab yang terbuka, tanpa kebocoran).
+
+**Salah atau menyesatkan, tidak perlu pilihan user:**
+
+| Kode | Yang terjadi | Penyebab | Dicek |
+|---|---|---|---|
+| A1 | Long/Short Trap selain 3 hari tidak tepat (2 hari: 15m meleset median 1,2 poin, 1h 2,6 poin di HYPE) | `held()` menghitung dari baris 15m atau 1h, bukan 5 menit (`lab/board/coin.ts`) | ya |
+| F1 (guna) | Angka yang digambar di bawah nol (Longs liquidated, Longs at a loss, Buying absorbed, Positions closed, sold) diurutkan dan diperingkat terbalik | `sheet.ts` `value`, `place` memakai angka bertanda | ya |
+| V1, F1, F2, F3, F5 (alur) | "Loading" atau "Live" di samping angka lama: harga tidak pernah masuk, layanan futures mati sejak awal, satu koin berhenti, stream diam, sesi habis | umur diukur dari koin terbaru dan hanya sesudah kabar pertama (`index.ts` `pill`, `frame.ts`, `door.ts`) | kode |
+| M-1 | Setting panjang dinaikkan 1 di atas nilai awal: berkas penuh 11 koin diminta, worker 50 ke 400 MB, tertinggal | `coin.ts` `enough` menolak setiap angka di atas nilai awal | ya |
+| M-2 | Hitungan setting lama dan berkas penuh tidak dilepas | `sheet.ts`, `coin.ts`, `feed.ts` | kode |
+| A3 | Short Accounts, Long Accounts, Z-Score "–" selama 5 menit pertama candle | feed tidak mengirim rasio untuk 5 menit yang berjalan | laporan |
+| A4 | "Only if also" di timeframe lebih panjang memakai nilai yang belum diketahui saat itu | `sheet.ts` `also` | kode |
+| A5 | HAKA/HAKI: warna dari futures dan spot bersama, kalimatnya futures saja | `cell.ts`, `rule.ts` | laporan |
+| V2, V3, V4, V5, V7, V8, V9 | HP: jendela Add indicator bertumpuk, menu klik kanan tidak terjangkau, chart di luar layar; "Nothing was extreme" saat memuat; baris di atas chart milik timeframe lain; angka di luar batas diganti diam-diam | `board.css`, `lists.ts`, `index.ts`, `menus.ts` | V2 gambar, lainnya laporan |
+| F4 (alur), M-4, M-5 | Berkas koin yang gagal tidak dicoba lagi sesudah 79 detik; saat dibuka stream dibuka 8 kali | `feed.ts` | kode |
+| F7 (guna), F4 (guna) | Latest menulis jam buka candle; umur sinyal tidak tertulis di sel | `sheet.ts`, `table.ts` | laporan |
+
+**Pilihan user:** OI change (nama "12h" atau diubah ke 1 candle); warna hanya untuk yang ekstrem sekarang; Stochastic 20/80 atau 10/90 (sekarang ekstrem 33% waktu); nilai terkecil likuidasi; arti hijau dan merah; chart digeser dengan jari di HP (aturan
+bersama semua chart, `shared/chart-zoom.ts`).
+
 ### Menunggu user
 
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
