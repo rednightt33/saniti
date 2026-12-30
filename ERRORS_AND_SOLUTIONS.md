@@ -25855,6 +25855,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1781 — A price that touched its level between two readings, and came back, was never alerted (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, A5-1-F2, A5-1-F11, A5-4-F12, A5-5-F3; fixed the same day in `e8d5a67fa` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** a level of 105, the price at 101, 108 and 101 again within 15 seconds: nothing, on Once only and Once per bar alike, though the chart shows the wick. An alert "Crossing Up 100" made at 99 after a candle that closed at 101 said nothing at 102. A hit of the forming candle that had not been handed over when the engine began anew was lost.
+- **Verified root cause:** the forming candle was judged at its last price alone, at the moment of each reading; a crossing was judged against the close of the candle before only.
+- **General class:** a path read at points. Every condition on a price that moves between two looks.
+- **Solution (permanent, the user's rule, UD1071):** where the conditions do not hold at the last price they are judged, all at once, at the highest and the lowest price of the candle since the alert began (`apps/alert-worker/src/touch.ts`), the forming candle and the one that closed last; a crossing within the candle counts. The state keeps the candle the alert
+  began in as it stood then (`began`), so what came before is no touch, and an engine that begins anew reads it from the candle again. The message says "Reached". Once per bar close asks for the close alone, and the window says both.
+- **Covers:** the last price against a number, a line, a drawing, and how far it moved, stocks and coins. **Not:** an indicator's own value, a signal, a volume, a futures figure (read at the last price, or at the close); the wicks of candles older than the last closed one after an outage.
+- **Verified:** `tests/touch.test.ts` (7 tests, all red without the rule); `coin_replay/touch.mjs`: ten alerts on HYPE, BTC and CVX, 5 days read every 5 minutes, 550 firings, 0 against a count made apart (326 of them by a wick alone); 2,500 stock alerts: 1.0 s of processor for a reading in place of 0.6.
+- **Lesson:** what happened between two looks stands in the candle: read it there.
+
 ### M1780 — Every alert on a futures indicator made in the window was refused by the server (found 2026-12-30 by a checker, run `agents_20261230-coin-alerts-audit`, none of the five saw it: found by the agent while fixing A5-4-F8; fixed the same day in `01ed39a0c`, on the beta; tested by its author only)
 
 - **Symptom:** "at names test.lhs, which is not an indicator or Flow source of this condition" (422) on Create, for all 15 futures indicators, on the beta since the alerts on coins were installed. An alert on a coin's price or on a usual indicator was taken.

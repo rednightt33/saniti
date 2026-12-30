@@ -55,23 +55,27 @@
    "key": "agents_20261230-coin-alerts-audit/A5-1-F2",
    "finding_id": "A5-1-F2",
    "title": "A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted",
-   "errors": [],
+   "errors": [
+    "M1781"
+   ],
    "finding": "agent 1, A5-1-F2, critical: what a trader sees: 'Price crosses above 100', once: price goes to 101 for 10 s inside the hour and back to 99: nothing on once, per bar, per minute, and nothing later. Previous close 100.5, dip to 98, back to 101 in the same candle: no crossing at all. TradingView would fire both. · cause: A forming candle is read only by its last price (C) every 15 s; crosses compare consecutive closes (backtest core conditions.ts:151-160). The window (alertDialog.ts:73-76) does not say so. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. wick.mjs: all close conditions 'NEVER FIRES'; the same with field High fires at 10:25:15. A wick shorter than 15 s is caught only if a reading lands in it. · also: Drawings (line, channel), price against an average, 'less than'; all timeframes; coins and stocks.",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1781, Solution",
+   "author_test": "By its author only: tests/touch.test.ts (red without the rule), coin_replay/touch.mjs.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "verified by the auditor; confirmed by the agent",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1781",
    "run": "agents_20261230-coin-alerts-audit",
-   "open_row": "EXEC.md UD1071",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
-   "fix_commits": [],
+   "fix_commits": [
+    "e8d5a67fa"
+   ],
    "from": "fix"
   },
   {
@@ -290,23 +294,27 @@
    "key": "agents_20261230-coin-alerts-audit/A5-1-F11",
    "finding_id": "A5-1-F11",
    "title": "A hit on the forming candle is lost if the engine restarts before edge-bff fetches it",
-   "errors": [],
+   "errors": [
+    "M1781"
+   ],
    "finding": "agent 1, A5-1-F11, medium: what a trader sees: A deploy or crash within about 10-25 s of the touch: the price has gone back, the notice never comes. With edge-bff down for longer, every forming-candle hit held in memory goes. · cause: sites.ts pending is memory only; edge-bff still holds the state from before. · how to reproduce: bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. outage.mjs second block: 1 pending before the restart, 0 firings after. · also: All triggers but bar close; both sites.",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1781, Solution",
+   "author_test": "By its author only: tests/touch.test.ts (red without the rule), coin_replay/touch.mjs.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "verified by the auditor; confirmed by the agent",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1781",
    "run": "agents_20261230-coin-alerts-audit",
-   "open_row": "EXEC.md UD1071",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
-   "fix_commits": [],
+   "fix_commits": [
+    "e8d5a67fa"
+   ],
    "from": "fix"
   },
   {
@@ -1250,23 +1258,27 @@
    "key": "agents_20261230-coin-alerts-audit/A5-4-F12",
    "finding_id": "A5-4-F12",
    "title": "The window does not say how a price level is judged: the last price seen about every 15 s, never the high or low; a stock is about 10 minutes late",
-   "errors": [],
+   "errors": [
+    "M1781"
+   ],
    "finding": "agent 4, A5-4-F12, medium: what a trader sees: A trader reads \"Crossing 100, also while the bar is still open\" as a touch. A wick that goes through and returns between two reads, with the candle closing back, never rings. · cause: The default subject is Close; engine.ts reads the forming bar's close each cycle and, after the close, the closed bar's close (conditions.ts). alertDialog.ts has no words on either; \"delayed\" appears only in notices. · how to reproduce: Code read (engine.ts, conditions.ts, TRIGGERS hints in alertDialog.ts); not run against a feed. · also: Every price and drawing alert.",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1781, Solution",
+   "author_test": "By its author only: tests/touch.test.ts (red without the rule), coin_replay/touch.mjs.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "verified by the auditor; confirmed by the agent",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1781",
    "run": "agents_20261230-coin-alerts-audit",
-   "open_row": "EXEC.md UD1071",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
-   "fix_commits": [],
+   "fix_commits": [
+    "e8d5a67fa"
+   ],
    "from": "fix"
   },
   {
@@ -1381,23 +1393,27 @@
    "key": "agents_20261230-coin-alerts-audit/A5-5-F3",
    "finding_id": "A5-5-F3",
    "title": "A price that touches the level with a wick, or between two 15 s readings, never rings",
-   "errors": [],
+   "errors": [
+    "M1781"
+   ],
    "finding": "agent 5, A5-5-F3, high: what a trader sees: Chart shows the candle high far above the alert price; no notice, on any trigger. A stop or breakout level is missed. · cause: The dialog's price condition is Close (terminal/src/app/alertModel.ts:128); loop.ts reads the running candle's close once every ALERT_EVAL_SECONDS=15; on a closed candle only its close is judged. High/Low are used only if the person picks them as the subject. · how to reproduce: cd /tmp/claude-0/s/880491391793/scratchpad/aud5/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs tests/_probe_wick.mjs  ->  'candle 01:00 high 600 close 110.34 level 500 | firings of 4 Price crossing up 500 alerts (every trigger): 0'. · also: Stocks (10-minute delayed bars, same rule), drawings read with Close, live-bar hits during an engine restart are lost the same way.",
-   "fix_note": "",
-   "author_test": "",
+   "fix_note": "ERRORS M1781, Solution",
+   "author_test": "By its author only: tests/touch.test.ts (red without the rule), coin_replay/touch.mjs.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "verified by the auditor; confirmed by the agent",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1781",
    "run": "agents_20261230-coin-alerts-audit",
-   "open_row": "EXEC.md UD1071",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
-   "fix_commits": [],
+   "fix_commits": [
+    "e8d5a67fa"
+   ],
    "from": "fix"
   },
   {

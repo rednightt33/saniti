@@ -30803,6 +30803,8 @@ Layanan lain praktis tidak bertambah: `terminal-api` ditanya nama berkas sekali 
   - persilangan yang melompati candle tanpa nilai (A5-2-F8, rendah): aturan "crosses" ada di tata bahasa yang dipakai Screener dan Backtest juga. Pemicu: perubahan berikutnya pada `crosses` di `apps/backtest-worker/src/grammar`; dikerjakan bersama tes ketiganya.
 - 2026-12-30: "Ok agree" (kepada "Boleh saya pasang perbaikannya sekarang ke semua bagian di atas, termasuk yang dipakai situs live, lalu membangun aturan sentuh sesudahnya?"): dipasang 11:26-11:34 UTC (RAILWAY_CHANGELOG): halaman dan server beta, `telegram-monitor`,
   `alert-worker`, `asset-redis-worker`, `idx-redis-worker`. Aturan sentuh (UD1071) mulai dibangun; pemasangannya ditanyakan lagi.
+- 2026-12-30: aturan sentuh (UD1071) selesai di branch, `e8d5a67fa`, **belum dipasang** (ERRORS M1781): harga yang menyentuh level lalu kembali ikut dihitung pada Once only, Once per bar dan Once per minute; Once per bar close tetap memakai harga penutupan. Diuji di data asli (HYPE, BTC, CVX, 5 hari):
+  550 bunyi, nol salah terhadap hitungan terpisah, 326 di antaranya hanya sumbu. Bila dipasang: `edge-bff` (petunjuk di jendela, kata "Reached") dan `alert-worker` (dipakai situs live juga). Tanpa migrasi.
 
 ## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
 
