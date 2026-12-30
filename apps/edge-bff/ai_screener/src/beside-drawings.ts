@@ -13,6 +13,7 @@ export const eye = (on: boolean) => svg(on ? EYE : `${EYE}M2.5 13.5l11-11`);
 const STATE: Record<string, string> = { extreme: 'extreme', extreme_high: 'unusually high', extreme_low: 'unusually low', normal: 'as usual', positive: 'positive', negative: 'negative', rising: 'rising', falling: 'falling', turns: 'turns', turns_up: 'turns up', turns_down: 'turns down', back_to_normal: 'back to normal', highest: 'at its highest', lowest: 'at its lowest' };
 /** what an answer drew, in the names of the Terminal */
 export function titleOf(r: Reply, xs: readonly Shape[]): string {
+  if (r.kind === 'measure') return r.parts.filter(p => p.k !== 'of' && p.k !== 'span').map(p => p.text).join(', ');
   const t = xs.find(x => x.kind === 'trend'), line = t && xs.length === 1 ? t.tone === 'up' ? 'Uptrend line' : 'Downtrend line' : '', levels = line || `Support and resistance${t ? ', trend line' : ''}`; if (r.kind !== 'days' || r.seek?.levels) return levels; if (r.alike) return 'Similar periods';
   const of = r.words.conds.map(w => { const st = (r.ask.conds.find(c => c.id === w.id) as { st?: string } | undefined)?.st; return st ? `${w.head}, ${STATE[st] ?? st}` : w.text }).join(r.ask.logic === 'any' ? ' or ' : ' and '), who = r.seek?.who;
   return who ? /^(?:Foreign|Domestic)$/.test(who) ? `${who} investors, buying and selling` : `Broker ${who}, buying and selling` : r.seek?.big ? 'Big moves' : r.seek?.test ? `Test: ${of}` : of || levels;

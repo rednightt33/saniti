@@ -33,7 +33,13 @@ function candleOf(c: Ctx, key: string, first = false): number {
   if (t === 'D') { const near = (i: number) => i >= 0 && i < c.N && Math.abs(Date.parse(day(c.dates[i])) - Date.parse(d)) <= 12 * 864e5 ? i : -1; if (first) return near(c.dates.findIndex(k => day(k) >= d)); let i = c.N - 1; while (i >= 0 && day(c.dates[i]) > d) i--; return near(i) }
   if (first && key.length <= 10) return c.dates.findIndex(k => day(k) === d); for (let i = c.N - 1; i >= 0; i--) if (key.length > 10 ? c.dates[i] <= key && day(c.dates[i]) === d : day(c.dates[i]) === d) return i; return -1;
 }
-const layerOf = (c: Ctx): Overlay => { let o = over.get(c); if (!o) over.set(c, o = overlay(c, (k, first) => candleOf(c, k, first), (id, pane) => seenOn(c).some(x => x.id === id && x.pane === pane))); return o };
+const layerOf = (c: Ctx): Overlay => { let o = over.get(c); if (!o) over.set(c, o = overlay(c, (k, first) => candleOf(c, k, first), (id, pane) => seenOn(c).some(x => x.id === id && x.pane === pane), (id, pane) => lineOf(c, id, pane))); return o };
+/** The height of an indicator's main line, candle by candle: of the series in its pane the one that draws that line, by what it says on its newest candles */
+function lineOf(c: Ctx, id: string, pane: any): ((i: number) => number | null) | null {
+  const x = seenOn(c).find(y => y.id === id && y.pane === pane), v = (x?.lines.find(l => l.role === 'center_line') ?? x?.lines[0])?.v; if (!v) return null; const at = (s: any, i: number) => { const z = (s.dataByIndex(i) as { value?: number } | null)?.value; return typeof z === 'number' ? z : null };
+  let some = 0, best: { d: number; s: any } | null = null; const near = v.flatMap((y, i) => typeof y === 'number' && i >= v.length - 400 && some++ % 20 === 0 ? [i] : []); for (const s of pane.getSeries()) { const ds = near.map(i => at(s, i)).map((z, k) => z === null ? null : Math.abs(z - v[near[k]]!)).filter((d): d is number => d !== null), d = ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : Infinity; if (ds.length && (!best || d < best.d)) best = { d, s } }
+  return best && (i => { const z = at(best!.s, i); return z === null ? null : best!.s.priceToCoordinate(z) as number | null });
+}
 const bars = (c: Ctx): Bars => ({ keys:c.dates, H:c.ohlc.map(k => k.high), L:c.ohlc.map(k => k.low), C:c.ohlc.map(k => k.close) }), at = (c: Ctx, i: number) => (isIntraday(tf(c)) ? `${words(c.dates[i])}, ${c.dates[i].slice(11, 16)}` : words(c.dates[i]));
 /** what is on the chart now: on the one in front, and on no other */
 function paint(): void {
@@ -91,7 +97,7 @@ const host: ChatHost = {
   keep:(xs, as) => {
     const c = front(), dm = c && drawer(c)?.manager; if (!c || !dm) return false; if ((c.M as any).locks?.feature?.('terminal.drawings')) { askLocked({ kind:'feature', id:'terminal.drawings', name:'Chart drawings' }); return false }
     const ink = { up:'#087f5b', down:'#d62839', ink:'#171717' }, end = c.dates[c.N - 1], stood: { x: number; y: number }[] = [], spot = layerOf(c).spot, point = (key: string, price: number) => ({ time:toTime(c, key), price }), tag = as && { chat:{ ...as, day:new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) } }, put = (d: object) => dm.add({ ...d, ...tag });
-    for (const s of xs) { const color = ink[s.tone], text = { color, textColor:color, fontSize:12, bold:true };
+    for (const s of xs) { if (s.kind === 'point') continue /* its band is what is kept: a drawing stands on the prices */; const color = ink[s.tone], text = { color, textColor:color, fontSize:12, bold:true };
       if (s.kind === 'level' && s.lo !== undefined && s.hi !== undefined) put({ kind:'rectangle', points:[point(s.at ?? end, s.hi), point(end, s.lo)], style:{ ...text, width:1, lineStyle:0, fillBackground:true, backgroundColor:color, transparency:85, extendRight:true, text:`${s.label} ${c.priceText(s.lo)} – ${c.priceText(s.hi)}`, horzLabelsAlign:'left', vertLabelsAlign:'top' }, text:`${s.label} ${c.priceText(s.lo)} – ${c.priceText(s.hi)}` });
       else if (s.kind === 'level' && s.from) put({ kind:'horizontal-ray', points:[point(s.from, s.v)], style:{ ...text, width:1, lineStyle:0, text:s.label, horzLabelsAlign:'right', vertLabelsAlign:'bottom' }, text:s.label });
       else if (s.kind === 'level') put({ kind:'horizontal-line', points:[point(end, s.v)], style:{ ...text, width:1, lineStyle:0, text:[s.label, s.note].filter(Boolean).join(' · '), horzLabelsAlign:spot(s.id)?.right ? 'right' : 'left', vertLabelsAlign:(spot(s.id)?.over ?? s.tone === 'down') ? 'bottom' : 'top' } });
@@ -113,7 +119,7 @@ const host: ChatHost = {
   veil:(g, hidden) => ofKept(g, (d, ids) => ids.forEach(id => d.manager.setHidden(id, hidden))),
   drop:g => ofKept(g, (d, ids) => d.drop(ids)),
   opened:() => times,
-  light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (!s || s.kind === 'level' || s.kind === 'trend') return; const i = candleOf(c, s.kind === 'day' || s.kind === 'note' ? s.at : s.from), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
+  light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (!s || s.kind === 'level' || s.kind === 'trend') return; const i = candleOf(c, s.kind === 'day' || s.kind === 'note' || s.kind === 'point' ? s.at : s.from), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
   logos:allLogos, price:v => front()?.priceText(v) ?? String(v),
   now:() => { const m = (front()?.M as any)?.market; return new Date(Date.now() + (m ? m.utcOffsetSeconds ?? 0 : 7 * 3600) * 1000).toISOString().slice(0, 16) },
   data:async want => {
