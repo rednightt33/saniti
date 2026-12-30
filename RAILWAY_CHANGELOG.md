@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1060 on the beta: one fixed sentence for whatever cannot be answered; `edge-bff` `1ba59592` and `screener-table-beta` `412ebd52`, both on `4af774721`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya pasang kalimat baku ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine locked to `live`.
+- **Sync:** `main` had moved to `f62416e86` while the go was asked (EXEC-AI-TRADER of another session, `edge-bff` `f6e45736`, which reached SUCCESS before this one): merged, and tested on the merge.
+- **1. `screener-table-beta` `412ebd52`** SUCCESS 10:23 UTC. **2. `main` `f62416e86` to `4af774721`: `edge-bff` `1ba59592`**, `/version` `4af774721`, `/ready` 200. No migration, no variable.
+- **Rollback:** `edge-bff` `f6e45736` (`f62416e86`), `screener-table-beta` `a24bdde5` (`d50eb516c`); either page reads either engine's answers.
+
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103` (dev)
 
 - **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work, its three figures and its cost of about $1.4 a month. The live site is not in it.
