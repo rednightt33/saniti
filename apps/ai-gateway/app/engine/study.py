@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 
+from ..checks import laid
 from ..reading import value_of
 from ..worker import Unavailable
 from .rules import FEE, result, sign, through
@@ -32,14 +33,30 @@ def kept(sheet):
 # a signal whose market is not photographed yet, and one whose way by the rule is not over, the one looked at longest ago
 NEW = '''SELECT g.*, g.ticker::text AS ticker, s.entry FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.figures IS NULL AND g.at > %(now)s::timestamptz - interval '1 day' AND g.at <= %(now)s::timestamptz - %(seen)s::interval AND NOT 'signal' || g.signal_id = ANY(%(later)s)
     ORDER BY g.signal_id LIMIT 1'''
-WAY = '''SELECT g.*, g.ticker::text AS ticker FROM ai_trader.signal g WHERE g.ended_by IS NULL AND g.stop_distance IS NOT NULL AND g.target_distance IS NOT NULL AND coalesce(g.read_to, g.at) < %(now)s::timestamptz - %(every)s::interval AND g.at > %(now)s::timestamptz - interval '40 days'
+WAY = '''SELECT g.*, g.ticker::text AS ticker, s.entry AS rule, to_jsonb(d) AS decided FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = g.decision_id WHERE g.ended_by IS NULL AND g.stop_distance IS NOT NULL AND g.target_distance IS NOT NULL AND coalesce(g.read_to, g.at) < %(now)s::timestamptz - %(every)s::interval AND g.at > %(now)s::timestamptz - interval '40 days'
     AND NOT 'way' || g.signal_id = ANY(%(later)s) ORDER BY coalesce(g.read_to, g.at) LIMIT 1'''
 
 
-def by_rule(g, way, until):
-    """how a signal ends by its rule alone: in at the open of the first candle after it, out at the stop, the target or when its time is over -> what of it is known"""
+def fixed(g, close):
+    """{'stop': its price, 'target': its price} of those that stand where they stand, whatever price a trade goes in at: at a line, or where the AI named a price. The others are laid from the entry. `close`: the price at the signal"""
+    d, e, atr = g['decided'], g['rule'], ((g['figures'] or {}).get('frames', {}).get(g['timeframe'], {}).get('atr.atr') or {}).get('v')
+    if d:
+        return {k: d[k] for k in ('stop', 'target') if d[k] and not d[f'{k}_distance']}
+    if not (e and atr and close):
+        return {}
+    far, up = laid(e, close, atr, {})[0], sign(g['side'])    # by the ATR alone: a line counts only where it is nearer
+    return {k: close + way * up * g[f'{k}_distance'] for k, way in (('stop', -1), ('target', 1)) if e.get(f'{k}_at') and g[f'{k}_distance'] < far[k] * .9999}
+
+
+def by_rule(g, way, until, at=()):
+    """how a signal ends by its rule alone: in at the open of the candle a trade goes in at live, 5 minutes after the close, out at the stop, the target or when its time is over -> what of it is known. `at`: fixed(); where the price had passed one
+    when it went in, its distance counts"""
     d, entry = sign(g['side']), way[0]['open']
     stop, target = entry - d * g['stop_distance'], entry + d * g['target_distance']
+    if 'stop' in at and d * (entry - at['stop']) > 0:
+        stop = at['stop']
+    if 'target' in at and d * (at['target'] - entry) > 0:
+        target = at['target']
     r = lambda price: result(g['side'], 1, entry, price, 0, abs(entry - stop) + FEE * (entry + stop))[2]      # noqa: E731
     best = worst = entry
     for i, c in enumerate(way):
@@ -117,12 +134,13 @@ class Study:
         return row
 
     async def follow(self, g, now):
-        a = g['at'].timestamp()
+        a = g['at'].timestamp() + 300                       # as a trade goes in live, one 5-minute candle after the close (the user 2026-12-30, "Ok")
         until = a + 3600 * (g['hold_hours'] or HOLD_HOURS)
-        _, way = await self.candles(g['ticker'], a, min(until, now.timestamp()))
+        _, way = await self.candles(g['ticker'], a - 600, min(until, now.timestamp()))
+        close, way = next((c['close'] for c in way if c['t'] == a - 600), None), [c for c in way if c['t'] >= a]
         if not way:
             raise Unavailable('no candle of it yet')
-        got = by_rule(g, way, until)
+        got = by_rule(g, way, until, fixed(g, close))
         if 'ended_at' in got:
             got['ended_at'] = datetime.fromtimestamp(got['ended_at'], timezone.utc)
         return {**got, 'read_to': now}

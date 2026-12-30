@@ -25836,7 +25836,127 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
-### M1724 — A cell of the Indicators tab could miss a signal of some candles ago: the short file was held to be enough by each setting alone, not by what they add up to (found 2026-12-30 by the agent before the tab was on any site, holding HYPE's short file against its chart's files; fixed on `claude/indicator-board`)
+### M1801 — On a phone a window opened from the Terminal's right panel lay under that panel, unseen (found 2026-12-30 by the author, while trying a finger on the Terminal's charts; the user: "Oke, perbaiki"; fixed in `60df3eabf` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** at 1100 px and below, "Open Broker inventory in a window" (and Institutional vs Retail, Foreign × Domestic, Broker summary, Top brokers) seemed to do nothing: the window opened behind the panel that covers the chart.
+- **Verified root cause:** the panel is a drawer there, above every window by design (`floatwin.ts`: z-index 80 over 50 to 59), so that it can be opened over one. Nothing made it leave when it was the one that opened the window.
+- **General class:** a layer that stays over what it has just opened. Every window of the Terminal opened from the drawer.
+- **Fixed (permanent):** `floatwin.ts` says when a window opens and closes; an open drawer makes way and comes back when the last window has gone (`broker.ts`). Opened by its own button it stands over a window as before.
+- **Covers:** every window made by `floatwin.ts`, at every width with the drawer. **Not:** wider pages, where the panel stands beside the chart.
+- **Verified:** `terminal_look/finger_check.mjs`: three windows at 390 px in front, closed with the panel back, the button's own fold kept.
+- **Lesson:** what a button opens is looked for at the point where it should be seen (`elementFromPoint`), not in the page's code.
+
+### M1800 — After a tap that also chose a line, a dot or a day the crosshair was gone, on Sector's large charts and in the Institutional vs Retail window (found 2026-12-30 by the author, while trying a finger on every chart; fixed in `4275e5612` and `2c8bbd7e1` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** a tap shows the crosshair for a moment; after 6 of 9 taps in Sector's Cumulative return window it was gone, and always in the Terminal's Institutional vs Retail window. The figures under it could not be read by a finger there.
+- **Verified root cause (events logged in the built page):** a browser follows a tap with a mousemove of its own, then the click. The click chooses what stands there and the chart is drawn again without its crosshair. Sector's own cure (SECTOR-QA-20261214 F-05, `keepTap`) remembered the tapped place and let it go at the first mousemove: the browser's own, just before the click.
+- **General class:** a browser's stand-in mouse events after a touch taken for a mouse. Every page that clears a touch's state on `mousemove`.
+- **Fixed (permanent):** the shared module remembers where the last tap was and puts the crosshair back there after the click (`shared/chart-zoom.ts` `tappedHere`), in the same box or in the one a card drawn anew puts in its place (`60df3eabf`); `keepTap` passes over a mousemove within 800 ms of a tap.
+- **Covers:** every chart of the module, Broker P&L's inventory chart too, where a tap on a broker's area draws the whole card anew.
+- **Verified:** 9 of 9 taps in Sector's window; `verification/charts/finger_check.mjs` and `terminal_look/finger_check.mjs` tap every chart.
+- **Lesson:** a touch is tried with the browser's touch input, never with made-up pointer events: only the first brings the stand-in events.
+
+### M1790 — Long/Short Trap of another number of days than 3 said a different figure in every timeframe (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** HYPE, 2 days, 07:00 WIB: 66.8 % of the open positions at a loss were longs on 15 minutes, 51.6 % on an hour. Against every 5 minutes: 15 minutes 1.2 points off in the median (12 % of the candles over 5 points), an hour 2.6 (23 %).
+- **Verified root cause:** `lab/board/coin.ts` `held` counted what is still open from the rows of the candle itself (15 minutes) or of an hour. A position stands at the close of the row it opened in, so an hour of openings stood at one price. The 3 days are the publisher's, from 5 minutes, and were right.
+- **General class:** A figure that depends on the order of things inside a candle, counted from candles. Same mechanism: any number of days in the Trap in USDT, long % or long ÷ short, and the Entry price from a point; the Terminal's own Trap for days other than 3 (`lab/deriv/index.ts`), left as it is: see Not.
+- **Fixed (permanent):** What is held is counted from the shortest rows there are of each moment: 5 minutes for the last 3 days and all of today, then 15 minutes, then an hour, each row counted once.
+- **Covers:** Every timeframe and every number of days up to 3 for now and the last 24 hours: exact, the same figure in 5m, 15m, 1h, 4h and 1D. **Not:** candles older than that and more than 3 days: the older part still comes from hours (5 days, now: 0 to 3.7 points off). The limit a colour is read against stands on 300 candles, the older ones as before: of 96 candles of HYPE 3 have another colour than an exact count gives. The Terminal's own chart keeps its hours for days other than 3 (up to a few points off): the user's decision, EXEC.
+- **Verified:** HYPE's real files: 0.00 points off in the last 24 hours, 1 and 2 days, 15m and 1h; `coin.test.ts` (1, 2, 3 days in five timeframes against every 5 minutes; fails on the old code).
+- **Lesson:** Before a proof by comparison is believed, one side has to be counted another way: both files were held side by side with the same formula, and both were wrong alike.
+
+### M1791 — The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** Sorted high to low, Longs liquidated began with $0 and ended with the largest; "Lower than 99 % of the last 300" stood beside the largest of them; "Sort by most extreme" was right by accident only.
+- **Verified root cause:** `sheet.ts` `value` and `place` took the signed figure. The Terminal draws one of two sides under zero: longs liquidated, longs at a loss, buying absorbed, positions closed, sold.
+- **General class:** A sign that means a side of a picture, read as a size. Every figure of the registry that is one-sided (`columns.ts` `one`).
+- **Fixed (permanent):** A one-sided figure is ordered and ranked by its size (`sized`), wherever the registry says it is one-sided; no figure is named.
+- **Covers:** The sort of the table, "most extreme", the line over the chart. **Not** the colours, which were right.
+- **Verified:** `board.test.ts`: every one-sided figure of every futures indicator, a large coin over a small one (fails on the old code).
+- **Lesson:** What a bar's direction means is said once, where the figure is declared, and every reader asks there.
+
+### M1792 — "Only if also" on longer candles read what nobody knew yet (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** A 5-minute column with "RSI 1h low" beside it: the candle of 16:05 was coloured by the RSI the hour had at 16:59. Latest and the 24h map showed signals that could not have been seen.
+- **Verified root cause:** `sheet.ts` `also` took the longer candle that holds the moment as it is now, closed or not.
+- **General class:** Look-ahead through a longer timeframe. Every condition on candles longer than the column's own, for every indicator.
+- **Fixed (permanent):** A candle that was still open at that moment is made again as it stood then: from the 5 minutes it had, the contract's rows and the funding settled until then (`coin.ts` `stood`), and the condition is computed on that. The running candle uses the figure of now. Where the 5 minutes are not held (more than 3 days back) the longer candle before it, which had closed.
+- **Covers:** Every indicator and timeframe. **Not:** a condition on shorter candles was right already.
+- **Verified:** `coin.test.ts`: for four moments and four timeframes, every figure of all 23 indicators on the candles "as they stood" is that of a coin that was given nothing later; `board.test.ts`: a fall in the last ten minutes of an hour (fails on the old code).
+- **Lesson:** A figure at a moment is tested against one computed by something that has no later data at all.
+
+### M1793 — Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** At 16:00 to about 16:06 every cell of the three on an hour is empty, on 5 minutes always.
+- **Verified root cause:** Binance's account ratio of 5 minutes comes a minute after they end; the running candle had no row with one, and its figure was that of its own rows.
+- **General class:** A slow figure beside fast ones in one row. The top traders' ratio (a day late) is the same and stays "–": the newest is a day old.
+- **Fixed (permanent):** The running candle takes the last ratio known, a quarter of an hour old at the most: the Terminal's own rule for a reading that is late (`derivativeRows.ts` `OLD_STEPS`). A closed candle is never filled.
+- **Covers:** Every timeframe and every indicator that reads the ratio.
+- **Verified:** `coin.test.ts`: 5, 15 and 60 minutes, one to four readings late.
+- **Lesson:** A cell that is empty at a regular time is a rule missing, not data missing.
+
+### M1794 — HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** A futures figure beyond its own 95th percentile without a colour, and coloured ones within it: on 5 minutes about half of each (four coins). The sentence of the settings said "above the 95th percentile"; for Funding, CVD, Trap and Buyers % it also left out that a low has to be under the middle.
+- **Verified root cause:** The Terminal stacks both markets in one pane and draws one line for the stack; the cell holds one of the two and took that line.
+- **General class:** A limit taken from another figure than the one shown; words that leave a condition out.
+- **Fixed (permanent):** The column's own figure is measured on its own last candles, on its own side of zero as the other signed figures are; the chart under it draws that figure with that line; the sentence names the middle (0, 50 %) wherever one counts (`cell.ts` `middleOf`).
+- **Covers:** Futures and spot; every two-sided figure for the words. **Not** the Terminal's own pane, which shows both.
+- **Verified:** `cell.test.ts`: for every futures figure and kind of limit, the line drawn is the one that coloured, and the middle that is named is the one that kept a side out.
+- **Lesson:** What a cell says, what colours it and what the chart draws are held together by one test over all figures.
+
+### M1795 — The Indicators tab said "Live" of figures that were not (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** No live price ever came: "Loading" beside 32 cells coloured from the files of 07:00. The futures service dead before the page was opened: "Live" for ever. One coin stopped: "Live". A stream that hangs: "Live" for 6 minutes, never asked for again. The session ended: nothing says so, and the prices do not come back after signing in again. A coin whose files failed for 79 seconds was not asked for again for 12 hours, under "EDGE tries again".
+- **Verified root cause:** Age was measured from the newest coin only and only after the first word (`index.ts` `pill`, `frame.ts`); `door.ts` read neither the server's own `worker` and `live` nor its silence, and took "signed out" for "never again"; `feed.ts` gave up after three tries.
+- **General class:** Freshness judged by the last thing that came instead of by what should have come. Every page that follows a stream; the Terminal's chart had the same and was cured in M1523.
+- **Fixed (permanent):** The page says what the service says: getting live prices, no live prices, prices late, no futures figures, futures late, signed out, live. Before the live figures of a coin are here its cells show those of its files in grey, are no extreme and are not counted. A coin whose last trade or futures figures are over 7 minutes old (the time already in use for the whole table) has a small ring at its name, with since when. A stream silent for 50 seconds is given up and opened again, by the Terminal's own rule, now in one place (`shared/sse.ts`). A refused stream and a failed file are asked for again every minute for as long as the tab is seen.
+- **Covers:** Prices, futures figures, files, session, one coin or all. **Not:** the open interest of today is TradingView's and is revised by Binance's own file a day later (OI Flow, Trap, OI change, small): not said on the page.
+- **Verified:** `door.test.ts`, `feed.test.ts`, `board.test.ts`; look check part fresh: each of these states in the built page, and back again by itself.
+- **Lesson:** A page is opened once with every service dead: what it says then is what it is worth.
+
+### M1796 — One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** RSI 15 in place of 14: the full files of 11 coins with their futures rows, the worker from 50 to 400 MB and one picture up to 1.6 s (7 s on a slow phone). Settings tried and left kept their figures. At the first opening on the beta 8 streams and 2.8 MB for what one gives in 0.7.
+- **Verified root cause:** `coin.ts` `enough` refused every number above the first setting; `sheet.ts` emptied its figures at 3,000 only; full files were never let go; `feed.ts` opened the stream anew 250 ms after every coin's file, and a coin nobody traded in the last minutes of a day, or one without rows, made every question a day long for all.
+- **General class:** A need guessed from a setting's name instead of measured; work repeated for all because one is late.
+- **Fixed (permanent):** Whether the short file is enough is tried on the coin itself: the figure has to be the same where the candles begin an eighth later. Where it is not, the candles that settle it are kept and no more, the futures files are asked for only for a futures figure, and all is let go when no column needs it. Figures no picture used in the last two are dropped. The stream opens for the first files and once more when all are here (5 seconds at the most); a coin without rows is asked for in a question of its own.
+- **Covers:** Every indicator, setting and timeframe. **Not:** the server reading each question's rows anew (audit M-6, small).
+- **Verified:** HYPE: RSI 15 and 21, EMA 50 stay on the short file (at most 2e-7 off); EMA 200 keeps 1,200 of 8,712 candles, 7e-5 off, no other colour. `coin.test.ts`, `feed.test.ts` (11 files one by one: 2 streams, no day asked for twice). One picture of 11 coins: 97 to 104 ms with every coin moving.
+- **Lesson:** What data is needed is measured on the data, once, and forgotten when it is no longer needed.
+
+### M1797 — On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** On an iPhone nothing opened a cell's menu; after a tap the chart lay below the screen; in Add indicator three indicators could not be pressed because the choices lay over the list; a field enlarged the page.
+- **Verified root cause:** The menus listened to `contextmenu`, which an iPhone never says; nothing brought the chart into view; the list had a height of its own beside a part that takes what it needs; letters of 13 px in fields; the three dots stood on every title and over its limit.
+- **General class:** A gesture, a height or a size made for a pointer and a tall window.
+- **Fixed (permanent):** A finger held for 550 ms opens the menu of a cell, a title, a ticker and the chart, as on Pattern Scan's chart; there a row or a column is moved from its menu, for a held finger cannot also drag. A tap on a cell, a line of Latest or the map brings the chart into view. The window scrolls as a whole, the list at least five rows. Fields have 16 px letters without a pointer. The three dots stand on the picked column only.
+- **Covers:** Every phone and tablet width. **Not:** moving or stretching the chart by finger: the rule of all EDGE charts (`shared/chart-zoom.ts`), the user's choice. No WebKit here: not seen on a real iPhone.
+- **Verified:** look check part phone, 390x664 and 360x640 with a real touch: 13 checks each.
+- **Lesson:** A new page is opened once at 360x640 with touch and every control is pressed.
+
+### M1798 — The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced (found 2026-12-30 by five agents auditing the Indicators tab on the beta; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** "Nothing was extreme in the last 24 hours" with no file read yet; with 1D chosen over a column of 1h the line above the chart said the hour's figure without a word; 999 became 99.9, "97,5" became 99.9, each followed by "Settings saved".
+- **Verified root cause:** `lists.ts` judged an empty list alone; `index.ts` `detail` is the column's; `rule.ts` clamped, and a field of type number gives a comma back as nothing.
+- **General class:** An empty answer taken for an answer; an input corrected without a word.
+- **Fixed (permanent):** Latest and the map say that they load, or what could not be read. The line names the column's timeframe when the chart shows another. A number that cannot be taken stays as it was typed with what the field takes under it, and the window stays open; a comma is a point. The limits are the Terminal's own; none is new. Latest calls its first column "Candle", the time it opened.
+- **Covers:** Every list and every number field of the tab.
+- **Verified:** `board.test.ts`; look check parts windows, fresh, cells.
+- **Lesson:** Every text for "nothing" is read once with nothing loaded.
+
+### M1799 — One press in six on a cell of the Indicators tab did nothing (found 2026-12-30 by the author, while testing the tab with a finger; fixed in `41dd99fcc` on the branch `claude/indicator-board`, not on any site yet; tested by its author only)
+
+- **Symptom:** A press of 90 ms on a cell whose figure changes: 4 of 24 did not pick it; of 320 ms, 7 of 24. No error, nothing in a log.
+- **Verified root cause:** `table.ts` writes a cell's inside anew when its figure changes, several times a second. A press that began on an element that is gone by its end is no click: a browser's own rule. Measured by putting the old rule back.
+- **General class:** What is pressed is replaced while it is pressed. Every table with live figures that writes `innerHTML` under the pointer.
+- **Fixed (permanent):** The figure in a cell takes no press (`pointer-events: none`): the cell itself, which stays, is what is pressed.
+- **Covers:** Every cell, pointer and finger. **Not:** a row of Latest or a square of the map pressed in the moment its list is written anew (a new signal, some a day).
+- **Verified:** 0 of 24 at 90 and at 320 ms; look check part cells, a slow press fourteen times.
+- **Lesson:** A click is tested with a press that lasts, on figures that move: an instant click of a test never meets this.
+
+### M1724 — A cell of the Indicators tab could miss a signal of some candles ago: the short file was held to be enough by each setting alone, not by what they add up to (found 2026-12-30 by the agent before the tab was on any site, holding HYPE's short file against its chart's files; fixed in `2e799b904`, on the beta since the tab is, 2026-12-30 (`99bacb777`); tested by its author only)
 
 - **Symptom:** HAKA/HAKI on 4 hours, 8, 18 and 23 candles ago: the chart's files give an extreme, the short file none (13 of 50 candles; 2 of 50 on 1 hour). The figures themselves were the same.
 - **Verified root cause (both files computed side by side):** its bars are measured in their usual size over 100 candles and its line is the percentile of 300 of those, so a candle's side needs 401 candles. The short file has 400 and a day. `coin.ts` `enough` asked only whether each setting was no longer than its first value, and nothing said how far back a cell is read ("Y up to N candles ago" can be any number).
@@ -25846,7 +25966,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** HYPE's published files of 2026-12-30: 69,436 figures of 23 indicators on 5m, 15m, 1h and 4h, each with every kind of Reference line, as far back as the short file is held to be enough: no colour differs. The figures: an average still settling is within 0.2%, two of EDGE Stochastic 0.5% apart 189 candles ago; Absorption's is not known yet at the very furthest candle (105 ago or more). The first columns of the tab all stay on the short file; a full file costs its worker at most 34 ms a column.
 - **Lesson:** a shortened copy of data is held against the whole one with real figures, back to the furthest candle anyone can ask of it.
 
-### M1719 — Six tests failed on `main` over the chat of a coin's chart though the page was right: a made-up page without a body, and a week read as a key (found 2026-12-30 by the agent in GitHub's checks of `claude/indicator-board`; fixed on that branch, on no site: tests only)
+### M1719 — Six tests failed on `main` over the chat of a coin's chart though the page was right: a made-up page without a body, and a week read as a key (found 2026-12-30 by the agent in GitHub's checks of `claude/indicator-board`; fixed in `ee563eebb`, on `main` since `99bacb777`: tests only)
 
 - **Symptom:** `Backend tests` red on `f5e3005d2` (`main`) and on `11624c98c` alike: five tests of `terminal/tests/data/fullscreen.test.ts` ("reading 'classList'"), and `test_every_page_binding_of_a_shell_key_yields_the_key` ("binds Alt+W without preventDefault", `lab/chat/index.ts:47`).
 - **Verified root cause (both run here):** (1) since UD1045 `context.ts` `rightFold` asks `document.body` whether the page has broker data; the test's made-up document had no body. (2) The reader of `tests/test_shell_keys.py` takes the word `key` followed by a quoted `w` for the key W. A function the listener calls has a parameter `key` and, behind it, `t === 'W'`, a timeframe of a week. The page binds Alt+B alone.
@@ -26323,6 +26443,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a mark moved by code while the figures beside it wait for an event of the user (KS-23, KS-14).
 - **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
 - **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
+
+### M1802 — EDGE's count of a strategy went in 5 minutes before a trade does, so that a trade could have its stop reached in the count and not live (found 2026-12-30 in the first daily audit; changed the same day on the user's "Ok", on `dev`; tested by its author only)
+
+- **Symptom:** trade 10 (claude-6, long LIT): by its rule stopped at 2.1258, itself still open, its stop at 2.1203. The fills of eight trades were −0.4% to +1.5% off the count's.
+- **Verified root cause:** the count (`apps/asset-indicator-worker/src/replay.ts`) and the signals that are followed (`apps/ai-gateway/app/engine/study.py`) went in at the close itself, on the candles of the rule; a trade goes in one 5-minute candle later, and its stop and target are laid from there.
+- **General class:** a count of the past that does not go in, or out, as the engine does: every strategy, coin and timeframe, and any other asset once it is traded.
+- **Fixed (permanent):** where a coin's 5-minute candles are there (`fine`, since 2026-11-06) the count follows a trade on them as the engine does: in 5 minutes after the close, out at the stop, the target or the first open after its time. A stop or target at a line stays at its line. A coin whose 5-minute candles cannot be read is not counted, instead of counted the other way unseen.
+- **Not covered:** before `fine` it goes in at the close, as before. **Measured on the same dates (2,431 trades, 117 strategies, `day.py` `compare`):** +1.14% a trade as live, +1.21% at the close; 119 trades (4.9%) end won one way and lost the other; the launched ones +1.80% and +2.00%. So the older figures are a little too good.
+- **Verified:** `tests/replay.test.ts` (9), `tests/test_engine.py` (`fixed`, `by_rule`), the suites of gateway and engine (225).
 
 ### M1784 — A published file that was dropped on the way was given up at once: an AI got no test data, and EDGE's counts missed a coin for an hour (found 2026-12-30 in the hourly report; fixed the same day, on `dev`; tested by its author only)
 

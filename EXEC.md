@@ -32386,6 +32386,16 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Alatnya** (`verification/ai_trader/watch/day.py`): untuk aturan setiap trade, di koinnya, semua trade hitungan EDGE diikuti lagi dari candle dengan kode terpisah, lalu angka yang ditampilkan dihitung ulang dari situ. Untuk tiap trade: apakah sinyalnya ada di hitungan, dan hasil menurut hitungan di samping hasil nyata. **Tidak diperiksa di situ:** apakah syaratnya benar di sebuah candle (fungsi yang sama dengan live), dan stop atau target yang berdiri di garis.
 - **Audit pertama 2026-12-30:** hasilnya di laporan hari itu; angka yang ditampilkan sama dengan kedua hitungan ulang di semua aturan yang selesai diperiksa saat catatan ini ditulis.
 
+### Statistik EDGE masuk seperti trade sungguhan (user 2026-12-30: "Ok")
+
+- **Sekarang:** sejak 6 November 2026 (awal candle 5 menit tiap koin) hitungan EDGE masuk 5 menit sesudah candle tutup dan mengikuti stop, target, dan batas waktu di candle 5 menit. Sebelum itu masuk saat candle tutup. Sebab dan ukurannya: ERRORS M1802.
+- **Kalimat di jurnal AI** (`replayed.py` `HEAD`) menyebut cara ini. Tidak ada syarat trade baru.
+
+### Saran batas trade selain risiko 3% (user 2026-12-30: "boleh nggak kamu advise constraint apa ..."; HANYA SARAN, belum ada yang disetujui)
+
+- **Diukur** (`verification/ai_trader/limits/`): akun sepuluh AI dengan 37 strategi yang diluncurkan, sejak 4 Maret 2025, 2.817 trade; hasil yang sudah selesai saja, tanpa slippage; juga dengan keunggulan dibuat nol dan separuh.
+- **Membantu:** risiko separuh sejak saldo turun 10% dari puncak; berhenti masuk sejak turun 25%; total risiko terbuka paling banyak 12% (untuk hari terburuk). **Tidak membantu:** rem rugi harian, batas leverage, satu posisi per koin, syarat "hitungan koin itu harus untung" (tidak meramalkan trade berikutnya).
+
 ### Gate untuk entry otomatis, dan info tambahan di jurnal AI (user 2026-12-30: "kalau spt itu casenya malah seharusnya tidak usah masuk right", "point 2 catat saya setuju", "Ok gas")
 
 - **Gate** (`apps/ai-gateway/app/engine/desk.py` `in_time`, `signals`, `open`): EDGE hanya masuk otomatis kalau syaratnya baru terpenuhi di candle yang baru tutup, dan ia bisa masuk paling lambat 5 menit sesudah candle itu tutup. Dicek saat sinyal ditulis dan sekali lagi saat order dibuat. Yang tertahan dicatat `not_new` atau `edge_late`, diikuti hasilnya, dan tidak memanggil AI. 5 menit adalah waktu masuk normal EDGE; usul pemasang, disetujui user.
@@ -32573,7 +32583,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
 
-## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 1 sampai 5 selesai: di beta sejak 2026-12-30, `99bacb777`; tahap 6, saham, belum dimulai)
 
 ### Kata-kata user (2026-12-29)
 
@@ -32716,7 +32726,7 @@ kolom paling sempit 76 px, tanda terlambat 7 dan 3 menit.
 3. `main` (fast-forward branch ini): hanya `edge-bff` yang berganti karenanya; `edge-bff-live` dan `terminal-api-live` mengikuti branch `live`.
 4. Sesudahnya: tab dibuka di beta, angka beberapa koin dicocokkan dengan chart Terminal, log dibaca, `RAILWAY_CHANGELOG.md` dan `verification/records/deployed_commits.json` ditulis.
 
-Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b848aab9` (commit `0040f0a4a`), kebalikan urutannya. Berkas ringkas yang tertinggal tidak dibaca siapa pun.
+Mundur (sejak 2026-12-30): `edge-bff` ke `a881a36c` (`c1ee5f8c2`) sudah cukup: tabnya hilang dan berkas ringkas tidak dibaca siapa pun. `asset-publisher` dan `terminal-api` dibiarkan, karena keduanya juga membawa data masa lalu AI Trader.
 
 Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya. User 2026-12-29: "Ok", menjawab "Boleh saya buka satu sesi baru di lingkungan "Default" untuk memasang `asset-publisher` dan `terminal-api`
 setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan ini, yang juga dipakai jadwal AI Trader). Sesi baru itu hanya mengerjakan langkah 1 dan 2.
@@ -32724,9 +32734,82 @@ setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan in
 - **2026-12-29 20:27 UTC:** kelima pemeriksaan GitHub untuk `1b609c315` lulus (satu tes `asset-price-loader`, yang tidak disentuh branch ini, lulus pada putaran kedua). Sesi baru: `session_015yBxacZnofFMThfBEtjGwE`.
 - **20:29 UTC:** pengaman otomatis di sesi itu menahan unggahan `asset-publisher` sampai user sendiri mengizinkannya di sana. Belum ada yang terpasang.
 - **Gabungan dengan `main` (`27ebcdc71`)** gagal di 10 tes Screener baru, sama seperti `main` sendiri: ERRORS M1710, dibetulkan di `main` (`3fb5688b0`).
+- **2026-12-30, langkah 1 dan 2:** user mengizinkan kedua unggahan di sesi baru itu. `asset-publisher` `224449cf` 04:45 UTC; putaran 05:35 menulis 11 berkas ringkas (188 sampai 292 KB) dalam 91 detik, tanpa kesalahan; `terminal-api` `9cb2c09c` 05:51. Sesudahnya
+  sesi AI Trader memasang keduanya lagi dengan gabungan pekerjaan ini dan data masa lalunya (`2b98dbaf`, `c2a7a5e2`); 11 berkas itu tetap ada.
+- **Data asli HYPE, berkas ringkas di samping berkas chart-nya:** 69.436 angka dari 23 indikator, tidak ada warna yang berbeda, sesudah satu kekurangan dibetulkan (ERRORS M1724: candle lama dari kolom yang jendelanya bertumpuk).
+- **Pemeriksaan GitHub:** kelimanya lulus untuk `66977ce00`. Selama itu `main` maju 34 commit dan menyentuh `lab/deriv/index.ts` (alert koin). User 2026-12-30: "Oke, gabungkan.", menjawab "Boleh saya pasang `edge-bff` ke beta sekarang, tanpa menunggu putaran
+  GitHub berikutnya?".
+- **Langkah 3:** `main` `c1ee5f8c2` ke `99bacb777` (fast-forward) 08:44 UTC; hanya `edge-bff` yang berganti: `8c87ee54`, SUCCESS 08:45 UTC, `startup_done` menyebut commit itu, tidak ada kesalahan di log.
+- **Yang belum:** tab ini belum dibuka di beta oleh agen (alamat beta tidak diizinkan jaringan lingkungan sesi ini); menunggu user melihatnya. Dari Terminal yang baru: Open Interest Flow dibaca dari arah harga (ikut otomatis); warna kontras UD1050 tidak ada di tab ini.
+
+### Audit lima agen (user 2026-12-30: "assign 5 subagent Opus 5,6 high to audit result", dengan memori, data macet, data menyesatkan, kebenaran dan kegunaan angka, alur data harian, tampilan di desktop dan handphone)
+
+Laporan lengkap: `verification/strategy_monitor/indicators_audit/` (1-angka, 2-alur, 3-tampilan, 4-memori, 5-guna). Tidak ada yang diubah oleh auditor. "Dicek" = diulang oleh sesi ini.
+
+**Benar:** harga (619 angka, 7 koin) dan RSI, Stochastic, EMA terhadap TradingView; sekitar 333 ribu angka futures dan spot dihitung ulang dari baris 5 menit; berkas 11 koin; sambungan berkas dan live (4,8 juta angka, data tiruan); malam pergantian tahun; memori
+server (sekitar 10 MB per tab yang terbuka, tanpa kebocoran).
+
+**Salah atau menyesatkan, tidak perlu pilihan user:**
+
+| Kode | Yang terjadi | Penyebab | Dicek |
+|---|---|---|---|
+| A1 | Long/Short Trap selain 3 hari tidak tepat (2 hari: 15m meleset median 1,2 poin, 1h 2,6 poin di HYPE) | `held()` menghitung dari baris 15m atau 1h, bukan 5 menit (`lab/board/coin.ts`) | ya |
+| F1 (guna) | Angka yang digambar di bawah nol (Longs liquidated, Longs at a loss, Buying absorbed, Positions closed, sold) diurutkan dan diperingkat terbalik | `sheet.ts` `value`, `place` memakai angka bertanda | ya |
+| V1, F1, F2, F3, F5 (alur) | "Loading" atau "Live" di samping angka lama: harga tidak pernah masuk, layanan futures mati sejak awal, satu koin berhenti, stream diam, sesi habis | umur diukur dari koin terbaru dan hanya sesudah kabar pertama (`index.ts` `pill`, `frame.ts`, `door.ts`) | kode |
+| M-1 | Setting panjang dinaikkan 1 di atas nilai awal: berkas penuh 11 koin diminta, worker 50 ke 400 MB, tertinggal | `coin.ts` `enough` menolak setiap angka di atas nilai awal | ya |
+| M-2 | Hitungan setting lama dan berkas penuh tidak dilepas | `sheet.ts`, `coin.ts`, `feed.ts` | kode |
+| A3 | Short Accounts, Long Accounts, Z-Score "–" selama 5 menit pertama candle | feed tidak mengirim rasio untuk 5 menit yang berjalan | laporan |
+| A4 | "Only if also" di timeframe lebih panjang memakai nilai yang belum diketahui saat itu | `sheet.ts` `also` | kode |
+| A5 | HAKA/HAKI: warna dari futures dan spot bersama, kalimatnya futures saja | `cell.ts`, `rule.ts` | laporan |
+| V2, V3, V4, V5, V7, V8, V9 | HP: jendela Add indicator bertumpuk, menu klik kanan tidak terjangkau, chart di luar layar; "Nothing was extreme" saat memuat; baris di atas chart milik timeframe lain; angka di luar batas diganti diam-diam | `board.css`, `lists.ts`, `index.ts`, `menus.ts` | V2 gambar, lainnya laporan |
+| F4 (alur), M-4, M-5 | Berkas koin yang gagal tidak dicoba lagi sesudah 79 detik; saat dibuka stream dibuka 8 kali | `feed.ts` | kode |
+| F7 (guna), F4 (guna) | Latest menulis jam buka candle; umur sinyal tidak tertulis di sel | `sheet.ts`, `table.ts` | laporan |
+
+**Pilihan user:** OI change (nama "12h" atau diubah ke 1 candle); warna hanya untuk yang ekstrem sekarang; Stochastic 20/80 atau 10/90 (sekarang ekstrem 33% waktu); nilai terkecil likuidasi; arti hijau dan merah; chart digeser dengan jari di HP (aturan
+bersama semua chart, `shared/chart-zoom.ts`).
+
+### Sembilan perbaikan sesudah audit (user 2026-12-30: "Ok" untuk "Boleh saya kerjakan sembilan perbaikan itu di branch, tanpa memasangnya dulu ke beta?")
+
+Di branch `claude/indicator-board`, **belum dipasang di mana pun**; pemasangan ke beta (`edge-bff` saja) menunggu izin terpisah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
+
+| No | Yang diminta | Sekarang | ERRORS |
+|---|---|---|---|
+| 1 | Trap dari 5 menit | Tepat sampai 3 hari untuk saat ini dan 24 jam terakhir, angka yang sama di semua timeframe (HYPE: meleset 0,00). Lebih dari 3 hari: bagian lamanya masih dari baris per jam | M1790 |
+| 2 | Urutan terbalik | Angka satu sisi diurutkan dan diperingkat menurut besarnya, untuk semua indikator yang satu sisi | M1791 |
+| 3 | "Live" yang jujur | Label menyebut keadaan sebenarnya; angka dari berkas tampil abu-abu tanpa warna sampai data live masuk; koin yang berhenti diberi cincin kecil; stream diam dan berkas gagal dicoba terus | M1795 |
+| 4 | Setting panjang yang berat | Dicoba dulu apakah berkas pendek sudah cukup: RSI 15 dan EMA 50 tidak lagi meminta berkas penuh; EMA 200 menyimpan 1.200 dari 8.712 candle; yang tidak dipakai dilepas | M1796 |
+| 5 | Short Accounts kosong | Memakai angka terakhir yang diketahui, paling lama 15 menit (aturan Terminal yang sudah ada) | M1793 |
+| 6 | "Only if also" | Candle yang lebih panjang dibaca seperti keadaannya saat itu | M1792 |
+| 7 | HAKA/HAKI | Angka, warna, garis dan kalimat dari satu market yang sama; kalimat menyebut titik tengahnya | M1794 |
+| 8 | HP | Tekan lama membuka menu, chart muncul sesudah sel ditekan, Add indicator tidak bertumpuk, huruf kolom isian 16 px | M1797 |
+| 9 | Pesan yang keliru | "Loading" saat memuat; timeframe kolom disebut; angka di luar batas ditolak dengan keterangan; koma diterima | M1798 |
+| + | Ditemukan saat menguji | Satu dari enam tekanan pada sel yang angkanya bergerak hilang; sekarang tidak ada | M1799 |
+
+**Batasan, asalnya, dan apakah sudah disetujui:** tidak ada batas baru untuk hitungan atau warna. Yang dipakai adalah yang sudah ada: 7 menit untuk harga yang terlambat dan 3 menit untuk layanan futures (tahap 3), 50 detik untuk stream yang diam dan 15 menit untuk rasio akun (Terminal). Yang baru hanya cara kerja, bukan penolakan: tekan lama 550 milidetik (sama dengan Pattern Scan), coba lagi setiap 60 detik,
+paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angka memakai batas Terminal yang sama; dulu diganti diam-diam, sekarang diberi tahu.
+
+**Diuji:** tes Terminal, Strategy Monitor, dan cek tampilan sebelas bagian (dua baru: fresh, phone); angka HYPE yang sebenarnya; satu gambar 11 koin 97 menjadi 104 milidetik. Tidak dilihat di iPhone sungguhan.
+
+**Tidak dikerjakan, dicatat saja:** kolom atau koin yang ditarik ke tempat paling akhir jatuh satu tempat sebelumnya; menekan satu jam di 24h map membuka chart di candle terbaru, bukan di jam itu; umur sinyal tidak tertulis di sel; open interest hari ini milik TradingView dan direvisi sedikit oleh Binance besoknya, tanpa keterangan di halaman; Trap di chart Terminal untuk hari selain 3 masih dari baris per jam.
+
+### Chart digeser dengan jari di HP (user 2026-12-30: "Kerjakan 6 dulu / Chart apa saja yang akan kena?")
+
+Pilihan 6 dari audit, dikerjakan di branch yang sama, **belum dipasang di mana pun**. Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
+memunculkan garis silang, atas-bawah tetap menggulung halaman.
+
+- **Yang kena** (modul `shared/chart-zoom.ts`): Overview (Sector Performance, % Above EMA); Sector (Cumulative return, saham, pair ratio, Breadth vs price, Momentum, Rotation map, Market map, Beta; kartu dan jendela); Leaderboard (peta titik dan chart per sesi); Broker P&L (Who holds the inventory, Depth vs size); Terminal (Institutional vs
+  Retail, Broker inventory, Foreign × Domestic map; panel dan jendela); Pattern Scan; Strategy Monitor (setup, trade, tab Indicators).
+- **Yang tidak kena:** chart candle utama dan Flow Timeline di Terminal (lightweight-charts, sudah bisa); chart peringkat Leaderboard (geser = memilih rentang peringkat); chart Backtest dan Radar; gambar di AI Screener.
+- **Mouse di desktop tidak berubah:** pemeriksaan chart tiap halaman yang sudah ada lolos semua.
+- **Ikut diperbaiki:** garis silang yang hilang sesudah ketukan yang juga memilih garis, titik, atau hari (Sector: 6 dari 9 ketukan; jendela Institutional vs Retail).
+- **Lanjutan (user 2026-12-30: "Oke, perbaiki.", lalu "Abaikan 5 review dari audit. Sekarang kerjakan chart dulu."), commit `60df3eabf`:** di HP, jendela yang dibuka dari panel kanan Terminal tampil di depan, dan panelnya kembali saat jendela ditutup (M1801); garis silang tetap ada sesudah ketukan juga bila kartunya digambar ulang
+  (Broker P&L, M1800); panel dan jendela kecil Terminal diuji ulang dengan mouse: tidak berubah.
+- **Diuji:** 29 chart di enam halaman, 6 di Terminal, dan chart setup, dengan sentuhan browser di 390 px (`verification/charts/finger_check.mjs`). Tidak dilihat di iPhone sungguhan.
 
 ### Menunggu user
 
+- Izin memasang chart dengan jari dan sembilan perbaikan ini di beta.
+- Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 
 ### Tidak termasuk
