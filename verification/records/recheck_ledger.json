@@ -81318,6 +81318,60 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1816"
+   ],
+   "key": "agent_20261230-parts/M1816",
+   "finding_id": "M1816",
+   "title": "Three brokers asked for by name, a sum shown",
+   "finding": "\"Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic\" added one column \"Top buyers - sellers, Rp\"; the user: \"harusnya ada nama broker X Y Z\".",
+   "fix_commits": [
+    "2a46e0be4"
+   ],
+   "fix_note": "ERRORS M1816, Solution",
+   "author_test": "By its author only: tests/figures.test.ts (each figure by hand from the stocks' own files), the question asked of the model.",
+   "recheck_action": "Ask for the first brokers of stocks in several wordings, both languages, buyers and sellers, foreign and domestic, over days and dates; hold the codes and amounts against the raw broker rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1816"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1818"
+   ],
+   "key": "agent_20261230-parts/M1818",
+   "finding_id": "M1818",
+   "title": "A week the broker data does not reach yet",
+   "finding": "\"who are the top 3 foreign buyers by broker in BBCA, BBRI and BMRI this week?\" was answered \"Broker data for this week is not available yet\" while the newest broker days, a week older, were there.",
+   "fix_commits": [
+    "21bfc1f28"
+   ],
+   "fix_note": "ERRORS M1818, Solution",
+   "author_test": "By its author only: tests/figures.test.ts; the question asked of the model again.",
+   "recheck_action": "While the broker data is a week behind the prices ask of this week, today and this month: net buying, brokers, foreigners, by sector; each takes the newest days and says them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1818"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
@@ -81418,6 +81472,32 @@
    "author_test": "By its author only.",
    "recheck_action": "Each figure against the raw data, the page and the chart against each other on the same question, every choice of every menu, a phone, both themes, a conversation opened again, the connector's limits on a broker by name.",
    "evidence": "AI_SCREENER.md section 11"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1089",
+   "finding_id": "UD1089",
+   "title": "The brokers of each stock by name",
+   "finding": "A table with a row for each stock and its first three brokers by code and amount, on the AI Screener, in the Terminal's chat and through the connector's tool top_brokers.",
+   "fix_commits": [
+    "2a46e0be4",
+    "21bfc1f28"
+   ],
+   "fix_note": "EXEC UD1089",
+   "author_test": "By its author only.",
+   "recheck_action": "The figures against the raw data; the look beside the mockup at 1440, 390 and 360 px, both themes; sorting; the connector's limits: never a fourth broker, never under 5 trading days, whatever is asked.",
+   "evidence": "AI_SCREENER.md, CONTRACT.md \"Broker data given out\""
   }
  ]
 }
