@@ -81065,7 +81065,7 @@
    ],
    "fix_note": "ERRORS M1787, step 1",
    "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
-   "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; the connector is not in it.",
+   "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; on the page, in the chat and through the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
   }
  ]

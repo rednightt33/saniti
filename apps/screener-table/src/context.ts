@@ -1,6 +1,6 @@
 /* What the model is told before any rule: what it is called for, how the data is built and what the words for it mean (EXEC UD1082, the user 2026-12-30: "should Ai be given context dulu? terutama mengenai kenapa dia dipanggil dan lain-lain, apa itu investor type, apa itu
    broker"; "kita buat rapi, berurutan, jelas ... jangan sampai ada kontradiktif, menjelaskan gambaran-gambaran struktur data seperti investor type ada 2, market type ada 3, broker type ada 4"). The rules say how a thing is written; this says what it is, once, in one
-   order, and the rules do not say it again. How many there are of each is counted from the data, never written here. Reviewed by three agents against the code and 2,038 questions before it was used (EXEC UD1082); the connector (said.ts) does not have it yet. */
+   order, and the rules do not say it again. How many there are of each is counted from the data, never written here. Reviewed by three agents against the code and 2,038 questions before it was used (EXEC UD1082). The first part is the AI Screener's own; the second is read by the connector too (said.ts). */
 import type { Screener } from './screen.ts';
 
 export const MARKET = 'The market and its data';

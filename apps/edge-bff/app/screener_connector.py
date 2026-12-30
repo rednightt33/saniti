@@ -600,7 +600,7 @@ class Connector:
         names, held = {i['id']: i['n'] for i in cat['indicators']}, (lambda i: whole or i in names)
         if name == 'how_to_ask':
             r = await ask('GET', route)
-            return ("These are the rules of EDGE's own AI Screener for its form; you fill the same form in the tool screen. What they put in \"note\" you say to the person. A field left out takes its usual value.\n\n" + r['rules'])
+            return ("These are the rules of EDGE's own AI Screener for its form; you fill the same form in the tool screen. What they put in \"note\" you say to the person, and what they call \"cannot\" you tell them is not there. A field left out takes its usual value.\n\n" + r['rules'])
         if name == 'list_names':
             text, kind = (await ask('GET', route))['text'], given.get('kind')
             if kind is None:
