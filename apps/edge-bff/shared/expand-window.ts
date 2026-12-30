@@ -72,6 +72,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
   };
   setTitle(o.title, o.sub);
   const key = (e: KeyboardEvent) => {
+    if ((e.target as Element).closest?.('dialog[open]')) return;     // a dialog over the window keeps its own keys
     if (e.key === 'Escape') {
       const t = e.target as Element;
       if (o.keepEsc && t.closest?.(o.keepEsc)) return;             // an open native select keeps its Esc (it never reaches the page)

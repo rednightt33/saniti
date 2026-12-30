@@ -32,6 +32,7 @@
 import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
+import { fontsNow, heightAt, laid, widest, type Laid } from '../../shared/steady-line.ts';
 import {
   barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, lowerTfNote, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
   clearOf, endOf, farPoint, pauseEnd, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
@@ -145,7 +146,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   function paint() {
     const s = S; if (!s) return;
     const t0 = performance.now(), dt = s.fyAt ? t0 - s.fyAt : 0; s.fyAt = t0;
-    const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+    if (host.clientWidth) steady(s); const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
     const L = PAD.l, R = W - PAD.r, T = PAD.t, B = H - PAD.b, pw = R - L, ph = B - T, z = s.z, i0 = z.x0, i1 = z.x1;
     const [lo, hi] = yWindow(s, dt), X = (i: number) => L + (i - i0) / (i1 - i0) * pw, Y = (p: number) => T + (hi - p) / (hi - lo) * ph;
     Object.assign(s, { P: { L, R, T, B }, X, Y, ylo: lo, yhi: hi });
@@ -305,13 +306,28 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     const a = Math.floor(i / st) * st, e = Math.min(s.last, a + st - 1);
     return [Math.min(i, Math.max(a, Math.ceil(s.z.x0))), Math.max(i, Math.min(e, Math.floor(s.z.x1))), (a + e) / 2];
   };
+  /** the readings: the date (and how many bars the candle joins), then O H L C; one line, or these two where the longest does not fit one (`two`) */
+  const readings = (when: string, n: number, p: string[], c: string) => `<span class="ln"><span><b>${esc(when)}</b></span>${n > 1 ? `<span class="as1" title="At this zoom one drawn candle holds ${n} candles. Zoom in to see each one.">${n}<span class="unit"> candles</span> as one</span>` : ''}</span><span class="ln"><span>O <b>${p[0]}</b></span><span>H <b>${p[1]}</b></span><span>L <b>${p[2]}</b></span><span>C <b class="${c}">${p[3]}</b></span></span>`;
+  /** the readings' height is that of the longest there can be, two dates and a count with them, so neither the pointer nor the zoom moves the chart (ERRORS M1570, shared/steady-line.ts) */
+  // measured again where a phone's shorter count begins (pattern_scan.css `.unit`)
+  let steadyFor: St | null = null, steadyFont = '', one: Laid | null = null, two: Laid | null = null, side = 0, steadyRoom = -1;
+  function steady(s: St) {
+    const row = E.ohlc.parentElement!, font = fontsNow() + (row.clientWidth <= 430), fresh = s !== steadyFor || font !== steadyFont;
+    if (fresh) {
+      steadyFor = s; steadyFont = font; let a = Infinity, z = -Infinity; for (let i = 0; i <= s.last; i++) { const h = s.bars.h[i], l = s.bars.l[i]; if (h != null && h > z) z = h; if (l != null && l < a) a = l }
+      const day = widest(s.keys.slice(0, s.last + 1).map(keyLab), E.ohlc), p = [fPrice(a), fPrice(z)].sort((x, y) => y.length - x.length)[0], long = readings(`${day} – ${day}`, joinStep(2 * (s.last + 1), 200), [p, p, p, p], '');
+      E.ohlc.classList.remove('two'); one = laid(E.ohlc, long); E.ohlc.classList.add('two'); two = laid(E.ohlc, long); side = parseFloat(getComputedStyle(row).paddingRight) || 0;
+    }
+    const room = row.clientWidth - side; if (!fresh && room === steadyRoom) return; steadyRoom = room;
+    const fits = one!.w <= room + .5; E.ohlc.classList.toggle('two', !fits); const h = `${fits ? one!.h : heightAt(E.ohlc, two!, room)}px`; if (row.style.height !== h) row.style.height = h;
+  }
   function ohlc(i: number | null) {
     const s = S; if (!s) { E.ohlc.innerHTML = ''; return }
     /* the candle under the pointer as it is drawn (C1): where it joins several bars, their first open, highest high, lowest low and
        last close, with both dates and their number (the check of 2026-12-23: one bar was read, unlike the candle on the chart) */
     const k = Math.max(0, Math.min(s.last, i ?? s.last)), [a, z] = i == null ? [k, k] : drawnAt(s, k), many = z > a, v = joined(s.bars, a, z);
     const [o, h, l, c] = v || [s.bars.o[k], s.bars.h[k], s.bars.l[k], s.bars.c[k]], ch = (c ?? 0) - (o ?? 0);
-    const html = `<span><b>${esc(keyLab(s.keys[a]))}${many ? ` – ${esc(keyLab(s.keys[z]))}` : ''}</b></span><span>O <b>${fPrice(o)}</b></span><span>H <b>${fPrice(h)}</b></span><span>L <b>${fPrice(l)}</b></span><span>C <b class="${upDown(ch)}">${fPrice(c)}</b></span>${many ? `<span title="At this zoom one drawn candle holds ${z - a + 1} candles. Zoom in to see each one.">${z - a + 1} candles as one</span>` : ''}`;
+    const html = readings(keyLab(s.keys[a]) + (many ? ` – ${keyLab(s.keys[z])}` : ''), z - a + 1, [o, h, l, c].map(v => fPrice(v)), upDown(ch));
     if (E.ohlc.innerHTML !== html) E.ohlc.innerHTML = html;
   }
   function showHover() {

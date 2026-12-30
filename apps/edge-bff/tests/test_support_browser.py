@@ -58,7 +58,7 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
             visitor.locator(MAILBOX).click()
             box = visitor.get_by_role('dialog')
             box.get_by_text('Sign in to contact support').wait_for()
-            assert 'This needs an EDGE account' in box.inner_text() and not visitor.locator('.support-dialog').count()
+            assert 'This needs an EDGE account.' in box.inner_text() and not visitor.locator('.support-dialog').count()
             box.get_by_role('button', name='Sign in').click()
             visitor.wait_for_function("() => location.pathname === '/login'")
 

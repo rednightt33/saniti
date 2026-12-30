@@ -62,7 +62,7 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 or corporate actions changed from the changed date), broker-range the range's stocks from TERMINAL_FROM,
                 backfill writes every built stock's file again; nothing before migration 20261215_100 is applied.
   trade_flow    EXEC-TRADE-FLOW-IND (trade_flow.py): every stock's trade flow files (dataset `trade_flow`, one a year, from
-                public."IDX_Stock_Flow_Daily") and the Screener's `tradeflow` file, whatever their stamp (the first fill,
+                public."IDX_Stock_Flow_Daily") and the Screener's `tradeflow` and `tradeflow-long` files, whatever their stamp (the first fill,
                 a repair: about 0.9 M rows, 7,000 files); daily writes the ticker-years whose stamp changed, backfill
                 every one. Nothing is published before migration 20261224_100 is applied and the publisher's role can
                 read the table (state.json `trade_flow_through` stays null: the indicators that read it say so).
@@ -613,9 +613,25 @@ INTRADAY_VERIFY_SQL = ('SELECT count(*), min(extract(epoch FROM bar_time))::bigi
                        'coalesce(sum(close), 0)::float8 FROM public.price_stock_idx_intraday WHERE ticker = %s '
                        'AND timeframe = %s AND bar_time >= %s AND bar_time < %s')
 # C7.4 A: the series the loader wrote since the last run (changed_from: their first written bar)
-INTRADAY_CHANGES_SQL = ('SELECT ticker, timeframe, changed_from, changed_at FROM public.intraday_publish_change '
-                        'WHERE changed_at > %s')
-DB_NOW_SQL = 'SELECT statement_timestamp()'
+# ERRORS M1661 (UD1018, the user 2026-12-29: "4 OK"): with the snapshot the last run read with (PostgreSQL's own word for which
+# transactions had ended by then), a record at or before the newest one it saw comes back only when its transaction had not. The row's
+# transaction number has 32 bits; the snapshot's have 64, so it is put on the same count. Without a snapshot every record of
+# INTRADAY_CHANGE_OVERLAP comes back, as before. A restored database counts anew: what is written after it is newer by its time.
+INTRADAY_CHANGES_SQL = ('SELECT ticker, timeframe, changed_from, changed_at FROM public.intraday_publish_change, '
+                        '(SELECT pg_snapshot_xmax(pg_current_snapshot())::text::bigint AS n) now '
+                        'WHERE changed_at > %(seen)s OR (changed_at > %(from)s AND (%(snapshot)s::text IS NULL OR NOT '
+                        'pg_visible_in_snapshot((now.n - ((now.n - intraday_publish_change.xmin::text::bigint) & 4294967295))::text::xid8, '
+                        '%(snapshot)s::text::pg_snapshot)))')
+# ERRORS M1675: the record keeps the first changed bar of PUBLISH_MERGE_DAYS and is written every trading day, so it never moves forward
+# (893 of 907 series of 15 minutes pointed at months before, 2026-12-29): every load day the archive of each series, its whole history,
+# was read and encoded again, and so was the scale check over it. Of a series that was published with a snapshot, the first bar whose row
+# that snapshot could not see is where it really changed; from the recorded bar on alone, for nothing before it was written.
+INTRADAY_FIRST_SQL = ('SELECT q.ticker, q.timeframe, (SELECT min(i.bar_time) FROM public.price_stock_idx_intraday i '
+                      'WHERE i.ticker = q.ticker AND i.timeframe = q.timeframe AND i.bar_time >= q.since AND NOT '
+                      'pg_visible_in_snapshot((now.n - ((now.n - i.xmin::text::bigint) & 4294967295))::text::xid8, now.snapshot)) '
+                      'FROM unnest(%(tickers)s::text[], %(timeframes)s::text[], %(since)s::timestamptz[]) q(ticker, timeframe, since), '
+                      '(SELECT pg_snapshot_xmax(pg_current_snapshot())::text::bigint AS n, %(snapshot)s::text::pg_snapshot AS snapshot) now')
+DB_NOW_SQL = 'SELECT statement_timestamp(), pg_current_snapshot()::text'
 # ERRORS M1477 (UD669, the user 2026-12-27: "Pasang semua saran"): TradingView adjusts the intraday bars of a session or two
 # beside a split or rights issue once too often or too few, so a session stands on another scale than its daily candle.
 # Every daily run compares the sessions of the series written since the last run, and those still listed, with the daily
@@ -637,8 +653,8 @@ SELECT q.ticker, q.timeframe, s.day::text, p.close::float8 / s.c, p.low::float8 
    AND (abs(p.close::float8 / s.c - 1) > %(off)s OR p.low::float8 / s.l > 1 + %(off)s OR s.h > p.high::float8 * (1 + %(off)s))
  ORDER BY 3 DESC, 1, 2'''
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
-# a change record is read again for this long after the last run saw it (a loader statement that committed after the
-# publisher read the table carries an earlier changed_at); republishing unchanged bars uploads nothing (content keys)
+# how far before the newest change record of the last run a loader statement is looked for that committed after that run read
+# the table (it carries an earlier changed_at): INTRADAY_CHANGES_SQL
 INTRADAY_CHANGE_OVERLAP = dt.timedelta(hours=6)
 # the loader keeps the earliest changed bar for PUBLISH_MERGE_DAYS (14, intraday_update.py); a daily run whose last
 # intraday run is older than this republishes every series instead of trusting the record
@@ -741,7 +757,8 @@ XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'),
                        'actions': ('daily', 'backfill', 'packs', 'events'),
                        'mcap': ('daily', 'backfill', 'packs'),
                        # EXEC-TRADE-FLOW-IND: every stock's trade flow of the Screener's window (trade_flow.py)
-                       trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow')}
+                       trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow'),
+                       trade_flow.LONG: ('daily', 'backfill', 'packs', 'trade_flow')}
 # EXEC-MCAP M5-4 (the user 2026-12-14: MC1 "1A", MC7 "pakai batas prototipe", "Bangun sektor dan screener dulu"): the
 # `mcap` xsection file, each stock's market cap at the newest final market date (public.stock_market_cap, migration
 # 20261214_004: the newest row of the 20 market sessions that holds one) and its newest free float. The Screener screens
@@ -823,6 +840,8 @@ INTRADAY_QUALITY_STAMP_SQL = ('SELECT timeframe, count(*), max(checked_at)::text
 # K1: the Screener's window, the newest 60 broker dates (the screener-worker reads those of the index, broker.ts
 # brokerWindow; the actions file's basis column covers them)
 BROKER_DAY_SESSIONS = 60
+# the trade flow files and how many sessions each holds
+TRADE_FLOW_FILES = {trade_flow.XSECTION: BROKER_DAY_SESSIONS, trade_flow.LONG: trade_flow.LONG_SESSIONS}
 # EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the files cover every broker date from the
 # Broker P&L's first session (broker_pnl.SESSIONS_FROM, CONTRACT 1B), so the broker-pnl-worker reads any Custom range from
 # files; the screener-worker still reads only the newest BROKER_DAY_SESSIONS of them
@@ -1975,6 +1994,7 @@ class Publisher:
         self.replaced = None                                # the keys this run's publication stopped naming (run())
         self.finished_at = None                             # this run's state.json finished_at (still_current)
         self.intraday_seen = None                           # the newest change record this run published (state.json)
+        self.intraday_snapshot = None                       # what had been committed when it read them (state.json)
         self.market_tz = None                               # the exchange's zone (intraday periods and offsets)
         # EXEC-MULTI-TIMEFRAME F1: state.json `intraday` ({tf: {through, bars_per_year}} of the published intraday-{tf}
         # files, served on terminal-api /state) and the publisher-private `intraday_xsection_stamps` ({tf: stamp})
@@ -2126,8 +2146,9 @@ class Publisher:
         """-> (series to publish [(ticker, timeframe, first changed bar or None for the whole series)], timeframes
         {tf: {bars_per_year, period}}, the change time this run publishes up to). backfill and intraday: every series
         (intraday: `only` tickers, which publishes nothing up to a time). daily: the series of intraday_publish_change
-        rows written since the last run saw one, read again for INTRADAY_CHANGE_OVERLAP; every series when the last
-        run is older than INTRADAY_FULL_AFTER_DAYS or never ran. Other modes: none."""
+        rows written since the last run saw one, and of those committed since it looked (self.intraday_snapshot, kept in
+        state.json as intraday_change_snapshot, says what it could see); every series when the last run is older than
+        INTRADAY_FULL_AFTER_DAYS or never ran. Other modes: none."""
         previous = state.get('intraday_change_seen')
         previous = dt.datetime.fromisoformat(previous) if previous else None
         if mode not in ('daily', 'backfill', 'intraday'):
@@ -2144,26 +2165,45 @@ class Publisher:
             log('intraday_skipped', reason='no timeframe with bars per year' if self.market_tz else 'no market time zone',
                 without_bars_per_year=unknown)
             return [], {}, previous
-        now = self.conn.execute(DB_NOW_SQL).fetchone()[0]
+        now, snapshot = self.conn.execute(DB_NOW_SQL).fetchone()          # before the records and the bars: what commits after it is read again
         full = mode in ('backfill', 'intraday') or previous is None or now - previous > dt.timedelta(days=INTRADAY_FULL_AFTER_DAYS)
         if full:
             tickers = [t for t in (only or kind) if t in kind] if mode == 'intraday' else list(kind)
             todo = [(t, tf, None) for t in tickers for tf in timeframes]
             seen = previous if (mode == 'intraday' and only) else now
+            self.intraday_snapshot = state.get('intraday_change_snapshot') if (mode == 'intraday' and only) else snapshot
         else:
-            rows = self.conn.execute(INTRADAY_CHANGES_SQL, (previous - INTRADAY_CHANGE_OVERLAP,)).fetchall()
-            todo = sorted((t, tf, changed) for t, tf, changed, _ in rows if t in kind and tf in timeframes)
+            rows = self.conn.execute(INTRADAY_CHANGES_SQL, {'seen': previous, 'from': previous - INTRADAY_CHANGE_OVERLAP,
+                                                            'snapshot': state.get('intraday_change_snapshot')}).fetchall()
+            self.intraday_snapshot = snapshot
+            todo = self.first_changed(sorted((t, tf, changed) for t, tf, changed, _ in rows if t in kind and tf in timeframes), state.get('intraday_change_snapshot'))
             seen = max([previous] + [at for *_, at in rows])
         log('planning', step='intraday', series=len(todo), full=full, timeframes=timeframes,
             without_bars_per_year=unknown, seen_before=previous.isoformat() if previous else None)
         return todo, timeframes, seen
+
+    def first_changed(self, todo, snapshot):
+        """The series with the bar each really changed from since the last run (INTRADAY_FIRST_SQL); as recorded where that run left no
+        snapshot, where no bar is found, or when it cannot be asked."""
+        if not snapshot or not todo:
+            return todo
+        try:
+            first = {(t, tf): at for t, tf, at in self.conn.execute(INTRADAY_FIRST_SQL, {
+                'tickers': [t for t, *_ in todo], 'timeframes': [tf for _, tf, _ in todo], 'since': [at for *_, at in todo],
+                'snapshot': snapshot}).fetchall()}
+        except psycopg.Error as e:
+            log('intraday_first_skipped', error=type(e).__name__)
+            return todo
+        out = [(t, tf, first.get((t, tf)) or at) for t, tf, at in todo]
+        log('intraday_first', series=len(out), moved=sum(a[2] != b[2] for a, b in zip(out, todo)))
+        return out
 
     def daily_scale(self, changed, listed):
         """ERRORS M1502: the daily candles that carry an action twice, of the stocks whose price files change this run (`changed`:
         their ticker-years) and of `listed`, the last run's result (price_scale.py). A check that cannot run keeps what was listed."""
         since = {}
         for ticker, year in [*changed, *((x['ticker'], int(x['date'][:4])) for x in listed)]:
-            since[ticker] = min(f'{year}-01-01', since.get(ticker, f'{year}-01-01'))
+            since[ticker] = min(price_scale.first_day(year), since.get(ticker, '9999'))
         try:
             if not since or not self.conn.execute(trade_flow.PROBE_SQL).fetchone()[0]:
                 return listed if since else []
@@ -2298,22 +2338,22 @@ class Publisher:
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
-    def xsection_tradeflow(self, kind, previous=None, present=None):
-        """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc): the newest BROKER_DAY_SESSIONS dates of the
-        trade flow table, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
+    def xsection_tradeflow(self, name, kind, previous=None, present=None):
+        """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc), or `tradeflow-long` (UD948): the newest
+        dates of the trade flow table, as many as TRADE_FLOW_FILES says, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
         20261224_100 or while the table is empty."""
         if not trade_flow.available(self.conn):
             raise XsectionSkipped(trade_flow.UNAVAILABLE)
         # a daily run on a table whose stamps are the last run's keeps the file it indexed (its object still listed):
         # nothing is read or encoded again
-        e = (previous or {}).get(trade_flow.XSECTION)
+        e = (previous or {}).get(name)
         if self.trade_unchanged and e and (present is None or e['key'][len(PREFIX) + 1:] in present):
             raise XsectionSkipped('unchanged since the last run')
-        dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (BROKER_DAY_SESSIONS,)).fetchall()]
+        dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (TRADE_FLOW_FILES[name],)).fetchall()]
         if not dates:
             raise XsectionSkipped('the trade flow table has no row')
         rows = [r for r in self.conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if kind.get(r[0]) == 'stock']
-        doc = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat(), len(dates))
+        doc = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat(), len(dates), name)
         return doc, len(rows), dates[0].isoformat(), {'sessions': len(dates), 'tickers': len({r[0] for r in rows})}
 
     def xsection_mcap(self, kind):
@@ -2375,8 +2415,8 @@ class Publisher:
             doc, rows, as_of, info = self.xsection_price(kind, touched)
         elif name == 'mcap':
             doc, rows, as_of, info = self.xsection_mcap(kind)
-        elif name == trade_flow.XSECTION:
-            doc, rows, as_of, info = self.xsection_tradeflow(kind, previous, present)
+        elif name in TRADE_FLOW_FILES:
+            doc, rows, as_of, info = self.xsection_tradeflow(name, kind, previous, present)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
         body, sha = encode(doc)
@@ -3150,8 +3190,8 @@ class Publisher:
                                    else state.get('trade_flow_through')),
             # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
             # file failed or was not built by this run, so the next daily run builds it)
-            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
-                                 and trade_flow.XSECTION not in self.xsection_failed else state.get('trade_flow_stamp')),
+            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and all(n in self.xsection and n not in self.xsection_failed
+                                                                                         for n in TRADE_FLOW_FILES) else state.get('trade_flow_stamp')),
             'broker_behind_sessions': self.broker_behind,
             'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
             'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
@@ -3161,6 +3201,7 @@ class Publisher:
             **{k: v for f, page in self.pages.items()
                for k, v in ((f, page['index']), (f'{f}_stamp', page['stamp']), (f'{f}_carry', page['carry']))},
             'intraday_change_seen': self.intraday_seen.isoformat() if self.intraday_seen else state.get('intraday_change_seen'),
+            'intraday_change_snapshot': self.intraday_snapshot or state.get('intraday_change_snapshot'),        # publisher-private
             # EXEC-MULTI-TIMEFRAME F1: per published intraday-{tf} file its newest session with bars and the bars per
             # year it carries (terminal-api /state serves it); its stamps are publisher-private
             'intraday': self.intraday_state, 'intraday_xsection_stamps': self.intraday_stamps,
@@ -3994,11 +4035,11 @@ def verify_xsection(conn, bucket, kind, pack_sha):
             if columnar(rows, ACTION_COLUMNS) != {c: doc[c] for c in ACTION_COLUMNS}:
                 problems.append('the rows differ from SQL')
             problems += action_basis_problems(doc, lambda t: events_basis_rows(bucket, t))   # EXEC-PRICE-DISTORTION D-5
-        elif name == trade_flow.XSECTION:
+        elif name in TRADE_FLOW_FILES:
             # EXEC-TRADE-FLOW-IND: the file's rows are the rows SQL gives now for its sessions and the published stocks
-            dates = [r[0] for r in conn.execute(trade_flow.XSECTION_DATES_SQL, (doc.get('sessions') or BROKER_DAY_SESSIONS,)).fetchall()]
+            dates = [r[0] for r in conn.execute(trade_flow.XSECTION_DATES_SQL, (doc.get('sessions') or TRADE_FLOW_FILES[name],)).fetchall()]
             rows = [r for r in conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if r[0] in stocks] if dates else []
-            want = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat() if dates else None, len(dates))
+            want = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat() if dates else None, len(dates), name)
             if {c: doc.get(c) for c in trade_flow.XSECTION_COLUMNS} != {c: want[c] for c in trade_flow.XSECTION_COLUMNS}:
                 problems.append('the rows differ from SQL')
         elif BROKER_DAY_NAME.fullmatch(name):

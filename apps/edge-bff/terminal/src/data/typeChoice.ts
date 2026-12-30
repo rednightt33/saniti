@@ -18,7 +18,7 @@
 export interface TypeCol { label: string; dir?: string }
 export interface TypeGroup { label: string; rows: (string | null)[][] }
 export interface WasRule { k: string; v: unknown; set: Record<string, unknown> }
-export interface RegParam { k: string; type: string; def?: unknown; cols?: TypeCol[]; groups?: TypeGroup[]; names?: Record<string, string>; title_omit?: unknown; was?: WasRule[] }
+export interface RegParam { k: string; type: string; def?: unknown; cols?: TypeCol[]; groups?: TypeGroup[]; names?: Record<string, string>; title_omit?: unknown; was?: WasRule[]; /** its key before: a layout saved then keeps its number */ renamed?: string }
 
 /** every type of a "types" parameter, in the dialog's order (group by group, row by row, column by column) */
 export const typesOf = (q: Pick<RegParam, 'groups'>): string[] => (q.groups || []).flatMap(g => g.rows.flat().filter((t): t is string => typeof t === 'string'));
@@ -70,6 +70,7 @@ export function titleValue(q: RegParam, v: unknown): string | number | null | un
 /** a saved entry's parameters with the registry's `was` rules applied (see above); the object is not changed */
 export function migrateParams(params: Record<string, unknown> | null | undefined, reg: readonly RegParam[] | null | undefined): Record<string, unknown> {
   const p: Record<string, unknown> = { ...(params || {}) }, list = Array.isArray(reg) ? reg : [];
+  for (const q of list) if (q.renamed && q.renamed in p && !list.some(x => x.k === q.renamed)) { if (!(q.k in p)) p[q.k] = p[q.renamed]; delete p[q.renamed] }      // the number saved under the setting's old name
   const rules = list.flatMap(q => q.was || []);
   if (!rules.length) return p;
   const saved = { ...p }, own = new Set(list.map(q => q.k));

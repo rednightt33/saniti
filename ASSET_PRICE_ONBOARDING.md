@@ -177,7 +177,8 @@ komoditas, FX, indeks atau saham luar negeri, ini harus dibangun dulu:
 | Harga 0 atau negatif | syarat tabel `asset_price` (`open > 0`, `low > 0`, `close > 0`) | baris ditolak |
 | Daftar aset selain dari CoinMarketCap | `discover.py`, `cmc_id` sebagai nomor unik di `loader.py` | kelas baru butuh penyusun daftar dan nomor unik sendiri |
 | Gambar logo | `publisher.py` `LOGO_SOURCES` hanya untuk CRYPTO | halaman menampilkan inisial |
-| Screener, Backtest, alert, Watchlist, AI | belum membaca aset berkelas | tidak tersedia; tombolnya diredupkan |
+| Screener, Backtest, alert, Watchlist | belum membaca aset berkelas | tidak tersedia; tombolnya diredupkan |
+| Chat AI di Terminal (beta, UD1045) | menjawab aset yang chartnya terbuka, dihitung di browser dari candle dan data futures yang sudah dimuat chart; jam pasarnya dibaca dari `market` di manifest | aset baru ikut sendiri; angka futures hanya untuk yang punya kontrak |
 
 Kerjakan di lapisan data (satu tabel kalender: zona waktu, jam buka, hari libur, keterlambatan, hari per tahun), lalu pemuat, worker, publisher dan halaman membacanya.
 Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat malam ke Senin, dan satu hari libur.
@@ -198,6 +199,10 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | Token sumber hanya hidup beberapa jam; pengisian panjang terputus di tengah | Pemuat memeriksa umur token, berhenti rapi sebelum habis, dan melanjutkan dengan yang baru |
 | Kode kontrak futures pernah dipakai koin lain (LITUSDT, PUMPUSDT), dan kontrak mati tetap punya file harian bervolume 0 (M1178) | Aturan M1038 berlaku juga untuk kontrak; "ada filenya" bukan bukti masih diperdagangkan |
 | File bulanan arsip kehilangan tiga hari untuk 29 kontrak, dan dua kolom kosong hampir setahun (M1178) | Hitung jam per hari sesudah membaca; ambil yang hilang dari file harian; kolom kosong tetap kosong dan disebut di katalog |
+| Sumber yang hanya menulis saat ada kejadian (funding, likuidasi): kosong dibaca "tidak berubah" atau "nol", padahal sumbernya sendiri berhenti; funding XMR 535 hari dan likuidasi nol (M1525) | Tentukan saksi yang membedakan "tidak terjadi apa-apa" dari "tidak ada yang mencatat", misalnya BTC untuk likuidasi |
+| Lubang diisi dari sumber kedua yang kolomnya lebih sedikit, lalu dijumlahkan: angka sebagian hari tampil sebagai sehari penuh (M1521) | Jumlah yang salah satu bagiannya belum diketahui harus kosong. Ukur dulu apakah aset itu memang bertransaksi di setiap candle: spot RAY dan CVX tidak |
+| Candle harian dan 4 jam dari satu sumber, candle 1 jam dari sumber lain: harga tutup hari yang sama berbeda di 40 koin (M1535); berkas bulanan bursa sendiri terpotong di Desember 2021 (M1536) | Bandingkan timeframe panjang dengan yang pendek di semua tahun sebelum terbit, dan tanyakan alamat langsung bursanya mana yang benar (langkah `exact`) |
+| Perubahan harian memakai penutupan dua hari lalu, setiap pagi sampai berkas kemarin terbit (M1522); data berhenti tetap disebut "Live" (M1523) | "Dibanding kemarin" harus memeriksa bahwa barisnya memang kemarin. Tanda hidup berisi kapan sumber terakhir terdengar, bukan bahwa layanan kita hidup |
 
 ### Waktu dan bentuk harga
 

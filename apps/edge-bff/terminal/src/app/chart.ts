@@ -415,7 +415,10 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];
   const note = chartNote(container);                          // ERRORS M829: a line of the chart's note stack
   // the clock of the candle keys: the exchange's (WIB), or the instrument's own market's (EXEC-CRYPTO-PAGES T2: UTC for a coin)
-  note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} ${ctx.M.market?.timezone ?? 'WIB'}`;
+  /* a market that never closes: the last minute its newest candle holds, not the minute it opened ("through 20:00" of a 4-hour candle left four hours out, audit-4 F4) */
+  const span = ctx.M.market?.daysPerWeek === 7 ? ({ '5M':5, '15M':15, '30M':30, '1H':60, '4H':240 } as Record<string, number>)[tf] ?? 1 : 1;
+  const end = new Date(Date.parse(`${last.slice(0, 10)}T${last.slice(11, 16)}:00Z`) + (span - 1) * 6e4).toISOString();
+  note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(end)} ${end.slice(11, 16)} ${ctx.M.market?.timezone ?? 'WIB'}`;
   note.title = ctx.M.market ? 'Intraday bars are updated once a day' : 'Intraday bars are updated once a day, after the market closes';
   ctx.tfNote = { el:note, head:`${tf} history from ${day(keys[0])}` };   // EXEC-IDX-REDIS-PILOT: the live badge follows the head
 }

@@ -35,6 +35,8 @@ apps/edge-bff/static/leaderboard-app/
 apps/edge-bff/static/pattern_scan-app/
 # EXEC-SCREENER-SIMPLE stage 3: the new Screener's page, built the same way from apps/edge-bff/screener2
 apps/edge-bff/static/screener2-app/
+# EXEC-STRATEGY-ENGINE S2: the Strategy Monitor's page, built the same way from apps/edge-bff/strategy_monitor
+apps/edge-bff/static/strategy_monitor-app/
 # EXEC-SCREENER-SIMPLE UD929: the AI Screener's page, built the same way from apps/edge-bff/ai_screener
 apps/edge-bff/static/ai_screener-app/
 

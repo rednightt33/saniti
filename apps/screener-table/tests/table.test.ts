@@ -8,7 +8,7 @@ import type { FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { brokerRowsOf } from '../../screener-worker/src/broker.ts';
 import { materialize } from '../../screener-worker/src/snapshot.ts';
 import { setLogSink } from '../../screener-worker/src/log.ts';
-import { bindFrames, buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts';
+import { BASE_DAYS, bindFrames, buildTable, contextOf, newest, readCatalog, readSeries } from '../src/build.ts';
 import { bindAll, barOf, brokerBlock, reader, stockBlock, type StockInput } from '../src/calc.ts';
 import { loadConfig } from '../src/config.ts';
 import { Publication, type Docs } from '../src/publication.ts';
@@ -26,7 +26,7 @@ const lines: any[] = []; setLogSink(l => lines.push(JSON.parse(l)));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-table-')), M = market(), catalog = readCatalog(), list = readSeries(); let term: Awaited<ReturnType<typeof startTerminal>>, desc: SnapshotDesc, frames: FrameDesc[], S: Screener;
 before(async () => {
   term = await startTerminal(M.files); const pub = new Publication(loadConfig(envFor(term.url, dir)), list.series), docs = await pub.read(await pub.state(), null) as Docs;
-  ({ desc } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref: docs.ref, state: docs.state, fileShas: docs.files, engine: { screener_engine: 'x', registry: 'x', screener_registry: 'x' }, tailLength: 160, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } })); frames = await docs.frames(new Set(desc.tickers), desc.data.evaluation_date);
+  ({ desc } = await buildSnapshot({ price: docs.price, actions: docs.actions, mcap: docs.mcap, tradeflow: docs.tradeflow, ref: docs.ref, state: docs.state, fileShas: docs.files, engine: { screener_engine: 'x', registry: 'x', screener_registry: 'x' }, tailLength: 160, capBudgetMs: 1e9, withinMax: 130, presets: [], barsOnly: true, broker: { days: docs.broker, carry: null, missing: 0 } })); desc = newest(desc, BASE_DAYS); frames = await docs.frames(new Set(desc.tickers), desc.data.evaluation_date);
   const b = await buildTable(docs, { dir, threads: 2 }); S = new Screener(new Table(b.file), catalog);
 });
 after(async () => { S?.table.close(); await term?.close(); fs.rmSync(dir, { recursive: true, force: true }) });

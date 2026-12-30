@@ -15,6 +15,7 @@ bar of the Terminal, read from idx-redis-worker's Redis (app/live_prices.py).
 import asyncio
 import dataclasses
 import json
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -778,3 +779,24 @@ def test_without_the_setting_the_quotes_route_answers_404(settings, store):
         login(c)
         r = c.get('/api/v1/live/quotes?tickers=BBCA')
         assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND'), r.text
+
+
+def test_the_last_day_the_market_traded_is_the_day_of_the_indexs_newest_daily_bar():
+    """ERRORS M1659 (app/table_health.py `late`): a holiday has no bar of the index, so its day stays the day before; Redis away raises."""
+    monday = int(datetime(2026, 12, 28, 2, 0, tzinfo=timezone.utc).timestamp())                # 09:00 WIB
+
+    class Redis:
+        held, away = {index_key('D', 'IHSG'): [str(monday), str(monday - 3 * 86400)]}, False
+
+        async def zrevrangebyscore(self, key, high, low, start, num):
+            if self.away:
+                raise ConnectionError('Redis is away')
+            return self.held.get(key, [])[start:start + num]
+    redis = Redis()
+    hub = LiveHub('redis://x', client_factory=lambda: redis)
+    assert asyncio.run(hub.market_day()) == date(2026, 12, 28)
+    redis.held = {}
+    assert asyncio.run(hub.market_day()) is None
+    redis.away = True
+    with pytest.raises(ConnectionError):
+        asyncio.run(hub.market_day())

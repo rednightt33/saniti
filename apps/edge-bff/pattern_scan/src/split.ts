@@ -16,16 +16,17 @@ export const readSizes = (text: string | null): Sizes => { try { const o = JSON.
 export const dragging = () => document.documentElement.classList.contains('spl-drag');
 
 /** `page`: the grid of the left half and the table; `left`: the grid of the chart over the heatmap; `moved` as a drag starts and once a border rests: while one is
-    dragged the panels follow and the chart is drawn, what is fitted to a size (whole rows, columns, open families) waits (PAGE_PERFORMANCE rule 3) */
-export function makeSplit(page: HTMLElement, left: HTMLElement, beside: HTMLElement, under: HTMLElement, moved: (which: 'v' | 'h', rests: boolean) => void) {
+    dragged the panels follow and the chart is drawn, what is fitted to a size (whole rows, columns, open families) waits (PAGE_PERFORMANCE rule 3).
+    `key`: where the browser keeps the sizes (the Strategy Monitor lays its panels out the same way and keeps its own); `least`: the least its panels keep */
+export function makeSplit(page: HTMLElement, left: HTMLElement, beside: HTMLElement, under: HTMLElement, moved: (which: 'v' | 'h', rests: boolean) => void, key = KEY, least: typeof LEAST = LEAST) {
   let size: Sizes = { v: null, h: null };
-  try { size = readSizes(localStorage.getItem(KEY)) } catch { /* storage off: the defaults */ }
-  const keep = () => { try { if (size.v == null && size.h == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(size)) } catch { /* storage off */ } };
+  try { size = readSizes(localStorage.getItem(key)) } catch { /* storage off: the defaults */ }
+  const keep = () => { try { if (size.v == null && size.h == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(size)) } catch { /* storage off */ } };
   /* the sizes are written on the two grids themselves, never as a custom property: that is inherited, so a change of it made the browser
      style everything in the page again on every move (47 ms of a move at a 4x slower processor) */
   function put() {
     const one = !beside.offsetParent;                               // one column (a narrow page): nothing beside anything
-    const l = one ? null : sizeOf(size.v, page.clientWidth - GAP, LEAST.chart, LEAST.table), h = one ? null : sizeOf(size.h, left.clientHeight - GAP, LEAST.heat, LEAST.chartH);
+    const l = one ? null : sizeOf(size.v, page.clientWidth - GAP, least.chart, least.table), h = one ? null : sizeOf(size.h, left.clientHeight - GAP, least.heat, least.chartH);
     page.style.gridTemplateColumns = l == null ? '' : `${l.toFixed(1)}px ${GAP}px minmax(0,1fr)`;
     left.style.gridTemplateRows = h == null ? '' : `minmax(0,1fr) ${GAP}px ${h.toFixed(1)}px`;
   }

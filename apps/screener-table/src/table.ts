@@ -18,7 +18,7 @@ import { NOBODY, brokerKey } from './keys.ts';
 
 /** the layout of a stock's file: raise it when writeStock changes, so the files of before are not read as today's */
 export const FORMAT = 1;
-export const GROUPS = ['tech', 'mtf', 'flow', 'trade'] as const;
+export const GROUPS = ['tech', 'mtf', 'flow', 'trade', 'past'] as const;
 /** and one for each shorter timeframe: tech-4h, tech-1h, tech-15m */
 export type GroupName = typeof GROUPS[number] | `tech-${string}`;
 export type Block = [offset: number, stocks: number, width: number];

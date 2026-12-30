@@ -34,7 +34,8 @@ EQUAL_SHARE, DAYS_OFF_SHARE, DAYS_OFF_MIN = 0.995, 0.02, 3
 UTC = timezone.utc
 URL = os.environ.get("ARCHIVE_BASE", "https://data.binance.vision") + "/data/spot/monthly/klines/{s}/{tf}/{s}-{tf}-{m}.zip"
 # pairs Binance renamed: TradingView shows one history, the archive keeps the older part under the older name. The two checks prove each.
-FORMER = {"RENDERUSDT": "RNDRUSDT", "XNOUSDT": "NANOUSDT", "FRAXUSDT": "FXSUSDT"}
+FORMER = {"RENDERUSDT": "RNDRUSDT", "XNOUSDT": "NANOUSDT", "FRAXUSDT": "FXSUSDT",
+          "BIANRENSHENGUSDT": "币安人生USDT"}                    # and the pair TradingView writes in Latin letters
 Bar = tuple[int, float, float, float, float, float]
 
 
@@ -50,7 +51,7 @@ def get(url: str) -> bytes | None:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "python"}), timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (400, 404):                           # no such file; no such pair at the address of `exact`
                 return None
             error = e
         except OSError as e:

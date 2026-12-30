@@ -46,8 +46,11 @@ export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
   stack.appendChild(note);
   return note;
 }
+/** whether the right side is folded: a page without broker data (a coin, whose right side is the chat alone, EXEC UD1045) keeps a choice of its own, folded until it is opened there */
+const alone = () => document.body.classList.contains('no-broker');
+export const rightFold = { get:() => alone() ? store.get('ml.broker.coin') ?? '1' : store.get('ml.broker.collapsed'), put:(v: string | null) => alone() ? v === null ? store.remove('ml.broker.coin') : store.set('ml.broker.coin', v) : v === null ? store.remove('ml.broker.collapsed') : store.set('ml.broker.collapsed', v) };
 export const foldedAtStart = (side: 'stats' | 'broker', brokerLater: boolean) =>
-  ((side === 'stats' ? store.get('ml.stats.collapsed') : store.get('ml.broker.collapsed')) ?? (brokerLater ? '1' : '0')) === '1';
+  ((side === 'stats' ? store.get('ml.stats.collapsed') : rightFold.get()) ?? (brokerLater ? '1' : '0')) === '1';
 
 export const nfCompact = new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
 /** EXEC-QA5-FIX (QA 2026-11-07, S-08): an axis tick keeps two decimals, so 1,250 reads 1.25K, not "1.3K" beside 1.3K */
@@ -105,6 +108,7 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
       { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:labelOf(img.dataset.t!).slice(0, 2) }));
   }, true);
 };
+export const logoVersion = (ticker: string): string | undefined => LOGOS?.[ticker], allLogos = () => LOGOS ?? {};
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
 /* EXEC-CRYPTO-PAGES T2: what a person reads for an instrument's code. An asset's code is CLASS:CODE (CRYPTO:BTC), which no
    label, title or tooltip shows: its own symbol from the instrument list (BTC), or the code without its class where the
@@ -161,7 +165,7 @@ export interface IndSurface {
   /** whether the chart shows an indicator over broker data, which arrive after the candles (main.ts later) */
   waitsForBroker?: () => boolean;
   /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
-  periodPicked?: (from: string, to: string) => void;
+  periodPicked?: (from: string, to: string, candles?: [string, string]) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -284,7 +288,8 @@ export interface Ctx {
   redrawFlow?: () => void;
   brokerPanelFailed?: () => void;
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
-  selectRangeOnChart: (done: (from: string, to: string) => void, cancelled?: () => void) => void;
+  /** the days picked, and the first and the last candle themselves (their keys: an intraday period begins at an hour) */
+  selectRangeOnChart: (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => void;
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
   /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
      from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not

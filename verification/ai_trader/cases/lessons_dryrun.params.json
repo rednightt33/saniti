@@ -1,0 +1,38 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261229_120_ai_trader_lessons.sql"
+ ],
+ "probes": [
+  [
+   "gateway_reads_the_rings_measured",
+   "ai_trader_runtime",
+   "SELECT count(*) FROM ai_trader.ring_after"
+  ],
+  [
+   "gateway_may_not_write_them",
+   "ai_trader_runtime",
+   "INSERT INTO ai_trader.ring_after (ring_id, ticker, high_pct, low_pct) SELECT ring_id, tickers[1], 0, 0 FROM ai_trader.alarm_ring LIMIT 1"
+  ],
+  [
+   "engine_may_not_change_them",
+   "ai_trader_engine",
+   "UPDATE ai_trader.ring_after SET high_pct = 0"
+  ],
+  [
+   "strategies_kept",
+   null,
+   "SELECT count(*), count(hold_hours), count(*) FILTER (WHERE trades = '{}') FROM ai_trader.strategy"
+  ],
+  [
+   "causes",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'note_cause_check'"
+  ],
+  [
+   "rings",
+   null,
+   "SELECT count(*), min(at), max(at) FROM ai_trader.alarm_ring"
+  ]
+ ]
+}

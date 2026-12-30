@@ -60,7 +60,9 @@ export function terminalConfig({ lab = false } = {}) {
       /* EXEC-REFINE-23DEC D26: the band candles (app/bandCandles/), the lab build only, joined the same way */
       '@edge-lab-bands': fileURLToPath(new URL(lab ? './src/app/bandCandles/index.ts' : './src/lab/none.ts', import.meta.url)),
       // EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (app/lab/deriv/)
-      '@edge-lab-deriv': fileURLToPath(new URL(lab ? './src/app/lab/deriv/index.ts' : './src/lab/none.ts', import.meta.url)) } },
+      '@edge-lab-deriv': fileURLToPath(new URL(lab ? './src/app/lab/deriv/index.ts' : './src/lab/none.ts', import.meta.url)),
+      // EXEC UD1034: the view of the right rail beside the chart (app/lab/chat/)
+      '@edge-lab-chat': fileURLToPath(new URL(lab ? './src/app/lab/chat/index.ts' : './src/lab/none.ts', import.meta.url)) } },
     optimizeDeps: { exclude: ['lightweight-charts-drawing'] },
     build: { outDir: lab ? '../static/terminal-app-lab' : '../static/terminal-app', emptyOutDir: true, assetsDir: 'assets',
              sourcemap: false, target: 'es2022', cssCodeSplit: false, rollupOptions: { output: { format: 'iife' as const, inlineDynamicImports: true } } },

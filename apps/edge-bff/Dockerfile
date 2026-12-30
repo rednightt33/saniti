@@ -194,7 +194,34 @@ COPY catalog/releases.json /build/catalog/releases.json
 # the glyphs, names and stages of a chart pattern are Pattern Scan's own
 COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src/
 COPY static/model-logos /build/static/model-logos
+# UD969: a screen saved from an answer is kept as the Screener keeps it (shared/saved-screens.ts reads the filter bar's start)
+# and the line of 30 days of a column is drawn as the Screener draws it (UD1031)
+COPY screener2/src/public.json screener2/src/line.ts screener2/src/keys.ts /build/screener2/src/
+# UD1034: the days of a chart are read in the reader's browser by the formulas the service's table is made with (shared/every-bar.ts), a file of
+# its own: the Screener's and the Backtest's cores, the Terminal's formulas and the chart pattern engine beside them, each with its tsconfig.json (ERRORS M525)
+COPY screener/src /build/screener/src
+COPY screener/tsconfig.json /build/screener/tsconfig.json
+COPY backtest/src /build/backtest/src
+COPY backtest/tsconfig.json /build/backtest/tsconfig.json
+COPY terminal/src /build/terminal/src
+COPY terminal/tsconfig.json /build/terminal/tsconfig.json
+COPY chartpatterns/src /build/chartpatterns/src
+COPY chartpatterns/tsconfig.json /build/chartpatterns/tsconfig.json
 COPY ai_screener/ ./
+RUN npm run build
+
+# EXEC-STRATEGY-ENGINE S2 (the user 2026-12-27: "Go, pakai usulan Anda"): the Strategy Monitor's page (strategy_monitor/, TypeScript + Vite; its
+# figures come from the strategy-worker through /api/strategy/v1) is built here into ../static/strategy_monitor-app. Not kept in git.
+FROM node:22-slim AS strategy_monitor
+WORKDIR /build/strategy_monitor
+COPY strategy_monitor/package.json strategy_monitor/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+COPY catalog/releases.json /build/catalog/releases.json
+# laid out as Pattern Scan: its sheet, its panels' borders and its head row
+COPY pattern_scan/src/styles /build/pattern_scan/src/styles
+COPY pattern_scan/src/split.ts pattern_scan/src/headrow.ts /build/pattern_scan/src/
+COPY strategy_monitor/ ./
 RUN npm run build
 
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
@@ -270,6 +297,7 @@ COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
 COPY --from=screener2 /build/static/screener2-app ./static/screener2-app
 COPY --from=ai_screener /build/static/ai_screener-app ./static/ai_screener-app
+COPY --from=strategy_monitor /build/static/strategy_monitor-app ./static/strategy_monitor-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab

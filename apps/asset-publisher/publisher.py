@@ -49,13 +49,14 @@ from the daily candles (UD551).
 
 A changed part is rebuilt from its published rows before the first changed candle plus the database's rows from there on,
 then counted against the database (an index-only count); a difference, or no published file, reads the whole part. So a
-daily run reads a few days of candles, not the year the current parts cover (which would stay in the database's memory,
-billed, until the loader's next cache drop).
+daily run reads a few days of candles, not the year the current parts cover. What it did read stays in the database's
+memory, which is billed, so a run that published drops it (`drop_cache`).
 """
 import datetime as dt
 import gzip
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -63,6 +64,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -94,6 +96,7 @@ ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
+CACHE_TRIES, CACHE_AGAIN_S = 10, 30     # the database's cache is dropped once nothing else runs there: asked this often, this far apart
 THREADS = 16                    # ASSET_BUCKET_THREADS: the bucket is in another region, about 0.55 s a request
 DELETE_AFTER_SECONDS = 600      # ASSET_DELETE_AFTER_SECONDS: a reader's link to a replaced file lasts 120 s
 GC_GRACE_SECONDS = 3600
@@ -115,8 +118,9 @@ FROM asset_venue v JOIN asset_catalog c USING (asset_key)
 LEFT JOIN asset_venue_tier t ON t.asset_class = c.asset_class AND t.venue = v.venue
 WHERE v.role = ANY (ARRAY['primary', 'prefix', 'former']) ORDER BY v.asset_key, v.used_to NULLS LAST, v.venue_key"""
 HEAD_SQL = 'SELECT coalesce(max(load_id), 0) FROM asset_load_log'
-CHANGES_SQL = """SELECT asset_key, timeframe, extract(epoch FROM min(first_bar))::bigint FROM asset_load_log
-WHERE load_id > %s AND status = 'SUCCESS' AND first_bar IS NOT NULL AND timeframe = ANY (%s) GROUP BY 1, 2"""
+# the spans that were written, each on its own: a correction of one month of 2021 leaves the years after it alone (UD966)
+CHANGES_SQL = """SELECT DISTINCT asset_key, timeframe, extract(epoch FROM first_bar)::bigint, extract(epoch FROM last_bar)::bigint FROM asset_load_log
+WHERE load_id > %s AND status = 'SUCCESS' AND first_bar IS NOT NULL AND timeframe = ANY (%s)"""
 # the loader's session lock: pg_try_advisory_lock(hashtext(name)), a single key, which pg_locks shows in two halves
 LOCK_HELD_SQL = """SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND objsubid = 1
 AND ((classid::bigint << 32) | objid::bigint) = hashtext(%s)::bigint"""
@@ -498,8 +502,8 @@ class Publisher:
         return rows
 
     def publish_series(self, a, tf, m, changed, full):
-        """One timeframe of one asset. `changed`: the first changed candle (epoch seconds) or None; `full`: every part
-        from the database."""
+        """One timeframe of one asset. `changed`: the spans that were written, (first, last) candle (epoch seconds), or None; `full`: every
+        part from the database."""
         code, key, months = a['code'], a['key'], self.months[tf]
         intraday = m.setdefault('intraday', {})
         old = intraday.get(tf) or {}
@@ -512,13 +516,14 @@ class Publisher:
         had, empty, out = entries_of(old), set(old.get('empty', [])), {}
         for pid, lo, hi in wanted:
             e = had.get(pid)
-            if not (full or (changed is not None and changed < hi) or (e is None and pid not in empty)):
+            touched = min((max(first, lo) for first, last in changed or () if first < hi and last >= lo), default=None)
+            if not (full or touched is not None or (e is None and pid not in empty)):
                 if e:
                     out[pid] = e
                 continue
             rows = None
-            if e and not full and changed is not None and changed > lo:
-                rows = self.merged(e, key, tf, lo, hi, changed)
+            if e and not full and touched is not None and touched > lo:
+                rows = self.merged(e, key, tf, lo, hi, touched)
             if rows is None:
                 rows = self.rows(BARS_SQL, (key, tf, lo, hi))
             if not rows:
@@ -681,6 +686,10 @@ class Publisher:
         with ThreadPoolExecutor(threads()) as ex:
             return dict(zip(codes, ex.map(lambda c: self.store.get_json(manifest_key(c)), codes)))
 
+    def price_days(self):
+        """{newest daily candle: how many published assets}, as the last run left them, one that found nothing new included."""
+        return dict(Counter((m or {}).get('datasets', {}).get('price', {}).get('data_through') or '' for m in self.manifests.values()))
+
     def run(self, mode, only=None):
         """-> a summary. Exit codes are main's."""
         started = time.monotonic()
@@ -692,6 +701,20 @@ class Publisher:
         finally:
             self.uploads.close()
             self.conn.execute('SELECT pg_advisory_unlock(hashtext(%s))', (RUN_LOCK,))
+
+    def drop_cache(self):
+        """The pages this run read, out of the database's memory (public.evict_file_cache, asset migrations 004 and 014): after the night's 1.9 million rows it stood at 1.8 GB
+        for an hour and more, for the loader's own drop is refused while this run holds its lock. Never fails a run: the files are out already."""
+        import psycopg
+        try:
+            for n in range(1, CACHE_TRIES + 1):
+                r = self.conn.execute('SELECT public.evict_file_cache()').fetchone()[0]
+                if r['evicted'] or n == CACHE_TRIES:
+                    log('cache', tries=n, **r)
+                    return
+                self.sleep(CACHE_AGAIN_S)                       # the live service writes for a moment every 5 minutes; autovacuum takes a minute
+        except psycopg.Error as e:                              # without the right, or before migration 014: as it was
+            log('cache_failed', error=type(e).__name__)
 
     def _run(self, mode, only, started):
         if mode == 'daily' and self.conn.execute(LOCK_HELD_SQL, (LOADER_LOCK,)).fetchone()[0]:
@@ -714,10 +737,10 @@ class Publisher:
         everything = mode == 'backfill' or state.get('format') != FORMAT or state.get('parts') != parts or state.get('seen_load') is None
         changes = {}
         if not everything:
-            for key, tf, first in self.conn.execute(CHANGES_SQL, (state['seen_load'], [DAILY, *TIMEFRAMES])).fetchall():
-                changes.setdefault(key, {})[tf] = first
+            for key, tf, first, last in self.conn.execute(CHANGES_SQL, (state['seen_load'], [DAILY, *TIMEFRAMES])).fetchall():
+                changes.setdefault(key, {}).setdefault(tf, []).append((first, math.inf if last is None else last))
         before = self.published()
-        manifests = self.load_manifests(sorted(before | set(chosen)))
+        manifests = self.manifests = self.load_manifests(sorted(before | set(chosen)))
         gone = sorted(before - set(assets)) if not only else []
         todo, why = [], {}
         for code, a in chosen.items():
@@ -761,7 +784,7 @@ class Publisher:
             self.publish_logos(logos_due, {c: a for c, a in assets.items() if c in manifests})
         refs = self.index_refs(state.get('refs') or {})
         replaced |= {e['key'][len(PREFIX) + 1:] for n, e in (state.get('refs') or {}).items() if e.get('key') != (refs.get(n) or {}).get('key')}
-        through = max((m.get('datasets', {}).get('price', {}).get('data_through') or '' for m in manifests.values()), default='') or None
+        through = max(self.price_days(), default='') or None
         finished = self.clock()
         new = {'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'parts': parts, 'finished_at': finished.isoformat(), 'price_through': through,
                'seen_load': state.get('seen_load') if only else head, 'assets': listed, 'left_out': left, 'refs': refs,
@@ -770,6 +793,7 @@ class Publisher:
                        'seconds': round(time.monotonic() - started, 1)}}
         self.store.put('state.json', json.dumps(new, separators=(',', ':')).encode(), 'application/json')
         log('published', **new['run'], assets=listed, price_through=through, seen_load=new['seen_load'])
+        self.drop_cache()                                       # before the wait below, which holds the lock for minutes more
         if replaced:
             wait = float(os.environ.get('ASSET_DELETE_AFTER_SECONDS') or DELETE_AFTER_SECONDS)
             self.sleep(wait)                                    # no reader still holds a link to a replaced file
@@ -897,6 +921,8 @@ NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries
 NOTIFY_SOURCE = 'Asset_Publish'         # apps/telegram-monitor parse_asset_publish: one fixed shape per event
 LATE_S, REPEAT_S = 3 * 3600, 6 * 3600   # no run ended for this long: late; a failure that goes on is told again after this long
 RUN_KEY, ALERT_KEY = 'run.json', 'alert.json'    # under assets/v1/: when the last run ended; the trouble told and not yet over
+PRICES_KEY = 'alert-prices.json'        # the day whose prices were told missing and have not come
+PRICES_BY_S, PRICES_ENOUGH = 2 * 3600, 0.9       # yesterday's daily candles are here by 02:00 UTC (09:00 WIB); a few coins are always silent (UD964)
 
 
 def notify(event, details, now=None):
@@ -974,6 +1000,19 @@ class Watch:
         elif alert and alert.get('told') is None:
             self.store.delete([ALERT_KEY])                   # a failure nobody was told of: nothing to take back
 
+    def prices(self, days):
+        """Yesterday's daily candles, which asset-price-cron writes at 00:10 and 00:50 UTC and reports only when it ends: told once a day when they are not there by 09:00 WIB
+        (that job did not run, or stopped), and once when they are (UD964, the user 2026-12-28: "Setuju semua saran, kerjakan"). `days`: {newest daily candle: how many coins}."""
+        now = self.clock()
+        day = dt.datetime.fromtimestamp(now - 86400, dt.timezone.utc).strftime('%Y-%m-%d')
+        there, of = sum(n for d, n in days.items() if d >= day), sum(days.values())
+        told = (self.store.get_json(PRICES_KEY) or {}).get('day')
+        if of and there >= PRICES_ENOUGH * of:
+            if told and self.tell('prices_back', {'day': day, 'there': there, 'of': of}, now):
+                self.store.delete([PRICES_KEY])
+        elif of and now % 86400 >= PRICES_BY_S and told != day and self.tell('prices_late', {'day': day, 'there': there, 'of': of}, now):
+            self.store.put(PRICES_KEY, json.dumps({'day': day}, separators=(',', ':')).encode(), 'application/json')
+
 
 def main(argv):
     import psycopg
@@ -1010,9 +1049,11 @@ def main(argv):
                     if problems:
                         return 1
                 else:
-                    summary = Publisher(conn, store).run(mode, only)
+                    publisher = Publisher(conn, store)
+                    summary = publisher.run(mode, only)
                     if watch and not (summary or {}).get('skipped'):
                         watch.ended()                       # a run left out for a loader or another run has not ended: it counts towards `late`
+                        watch.prices(publisher.price_days())
             log('mode_done', mode=mode, seconds=round(time.monotonic() - started, 1))
     except BaseException as e:
         if watch and not isinstance(e, KeyboardInterrupt):

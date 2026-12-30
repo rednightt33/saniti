@@ -1,4 +1,6 @@
 import { start } from '../../../apps/edge-bff/screener2/src/page.ts';
+import * as press from '../../../apps/edge-bff/screener2/src/press.ts';
+(globalThis as any).scPress = press;       // one file: what EDGE asks for beside its script stands in it (shared/load-apart.ts)
 import { server } from './dummy.ts';
 const { data, catalog, published } = JSON.parse(document.getElementById('boot')!.textContent!);
 // the grey strip's own switch of the theme: in EDGE the shell has it

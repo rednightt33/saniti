@@ -390,7 +390,7 @@ const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(l
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
 // EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): for a reader without the current Screener (everyone on
-// the live site) the new one stands in its place under its name; the beta's admin has both, the new one at the end as before
+// the live site; the beta while the current one's engine is off, UD974) the new one stands in its place under its name; where both are, the new one is at the end
 const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
     : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
 const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];
@@ -775,9 +775,12 @@ const room = (() => {
    the menu draws beside itself is no longer a child's ::after:
    - menuTip: its tooltips are one box in <body>, 12 px right of the button the pointer is over or the keyboard's focus
      reached (its data-tip, the words as before, read again when they change), hidden when the button goes, the menu
-     scrolls or the window resizes. A button that shows its name (the wide menu of RF33) shows no tooltip;
+     scrolls it from under the pointer or the window resizes. A button that shows its name (the wide menu of RF33) shows no tooltip;
    - menuScroll: the thin bar while the pointer is over a menu that scrolls (UI_TABLES_LAYOUT T4), its size and place in
-     the menu's style (--sb-h, --sb-y), written on a scroll and when the pointer enters (never on every move);
+     the menu's style (--sb-h, --sb-y), written on a scroll and when the pointer enters (never on every move). UD1024 A: the pages
+     scroll between the logo (--head, its height) and the group at the bottom (--low), whose shadows say that more lie there
+     (--less, --more: values of its style, which a render leaves alone; an attribute it takes off); the open
+     page's button is brought into view when the page, the window or the number of buttons changes, never over a visitor's own scroll;
    - AccountMenu (below) fixes the account menu beside the menu. */
 const menuTip = (() => {
     let box = null, cur = null, hover = null, focus = null;
@@ -789,9 +792,9 @@ const menuTip = (() => {
         if (el !== cur) { seen?.disconnect(); cur = el; if (el) seen?.observe(el, { attributes: true, attributeFilter: ["data-tip"] }); }
         if (!text) { if (box && !box.hidden) box.hidden = true; return; }
         if (!box) { box = document.createElement("div"); box.className = "side-tip"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box); }
-        const r = el.getBoundingClientRect();
+        const mark = el.querySelector(":scope > .brand-mark"), r = (mark ?? el).getBoundingClientRect();   // the logo's button is as wide as the menu
         if (box.textContent !== text) box.textContent = text;
-        box.style.left = `${Math.round(r.right + 12)}px`; box.style.top = `${Math.round(r.top + r.height / 2)}px`;
+        box.style.left = `${Math.round(r.right + (mark ? 14 : 12))}px`; box.style.top = `${Math.round(r.top + r.height / 2)}px`;
         box.hidden = false;
     }
     const tipOf = t => t instanceof Element ? t.closest(".side-nav [data-tip]") : null;
@@ -801,19 +804,36 @@ const menuTip = (() => {
     document.addEventListener("focusout", () => { if (focus) { focus = null; draw(); } }, true);
     const off = () => { hover = focus = null; draw(); };
     addEventListener("resize", off);
-    return { off, check: () => { if (cur && !cur.isConnected) draw(); } };
+    /** the menu scrolled: the words go with a button the pointer or the keyboard is still on, and end when the pointer is on it no more */
+    const scrolled = () => { if (hover && !hover.matches(":hover")) hover = null; draw(); };
+    return { off, scrolled, check: () => { if (cur && !cur.isConnected) draw(); } };
 })();
 const menuScroll = (() => {
     function paint(nav) {
-        const ch = nav.clientHeight, sh = nav.scrollHeight;
+        const held = s => { const el = nav.querySelector(`:scope > ${s}`); return el && getComputedStyle(el).position === "sticky" ? el.offsetHeight : 0; };
+        const head = held(".side-brand"), low = held(".side-actions"), ch = nav.clientHeight - head - low, sh = nav.scrollHeight - head - low;
         let h = 0, y = 0;
-        if (sh > ch + 1) { h = Math.max(24, Math.round(ch * ch / sh)); y = Math.round(nav.scrollTop + nav.scrollTop / (sh - ch) * (ch - h)); }
-        for (const [name, v] of [["--sb-h", `${h}px`], ["--sb-y", `${y}px`]]) if (nav.style.getPropertyValue(name) !== v) nav.style.setProperty(name, v);
+        if (sh > ch + 1) { h = Math.max(24, Math.round(ch * ch / sh)); y = Math.round(head + nav.scrollTop + nav.scrollTop / (sh - ch) * (ch - h)); }
+        const less = head > 0 && nav.scrollTop > 1 ? "1" : "0", more = low > 0 && nav.scrollTop < sh - ch - 1 ? "1" : "0";
+        for (const [name, v] of [["--less", less], ["--more", more], ["--sb-h", `${h}px`], ["--sb-y", `${y}px`], ["--head", `${head}px`], ["--low", `${low}px`]]) if (nav.style.getPropertyValue(name) !== v) nav.style.setProperty(name, v);
     }
-    document.addEventListener("scroll", e => { if (e.target instanceof Element && e.target.classList.contains("side-nav")) { paint(e.target); menuTip.off(); } }, { capture: true, passive: true });
+    document.addEventListener("scroll", e => { if (e.target instanceof Element && e.target.classList.contains("side-nav")) { paint(e.target); menuTip.scrolled(); } }, { capture: true, passive: true });
     document.addEventListener("pointerover", e => { const nav = e.target instanceof Element ? e.target.closest(".side-nav") : null;
         if (nav && !(e.relatedTarget instanceof Node && nav.contains(e.relatedTarget))) paint(nav); }, { capture: true, passive: true });
-    return { paint };
+    let seen = "";
+    /** after a render: only when the open page, the buttons or the window changed (it reads the layout) */
+    function check() {
+        const nav = document.querySelector(".side-nav"), page = nav?.querySelector(':scope > [aria-current="page"]');
+        const now = nav ? [innerWidth, innerHeight, nav.childElementCount, nav.querySelector(":scope > .side-actions")?.childElementCount, page?.getAttribute("aria-label")].join() : "";
+        if (now === seen) return;
+        seen = now; if (!nav) return;
+        paint(nav); if (!page) return;
+        const p = page.getBoundingClientRect(), n = nav.getBoundingClientRect(), px = v => parseFloat(nav.style.getPropertyValue(v)) || 0;
+        const start = n.top + px("--head") + 4, end = n.bottom - px("--low") - 8, by = p.bottom > end ? p.bottom - end : p.top < start ? p.top - start : 0;
+        if (by) { nav.scrollTop += by; paint(nav); }
+    }
+    addEventListener("resize", () => requestAnimationFrame(check));
+    return { paint, check };
 })();
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false, terminalRoom = false }) {
     const viewRecord = currentView;
@@ -910,7 +930,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     onLifecycle(viewRecord, "terminal-room", () => { room.set(roomOn, () => { if (appView) updateValue(appView, "wsTick", n => n + 1); }, guest); }, [roomOn, wsOn, wsTabId, guest]);
     onLifecycle(viewRecord, "terminal-room-end", () => () => room.set(false), []);
     // RF33: the names of the menu may change with any render (the theme's word, the pages a plan holds): measured again
-    onLifecycle(viewRecord, "terminal-room-names", () => { room.names(); menuTip.check(); }, undefined);
+    onLifecycle(viewRecord, "terminal-room-names", () => { room.names(); menuTip.check(); menuScroll.check(); }, undefined);
     /* RF33 (UD499 A): on the Terminal each button of the menu holds its name, shown beside its icon while the menu is wide
        (index.html, data-room-names); the same words as its tooltip. Off the Terminal the menu is as it was: no names */
     const sideName = text => roomOn && element("span", { className: "side-label" }, text);

@@ -82,6 +82,12 @@ export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): 
     feed: the stored prices are behind), `gap` a bar of them has no link or links to a bar that is not the one before
     it (the feed missed bars) */
 export type JoinRefusal = 'behind' | 'gap';
+/** the server says something every 15 s at least (live_prices.py PING_SECONDS): a stream silent for three of them is dead, whatever its socket says, and is opened again
+    (a badge that went on saying "Live", ERRORS M1523) */
+export const SILENT_MS = 50_000;
+function heardWithin<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((ok, no) => { const t = setTimeout(() => no(new Error('the live stream is silent')), ms); p.then(v => { clearTimeout(t); ok(v) }, e => { clearTimeout(t); no(e) }) });
+}
 /** the live bars after the newest stored candle `storedLast` that join it, oldest first, and why the bars after them do
     not (null: all join). UD226 (a), the user 2026-12-11: "UD208 b": a hole in the feed stops the live at the hole; the
     bars before it stay drawn, also after a reload (handOff reads the same chain). `behind` and a first bar without a link
@@ -351,7 +357,7 @@ export class LiveFeed {
     let buffer = '';
     try {
       for (;;) {
-        const { value, done } = await reader.read();
+        const { value, done } = await heardWithin(reader.read(), SILENT_MS);
         if (done || gen !== this.gen) return '';
         buffer += text.decode(value, { stream:true });
         const { events, rest } = sseEvents(buffer);

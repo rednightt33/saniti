@@ -39,6 +39,7 @@ import json
 import logging
 import math
 import time
+from datetime import date
 
 from fastapi import Depends, Query
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -94,6 +95,7 @@ LIMIT_RETRY_SECONDS = 30     # LIVE_STREAMS_LIMIT's Retry-After: a closed tab fr
 PING_SECONDS = 15
 RECHECK_SECONDS = 60         # the session is read again this often, never on every bar
 WORKER_EVERY_SECONDS = 10    # the worker's heartbeat is read once for every stream
+MARKET = 'IHSG'              # the index of the whole exchange, as the worker names it
 SNAPSHOT_BARS = 400          # a ticker's newest bars in a snapshot (2 days of 5m bars are about 200)
 # Redis-Assets (apps/asset-redis-worker/worker.py): the page's timeframe -> the worker's name of it and its length. A market
 # that never closes has 288 5m bars a day and the worker keeps three days and an hour of them: all of them go out, since
@@ -105,14 +107,14 @@ ASSET_SNAPSHOT_BARS = 1000
 ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartbeat', 'asset:delay'
 # EXEC-ASSET-DERIVATIVES (the user 2026-12-27, "Ok" to building the indicators): a coin's perpetual contract, live (GET
 # /api/v1/live/derivatives), from the hashes apps/asset-derivative-feed writes to Redis-Assets: 5-minute candles of today and
-# the two days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
+# the five days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
 # derivatives.py) but their last, the top traders', which Binance gives a day later, so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
 # indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
 # indicators is served (lab: the beta's owner; nobody on the live site)
-DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 10))        # app/lab/deriv/registry.json; not listed: lab
-DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh')
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 18))        # app/lab/deriv/registry.json; not listed: lab
+DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv')    # tp: never live
 DERIVATIVES_POLL_SECONDS = 10
-DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 3      # the length of a candle; the most days the service keeps, today included
+DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 6      # the length of a candle; the most days the service keeps, today included
 DERIVATIVES_HEARTBEAT = 'asset:derivatives:heartbeat'
 # EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes (GET /api/v1/live/quotes): a ticker's newest daily bar and the
 # one it links to, read from Redis at most once per QUOTE_SECONDS in a process whatever the number of pages asking; the
@@ -125,6 +127,7 @@ RETRY_MS = 2000
 BACKOFF_START_SECONDS = 1
 BACKOFF_MAX_SECONDS = 30
 WORKER_FIELDS = ('ts_ms', 'last_frame_ms', 'sockets_open', 'sockets_planned')
+ASSET_QUIET_MS = 90_000
 NO_VALUE = 'null'
 
 log = logging.getLogger('edge_bff.live')
@@ -244,12 +247,12 @@ def bar_of_message(item, timeframes=None):
             'e': link(item.get('e'))}
 
 
-def worker_of(fields):
+def worker_of(fields, names=WORKER_FIELDS):
     """The worker's heartbeat as the page may see it (counts and times only), or None when there is none."""
     if not fields:
         return None
     out = {}
-    for name in WORKER_FIELDS:
+    for name in names:
         try:
             out[name] = int(float(fields[name]))
         except (KeyError, TypeError, ValueError):
@@ -320,7 +323,7 @@ class Stream:
 
 class LiveHub:
     """The process's one subscriber and its streams (module docstring): the IDX's. AssetHub is the asset door's."""
-    channel, heartbeat, timeframes = CHANNEL, HEARTBEAT_KEY, TIMEFRAMES
+    channel, heartbeat, timeframes, worker_fields = CHANNEL, HEARTBEAT_KEY, TIMEFRAMES, WORKER_FIELDS
 
     def __init__(self, url, client_factory=None):
         self.url = url
@@ -402,11 +405,23 @@ class LiveHub:
         if force or now - self._worker_read >= WORKER_EVERY_SECONDS:
             self._worker_read = now
             try:
-                self.worker = worker_of(await self._client().hgetall(self.heartbeat))
+                self.worker = worker_of(await self._client().hgetall(self.heartbeat), self.worker_fields)
             except Exception as e:                       # noqa: BLE001 - the subscriber's own read decides the state
                 self.worker = None
                 log.warning(json.dumps({'event': 'live_worker_read_failed', 'error': type(e).__name__}))
         return self.worker
+
+    async def written(self):
+        """How many changes of a bar the worker has written since it started (its heartbeat's `changes`), None while it writes
+        no heartbeat (it is gone). Raises when Redis cannot be read. For the alerts' watch (app/alert_health.py `look`)."""
+        count = (await self._client().hgetall(self.heartbeat)).get('changes')
+        return None if count is None else int(count)
+
+    async def market_day(self):
+        """The last day the market traded (a date): the day of the newest daily bar of the index, which has one for every day the exchange was open
+        and none for a holiday. None while Redis holds none. Raises when Redis cannot be read. For the Screener's watch (app/table_health.py)."""
+        opens = await self._client().zrevrangebyscore(index_key('D', MARKET), '+inf', '-inf', start=0, num=1)
+        return date.fromisoformat(wib_day(int(float(opens[0])))) if opens else None
 
     async def snapshot(self, tf, tickers, since):
         """The bars Redis holds for the tickers from `since` on, newest SNAPSHOT_BARS a ticker, and each ticker's feed
@@ -564,7 +579,15 @@ class LiveHub:
 class AssetHub(LiveHub):
     """The asset door's subscriber (Redis-Assets, apps/asset-redis-worker): its bars are rows of one hash per ticker and
     timeframe, and beside the bars it says `reload`: a ticker's hashes were written anew."""
-    channel, heartbeat, timeframes = ASSET_CHANNEL, ASSET_HEARTBEAT, tuple(ASSET_TIMEFRAMES)
+    channel, heartbeat, timeframes, worker_fields = ASSET_CHANNEL, ASSET_HEARTBEAT, tuple(ASSET_TIMEFRAMES), (*WORKER_FIELDS, 'last_write_ms')
+
+    async def read_worker(self, force=False):
+        """A worker that lives and hears nothing gives no live prices: coins trade every second, so with no socket open, or nothing written
+        for a minute and a half, the page says "paused" and not "Live" (ERRORS M1523)."""
+        worker = await super().read_worker(force)
+        if worker and (worker.get('sockets_open') == 0 or (worker.get('last_write_ms') and time.time() * 1000 - worker['last_write_ms'] > ASSET_QUIET_MS)):
+            self.worker = worker = None
+        return worker
 
     def take(self, item):
         if not (isinstance(item, dict) and item.get('reload')):
@@ -623,7 +646,7 @@ def derivatives_row(t, futures, spot):
     try:
         f = json.loads(futures) if futures else [None] * 18
         s = json.loads(spot) if spot else [None] * 6
-        return [t, f[3], net(f[7], f[4]), net(f[8], f[5]), net(s[3], s[0]), net(s[4], s[1]), f[9], f[11], f[12], f[13], f[14]]
+        return [t, f[3], net(f[7], f[4]), net(f[8], f[5]), net(s[3], s[0]), net(s[4], s[1]), f[9], f[11], f[12], f[13], f[14], None, f[5], s[1]]
     except (ValueError, TypeError, IndexError):
         return None
 

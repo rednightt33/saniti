@@ -38,6 +38,15 @@ it in the same commit (user 2026-12-18: "how the machine works, harus well docum
 baru, workflow dan lain-lain untuk build that new pattern harus bisa dilakukan dengan cara yang sama";
 `scripts/tests/test_chart_patterns_doc.py` fails when an engine type has no row there).
 
+Before touching the AI Screener (its engine `apps/screener-table`, the page `apps/edge-bff/ai_screener`, `apps/edge-bff/app/ai_screener.py`, or the Screener's connector for Claude, `apps/edge-bff/app/screener_connector.py`),
+to add something or to find a fault, read `AI_SCREENER.md` whole: how a question becomes an answer, the rules that are not broken, where each kind of addition starts, how a fault is found without paying for questions, the
+mistakes that come back, and what is open. Update it in the same commit (user 2026-12-29: "dituangkan dalam satu dokumen yang harus mention di agents.md. Goalnya adalah ini kayak bisa dipakai sebagai konteks MD";
+`scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
+
+Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
+`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+setup's version, and no order goes to an exchange without the user's go for it.
+
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
 publisher files and terminal-api routes it reads), read `BACKTEST_END_TO_END.md` (the flow from PostgreSQL to the page)
 and `apps/edge-bff/backtest/CONTRACT.md` (its rules).
@@ -292,6 +301,9 @@ A question that only makes sense to someone who has read the earlier turns or EX
      every panel, decision 8). No formula
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
+   - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
+     `trades.ts`), of `apps/strategy-worker/setups.json` or of `apps/edge-bff/app/strategy.py` updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,
      Paid, admin) may open on the live site: the rights the user decided (written by hand), the rights now (generated)
@@ -548,6 +560,10 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
 - A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
   shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its
   own (or `db_long_job`, shared) on one connection while it works.
+- An always-on service that must be the only copy of itself never takes a plain advisory lock on this database: it reads as a job
+  that never ends, and no cache drop and no restart happens while the service lives (ERRORS M1592). It takes the class `only_copy`:
+  `pg_try_advisory_lock(hashtext('only_copy'), hashtext('<its name>'))` (the model: `apps/ai-gateway/app/engine/main.py`), which the
+  guard and `evict_file_cache()` leave out. A lock held for more than 12 hours is told in Telegram once a day (09:15 WIB).
 - The code is uploaded with `apps/postgres-memory-cron/deploy.sh` (not GitHub-connected); its token is the variable
   `RAILWAY_RESTART_TOKEN` (a project token of its own; revoke it in Project Settings → Tokens to stop everything).
 - Details: `apps/postgres-memory-cron/README.md`.

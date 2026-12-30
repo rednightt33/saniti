@@ -18,7 +18,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 0. First pass with the probe (UI)
 
-- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
+- [ ] **[KS-01] [KS-02] [KS-03] [KS-04] [KS-06] [KS-08] [KS-34] [KS-35] [KS-40] [KS-43]** Run `node docs/known-slop/probe/slop_probe.mjs <page or build>`
   on every page the work changed: once as it opens, once per new state (`--click` the button that opens a pop, a dialog,
   a window), once with `--dark`, and for a panel at its own width (`--root` the panel). A page shown inside the shell is
   run with `--shell` too: each desktop width again as the page's own (the screen less the 56 px rail), where rows break
@@ -39,12 +39,16 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-36]** At every width from 1152 to 1536 px (32 px steps, with 1280 and 1366), 100% zoom: each control row breaks
   only between whole groups and its lines share one edge (no group alone at the far side of a line, no half-empty line);
   each list scrolled under its sticky head shows no row inside the head's band (`UI_TABLES_LAYOUT.md` L9).
+- [ ] **[KS-36]** A page's filter bar is one line at every width from 1152 px up: with less room its parts give way in a designed
+  order, no button goes under another (`UI_TABLES_LAYOUT.md` L9; the probe's `filter-bar-on-two-lines`).
 - [ ] **[KS-01]** Every new label, column head, figure, button, tab and placeholder reads whole on one line at every width
   and the smallest panel; a sentence does not leave one or two words alone on its last line; a "…" only where the page's
   rule ends a long name with it, never on a figure or a head.
 - [ ] **[KS-40]** Each new or changed table with its real figures: the gaps between neighbouring columns are equal (within
   1.5 px where the box has the room), every head ends or starts on the edge its figures share, and both still hold after a
   sort by three columns and a scroll to the list's middle (no cell cut: the widths come from every row, not the drawn ones).
+- [ ] **[KS-43]** Every line between a table and what stands on it or under it (a bar, a foot, a sticky head) is as thick as the lines between its rows: looked at under the last row and under the head, with the list at its top and at
+  its end (the probe's `two-lines-as-one`, run in each of those states).
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
@@ -100,6 +104,10 @@ probe's output, the command and its result, file:line). A fail found here and fi
   rule 3).
 - [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
   open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
+- [ ] **[KS-13]** A page whose figures move while it is open (a chart, a table, a board): the pointer going to and fro while an update comes every second,
+  with six indicators or parts on and data of the real size: no frame over 100 ms (`verification/page_load/moving_figures.mjs`; M1703). One changed
+  figure gives the chart one point and writes one cell; what does not read it is left alone; the page ends as one opened new shows it
+  (PAGE_PERFORMANCE.md rule 13).
 - [ ] **[KS-13]** What was open a moment ago comes back from what the page holds (A, B, A, B: the second A waits for nothing), is asked
   again beside it, and what is held has a limit in size, not only in number (M1173).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
@@ -143,6 +151,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   included, whichever page's folder they stand in) passes its typecheck and its tests before the deploy (M1176: the tabs' tests stand in the Screener's folder).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
+- [ ] **[KS-44]** Whatever reads a form (a request, a model's answer, a tool's input): each field written on each kind of thing changes the request or is refused with the way out; none is left out without a word. A new field or rule of words
+  is tried on the user's own sentences.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
   plan), never a code.
 - [ ] **[KS-27]** Both sites and every service that shares a store or a setting start and run with the change; reference

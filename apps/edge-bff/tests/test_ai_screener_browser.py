@@ -1,0 +1,893 @@
+"""The AI Screener's page in a real browser, its answers invented (UD947, ERRORS M1510; the user 2026-12-27: "Ini kalau kayak gini show all 207.
+Dibuka mampus. Scroll ke bawah.", then "opsi ini" with the picture of a window).
+
+- all the rows of an answer open in EDGE's one expand window: whole rows, those in view alone drawn, a search, heads that sort, closed with Esc, and the
+  conversation behind it as it was;
+- what a question asked for that is not in the data stays said, also where the conditions are those of before; what the result used is told whole.
+Needs Playwright with EDGE_TEST_CHROMIUM and the built page (cd apps/edge-bff/ai_screener && npm run build)."""
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
+
+import pytest
+
+playwright = pytest.importorskip('playwright.sync_api')
+
+from app.main import WATCHLIST_CSP  # noqa: E402
+from e2e_people import CHROMIUM  # noqa: E402
+
+STATIC = Path(__file__).resolve().parents[1] / 'static'
+NAMES = ['Bank Satu', 'Tambang Dua', 'Properti Tiga Sejahtera Makmur Abadi']
+ROWS = [{'t': f'{chr(65 + k // 26)}{chr(65 + k % 26)}XX', 'name': f'PT {NAMES[k % 3]} Tbk', 'sector': 'Financials' if k % 3 == 0 else 'Energy', 'industry': None, 'last': 100 + k,
+         'chg': (k % 9) - 4, 'd5': (k % 7) - 3, 'adv': 1e9 * (k + 1), 'cap': None, 'note': '', 'met': 1, 'cells': {'c1': {'ok': True, 'v': k / 10, 'ago': None}}} for k in range(207)]
+ASK = {'logic': 'all', 'need': 1, 'conds': [{'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'v2': None, 'n': 1, 'p': {'period': 2}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}],
+       'uni': {'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False, 'radar': {}, 'radar_min': None}}
+WORDS = {'conds': [{'id': 'c1', 'text': 'RSI 14 below 40', 'head': 'RSI', 'kind': 'number', 'unit': '', 'tf': 'daily'}], 'rank': None, 'stocks': []}
+DATES = {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}
+BY = {'model': 'm/x', 'name': 'Model', 'level': 'high', 'ms': 900, 'usd': .0006, 'tries': 1}
+LEFT_OUT = "Bagian 'di luar std band' tidak ada di data."
+START = {'on': True, 'models': [{'id': 'm/x', 'name': 'Model', 'levels': ['high'], 'level': 'high', 'price': None}], 'prices_at': '2026-12-27T00:00:00Z', 'dates': DATES, 'total': 900, 'longest': 600}
+
+
+ASKED = []
+DAYS = [f'2026-1{1 + k // 30}-{k % 30 + 1:02}' for k in range(52)]
+FLAG = {'t': 'ABXX', 'k': 'bullish_flag', 'd': 1, 'st': 'awaiting', 'b': 110, 'g': 130, 'to': 2.5, 'age': 1}
+# the lines and candles Pattern Scan kept of it (shared/candle-pack.ts)
+CHART = {'shape': {'from': DAYS[30], 'broke': None, 'lines': [['pole', DAYS[25], 100, DAYS[30], 112], ['upper', DAYS[30], 112, DAYS[50], 109]]},
+         'candles': {'t0': DAYS[0], 'd': [1] * 51, 'k': 0, 'c': [100, *[1, -1] * 25, 1], 'o': [-1] * 52, 'h': [2] * 52, 'l': [-3] * 52}}
+
+
+FIGURE = {'i': 'fnet', 'text': 'Foreign net buying (1–23 Dec)', 'unit': 'Rp B', 'head': 'Foreign net', 'sub': '1–23 Dec'}
+RANKED = {'id': 'f1', 'i': 'fnet', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}
+SCREENS = []
+SENT = []
+POLICY = {}
+HISTORY = ['P/E BBCA berapa?', 'support AAXX', 'yang dipakai apa saja']
+
+
+def tabled(shape, figures, table, **data):
+    return {'kind': 'table', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': []}, 'words': {**WORDS, 'conds': []}, 'table': {'shape': shape, 'figures': figures, **table},
+            'data': {'shape': shape, 'figures': [FIGURE] if figures else [], **data}}
+
+
+def of_days(q):
+    """Twenty-four stocks on ten days (UD989 phase 2); by sector otherwise."""
+    if 'hari' in q:
+        days = [f'2026-12-{d}' for d in (10, 11, 14, 15, 16, 17, 18, 21, 22, 23)]
+        return tabled('time', [{**RANKED, 'last': 10}], {'count': {'op': 'above', 'v': 10}}, every='day', end='count', of=24, spans=[{'from': d, 'to': d} for d in days],
+                      rows=[{'t': r['t'], 'name': r['name'], 'sector': None, 'v': [((k * 7 + d * 13) % 90) - 45 if (k + d) % 11 else None for d in range(10)], 'end': 9 - k // 3} for k, r in enumerate(ROWS[:24])])
+    row = lambda n, v: {'name': n, 'of': 40, 'stocks': 40, 'v': [v], 'first': [['ABXX', 30.5], ['ACXX', 12.1], ['ADXX', 3]]}
+    return tabled('groups', [RANKED], {'by': 'sector', 'first': 3}, by=['sector'], match=80, eligible=80, cols=[{'text': 'x', 'unit': 'Rp B'}], rows=[row('Industrials', 305), row('Consumer Non-Cyclicals', -1262)], all={**row('All of these', -957), 'first': []})
+
+
+def on_topic(q):
+    """Twenty-four stocks told by a topic (UD1008), those of the answer above; with "naik saja" picked by it; of one stock its card."""
+    pick, one = 'naik saja' in q, 'BBCA' in q
+    cols = [{'h': 'Trend', 's': '', 'r': 1, 'b': 1}, {'h': 'Price vs', 's': '50-day average', 'b': 1}, {'h': 'Price vs', 's': '200-day average'}, {'h': 'Peaks and', 's': 'bottoms'}, {'h': 'Strength', 's': 'ADX', 'b': 1}]
+    cells = lambda k: [['Mostly down', '2 of 3 down', -1, 2] if k % 3 else ['Up', '3 of 3 up', 2, 5], [f'+{k + 1}.8%', '', 1, k + 1.8], ['−1,193.5%', '', -1, -1193.5], ['Falling', '', -1, -1], [str(40 - k), 'Medium', 0, 40 - k]]        # noqa: E731
+    rows = [{**r, 'cells': {}, 'topics': cells(k)} for k, r in enumerate(ROWS[:1 if one else 24]) if not pick or k % 3 == 0]
+    told = {'cols': cols, 'tell': 'Trend is read from 3 signs: the price vs its 50-day average, vs its 200-day average, and whether its peaks and bottoms rise.', 'far': 'AAXX is more than 100% above its 50-day average.',
+            'says': {'id': 'Tren <b>24 saham</b> tadi: <b>8 naik</b>, 16 cenderung turun.', 'en': 'x'}, 'next': {'id': ['Yang trennya naik saja'], 'en': ['x']}, 'of': 24,
+            **({'card': {'heads': [['Trend', 'Mostly down', -1], ['Strength', 'Medium', 0]], 'ends': ['Down', 'Up'], 'lines': [['Price vs its 50-day average', 'The medium trend', '+7.1%', 'Up', 1, {'a': 50, 'b': 85.4, 't': 1, 'z': 50, 'in': [[75, 100, 1]]}], ['Peaks and bottoms', 'Whether the last ones are higher or lower', 'Falling', 'Down', -1, {'a': 0, 'b': 50, 't': -1, 'z': 50}], ['A rank', 'Of 11 sectors; 1 is the strongest', '23', 'Medium', 0]]}} if one else {})}
+    stocks = [{'k': 'only', 'v': '', 'text': 'Only AAXX'}] if one else [{'k': 'same', 'v': '', 'fix': 1, 'text': 'Same 24 stocks', 'tip': 'RSI 14 below 40'}]
+    return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [] if one else ASK['conds'], 'uni': {**ASK['uni'], 'only': ['AAXX'] if one else []}, 'topics': [{'t': 'trend', **({'is': ['Up']} if pick else {})}], **({} if one else {'same': 1})},
+            'words': {'conds': [], 'rank': None, 'stocks': stocks, 'topics': [{'k': 'topic', 'v': 'trend', 'text': 'Topic: Trend is up' if pick else 'Topic: Trend', **({} if pick else {'fix': 1})}]}, 'answer': {'rows': rows, 'match': len(rows), 'eligible': 900, 'total': 900, 'topics': told}}
+
+
+def of_one(q):
+    """One side of one stock, or a test of the past (UD1011): made-up figures."""
+    base = {'language': 'id', 'by': BY, 'note': '', 'dates': DATES}
+    if 'uji' in q:
+        held = [{'days': d, 'n': 90, 'ends': [20.4, 39.6, 26.5, 13.5], 'touch': {'pct': 31.6, 'day': 2}, 'win': 40, 'avg': -.63, 'up': 5.8, 'down': -5.4, 'factor': .79, 'any': {'avg': -.12, 'win': 48}} for d in (5, 10, 20)]
+        return {**base, 'kind': 'test', 'ask': ASK, 'words': WORDS, 'test': {'least': 5}, 'says': {'id': 'Itu terjadi <b>90 kali</b>.', 'en': 'x'}, 'foot': 'No trading costs.', 'next': {'id': ['Kalau minimal 10%?'], 'en': []},
+                'found': {'least': 5, 'from': '2018-01-02', 'to': '2026-12-23', 'signals': 90, 'stocks': 40, 'held': held}}
+    n, facts = len(DAYS), {'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'chg': -1.5, 'day': '2026-12-23', 'note': 'Levels of the past.', 'next': {'id': ['Trennya gimana di AAXX?'], 'en': []}}
+    if 'broker' in q:
+        side = lambda s: [{'c': c, 'n': f'Broker {c}', 'v': s * v} for c, v in (('AK', 900.5), ('BK', 40), ('CC', 12), ('DX', 7), ('YP', 1.2))]        # noqa: E731
+        facts.update(part='brokers', says={'id': 'Yang paling banyak mengumpulkan <b>AK</b>.', 'en': 'x'}, brokers={'days': 10, 'from': '2026-12-10', 'to': '2026-12-23', 'buyers': 30, 'of': 70, 'buy': side(1), 'sell': side(-1)})
+    else:
+        close = [1000 + 6 * k for k in range(n)]
+        facts.update(part='levels', says={'id': 'AAXX <b>sudah turun menembus support</b> 1.080.', 'en': 'x'}, range={'rp': 44, 'pct': 4.2},
+                     levels=[{'n': 'Resistance', 'v': 1365, 'off': 32.5, 'k': 'res'}, {'n': 'Support', 'v': 1080, 'off': 4.9, 'k': 'sup', 'broken': 1}, {'n': 'Last price', 'v': 1030, 'off': None, 'k': 'last'}, *([] if 'few' in q else [{'n': '200-day average', 'v': 1025, 'off': -.5, 'k': 's200'}, {'n': '50-day average', 'v': 1022, 'off': -.8, 'k': 's50'}, {'n': '20-day average', 'v': 1020, 'off': -1, 'k': 's20'}]), {'n': '52-week low', 'v': 1015, 'off': -1.5, 'k': 'edge'}],
+                     chart={'d': DAYS, 'o': [c - 3 for c in close], 'h': [c + 9 for c in close], 'l': [c - 9 for c in close], 'c': close, 's20': close, 's50': [None] * 9 + close[9:], 's200': close, 'f': [None if k > n - 3 else (k % 7 - 3) * 1.5 for k in range(n)]})
+    return {**base, 'kind': 'stock', 'stock': 'AAXX', 'part': facts['part'], 'facts': facts}
+
+
+def side_by_side(q):
+    """One stock drawn with its indicators, or figures of some stocks side by side (UD1013, UD1014): made-up figures."""
+    n, tf = 60, '1h' if '1 jam' in q else 'daily'
+    if 'panel' in q:
+        close, days = [1000 + 6 * (k % 13) for k in range(n)], [f'2026-12-{1 + k // 7:02}T{9 + k % 7:02}:00' if tf == '1h' else f'2026-1{1 + k // 30}-{k % 30 + 1:02}' for k in range(n)]
+        pane = lambda k, name, lines, **x: {'k': k, 'i': 'X', 'n': name, 's': '', 'tf': tf, 'u': '', 'lines': lines, **x}        # noqa: E731
+        line = lambda r, v, **x: {'n': r, 'r': r, 'v': v, **x}        # noqa: E731
+        drawn = {'t': 'AAXX', 'name': ROWS[0]['name'], 'tf': tf, 'd': days, 'o': [c - 3 for c in close], 'h': [c + 9 for c in close], 'l': [c - 9 for c in close], 'c': close,
+                 'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
+                                                                                  pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
+        return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    if 'tiap broker' in q:
+        heads = [('Net', '10 days', 'Rp B', 1), ('Avg buy', 'Rp', 'Rp', 0), ('Avg sell', 'Rp', 'Rp', 0), ('Bought', '10 days', 'Rp B', 0), ('Last vs avg buy', '', '%', 1), ('% of value', '10 days', '%', 0)]
+        y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030}, cols=[{'h': h, 's': s, 'u': u, **({'c': 1} if c else {})} for h, s, u, c in heads],
+                   rows=[{'t': c, 'name': n, 'v': [v, 1000, 990, abs(v) * 2, 3.04, 14.54]} for c, n, v in (('YU', 'CGS International', 701.2), ('BK', 'J.P. Morgan', 21.3), ('SQ', 'BCA', -192.0), ('XL', 'Stockbit Digital', -107.2))], of=60, next={'id': [], 'en': []}, notes=['Under it.'])
+        y['data']['figures'] = [{**FIGURE, 'text': 'Average price by broker (10 days)'}]
+        return y | {'words': {**WORDS, 'conds': [], 'stocks': [{'k': 'only', 'v': '', 'text': 'Only AAXX'}]}, 'says': {'id': '<b>CGS International (YU)</b> membeli AAXX di rata-rata <b>1.000</b>.', 'en': 'x'}}
+    cols = [{'h': f'Figure {k}', 's': '14 days', 'u': '%' if k % 2 else 'Rp B', 'tf': '1h' if k == 0 else 'daily', **({'c': 1} if k % 2 else {})} for k in range(2 if 'dua' in q else 12)]
+    return tabled('figures', [], {}, cols=cols, rows=[{'t': r['t'], 'name': r['name'], 'last': r['last'], 'v': [(k * 7 + j * 3) % 50 - 20.4 for j in range(len(cols))]} for k, r in enumerate(ROWS[:5])], of=5, next={'id': [], 'en': []}, notes=['Under it.']) | {'says': {'id': 'Ini angkanya.', 'en': 'x'}}
+
+
+def with_chart(q):
+    """An answer of one stock with the chart above it (UD1032): one side of it, a list of one, the days it met a condition (none), and which stock is meant."""
+    base, drawn = {'language': 'id', 'by': BY, 'note': '', 'dates': DATES}, {**side_by_side('panel')['data']['chart']}
+    drawn['panes'] = drawn['panes'][:1]
+    if 'satu saham' in q:
+        return {**base, 'kind': 'screen', 'ask': ASK, 'words': WORDS, 'answer': {'rows': ROWS[:1], 'match': 1, 'eligible': 900, 'total': 900}, 'beside': drawn}
+    if 'kapan' in q:
+        return {**base, 'kind': 'days', 'stock': 'AAXX', 'ask': ASK, 'words': WORDS, 'beside': drawn, 'found': {'days': [], 'from': '2026-11-25', 'to': '2026-12-23', 'closest': None, 'counted': 21}}
+    if 'keluarin' in q:
+        return {**base, 'kind': 'ask', 'question': 'Mau chart saham yang mana?', 'choices': []}
+    return {**on_topic('tren BBCA'), 'beside': drawn, 'by': {**BY, 'tries': 0, 'usd': 0, 'none': 1}}
+
+
+def answer(q):
+    if 'berchart' in q:
+        return with_chart(q)
+    if 'panel' in q or 'angka' in q:
+        return side_by_side(q)
+    if 'support' in q or 'broker' in q or 'uji' in q:
+        return of_one(q)
+    if 'P/E' in q:
+        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['P/E'], 'note': ''}
+    if 'kolom' in q:
+        return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'changed': {'added': ['RSI 14', 'Foreign net buying, 5 days'], 'removed': []}, **with_columns({'cols': [RSI14, NET5]})}
+    if 'tren' in q:
+        return on_topic(q)
+    if 'per hari' in q or 'per sektor' in q:
+        return of_days(q)
+    if 'flag' in q:
+        rows = [{**ROWS[1], 't': 'ABXX', 'cells': {'c1': {'ok': True, 'v': None, 'ago': 0, 'pat': [FLAG]}}}]
+        return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [{**ASK['conds'][0], 'i': 'cp_bullish_flag', 'f': 's1', 'op': 'in', 'pick': 'active'}]},
+                'words': {**WORDS, 'conds': [{'id': 'c1', 'text': 'Bullish Flag on 1D', 'head': 'Bullish Flag', 'kind': 'pattern', 'unit': '', 'tf': 'daily'}]}, 'answer': {'rows': rows, 'match': 1, 'eligible': 900, 'total': 900}}
+    if 'yang dipakai' in q:
+        return {'kind': 'explain', 'language': 'id', 'by': BY, 'items': [], 'plain': False,
+                'used': {'ask': ASK, 'words': WORDS, 'how': [{'n': 'RSI', 'text': 'RSI length: 14 · Timeframe: 1D'}], 'not': ['Standard Deviation']}}
+    return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': LEFT_OUT if 'std' in q else '', 'ask': ASK, 'words': WORDS, 'dates': DATES,
+            'answer': {'rows': ROWS, 'match': len(ROWS), 'eligible': 900, 'total': 900}}
+
+
+RSI14, NET5 = {'i': 'I13', 'f': 'n1', 'p': {'period': 2}}, {'i': 'fnet', 'f': 'n1', 'p': {'window': 1}}
+MENU = {'groups': [{'g': 'Price & volume', 'xs': [{'t': 'Change over 5 days', 'c': {'own': 'd5'}}, {'t': 'Volume against its usual', 'c': {'own': 'vol'}}]}, {'g': 'Technical', 'xs': [{'t': 'RSI 14', 'w': 'Under 30 is often called oversold', 'c': RSI14}]},
+                   {'g': 'Foreign & brokers', 'xs': [{'t': 'Foreign net buying, 5 days', 'c': NET5}]}, {'g': 'Company', 'xs': [{'t': 'Sector', 'c': {'own': 'sector'}}, {'t': 'Market capitalisation', 'c': {'own': 'cap'}}]}],
+        'more': [{'n': f'Indicator number {k}', 's': '', 'y': ['stochastic'] if k == 7 else [], 'sub': 'Momentum', 'c': {'i': f'X{k}', 'f': 'n1', 'p': {}}} for k in range(40)]}
+TOLD = {'I13': ('RSI 14', 'RSI 14', '', ''), 'fnet': ('Foreign net buying, 5 days', 'Foreign net', '5 days', 'Rp B'), 'cap': ('Market capitalisation', 'Market cap', '', ''), 'sector': ('Sector', 'Sector', '', ''), 'X7': ('Indicator number 7', 'Number 7', '', '')}
+
+
+def with_columns(body, said='x'):
+    """The screen again with the columns asked for: the same stocks in the same order, a figure more beside each."""
+    cols = [{'id': f'k{k + 1}', **{x: y for x, y in c.items() if x != 'id'}} for k, c in enumerate(body['cols'] or [])]
+    told = [{'id': c['id'], **({'own': c['own']} if 'own' in c else {'signed': 1}), **({'off': 1} if c.get('off') else {}), **dict(zip(('text', 'head', 'sub', 'unit'), TOLD[c.get('own') or c['i']]))} for c in cols]
+    rows = [{**r, 'cap': 1e12, 'cells': {**r['cells'], **{c['id']: {'ok': True, 'v': (n * 7 + k) % 90 - 40.5, 'ago': None} for k, c in enumerate(cols) if 'i' in c}}} for n, r in enumerate(ROWS)]
+    a = answer(said)
+    return {'ask': {**a['ask'], **({'cols': cols} if cols else {})}, 'words': {**a['words'], **({'cols': told} if cols else {})}, 'dates': DATES, 'answer': {**a['answer'], 'rows': rows}}
+
+
+def serve(route):
+    path, req = urlsplit(route.request.url).path, route.request
+    if path.startswith('/api/'):
+        if path.endswith('/start'):
+            return route.fulfill(json=START)
+        if path.endswith('/ask'):
+            SENT.append(json.loads(req.post_data))
+            return route.fulfill(json=answer(SENT[-1]['q']))
+        if '/history/' in path:
+            return route.fulfill(json={'id': path.rsplit('/', 1)[1], 'turns': [{'q': q, 'at': '2026-12-26T09:31:00Z', 'n': None, 'answer': answer(q)} for q in HISTORY]})
+        if path.endswith('/history'):
+            return route.fulfill(json={'items': [{'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
+        if path.endswith('/screen'):
+            SCREENS.append(json.loads(req.post_data))
+            if 'cols' in SCREENS[-1]:
+                return route.fulfill(json=with_columns(SCREENS[-1]))
+            return route.fulfill(json={k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')})
+        if path.endswith('/columns'):
+            return route.fulfill(json=MENU)
+        if path.endswith('/patterns'):
+            ASKED.append([v for _, v in parse_qsl(urlsplit(route.request.url).query)])
+            return route.fulfill(json=[CHART] * len(ASKED[-1]))
+        if '/logo/' in path:
+            return route.fulfill(body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="teal"/></svg>', headers={'content-type': 'image/svg+xml'})
+        if path.endswith('/session'):
+            return route.fulfill(json={'csrf': 'x', 'authenticated': True})
+        return route.fulfill(json=[] if path.endswith('/names') else {})
+    f = STATIC / path.lstrip('/')
+    f = f / 'index.html' if path.endswith('/') else f
+    return route.fulfill(body=f.read_bytes(), headers={'content-type': mimetypes.guess_type(f.name)[0] or 'application/octet-stream', **POLICY}) if f.is_file() else route.fulfill(status=404)
+
+
+@pytest.fixture(params=[(1440, 900), (390, 844)], ids=['desktop', 'phone'])
+def page(request):
+    if not (STATIC / 'ai_screener-app/index.html').is_file():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True)
+        try:
+            p = browser.new_page(viewport={'width': request.param[0], 'height': request.param[1]})
+            p.errors = []
+            p.on('pageerror', lambda e: p.errors.append(str(e)))
+            p.route('**/*', serve)
+            p.goto('http://edge.test/ai_screener-app/')
+            yield p
+            assert not p.errors, p.errors
+        finally:
+            browser.close()
+
+
+def ask(p, q):
+    n = p.locator('.an .by').count()
+    p.fill('.cp textarea', q)
+    p.press('.cp textarea', 'Enter')
+    p.wait_for_function('n => document.querySelectorAll(".an .by").length > n', arg=n)
+
+
+MEASURE = """() => { const w = document.querySelector('.lw'), box = w.querySelector('.rt').getBoundingClientRect(), head = w.querySelector('th').getBoundingClientRect(), all = [...w.querySelectorAll('tr[data-t]')],
+  seen = all.filter(r => { const b = r.getBoundingClientRect(); return b.bottom > head.bottom + 1 && b.top < box.bottom - 1 }); return { drawn: all.length, first: seen[0].dataset.t, last: seen.at(-1).dataset.t,
+  over: Math.abs(seen[0].getBoundingClientRect().top - head.bottom), under: Math.abs(seen.at(-1).getBoundingClientRect().bottom - box.bottom), widths: [...w.querySelectorAll('th')].map(c => c.offsetWidth).join(), wide: w.querySelector('.rt').scrollWidth - w.querySelector('.rt').clientWidth } }"""
+
+
+def test_all_the_rows_of_an_answer_open_in_a_window_of_their_own(page):
+    ask(page, 'RSI di bawah 40')
+    shown = page.locator('.an tr[data-t]').count()
+    assert shown < 10
+    page.click('[data-a="all"]')
+    page.wait_for_selector('.lw tr[data-t]')
+    page.wait_for_timeout(300)                                    # the window has faded in, its rows are fitted
+    m = page.evaluate(MEASURE)
+    assert page.locator('.lw .xw-t').inner_text() == '207 stocks' and m['drawn'] < 60, m
+    assert m['over'] < 1.5 and m['under'] < 1.5 and m['wide'] <= 0, f'no row is cut at the window\'s foot (UI_TABLES_LAYOUT.md T2): {m}'
+    # to the end: the rows in view alone are drawn, the columns keep their widths
+    page.evaluate("() => { const r = document.querySelector('.lw .rt'); r.scrollTop = r.scrollHeight }")
+    page.wait_for_timeout(150)
+    end = page.evaluate(MEASURE)
+    assert end['last'] == ROWS[-1]['t'] and end['drawn'] < 60 and end['widths'] == m['widths'], end
+    # a search in the codes and the names, one that finds nothing, and the first Esc clears it
+    page.fill('.lw input', 'properti')
+    page.wait_for_timeout(100)
+    assert page.locator('.lw [role="status"]').inner_text() == '69 of 207 stocks'
+    page.fill('.lw input', 'zzz')
+    assert 'No stock of this list has “zzz”' in page.locator('.lw-0').inner_text() and page.locator('.lw tr[data-t]').count() == 0
+    page.press('.lw input', 'Escape')
+    page.wait_for_function("() => document.querySelectorAll('.lw tr[data-t]').length > 5")
+    # a head sorts, and the head keeps the focus; the table behind takes the order when the window closes
+    page.click('.lw th [data-s="c:c1"]')
+    page.click('.lw th [data-s="c:c1"]')
+    page.wait_for_timeout(100)
+    top = page.evaluate(MEASURE)['first']
+    assert top in (ROWS[0]['t'], ROWS[-1]['t']) and page.evaluate("() => document.activeElement.dataset.s") == 'c:c1'
+    page.keyboard.press('Escape')
+    page.wait_for_selector('.lw', state='detached')
+    assert page.locator('.an tr[data-t]').count() == shown and page.locator('.an tr[data-t]').first.get_attribute('data-t') == top
+    assert page.evaluate("() => document.activeElement.dataset.a") == 'all'
+
+
+def test_what_was_left_out_stays_said_and_what_was_used_is_told_whole(page):
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'RSI yang di luar std band')                        # the same conditions: said, and the part that is not in the data as well
+    last = page.locator('.an').nth(-1).locator('p').first.inner_text() if page.locator('.an').nth(-1).locator('p').count() else ''
+    assert last.startswith('Saya hitung lagi dengan 1 syarat yang sama.') and LEFT_OUT in last, last
+    ask(page, 'standar deviasi yang dipakai apa?')
+    text = page.locator('.an').nth(-1).inner_text()
+    assert text.startswith('Standard Deviation tidak dipakai di hasil di atas. Yang dipakai hanya satu syarat ini.') and 'RSI length: 14 · Timeframe: 1D' in text, text
+
+
+def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(page):
+    """UD957: asked for once, from what Pattern Scan kept; wholly on the screen; a finger has no hover and none is shown."""
+    ASKED.clear()
+    ask(page, 'bullish flag')
+    name = page.locator('tr[data-t] [data-pt]')
+    assert name.count() == 1, 'beside the stage where the table is narrow, beside the pattern\'s name where it is wide'
+    if page.viewport_size['width'] < 1000:
+        page.evaluate("document.querySelector('[data-pt]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }))")
+        page.wait_for_timeout(300)
+        assert not page.locator('.pt').is_visible()
+        return
+    page.wait_for_timeout(500)
+    assert len(ASKED) == 1, 'asked for as soon as the table stands, so the card is there with the pointer'
+    name.first.hover()
+    card = page.locator('.pt')
+    card.wait_for(state='visible', timeout=3000)
+    said = ' '.join(card.inner_text().split())
+    assert card.locator('header .fc[data-tk="ABXX"]').count() == 1, 'its logo, or the first letters where it has none (the user 2026-12-27)'
+    assert said.startswith('AB ABXX PT Tambang Dua Tbk Potential Bullish Flag 1D') and 'Breakout 110' in said and 'Target 130' in said and 'To breakout +2.5%' in said, said
+    assert card.locator('svg rect').count() > 20 and card.locator('.pole').count() == 1
+    b = card.bounding_box()
+    assert b['x'] >= 0 and b['y'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width'] and b['y'] + b['height'] <= page.viewport_size['height']
+    assert page.evaluate("(x => x.title + x.closest('td').getAttribute('title'))(document.querySelector('[data-pt]'))") == '', "the row's own hint does not stand over the chart"
+    page.mouse.move(2, 2)
+    card.wait_for(state='hidden', timeout=2000)
+    name.first.hover()
+    card.wait_for(state='visible', timeout=3000)
+    assert ASKED == [['daily,ABXX,bullish_flag,awaiting,110']], 'asked once'
+    page.keyboard.press('Escape')
+    assert not card.is_visible()
+    page.click('.ai-h [aria-label*="arge"], .ai-h [title*="arge"]')
+    page.locator('.pnm[data-pt]').hover()
+    card.wait_for(state='visible', timeout=3000)
+
+
+def test_an_answer_is_saved_as_a_screen_of_the_persons_own(page):
+    """UD969 (the user 2026-12-27: "kasih opsi di setiap jawaban AI untuk bisa menambahkan itu sebagai screen user"): from the answer and from the window of all its
+    rows; Esc leaves the window behind it open; what the Screener is given to open is the saved one."""
+    ask(page, 'RSI di bawah 40')
+    foot = page.locator('.an .rt-f')
+    tops = foot.evaluate("e => [...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))")
+    assert len(tops) == 4 and len(set(tops)) == 1, f'one line, on a phone too: {foot.inner_text()}'
+    assert foot.locator('button').first.get_attribute('aria-label') in (None, 'Show all 207')
+    if page.viewport_size['width'] < 500:
+        page.set_viewport_size({'width': 360, 'height': 844})
+        assert len(set(foot.evaluate("e => [...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))"))) == 1, 'and on the narrowest'
+        page.set_viewport_size({'width': 390, 'height': 844})
+    page.click('.an [data-a="save"]')
+    dialog = page.locator('dialog.svd')
+    assert dialog.locator('input').input_value() == 'RSI 14 below 40' and page.evaluate("() => document.activeElement.tagName") == 'INPUT'
+    b = dialog.bounding_box()
+    assert b['x'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width']
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
+    assert page.evaluate("() => [document.activeElement.dataset.a, localStorage.getItem('scrn.saved')]") == ['save', None], 'nothing kept, and the focus where it was'
+    # over the window of all the rows: its keys are its own
+    page.click('.an [data-a="all"]')
+    page.click('.lw [data-a="save"]')
+    page.keyboard.press('Tab')
+    assert page.evaluate("() => !!document.activeElement.closest('dialog')"), 'the focus stays in the dialog'
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
+    assert page.locator('.lw').is_visible()
+    page.click('.lw [data-a="save"]')
+    dialog.locator('input').fill('')
+    page.keyboard.press('Enter')
+    assert dialog.locator('[role="status"]').inner_text() == 'Give the screen a name.'
+    dialog.locator('input').fill('Oversold')
+    page.keyboard.press('Enter')
+    dialog.wait_for(state='detached')
+    kept = json.loads(page.evaluate("() => localStorage.getItem('scrn.saved')"))
+    assert [(x['name'], [(c['i'], c['op'], c['v'], c['p']) for c in x['d']['cards']]) for x in kept] == [('Oversold', [('I13', 'lt', 40, {'period': 2})])]
+    assert page.evaluate("() => document.activeElement.dataset.a") == 'open'
+    page.keyboard.press('Escape')
+    page.wait_for_selector('.lw', state='detached')
+    said = page.locator('.an .kp')
+    assert said.get_attribute('title') == 'Saved as Oversold' and page.locator('.an [data-a="save"]').count() == 0
+    if page.viewport_size['width'] > 1000:
+        assert said.inner_text() == 'Saved', 'in the small card in one word'
+        page.click('.ai-h .xp')
+        assert said.inner_text() == 'Saved as Oversold'
+    # the Screener opens that screen, under its name
+    page.click('.an [data-a="open"]')
+    handed = json.loads(page.evaluate("() => sessionStorage.getItem('scrn.open')"))
+    assert handed['mine'] == kept[0]['id'] and handed['conds'][0]['i'] == 'I13'
+    assert page.errors == []
+
+
+SHEET = """sel => { const t = document.querySelector(sel + ' table.hm'), h = [...t.tHead.rows[0].cells], w = h.map(c => c.getBoundingClientRect().width), n = document.querySelector('.lw') ? 1 : 0, days = w.slice(1, -1), box = t.parentElement;
+  const cells = [...t.querySelectorAll('.ht')].map(x => { const a = x.getBoundingClientRect(), b = x.parentElement.getBoundingClientRect(); return Math.max(Math.abs(a.width - b.width), Math.abs(a.height - b.height)) });
+  return { days: days.length, even: Math.max(...days) - Math.min(...days), fills: Math.max(...cells), round: [...t.querySelectorAll('.ht')].some(x => getComputedStyle(x).borderRadius !== '0px'), cut: [...t.rows].flatMap(r => [...r.cells]).filter(c => c.scrollWidth > c.clientWidth + 1).length,
+    over: document.documentElement.scrollWidth - innerWidth, wide: box.scrollWidth - box.clientWidth, first: h[0].getBoundingClientRect().left } }"""
+
+
+def test_stocks_through_time_are_a_plain_sheet(page):
+    """The user 2026-12-28: "Heatmap-nya kartun banget [...] Dibuat kayak versi Excel": the colour fills its cell, square, every day as wide as the next; a phone shows the last days and scrolls through all of them in the window."""
+    ask(page, 'institusi beli bank per hari')
+    phone = page.viewport_size['width'] < 760
+    m = page.evaluate(SHEET, '.an')
+    assert m['days'] == 3 and m['even'] < 1.5 and not m['cut'] and m['over'] <= 0 and m['wide'] <= 0, f'the small panel and a phone show the last three: {m}'
+    if not phone:                                                 # the large card has room for all ten
+        page.click('[data-a="size"]')
+        page.wait_for_function('document.querySelectorAll(".an table.hm th:not([hidden])").length > 6')
+        m = page.evaluate(SHEET, '.an')
+    assert m['days'] == (3 if phone else 10) and m['even'] < 1.5 and m['fills'] < 2.5 and not m['round'] and not m['cut'] and m['over'] <= 0 and m['wide'] <= 0, m
+    assert page.locator('.an .rt-f').count() == 1
+    page.click('.an [data-a="all"]')
+    page.wait_for_selector('.lw tr[data-t]')
+    page.wait_for_timeout(300)
+    m = page.evaluate(SHEET, '.lw')
+    assert m['days'] == 10 and m['even'] < 1.5 and not m['cut'] and m['over'] <= 0 and (m['wide'] > 0) == phone, m
+    w = page.evaluate(MEASURE)
+    assert w['under'] < 1.5 and w['over'] < 1.5, f'whole rows at the window\'s foot: {w}'
+    if phone:                                                     # the stock stays while the days move under it
+        page.evaluate("document.querySelector('.lw .rt').scrollLeft = 200")
+        assert abs(page.evaluate(SHEET, '.lw')['first'] - m['first']) < 1
+    assert page.locator('.lw .xw-t').inner_text() == '24 stocks'
+
+
+def test_a_sector_pressed_shows_its_stocks_and_no_model_is_asked(page):
+    ask(page, 'net asing per sektor')
+    assert page.locator('.an tr[data-t]').all_inner_texts()[0].startswith('Industrials')
+    SCREENS.clear()
+    page.click('.an tr[data-t="Consumer Non-Cyclicals"]')
+    page.wait_for_function('document.querySelectorAll(".an .by").length > 1')
+    sent, = SCREENS
+    assert sent['uni']['sec'] == ['Consumer Non-Cyclicals'] and sent['rank'] == {'c': {**RANKED, 'id': 'rank'}, 'dir': 'high', 'n': 10}
+    assert page.locator('.an .by').nth(1).inner_text() == 'From the table above · no AI was asked, no cost'
+    # the whole market's row is no list of stocks
+    page.click('.an tr[data-w]')
+    page.wait_for_timeout(100)
+    assert len(SCREENS) == 1
+
+
+def test_a_new_default_reaches_who_had_the_default_and_no_one_who_chose(page, monkeypatch):
+    """UD1007 (the user 2026-12-29: "Jadikan 1214 default"): the first model of the list is where a reader starts; the reasoning they had is kept, and the whole list is in sight."""
+    deep = lambda n: {'id': 'deepseek/deepseek-v4.1-flash' + n.lower().replace(' ', '-'), 'name': 'DeepSeek V4.1 Flash' + n, 'levels': ['low', 'high', 'max'], 'level': 'high', 'price': {'in': .02, 'out': .1}}
+    monkeypatch.setitem(START, 'models', [deep(' 1214'), deep(' 1017'), deep(''), {'id': 'xiaomi/mimo-v2.6-flash', 'name': 'MiMo V2.6 Flash', 'levels': ['off', 'on'], 'level': 'on', 'price': None}])
+
+    def starts(kept):
+        page.evaluate('k => k ? localStorage.setItem("aiscrn.model", k) : localStorage.removeItem("aiscrn.model")', kept)
+        page.reload()
+        page.wait_for_selector('body[data-ready]')
+        return page.locator('.mt0').get_attribute('aria-label')
+    assert starts(None) == 'Model: DeepSeek V4.1 Flash 1214, reasoning high'
+    assert starts('deepseek/deepseek-v4.1-flash|low') == 'Model: DeepSeek V4.1 Flash 1214, reasoning low'       # kept before the defaults were: it was the default
+    assert starts('xiaomi/mimo-v2.6-flash|off') == 'Model: MiMo V2.6 Flash, reasoning off'
+    page.click('.mt0')
+    page.wait_for_selector('#models strong')
+    assert page.locator('#models strong').all_inner_texts()[1:] == ['DeepSeek V4.1 Flash 1214', 'DeepSeek V4.1 Flash 1017', 'DeepSeek V4.1 Flash', 'MiMo V2.6 Flash']
+    assert page.evaluate('() => { const m = document.querySelector(".mo0"); return m.scrollHeight <= m.clientHeight }')
+    page.click('[data-m="2"]')
+    assert starts(page.evaluate('localStorage.getItem("aiscrn.model")')) == 'Model: DeepSeek V4.1 Flash, reasoning high'     # chosen beside the new default: it stays
+
+
+def test_the_bar_above_the_box_makes_it_taller_and_lower(page):
+    """UD1007: as the Monitor's bar; the foot of the box stays where it is, the conversation keeps its place, and at its lowest the box follows its words again."""
+    ask(page, 'RSI di bawah 40')
+    at = lambda: page.evaluate('() => { const r = x => document.querySelector(x).getBoundingClientRect(), t = document.querySelector(".ai-t"), g = document.querySelector(".gr"); return { h: Math.round(r(".cp textarea").height), foot: Math.round(r(".cp").bottom), over: Math.round(r(".cp").top - r(".ai-t").bottom), thread: t.clientHeight, top: t.scrollTop, now: +g.ariaValueNow, high: +g.ariaValueMax } }')
+
+    def drag(by):
+        b = page.locator('.gr').bounding_box()
+        x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y - by / 2)
+        page.mouse.move(x, y - by)
+        page.mouse.up()
+    page.evaluate('document.querySelector(".ai-t").scrollTop = 40')
+    a = at()
+    drag(100)
+    b = at()
+    assert (b['h'], b['foot'], b['over'], b['thread'], b['top'], b['now']) == (a['h'] + 100, a['foot'], a['over'], a['thread'] - 100, a['top'], a['h'] + 100)
+    page.fill('.cp textarea', 'RSI di bawah 40\n' * 12)                                       # the words scroll within the height that was chosen
+    assert at() == b
+    assert page.evaluate('() => { const t = document.querySelector(".cp textarea"); return t.scrollHeight > t.clientHeight && document.querySelector(".hl").offsetHeight === t.offsetHeight }')
+    drag(2000)
+    c = at()
+    assert c['h'] == c['high'] <= page.viewport_size['height'] / 2 and c['thread'] >= 100
+    page.fill('.cp textarea', '')
+    drag(-2000)
+    assert at()['h'] == a['h'] and page.locator('.cp[data-tall]').count() == 0
+    page.fill('.cp textarea', 'a\nb\nc')
+    assert a['h'] < at()['h'] < 112
+    page.fill('.cp textarea', '')
+    page.focus('.gr')
+    page.keyboard.press('ArrowUp')
+    assert at()['h'] == a['h'] + 24
+    page.keyboard.press('ArrowDown')
+    assert at() == {**a, 'top': at()['top']}
+
+
+def test_a_topic_is_told_with_its_figures_and_picks_with_a_chip(page):
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'trennya gimana')
+    last = page.locator('.an').nth(-1)
+    assert last.locator('p').first.inner_text().startswith('Tren 24 saham tadi: 8 naik')
+    # a shown topic and the stocks above have nothing to take off; the figures keep to the card, two lines a cell, on a phone those that fit
+    assert last.locator('.uc').all_inner_texts() == ['Same 24 stocks', 'Topic: Trend'] and last.locator('.uc button').count() == 0 and last.locator('.uc').first.get_attribute('title') == 'RSI 14 below 40'
+    heads = [t.replace('\n', ' ') for t in last.locator('th:not([hidden])').all_inner_texts()]
+    assert heads == ['Stock', 'Trend', 'Price vs 50-day avg', 'Strength ADX'], heads
+    assert last.evaluate("e => [...e.querySelectorAll('.rt-w, .dt0')].every(x => x.scrollWidth <= x.clientWidth) && document.documentElement.scrollWidth <= innerWidth")
+    assert last.evaluate("e => [...e.querySelectorAll('tr[data-t]')].every((r, k, all) => Math.abs(r.offsetHeight - all[0].offsetHeight) <= 1) && [...e.querySelectorAll('td.fg')].filter(c => !c.hidden).every(c => c.scrollWidth <= c.clientWidth + 1)")
+    colour = lambda s: last.locator(s).first.evaluate('e => getComputedStyle(e).color')        # noqa: E731
+    assert colour('td.fg .up') != colour('td.fg .down') and last.locator('.dt0.wn').inner_text().startswith('AAXX is more than 100%')
+    # all of them, in the order the answer has
+    last.locator('[data-a="all"]').click()
+    m = page.evaluate(MEASURE)
+    assert m['first'] == 'AAXX' and page.locator('.lw .uc').count() == 2
+    page.keyboard.press('Escape')
+    # what may be asked next is the answer's own; a topic that picks can be taken off, and the stocks are asked for without it
+    page.locator('.sg button', has_text='Yang trennya naik saja').click()
+    page.wait_for_function('document.querySelectorAll(".an .by").length > 2')
+    last = page.locator('.an').nth(-1)
+    assert last.locator('tr[data-t]:not(.sz)').count() == 6
+    SCREENS.clear()
+    last.locator('[data-x="topic"]').click()
+    last.locator('[data-a="now"]').click()
+    page.wait_for_function("document.querySelectorAll('.gn .bk').length === 1 && !document.querySelector('[data-a=now]')")
+    assert 'topics' not in SCREENS[0] and 'same' not in SCREENS[0] and SCREENS[0]['conds'] == ASK['conds'], SCREENS
+    # one stock: a card, a line a figure, its words in one column under one another
+    ask(page, 'tren BBCA')
+    card = page.locator('.an').nth(-1).locator('.kx')
+    card.wait_for()
+    assert card.locator('tbody tr').count() == 3 and card.evaluate("e => { const b = [...e.querySelectorAll('.kx-b')].map(x => { const r = x.getBoundingClientRect(); return `${Math.round(r.left)} ${Math.round(r.width)}` }); return b.length === 2 && new Set(b).size === 1 && e.scrollWidth <= e.clientWidth + 1 && [...e.querySelectorAll('td, .kx-d')].every(x => x.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1) }")
+    assert card.evaluate("e => [...e.querySelectorAll('tbody tr')].every(r => r.offsetHeight <= (e.classList.contains('sm') ? 48 : 34) && [...r.querySelectorAll('td')].filter(c => c.offsetWidth).every(c => c.scrollWidth <= c.clientWidth + 1))"), 'rows stay compact, and nothing in them is cut'
+
+
+INSIDE = """e => { const k = e.querySelector('.kx'), z = k.getBoundingClientRect(); return k.scrollWidth <= k.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth
+  && [...k.querySelectorAll('td, th, .kx-d span, .kx-l span, .kx-e, .kx-m u, .kx-o, .kx-c')].every(x => { const b = x.getBoundingClientRect(); return !b.width || b.right <= z.right + 1 && b.left >= z.left - 1 }) }"""
+
+
+def test_the_cards_of_one_stock_stand_in_their_place(page):
+    """UD1011: the chart beside its list and as tall, rows of one line, equal gaps, nothing out of the card (the user 2026-12-29: "jarak antara row terlalu lebar dan tidak compact")."""
+    big = page.viewport_size['width'] > 760
+    for wide in (False, True) if big else (False,):                            # the small panel beside the page, and the large one
+        if wide:
+            page.locator('.xp').click()
+            page.wait_for_function("document.querySelector('.ai-t').clientWidth > 700")
+        cards_in_place(page, wide)
+
+
+def cards_in_place(page, wide):
+    for q in ('support AAXX', 'broker AAXX', 'uji AAXX'):
+        ask(page, q)
+        last = page.locator('.an').nth(-1)
+        last.locator('.kx').wait_for()
+        assert last.evaluate(INSIDE), q
+        assert last.evaluate("e => [...e.querySelectorAll('.kx-t tr')].every(r => r.offsetHeight <= 35)"), q
+        assert last.locator('.uc button').count() == 0
+    if wide:                                                                   # equal gaps between the columns of a test (UI_TABLES_LAYOUT.md T1)
+        gaps = last.evaluate("""e => { const t = e.querySelector('.kx-ts'), g = document.createRange(), box = c => { g.selectNodeContents(c); return g.getBoundingClientRect() }, n = t.rows[0].cells.length;
+          const L = Array(n).fill(1e9), R = Array(n).fill(0); for (const r of t.rows) [...r.cells].forEach((c, i) => { const b = box(c); L[i] = Math.min(L[i], b.left); R[i] = Math.max(R[i], b.right) }); return L.slice(1).map((x, i) => x - R[i]) }""")
+        assert max(gaps) - min(gaps) <= 2.5, gaps
+    chart = page.locator('.kx-c').last
+    m = chart.evaluate("e => { const a = e.parentElement.getBoundingClientRect(), b = e.closest('.kx-2').querySelector('.kx-lv').getBoundingClientRect(); return [a.height - b.height, a.right - b.left, b.width] }")
+    assert (abs(m[0]) <= 1.5 and abs(m[1]) <= 1.5) if wide else m[2] > 300, m
+
+
+def test_the_pointer_reads_a_day_of_the_chart_and_leaves_nothing_behind(page):
+    ask(page, 'support AAXX')
+    chart, line, mark = page.locator('.kx-c'), page.locator('.kx-o'), page.locator('.kx-hv')
+    chart.wait_for()
+    newest = line.inner_text()
+    assert newest.startswith(f'{int(DAYS[-1][8:])} Dec') and 'no broker data yet' in newest and not mark.is_visible(), newest
+    b = chart.bounding_box()
+    page.mouse.move(b['x'] + 3, b['y'] + 60)
+    assert mark.is_visible() and line.inner_text().startswith('1 Nov') and 'foreign −Rp 4.5B' in line.inner_text(), line.inner_text()
+    # the day stands on the axis, whole, at either end
+    assert mark.locator('text').text_content() == '1 Nov' and mark.locator('rect').bounding_box()['x'] >= b['x'] - .5
+    page.mouse.move(b['x'] + b['width'] - 5, b['y'] + 60)                      # over the prices of the axis
+    assert not mark.is_visible() and line.inner_text() == newest
+    page.mouse.move(b['x'] + 90, b['y'] + 60)
+    page.mouse.move(b['x'] + 90, b['y'] - 90)
+    assert not mark.is_visible() and line.inner_text() == newest
+
+
+def test_an_answer_stands_when_the_file_of_the_cards_does_not_come(page):
+    """The sentence and the box to ask in never wait for the drawing; the next answer asks for the file again."""
+    page.unroute('**/*')
+    page.route('**/*', serve)
+    page.route('**/assets/cards-*.js', lambda r: r.abort())
+    page.reload()
+    ask(page, 'support AAXX')
+    first = page.locator('.an').nth(-1)
+    first.locator('.dt0.wn').wait_for()
+    assert 'menembus support' in first.inner_text() and 'could not be loaded' in first.inner_text() and first.locator('.kx').count() == 0
+    page.unroute('**/assets/cards-*.js')
+    ask(page, 'broker AAXX')
+    page.locator('.an').nth(-1).locator('.kx-bk').first.wait_for()
+
+
+def test_the_history_holds_every_question_and_the_next_one_goes_on_from_it(page):
+    """ERRORS M1595: a question that could not be answered was in no history, and the next one did not know of it."""
+    ask(page, 'P/E BBCA berapa?')
+    ask(page, 'support AAXX')
+    ask(page, 'yang dipakai apa saja')
+    SENT.clear()
+    ask(page, 'kalau volumenya?')
+    told = SENT[0]['turns']
+    assert [t['q'] for t in told] == ['P/E BBCA berapa?', 'support AAXX', 'yang dipakai apa saja'], told
+    assert told[0]['kind'] == 'cannot' and told[0]['said'] == 'P/E' and (told[1]['stock'], told[1]['part']) == ('AAXX', 'levels') and told[2]['kind'] == 'explain'
+    # opened again: in its order, what could not be answered too, and the conversation goes on from all of it
+    if not page.locator('#hist [data-id]').first.is_visible():
+        page.locator('[data-a="hist"]').first.click()
+    page.locator('#hist [data-id]').filter(has_text='P/E BBCA').first.click()
+    page.wait_for_function('document.querySelectorAll(".an .by").length === 3')
+    page.locator('.kx-c').wait_for()
+    assert page.locator('.me').all_inner_texts() == HISTORY and 'belum bisa menjawab' in page.locator('.an').nth(0).inner_text()
+    assert page.evaluate("document.activeElement.matches('.cp textarea')"), 'the row that was pressed is gone, and the focus is not lost with it (ERRORS M1681)'
+    SENT.clear()
+    ask(page, 'lalu?')
+    assert [t['q'] for t in SENT[0]['turns']] == HISTORY
+
+
+def test_the_cards_run_under_the_policy_the_site_sends(page):
+    """The file of the cards is a script the page adds itself: the site's Content-Security-Policy (app/main.py) lets it."""
+    POLICY['content-security-policy'] = WATCHLIST_CSP
+    try:
+        page.reload()
+        page.fill('.cp textarea', 'support AAXX')
+        page.press('.cp textarea', 'Enter')
+        page.locator('.kx-c').wait_for()
+        assert page.locator('.kx-lv tbody tr').count() == 7
+    finally:
+        POLICY.clear()
+
+
+# ---- the audit of 2026-12-29: what the next question is told of the answer above, and cards in every width
+def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
+    """The first rows as they were put by a head (M1617); parts taken off and not screened yet are screened before the question goes (M1619); with all of them off nothing of the screen is asked again (M1618)."""
+    ask(page, 'rsi')
+    first = lambda: page.locator('.an').nth(-1).locator('tbody tr').first.get_attribute('data-t')        # noqa: E731
+    was = first()
+    page.locator('.an').nth(-1).locator('[data-s="t"]').click()
+    if first() == was:
+        page.locator('.an').nth(-1).locator('[data-s="t"]').click()
+    top = first()
+    assert top != was
+    ask(page, 'yang paling atas?')
+    assert SENT[-1]['turns'][-1]['top'][0] == top
+    chips = lambda: page.locator('.an').nth(-1).locator('.un:not(.gn) .uc button')        # noqa: E731
+    if chips().count() > 1:
+        chips().first.click()
+        asked = len(SCREENS)
+        ask(page, 'lalu apa')
+        assert len(SCREENS) == asked + 1 and SENT[-1]['turns'][-1].get('gone'), 'the screen that is left is worked out before the question goes'
+    while chips().count():
+        chips().first.click()
+    asked = len(SCREENS)
+    ask(page, 'yang bank saja')
+    assert SENT[-1]['turns'] == [] and len(SCREENS) == asked
+
+
+def test_a_question_that_failed_is_asked_again_with_its_context(page):
+    ask(page, 'rsi')
+    page.unroute('**/*')
+    state = {'down': True}
+
+    def flaky(route):
+        if state['down'] and route.request.url.endswith('/ask'):
+            return route.fulfill(status=503, json={'error': {'code': 'MODEL_BUSY', 'message': 'The AI is busy.'}})
+        return serve(route)
+    page.route('**/*', flaky)
+    page.locator('tr[data-t]').first.click(button='right')
+    page.locator('.cm [data-a="pick"]').click()
+    page.fill('.cp textarea', 'gimana kabarnya')
+    page.keyboard.press('Enter')
+    again = page.locator('.an').nth(-1).locator('button', has_text='Ask again')
+    again.wait_for()
+    state['down'] = False
+    n = page.locator('.an .by').count()
+    again.click()
+    page.wait_for_function('n => document.querySelectorAll(".an .by").length > n', arg=n)
+    assert SENT[-1]['q'] == 'gimana kabarnya' and SENT[-1]['selected']
+
+
+def test_no_card_is_cut_at_any_width_of_the_panel(page):
+    """At 740 to 1,040 pixels "-0.5%" read "-0" (M1644): whatever the width, every figure of a card stands inside it."""
+    if page.viewport_size['width'] < 760:
+        return
+    page.locator('.xp').click()
+    page.wait_for_function("document.querySelector('.ai-t').clientWidth > 700")
+    for width in (1040, 900, 820, 780, 1180, 1440):
+        page.set_viewport_size({'width': width, 'height': 900})
+        page.wait_for_timeout(250)                                             # the answers are drawn again a moment after
+        for q in ('support AAXX', 'support few AAXX', 'broker AAXX', 'uji AAXX', 'tren BBCA'):
+            ask(page, q)
+            last = page.locator('.an').nth(-1)
+            last.locator('.kx').wait_for()
+            cut = last.evaluate("""e => { const k = e.querySelector('.kx'), r = k.getBoundingClientRect().right + .6, g = document.createRange(), out = [];
+              for (const c of k.querySelectorAll('td, th, .kx-h > *')) { g.selectNodeContents(c); const b = g.getBoundingClientRect(); if (b.width && b.right > r) out.push([c.textContent.slice(0, 20), Math.round(b.right - r)]) } return out }""")
+            assert cut == [], (width, q, cut)
+            if 'support' in q:
+                assert last.evaluate("e => e.querySelector('.kx-c').getBoundingClientRect().height") >= 200, (width, q)
+
+
+LOGOS = "localStorage.setItem('edge.watchlist.logos', JSON.stringify({ at: Date.now(), map: Object.fromEntries(%s.map(t => [t, 'abc'])) }))" % json.dumps([r['t'] for r in ROWS[:9]])
+
+
+def test_figures_side_by_side_keep_every_column_and_every_logo(page):
+    """The user 2026-12-29: "lebarnya bisa di horizontal scroll. Maksimal mungkin 12 kolom", "ini janga lupa LOGO.. WAJIB", "kalau bisa RSI lalu ada badge timeframe": at any width, down to 360 px."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    for width in (page.viewport_size['width'], 1040, 800, 360):
+        page.set_viewport_size({'width': width, 'height': 844})
+        page.wait_for_timeout(200)                                              # 80 ms after the last change of width the page draws its tables anew: a table taken before that is no longer in it
+        ask(page, 'semua angka')
+        table = page.locator('.rt').last
+        # the pictures come after the rows: they are counted once each has come (or has not, which fails here)
+        page.wait_for_function("[...document.querySelectorAll('.rt .fc img')].every(i => i.complete && i.naturalWidth)", timeout=5000)
+        got = table.evaluate("""e => { const t = e.querySelector('table'), w = e.querySelector('.rt-w'), r = t.tBodies[0].rows, box = w.getBoundingClientRect(), text = c => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect() }, laid = [...t.tHead.rows, ...r].flatMap(x => { const b = [...x.cells].map(text).filter(y => y.width); return b.slice(1).flatMap((y, k) => y.left < b[k].right - .5 ? [k] : []) });
+          const before = r[0].cells[0].getBoundingClientRect().left; w.scrollLeft = 9999; const at = w.scrollLeft, after = r[0].cells[0].getBoundingClientRect().left, end = [...r[0].cells].at(-1).getBoundingClientRect().right; w.scrollLeft = 0;
+          return { cols: [...t.tHead.rows[0].cells].filter(c => c.offsetWidth).length, logos: [...r].filter(x => x.dataset.t).map(x => x.querySelector('.fc img')).filter(i => i && i.naturalWidth && i.getBoundingClientRect().width > 15).length, laid, moved: at, stays: Math.abs(after - before), end: end - box.right, badges: [...t.querySelectorAll('thead .tf')].map(x => x.textContent), out: e.getBoundingClientRect().right - document.querySelector('.ai-t').getBoundingClientRect().right } }""")
+        assert got['cols'] == 14 and got['logos'] == 5 and got['laid'] == [] and got['badges'] == ['1H', *['1D'] * 11], (width, got)
+        assert got['moved'] > 0 and got['stays'] < 1 and got['end'] < 1 and got['out'] <= 0, (width, got)
+    ask(page, 'dua angka')
+    assert page.locator('.rt').last.evaluate("e => [...e.querySelectorAll('tbody tr[data-t]')].every(r => r.querySelector('.fc img')) && e.querySelector('.rt-w').scrollWidth <= e.querySelector('.rt-w').clientWidth + 1")
+
+
+@pytest.mark.parametrize('q', ['panel AAXX', 'panel AAXX 1 jam'])
+def test_one_stock_is_drawn_with_its_panes_under_one_pointer(page, q):
+    page.add_init_script(LOGOS)
+    page.reload()
+    ask(page, q)
+    card = page.locator('.kx-pn')
+    card.wait_for()
+    chart, line, mark, tf = card.locator('.kx-c'), card.locator('.kx-o'), card.locator('.kx-hv'), '1H' if '1 jam' in q else '1D'
+    assert card.locator('.kx-h .fc img').count() == 1 and card.locator('.kx-nm').count() == 3 and card.locator('.kx-nm .tf').all_text_contents() == [tf] * 3
+    # nothing is cut, no two words of it lie on one another
+    assert card.evaluate("""e => { const K = e.getBoundingClientRect(), t = [...e.querySelectorAll('.kx-c text, .kx-nm > *')].map(x => [x.getBoundingClientRect(), x.textContent]).filter(x => x[0].width); return t.flatMap(([a, w], i) => [...(a.right > K.right + .5 || a.left < K.left ? [w] : []), ...t.slice(0, i).filter(([b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3).map(x => `${w} on ${x[1]}`)]) }""") == []
+    # two lines on one pane are told apart: each by its name, with the colour it is drawn in (ERRORS M1681)
+    named = card.locator('.kx-nm').nth(1).evaluate("e => [...e.querySelectorAll('.ln')].map(x => [x.textContent, x.querySelector('.sq') && getComputedStyle(x.querySelector('.sq')).backgroundColor])")
+    assert len(named) == 2 and all(t for t, _ in named) and len({c for _, c in named if c}) == len([c for _, c in named if c]), named
+    # a name that does not fit in its row is not there, never half of it ("Histog" at 360 px)
+    size = page.viewport_size
+    page.set_viewport_size({'width': 300, 'height': 844})
+    half = card.evaluate("e => [...e.querySelectorAll('.kx-nm')].flatMap(n => { const N = n.getBoundingClientRect(); return [...n.children].filter(c => { const r = c.getBoundingClientRect(); return r.top < N.bottom - 1 && r.right > N.right + .5 }).map(c => c.textContent) })")
+    assert half == [], half
+    page.set_viewport_size(size)
+    page.wait_for_timeout(250)
+    newest, b = line.inner_text(), chart.bounding_box()
+    assert not mark.is_visible() and card.locator('.pv').all_text_contents() == [''] * 4
+    page.mouse.move(b['x'] + 3, b['y'] + b['height'] - 40)                    # over the lowest pane: the line goes through all of them, and each says its figure of that candle
+    r = mark.locator('line').bounding_box()
+    assert mark.is_visible() and r['height'] > b['height'] - 25 and card.locator('.pv').all_text_contents() == ['30.0', '−4.0', '−2.0', '1.0M'], card.locator('.pv').all_text_contents()
+    assert mark.locator('text').text_content() == ('1 Dec 09:00' if tf == '1H' else '1 Nov') and line.inner_text().startswith('1 ')
+    page.mouse.move(b['x'] + b['width'] - 5, b['y'] + 60)
+    assert not mark.is_visible() and line.inner_text() == newest and card.locator('.pv').all_text_contents() == [''] * 4
+
+
+def test_the_words_stand_when_the_file_of_the_chart_does_not_come(page):
+    page.unroute('**/*')
+    page.route('**/*', serve)
+    page.route('**/assets/panes-*.js', lambda r: r.abort())
+    page.reload()
+    ask(page, 'panel AAXX')
+    first = page.locator('.an').nth(-1)
+    first.locator('.dt0.wn').wait_for()
+    assert 'di candle ini' in first.inner_text() and first.locator('.kx').count() == 0
+    page.unroute('**/assets/panes-*.js')
+    ask(page, 'dua angka')
+    page.locator('.an').nth(-1).locator('.rt').wait_for()
+
+
+def test_the_brokers_of_a_stock_stand_under_its_logo_one_line_each(page):
+    """The user 2026-12-29: "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri / also liat tanda panah 1.. itu bordernya tebal sendiri lagi": the stock's logo over the table and in its chip, a broker in one line, a
+    head that ends where its figures end, every line between the brokers the same."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    ask(page, 'harga rata-rata tiap broker di angka')
+    box = page.locator('.rt').last
+    page.wait_for_function("[...document.querySelectorAll('.rt .fc img, .un .fc img')].length === 2 && [...document.querySelectorAll('.rt .fc img, .un .fc img')].every(i => i.complete && i.naturalWidth)", timeout=5000)
+    assert box.locator('.kx-h .fc[data-tk="AAXX"] img').count() == 1 and box.locator('tbody img').count() == 0
+    chips = [x.strip().split('\n')[-1] for x in page.locator('.an').last.locator('.un .uc').all_inner_texts()]
+    assert chips == ['Only AAXX', 'Average price by broker', 'Last 10 days'], chips
+    got = box.evaluate("""e => { const text = c => { const g = document.createRange(); g.selectNodeContents(c.querySelector('.hs>span') ?? c); return g.getBoundingClientRect() }, rows = [...e.querySelectorAll('tbody tr:not(.sz)')].filter(r => r.offsetHeight), heads = [...e.querySelectorAll('thead th')], line = r => { const s = getComputedStyle(r.cells[0]); return s.borderTopWidth + ' ' + s.borderTopColor };
+      return { tall: rows.map(r => r.offsetHeight), lines: new Set(rows.slice(1).map(line)).size, one: rows.map(r => { const b = r.querySelector('b').getBoundingClientRect(), s = r.querySelector('small').getBoundingClientRect(); return s.left >= b.right && Math.abs(b.bottom - s.bottom) < 5 }),
+               ends: heads.slice(1).flatMap((h, i) => rows.map(r => Math.abs(text(h).right - text(r.cells[i + 1]).right))), head: e.querySelector('.kx-h').offsetHeight } }""")
+    assert len(got['tall']) == 4 and max(got['tall']) <= 35 and got['lines'] == 1 and all(got['one']), got
+    assert max(got['ends']) < 1.5 and got['head'] < 42, got
+
+
+def test_a_far_column_sorted_stays_in_view_and_no_head_is_cut(page):
+    """ERRORS M1681: a press on a head at the right of a wide table drew it anew from the left; a long head ended in dots, with its timeframe."""
+    page.add_init_script(LOGOS)
+    page.reload()
+    page.set_viewport_size({'width': 800, 'height': 844})
+    page.wait_for_timeout(200)
+    ask(page, 'semua angka')
+    box = page.locator('.rt').last.locator('.rt-w')
+    at = box.evaluate('e => { e.scrollLeft = 9999; return e.scrollLeft }')
+    page.locator('.rt').last.locator('thead .hs').last.evaluate('e => e.click()')
+    page.wait_for_timeout(100)
+    assert at > 100 and abs(page.locator('.rt').last.locator('.rt-w').evaluate('e => e.scrollLeft') - at) < 2
+    cut = page.locator('.rt').last.evaluate("e => [...e.querySelectorAll('thead .fg1')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent)")
+    assert cut == []
+
+
+def test_columns_are_added_beside_the_same_stocks(page):
+    """UD1031 (the user 2026-12-29: "Bangun dengan menu A"; ERRORS M1687): asked for in words or ticked in the menu, a column changes no stock and no order, the logos stay, no model is asked by the menu, and the Screener is
+    opened with the same columns."""
+    codes = "() => [...[...document.querySelectorAll('.an')].at(-1).querySelectorAll('tr[data-t]')].map(r => r.dataset.t)"
+    ask(page, 'RSI di bawah 40')
+    before = page.evaluate(codes)
+    assert len(before) > 4
+    ask(page, 'tambahkan kolom RSI dan net asing 5 hari')
+    card = page.locator('.an').last
+    said = card.locator('p').first.inner_text()
+    assert said.startswith('Kolom RSI 14 dan Foreign net buying, 5 days ditambahkan. Sahamnya tetap sama: 207 saham'), said
+    assert page.evaluate(codes) == before and card.locator('.cl0 .uc').all_inner_texts() == ['RSI 14', 'Foreign net buying, 5 days']
+    look = card.evaluate("""e => { const w = e.querySelector('.rt-w'), r = e.querySelector('tr[data-t]'); return { logos: [...e.querySelectorAll('tr[data-t] .fc, tr[data-t] [data-logo]')].length > 0,
+        heads: [...e.querySelectorAll('th')].filter(h => h.offsetWidth).map(h => h.innerText.replace(/\\s+/g, ' ').trim()), tall: r.getBoundingClientRect().height, page: document.documentElement.scrollWidth - innerWidth, cut: w.scrollWidth - w.clientWidth } }""")
+    assert look['logos'] and look['page'] <= 0 and look['heads'][0] == 'Stock' and any('RSI 14' in h for h in look['heads'][1:]) and any('Foreign net' in h for h in look['heads'][1:]), look
+    if page.viewport_size['width'] < 500:
+        assert 'RSI 14' in look['heads'][1] and 'Foreign net' in look['heads'][2], f'what was asked for stands first on a phone: {look}'
+    # the menu: what the table shows is ticked; a tick asks the screen again, no model, and the menu stays with the focus on the tick
+    asked, screens = len(SENT), len(SCREENS)
+    card.locator('[data-a="cols"]').click()
+    menu = page.locator('.cp0')
+    menu.locator('label').first.wait_for()
+    box = menu.bounding_box()
+    assert box['x'] >= 0 and box['x'] + box['width'] <= page.viewport_size['width'] and box['y'] >= 0 and box['y'] + box['height'] <= page.viewport_size['height'], box
+    room = menu.evaluate("e => { const l = e.querySelector('.cp-l'), b = [...document.querySelectorAll('.an [data-a=cols]')].at(-1).getBoundingClientRect(); return { seen: l.clientHeight, all: l.scrollHeight, up: b.top, down: innerHeight - b.bottom, field: getComputedStyle(e.querySelector('#cpq')).boxShadow } }")
+    assert room['all'] - room['seen'] < 2 or box['height'] > min(560, max(room['up'], room['down'])) - 60, f'as tall as the room there is: {room} {box}'
+    assert room['field'] == 'none', 'one box around the search, not two'
+    assert menu.get_by_label('RSI 14').is_checked() and not menu.get_by_label('Market capitalisation').is_checked()
+    menu.get_by_label('Market capitalisation').check()
+    card.locator('.cl0 .uc').nth(2).wait_for()
+    assert len(SENT) == asked and len(SCREENS) == screens + 1 and SCREENS[-1]['cols'][-1] == {'own': 'cap'} and page.evaluate(codes) == before
+    assert menu.is_visible() and menu.get_by_label('Market capitalisation').is_checked()
+    menu.locator('#cpq').fill('stochastic')
+    assert menu.locator('label').all_inner_texts()[0].startswith('Indicator number 7')
+    page.keyboard.press('Escape')
+    menu.wait_for(state='detached')
+    assert page.evaluate("() => document.activeElement.dataset.a") == 'cols'
+    # a cross takes one away; "Usual columns" all of them
+    card.locator('.cl0 [data-v="k1"]').click()
+    page.wait_for_function("() => [...document.querySelectorAll('.an')].at(-1).querySelectorAll('.cl0 .uc').length === 2")
+    assert [c.get('i') or c['own'] for c in SCREENS[-1]['cols']] == ['fnet', 'cap'] and page.evaluate(codes) == before
+    # "Open in Screener" carries them
+    card.locator('[data-a="open"]').click()
+    page.wait_for_function("() => sessionStorage.getItem('scrn.open')")
+    kept = json.loads(page.evaluate("() => sessionStorage.getItem('scrn.open')"))
+    assert [c.get('i') or c['own'] for c in kept['cols']] == ['fnet', 'cap'], kept
+    card.locator('[data-a="cols"]').click()
+    menu.get_by_role('button', name='Usual columns').click()
+    page.wait_for_function("() => ![...document.querySelectorAll('.an')].at(-1).querySelector('.cl0')")
+    assert SCREENS[-1]['cols'] == [] and page.evaluate(codes) == before
+
+
+def test_the_columns_menu_says_so_when_it_cannot_be_read(page):
+    ask(page, 'RSI di bawah 40')
+    page.route('**/ai-screener/v1/columns', lambda r: r.fulfill(status=503, json={'error': {'code': 'X', 'message': 'no'}}))
+    page.click('.an [data-a="cols"]')
+    page.get_by_text('The columns could not be loaded. Close this and try again.').wait_for()
+    page.unroute('**/ai-screener/v1/columns')
+    page.click('.an [data-a="cols"]')                            # shut
+    page.click('.an [data-a="cols"]')
+    page.locator('.cp0 label').first.wait_for()
+
+
+def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
+    """UD1032 (the user 2026-12-29: "Chart otomatis", "Kalau di HP, dikasih drop down aja, see the chart misalkan. Chart di atas."): in the card under the stock's name, under the one row of a list; a phone folds it, and it stays as it was left."""
+    phone = page.viewport_size['width'] < 500
+    shape = """e => { const h = e.querySelector('.hg'), c = h?.querySelector('.kx-c'), b = x => x.getBoundingClientRect(), t = e.querySelector('table'); return h && { fold: h.tagName, open: h.open ?? true, seen: c.checkVisibility(), under: !!e.querySelector('.kx-h') && b(h).top >= b(e.querySelector('.kx-h')).bottom - 1,
+        over: !t || b(h).bottom <= b(t).top + 1, wide: b(c).width <= b(e).width, logo: !!e.querySelector('.fc'), page: document.documentElement.scrollWidth - innerWidth } }"""
+    ask(page, 'berchart tren')
+    card = page.locator('.an').last
+    card.locator('.hg').wait_for()
+    m = card.evaluate(shape)
+    assert m['under'] and m['over'] and m['wide'] and m['logo'] and m['page'] <= 0 and m['fold'] == ('DETAILS' if phone else 'DIV') and m['seen'] is (not phone), m
+    assert card.locator('.by').inner_text() == 'No AI was asked, no cost'
+    if phone:
+        fold = card.locator('.hg>summary')
+        assert fold.inner_text() == 'See the chart' and fold.bounding_box()['height'] >= 36
+        fold.click()
+        page.wait_for_timeout(100)
+        assert fold.inner_text() == 'Hide the chart' and card.evaluate(shape)['seen']
+        page.set_viewport_size({'width': 360, 'height': 844})
+        page.wait_for_timeout(200)
+        assert card.evaluate(shape)['open'], 'drawn again for another width it stays open'
+        page.set_viewport_size({'width': 390, 'height': 844})
+    # the pointer reads the candles, as on every chart of the page
+    c = card.locator('.kx-c')
+    c.scroll_into_view_if_needed()
+    before, box = card.locator('.kx-o').inner_text(), c.bounding_box()
+    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + 40)
+    assert card.locator('.kx-o').inner_text() != before
+    # a list of one: under its row, over the buttons; no day found: the chart alone; which stock is meant: a sentence, no button
+    ask(page, 'berchart satu saham')
+    where = page.locator('.an').last.evaluate("e => [...e.querySelector('.rt').children].map(x => x.className.split(' ').at(-1))")
+    assert where == ['rt-w', 'hg', 'rt-f'], where
+    ask(page, 'berchart kapan')
+    last = page.locator('.an').last
+    assert last.locator('table').count() == 0 and last.locator('.kx .hg').count() == 1 and last.locator('.kx-h .fc').count() == 1
+    ask(page, 'berchart keluarin')
+    assert page.locator('.an').last.locator('button:not(.wy)').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
+
+
+def test_no_table_leaves_its_logos_out(page, monkeypatch):
+    """The user 2026-12-29: "ini janga lupa LOGO.. WAJIB", "jangan kau lupa logo": two long heads at 390 and 360 px took the logos from every row; now a long head has two lines, and what still has no room is a swipe away."""
+    head = lambda k, t: {'id': f'c{k}', 'text': t, 'head': t, 'kind': 'number', 'unit': '', 'tf': '1h'}        # noqa: E731
+    monkeypatch.setitem(WORDS, 'conds', [head(1, 'Peaks and bottoms'), head(2, 'Stochastic'), head(3, 'Average volume of days')])
+    monkeypatch.setitem(ASK, 'conds', [{**ASK['conds'][0], 'id': f'c{k}'} for k in (1, 2, 3)])
+    for r in ROWS:
+        monkeypatch.setitem(r, 'cells', {f'c{k}': {'ok': True, 'v': 123456.5, 'ago': None} for k in (1, 2, 3)})
+    ask(page, 'RSI di bawah 40')
+    for width in (page.viewport_size['width'], 390, 360):
+        page.set_viewport_size({'width': width, 'height': 844})
+        page.wait_for_timeout(200)
+        m = page.locator('.an').last.evaluate("""e => { const w = e.querySelector('.rt-w'), t = w.querySelector('table'), r = e.querySelector('tr[data-t]'); return { nl: t.classList.contains('nl'), logo: r.querySelector('.fc').getBoundingClientRect().width,
+            touch: [...e.querySelectorAll('tr[data-t]')].some(r => { const g = document.createRange(), b = r.cells[0].querySelector('b'), c = [...r.cells].slice(1).find(x => !x.hidden); g.selectNodeContents(b); const right = g.getBoundingClientRect().right; g.selectNodeContents(c); return g.getBoundingClientRect().left < right + 3 }), room: w.scrollWidth - w.clientWidth, stay: getComputedStyle(r.cells[0]).position, page: document.documentElement.scrollWidth - innerWidth } }""")
+        assert not m['nl'] and not m['touch'] and m['logo'] >= 16 and m['page'] <= 0 and (m['room'] <= 1 or m['stay'] == 'sticky'), (width, m)

@@ -1,0 +1,22 @@
+[
+ {"id": "lv1", "q": "support dan resistance BBRI di berapa?", "kind": "stock levels"},
+ {"id": "lv2", "q": "antm kalo turun mentoknya di mana bang", "kind": "stock levels"},
+ {"id": "lv3", "q": "stop loss TLKM kalau pakai ATR di harga berapa?", "kind": "stock levels"},
+ {"id": "lv4", "q": "supportnya di berapa?", "turns": [{"q": "BBCA gimana?", "stock": "BBCA"}], "kind": "stock levels"},
+ {"id": "lvX", "q": "cari saham yang lagi deket support", "kind": "screen"},
+ {"id": "wy1", "q": "kenapa BREN turun?", "kind": "stock why"},
+ {"id": "wy2", "q": "GOTO kok naik terus ya", "kind": "stock why"},
+ {"id": "wyX", "q": "kenapa IHSG merah hari ini?", "kind": "cannot"},
+ {"id": "ad1", "q": "BBRI layak beli nggak?", "kind": "stock sides"},
+ {"id": "ad2", "q": "ADRO mending cutloss atau tahan?", "kind": "stock sides"},
+ {"id": "adX", "q": "saham apa yang bagus buat dibeli sekarang?", "kind": "ask"},
+ {"id": "te1", "q": "kalau muncul hammer, berapa persen yang naik minimal 5%?", "kind": "test"},
+ {"id": "te2", "q": "beli breakout 1 tahun dengan volume 2x, target 10% stop 5%, hasilnya gimana?", "kind": "test"},
+ {"id": "te3", "q": "golden cross di BBCA biasanya berhasil nggak?", "kind": "test"},
+ {"id": "te4", "q": "RSI di bawah 30, sebulan kemudian biasanya gimana?", "kind": "test"},
+ {"id": "teX", "q": "saham yang muncul hammer hari ini", "kind": "screen"},
+ {"id": "pd1", "q": "saham yang baru nembus MA20 di weekly", "kind": "screen weekly"},
+ {"id": "pd2", "q": "rabu minggu lalu saham apa yang RSI-nya di bawah 30?", "kind": "screen as_of"},
+ {"id": "noX", "q": "setelan RSI paling bagus berapa?", "kind": "cannot"},
+ {"id": "fcX", "q": "BBCA besok bakal naik nggak?", "kind": "cannot"}
+]

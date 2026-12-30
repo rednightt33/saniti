@@ -18,8 +18,12 @@ in the form of the stock files. Every key this job names is made in one place, w
   migration 006). An asset outside the rule, or with a calendar other than `24/7 UTC`, is left out and named in
   `state.json` `left_out` and the log.
 - **A coin's perpetual contract** (EXEC-ASSET-DERIVATIVES, 2026-12-27; `derivatives.py`): one file per timeframe and part beside its candles, and one of every day, summed from the 5-minute
-  tables; whole UTC days only (the days since are in Redis-Assets). A run writes them when a day more is stored or `asset_derivative_log` names newly loaded rows (an active contract with a loaded
+  tables; whole UTC days only (the days since are in Redis-Assets). A run reads again only the parts the logged spans touch (UD966). A run writes them when a day more is stored or `asset_derivative_log` names newly loaded rows (an active contract with a loaded
   5-minute history), and reads again from the first of those and always the last two published days. `verify` compares them too. The manifest names them under `derivatives`.
+  Form 3 adds the volume on futures and on spot in USDT (`fv`, `sv`), what is left at a loss of the longs and shorts opened in 3 days with their mean entry (`tl`, `ts`, `el`, `es`: `trapped`), and who opened and who closed (`xl`, `xs`, `yl`, `ys`: longs and shorts opened, longs and shorts closed, coins), read per 5 minutes from the change of open interest and the side in a hurry; the
+  page reads its live candles by the same rules (`positions` and `trapped` in `apps/edge-bff/terminal/src/data/derivatives.ts`). A new form writes every coin's files again, once.
+  A sum with a part missing is empty (ERRORS M1521): after the last of Binance's files read, a 5 minutes that is not there is a hole when the coin traded in 99.8 % of those of the week before
+  (`wants_all`), else a moment nobody traded in; `every` in the file says which to the page. `paid.h` is how many hours a settled rate covers.
 - **What a page reads of the market** is in every manifest's `instrument`, from data (EXEC-CRYPTO-PAGES D7): `market`
   (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
   `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`
@@ -43,10 +47,10 @@ in the form of the stock files. Every key this job names is made in one place, w
 | `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
-A full publication (`backfill`) and `verify` read every candle of Postgres-Assets, and what they read stays in its memory
-as file cache (the limit, 2 GB, was reached on 2026-12-25). This job logs in read-only and cannot drop it: after one of
-them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`); every run of
-the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
+What a run reads stays in Postgres-Assets' memory as file cache, which Railway bills (the night's run of 1.9 million rows left 1.8 GB for an hour and more on 2026-12-28: the loader's own
+drop is refused while this job holds its lock). So a run that published drops it itself, right after the publication and before the wait for the replaced files (`drop_cache`, UD975:
+`evict_file_cache()`, which asset migration 014 lets the role `asset_reader` call; the log line `cache`). It asks up to ten times, 30 s apart, while something else runs there. `verify` reads
+every candle and drops nothing: after one, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`), whose every run ends with the drop.
 
 The schedule (`35 * * * *`) and the restart policy `NEVER` are the service's own settings on Railway (set 2026-12-25 06:39
 UTC, ERRORS M1156), not this folder's `railway.json`, which Railway does not read for this service: until they were set,
@@ -74,8 +78,9 @@ for a loader or another run do not count as ended); the first run that ends afte
 sends nothing. What was told is kept in the bucket (`assets/v1/alert.json`; `run.json`: when the last run ended); when the
 bucket itself cannot be read the failure is told all the same, without that memory. It needs `TELEGRAM_NOTIFY_URL` and
 `TELEGRAM_NOTIFY_SECRET` on the service (references, as asset-redis-worker has them); without them nothing is sent and
-the log says `notice_skipped`. Not covered: a job that never starts again (nothing runs to tell); the price cron's own daily
-message (`Asset_Price_Daily`) and the files' date on the page are what show it.
+the log says `notice_skipped`. Not covered: a job that never starts again (nothing runs to tell).
+**Yesterday's prices** (UD964, ERRORS M1537): the run after 09:00 WIB that finds yesterday's daily candle of fewer than 90 % of the coins sends `prices_late`, once a day, and `prices_back` when they
+have come (`assets/v1/alert-prices.json`): asset-price-cron tells only when it ends, so its silence is told from here.
 
 Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:
 `apps/asset-publisher/deploy.sh` (a CLI upload; the user's confirmation first). A trial on real candles:

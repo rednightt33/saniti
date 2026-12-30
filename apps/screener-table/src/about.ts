@@ -1,6 +1,7 @@
 /* One stock, seen through every filter there is (UD935, the user 2026-12-27: "WIM ini appear di filter mana saja yang menurut kamu menarik"). What is interesting is not judged here: it is what few stocks have,
    the rarest first. Presets and Radar lists the stock is in, its chart patterns, the signals of its newest day, and the figures on which it stands at the edge of the market. Read from the table; no model. */
 import { DAY, unitOf, type Ind } from './keys.ts';
+import { dayT } from './idle.ts';
 import { isPattern, type Pattern } from './patterns.ts';
 import type { Ask, Cond, Screener } from './screen.ts';
 import { titleOf, wordsOf } from './words.ts';
@@ -35,7 +36,7 @@ export function about(S: Screener, cat: any, ticker: string): About {
   const signals: Mark[] = [], edges: Edge[] = [];
   for (const i of inds.values()) { if (isPattern(i.id)) continue; const p = Object.fromEntries(i.p.map((q: any) => [q.k, q.d])); if (i.p.some((q: any) => q.o[q.d].b)) continue; for (const f of i.f) {
     const c = { id: 'a', i: i.id, f: f.k, op: f.kind === 'signal' ? 'in' : 'gt', v: 0, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick: '', tf: DAY } as Cond;
-    if (f.kind === 'signal' && !f.st && !f.pick) { const { ok } = S.column(c); if (ok[me]) { let n = 0; for (const x of ok) n += x; signals.push({ text: say(c), count: n, ask: S.ask({ conds: [c], uni: USUAL }) }) } }
+    if (f.kind === 'signal' && !f.st && !f.pick) { const { ok } = S.column(c); if (ok[me]) { let n = 0; for (const x of ok) n += x; const day = S.brokerDay(c, ticker); signals.push({ text: day ? say(c).replace(/, today$/, `, on ${dayT(day)}`) : say(c), count: n, ask: S.ask({ conds: [c], uni: USUAL }) }) } }
     else if (f.kind === 'number' && !SIZE.test(unitOf(i, f, p)) && i.id !== 'bars') { const { v } = S.column(c), x = v[me]; if (!Number.isFinite(x)) continue; let n = 0, less = 0, more = 0; for (const y of v) if (Number.isFinite(y)) { n++; if (y < x) less++; else if (y > x) more++ } if (n < 100 || bySize(v)) continue; const above = 100 * less / n, under = 100 * more / n; if (Math.min(100 - above, 100 - under) <= EDGE) edges.push({ text: titleOf(c, i), sub: i.sub, v: Number(x.toPrecision(5)), unit: unitOf(i, f, p), above: Math.round(above * 10) / 10, ask: S.ask({ conds: [], uni: USUAL, rank: { c, dir: above > 50 ? 'high' : 'low', n: 10 } }) }) }
   } }
   // one figure of a kind: ten momentum figures at once say one thing

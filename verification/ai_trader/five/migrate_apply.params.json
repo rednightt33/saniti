@@ -1,0 +1,48 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261228_130_ai_trader_handoff.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, has_table_privilege('ai_trader_runtime', c.oid, 'SELECT'), has_table_privilege('ai_trader_runtime', c.oid, 'INSERT'), has_table_privilege('ai_trader_runtime', c.oid, 'UPDATE'), has_table_privilege('ai_trader_engine', c.oid, 'SELECT'), has_table_privilege('ai_trader_engine', c.oid, 'INSERT'), has_table_privilege('ai_trader_engine', c.oid, 'UPDATE'), has_table_privilege('ai_trader_runtime', c.oid, 'DELETE,TRUNCATE'), has_table_privilege('ai_trader_engine', c.oid, 'DELETE,TRUNCATE') FROM pg_class c WHERE relnamespace = to_regnamespace('ai_trader') AND relkind = 'r' ORDER BY 1"
+  ],
+  [
+   "the_accounts",
+   null,
+   "SELECT trader, max_open, rest_minutes, must_confirm, calls_per_day, paused FROM ai_trader.account ORDER BY 1"
+  ],
+  [
+   "what_ended_the_last_calls",
+   "ai_trader_engine",
+   "SELECT * FROM ai_trader.ended ORDER BY created_at DESC LIMIT 3"
+  ],
+  [
+   "the_gateway_drops_no_file",
+   "ai_trader_runtime",
+   "SELECT ai_trader.make_room('claude-1', 0)"
+  ],
+  [
+   "the_engine_makes_room",
+   "ai_trader_engine",
+   "SELECT ai_trader.make_room('claude-1', 104857600)"
+  ],
+  [
+   "the_engine_reads_no_file",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.file"
+  ],
+  [
+   "the_engine_writes_no_handoff",
+   "ai_trader_engine",
+   "INSERT INTO ai_trader.handoff (trader, saw) VALUES ('claude-1', 'this must be refused at once')"
+  ],
+  [
+   "the_gateway_changes_no_handoff",
+   "ai_trader_runtime",
+   "UPDATE ai_trader.handoff SET saw = saw"
+  ]
+ ]
+}

@@ -166,6 +166,24 @@ def test_what_stops_is_told_once_and_its_end_too():
     assert worker.watch(s, told, T + 1310) == [("binance", "resumed", T + 9), ("database", "resumed", T)] and told == {"readings": T}
 
 
+def test_one_group_that_stands_still_is_not_hidden_by_the_others():
+    """the alarm and the page's "late" follow the connection that is quiet the longest (ERRORS M1523); a spot line speaks only when something is traded"""
+    s, told = State(T), {}
+    s.read_at = s.written = T + 5000
+    for at in range(T, T + 400, 20):
+        s.take("F", 0, {"e": "markPriceUpdate", "s": "A", "r": "0.0001", "T": (T + DAY) * 1000, "E": at * 1000}, at)
+        if at < T + 100:
+            s.take("F", 1, {"e": "markPriceUpdate", "s": "B", "r": "0.0001", "T": (T + DAY) * 1000, "E": at * 1000}, at)
+    assert s.last_heard() == T + 80 and worker.watch(s, told, T + 390) == [("binance", "silent", T + 80)]
+    q = State(T)
+    q.read_at = q.written = T + 5000
+    q.take("S", 0, kline(T, 10, False, T + 10), T + 10)
+    q.take("F", 0, {"e": "markPriceUpdate", "s": "A", "r": "0.0001", "T": (T + DAY) * 1000, "E": T * 1000}, T + 700)
+    assert worker.watch(q, {}, T + 710) == [] and q.last_heard() == T + 610
+    q.take("F", 0, {"e": "markPriceUpdate", "s": "A", "r": "0.0001", "T": (T + DAY) * 1000, "E": T * 1000}, T + 760)
+    assert worker.watch(q, {}, T + 760) == [("binance", "silent", T + 610)]
+
+
 # ---- the database ----
 
 class World(Archive):
@@ -358,6 +376,33 @@ def test_no_answer_leaves_the_candle_for_the_next_time(conn, world):
         assert rows(conn, "liquidated_long_volume") == {T: (None,)} and not s.answered             # the newest candle may only be late
 
 
+@needs_pg
+def test_no_liquidation_is_zero_only_where_the_source_went_on_writing(conn, world, monkeypatch):
+    """the busiest contract is the witness: nothing of it later, or a quarter of a day without any, says nothing of another coin (ERRORS M1525)"""
+    monkeypatch.setattr(d, "WITNESS", "1000XUSDT")
+    H = HOUR
+    every, end = range(D0, T + H, STEP), T + H
+    world.series = {"": {t: (1.0, 1.1, 0.9, 1.0, 10.0) for t in every} | {end: flat(1.0, 5.0)}, "_LQSELL": {}, "_LQBUY": {t: flat(1.0, 3.0) for t in (D0, D0 + H, T, T + H // 2)}}
+    items, s = worker.scope(conn), State(end + 60)
+    with ThreadPoolExecutor(2) as pool:
+        worker.fill(conn, pool, s, items, end + 130, worker.LOOK_BACK)
+    f = {t: r[0] for t, r in rows(conn, "liquidated_short_volume").items()}
+    assert T - D0 - H > d.DARK_S and f[D0] == 3000.0 and f[D0 + STEP] == 0.0 and f[T + STEP] == 0.0
+    assert f[D0 + H + STEP] is None and f[T - STEP] is None                                    # the source was dark
+    assert f[T + H // 2] == 3000.0 and f[T + H - STEP] is None                                 # nothing later yet: asked again the next time
+
+
+@needs_pg
+def test_a_day_binance_never_published_is_not_waited_for_for_ever(conn, world):
+    """XMR's readings of 17 December 2023 are in no file: the later days were never read (ERRORS M1526)"""
+    items, now = worker.scope(conn), D0 + 2 * DAY + 9 * HOUR
+    day_files(world, D0 + DAY)                                                                  # the day after it is there
+    with ThreadPoolExecutor(2) as pool:
+        assert worker.correct(conn, pool, items, now) == set() and items[0]["until"] == D0          # it may only be late
+        assert worker.correct(conn, pool, items, now + 2 * DAY) and items[0]["until"] == D0 + 2 * DAY
+    assert rows(conn, "taker_buy_volume")[D0 + DAY][0] == 6000.0
+
+
 def day_files(w, start, volume=10.0, quiet=()):
     five = {t: bar(0.0 if t in quiet else volume) for t in range(start, start + DAY, STEP)}
     w.candles(d.FUTURES, "1000XUSDT", five, "2000-01", timeframe="5m")
@@ -539,7 +584,7 @@ def test_the_running_candle_is_there_at_once_and_the_closed_one_is_the_databases
 @needs_pg
 def test_an_emptied_redis_is_written_anew_and_an_old_day_leaves(conn, world, mirror, clock):
     items, s = worker.scope(conn), State(T - 60)
-    first = D0 - 2 * DAY
+    first = D0 - worker.WINDOW_DAYS * DAY
     worker.many(conn, worker.INSERT_FILE, [worker.candle_row(items[0], t, bar()) for t in (first - STEP, first, T)])
     mirror.closed(conn, items, T)
     assert held(mirror).keys() == {first, T}

@@ -330,6 +330,8 @@ class World:
     def run(self, mode='daily', only=None, older=None):
         self.store.puts.clear()
         p = P.Publisher(self.db, self.store, n=4, clock=lambda: getattr(self, 'now', NOW), sleep=self.sleeps.append, get=self.logo, older=older)
+        if not getattr(self, 'real_cache', False):
+            p.drop_cache = lambda: None                         # it waits for the scratch server's autovacuum: a test of its own
         return p.run(mode, only), p
 
     def manifest(self, code):
@@ -733,6 +735,80 @@ def test_a_month_without_candles_is_remembered_and_a_weekly_log_row_starts_nothi
     assert P.verify(world.db, world.store) == []
 
 
+@needs_db
+def test_the_hourly_run_tells_missing_prices_when_it_finds_nothing_to_publish(world, monkeypatch):
+    """UD964, through main: the day the price cron does not run is a day this job has nothing new, so the word may not depend on a publication"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # the newest daily candle: 2026-12-09
+    told, at = Told(), {}
+    publisher, watch = P.Publisher, P.Watch
+    monkeypatch.setattr(P, 'Store', lambda: world.store)
+    monkeypatch.setattr(P, 'Publisher', lambda conn, store: publisher(conn, store, n=4, clock=lambda: NOW, sleep=world.sleeps.append, get=world.logo))
+    monkeypatch.setattr(P, 'Watch', lambda store: watch(store, tell=told, clock=lambda: at['now']))
+    monkeypatch.setenv('DATABASE_URL', URL)
+    monkeypatch.delenv('ASSET_PUBLISH_ONLY', raising=False)
+    for hour in range(28):                                      # every hour, 10 December 00:35 to 11 December 03:35 UTC
+        at['now'] = ts(2026, 12, 10) + 2100 + hour * 3600
+        assert P.main(['publisher.py', 'daily']) == 0
+    assert told.sent == [('prices_late', {'day': '2026-12-10', 'there': 0, 'of': 1})]
+    world.candles(key, vkey, '1D', T0 + 100 * DAY, 1)           # the cron ran after all
+    at['now'] += 3600
+    assert P.main(['publisher.py', 'daily']) == 0 and told.sent[1:] == [('prices_back', {'day': '2026-12-10', 'there': 1, 'of': 1})]
+
+
+@needs_db
+def test_a_run_that_published_drops_the_databases_cache_before_it_waits(world, monkeypatch, capsys):
+    """UD975: asked as the publisher's own role, again while something else runs there, and a refusal for good ends no run. Needs a server of its own: any session's advisory lock is a refusal"""
+    import psycopg
+    monkeypatch.setattr(P, 'CACHE_TRIES', 3)
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)
+    world.real_cache = True
+    for table in ('asset_price', 'asset_load_log'):             # autovacuum may not start beside the test
+        for (name,) in world.db.execute("SELECT relid::regclass::text FROM pg_partition_tree(%s::regclass) WHERE isleaf", (table,)).fetchall() or [(table,)]:
+            world.db.execute(f'ALTER TABLE {name} SET (autovacuum_enabled = false)')
+    lines = lambda: [json.loads(l) for l in capsys.readouterr().out.splitlines() if '"cache' in l]      # noqa: E731
+    world.db.execute('SET ROLE asset_reader')                   # reads, and nothing else but this one function
+    with psycopg.connect(URL, autocommit=True) as job:          # a job at work: refused each time, the publication stands
+        job.execute('SELECT pg_advisory_lock(7)')
+        world.run('backfill')
+    said = lines()
+    assert len(said) == 1 and (said[0]['tries'], said[0]['evicted'], said[0]['reason']) == (3, False, 'job') and world.sleeps == [P.CACHE_AGAIN_S] * 2 and world.manifest('CRYPTO:AAA')
+    world.sleeps.clear()
+    world.db.execute('RESET ROLE')
+    world.candles(key, vkey, '5m', T0 + 100 * DAY, 288)
+    world.db.execute('SET ROLE asset_reader')
+    world.db.execute('SET default_transaction_read_only = on')  # as its login is set
+    world.run()
+    world.db.execute('SET default_transaction_read_only = off')
+    said = lines()
+    assert len(said) == 1 and said[0]['evicted'] is True and world.sleeps[-1] == P.DELETE_AFTER_SECONDS      # dropped first, then the wait for the replaced files
+    world.run()
+    assert lines() == []                                        # nothing published, nothing read: nothing to drop
+    world.db.execute('RESET ROLE')
+    world.db.execute('REVOKE EXECUTE ON FUNCTION public.evict_file_cache() FROM asset_reader')
+    world.candles(key, vkey, '5m', T0 + 101 * DAY, 288)
+    world.db.execute('SET ROLE asset_reader')
+    assert world.run()[0]['why'] == {'candles': 1} and lines()[0]['error'] == 'InsufficientPrivilege'
+    world.db.execute('RESET ROLE')
+
+
+@needs_db
+def test_a_correction_of_an_old_span_leaves_the_parts_after_it_alone(world):
+    """UD966: what is read is the span that was written, not everything since"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # to 2026-12-09
+    world.run('backfill', older='5m')
+    before = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    world.candles(key, vkey, '5m', ts(2026, 10, 10), 3, price=555.0)
+    world.candles(key, vkey, '5m', ts(2026, 12, 9), 1, price=777.0)
+    _, p = world.run(older='5m')
+    after = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    assert p.read_rows == 22 * 288 + 288                        # October from the 10th on, December from the 9th on, and no November
+    assert after['files']['archive'] == before['files']['archive'] and after['older'][0] == before['older'][0] and after['older'][1] != before['older'][1]
+    assert P.verify(world.db, world.store) == []
+
+
 def test_neighbours_shows_what_changed_beside_the_assets_folder():
     """The stock files share the bucket (UD705): the digest of v1/ before and after a publication is the evidence that
     nothing of theirs was touched."""
@@ -823,6 +899,28 @@ def test_no_run_for_three_hours_is_told_late_once_and_its_end_is_told():
     assert quiet.sent == []
 
 
+def test_yesterdays_prices_that_have_not_come_by_nine_are_told_once_a_day_and_their_arrival_once():
+    """UD964: asset-price-cron reports only when it ends, so its silence is told from here"""
+    store, told = MemoryStore(), Told()
+    day = lambda hour, days: watch_at(store, told, hour).prices(days)       # hour 0: 26 December 01:35 UTC
+    day(0, {'2026-12-24': 486})                                             # 08:35 WIB: not nine yet
+    day(1, {'2026-12-25': 484, '2026-12-20': 2})                            # there; two coins are silent as always
+    assert told.sent == []
+    day(24, {'2026-12-25': 484, '2026-12-20': 2})
+    for hour in (25, 26, 30):                                               # stopped after three coins
+        day(hour, {'2026-12-26': 3, '2026-12-25': 481, '2026-12-20': 2})
+    assert told.sent == [('prices_late', {'day': '2026-12-26', 'there': 3, 'of': 486})]
+    day(48, {'2026-12-26': 3, '2026-12-25': 483})                           # the next day, before nine
+    day(49, {'2026-12-26': 3, '2026-12-25': 483})                           # and the next day's are not there either
+    assert told.sent[1:] == [('prices_late', {'day': '2026-12-27', 'there': 0, 'of': 486})]
+    told.works = False
+    day(50, {'2026-12-27': 486})
+    told.works = True
+    day(51, {'2026-12-27': 486})                                            # the message that did not go out is sent by the next run
+    day(52, {'2026-12-27': 486})
+    assert told.sent[2:] == [('prices_back', {'day': '2026-12-27', 'there': 486, 'of': 486})] * 2 and store.get_json(P.PRICES_KEY) is None
+
+
 def test_a_message_that_could_not_be_sent_is_tried_again_and_a_broken_bucket_still_tells():
     store, told = MemoryStore(), Told(works=False)
     watch_at(store, told, 0).ended()
@@ -864,6 +962,9 @@ def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
     store2, told2 = MemoryStore(), Told()
     watch_at(store2, told2, 1).failed(RuntimeError())
     watch_at(store2, told2, 2).ended()
+    watch_at(store2, told2, 1).prices({'2026-12-24': 9})
+    watch_at(store2, told2, 2).prices({'2026-12-25': 9})
+    assert [e for e, _ in told2.sent[-2:]] == ['prices_late', 'prices_back']
     for event, details in told.sent + told2.sent:
         r = tm.parse_asset_publish(f'asset-publish-{event}-20261226T013500', {'event': event, **details})
         assert tm.build_asset_publish_message(r)
@@ -919,7 +1020,7 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     day = world.doc(m['files']['1D']['all'])
     assert len(day['t']) == (today - T0) // DAY and day['t'][0] == T0 and day['t'][-1] == today - DAY
     # a day: the sums of its 288 candles, its last readings (the ratio of a last candle without one is the one before)
-    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['lo'][0] == sum(i % 5 for i in range(288))
+    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['fv'][0] == 288 * 1000 and day['sv'][0] == 288 * 100 and day['lo'][0] == sum(i % 5 for i in range(288))
     assert day['oi'][0] == 1287 and day['ls'][0] == pytest.approx(1 + 286 * 0.0001) and day['c'][0] == 10 + 287 % 7
     assert day['tp'][0] == pytest.approx(2 + 287 * 0.0001) and day['tp'][-1] is not None      # the top traders' positions, the newest hours not read yet
     assert day['paid']['t'][:2] == [T0, T0 + 28800]
@@ -929,6 +1030,123 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
         rows = [world.doc(e) for e in m['files'][tf].values()]
         assert sum(f for d in rows for t, f in zip(d['t'], d['f']) if t >= ts(2026, 12, 1)) == sum(five['f']), tf
     assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_who_opened_and_who_closed_is_read_per_5_minutes_and_summed_on_every_timeframe(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    n = '(extract(epoch FROM bar_time)::bigint / 300)'
+    world.db.execute(f"UPDATE asset_derivative_5m SET open_interest = CASE WHEN {n} % 97 = 5 THEN NULL ELSE 1000 + {n} * 37 % 101 END, taker_buy_volume = 40 + {n} * 13 % 21")
+    world.db.execute(f"DELETE FROM asset_derivative_5m WHERE {n} % 211 = 9")
+    world.run()
+    rows = world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, open_interest, 2 * taker_buy_volume - volume FROM asset_derivative_5m ORDER BY 1').fetchall()
+    oi = {t: x for t, x, _ in rows}
+    parts = {}                                                  # 5 minutes -> longs opened, shorts opened, longs closed, shorts closed; none without a reading at both ends
+    for t, x, net in rows:
+        if x is not None and oi.get(t - 300) is not None:
+            up, buyers = x > oi[t - 300], net > 0
+            parts[t] = [abs(x - oi[t - 300]) if net and x != oi[t - 300] and (up, buyers) == side else 0 for side in ((True, True), (True, False), (False, False), (False, True))]
+    assert all(any(p[k] for p in parts.values()) for k in range(4)) and any(t not in parts for t in oi)
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    for tf, step in {'1D': DAY, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400}.items():
+        for doc in (world.doc(e) for e in m['files'][tf].values()):
+            for i, t in enumerate(doc['t']):
+                mine = [parts[x] for x in range(t, t + step, 300) if x in parts]
+                assert [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == ([sum(p[k] for p in mine) for k in range(4)] if mine else [None] * 4), (tf, t)
+    # what is left of them after 3 days of closings, another way: each lot carried forward candle by candle
+    close = dict(world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, close FROM asset_derivative_5m').fetchall())
+    first, day = min(t for t in oi if oi[t] is not None), world.doc(m['files']['1D']['all'])
+    hours = next(iter(world.doc(e) for n, e in m['files']['1h'].items() if n == 'current'))
+    for doc, step, picks in ((day, DAY, (0, 1, 2, 3, 40, len(day['t']) - 1)), (hours, 3600, (0, 7, 300, len(hours['t']) - 1))):
+        for i in picks:
+            end = doc['t'][i] + step - 300
+            if end not in close or end - first < 3 * DAY - 300:
+                assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == [None] * 4, (step, i)
+                continue
+            held = ([], [])
+            for t in range(end - 3 * DAY + 300, end + 1, 300):
+                if t in parts:
+                    for side, opened, closed in ((0, 0, 2), (1, 1, 3)):
+                        if parts[t][closed]:
+                            held[side][:] = [(p, n * (1 - parts[t][closed] / oi[t - 300])) for p, n in held[side]]
+                        if parts[t][opened]:
+                            held[side].append((close[t], parts[t][opened]))
+            longs, shorts = held
+            want = [sum(p * n for p, n in longs if p > close[end]), sum(p * n for p, n in shorts if p < close[end]),
+                    sum(p * n for p, n in longs) / sum(n for _, n in longs), sum(p * n for p, n in shorts) / sum(n for _, n in shorts)]
+            assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == pytest.approx(want), (step, i)
+    assert day['tl'][3] and day['tl'][0] is None
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_a_candle_known_in_part_has_no_figure_never_the_sum_of_the_known_part(world):
+    """the hours the live service filled from TradingView have a price and no buyers and sellers until Binance's file of the day (ERRORS M1521); a stretch no liquidation
+    was written down in (M1525)"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    hole, dark = (today - DAY, today - DAY + 8 * 3600), (today - 10 * DAY, today - 10 * DAY + 3600)
+    world.db.execute('UPDATE asset_derivative_5m SET taker_buy_volume = NULL, taker_buy_usdt = NULL, volume_usdt = NULL, trades = NULL WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', hole)
+    world.db.execute('UPDATE asset_derivative_5m SET liquidated_long_volume = NULL, liquidated_short_volume = NULL WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', dark)
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    for tf, step in {'1D': DAY, '5m': 300, '1h': 3600, '4h': 14400}.items():
+        for doc in (world.doc(e) for e in m['files'][tf].values()):
+            for i, t in enumerate(doc['t']):
+                gone = t < hole[1] and t + step > hole[0]
+                assert all((doc[k][i] is None) == gone for k in ('f', 'fu', 'fv')) and doc['s'][i] is not None and doc['oi'][i] is not None, (tf, t)
+                assert not gone or [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == [None] * 4, (tf, t)
+                assert all((doc[k][i] is None) == (t < dark[1] and t + step > dark[0]) for k in ('lo', 'sh')), (tf, t)
+    day = world.doc(m['files']['1D']['all'])
+    assert day['tl'][-1] is None and day['tl'][-2] is not None                                  # a third of a day of three is more than the trap may leave out
+    assert day['paid']['h'][:3] == [8, 8, 8]
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_a_hole_after_the_last_file_read_is_no_smaller_sum_and_a_funding_file_reaches_closed_parts(world):
+    """audit-3, A3-2 to A3-5: a day with an hour missing is not summed under the day's name until Binance's file of it; the file that says so ends the holes; a month's funding file
+    corrects the parts that are closed; an extended file is the one written from nothing"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today - DAY)
+    perpetual(world, a, T0, today, logged=False)                # the last day is live alone
+    world.db.execute('DELETE FROM asset_derivative_5m WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', (today - 7200, today - 3600))
+    world.db.execute('DELETE FROM asset_taker_5m WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', (today - 10800, today - 7200))
+    world.db.execute('DELETE FROM asset_derivative_5m WHERE bar_time = to_timestamp(%s)', (today - 3 * DAY,))      # before the last file: nobody traded
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    day, hours = world.doc(m['files']['1D']['all']), world.doc(m['files']['1h']['current'])
+    assert day['every'] == hours['every'] == {'futures': True, 'spot': True}
+    assert [day[k][-1] for k in ('f', 'fv', 'xl', 'ys', 'lo', 's', 'sv')] == [None] * 7 and day['c'][-1] is not None and day['f'][-3] is not None and day['s'][-2] == 576
+    at = {t: i for i, t in enumerate(hours['t'])}
+    assert today - 7200 not in at or hours['f'][at[today - 7200]] is None
+    assert hours['f'][at[today - 10800]] is not None and hours['s'][at[today - 3600]] == 24 and hours['s'][at[today - 10800]] is None
+    assert P.verify(world.db, world.store) == []
+    # the file of the day says those hours had no trade; and the month's funding file another rate, far back
+    for name, first in (('FUTURES_5M', today - DAY), ('SPOT_TAKER_5M', today - DAY), ('FUNDING', T0)):
+        world.db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                         "VALUES ('live', %s, %s, 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (a, name, today, first, today - 300))
+    world.db.execute('UPDATE asset_funding_rate SET rate = 0.0007 WHERE funding_time = to_timestamp(%s)', (T0 + 28800,))
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    day = world.doc(m['files']['1D']['all'])
+    assert day['f'][-1] is not None and day['fv'][-1] == 276 * 1000 and day['sv'][-1] == 276 * 100
+    assert {r for e in (m['files']['1D']['all'], *m['files']['5m'].values()) for d in [world.doc(e)] for t, r in zip(d['paid']['t'], d['paid']['rate']) if t == T0 + 28800} == {0.0007}
+    assert P.verify(world.db, world.store) == []
+    # spot that nobody traded in one candle of ten: what is missing is no hole, and the files say so to the page
+    world.db.execute("DELETE FROM asset_taker_5m WHERE extract(epoch FROM bar_time)::bigint %% 3000 = 0 AND bar_time >= to_timestamp(%s)", (today - 7 * DAY,))
+    world.db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                     "VALUES ('again', %s, 'SPOT_TAKER_5M', 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (a, today, today - 7 * DAY, today - 300))
+    world.run()
+    day = world.doc(world.manifest('CRYPTO:AAA')['derivatives']['files']['1D']['all'])
+    assert day['every']['spot'] is False and day['s'][-1] is not None
 
 
 @needs_db

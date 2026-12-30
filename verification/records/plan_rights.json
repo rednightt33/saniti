@@ -285,6 +285,11 @@
    "kind": "flag",
    "unit": null
   },
+  "strategy_monitor.view": {
+   "display_name": "Strategy Monitor",
+   "kind": "flag",
+   "unit": null
+  },
   "support.send": {
    "display_name": "Contact support",
    "kind": "flag",

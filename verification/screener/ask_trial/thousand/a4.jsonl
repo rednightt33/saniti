@@ -1,0 +1,200 @@
+{"q": "BBCA setahun ini naik berapa persen?", "want": "one-year return of BBCA"}
+{"q": "saham apa yang paling cuan sepanjang 2026?", "want": "best performing stocks year to date"}
+{"q": "10 saham paling boncos bulan desember ini", "want": "biggest losers this month"}
+{"q": "kapan terakhir TLKM all time high?", "want": "date and level of last all-time high"}
+{"q": "ANTM pernah turun paling dalem berapa sih?", "want": "maximum drawdown in ANTM history"}
+{"q": "GOTO udah berapa hari merah berturut2?", "want": "current losing streak length"}
+{"q": "rekor ARA beruntun paling panjang tahun ini siapa", "want": "longest consecutive upper auto-reject streak"}
+{"q": "BBRI tgl 8 april 2025 turun berapa", "want": "price change on one past date"}
+{"q": "ihsg desember biasanya naik ga?", "want": "December seasonality of the index"}
+{"q": "hari apa IHSG paling sering merah?", "want": "weekday with most down days"}
+{"q": "BMRI biasanya bagus di bulan apa?", "want": "best months historically for BMRI"}
+{"q": "asing jualan BBCA berapa triliun setahun ini", "want": "yearly foreign net sell value"}
+{"q": "YP borong apa aja minggu lalu dan hasilnya gimana", "want": "YP's last-week buys and their price result"}
+{"q": "abis stock split biasanya saham naik atau turun?", "want": "price behaviour after stock splits"}
+{"q": "breakout resistance biasanya berhasil berapa persen?", "want": "success rate of resistance breakouts"}
+{"q": "RSI di bawah 30 beneran mantul ga?", "want": "bounce frequency after oversold RSI"}
+{"q": "golden cross di BBNI terakhir kapan, abis itu naik berapa", "want": "last golden cross and following return"}
+{"q": "BREN dari IPO udah naik berapa kali lipat", "want": "total multiple since listing"}
+{"q": "Saham IPO 2026 mana yang paling jeblok dari harga perdana?", "want": "worst 2026 IPOs versus offer price"}
+{"q": "volume ADRO paling gede sepanjang sejarah kapan?", "want": "record volume day"}
+{"q": "How did IHSG do during the March 2020 crash?", "want": "index fall in COVID crash"}
+{"q": "berapa lama IHSG pulih setelah covid", "want": "recovery time after 2020 crash"}
+{"q": "foreign net buy terbesar sehari di 2026 saham apa?", "want": "biggest single-day foreign buy this year"}
+{"q": "AK terakhir akumulasi BBCA kapan ya", "want": "last accumulation period by broker AK"}
+{"q": "gap di ASII yang belum ketutup ada di harga berapa?", "want": "unfilled price gaps and levels"}
+{"q": "siapa broker yang paling sering net buy sehari sebelum saham ARA?", "want": "brokers most often buying the day before limit-up"}
+{"q": "saham apa yang naik terus 8 minggu berturut turut tahun ini", "want": "stocks with long weekly winning streaks"}
+{"q": "best performing sector in 2026?", "want": "sector ranking by yearly return"}
+{"q": "PTBA tiap habis cum date dividen turunnya berapa?", "want": "typical ex-dividend drop"}
+{"q": "window dressing itu beneran ada ga di IDX?", "want": "evidence of year-end rally"}
+{"q": "january effect di saham small cap ada?", "want": "January effect in small caps"}
+{"q": "harga tertinggi CUAN 52 minggu terakhir berapa, skrg jauh ga", "want": "52-week high and distance now"}
+{"q": "MDKA kapan terakhir di bawah 1500?", "want": "last date below a price level"}
+{"q": "konglo mana yang sahamnya paling moncer tahun ini", "want": "best conglomerate group this year"}
+{"q": "breadth market waktu crash kemarin kyk apa", "want": "advancers versus decliners during last crash"}
+{"q": "saham paling sering ARB tahun ini", "want": "most frequent lower auto-reject stocks"}
+{"q": "hammer di daily itu winrate nya brp", "want": "hammer candle win rate"}
+{"q": "double bottom di saham IDX sering jalan ga?", "want": "double bottom success frequency"}
+{"q": "kalo asing masuk BBRI harga biasanya ikut naik?", "want": "relation of foreign buying to BBRI price"}
+{"q": "INDF vs ICBP setahun terakhir menang mana", "want": "compare two stocks' yearly return"}
+{"q": "kapan bandar mulai masuk PANI?", "want": "start date of accumulation before rally"}
+{"q": "how many times has TPIA dropped more than 10% in a day?", "want": "count of big one-day drops"}
+{"q": "rata2 range harian BUMI sebulan ini berapa persen", "want": "average daily range"}
+{"q": "NCKL pernah breakout ATH ga tahun ini, kapan", "want": "breakout dates this year"}
+{"q": "saham LQ45 mana yg masih di bawah harga awal tahun", "want": "index members negative year to date"}
+{"q": "Berapa kali IHSG turun lebih dari 3% dalam sehari selama 2025-2026?", "want": "count of big index down days"}
+{"q": "BK net buy apa paling besar selama Oktober, sekarang untung ga", "want": "BK October top buy and current gain"}
+{"q": "saham yg paling cepet naik 2x lipat tahun ini brp hari", "want": "fastest doublers and days taken"}
+{"q": "UNVR udah downtrend dari kapan", "want": "start date of long downtrend"}
+{"q": "EMTK seminggu setelah ARA biasanya ngapain", "want": "behaviour in week after upper limit"}
+{"q": "last time BBCA fell 5 days in a row?", "want": "last five-day losing streak"}
+{"q": "Pas rebalancing MSCI November kemarin saham masuk naik atau malah dibuang", "want": "price reaction around index rebalancing"}
+{"q": "TOBA performa Q3 vs Q4 gimana", "want": "quarterly return comparison"}
+{"q": "crossing terbesar tahun ini di saham apa, harganya naik ga setelahnya", "want": "biggest crossing and price afterwards"}
+{"q": "bulan ramadhan IHSG cenderung naik apa turun sih", "want": "index behaviour during Ramadan"}
+{"q": "abis libur lebaran biasanya market gimana", "want": "index move after Eid holiday"}
+{"q": "santa rally 5 hari terakhir desember, historisnya gimana?", "want": "last-five-days-of-year returns"}
+{"q": "waktu pengumuman MSCI bikin IHSG anjlok januari, saham apa yg paling tahan?", "want": "most resilient stocks in that selloff"}
+{"q": "SIDO pernah ngasih return 20% dalam sebulan ga?", "want": "whether a monthly gain ever happened"}
+{"q": "winrate beli saham pas buka lalu jual sore berapa buat BBTN", "want": "open-to-close win rate"}
+{"q": "saham yang asing beli 5 hari berturut-turut, biasanya 10 hari kemudian naik brp % rata2?", "want": "forward return after five foreign buy days"}
+{"q": "kalo RSI < 30 dan asing net buy di hari yg sama, 20 hari kemudian hasilnya gimana", "want": "combined signal's 20-day result"}
+{"q": "brp persen kejadian volume spike 3x lipat yang lanjut naik min 5% dalam 10 hari?", "want": "hit rate of 5% after volume spike"}
+{"q": "setelah breakout MA200, berapa sering harga balik lagi ke bawahnya dalam 2 minggu", "want": "false breakout rate over MA200"}
+{"q": "YP net buy gede di satu saham itu sinyal bagus atau jelek? buktiin pake data", "want": "forward returns after heavy YP buying"}
+{"q": "mana lebih ampuh di IDX, golden cross MA 20/50 atau MACD cross?", "want": "compare two signals' results"}
+{"q": "kalau saham gap up lebih dari 5% saat buka, close hari itu biasanya di atas atau bawah open?", "want": "intraday follow-through after gap up"}
+{"q": "saham bank apa yg paling cepet rebound tiap IHSG koreksi 10%?", "want": "fastest recovering banks in corrections"}
+{"q": "cari saham yg 3 kali terakhir nyentuh support 200 hari selalu mantul min 8%", "want": "stocks with repeated strong support bounces"}
+{"q": "Kalau beli BBRI tiap RSI di bawah 35 terus jual setelah 20 hari, totalnya cuan berapa sejak 2021?", "want": "simple strategy backtest on BBRI"}
+{"q": "SL 5% TP 15% di entry breakout volume, expectancy nya berapa?", "want": "expectancy with stop and target"}
+{"q": "TP berapa persen yang paling optimal kalau entry pas bullish engulfing, hold max 2 minggu?", "want": "best target for engulfing entries"}
+{"q": "abis ARA 2 hari berturut, peluang hari ketiga ARA lagi berapa dan peluang ARB berapa", "want": "third-day odds after two limit-ups"}
+{"q": "saham yang naik di atas 100% tahun ini, 3 bulan sebelum naik ciri-cirinya apa?", "want": "common traits before big winners"}
+{"q": "asing keluar dari BBCA tapi harga tetep naik, pernah kejadian ga? kapan aja", "want": "periods of price rise despite foreign selling"}
+{"q": "kalo broker BK sama AK barengan akumulasi, sebulan kemudian rata2 return nya?", "want": "return after joint broker accumulation"}
+{"q": "Which candlestick pattern had the highest win rate on LQ45 stocks over the last 3 years?", "want": "best candle pattern on LQ45"}
+{"q": "berapa lama rata-rata dari akumulasi pertama kali terdeteksi sampai harga mulai terbang", "want": "lag from accumulation to rally"}
+{"q": "saham mana yang paling konsisten hijau tiap januari 5 tahun terakhir, rata2 brp %", "want": "consistent January gainers with average"}
+{"q": "kalau IHSG turun 2% sehari, sektor apa yg biasanya malah naik?", "want": "sectors rising on index down days"}
+{"q": "breakout pas volume tinggi vs breakout volume tipis, mana yg lebih sering gagal", "want": "breakout failure by volume level"}
+{"q": "double top yg udah konfirmasi turunnya rata2 berapa persen dan brp hari", "want": "average drop and duration after double top"}
+{"q": "saham apa yg tiap senin turun jumat naik polanya paling kuat", "want": "strongest weekday pattern stocks"}
+{"q": "BUVA sebelum naik gila2an, broker mana yang ngumpulin duluan?", "want": "early accumulating brokers before rally"}
+{"q": "DSSA sebulan sebelum ATH asingnya beli atau jualan", "want": "foreign flow before an all-time high"}
+{"q": "kalo beli saham yg top gainer hari ini dan jual besok, rata2 untung atau rugi", "want": "next-day return of buying top gainers"}
+{"q": "abis suspend dibuka lagi, biasanya lanjut naik atau ARB?", "want": "behaviour after suspension lifted"}
+{"q": "saham masuk UMA itu seminggu kemudian gimana nasibnya", "want": "returns after unusual activity notice"}
+{"q": "rights issue di 2026 mana aja yg harganya malah naik setelah ex date", "want": "rights issues followed by gains"}
+{"q": "gap up karena asing masuk vs gap up karena lokal, mana yang lebih awet", "want": "gap persistence by buyer type"}
+{"q": "pas asing net sell IHSG lebih dari 1T sehari, besoknya IHSG ngapain biasanya?", "want": "next-day index after heavy foreign selling"}
+{"q": "3 bulan terakhir, sinyal breakout di saham mana yang paling sering palsu?", "want": "stocks with most false breakouts"}
+{"q": "waktu krisis 2020 vs crash 2025 vs crash 2026, mana yang paling dalem dan paling lama pulih?", "want": "compare three crashes depth and recovery"}
+{"q": "kalau saham turun 30% dari puncak, brp persen yg balik ke puncak dalam 6 bulan?", "want": "recovery odds after 30% drawdown"}
+{"q": "average into falling knife: beli BUMI tiap turun 7% hasilnya gimana setahun ini", "want": "result of averaging down"}
+{"q": "stoploss 3% kekecilan ga buat swing di PANI? sering kena dulu baru naik?", "want": "how often tight stop hits before rally"}
+{"q": "for a minimum 10% gain within 30 days, which setup has worked most often in 2026?", "want": "setup with best hit rate"}
+{"q": "crossing di harga premium jauh di atas pasar, abis itu sahamnya naik ga", "want": "returns after premium negotiated deals"}
+{"q": "kalau nego gede muncul 3x seminggu di saham kecil, biasanya apa yg terjadi sebulan kemudian", "want": "outcome after repeated negotiated deals"}
+{"q": "saham batubara lebih sering naik di bulan apa, dan tahun ini sesuai ga?", "want": "coal seasonality versus this year"}
+{"q": "sektor apa yang leading duluan sebelum IHSG reli?", "want": "which sector moves first before rallies"}
+{"q": "abis IHSG cetak ATH, 1 bulan kemudian biasanya lanjut apa koreksi", "want": "index returns after all-time highs"}
+{"q": "broker mana yang paling jago timing beli di bawah tahun ini?", "want": "brokers buying nearest to lows"}
+{"q": "broker mana yg paling sering nyangkut beli di pucuk", "want": "brokers most often buying at highs"}
+{"q": "CC realized profit paling gede tahun ini dari saham apa dan kapan exit nya", "want": "CC's biggest realised gain and exit"}
+{"q": "XL sama XC biasanya lawan arah sama asing ya? cek setahun", "want": "how often brokers oppose foreign flow"}
+{"q": "inverted hammer di downtrend vs morning star, mana lebih bisa dipercaya buat saham second liner", "want": "compare reversal candles on mid caps"}
+{"q": "cup and handle yg selesai tahun ini, berapa yg nyampe target?", "want": "cup-and-handle target hit count"}
+{"q": "saham yg 2025 jadi top 20 gainer, di 2026 nasibnya gimana?", "want": "next-year fate of past winners"}
+{"q": "apakah saham yang turun paling dalam di H1 cenderung rebound di H2?", "want": "mean reversion first to second half"}
+{"q": "brp kali ADMR nyentuh 1000 terus mental lagi", "want": "count of rejections at price level"}
+{"q": "MBMA kalo udah naik 5 hari berturut, hari ke 6 biasanya gimana", "want": "behaviour after five up days"}
+{"q": "pas harga minyak naik kencang maret lalu, saham energi mana yang paling ngangkat", "want": "energy leaders in a past period"}
+{"q": "return BRIS sebelum dan sesudah masuk indeks LQ45", "want": "returns before and after index inclusion"}
+{"q": "kalau asing akumulasi diem2 sambil harga sideways 1 bulan, seberapa sering berujung breakout?", "want": "breakout odds after quiet foreign accumulation"}
+{"q": "show me every time INCO rose more than 15% in a week and what happened next", "want": "past big weeks and aftermath"}
+{"q": "dividen yield gede di PTBA biasanya harga udah naik sebelum cum date ga? brp hari sebelumnya paling enak masuk", "want": "best entry days before cum date"}
+{"q": "antara beli pas breakout atau nunggu retest, mana return nya lebih gede?", "want": "breakout entry versus retest entry"}
+{"q": "HAKA gede di 30 menit pertama, closing hari itu sering hijau ga?", "want": "close outcome after strong opening aggression"}
+{"q": "sesi 1 naik kencang, sesi 2 sering dibanting ga di saham gorengan?", "want": "session two reversal frequency"}
+{"q": "auto reject bawah berjilid jilid paling panjang di 2026 siapa, brp total turunnya", "want": "longest limit-down run and total loss"}
+{"q": "bandar dump biasanya keliatan berapa hari sebelum harga ambruk?", "want": "lead time of distribution before crash"}
+{"q": "saham yg asing jual terus sebulan tapi ga turun, abis itu performanya gimana", "want": "returns after absorbed foreign selling"}
+{"q": "if I had bought the top 5 foreign net buy stocks every Monday in 2026, what would my return be?", "want": "weekly follow-the-foreign strategy result"}
+{"q": "entry MA20 pantulan, TP 8% SL 4%, di saham IDX30, saham mana yg paling cocok", "want": "best stock for that rule"}
+{"q": "death cross di IHSG itu seberapa akurat buat tanda bearish?", "want": "reliability of index death cross"}
+{"q": "BRPT setiap kali MACD cross di bawah nol, 2 minggu kemudian naik berapa kali dari total", "want": "hit count after MACD cross"}
+{"q": "tahun ini lebih enak swing di big caps atau small caps?", "want": "swing results by market cap size"}
+{"q": "saham kertas INKP TKIM polanya sama ga? siapa duluan gerak", "want": "which of two stocks leads"}
+{"q": "abis dirumorin akuisisi terus naik tinggi, volume biasanya kering dalam berapa hari", "want": "how fast spike volume fades"}
+{"q": "pas rupiah melemah tajam, saham eksportir beneran outperform?", "want": "exporters' returns in rupiah weakness"}
+{"q": "kalo close di atas high 20 hari + asing beli, peluang naik 7% sebelum turun 4% brp?", "want": "target-before-stop probability"}
+{"q": "hold 5 hari vs 20 hari vs 60 hari setelah sinyal akumulasi, mana paling optimal", "want": "best holding period after accumulation"}
+{"q": "kejadian three white soldiers di saham perbankan 2 tahun terakhir, list sama hasilnya", "want": "each occurrence and its result"}
+{"q": "berapa persen saham IDX yang tahun ini ngalahin IHSG?", "want": "share of stocks beating index"}
+{"q": "saham apa yg drawdown nya paling kecil tapi return di atas 30% tahun ini", "want": "low-drawdown high-return stocks"}
+{"q": "sebelum delisting atau suspend panjang, biasanya ada tanda di broker summary ga", "want": "warning signs before long suspensions"}
+{"q": "jumat sore beli, senin pagi jual, profitable ga buat BBCA 2 tahun ini", "want": "weekend hold strategy result"}
+{"q": "KLBF kalo udah 3 bulan sideways, biasanya breakout ke atas atau bawah", "want": "direction after long consolidation"}
+{"q": "Bandingkan win rate sinyal akumulasi broker asing vs broker BUMN di saham LQ45, horizon 20 hari, sepanjang 2025 dan 2026 terpisah.", "want": "hit rates by broker group and year"}
+{"q": "Saham mana yg urutannya: asing jual dulu 2 minggu, lalu broker lokal besar nampung, lalu volume meledak, dan abis itu naik minimal 25%?", "want": "stocks matching ordered sequence with minimum gain"}
+{"q": "Kalau syaratnya harga di atas MA200, RSI balik naik dari 40, dan net buy top 3 broker positif, berapa rata2 return 10 hari dan berapa sampel nya? signifikan ga?", "want": "multi-condition result, sample size, significance"}
+{"q": "kenapa sinyal breakout bulan November banyak yang gagal dibanding Juli?", "want": "explain failure difference between two months"}
+{"q": "Test apakah bullish divergence RSI lebih akurat waktu IHSG uptrend atau downtrend", "want": "signal accuracy by market regime"}
+{"q": "winrate 68% dari 25 kejadian itu bisa dipercaya ga? brp kemungkinan cuma kebetulan", "want": "confidence interval on a win rate"}
+{"q": "Dari semua saham yang naik >50% dalam 1 bulan di 2026, berapa persen yang didahului akumulasi broker yg sama selama 10 hari? Dan kebalikannya, dari akumulasi begitu berapa yg beneran naik?", "want": "both directions of precursor probability"}
+{"q": "rank these by historical 20-day return on BBCA, BBRI, BMRI: golden cross, oversold RSI, foreign buy streak", "want": "rank signals across three banks"}
+{"q": "Distribusi return 30 hari setelah double bottom: median, rata2, yg terburuk, yg terbaik, dan berapa yg rugi lebih dari 10%", "want": "full outcome distribution after pattern"}
+{"q": "apakah efek asing beli masih kerja di 2026 atau udah ga relevan dibanding 2022-2023?", "want": "whether foreign-flow edge has decayed"}
+{"q": "Buat saham dengan value transaksi harian di atas 20M aja, kondisi apa yg paling sering ngasih +15% sebelum kena -7% dalam 40 hari?", "want": "best condition under liquidity and risk limits"}
+{"q": "kalau entry di open besoknya setelah sinyal, bukan di close hari sinyal, hasil strategi volume breakout berubah brp?", "want": "effect of realistic entry timing"}
+{"q": "udah dipotong fee 0.15 beli 0.25 jual, masih untung ga scalping pola HAKA di GOTO dan BUMI", "want": "net-of-fee intraday result"}
+{"q": "MFE dan MAE rata2 entry golden cross di sektor energi berapa, biar gue bisa set SL TP", "want": "excursions to set stop and target"}
+{"q": "trailing stop 8% vs fixed TP 20% buat saham momentum, mana lebih gede hasilnya 3 tahun ini", "want": "compare exit rules"}
+{"q": "Di tanggal 28-31 Januari 2026 waktu market crash, broker apa yang justru nampung dan sekarang posisinya untung berapa?", "want": "crash buyers and their current profit"}
+{"q": "Waktu IHSG jatuh bulan April 2025, saham apa yg asing beli pas panik dan setahun kemudian jadi multibagger?", "want": "foreign panic buys that became multibaggers"}
+{"q": "sebutin 5 kasus di mana akumulasi keliatan bagus banget tapi harganya malah anjlok, apa bedanya sama yg berhasil", "want": "failed cases versus successful ones"}
+{"q": "head and shoulders gagal itu sering ga, dan kalau gagal naiknya berapa jauh", "want": "failed pattern frequency and rally"}
+{"q": "Pola chart mana yang hasilnya bagus di timeframe 1 jam tapi jelek di daily?", "want": "patterns differing by timeframe"}
+{"q": "is there a combination of two indicators that beat buy-and-hold on ASII over 5 years, after costs?", "want": "pair beating buy and hold"}
+{"q": "setelah CA seperti stock split, broker summary berubah polanya ga? bandingin 1 bulan sebelum dan sesudah untuk DSSA", "want": "broker behaviour before and after split"}
+{"q": "Urutkan konglomerasi Prajogo, Bakrie, Salim, Sinarmas berdasarkan return tiap kuartal 2026, kapan rotasinya pindah", "want": "group rotation timing by quarter"}
+{"q": "kalau satu saham di grup Barito ARA, saham saudaranya ikut naik dalam 3 hari seberapa sering", "want": "spillover frequency within group"}
+{"q": "Ada ga broker yang akumulasinya konsisten diikuti kenaikan >10% di saham tertentu? kasih pasangan broker-saham paling akurat beserta jumlah sampelnya", "want": "most predictive broker-stock pairs"}
+{"q": "itu yg tadi akurat karena emang edge atau karena market lagi bullish aja? bandingin sama hari random", "want": "signal versus random baseline"}
+{"q": "Sinyal yg dulu bagus di 2021-2024, diuji di 2025-2026 masih bertahan ga?", "want": "out-of-sample test of signals"}
+{"q": "median hari sampai nyentuh +10% setelah breakout 52 week high, dan berapa persen ga pernah nyampe dalam 6 bulan", "want": "time to target and never-reached share"}
+{"q": "berapa drawdown terdalam kalau gue ikutin strategi beli RSI oversold di LQ45 dari 2020, max posisi 5 saham", "want": "portfolio backtest maximum drawdown"}
+{"q": "losing streak terpanjang strategi breakout 20 hari di IDX80 brp kali, buat ngukur mental sama sizing", "want": "longest consecutive losses of strategy"}
+{"q": "karakter pergerakan PANI vs CUAN vs BREN 20 hari sebelum masing masing drop terbesarnya, ada kesamaan?", "want": "shared traits before biggest drops"}
+{"q": "find past stocks whose last 60 days looked like BUMI right now, and show what they did after", "want": "similar past price shapes and outcomes"}
+{"q": "kalo asing distribusi tapi harga naik 10% dalam seminggu, sebulan kemudian mayoritas lanjut atau balik arah? pisahin big cap dan small cap", "want": "divergence outcome split by size"}
+{"q": "dari jam berapa biasanya low harian terbentuk di saham2 bank besar?", "want": "time of day of daily lows"}
+{"q": "BBCA turun 8 bulan ini, historisnya pernah separah dan selama ini kapan aja, terus baliknya butuh berapa lama", "want": "comparable past declines and recoveries"}
+{"q": "for stocks that gapped down more than 7% on heavy volume, how often was buying at close profitable after 5, 10 and 20 days?", "want": "multi-horizon returns after heavy gap down"}
+{"q": "Hari pertama IPO ARA, hari ke-30 masih di atas harga perdana berapa persen? bandingin yg underwriternya YP vs CC", "want": "IPO outcomes by underwriter"}
+{"q": "underwriter mana yang IPO nya paling sering jebol bawah harga perdana setelah 6 bulan", "want": "underwriters with worst IPO outcomes"}
+{"q": "pas asing net buy tapi lewat nego doang, efek ke harga beda ga sama beli di pasar reguler", "want": "negotiated versus regular buying effect"}
+{"q": "pernah ga ada saham yg 3 sinyal sekaligus (morning star, volume 5x, asing masuk) muncul di hari yg sama, abis itu gimana", "want": "rare triple-signal occurrences and results"}
+{"q": "kalau gue masuk tiap saham yg muncul di akumulasi tertinggi mingguan terus tahan 1 bulan, menang lawan IHSG ga, tiap bulan berapa selisihnya", "want": "monthly excess return versus index"}
+{"q": "berapa sering support yang udah dites 3x akhirnya jebol di tes ke 4", "want": "break odds on fourth support test"}
+{"q": "Which months in the last six years were the worst for property stocks, and what did they have in common?", "want": "worst property months and common factors"}
+{"q": "apa yang membedakan breakout BRMS yang sukses bulan Agustus dengan yang gagal bulan Oktober?", "want": "differences between successful and failed breakout"}
+{"q": "saham yg rally besar setelah lama tidur, brp lama rata2 tidurnya dan tanda pertama bangunnya apa", "want": "dormancy length and first wake-up sign"}
+{"q": "kalau IHSG minggu pertama januari merah, sisa januari dan setahunnya biasanya gimana? sampelnya brp tahun", "want": "first-week effect with sample count"}
+{"q": "ubah RSI 14 jadi RSI 7, atau ambang 30 jadi 25, hasil di TLKM jadi lebih bagus ga atau cuma overfit?", "want": "parameter sensitivity and overfit check"}
+{"q": "akurasi sinyal akumulasi turun ga kalau nunggu konfirmasi 3 hari dulu? trade off return yg kelewat brp", "want": "cost and benefit of waiting confirmation"}
+{"q": "brp persen ARA yang ternyata dibuang broker yg sama besok paginya, broker mana pelakunya paling sering", "want": "brokers who dump after limit-up"}
+{"q": "dalam 1 tahun terakhir, sektor mana yang sinyal teknikalnya paling bisa diandalkan dan mana yang paling random", "want": "signal reliability by sector"}
+{"q": "saham ap yg paling bnyk naik stlh diborong asing bln lalu", "want": "top gainers after last month foreign buying"}
+{"q": "ihsg tahun 2026 ttup berapa persen, lebih jelek dari 2025?", "want": "index yearly return versus last year"}
+{"q": "ENRG paling tinggi pernah brp dan kpn", "want": "record high price and date"}
+{"q": "kemarin yg ARA ada berapa saham, lebih rame dr rata2 ga", "want": "limit-up count versus average"}
+{"q": "ada saham yg naik tiap bulan sepanjang 2026?", "want": "stocks up in all twelve months"}
+{"q": "net buy asing di IHSG per bulan tahun ini dong", "want": "monthly foreign net flow table"}
+{"q": "did ANTM follow gold's big moves this year?", "want": "ANTM response to gold price moves"}
+{"q": "pucuk CDIA kemarin tanggal brp, udah turun brp dari situ", "want": "peak date and fall since"}
+{"q": "MAPI abis laporan keuangan biasanya loncat atau drop?", "want": "price reaction around earnings dates"}
+{"q": "saham rokok 5 tahun ini masih ada yg cuan ga", "want": "five-year returns of cigarette stocks"}
+{"q": "rekor tertinggi nilai transaksi harian bursa kapan dan brp triliun?", "want": "record daily market turnover and its date"}

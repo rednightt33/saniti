@@ -1379,11 +1379,17 @@ class ScreenerTableHealthTests(unittest.TestCase):
         self.assertEqual(self.read(self.ID), (
             "⚠️ Hitungan Screener baru bermasalah: 3 hitungan gagal berturut-turut; data terbit yang lebih baru sudah menunggu 52 menit\n"
             "Screener baru sekarang memakai data Wed 23 Dec 2026. Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi "
-            "sendiri. Dicek oleh EDGE situs beta, Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table di Railway "
+            "sendiri. Mesin untuk situs beta, dicek Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table-beta di Railway "
             "(ROUND_FAILED, state_unavailable)."))
         self.assertIn("tidak terbaca sejak 3 jam", self.read(self.ID, failures=0, behind_minutes=0, unread_minutes=180))
         self.assertIn("tidak menjawab sejak sekitar 15 menit", self.read("screener-table-beta-down-2026-12-28-181500", event="down", minutes=15,
                                                                          table_day=None, failures=0, behind_minutes=0))
+        late = self.read("screener-table-beta-late-2026-12-28-200500", event="late", at="2026-12-28 20:05:00", failures=0, behind_minutes=0)
+        self.assertTrue(late.startswith("⚠️ Harga saham hari ini belum masuk (Mon 28 Dec 2026)"))
+        self.assertIn("memakai data Wed 23 Dec 2026", late)
+        # each site's engine is named: the beta reads a copy of its own (ERRORS M1659)
+        self.assertIn("situs live", self.read("screener-table-live-failing-2026-12-28-181500", site="live"))
+        self.assertIn("log layanan screener-table di Railway", self.read("screener-table-live-failing-2026-12-28-181500", site="live"))
         self.assertTrue(self.read("screener-table-beta-normal-2026-12-28-181500", event="normal", failures=0, behind_minutes=0).startswith("✅"))
 
     def test_only_the_fixed_shape_is_taken(self):
@@ -1600,6 +1606,7 @@ class AssetPublishTests(unittest.TestCase):
     FAILED = {"event": "failed", "since": "2026-12-26 08:35", "error": "EndpointConnectionError", "runs": 1}
     LATE = {"event": "late", "since": "2026-12-26 08:36", "hours": 4}
     BACK = {"event": "recovered", "since": "2026-12-26 08:35", "after": "failed"}
+    PRICES = {"event": "prices_late", "day": "2026-12-26", "there": 3, "of": 486}            # UD964
 
     def test_what_each_notice_says(self):
         import telegram_monitor as tm
@@ -1610,6 +1617,9 @@ class AssetPublishTests(unittest.TestCase):
         self.assertIn("Jalan terakhir yang selesai: 2026-12-26 08:36 WIB, 4 jam lalu (seharusnya tiap jam).", say("late", self.LATE))
         self.assertEqual(say("recovered", self.BACK), "✅ Publikasi file crypto berjalan lagi, setelah gagal sejak 2026-12-26 08:35 WIB.")
         self.assertIn("setelah tertinggal sejak", say("recovered", {**self.BACK, "after": "late"}))
+        self.assertEqual(say("prices_late", self.PRICES), "⚠️ Harga harian koin 26/12/2026 belum masuk\nBaru ada untuk 3 dari 486 koin, seharusnya lengkap sebelum 09:00 WIB. Pengambilan harga harian "
+                         "(asset-price-cron) mungkin tidak berjalan atau berhenti di tengah. Grafik harian berhenti di hari sebelumnya; Anda dikabari saat sudah masuk.")
+        self.assertEqual(say("prices_back", {**self.PRICES, "event": "prices_back", "there": 485}), "✅ Harga harian koin 26/12/2026 sudah masuk (485 dari 486 koin).")
 
     def test_anything_else_is_refused(self):
         import telegram_monitor as tm
@@ -1617,6 +1627,8 @@ class AssetPublishTests(unittest.TestCase):
         for name, d in ((good, {**self.FAILED, "note": "x"}), (good, {**self.FAILED, "error": "a b"}), (good, {**self.FAILED, "error": "<b>x</b>"}), (good, {**self.FAILED, "runs": 0}),
                         (good, {**self.FAILED, "runs": True}), (good, {**self.FAILED, "since": "2026-12-26"}), (good, self.LATE), (good, None),
                         ("asset-publish-late-20261226T013500", {**self.LATE, "hours": 0}), ("asset-publish-recovered-20261226T013500", {**self.BACK, "after": "x"}),
+                        ("asset-publish-prices_late-20261227T023500", {**self.PRICES, "there": 487}), ("asset-publish-prices_late-20261227T023500", {**self.PRICES, "day": "2026-13-26"}),
+                        ("asset-publish-prices_back-20261227T023500", self.PRICES),
                         ("asset-publish-other-20261226T013500", self.FAILED), ("asset-publish-failed-2026", self.FAILED)):
             with self.assertRaises(ValueError):
                 tm.parse_asset_publish(name, d)

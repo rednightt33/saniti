@@ -60,6 +60,13 @@ def test_the_check_catches_an_overclaim_on_either_site():
     assert [m for m, _ in r['stale']] == ['M9101', 'M9102', 'M9103', 'M9104'], r
 
 
+def test_both_sites_named_in_one_phrase_are_the_live_claim():
+    """"on the beta and the live site since" was read as the beta alone, so nine true headings of 2026-12-27 were called stale."""
+    text = (f'### M9111 — planted (2026-12-27; fixed in `{OLD}`, on the beta and the live site since 2026-12-27)\n\n- body\n\n'
+            f'### M9112 — planted (2026-12-27; fixed in `{NEW}`, on the beta and the live site since 2026-12-27)\n\n- body\n')
+    assert [m for m, _ in record_status.status(text, {'beta': NEW, 'live': OLD})['stale']] == ['M9112']
+
+
 def test_a_mixed_heading_is_judged_clause_by_clause():
     """A heading with a live part and a branch part: each clause by the commit it names."""
     text = (f'### M9201 — planted (2026-11-22; fixed in `{OLD}`, on the live site; a part fixed in `{NEW}` on the branch, '

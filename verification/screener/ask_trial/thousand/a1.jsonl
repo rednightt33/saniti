@@ -1,0 +1,200 @@
+{"q": "saham apa yang lagi diborong asing?", "want": "Stocks with largest foreign net buying now"}
+{"q": "bandar GOTO udah keluar belum ya", "want": "Whether big brokers have exited GOTO"}
+{"q": "siapa yang paling banyak beli BBCA hari ini?", "want": "Top buying brokers of BBCA today"}
+{"q": "YP hari ini jualan apa aja", "want": "Stocks broker YP sold most today"}
+{"q": "broker summary BMRI minggu ini", "want": "This week's broker summary for BMRI"}
+{"q": "ANTM lagi akumulasi atau distribusi?", "want": "Accumulation or distribution status of ANTM"}
+{"q": "top 5 broker penjual TLKM kemarin", "want": "Five biggest TLKM sellers yesterday"}
+{"q": "asing net buy atau net sell di BBRI bulan ini", "want": "BBRI foreign net flow this month"}
+{"q": "AK lagi ngumpulin saham apa?", "want": "Stocks broker AK is accumulating"}
+{"q": "berapa average harga beli BK di ASII?", "want": "BK's average buy price in ASII"}
+{"q": "saham dengan akumulasi terbesar 1 minggu terakhir", "want": "Stocks with biggest accumulation past week"}
+{"q": "who sold the most BBNI last week?", "want": "Top BBNI sellers last week"}
+{"q": "kode broker ZP itu siapa", "want": "Broker name and type for code ZP"}
+{"q": "nego BUMI hari ini gede ga?", "want": "Size of BUMI negotiated deals today"}
+{"q": "ada crossing di DEWA ga kemarin", "want": "Crossing deals in DEWA yesterday"}
+{"q": "domestik lagi buang saham apa", "want": "Stocks domestic investors are selling most"}
+{"q": "CUAN siapa bandarnya", "want": "Dominant broker(s) behind CUAN"}
+{"q": "net foreign IHSG hari ini berapa", "want": "Whole-market foreign net today"}
+{"q": "BRPT dibeli ritel atau institusi sih?", "want": "Retail versus institutional buyers of BRPT"}
+{"q": "saham yang banyak dibeli broker ritel minggu ini", "want": "Stocks retail brokers bought most"}
+{"q": "PANI top buyer 3 bulan terakhir", "want": "Largest PANI buyers over three months"}
+{"q": "is smart money buying ADRO?", "want": "Signs of informed accumulation in ADRO"}
+{"q": "saham yg lg distribusi parah apa aj", "want": "Stocks under heaviest distribution"}
+{"q": "CC hari ini total transaksinya berapa", "want": "Broker CC total traded value today"}
+{"q": "KZ pegang MDKA berapa lot sekarang", "want": "KZ's accumulated net position in MDKA"}
+{"q": "top broker asing yang beli UNTR", "want": "Foreign brokers buying UNTR"}
+{"q": "ada aksi beli agresif di INCO?", "want": "Aggressive buying in INCO's trades"}
+{"q": "HAKA vs HAKI di BRMS hari ini", "want": "Buyer-initiated versus seller-initiated volume of BRMS"}
+{"q": "saham apa yang ada nego jumbo hari ini", "want": "Stocks with unusually large negotiated deals"}
+{"q": "asing masuk sektor apa minggu ini", "want": "Sector foreign inflow this week"}
+{"q": "net sell asing terbesar sepanjang 2026", "want": "Biggest foreign net sells year to date"}
+{"q": "MNCN bandarmologinya gimana", "want": "Bandarmology summary of MNCN"}
+{"q": "brp harga rata2 asing beli BBCA tahun ini", "want": "Foreign average buy price of BBCA YTD"}
+{"q": "ELSA ada yang ngumpulin diam2 ga", "want": "Quiet accumulation in ELSA"}
+{"q": "show me the top accumulating brokers in AMMN", "want": "Top net buying brokers of AMMN"}
+{"q": "XL dan XC borong saham apa bareng", "want": "Stocks retail brokers XL and XC both bought"}
+{"q": "broker mana yang paling untung di GOTO", "want": "Most profitable brokers in GOTO"}
+{"q": "yang beli di harga atas PTRO siapa aja", "want": "Brokers who bought PTRO at high prices"}
+{"q": "konsentrasi broker di WIFI tinggi ga", "want": "Broker concentration level in WIFI"}
+{"q": "saham yang cuma dikuasai 1-2 broker apa aja", "want": "Stocks with extreme buyer concentration"}
+{"q": "MG tadi beli apa", "want": "Stocks broker MG bought today"}
+{"q": "portofolio broker DX skrg apa aja yg paling gede", "want": "Broker DX's largest accumulated holdings"}
+{"q": "berapa lot asing keluar dari ASII seminggu ini", "want": "ASII foreign net sell lots this week"}
+{"q": "saham apa yg asing beli 5 hari beruntun", "want": "Stocks with five-day foreign buying streak"}
+{"q": "TPIA distribusi ga sih abis naik", "want": "Distribution after TPIA's rise"}
+{"q": "bandar ENRG masih nampung?", "want": "Whether ENRG accumulators are still absorbing"}
+{"q": "LG lagi ngapain di BUKA", "want": "LG's activity in BUKA"}
+{"q": "siapa penampung pas BREN turun kemarin", "want": "Buyers who absorbed BREN's fall yesterday"}
+{"q": "list saham akumulasi asing tapi harga masih sideways", "want": "Sideways stocks with foreign accumulation"}
+{"q": "transaksi non reguler terbesar hari ini", "want": "Largest non-regular market transactions today"}
+{"q": "net buy YP per saham top 10 bulan ini", "want": "YP's ten biggest net buys this month"}
+{"q": "where is retail stuck right now?", "want": "Stocks where retail buyers hold losses"}
+{"q": "floating loss AK di UNVR berapa", "want": "AK's unrealised loss in UNVR"}
+{"q": "SMRA siapa aja yg lg buang barang", "want": "Brokers dumping SMRA"}
+{"q": "kalau MEDC, buyer sama sellernya lebih banyak mana", "want": "Number of buying versus selling brokers"}
+{"q": "big player lagi main di saham second liner mana", "want": "Second liners with big-player activity"}
+{"q": "asng vs lokal bbri 1 bln gmn", "want": "Foreign versus domestic flow in BBRI"}
+{"q": "saham LQ45 yang paling banyak diakumulasi", "want": "Most accumulated LQ45 stocks"}
+{"q": "ARTO average down broker mana aja", "want": "Brokers averaging down on ARTO"}
+{"q": "kapan terakhir asing net buy di HMSP", "want": "Last foreign net buying date for HMSP"}
+{"q": "BBCA turun tapi asing beli atau jual? siapa brokernya", "want": "Foreign flow and brokers during BBCA's fall"}
+{"q": "cek top buyer sama top seller CUAN 5 hari, average masing2 berapa", "want": "Top buyers and sellers with average prices"}
+{"q": "AK sama BK bulan ini searah atau lawanan di BMRI", "want": "Whether AK and BK trade same direction"}
+{"q": "saham yang diakumulasi asing tapi dijual domestik minggu ini, urutkan dari nilai terbesar", "want": "Foreign-buy domestic-sell divergence ranked by value"}
+{"q": "ANTM akumulasi sejak kapan, dan udah ngumpulin berapa miliar", "want": "Accumulation start date and total value"}
+{"q": "top buyer GOTO sekarang posisinya untung atau rugi", "want": "Profit or loss of current top buyers"}
+{"q": "bandingin akumulasi broker di ADRO bulan ini vs bulan lalu", "want": "Month-over-month accumulation change in ADRO"}
+{"q": "saham yg broker top 3-nya borong >30% volume hari ini", "want": "Stocks where top three buyers exceed 30 percent"}
+{"q": "YP masih pegang BUMI ga atau udah dibuang semua sejak oktober", "want": "YP's BUMI position change since October"}
+{"q": "siapa yg beli nego BRPT 2 minggu ini dan di harga berapa", "want": "Negotiated-deal buyers and prices for BRPT"}
+{"q": "crossing BBKP kemarin broker beli sama jualnya sama ga", "want": "Whether BBKP cross had same broker both sides"}
+{"q": "saham naik lebih dari 10% minggu ini tapi bandarnya jualan", "want": "Rising stocks with broker distribution"}
+{"q": "saham turun banyak bulan ini tapi asing terus ngumpulin", "want": "Falling stocks with persistent foreign accumulation"}
+{"q": "dari 10 broker pembeli PGAS, berapa yang asing berapa lokal", "want": "Foreign-local split among top PGAS buyers"}
+{"q": "broker ritel vs institusi di DEWA sebulan, siapa yang nampung siapa yang buang", "want": "Retail versus institutional net flow in DEWA"}
+{"q": "TLKM average asing 6 bulan dibanding harga sekarang", "want": "Foreign six-month average versus current price"}
+{"q": "AK akumulasi saham perbankan apa aja minggu ini selain big 4", "want": "AK's accumulation in smaller banks"}
+{"q": "saham sektor energi dengan net buy asing terbesar dan volumenya naik", "want": "Energy stocks with foreign buying and volume rise"}
+{"q": "INDF vs ICBP mana yang lebih diakumulasi", "want": "Compare accumulation between INDF and ICBP"}
+{"q": "broker mana yang tiap hari beli KLBF 2 minggu terakhir", "want": "Brokers buying KLBF every day lately"}
+{"q": "MDKA turun 4% hari ini, siapa yang paling banyak banting", "want": "Brokers driving MDKA's fall today"}
+{"q": "ada broker yang tiba-tiba aktif di RAJA padahal biasanya ga pernah?", "want": "Unusual new brokers active in RAJA"}
+{"q": "net buy asing saham grup Barito minggu ini satu-satu", "want": "Foreign flow per Barito group stock"}
+{"q": "grup Bakrie lagi diakumulasi siapa", "want": "Brokers accumulating Bakrie group stocks"}
+{"q": "saham yang asing sama ritel sama2 jual tapi harganya naik", "want": "Price rises despite foreign and retail selling"}
+{"q": "ASII posisi kumulatif asing dari awal tahun, grafiknya", "want": "Chart of cumulative ASII foreign flow YTD"}
+{"q": "tunjukin inventory chart broker BK, AK, ZP di BBCA 3 bulan", "want": "Cumulative position chart of three brokers"}
+{"q": "top seller BRIS hari ini itu jualan rugi atau profit taking?", "want": "Whether BRIS sellers realised gain or loss"}
+{"q": "saham yg nilai nego-nya lebih besar dari pasar reguler", "want": "Stocks where negotiated value exceeds regular"}
+{"q": "antara CPIN JPFA MAIN mana yg paling dikumpulin bandar", "want": "Rank three poultry stocks by accumulation"}
+{"q": "HRUM harga sekarang di atas atau di bawah modal bandar", "want": "HRUM price versus main accumulators' cost"}
+{"q": "broker pembeli terbesar PANI setahun ini modalnya berapa dan udah jual belum", "want": "Largest PANI buyer's cost and selling"}
+{"q": "BBNI, yang akumulasi pas turun di bulan Maret masih pegang ga", "want": "Whether March dip buyers still hold BBNI"}
+{"q": "saham dengan akumulasi tinggi tapi RSI masih di bawah 40", "want": "Accumulated stocks with RSI below 40"}
+{"q": "asing udah balik net buy belum setelah jualan panjang di BBRI", "want": "Whether foreign selling streak in BBRI ended"}
+{"q": "which brokers dumped AMRT this quarter and how much", "want": "Brokers selling AMRT this quarter, with values"}
+{"q": "ada saham yg broker sama beli terus tiap hari tapi harganya ga gerak?", "want": "Persistent single-broker buying with flat price"}
+{"q": "KB Valbury sama Mirae beda arah di saham apa aja hari ini", "want": "Stocks where two brokers trade oppositely"}
+{"q": "pola jam transaksi bandar di BRMS, biasanya beli pagi atau sore", "want": "Time-of-day pattern of large buying in BRMS"}
+{"q": "hari ini yang hajar kanan BUKA paling banyak broker apa", "want": "Brokers doing most aggressive buying in BUKA"}
+{"q": "MBMA di sesi 2 ada beli agresif gede ga", "want": "Session two aggressive buying in MBMA"}
+{"q": "lot besar di CUAN jam 3 sore tadi siapa", "want": "Large late-session trades and brokers"}
+{"q": "saham dengan tekanan jual agresif tertinggi tapi asing net buy", "want": "Aggressive selling despite foreign net buy"}
+{"q": "SCMA akumulasi atau cuma ritel fomo", "want": "Whether SCMA buying is institutional or retail"}
+{"q": "kalau lihat 3 bulan, siapa bandar utama MEDC dan sisa barangnya berapa", "want": "Main MEDC accumulator and remaining position"}
+{"q": "saham yg 3 hari ini volume meledak dan pembelinya cuma sedikit broker", "want": "Volume spikes with concentrated buyers"}
+{"q": "EMTK siapa yang jual ke siapa hari ini", "want": "Main sellers and buyers matched in EMTK"}
+{"q": "UNVR ritel makin banyak masuk ga dibanding 3 bulan lalu", "want": "Change in retail participation in UNVR"}
+{"q": "PTBA menjelang dividen kemarin asing masuk atau keluar", "want": "Foreign flow before PTBA dividend"}
+{"q": "INKP berapa persen transaksi dikuasai asing bulan ini", "want": "Foreign share of INKP turnover"}
+{"q": "saham IPO 2026 yang udah ditinggal penjamin emisinya", "want": "2026 IPOs whose underwriter brokers sold"}
+{"q": "broker underwriter IPO CDIA masih jaga harga ga", "want": "Underwriter broker support in CDIA"}
+{"q": "saya punya BUKA avg 150, bandar modalnya berapa ya, aman ga", "want": "Accumulator cost versus user's average"}
+{"q": "uptrend stocks where foreigners bought 20 days and top brokers haven't sold", "want": "Uptrend stocks with intact accumulation"}
+{"q": "BUMI volume gede banget, itu akumulasi atau distribusi terselubung", "want": "Judge whether BUMI's volume is distribution"}
+{"q": "ADMR net buy domestik institusi 2 minggu", "want": "Domestic institutional flow in ADMR"}
+{"q": "top 10 saham paling diakumulasi broker BUMN securities", "want": "Stocks most accumulated by state brokers"}
+{"q": "INCO vs MDKA vs ANTM, asing lebih milih yang mana Q4", "want": "Foreign preference among nickel stocks in Q4"}
+{"q": "bandingkan net foreign Desember 2026 sama Desember 2025 per sektor", "want": "Sector foreign flow year-on-year December"}
+{"q": "did foreigners buy or sell banks after the last BI rate decision?", "want": "Bank foreign flow after rate decision"}
+{"q": "kapan AK mulai masuk BREN dan average-nya berapa waktu itu", "want": "Entry date and price of AK in BREN"}
+{"q": "find stocks whose broker accumulation looks like CUAN before it flew", "want": "Stocks resembling CUAN's pre-rally accumulation"}
+{"q": "setiap kali asing net buy BBCA di atas 500M sehari, 5 hari kemudian naik berapa rata2 dan berapa kali naik", "want": "Forward returns after large foreign buy days"}
+{"q": "kalau broker AK akumulasi 5 hari berturut2 di ASII, seberapa sering harganya naik 3% dalam 2 minggu", "want": "Hit rate after AK buying streaks"}
+{"q": "broker mana yang paling jago timing di ANTM, beli sebelum naik", "want": "Brokers with best buy timing in ANTM"}
+{"q": "di saham GOTO, broker mana yang kalau beli biasanya harga malah turun", "want": "Contrarian-indicator brokers in GOTO"}
+{"q": "dalam 6 bulan terakhir, fase akumulasi BRPT itu kapan aja dan distribusinya kapan", "want": "Timeline of BRPT accumulation and distribution phases"}
+{"q": "apakah asing biasanya beli dulu baru harga naik atau harga naik dulu baru asing masuk di TLKM", "want": "Lead-lag between foreign flow and price"}
+{"q": "brokers who accumulated PTRO pre breakout, what percent have they unloaded?", "want": "Percent of pre-breakout holdings since sold"}
+{"q": "saham yang dalam 1 bulan top buyernya sudah beli >5% saham beredar", "want": "Brokers accumulating over 5 percent of shares"}
+{"q": "any sign brokers are passing PANI shares back and forth between themselves?", "want": "Possible matched trading between brokers"}
+{"q": "kelompok broker mana yang sering gerak bareng di saham small cap", "want": "Brokers that habitually trade together"}
+{"q": "YP sama PD kalau beli saham yang sama, biasanya besoknya gimana", "want": "Next-day returns after joint retail buying"}
+{"q": "dari semua saham yang bandarnya akumulasi bulan lalu, berapa persen yang udah naik", "want": "Success rate of last month's accumulations"}
+{"q": "saham apa yang asing akumulasi 3 bulan tapi harga turun lebih dari 15%, dan RSI mingguan oversold", "want": "Multi-condition accumulation divergence screen"}
+{"q": "cari saham harga di bawah modal rata2 top 3 broker pembeli 6 bulan, likuiditas minimal 10M per hari", "want": "Liquid stocks below major buyers' cost"}
+{"q": "top broker di BMRI berubah ga antara semester 1 dan semester 2", "want": "Change in BMRI top brokers across halves"}
+{"q": "estimasi realized profit ZP dari trading BBRI tahun ini", "want": "ZP's realised profit in BBRI YTD"}
+{"q": "broker mana yang paling banyak rugi se-market bulan ini dan di saham apa", "want": "Worst broker losses this month by stock"}
+{"q": "how long does broker MG usually hold before selling?", "want": "MG's typical holding period"}
+{"q": "apakah broker CG di BUVA itu swing atau cuma scalping harian", "want": "Broker's style in BUVA"}
+{"q": "buat CUAN, kalau top seller hari ini dibandingkan posisi mereka 2 bulan, itu baru jual sebagian atau habis", "want": "Share of accumulated position sold today"}
+{"q": "kenapa BBCA turun terus padahal fundamentalnya bagus, siapa yang jual", "want": "Explain BBCA decline through seller flows"}
+{"q": "why did AMMN rally last week, was it foreign or domestic money", "want": "Attribute AMMN rally to investor type"}
+{"q": "waktu IHSG crash terakhir, saham apa yang justru diakumulasi institusi", "want": "Stocks institutions bought during last crash"}
+{"q": "sebelum ARA, pola broker summary DEWA seperti apa 5 hari sebelumnya", "want": "Broker activity before DEWA's limit-up"}
+{"q": "saham yang ARA hari ini, pembelinya broker yang sama ga", "want": "Common buyers across today's limit-up stocks"}
+{"q": "broker yang jualan pas ARB WIKA itu yang akumulasi sebelumnya bukan", "want": "Whether accumulators sold at limit-down"}
+{"q": "seberapa sering nego gede di harga diskon diikuti harga turun dalam sebulan", "want": "Returns after discounted negotiated deals"}
+{"q": "ada crossing di harga jauh di atas pasar bulan ini? saham apa", "want": "Crossings at large premium this month"}
+{"q": "BRMS nego dengan diskon berapa persen dari harga reguler, sejak Juli", "want": "Negotiated price discounts since July"}
+{"q": "kalau dikeluarin transaksi nego dan crossing, net asing BBCA 2026 sebenarnya berapa", "want": "Regular-market-only foreign flow"}
+{"q": "net buy asing BRIS bulan ini jangan2 cuma dari satu crossing, coba cek", "want": "Whether one cross drives BRIS foreign flow"}
+{"q": "urutkan sektor dari yang paling diakumulasi ke yang paling didistribusi 3 bulan, sama performa harganya", "want": "Sector accumulation ranking with price performance"}
+{"q": "rotasi dana dari bank ke komoditas udah kejadian belum sejak November", "want": "Evidence of rotation from banks to commodities"}
+{"q": "duit asing yang keluar dari big banks pindahnya ke mana", "want": "Destination of foreign money leaving banks"}
+{"q": "konglomerasi mana yang sahamnya paling banyak diakumulasi asing kuartal ini", "want": "Conglomerate groups by foreign accumulation"}
+{"q": "bandingkan kekuatan akumulasi ADRO sekarang dengan sebelum rally terakhirnya", "want": "Current versus pre-rally accumulation strength"}
+{"q": "apakah konsentrasi top 3 buyer di TAPG sekarang paling tinggi dalam setahun", "want": "Whether concentration is at one-year high"}
+{"q": "saham yg jumlah broker pembelinya turun drastis tapi nilai beli naik", "want": "Fewer buyers, larger buy value"}
+{"q": "jumlah pemegang di broker berkurang = barang makin terkumpul? cek SIDO 3 bulan", "want": "Whether SIDO ownership is consolidating"}
+{"q": "average beli asing di BBRI per bulan sepanjang 2026, bulan mana yang masih nyangkut", "want": "Monthly foreign cost and underwater months"}
+{"q": "saham dengan freq tinggi tapi lot per transaksi kecil, pembelinya ritel semua?", "want": "Retail-driven high-frequency stocks"}
+{"q": "average lot per transaksi broker AK di BMRI hari ini vs biasanya", "want": "AK's trade size versus usual"}
+{"q": "ada broker yang beli ICBP dengan frekuensi sedikit tapi lot jumbo?", "want": "Low-frequency large-lot buyers"}
+{"q": "saham yang asing net buy, bandar akumulasi, dan golden cross MA50 minggu ini", "want": "Flow plus golden cross screen"}
+{"q": "breakout hari ini yang didukung broker institusi, bukan ritel", "want": "Breakouts backed by institutional buying"}
+{"q": "saham cup and handle yang selama pembentukan handle diakumulasi", "want": "Cup-and-handle patterns with handle accumulation"}
+{"q": "MAPI support 1200, di area situ siapa yang biasanya nampung", "want": "Brokers buying MAPI near support"}
+{"q": "di harga berapa volume terbesar BBCA 3 bulan ini dan broker siapa di situ", "want": "High-volume price level and its brokers"}
+{"q": "modal rata2 bandar di DSSA setelah stock split berapa, pakai harga yg sudah disesuaikan", "want": "Split-adjusted accumulator cost in DSSA"}
+{"q": "kalau bandar ANTM modal 3000 dan harga 3300, historisnya mereka jual di profit berapa persen", "want": "Accumulators' usual take-profit level"}
+{"q": "udah berapa kali YP borong BBYB di puncak, ada datanya?", "want": "How often YP bought BBYB at peaks"}
+{"q": "saham yang biasanya digoreng broker tertentu, contoh MG ada di mana aja sekarang", "want": "Stocks where MG currently dominates"}
+{"q": "ranking 10 broker paling profit di saham IDX30 sepanjang 2026", "want": "Most profitable brokers in IDX30"}
+{"q": "which foreign broker has sold most consistently in 2026?", "want": "Most consistent foreign selling broker"}
+{"q": "kalau mau ngikut, broker mana yang akurasinya paling tinggi 1 tahun terakhir, minimal 20 sinyal", "want": "Brokers with best accumulation-signal accuracy"}
+{"q": "saham distribusi 1 bulan yg kemudian turun minimal 10%, broker penjualnya siapa", "want": "Sellers in distributions followed by falls"}
+{"q": "BBTN ada broker beli pagi terus jual sore tiap hari ga", "want": "Intraday round-trip broker behaviour in BBTN"}
+{"q": "net sell asing hari ini tanpa BBCA BBRI BMRI sisa berapa", "want": "Market foreign flow excluding three banks"}
+{"q": "window dressing: saham mana yang diborong institusi 2 minggu terakhir Desember", "want": "Late-December institutional buying"}
+{"q": "desember tahun lalu broker lokal gede beli apa, sama ga dengan sekarang", "want": "Compare December local broker buying"}
+{"q": "MSCI rebalancing November kemarin, asing paling banyak buang saham apa di hari efektif", "want": "Foreign selling on MSCI effective date"}
+{"q": "setelah rebalancing itu, siapa yang nampung barang asing", "want": "Buyers absorbing foreign rebalancing sales"}
+{"q": "accumulation on falling volume, mana aja saham yg begitu", "want": "Stocks accumulating on declining volume"}
+{"q": "which stocks have foreign buying for 4 weeks in a row but price is still below the 200 day average", "want": "Persistent foreign buying below MA200"}
+{"q": "compare broker AK and ZP positions in BBRI since January, who is winning", "want": "Compare two brokers' positions and profit"}
+{"q": "give me stocks where one broker holds most of the net accumulation this quarter", "want": "Single-broker dominated accumulations"}
+{"q": "are retail investors catching a falling knife in UNVR?", "want": "Retail buying while institutions sell"}
+{"q": "foreigners keep selling TLKM but price holds, which locals are absorbing?", "want": "Domestic brokers absorbing foreign TLKM selling"}
+{"q": "BBCA akumulasi asing skor bandarmologinya berapa dan kenapa segitu", "want": "Accumulation score and its reasons"}
+{"q": "menurut data broker, GOTO layak dibeli ga sekarang", "want": "Flow-based view on buying GOTO"}
+{"q": "saham murah di bawah 200 rupiah yang lagi dikumpulin bandar, jangan yg gocap", "want": "Cheap stocks under accumulation, excluding floor"}
+{"q": "alert kalau AK mulai jual ADRO dong", "want": "Notify when AK starts selling ADRO"}
+{"q": "export broker summary ELSA 1-24 Desember 2026 per hari", "want": "Daily broker table for ELSA in December"}
+{"q": "dri tgl 1 sampe 15 des, sapa yg plg byk akumulsi ANTM", "want": "Top ANTM accumulators for given dates"}
+{"q": "PNBN ada bandar masuk? kemarin tiba2 volume 10x", "want": "Who drove PNBN's volume surge"}
+{"q": "barang SRTG ada di siapa sekarang?", "want": "Brokers holding largest accumulated SRTG position"}
+{"q": "how much of today's ADRO volume came from foreign clients of local brokers?", "want": "Foreign-client volume through local brokers in ADRO"}
+{"q": "broker yg borong ACES minggu lalu, minggu ini lanjut apa balik jualan", "want": "Whether last week's ACES buyers continued"}

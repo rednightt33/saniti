@@ -196,7 +196,7 @@ window.EdgeLabels = {
     recentOpen:"Open {name} in this tab", noResults:"No ticker or page matches.", noTickers:"No page matches.",
     ago:{ now:"just now", min:"{n} min ago", hour:"{n} h ago", day:"{n} d ago" },
     // UD194 (the user 2026-12-11, shape C6): a Terminal tab's hover; {price} {date} {abs} {pct}
-    quote:{ close:"Close {price} · {date}", change:"{abs} ({pct}) vs {price} · {date}",
+    quote:{ close:"Close {price} · {date}", price:"Price {price} · {date}, not closed yet", change:"{abs} ({pct}) vs {price} · {date}",
       remembered:"Remembered from your last visit; updates when the tab opens." },
     // ERRORS M648 (UD192 A): a tab's page while it starts; {name} a Terminal tab's ticker, else the page's name
     loading:"Loading {name}",

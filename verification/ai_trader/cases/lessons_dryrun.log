@@ -1,0 +1,12 @@
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261229_120_ai_trader_lessons.sql sha256=793e86ab8d131bd2ee9a554883d13a37eece9752ed5b32295ad128996a63065a
+MIG DRYRUN_BODY_OK 20261229_120_ai_trader_lessons.sql
+OUT {"q": "gateway_reads_the_rings_measured", "ms": 3, "part": 0, "rows": [[0]]}
+ERR {"q": "gateway_may_not_write_them", "error": "InsufficientPrivilege: permission denied for table ring_after"}
+ERR {"q": "engine_may_not_change_them", "error": "InsufficientPrivilege: permission denied for table ring_after"}
+OUT {"q": "strategies_kept", "ms": 3, "part": 0, "rows": [[21, 0, 21]]}
+OUT {"q": "causes", "ms": 4, "part": 0, "rows": [["CHECK ((cause = ANY (ARRAY['as_planned'::text, 'luck'::text, 'direction'::text, 'stop_too_near'::text, 'target_too_far'::text, 'market'::text, 'too_late'::text, 'other'::text])))"]]}
+OUT {"q": "rings", "ms": 3, "part": 0, "rows": [[6, "2026-12-28 19:00:00+00:00", "2026-12-29 00:00:00+00:00"]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+Starting Container

@@ -242,7 +242,7 @@ names what to measure.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
 - **Detect (a control row).** Put the row in every state a person can (each filter chosen, cleared, counts of one and three digits) at every laptop width and compare each control's place with the first state: `verification/screener/new_screener/gates.cjs still` (M1241: 1,206 moves, then 0).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer); ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer), M1570 (the readings over the candles took a second line on an older candle, or on one that joins several bars: the chart 20 px lower on two pages); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -307,9 +307,12 @@ names what to measure.
 
 - **Looks like.** A chip redraws 957 rows; a selection rebuilds every card; a period change takes 255-498 ms against a
   250 ms budget; a relay parses and re-gzips 25-30 MB answers on its event loop; a registry check runs 25 minutes; a
-  window sorts its whole window on every bar; per-ticker logo requests on every scroll.
+  window sorts its whole window on every bar; per-ticker logo requests on every scroll. A chart smooth while the price stands
+  stops under the pointer each time a price comes, longer with every indicator added (M1703).
 - **Why.** A view change that redraws everything instead of the nodes that show it; long lists not windowed; a relay that
-  rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list.
+  rebuilds a trusted answer instead of passing its bytes; an O(N·n) window; files read that the loading rule does not list. A live
+  update built as the first drawing run once more: the whole history given again for one candle, every part in one piece, parts that
+  do not read what changed, options set that are so already. It looks right and tests well, for nobody moves the pointer meanwhile.
 - **Detect (measured).** `PAGE_PERFORMANCE.md` budgets and checks (timing and node identity in the page's look check);
   count nodes replaced per interaction; the time of the CI step.
   A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
@@ -324,8 +327,20 @@ names what to measure.
   whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
   the hidden pages' own layouts count too, and what they draw by a stream or a clock (M1171: count it in a tab that is not shown;
   it must be 0). An opening: count the reads its request waits for one after the other (M1170).
-- **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  Live figures: move the pointer to and fro while an update comes every second, with six indicators and the real number of candles, and
+  read the frames (`verification/page_load/moving_figures.mjs`, for any page): none over 100 ms. Either of the two standing still
+  shows nothing. The rule and the table of causes and cures: PAGE_PERFORMANCE.md rule 13 (M1703: 750 ms to 50-83).
+- **Examples.** M1703 (every live price drew each indicator's 10,000 points again: the pointer stood up to 0.75 s), M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
+- **Code.** M1703, `apps/edge-bff/terminal/src/app/indicators.ts` (fix `25fc40ce0`), run at every live price:
+  ```ts
+  // before: 10,000 points for one that changed, and options that were so already
+  pt.series.setData(points); pt.series.applyOptions({ visible: vis });
+  mine.forEach(inst => recompute(inst));                     // all of them in one piece
+  // after (app/seriesPoints.ts, app/firstView.ts)
+  setPoints(pt.series, points); setOptions(pt.series, { visible: vis });
+  betweenFrames(walk);                                       // one, then a frame for the pointer, then the next
+  ```
 
 ## C. Figures and data
 
@@ -415,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -426,7 +441,7 @@ names what to measure.
 - **Why.** The value is checked where it is read, not where it is written (or the reverse); the guard wraps the fetch, not
   the parsing; a field kept from a simpler form the input outgrew.
 - **Detect (measured).** Fuzz each field (comma, nesting, wrong type, out of range) and read the refusal.
-- **Examples.** M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
+- **Examples.** M1533 (H2: a comma read as the decimal point, "10,000" saved as $10: a field that takes a large amount reads thousands and writes back what it read), M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
   `wf_c72ae04c-a73/3f:W2`, `phase4/wf_9a01b336-48e/support-3`.
 
 ## D. One rule in many places
@@ -647,7 +662,17 @@ names what to measure.
   starts at the row's edge but holds one item alone (Reset alone on a second line, M943), which the page's own check
   measures (open item, EXEC-CHART-PATTERNS). Its pair: `probe/fixture.html` section `ks36`, picture
   `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+- **A page's filter bar is one line on every laptop and desktop.** The user, 2026-12-27, on the Screener's bar whose Reset and Save
+  screen stood under More on a laptop: "Ini jangan sampai tumpang tindih atas bawah begini ya", then "Masukkan ini ke slop MD".
+  Where a bar has less room, what is in it gives way, in an order that was designed; nothing goes under it: a link that stands
+  elsewhere as well, an ornament, the arrows of the lists, a word beside an icon, a count that is told elsewhere, and the words of
+  the buttons at its end last (their icon stays then, with a hint; the user: "jadi kaya screenshot terlampir", of the bar with every
+  word in it). Two lines, in whole columns, only on a tablet and a phone. **Detect:** the probe's kind
+  `filter-bar-on-two-lines` (six controls or more side by side on two lines from 1152 px up; a look, for a bar of many choices may
+  be two lines by the user's word); the page's own check counts the lines at each laptop width. Its pair: `probe/fixture.html`
+  section `ks36b`. Code: `apps/edge-bff/screener2/src/styles/menus.css` (`.fgr` and the container widths under it).
 - **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
+  ![KS-36: a filter bar whose last buttons go under the others; and the rule, one line](screenshots/ks36b-filter-bar-on-two-lines.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix. M936 (Sector card heads: `.pctl{margin-left:auto}`
   left the controls alone at the right of a second line; the title now grows into a shared line), M937 (Broker P&L's
@@ -706,6 +731,10 @@ names what to measure.
   mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1"); M1142 (two of five
   indicator panes drawn in the engine's cycle colours: the build was compared with the mockup for its numbers and settings, not pane by pane for its colours).
 
+- 2026-12-29, the user, twice about one table ("ini janga lupa LOGO.. WAJIB", then "jangan kau lupa logo"; "untuk broker saya lebih suka pakai versi yang kiri"): the table of a stock's brokers was built with rows of two lines and
+  centred heads where the mockup had one line and heads at the right, and its stock had no logo anywhere, for its rows are brokers. The comparison was made by eye for the kind of table, not row by row for each. **Check:** each mockup beside its own
+  build at one width: height of a row, the edge a head stands on, every line's weight; and of every answer that names a stock, one logo of it at least (`tests/test_ai_screener_browser.py` `one_line_each`).
+
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
 - **Looks like.** A service set to sleep when idle that never sleeps; the application's log shows no request, so it looks
@@ -741,7 +770,8 @@ names what to measure.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
-  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1669 (a column of icons: the left menu's
+  pages 34 px apart, the group under them 40, on a window too short for both); M1067 (the Screener mockup's results
   table left `width:100%` with automatic layout: a wide strip after Stock).
 
 ### KS-41 A window opened from an object that forgets the object
@@ -771,6 +801,35 @@ names what to measure.
 - **Fix.** Hue first, light and dark second; the colour held by the thing (`data/brokerColors.ts`); what only says more or less,
   bought or sold, takes that meaning's own colour, not the thing's.
 - **Examples.** M1196 (Loaders, found by the user 2026-12-26).
+
+### KS-43 Two lines drawn as one thick line
+
+- **Looks like.** One line of a table is twice as thick as the others: under its last row, where a bar of buttons or a foot begins, or under its head once the list is scrolled ("yang 1 itu bordernya lebih tebal dari yang lain", the user 2026-12-28).
+- **Why.** Two neighbours each draw the line between them: the last row its own foot line and the bar its top line; a sticky head its foot line and the row that stops under it its own. Between two rows of a table with collapsed borders they fall together, so only the ends show it. A rule of the design system (`td{border-bottom}`) under a page's own
+  (`td{border-top}`) does it as well.
+- **Detect (measured).** From the pixels, not from the boxes: a collapsed border lies half outside its cell and is drawn on whole pixels. A run of 2 or 3 pixel rows in the colour of the page's one-pixel lines, 60 px or longer, that no element draws alone. At the top and at the end of every scrolling list, at one device pixel. The probe's kind:
+  `two-lines-as-one` (`slop_probe.mjs` `thickLines`).
+- **Code.**
+  ```css
+  /* before */ td{border-bottom:1px solid var(--border)}   .foot{border-top:1px solid var(--border)}
+  /* after  */ .foot{position:relative;box-shadow:0 -1px 0 var(--surface),0 -2px 0 var(--border)}   /* covers the last row's own line wherever between two pixels it falls;
+                                                                                                    a sticky head: 0 1px 0 surface, 0 2px 0 border */
+  ```
+- **Picture.** ![KS-43: a last row's line on the line of the bar under it; right: one line](screenshots/ks43-two-lines-as-one.png)
+- **Examples.** M1550 (the AI Screener's answers and its window of all stocks; Corporate Actions, Pattern Scan on a phone and the Leaderboard found by the probe the same day); M1572 (a row nobody sees, `visibility:collapse`, draws its line all the same where borders collapse: give its cells `border:0`).
+
+### KS-44 A part of what was asked is dropped, or read narrower, and the answer does not say so
+
+- **Looks like.** "RSI below 30 in the last 5 days" answered for today; "net buying of broker YP" answered with the foreigners'; "higher high on 1h, stochastic below 40" with the stochastic on daily candles ("Ini tadi stokastiknya di AI pakai time frame daily instead of 1 jam", the user 2026-12-28).
+- **Why.** The reader of a form (a page's request, a model's answer, a tool's input) takes the fields it knows a use for and leaves the others without a word; or a rule about what words mean is written by its author from one case.
+- **Detect (measured).** Without knowing the question: write each field on each kind of thing it can stand on, and compare the request with and without it. The same request and no refusal is this class (`apps/screener-table/tests/said.test.ts` "every field of a condition, on every filter there is, is used or refused"). A rule of words is tried on
+  the user's own sentences.
+- **Code.**
+  ```ts
+  /* before */ n: f.st ? 1 : c.within ?? 5                                   // a time said of a state is lost
+  /* after  */ if (!uses(f, 'within') && given(c.within)) refuse(...)        // used, or refused with the way out
+  ```
+- **Examples.** M1555 (146 numbers, 66 lines, 39 states, 34 patterns; a broker on 187 filters), M1556, M1559 (one setting named twice), M1567 (ten days asked, one looked at).
 
 ## Index
 
@@ -1327,6 +1386,161 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
 | M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
 | M1509 | The box that asks to sign in, in three shapes and five sentences (the user, 2026-12-27) | KS-07 |
+| M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
+| M1511 | The Screener's Reset and Save screen under More on a laptop, on the way to one line (the user, 2026-12-27) | KS-36 |
+| M1514 | "Sessions back" looked for 5 candles back alone, and a name of the program in the answer's note (the user, 2026-12-27) | KS-21, KS-35 |
+| M1521 | A candle known in part shown as the whole candle: a partial sum under the day's name (crypto audit, 2026-12-27) | KS-14, KS-24 |
+| M1522 | A day's change measured against the close of two days before, every morning (crypto audit, 2026-12-27) | KS-16, KS-21 |
+| M1523 | Data that stood still under "Live": five paths that asked whether the messenger lives (crypto audit, 2026-12-27) | KS-14, KS-24 |
+| M1524 | One period read from other rows on other timeframes, unsaid (crypto audit, 2026-12-27) | KS-16, KS-23 |
+| M1525 | A funding rate and a "none liquidated" nobody had written down (crypto audit, 2026-12-27) | KS-14, KS-19 |
+| M1526 | A day's file that never comes would have ended the corrections (crypto audit, 2026-12-27) | KS-19 |
+| M1527 | Sentences that said something else than the figure beside them (crypto audit, 2026-12-27) | KS-21 |
+| M1531 | The Strategy Monitor's server: a dead engine nobody was told of, figures that changed after the fact | KS-12, KS-21, KS-24 |
+| M1532 | The strategy engine: a condition named by the wrong road, one ticker that starved the others, a typing error that ran as another setup | KS-21, KS-22, KS-24 |
+| M1533 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
+| M1535 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
+| M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
+| M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
+| M1544 | The Screener's fields 16 px beside 13 px on a phone: M1505 on the page it had not been searched on (its author, 2026-12-28) | KS-07 |
+| M1550 | A line twice as thick as the others under a table: two lines side by side (found by the user, 2026-12-28) | KS-43 |
+| M1555 | A time, a broker or a distance said in a question is dropped without a word | KS-44 |
+| M1556 | The timeframe named once taken for one condition only (found by the user, 2026-12-28) | KS-44 |
+| M1557 | A box that names the event and not the indicator, in a table shaped for the first four strategies (found by the user, 2026-12-28) | KS-21, KS-19 |
+| M1558 | The probe took a colour-mixed ground for none and failed a head that was right | KS-29 |
+| M1559 | A setting named twice in one figure is read as the last one, without a word | KS-44 |
+| M1560 | One legal shape of a setup that crashed the engine, a row with another chain's stop, words that contradicted their state (check round, 2026-12-28) | KS-21, KS-23, KS-24, KS-15 |
+| M1561 | The Setups table wider than its card, rows that moved under the pointer, two averages in one colour, Long and Short unsaid (check round, 2026-12-28) | KS-04, KS-05, KS-08, KS-09, KS-10, KS-36, KS-42 |
+| M1562 | A setups file that took wrong entries, and wrong changes no test noticed (check round, 2026-12-28) | KS-19, KS-22, KS-29, KS-30 |
+| M1563 | A moved stop or target applied to the prices from before the decision | KS-18 |
+| M1564 | One figure that cannot be traded froze a whole account and every AI's page; a missing funding rate read as 0 | KS-14, KS-22 |
+| M1565 | A text for the AI that calls a drawn band unusual, names no direction, and drops an argument it does not know | KS-21, KS-18, KS-44 |
+| M1566 | A trade's chart that stays as it was when it was opened; a total of the newest 200 rows | KS-11, KS-21 |
+| M1567 | "In the last so many days" of net buying by type of broker is answered by the newest day alone, without a word | KS-44 |
+| M1568 | A hover raised one series over another and hid its colour: opened shorts read as opened longs (the user, 2026-12-28) | KS-08 |
+| M1569 | "Stochastic" can be read as Stochastic RSI; the figure is EDGE Stochastic's | KS-21 |
+| M1570 | The chart moved 20 px as the pointer went over its candles: the Strategy Monitor's at 1040 to 1280 px, Pattern Scan's zoomed out at every width | KS-09 |
+| M1571 | "Above a line in the last N days" counts a day on which the two were equal | KS-44 |
+| M1572 | A line of two pixels above "Show all": a hidden row of the table still drew its line, after M1550 | KS-43 |
+| M1574 | A message said that paper buys, and nothing told that it did not | KS-21 |
+| M1575 | "Buy signal" for signals that may sell short (the user, 2026-12-28) | KS-21 |
+| M1576 | "How many days in three months" is answered with months | KS-44 |
+| M1577 | The sentence above a table says the opposite of its figures | KS-21, KS-16 |
+| M1578 | "From the last answer" is said of a screen that finds other stocks | KS-21 |
+| M1579 | A test of net buying is set beside other years, and a past day answers of stocks and figures it did not have | KS-18, KS-16, KS-14 |
+| M1580 | The Screener's round keeps 1.6 GB after it fails, and 150 MB of documents while it calculates | KS-39 |
+| M1581 | A stock that has not traded for months, or whose price holds a split, stands in the answers as today's | KS-21, KS-14 |
+| M1582 | Words of a question read as other days, another ratio or data that is not there | KS-44, KS-21 |
+| M1583 | One broker's single day in every stock could be had by taking one stretch from another | KS-24 |
+| M1584 | A line that held some days ago is told with today's distance | KS-21 |
+| M1585 | A question about the stocks of the last answer is asked back, or narrows them without a word | KS-44 |
+| M1588 | "Kapan BBCA turun lebih dari 2%?" is refused, though the change of each day is there | KS-24 |
+| M1589 | The Screener page's browser tests did not start: the engine in one file did not find a file it read by its place | KS-24 |
+| M1590 | What moves the IHSG is told by full market cap, which is not how the IHSG is weighted | KS-21, KS-19 |
+| M1591 | A version put back answers a kept conversation of the newer one as something else | KS-44, KS-16 |
+| M1594 | A question about one stock is answered with "Sebut kode sahamnya" though it names it | KS-14, KS-26 |
+| M1595 | A question the AI Screener could not answer is gone: not in the history, and unknown to the next question | KS-44, KS-10 |
+| M1596 | The card of a topic puts a figure at one edge and its name at the other | KS-02, KS-40 |
+| M1597 | The connector refuses a field by a name the caller did not write | KS-26 |
+| M1598 | A timeframe that is named is left out in silence, and no card says which one it was read on | KS-44, KS-21 |
+| M1599 | A question about BUAT is answered with BUKA | KS-14, KS-41 |
+| M1600 | "Near its support" takes every stock that has long fallen through it | KS-21, KS-44 |
+| M1601 | A table by the day adds up fewer days than its note says | KS-21, KS-16 |
+| M1602 | The break-even share of a target and a stop is held against the wrong share | KS-21 |
+| M1603 | A test of the past in the stocks of LQ45 does not say that the list is today's | KS-18, KS-21 |
+| M1604 | What a card does not have is asked of it, and the same card comes back without a word | KS-44 |
+| M1605 | An everyday word of the market ("akumulasi") is answered with "not there" | KS-26 |
+| M1606 | A part of the bar of a target and a stop cut in its middle, and another share than the sentence says | KS-01, KS-15 |
+| M1607 | Patterns are told by the hour of their scan, not by the day of the prices they read | KS-19, KS-21 |
+| M1608 | Aggressive buying and selling has a day of its own, and no answer says it | KS-19, KS-21 |
+| M1609 | What worked and what did not: a trait a signal has no figure for counts as 0 | KS-14 |
+| M1610 | Days on which a condition could not yet be known count as days without it | KS-14, KS-18 |
+| M1611 | A test between two days is told as "since" the first, and the length told is one nothing was held for | KS-21 |
+| M1612 | A field written in another kind than it takes is dropped in silence, and another question is answered | KS-44, KS-22 |
+| M1613 | What nobody foresaw reaches the caller as "Internal server error"; no call has an end; the tools have no fields while the engine is away | KS-26, KS-22 |
+| M1614 | A reopened conversation leaves things out without a word: conditions past the tenth, keys of a request, questions before the sixth | KS-12, KS-21 |
+| M1615 | A conversation that was deleted comes back when an answer to it was still on its way | KS-12 |
+| M1616 | The proof that a public bundle holds no lab item fails on the file of the cards | KS-29 |
+| M1617 | After a table is sorted by a head, "yang paling atas" is the first row of before | KS-11, KS-44 |
+| M1618 | With every condition taken off, the next question brings them back | KS-11, KS-44 |
+| M1619 | Conditions taken off and not yet screened: the next question speaks of stocks that were never shown | KS-11 |
+| M1620 | Of conditions "one after the other" the first cannot be taken off | KS-26 |
+| M1621 | After "RSI itu apa?" the next question has lost the screen above | KS-11, KS-44 |
+| M1622 | The first sector of a table is not known to the next question | KS-44 |
+| M1623 | A stock that has not traded for months or years is read as today's | KS-19, KS-21 |
+| M1624 | "Rp 0, None" where foreigners did trade | KS-15 |
+| M1625 | A stock back from a suspension: its age is counted from its return, and its weekly, monthly and past figures over the gap | KS-24, KS-16 |
+| M1626 | A split the prices do not carry is not told: PRDA reads as a fall of 84% | KS-19 |
+| M1627 | The average others are held against counts stocks that have stopped or whose price is torn | KS-24 |
+| M1628 | "52 weeks", "1 year" and "1 month" on other candles count that many candles | KS-21, KS-16 |
+| M1629 | "+374.9% in 21 days" of a stock that did not trade for months | KS-21 |
+| M1630 | Stocks too young for a figure leave a screen without a word | KS-44 |
+| M1631 | Tests of the past wait in one line without an end, and a weekly or past-day question waits behind them | KS-13, KS-39 |
+| M1632 | The dollars set for a day do not hold | KS-39 |
+| M1633 | A question asked between a table and its broker sums leaves the dictionary a day short | KS-20 |
+| M1634 | A past-day question answers 500 when the broker sums are replaced under it | KS-13 |
+| M1635 | `/health` says ok while the broker sums or the daily prices are not there or not brought up to date | KS-27, KS-26 |
+| M1636 | "Minggu lalu" is counted from the newest prices, not from the day the person asks | KS-16 |
+| M1637 | "Minggu ini" is answered with last week's broker data and nothing says so | KS-44, KS-21 |
+| M1638 | Figures as computers write them: -9.32e-14, None, "True on 0 of the 0 trading days" | KS-15, KS-26, KS-35 |
+| M1639 | Foreign and broker figures do not say that they are of the regular market | KS-21 |
+| M1640 | A pointed question about one stock gets the general card | KS-44 |
+| M1641 | A stock with no trade at all is "the lowest" or "bought most" with 0 | KS-14 |
+| M1642 | A price chart 38 pixels high beside two levels | KS-09, KS-04 |
+| M1643 | "MA200 BBCA di berapa?" is told its support and resistance | KS-44 |
+| M1644 | Cards cut at their right edge at common widths: "-0.5%" reads "-0" | KS-01, KS-36, KS-05 |
+| M1645 | In a small panel the day of the broker figures is hidden: those of 23 December stand under "That day" of the 28th | KS-01, KS-21 |
+| M1646 | "Today" is said of broker figures of an earlier day and of a past day | KS-21 |
+| M1647 | Refusals name fields the caller does not have: "Send sh 0" | KS-26, KS-35 |
+| M1648 | 21 days beside one another at 800 pixels: "+323+283+251" | KS-01 |
+| M1649 | Wrong kinds answer 500, weekly counts answer 500, and one long word holds the service for 2.7 seconds | KS-22, KS-24 |
+| M1650 | A round killed for memory says "code null" and leaves its files in billed memory | KS-26, KS-39 |
+| M1651 | Small words of the answers: the average alone, days without a year, English commas, "the first 1 stocks", two bases of a distance | KS-21, KS-23 |
+| M1652 | Small readings of the chart: no year on a chart of years, "foreign -0.0B", names on one another, nothing on a tap, half rupiah on the axis, the support's candle not in the picture | KS-08, KS-21, KS-15 |
+| M1653 | When the file of the cards does not come, what stands under the card is lost too, and earlier answers stay broken | KS-24 |
+| M1654 | "Ask again" after a failure asks without the chosen context | KS-11, KS-44 |
+| M1655 | Suggestions that drop the stock or change the language, and a focus lost with the button pressed | KS-26, KS-10 |
+| M1656 | Names people use are refused: "RSI" in explain, IHSG beside stocks, the average "of IHSG", a stock of a company's name | KS-26, KS-21 |
+| M1657 | "Saham gocap" finds nothing while about a hundred stocks trade under Rp 50 | KS-26 |
+| M1658 | One broker's single day in a hundred stocks, and a table of a stock's brokers, can be pulled through the connector | KS-31, KS-24 |
+| M1659 | The live site's engine is watched by nobody since the beta has its own, and prices that stop coming raise no alarm | KS-27 |
+| M1660 | A price day with a part of the market is taken as whole; the rest is said not to have traded | KS-19 |
+| M1661 | The publisher reads all 3,484 intraday series again on every run after the day's load: about 6 of its 8 minutes, nothing written | KS-13 |
+| M1662 | A line that decides no figure makes the whole table be calculated again: 15 minutes, 3.2 GB of 4 | KS-20, KS-39 |
+| M1663 | On the live engine's 5 GB volume the newer engine would throw away every stock's file at each round | KS-27, KS-39 |
+| M1664 | "Foreign only" of Nego and Cash share counts buying alone, and of top buyers minus sellers divides by foreign buying | KS-17 |
+| M1665 | The AI Screener's answers go out without the check of a plan or its number of stocks, and the stocks left out of a screen pass that number | KS-24 |
+| M1666 | Support and resistance on 1-hour, 4-hour and 15-minute candles came without a chart, and one or a few figures of a stock stood in a bare table | KS-44 |
+| M1667 | The test of the services' watch patterns red on main: a file the new Screener's engine is built from was not in its list | KS-24 |
+| M1668 | The brokers of a stock stood without the stock's logo, in rows of two lines and with one thicker line, unlike the agreed mockup | KS-38 |
+| M1669 | The left menu's page icons 34 px apart, the icons under them 40, on a window too short for both (the user, 2026-12-29) | KS-40 |
+| M1670 | Who bought was read narrower than asked: "tiap broker" refused twice, "asing lewat broker apa" told of every client, a broker or a condition beside it dropped; OBV and the like could not be drawn | KS-44, KS-26 |
+| M1671 | The connector's rule on a named broker could be got round: two stretches a day apart, a second stock beside twelve brokers, a table of groups naming 104 stocks | KS-24, KS-22 |
+| M1672 | Two periods under one label: "10 days" by clients, of several brokers, by investor or on a past day were the market's, all others the stock's own | KS-21, KS-23 |
+| M1673 | From January a longer question about a stock would be answered from the few days a shorter one had read | KS-20 |
+| M1674 | After a chart or a table "itu timeframe berapa?" was answered with the screen before it, and what cannot be answered ended there | KS-11, KS-26 |
+| M1675 | What fails or goes missing behind the Screener was not told, or with another failure's reason; and the publisher read every series' whole history again each load day | KS-26, KS-13, KS-20 |
+| M1676 | A test of the past counted days on which nobody could buy, and "any day" from before a signal could exist | KS-18, KS-21 |
+| M1677 | The month a stock rose most often was one of two equals, and only one was named | KS-21 |
+| M1678 | A note named days the figures are not of, and broker data of one day was joined with prices of another without a word | KS-21, KS-44 |
+| M1679 | Supertrend "2,807% below": a line under nothing taken for a price | KS-14 |
+| M1680 | The new chart and table left out what every other card says: that a stock stopped, that its price is torn, that a week goes on, why a place is empty, which line a figure is of | KS-24, KS-21 |
+| M1681 | The page: names over figures, "0" for what is not nothing, heads cut with their timeframe, two lines of a pane without a name, and five smaller ones | KS-08, KS-15, KS-01, KS-10, KS-42 |
+| M1682 | `edge-bff-pages` red once on main: one test read a file another test had planted in `terminal/src` and taken away | KS-29 |
+| M1683 | A ranking stood in a column without its broker beside conditions on others: "Net buying (CC)" and "Net buying" | KS-21, KS-24 |
+| M1684 | A stock back after a pause had a broker signal "today" that was 18 days old, and figures of broker data beside a screen did not say their last day | KS-21, KS-24 |
+| M1685 | "Foreign flow per sektor minggu ini" on a Monday was "cannot", and "minggu ini" of institutions one day; four smaller ones of the last 30 questions | KS-44, KS-26, KS-21 |
+| M1686 | The last day of the broker data was told twice in one answer | KS-21 |
+| M1687 | The AI Screener cannot add a column: "tambahkan 5 days change" became a condition, "saham2 tsb" 5 of 10 stocks, and "tambahkan kolom 5 days change" was not read at all | KS-44, KS-26 |
+| M1688 | "Keluarin chartnya bisa?" was answered with "di luar yang bisa dijawab: chart", though one stock can be drawn (the user, 2026-12-29) | KS-26 |
+| M1689 | On a phone two long heads took the logo from every row of a list; then a code lay under the first figure at 360 px | KS-24, KS-08 |
+| M1691 | A page imported a file of another page that its image did not copy: the deploy failed | KS-24, KS-29 |
+| M1692 | A period counted by the chart's candles: weeks for five days, "24h" of three hours, rows between two candles lost (audit of five, 2026-12-29) | KS-16, KS-23 |
+| M1693 | Weeks before the data read 0 and NaN; an axis tick read as a minus (audit of five, 2026-12-29) | KS-14, KS-08 |
+| M1694 | "Exact" said of a sum that is not, and limits of the data not told (audit of five, 2026-12-29) | KS-21 |
+| M1695 | Rows of a contract without a price candle dropped from every sum (audit of five, 2026-12-29) | KS-16 |
+| M1702 | Five tests red on `main` for a day: lists not told of new files, test files sharing one database (the agent in CI, 2026-12-29) | KS-24, KS-29 |
+| M1703 | A live price made every indicator draw its whole history again: the pointer stood still up to 0.75 s (the user, 2026-12-29) | KS-13 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1361,3 +1575,5 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-28**: `recheck-r2/R2-25`, `live-site/wf_0799ce99-16e/accounts:ACC-6`, `live-site/wf_0799ce99-16e/ops:F10`, `phase4/wf_9a01b336-48e/support-2`
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
+- **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
+- **KS-44**: `agents_20261228-screener-r1/dialogue-9`

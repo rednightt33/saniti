@@ -8,6 +8,6 @@ The user, 2026-12-28: "boleh extract live dalam static HTML ... Kita akan edit t
 3. `parity.cjs` compares each page with the site point by point; `check.cjs` presses everything in the file.
 
 **The changes the user asks for go into `rules.json`**, per reader, page and button: `{"guest": {"overview": {"page|5D": {...}, "page|*": {...}}}}` with one of `{"box": "title"}` (the site's box), `{"text": "title", "lead": "...", "button": "..."}` (a new one),
-`{"go": "page"}`, `{"state": "the button whose look is shown"}`, `{"says": "words"}`, `{"none": 1}`. A button in an opened look is `"Search markets > page|..."`. What has no rule does what the live site does. When the user agrees, `rules.json` is the list of what is built (EXEC.md UD956).
+`{"go": "page"}`, `{"state": "the button whose look is shown"}`, `{"says": "words"}`, `{"none": 1}`. A button in an opened look is `"Search markets > page|..."`. What has no rule does what the live site does. When the user agrees, `rules.json` is the list of what is built (EXEC.md UD1047).
 
 Not in the copy: intraday charts (5M to 4H) of a Free account, hover, phones, a third press deep (it falls back to the page).

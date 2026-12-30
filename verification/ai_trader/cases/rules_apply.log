@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261229_130_ai_trader_rule_results.sql sha256=cfe19084f3c48b6f60d96256b68bc01ef78f4b6a93f2fbedae52dd4e44013ebc
+OUT {"q": "rows_kept_and_unnamed", "ms": 1, "part": 0, "rows": [[353, 353, 34]]}
+OUT {"q": "strategies_kept", "ms": 3, "part": 0, "rows": [[32, 32]]}
+OUT {"q": "key", "ms": 1, "part": 0, "rows": [["PRIMARY KEY (experiment_id, rule, ticker)"]]}
+OUT {"q": "gateway_reads_them", "ms": 1, "part": 0, "rows": [[353, 0]]}
+OUT {"q": "engine_reads_the_strategies_test", "ms": 1, "part": 0, "rows": [[264]]}
+OUT {"q": "only_a_close_has_it", "ms": 1, "part": 0, "rows": [["CHECK (((by_rule IS NULL) OR (action = 'close'::text)))"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

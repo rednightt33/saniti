@@ -1,0 +1,111 @@
+diff --git a/apps/edge-bff/strategy_monitor/src/app.ts b/apps/edge-bff/strategy_monitor/src/app.ts
+index c1bd7cfe..297ba3c2 100644
+--- a/apps/edge-bff/strategy_monitor/src/app.ts
++++ b/apps/edge-bff/strategy_monitor/src/app.ts
+@@ -67,7 +67,7 @@ export function start(api: Api & AiApi) {
+     }
+     $('#tabSetups').classList.toggle('slim', L.length > 0 && !el.querySelector('.cl0'));
+     fitNames(el); steps.drawn(); wireHeads(el, k => ['asset', 'set'].includes(k), () => st.keys.setups, k => { st.keys.setups = k; drawSetups() }); wireRows(el, id => { st.sel = id; markRow(el, id); void chosen() });
+-    $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl>:is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
++    $('#tS').textContent = `${L.length} of ${all.length}`; $('#tabSetups .hl').classList.toggle('nosign', !el.querySelector('.sl :is(svg,.adot)')); const nt = sortNote(keys, k => ({ score: 'Score', left: 'Time left', asset: 'Ticker', set: 'Signal' } as Record<string, string>)[k]); $('#tN').textContent = nt; $('#tN').hidden = !nt;
+     rowsShown = L.length; fitSetups();
+   }
+   let rowsShown = 0; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
+diff --git a/apps/edge-bff/strategy_monitor/src/steps.ts b/apps/edge-bff/strategy_monitor/src/steps.ts
+index 4d6e59c5..b88c61ca 100644
+--- a/apps/edge-bff/strategy_monitor/src/steps.ts
++++ b/apps/edge-bff/strategy_monitor/src/steps.ts
+@@ -16,7 +16,7 @@ const ind = (r: Row, c: CondRow) => names(r, c)[0], short = (r: Row, c: CondRow)
+ 
+ /** the bar: the triggers as one chain of arrows, the active ones as boxes beside it, in the setup's own order */
+ export function bar(r: Row): string {
+-  const chain = triggers(r), at = r.conditions.findIndex(c => !isActive(r, c)), step = (c: CondRow) => { const on = isActive(r, c); return `<span class="stg ${c.met ? 's-ok' : on ? 's-live' : c.turn ? 's-now' : 's-wait'} ${heat(c)}" style="--p:${Math.max(6, Math.round(c.near * 100))}%" data-step="${c.n}" data-names="${esc(names(r, c).join('|'))}"></span>` };
++  const chain = triggers(r), at = r.conditions.findIndex(c => !isActive(r, c)), step = (c: CondRow) => { const on = isActive(r, c); return `<span class="stg ${c.met ? 's-ok' : on ? 's-live' : c.turn ? 's-now' : 's-wait'} ${heat(c)}" style="--p:${Math.max(6, Math.round(c.near * 100))}%" data-step="${c.n}" data-tf="${c.tf ?? ''}" data-names="${esc(names(r, c).join('|'))}"></span>` };
+   const box = (before: boolean) => r.conditions.filter((c, k) => isActive(r, c) && (at < 0 || k < at) === before).map(c => `<span class="one">${step(c)}</span>`).join('');
+   const say = r.conditions.map(c => `${ind(r, c)} ${isActive(r, c) ? c.met ? 'active' : 'not active' : c.met ? 'met' : c.turn ? 'next' : 'later'}`).join(', ');
+   return `<span class="steps1" role="img" aria-label="${esc(say)}">${box(true)}${chain.length ? `<span class="chain" style="flex:${chain.length} 1 0">${chain.map(step).join('')}</span>` : ''}${box(false)}</span>`;
+@@ -24,23 +24,26 @@ export function bar(r: Row): string {
+ /** each step takes the longest of its names that fits it. The signs of a row (the checks of its triggers, the dots of its boxes) come where every met step has room for one beside its second name (Stoch), else green alone
+     says it: so a wider table never loses one. Where three letters do not fit every step of a group, triggers show their numbers and boxes their dots, as the list under the table. Read first, written after: one layout for a
+     list of any length */
++const variant = () => document.documentElement.dataset.tfv ?? 'a';
+ export function fitNames(el: HTMLElement) {
++  const V = variant(), CHIP = V === 'c' ? 21 : 0;
+   const cx = document.createElement('canvas').getContext('2d')!, SIGN = 13; cx.font = `600 11px ${getComputedStyle(el).fontFamily}`; const known = new Map<string, number>(), wide = (t: string) => { let w = known.get(t); if (w === undefined) known.set(t, w = cx.measureText(t).width); return w }, out: [HTMLElement, string][] = [];
+-  const read = (list: HTMLElement[], sign: string, side: (k: number) => number) => list.map((e, k) => ({ e, sign, names: e.dataset.names!.split('|'), room: e.clientWidth - side(k), met: e.classList.contains('s-ok') }));
++  const read = (list: HTMLElement[], sign: string, side: (k: number) => number) => list.map((e, k) => ({ e, sign, names: e.dataset.names!.split('|'), room: e.clientWidth - side(k) - CHIP, met: e.classList.contains('s-ok') }));
+   for (const s of el.querySelectorAll<HTMLElement>('.steps1')) {
+-    const c = [...s.querySelectorAll<HTMLElement>('.chain>.stg')], groups = [read([...s.querySelectorAll<HTMLElement>('.one>.stg')], DOT, () => 6), read(c, CHECK, k => c.length < 2 ? 12 : k ? 14 : 10)], signs = groups.flat().every(x => !x.met || wide(x.names[1]) + SIGN <= x.room);
++    const c = [...s.querySelectorAll<HTMLElement>('.chain>.stg')], groups = [read([...s.querySelectorAll<HTMLElement>('.one>.stg')], DOT, () => 6), read(c, CHECK, k => c.length < 2 ? 12 : k ? 14 : 10)], signs = V === 'b' && groups.flat().every(x => !x.met || wide(x.names[1]) + SIGN <= x.room);
+     for (const q of groups) { const named = q.every(x => wide(x.names[2]) <= x.room); for (const x of q) { const on = signs && x.met, n = named ? x.names.find(v => wide(v) <= x.room - (on ? SIGN : 0)) : undefined; out.push([x.e, `<span class="sl">${n !== undefined ? `${on ? x.sign : ''}<span>${esc(n)}</span>` : x.sign === CHECK ? x.e.dataset.step : x.met ? DOT : ''}</span>`]) } }
+   }
+-  for (const [e, h] of out) e.innerHTML = h;
++  for (const [e, h] of out) { const tf = e.dataset.tf!; e.innerHTML = V === 'a' ? h.replace(/^<span class="sl">(.*)<\/span>$/, (_, q) => `<span class="sl two"><span class="l1">${q || '&nbsp;'}</span><small>${e.classList.contains('s-ok') ? (e.parentElement!.classList.contains('chain') ? CHECK : DOT) : ''}${tf}</small></span>`) : V === 'c' ? h.replace('<span class="sl">', `<span class="sl"><i class="tfc">${tf}</i>`) : h }
++  if (V === 'b') for (const s of el.querySelectorAll<HTMLElement>('.steps1')) { s.querySelectorAll('.tfr').forEach(q => q.remove()); const all = [...s.querySelectorAll<HTMLElement>('.stg')], o = s.getBoundingClientRect().left; for (let i = 0; i < all.length;) { let k = i; while (k + 1 < all.length && all[k + 1].dataset.tf === all[i].dataset.tf) k++; const a = all[i].getBoundingClientRect().left - o, z = all[k].getBoundingClientRect().right - o; s.insertAdjacentHTML('beforeend', `<i class="tfr" style="left:${(a + (i ? 3 : 0)).toFixed(1)}px;width:${(z - a - (i ? 3 : 0) - (k < all.length - 1 ? 3 : 0)).toFixed(1)}px"><b>${all[i].dataset.tf}</b></i>`); i = k + 1 } }
+ }
+ const how = (c: CondRow) => !c.ind ? c.val : !c.part && c.val.includes('→') ? `${c.ev}, now ${c.now}` : `${c.ev}, ${c.val}`;
+ /** what the row waits for: the trigger in turn, else the active condition that does not hold; what else is missing under it */
+ export function waiting(r: Row): string {
+-  if (r.signal) return '<b>All met</b>'; const turn = triggers(r).find(c => c.turn && !c.met), off = actives(r).filter(c => !c.met).sort((a, b) => b.near - a.near), two = (a: string, b: string) => `<b>${esc(a)}</b><small>${esc(b)}</small>`;
+-  if (turn) return two(ind(r, turn), !off.length ? how(turn) : off.length === 1 ? `${short(r, off[0])} not active` : `${off.length} not active`);
++  if (r.signal) return '<b>All met</b>'; const turn = triggers(r).find(c => c.turn && !c.met), off = actives(r).filter(c => !c.met).sort((a, b) => b.near - a.near), two = (a: string, b: string, c?: CondRow) => `<b>${esc(a)}</b><small>${esc(b)}</small>`;
++  if (turn) return two(ind(r, turn), !off.length ? how(turn) : off.length === 1 ? `${short(r, off[0])} not active` : `${off.length} not active`, turn);
+   if (off.length > 1) { const all = off.map(c => short(r, c)).join(', '); return two(`${off.length} not active`, all.length > 20 ? `${short(r, off[0])} and ${off.length - 1} more` : all) }
+   // conditions that hold together signalled on the first candle they did
+-  return off.length ? two(ind(r, off[0]), how(off[0])) : two('All active', 'Signal already given');
++  return off.length ? two(ind(r, off[0]), how(off[0]), off[0]) : two('All active', 'Signal already given');
+ }
+ /** stored step names ("Stochastic 5m") without their timeframe, but where two would read the same */
+ export const bare = (names: readonly string[]): string[] => { const cut = names.map(q => q.replace(/ \d+[mh]$/, '')); return names.map((q, i) => cut.some((v, k) => k !== i && v === cut[i]) ? q : cut[i]) };
+@@ -52,8 +55,8 @@ export function summary(r: Row, until: number | null): string {
+ }
+ /** the list: the triggers in their order, then what must be active */
+ export function list(r: Row): string {
+-  const T = triggers(r), A = actives(r), head = (t: string) => `<li class="hd"><span></span><span>${t}</span><span class="r" aria-hidden="true">Now</span><span class="r" aria-hidden="true">Needs</span><span aria-hidden="true">How near</span></li>`;
+-  const line = (c: CondRow, k: number, on: boolean) => { const w = waits(r, c); return `<li data-c="${c.n}" class="${c.met ? 'done' : c.turn ? 'now' : 'todo'} ${on ? 'ac' : 'sq'}${k ? '' : ' f1'}"><span class="b" aria-hidden="true">${on ? '<i></i>' : c.met ? CHECK : c.n}</span><span class="nm"><span class="sr">${on ? c.met ? 'Active' : 'Not active' : `Trigger ${c.n}, ${c.met ? 'met' : c.turn ? 'next' : 'later'}`}: </span>${esc(c.rule)}</span><span class="nv r"${c.met && c.at ? ` title="Met with ${esc(c.val)}"` : ''}>${c.met ? on ? 'Active' : c.at ? `Met ${hhmm(c.at)}` : 'Met' : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span>${w ? `<span class="wfr">${w}</span>` : `<span class="ds ${heat(c)}" title="${c.met ? on ? 'Active' : 'Met' : howNear(c)}"><i style="width:${Math.max(4, c.near * 100)}%"></i></span>`}</li>` };
++  const T = triggers(r), A = actives(r), head = (t: string) => `<li class="hd"><span></span><span>${t}</span><span class="tfl2">Timeframe</span><span class="r" aria-hidden="true">Now</span><span class="r" aria-hidden="true">Needs</span><span aria-hidden="true">How near</span></li>`;
++  const line = (c: CondRow, k: number, on: boolean) => { const w = waits(r, c); return `<li data-c="${c.n}" class="${c.met ? 'done' : c.turn ? 'now' : 'todo'} ${on ? 'ac' : 'sq'}${k ? '' : ' f1'}"><span class="b" aria-hidden="true">${on ? '<i></i>' : c.met ? CHECK : c.n}</span><span class="nm"><span class="sr">${on ? c.met ? 'Active' : 'Not active' : `Trigger ${c.n}, ${c.met ? 'met' : c.turn ? 'next' : 'later'}`}: </span>${esc(c.rule.replace(/, \d+[mh]$/, '').replace(/^\d+[mh] close/, 'Close'))}</span><span class="tfl2">${c.tf ?? ''}</span><span class="nv r"${c.met && c.at ? ` title="Met with ${esc(c.val)}"` : ''}>${c.met ? on ? 'Active' : c.at ? `Met ${hhmm(c.at)}` : 'Met' : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span>${w ? `<span class="wfr">${w}</span>` : `<span class="ds ${heat(c)}" title="${c.met ? on ? 'Active' : 'Met' : howNear(c)}"><i style="width:${Math.max(4, c.near * 100)}%"></i></span>`}</li>` };
+   return (T.length ? head(A.length ? 'Triggers, in this order' : 'Condition') + T.map((c, k) => line(c, k, false)).join('') : '') + (A.length ? (T.length ? '<li class="hd gh"><span></span><span>Active at the signal</span></li>' : head('Active at the signal')) + A.map((c, k) => line(c, k, true)).join('') : '');
+ }
+ /** the card's words for a step */
+diff --git a/apps/edge-bff/strategy_monitor/src/styles/page.css b/apps/edge-bff/strategy_monitor/src/styles/page.css
+index 7d64c0b0..63cde915 100644
+--- a/apps/edge-bff/strategy_monitor/src/styles/page.css
++++ b/apps/edge-bff/strategy_monitor/src/styles/page.css
+@@ -142,3 +142,10 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
+ .slim table.su .cs{white-space:normal}.slim table.su .cs>span:last-child{white-space:normal;line-height:15px;display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+ @media (max-width:760px){.cdl .wfr{grid-column:2;grid-row:2}}
+ #tabSetups .pn>:is(.ph,.tfl,.ft){flex:none}
++.tfw{font-style:normal;font-weight:500;color:var(--text-3)}
++.tfl2{font-size:13px;color:var(--text-2);white-space:nowrap}.cdl .hd .tfl2{font-size:12px;color:var(--text-3)}.cdl .now .tfl2{font-weight:600;color:var(--text)}
++@media (min-width:761px){.cdl li{grid-template-columns:20px minmax(0,1fr) 60px max(78px,var(--nv,0px)) max(100px,var(--nd,0px)) 88px!important;gap:12px!important}.cdl .gh{grid-template-columns:20px minmax(0,1fr)!important}}
++[data-tfv=a] table.su td{height:50px}[data-tfv=a] .stg{height:36px}.sl.two{flex-direction:column;gap:0;line-height:13px}.sl.two .l1{display:inline-flex;align-items:center;gap:2px}.sl.two small{font-size:10px;font-weight:500;line-height:11px;opacity:.8}
++[data-tfv=b] table.su td{height:52px}[data-tfv=b] .steps1{position:relative;padding-top:13px}.tfr{position:absolute;top:0;height:11px;display:flex;align-items:center;gap:4px;font-style:normal;font-size:10px;line-height:11px;color:var(--text-2)}.tfr b{font-weight:600}.tfr::after{content:"";flex:1;height:4px;margin-top:4px;border:1px solid var(--border-2);border-width:1px 1px 0 0}
++[data-tfv=c] .stg .sl{gap:4px}.tfc{font-style:normal;font-size:9.5px;font-weight:700;line-height:14px;padding:0 3px;border-radius:4px;background:color-mix(in srgb,var(--text) 10%,transparent);color:inherit}.s-ok .tfc{background:var(--green-600,var(--green));color:#fff}
++.sl.two small{display:inline-flex;align-items:center;gap:1px;opacity:1}.sl.two small .ic{width:10px;height:10px}.sl.two small .adot{width:6px;height:6px}.cdl .ac.now .tfl2{font-weight:400;color:var(--text-2)}
+diff --git a/apps/edge-bff/strategy_monitor/src/view.ts b/apps/edge-bff/strategy_monitor/src/view.ts
+index dec763f4..066269c8 100644
+--- a/apps/edge-bff/strategy_monitor/src/view.ts
++++ b/apps/edge-bff/strategy_monitor/src/view.ts
+@@ -29,7 +29,7 @@ function pane(p: PaneAnswer, g: Grid): Pane {
+ }
+ /** `f`: where the conditions were met, of the setup now or of the trade */
+ function base(id: string, label: string, dec: number, g: Grid, a: ChartAnswer, f: Facts): View {
+-  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, of = (p: PaneAnswer) => p.name.split(' · ')[0].replace('EDGE ', ''), panes = a.panes.map(p => ({ ...pane(p, g), short: a.panes.some(q => q !== p && of(q) === of(p) && q.tf_s !== p.tf_s) ? `${of(p)} ${p.name.split(' · ')[1]}` : of(p) })), i = g.bars.t.length - 1, marks: Mark[] = [];
++  const t0 = g.bars.t[0], ix = (t: number) => (t - t0) / STEP, of = (p: PaneAnswer) => p.name.split(' · ')[0].replace('EDGE Volatile', 'Volatile'), panes = a.panes.map(p => ({ ...pane(p, g), short: a.panes.some(q => q !== p && of(q) === of(p) && q.tf_s !== p.tf_s) ? `${of(p)} ${p.name.split(' · ')[1]}` : of(p) })), i = g.bars.t.length - 1, marks: Mark[] = [];
+   for (const m of f.marks) { const k = m.pane === null ? -1 : a.panes.findIndex(p => p.n === m.pane); if (m.pane !== null && k < 0) continue; marks.push({ i: ix(m.t) + (k < 0 ? 0 : a.panes[k].tf_s / STEP / 2 - (a.panes[k].tf_s === STEP ? .5 : 0)), n: String(m.n), pane: k, v: m.v, ...(m.below ? { below: true } : {}) }) }
+   const lines = a.lines.map((l, n) => { const at = new Map(l.t.map((t, k) => [t, l.v[k]])); let last: Nn = null; const v = g.bars.t.map(t => { const h = t - t % l.tf_s; if (at.has(h)) last = at.get(h)!; return last }); return { k: 'line' + n, c: LINES[n % LINES.length], v: (k: number) => v[k] ?? null } });
+   const from = f.from === null ? null : Math.max(0, ix(f.from)), a0 = from === null ? i - 230 : Math.min(Math.max(from - 30, i - 190), i - 130);
+diff --git a/apps/strategy-worker/src/kinds.ts b/apps/strategy-worker/src/kinds.ts
+index de487e27..9a1efa5f 100644
+--- a/apps/strategy-worker/src/kinds.ts
++++ b/apps/strategy-worker/src/kinds.ts
+@@ -113,7 +113,7 @@ export const KINDS: Readonly<Record<string, Make>> = {
+   oscillator_level: (x, s) => {
+     const { b, at } = x.of(s.tf), w = x.f('alpha_stochastic', s.tf, { pullback_tuner: s.tuner }).wt1, below = s.side === 'below', side = below ? 'under' : 'over', L = s.level as number;
+     const val = (i: number): Nn => { const j = at(i); return j < 0 ? null : w[j] }, past = (v: Nn) => v !== null && (below ? v < L : v > L), met = (i: number) => past(val(i));
+-    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Oversold' : 'Overbought'} ${s.tf}`, rule: `EDGE Stochastic ${side} ${num(L, 0)}, ${s.tf}`, ind: ['Stochastic', 'STO', 'Stoch'], ev: `${side} ${num(L, 0)}`, met, holds: j => past(w[j] ?? null), dist: i => { const v = val(i); return v === null ? null : met(i) ? 0 : Math.abs(v - L) },
++    return { spec: s, grid: TF_S[s.tf], title: `${below ? 'Oversold' : 'Overbought'} ${s.tf}`, rule: `EDGE Stochastic ${side} ${num(L, 0)}, ${s.tf}`, ind: ['EDGE Stochastic', 'STO', 'EDGE Stoch'], ev: `${side} ${num(L, 0)}`, met, holds: j => past(w[j] ?? null), dist: i => { const v = val(i); return v === null ? null : met(i) ? 0 : Math.abs(v - L) },
+       say: i => { const v = val(i), n = v === null ? '—' : apart(v, L, 0)[0]; return { now: n, needs: `${side} ${num(L, 0)}`, val: `${n} → ${num(L, 0)}`, short: n } }, metAs: i => ({ val: apart(val(i) ?? L, L, 0)[0], needs: `${side} ${num(L, 0)}` }),
+       pane: i => ({ kind: 'line', name: `EDGE Stochastic · ${s.tf}`, tf_s: TF_S[s.tf], t: b.t, v: w, ref: L, decimals: 0, now: `${apart(val(i) ?? 0, L, 0)[0]}, needs ${num(L, 0)}`, below }) };
+   },

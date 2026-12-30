@@ -157,6 +157,21 @@ def test_a_coins_chart_opens_with_everything_the_worker_keeps_and_reads_again_wh
     run(scenario)
 
 
+def test_a_worker_that_hears_nothing_is_not_called_live(quick, writer, monkeypatch):
+    """its heartbeat goes on with every socket down: the badge said "Live" over an hour-old price (ERRORS M1523)"""
+    async def scenario():
+        redis = AssetRedis(writer)
+        hub = live_prices.AssetHub('redis://x', client_factory=lambda: redis)
+        now, seen = 1_798_000_000.0, []
+        monkeypatch.setattr(live_prices.time, 'time', lambda: now)
+        for fields in ({'sockets_open': '10'}, {'sockets_open': '10', 'last_write_ms': str(int(now * 1000) - 5000)}, {'sockets_open': '0', 'last_write_ms': str(int(now * 1000))},
+                       {'sockets_open': '10', 'last_write_ms': str(int(now * 1000) - 95_000)}):
+            redis.hashes[writer.HEARTBEAT] = {'ts_ms': '123', 'sockets_planned': '10', **fields}
+            seen.append((await hub.read_worker(force=True) is not None, hub.worker is not None))
+        assert seen == [(True, True), (True, True), (False, False), (False, False)]
+    asyncio.run(scenario())
+
+
 def test_a_chart_may_hold_both_kinds_and_one_source_away_leaves_the_other(quick, writer):
     async def scenario():
         idx, assets = FakeRedis(), AssetRedis(writer)
@@ -333,8 +348,9 @@ def contract(two_redis, monkeypatch):
 def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract):
     assets, now = contract
     files, live = named('asset-publisher/derivatives.py', 'COLUMNS')['COLUMNS'], list(live_prices.DERIVATIVES_COLUMNS)
-    assert files == [*live, 'tp']                          # the top traders come from Binance's daily files only: last, so a live row keeps its places
-    page = (APPS / 'edge-bff/terminal/src/data/derivatives.ts').read_text()                # and the page reads a live row by its place
+    # the top traders come from Binance's daily files only, and who opened and closed is read from the live rows by the page itself: last, so a live row keeps its places
+    assert files == [*live, 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']
+    page = (APPS / 'edge-bff/terminal/src/data/derivativeRows.ts').read_text()                # and the page reads a live row by its place
     assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == files[1:]
     assert (live_prices.DERIVATIVES_DAYS - 1) == named('asset-derivative-feed/worker.py', 'WINDOW_DAYS')['WINDOW_DAYS']
     ask = lambda c, query: c.get(f'/api/v1/live/derivatives?{query}')
@@ -344,8 +360,8 @@ def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract
         r = ask(c, 'ticker=CRYPTO:BTC')
         assert r.status_code == 200 and r.headers['cache-control'] == 'no-store', r.text
         body = r.json()
-        assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3],
-                                [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3]]
+        assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3, None, 1100, 550], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3, None, 1100, None],
+                                [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3, None, 1100, None]]
         assert body['paid'] == {'t': [D0 - 28800, D0], 'rate': [-0.0001, 0.0002]} and body['at'] == now - 3 and body['poll_s'] == 10
         assert [row[0] for row in ask(c, f'ticker=CRYPTO:BTC&since={now - 200}').json()['rows']] == [now - 420, now - 120]
         assert ask(c, 'ticker=CRYPTO:ETH').json()['rows'] == []                        # a coin without a contract

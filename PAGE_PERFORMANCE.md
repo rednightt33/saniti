@@ -39,6 +39,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | The Terminal: a drag or a wheel zoom of a chart, every frame (lightweight-charts; EXEC-REFINE-17DEC RF44, ERRORS M1006, the user 2026-12-19: "15M layoutnya lag"; measured on the beta's data, the user's layout of two charts, AALI D and 15M with Sync Crosshair, at a 4x slower processor; `view_work_check.mjs` W1-W5 counts the work per frame on the fixture) | the glide-frame budget above; no work that follows the view while it moves (it is made at rest, and only where it shows) | 15M drag median 16.7 ms, nine in ten within 33.4 ms (not yet 16.7: open item below), max 66.6 ms, no long task; 15M wheel median 16.7 ms, max 33.4 ms, no long task; 1D drag 0-10 long tasks (the charts' own canvases are the rest) | 15M drag median 33 ms, 63 of 140 over 33 ms, 8 long tasks; 1D drag 42 long tasks (2.4 s), hover 52 |
 | The Terminal: the ticker search, a letter typed or a market chosen (EXEC-CRYPTO-PAGES T2, ERRORS M1151, 2026-12-25; the stand-in with lists of the real size, 962 stocks and 493 assets, `look_check_assets.mjs` E1, best of 5) | ≤ 100 ms (a view change) | 49-75 ms at 1,455 rows; the page holds 60 rows until the list is scrolled | 157-243 ms at 962 rows (every row written on each keystroke, each looking its own place up) |
 | The Terminal: a timeframe switch, a ticker switch and a live price change (EXEC-REFINE-17DEC RF49, ERRORS M1012, the user 2026-12-19: "15 M 5 M jadi lebih ga smooth dibanding daily/ weekly", "1 jam juga jadi lama"; measured on the beta's data, the user's layout with Chart Patterns, AALI, the processor at normal speed; `view_work_check.mjs` W6/W7 hold the rule on the fixture) | no computation that grows with the candles held on the page for a frame or more: it runs in the Web Worker (rule 9); a live price change no long task | longest block: switch to 1H 172 ms, 15M 140, 5M 116, D 78, W 72; a live change 0 on every timeframe; a 15M ticker switch 212 ms; the Terminal opened again 90 ms | switch to 1H 653 ms, 15M 571, 5M 594, D 253, W 224; a live change 378-434 ms on 1H/15M/5M, 199 on D; a 15M ticker switch 764 ms; opened again 422 ms |
+| The Terminal: the pointer going to and fro while a coin's price and futures figures move (UD1044, ERRORS M1703, the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth"; 5M, 10,169 candles, a price every second, the figures every 10 s; `derivatives_check.mjs` "a moving price under the pointer") | no frame over 100 ms, nine in ten within 33 ms, on this repository's container (it has no graphics card) | the longest: six futures indicators 50-67 ms, six price indicators 67-83, five heavy ones of EDGE 83; at half the speed 100 ms | 733-750 ms; 150; 267; at half the speed 1,933 ms |
 | The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; every open tab kept since UD202, `933c7edd`, ERRORS M655: hidden pages send nothing, 0 requests in 180 s, and cost the browser about 40 MB per Terminal, 1-6 MB per light page; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms; to and from the Terminal, which hides the left menu, 240-315 ms at a 4x slower processor (2026-12-24, ERRORS M1109; it was 475-616, 101-131 ms at full speed: the hidden pages laid themselves out too); a stock and four coins with live prices, one change a second each, at a 4x slower processor: 70 ms median, 143 at the 90th percentile (2026-12-26, ERRORS M1171; it was 669 and 916: the hidden ones went on drawing) | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
@@ -130,6 +131,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    (`terminal/src/app/offCompute.ts`); a loop over every candle is a plain loop, not a function per element (`data/live.ts`
    `onTheCandles`: 134 ms to about a tenth). Check: the page's work at a switch and a live change counted with its marks
    (`view_work_check.mjs` W6/W7) and measured on the real data (rule 5).
+   Work that comes with each live price: rule 13.
 
 10. **What repeats rests while nobody sees the page.** Every open tab of EDGE stays loaded and they share one thread, so a clock,
     a poll or a stream asks `apps/edge-bff/shared/seen.ts`, never `document.visibilityState` (which calls a tab of EDGE that is not
@@ -145,6 +147,23 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
     answer counts the opening, and a newer publication or a right that is gone takes the place of what was drawn. What may be behind
     (a live candle that can have opened since) is waited for, never drawn as the newest. What is held has a limit in bytes and is let
     go in a tab put away (`terminal/src/data/live.ts` `VISITS`). Check: `ticker_switch_check.mjs` paths 8 and 9 (ERRORS M1173, M1174).
+13. **A live figure costs what changed, never what is there** (UD1044, ERRORS M1703; the user 2026-12-29: "Lagi hover nih kiri kanan, ada harga update, kayak nge-freeze sedikit dan tidak smooth", and
+    "Dokumentasikan reason dan perbaikan ini ... Agar pembuatan page-page selanjutnya hal yang seperti ini diperhatikan"). For every page whose figures move while it is open: a chart, a table, a board, a header with a price.
+    **Why it froze:** the page draws, calculates and follows the pointer in one line of work, one after the other. Whatever a live update does holds the pointer for as long; and an update that is cheap once is not when it
+    comes every second, for every indicator, over all 10,000 candles. Six indicators held it 0.75 s. What it did, and what is done instead:
+
+    | What the update did | It cost | Instead | In the code |
+    |---|---|---|---|
+    | gave every line its whole history again, for one new candle | 80-130 ms an indicator, of which the formula was 10 | compare with what is drawn and give the points that differ; all of them only when more than a few do | `terminal/src/app/seriesPoints.ts` `setPoints` |
+    | set colours, titles and formats that were so already | 3 ms each: the library measures the pane again and looks for the line under the pointer | set an option only if it differs | `seriesPoints.ts` `setOptions` |
+    | refreshed all parts in one piece when one answer came | 250-600 ms at once | one part between two frames; all at once only for the first picture, which is waited for | `firstView.ts` `betweenFrames`, `indicators.ts` `derivApi.again` |
+    | refreshed parts that do not read what changed | the futures indicators every 3 s with the price, for nothing | a part is refreshed by its own data, not by every tick | `indicators.ts` `ctx.liveIndicators` |
+    | wrote the legends once for every line that got data | as many times as there are lines | once a frame, with the newest | `flow.ts` `underPointer` |
+    | made all rows anew, and counted five days where the last candle was asked | 40 and 30 ms | what does not change is kept; a sum is made for the candles asked | `data/derivativeRows.ts` |
+
+    A table or a board is the same: the cell whose figure changed is written, not the row and not the list (rule 3), and several figures of one moment are written in one frame.
+    How the cause is found: take the parts away one by one until it is smooth (no price, no indicators, one, six), then a profile of the page with the pointer and the price both moving. A cure is measured alone, then all together.
+    What is given in parts must end as the picture drawn from nothing: compare the two, pixel by pixel. Check: section 3, "A live-pointer guard".
 
 ## 3. Checks every page carries
 
@@ -163,6 +182,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **A view-work guard** for the Terminal (`verification/terminal_api/terminal_look/view_work_check.mjs`, ERRORS M1006): a drag
   sets the Flow Timeline's cumulative points and totals no time while it moves and once at rest, none when folded or in a chart
   frame, and the grid reads no frame's pop-ups every 250 ms (counted with the page's performance marks, whatever the data size).
+- **A live-pointer guard** for a page whose figures move while it is open (rule 13): the pointer goes to and fro and an update comes every second, with real-sized data and at least six of the parts people put on the
+  page. The budget is no frame over 100 ms; `verification/page_load/moving_figures.mjs` measures it on any page, and fails at 200 ms or at a third frame over 100. A still pointer, a still price or an empty chart shows
+  nothing. The Terminal's: `verification/terminal_api/terminal_look/derivatives_check.mjs` "a moving price under the pointer", which also holds the page against one opened new.
 - Before a release of a page: the timings in its record (RAILWAY_CHANGELOG or the EXEC section) with the date.
 
 ## 4. A new page: the checklist
@@ -175,6 +197,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 6. The measured numbers entered in section 1 when the page sets a new best or a new kind of action.
 7. Its load: the steps of `PAGE_LOAD_ARCHITECTURE.md` section 7 (the index hint by registering its routes, early reads,
    answers kept by content, a growing file in parts), measured as a first visit and a reload.
+8. Its live figures, if any move while it is open: what one update recalculates and redraws, written down before it is built (rule 13), and the live-pointer guard in its look check (section 3).
 
 ## 5. Open items
 
@@ -183,6 +206,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   FL34 and Sync Crosshair a median of 33 ms on hover; what remains is lightweight-charts drawing its canvases (and chart 1's panes
   following chart 2's pointer when Sync Crosshair is on). Owner: the main agent; trigger: the next Terminal performance round or
   the user's next report of a slow chart; the check is the beta measurement of RF44 (scratchpad method in ERRORS M1006).
+
+- **The live-pointer guard on the other pages that follow live figures (rule 13, 2026-12-29).** Measured on the Terminal's main chart alone. Not measured: the AI Trader page (`strategy_monitor/src/ai.ts`, prices by a
+  stream), the Terminal with several charts, EDGE's own tabs with a price. No one has reported them slow. Owner: the main agent; trigger: the page's next change, or the user's report.
 
 - **The Terminal's Flow indicators are computed on the page (rule 9; EXEC-REFINE-17DEC RF49, 2026-12-19).** RF49 moved the
   registry indicators that take a frame or more into the Web Worker; a Flow indicator reads the broker data the page holds and is
@@ -400,6 +426,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (`tests/test_tab_states_browser.py`, a guard). The numbers of 2026-12-14 above were taken on other data and are not
   comparable. To be measured on the beta after its deploy.
 
+- **Strategy Monitor (EXEC-STRATEGY-ENGINE S2, a lab tab, 2026-12-27; measured in this sandbox only, not deployed):** its state is prepared by the strategy-worker and held in edge-bff's memory (rule 1); an open page asks it every 5 s, only while it is seen, and draws
+  nothing when it did not change (`strategy_monitor/tests/look/check.mjs` lists). A row chosen 7-9 ms, a trade chosen 10, a tab 19-23 ms, the Setups table drawn again for a filter or a sort 28 to 34 ms with 36 signals, each step fitted to its room (130 to 153 ms at a 4x slower processor; to the next frame, on a busy machine, a checker measured 51 to 58 and 173 to 246; UD991, 2026-12-28; budget 100 at full speed); one ticker's state 2.8 kB, its 28 days of candles 76 kB and a setup's panes 22 kB, gzip, read again once per closed candle. `/state` is its hinted first read.
+
 - **Pattern Scan (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; measured in this sandbox only):** built to rules 1, 3 and
   4: the patterns are the screener-worker's (a POST, its key polled every 0.7 s while it answers 202, the progress in the
   Screen button), the page filters and sorts the rows it holds, a selection changes two rows' marks (the rows stay the same
@@ -614,6 +643,7 @@ Alat ukur:
 | Alat | Menjawab |
 |---|---|
 | `verification/page_load/ticker_switch.mjs` (`time`, 30 detik) | berapa ms sampai grafik tampil: aset pertama kali, aset yang kembali, koin dan saham |
+| `verification/page_load/moving_figures.mjs` (dipanggil uji halaman, 12 detik) | apakah kursor tertahan saat angka di halaman bergerak |
 | `verification/page_load/ticker_switch.mjs` (`memory`, 30 detik) | berapa MB yang ditahan sesudah setiap ganti aset |
 | `verification/asset_door/ud719_live_check.py` | di server yang sebenarnya: bukaan pertama 60 aset |
 | `verification/asset_door/ud714_live_check.py` | di server yang sebenarnya: bukaan sesudah lebih dari satu menit sepi |
@@ -636,6 +666,7 @@ Alat ukur:
 | Memori naik terus | Bagian yang dibuat ulang mendaftar ke daftar seumur halaman dan tidak pernah keluar | Setiap pendaftaran diakhiri bersama bangunannya | M1091, M1174 |
 | Pindah tab makin lambat setiap ada koin | "Terlihat" ditanyakan ke peramban; tab EDGE di belakang tetap dianggap terlihat | Tanyakan `shared/seen.ts` | M1171 |
 | Grafik beku 0,4-0,9 detik di timeframe kecil | Indikator memindai semua candle di layar utama | Dihitung di Web Worker bila diperkirakan lebih dari satu bingkai | M1012 |
+| Kursor berhenti sampai 0,75 detik setiap ada harga baru | Setiap indikator menggambar ulang seluruh riwayatnya, dan semuanya dihitung sekaligus | Hanya candle yang berubah digambar; bagian lain bergantian di sela dua bingkai (aturan 13) | M1703 |
 | Pencarian tersendat saat daftar membesar | Semua baris ditulis ulang tiap huruf | Hanya 60 baris pertama digambar sampai digulir | M1151 |
 | Gerakan mouse berat dengan banyak gambar | Pustaka gambar menyalin semua candle tiap gerakan | Satu salinan sampai datanya berubah | M1109 |
 | Permintaan yang dikirim lebih awal menggantung 20 detik | Halaman ternyata tidak membutuhkannya | Diakhiri begitu bukaan selesai | M1145 |
@@ -656,6 +687,7 @@ Pola yang berulang: **perbaikan sering menambah masalah di tempat lain.** M1174 
 | Mengukur tanpa jarak ke server | Semua terlihat cepat; tunggu berurutan tidak kelihatan | Tambahkan 200 ms per permintaan |
 | Data uji kecil | Lolos di uji, lambat di data sebenarnya | Ukuran yang sama dengan yang terbit (aturan 5) |
 | Satu halaman saja | Beban tab lain tidak terlihat (M1171) | Beberapa tab di kerangka EDGE yang sebenarnya |
+| Kursor diam, atau harga diam | Semua terlihat mulus; macetnya hanya muncul saat keduanya bergerak (M1703) | Kursor digeser terus sambil harga berubah tiap detik, dengan enam indikator terpasang |
 | Server tiruan tidak punya satu daftar | Daftar yang gagal diminta ulang tiap kali, menambah satu perjalanan palsu | Tiruan menjawab semua yang dijawab server |
 | Alat uji memegang elemen halaman | Memori terlihat bocor padahal alatnya yang menahan | Pakai `locator`, bukan `waitForSelector` |
 | Mengukur penyimpanan dengan transaksi kosong | Transaksi yang tidak menulis apa pun tidak pernah menunggu disk | Tulis sesuatu yang nyata |
@@ -707,7 +739,7 @@ Tes membandingkan tabel ini dengan kodenya. Kalau angkanya diubah di kode, ubah 
 | `LIVE_WAIT_MS` | `1500` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | grafik menunggu harga live paling lama |
 | `HIDDEN_PAUSE_MS` | `60_000` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | aliran tab di belakang ditutup sesudah ini |
 | `POLL_MS` | `10_000` | `apps/edge-bff/terminal/src/data/derivatives.ts` | jarak menanyakan angka futures live, hanya selama halaman dilihat dan indikatornya ada |
-| `KEPT` | `4` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan |
+| `KEPT` | `6` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan (4 sampai 27 Desember 2026; Futures & Spot Loaders bisa membaca empat timeframe satu koin sekaligus, jadi pilihan sebelumnya ikut terbuang) |
 | `HOLD_MS` | `600` | `apps/edge-bff/terminal/src/app/firstView.ts` | bukaan pertama menunggu bagian terakhir paling lama |
 | `HOLD_MS` | `20_000` | `apps/edge-bff/shared/opening-ask.ts` | jawaban yang dikirim lebih awal ditahan paling lama |
 | `MAX_TABS` | `8` | `apps/edge-bff/shared/workspace-tabs.ts` | tab EDGE terbanyak |

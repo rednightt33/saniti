@@ -8,6 +8,7 @@ Model kita mulai dari DeepSeek atau Xiaomi saja."
 | `questions.mjs` | the questions, and for each every right answer: a screen, "ask" or "cannot" |
 | `names.ts` | writes `names.json` (not in Git): the names of sectors, indices, groups and brokers from a table on this machine; no stock, no figure |
 | `run.sh <params.json> <log>` | runs `trial.ts` on orc-test-runner; `{"runs": ["deepseek-low", "xiaomi-off", "deepseek-high", "xiaomi-on"], "ids": []}`. The key is a Railway reference to market-ai-orc's `OPENROUTER_API_KEY`, set for the run only |
+| `thousand/` | a thousand questions five agents wrote as users (28 December 2026; brokers, flow, technical, the past, ten kinds of people), the group of each (`codes.json`) and `build.py`, which says what each group can be asked of now and writes the sheet. Read by hand once, no model asked: for choosing what to build (EXEC UD1011) |
 | `grade.ts <folder> [log ...]` | on a table of this machine: how many are right, the seconds, the cost, and each wrong answer in full. Without a log: that every right answer can be asked |
 
 An answer is right when it is one of the right screens or finds exactly the same stocks. Change the prompt, run it again, and write the figures here.
@@ -105,3 +106,77 @@ the provider's (EXEC.md UD945).
 
 What it taught stands in ERRORS M1507 and EXEC.md (EXEC-SCREENER-SIMPLE, "The stress test"). Three slips are now found by the program and asked for once, whatever the model: an amount in the wrong unit (`slip`), a stock that the question names and the screen has not (`lost`), a ranking that forgot
 the settings of its condition (`unset`). They cost a second call only when they happen.
+
+## What is left out, and conditions joined in part, 27 December 2026 (UD946, `joined.mjs`)
+
+33 questions, their answers written before any was asked ("saham selain bank yang RSI-nya di bawah 40, dan YP atau CC net buy 5 hari", "RSI di bawah 30 dan golden cross, atau breakout", "saham yang tidak ada di radar mana pun", and five that go on from a screen).
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 33 of 33; 2.7 s | 33 of 33; 2.4 s |
+
+With these the Screener answers what it had to ask back or to leave out before: in `stress.mjs` and `stress2.mjs` seven such questions have a right answer now in place of "ask" or a reading by eye.
+The other sets again with the rules of this day (27 December 2026, evening; low / high; median 1.3 to 2.1 s, about US$ 0.35 per 1,000 questions, most of the dictionary kept by the provider):
+
+| set | low | high |
+|---|---|---|
+| questions | - | 103 of 103, then 102 of 103 |
+| follow | 31 of 31 | 31 of 31 |
+| pnl | 34 of 35 | 35 of 35 |
+| sector | 28 of 28 | 28 of 28 |
+| leaderboard | 20 of 20 | 20 of 20 |
+| like | - | 38 of 39 |
+| typo | - | 27 of 28, then 28 of 28 (a name alone, "bolinger squeze", was told what it means: it wants the stocks now) |
+| stress | 64 of 65 | 65 of 65 |
+| stress2 | 53 of 53 | 53 of 53 |
+| explain | read: 23 answers, each from the catalog's own text | read |
+| joined | 33, 33, then 31 of 33 | 33 of 33, three times |
+
+What was wrong was wrong once in a set, never twice the same: "asing" left out of a floating loss, a day left out of "looks like TLKM on 21 December" (said in the note), and on low "di atas MA50 dan (golden cross atau breakout)" without its "atau". The program asks the model once more now where a question says "atau" and nothing in the screen is a choice (`chat.ts` `either`).
+
+### A figure against the stock's own past, and the types of brokers (`past.mjs`, 27 December 2026, UD948)
+
+22 questions, their answers written first. First round on the low level 14 of 19 (three are read by eye): where a setting was not named the program took the Terminal's own start, while the model told the person the usual one ("Net buy asing 5
+hari (default)" answered with the three top buyers of one day). The settings of the list hold now, and the rule says today where no time is said, and a rank against the past. Second round 19 of 19, 1.7 s in the middle.
+
+**Every set at once** (`every.mjs`, 510 questions): for a change that touches what every question reads. 27 December 2026, low level: 487 of 493 right (17 are read by eye), 1.5 s in the middle, 9 of 10 within 2.6 s, $0.35 per 1,000; the six that were not are one each of six sets, and right in the round before but for "saham yang dibeli YP 10 hari terakhir", which kept "liquid" of the screen above. The names and ranges must come from a table that holds every page's figures: with one that had none of Broker P&L, "rugi lebih dari 1 triliun" was written as above 1,000 three times of three, for the dictionary did not show that a loss lies under 0.
+
+### A ranking that comes first, and two at once (`top.mjs`, 28 December 2026, UD972)
+
+17 questions, the first 14 with their answers written first: "dari 50 saham paling ramai, mana yang RSI-nya di bawah 40?", "masuk 20 besar net buy asing dan juga 20 besar kenaikan sebulan", and rankings at the end, which stay `rank`. First round, low level, 10 of 13 (one read by eye): "dari 20 saham dengan market cap terbesar, 5 yang RSI-nya paling rendah" came as two lists a stock must be in both of, which finds two stocks; the two others were the right answers' own faults (50 days left out of one; "paling ramai" without saying in what may be asked back). The rule tells a chain from two lists now, with an example of each, and t15 to t17 ask it in other words: 16 of 16.
+
+**Every set at once with it** (527 questions): 500 of 509 right, 18 read by eye; 2.9 s in the middle and $0.67 per 1,000, for this run was at InferenceNet and the one before at CoreWeave. At the same provider the time is the same (1.7 s against 1.5 s, 57 questions): ERRORS M1545. Compare two versions only at one provider (`by` in the job's lines).
+
+### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
+
+Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.
+
+| round | low | high |
+|---|---|---|
+| 1, before the rule of the screen above | 14 asked: the notes were all there (the page dropped them); the five questions about the result answered with what an indicator is | - |
+| 2 | 20 of 20; 1.5 s | 19 of 20; 1.7 s |
+| 3, with seven names alone ("golden cross", "bolinger squeze") | 27 of 27 | 26 of 27 |
+
+The one on high asks which trade flow is meant, without the word that no band is there.
+
+## Tables, 28 December 2026 (UD989 phase 2, `tables.mjs`; params `"set": "tables"`)
+
+Five questions, no more (the user: "maksimal nanya 5 pertanyaan"), their right readings written before any answer was read: three tables (by sector with the stocks behind it, the days institutions bought banks above 10%, the months of two stocks), a screen of two periods with days counted, and a plain screen.
+DeepSeek High: 5 of 5, none refused, 1.7 to 9.1 s (one provider, Wafer). US$ 0.0042 for all: 0.0014 for the first, which fills the provider's memory, 0.0005 to 0.0009 for each after it.
+What every question carries: 82,470 characters of dictionary and rules here with the lists of names, some 26,900 tokens, of them 26,816 read from the provider's memory from the second question on. The rules and the form are 7.6% longer than before phase 2 (+5,854 characters).
+
+## V4.1 Flash 1214 and 1017, 29 December 2026 (UD1007)
+
+Five questions, no measure of how well they read: is the form taken, and at what cost. Runs are named `deepseek-1214-low`, `deepseek-1017-high`; `deepseek-low` stays V4.1 Flash. 1214 Low, three questions: 4.0 s, 3.6 s and 19.9 s (one refused and put right), US$ 0.0022 for the first (nothing in the
+provider's cache), then 0.0004 and 0.0016. 1017 High, two questions: 4.8 and 4.1 s, US$ 0.0022 and 0.0006. Right: 3 of 5. "Bullish engulfing dan piercing line" became both on one candle, which nearly no stock has; "trendnya gimana" after it narrowed the list to stocks above their 50-day average (ERRORS M1585).
+
+## Which kind of answer (UD1011, 2026-12-29)
+
+`kinds20.json`: 20 questions for the kinds that packages 1, 2, 7 and 8 add ("test", and "stock" with its part: levels, why, sides), seven of them traps that look like one and are another. Asked once each of DeepSeek V4.1 Flash 1214 on Low with a draft of the rules (not in the service yet; the user: "saya kasih slot tanya 20 pertanyaan ya, low saja reasoningnya"): 20 of 20 named the right kind, US$ 0.0085 in all, 1.1 to 9.2 s.
+`kinds5.json`: the last five, of the build itself (2026-12-29): the brokers of a stock in small letters, two that go on from the question before, a test of days in a row, a past day. 5 of 5 the right kind, US$ 0.0041, 1.2 to 11.8 s; the code left out again in the three about one stock.
+In all 8 answers about one stock its code was left out (one provider, Alchemy, which writes the fields in the order of the alphabet): ERRORS M1594. In a test the model wrote an event with "within":5, which there would join a breakout with the volume of a later day: the program has to take the day itself.
+
+## Asked over the Terminal's chart (`chart.mjs`, 29 December 2026; params `"set": "chart"`)
+
+Five questions as the Terminal's chat sends them, the stock, its candles and the days picked in a line before the question. DeepSeek V4.1 Flash 1214, Low: four right (the brokers of the days picked, levels on the 1 hour candles, the days of a golden cross, foreigners of the chart's stock although the answer above was of ADRO);
+"net ratio" was read as the net buying of foreigners (ERRORS M1700, put right since, not asked again). US$ 0.0006 for all five, the first 0.0004 for the whole text; 2.3 to 5.9 s.

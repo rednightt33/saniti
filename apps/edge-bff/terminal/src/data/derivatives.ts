@@ -2,103 +2,19 @@
 
    Two sources, one row form (apps/asset-publisher/derivatives.py COLUMNS):
    - the published file of the chart's timeframe, whole UTC days (/bundle `derivatives`), read once when the first such indicator is drawn;
-   - the live 5-minute candles of today and the two days before (/api/v1/live/derivatives), asked again every few seconds while the page is
+   - the live 5-minute candles of today and the five days before (/api/v1/live/derivatives), asked again every few seconds while the page is
      seen, summed into the timeframe and laid over the file: a candle that lies whole in them is theirs, corrections included.
    A weekly or monthly candle is summed from the daily rows. Kept while the page is open, so a chart built again asks nothing. */
 import { everySeen, seen } from '../../../shared/seen';
 import { edge } from '../../../shared/edge-session';
 import { derivativeDocs } from './live';
 
-export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'] as const;
-type Name = typeof COLUMNS[number];
-export type Row = (number | null)[];
-type Col = (number | null)[];
-/** a reading at the candle's end keeps the last one known; every other figure is summed */
-const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp');
-export const DAY = 86400, STEP = 300;
-const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
-/** the length of the rows a timeframe is read in: its own, a day for D, W and M */
-export const rowSeconds = (tf: string) => SECONDS[tf] ?? DAY;
+import { rowSeconds, Rows, startOf, STEP, DAY, SECONDS, type Figures } from './derivativeRows';
+export * from './derivativeRows';
 
-/** rows of one candle, oldest first, as one row */
-export function sumRows(rows: readonly Row[]): Row {
-  return COLUMNS.map((_, k) => {
-    let out: number | null = null;
-    for (const r of rows) { const v = r[k]; if (v !== null) out = IS_READING[k] ? v : (out ?? 0) + v }
-    return out;
-  });
-}
-/** a candle's start from its key ('2026-12-27' or '2026-12-27 08:05', the coin's clock: UTC) */
-export const startOf = (key: string) => Date.parse(key.length > 10 ? `${key.slice(0, 10)}T${key.slice(11, 16)}:00Z` : `${key}T00:00:00Z`) / 1000;
-
-/** the rows of a contract in one length, the live ones laid over the published */
-export class Rows {
-  readonly rows = new Map<number, Row>();
-  readonly paid = new Map<number, number>();
-  private live = new Map<number, Row>();
-  private from = Infinity;                                   // the first live candle: a longer candle that began before it is the file's
-  constructor(readonly step: number) {}
-  addFile(doc: any): void {
-    const cols = COLUMNS.map(n => (doc[n] ?? []) as Col);
-    (doc.t as number[]).forEach((t, i) => this.rows.set(t, cols.map(c => c[i] ?? null)));
-    this.settled(doc.paid);
-    this.lay([...this.live.keys()]);
-  }
-  /** -> whether anything changed */
-  addLive(rows: (number | null)[][], paid: any): boolean {
-    const moved: number[] = [];
-    for (const [t, ...given] of rows as [number, ...Row][]) {
-      const row = COLUMNS.map((_, k) => given[k] ?? null);     // the live service has no top traders: Binance gives them a day later
-      this.from = Math.min(this.from, t);
-      if (String(this.live.get(t)) !== String(row)) { this.live.set(t, row); moved.push(t) }
-    }
-    this.lay(moved);
-    return this.settled(paid) || moved.length > 0;
-  }
-  private settled(paid: any): boolean {
-    let news = false;
-    (paid?.t as number[] ?? []).forEach((t, i) => { if (this.paid.get(t) !== paid.rate[i]) { this.paid.set(t, paid.rate[i]); news = true } });
-    return news;
-  }
-  private lay(moved: number[]): void {
-    for (const t of new Set(moved.map(x => x - x % this.step))) {
-      if (t < this.from) continue;
-      const parts: Row[] = [];
-      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push(r) }
-      const row = this.step === STEP ? [...parts[0]] : sumRows(parts);
-      row[TOP] ??= this.rows.get(t)?.[TOP] ?? null;            // the file's own
-      this.rows.set(t, row);
-    }
-  }
-  /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
-      the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  on(starts: readonly number[], fold: boolean): Record<Name | 'paid', Col> {
-    const n = starts.length, on: (Row | undefined)[] = new Array(n);
-    if (!fold) starts.forEach((t, i) => { on[i] = this.rows.get(t) });
-    else {
-      const parts: Row[][] = starts.map(() => []); let i = 0;
-      for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }
-      parts.forEach((p, k) => { if (p.length) on[k] = sumRows(p) });
-    }
-    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid', Col>;
-    const at = [...this.paid.keys()].sort((a, b) => a - b); let k = -1;
-    out.paid = starts.map((t, i) => {
-      const end = fold ? starts[i + 1] ?? Infinity : t + this.step;
-      while (k + 1 < at.length && at[k + 1] < end) k++;
-      return k < 0 || t - at[k] > DAY || !on[i] ? null : this.paid.get(at[k])!;
-    });
-    return out;
-  }
-  /** the account ratio of the rows before `start`, oldest first: what an average needs before the chart's first candle */
-  before(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
-  newest(): number { return Math.max(0, ...this.live.keys()) }
-}
-
-/** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
-export type Figures = Record<Name | 'paid', Col> & { step: number; lsBefore: Col };
 export type State = 'loading' | 'ready' | 'none' | 'failed';
 const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
-const POLL_MS = 10_000, LATE_MS = 180_000, KEPT = 4, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
+const POLL_MS = 10_000, JUST_MS = 5_000, WHOLE_MS = 600_000, LATE_MS = 180_000, KEPT = 6, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
 
 /** one contract in one timeframe while the page is open */
 export class Contract {
@@ -108,8 +24,10 @@ export class Contract {
   private rows: Rows;
   private listeners = new Set<() => void>();
   private stop: (() => void) | null = null;
-  private asking = false;
-  private heard = 0;                                         // when the live service last said it is alive
+  private asking: Promise<void> | null = null;
+  private askedAt = 0;
+  private heard = 0;                                         // when the live service last heard the exchange
+  private wholeAt = 0;                                       // when every live candle was asked for, not the newest alone
   private memo: { key: string; out: Figures } | null = null;
   readonly made = Date.now();
   constructor(readonly ticker: string, readonly tf: string, private read = derivativeDocs, private ask = liveRows) {
@@ -122,16 +40,21 @@ export class Contract {
     this.stop ||= everySeen(POLL_MS, () => { void this.poll() });
     return () => { this.listeners.delete(fn); if (!this.listeners.size) { this.stop?.(); this.stop = null } };
   }
+  /** the newest figures for a reader that comes now and then (the AI chat, EXEC UD1045): asked where nobody listens and they were not asked a moment ago, for they are read again only while somebody does */
+  fresh(): Promise<void> { return this.stop || Date.now() - this.askedAt < JUST_MS ? this.asking ?? Promise.resolve() : this.poll() }
   /** the live service has said nothing for a while: the newest candles stand still */
   get late(): boolean { return this.state === 'ready' && seen() && Date.now() - Math.max(this.heard, this.made) > LATE_MS }
   on(keys: readonly string[]): Figures {
     const key = `${this.version}|${keys.length}|${keys[0]}|${keys[keys.length - 1]}`;
     if (this.memo?.key !== key) {
       const starts = keys.map(startOf), fold = this.tf === 'W' ? 7 : this.tf === 'M' ? 30 : 0;
-      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.before(starts[0]) } };
+      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.ratiosBefore(starts[0]), quiet:this.rows.quiet() } };
     }
     return this.memo.out;
   }
+  /** the rows themselves, for what is counted over a period and not per candle (app/lab/deriv/entryDef.ts) */
+  between(from: number, to: number) { return this.rows.between(from, to) }
+  begins(): number { return this.rows.begins() }
   /** a reader that fails is not a read that failed */
   private tell(): void { this.version++; for (const fn of [...this.listeners]) try { fn() } catch (e) { console.error('Terminal: the figures of a contract could not be drawn', e) } }
   private async files(tries: number): Promise<void> {
@@ -145,15 +68,17 @@ export class Contract {
     }
     this.tell();
   }
-  private async poll(): Promise<void> {
-    if (this.asking) return;
-    this.asking = true;
+  private poll(): Promise<void> { return this.asking ??= this.live().finally(() => { this.asking = null }) }
+  private async live(): Promise<void> {
+    this.askedAt = Date.now();
     try {
-      const newest = this.rows.newest(), a = await this.ask(this.ticker, newest ? newest - 6 * STEP : 0);   // a closed candle's readings follow within minutes
+      /* a closed candle's readings follow within minutes; what an outage left out is filled an hour later and Binance's file corrects a day the next morning, so every live candle is
+         asked for again now and then (a page open since before kept half an hour under the hour's name, ERRORS M1523) */
+      const newest = this.rows.newest(), whole = !newest || Date.now() - this.wholeAt > WHOLE_MS, a = await this.ask(this.ticker, whole ? 0 : newest - 6 * STEP);
+      if (whole) this.wholeAt = Date.now();
       if (a.at) this.heard = a.at * 1000;
       if (this.rows.addLive(a.rows, a.paid)) this.tell();
     } catch { /* the next turn asks again; `late` says so meanwhile */ }
-    finally { this.asking = false }
   }
 }
 interface LiveAnswer { rows: (number | null)[][]; paid: { t: number[]; rate: number[] }; at: number | null }

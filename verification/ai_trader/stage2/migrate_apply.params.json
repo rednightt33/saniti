@@ -1,0 +1,28 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261228_100_ai_trader_journal.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, has_table_privilege('ai_trader_runtime', c.oid, 'SELECT'), has_table_privilege('ai_trader_runtime', c.oid, 'INSERT'), has_table_privilege('ai_trader_runtime', c.oid, 'UPDATE,DELETE,TRUNCATE') FROM pg_class c WHERE relnamespace = to_regnamespace('ai_trader') AND relkind = 'r' ORDER BY 1"
+  ],
+  [
+   "the_role_reads_its_own",
+   "ai_trader_runtime",
+   "SELECT count(*) FROM ai_trader.decision"
+  ],
+  [
+   "the_role_reads_nothing_else",
+   "ai_trader_runtime",
+   "SELECT count(*) FROM edge_bff.strategy_trades"
+  ],
+  [
+   "other_schemas",
+   null,
+   "SELECT n.nspname, count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

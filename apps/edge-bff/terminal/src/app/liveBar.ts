@@ -38,6 +38,9 @@ export const FOLLOW_MS = 3000;            // the indicators, Statistics and the 
 export const QUIET_MS = 1500;             // a build for a new candle waits until the page has had no input for this long
 export const REBUILD_GAP_MS = 15_000;     // at most one build for new candles per REBUILD_GAP_MS (never a loop of builds)
 const BUSY_RETRY_MS = 1000;
+/* live bars that do not join the stored candles: the files are asked for again, at most this often */
+const REFUSED_MS = 5 * 60_000;
+let refusedAt = 0;
 let lastRebuild = 0;                      // the page's clock at the last build for new candles (kept across the builds)
 let newestSeen: { id: string; key: string } | null = null;   // the newest candle of the last build (a newer one grows in)
 /** what a build in place would close or drop now: a dialog, a menu, a list, the ticker search */
@@ -67,7 +70,8 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     const b = ohlc[i], vol = volume[i], old = i < ctx.N - 1, r = s || realShape(i);
     ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c, ...ctx.candleLook?.(i) }, old);
     ctx.volumeSeries.update({ time:b.time, value:r.v, color:vol.color }, old);
-    if (ctx.displayMode !== 'return') { ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
+    /* the line under the candles is not seen: it takes the real value at the end, not one at every frame of the way (ERRORS M1703) */
+    if (ctx.displayMode !== 'return') { if (!s || ctx.mainLine.options().visible !== false) ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
     if (i === 0) { ctx.updateMainDisplay(); onWay = []; return }             // the Return line's base changed: the whole line
     const real = +returnOf(b.close).toFixed(2), drawn = s ? offGrid(returnOf(s.c), real) : real;
     ctx.mainLine.update({ time:b.time, value:drawn }, old);
@@ -81,6 +85,10 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     probe.glide.frames++; probe.glide.maxMs = Math.max(probe.glide.maxMs, performance.now() - t0);
     if (done) { glide = null; probe.glide.ended++ } else raf = requestAnimationFrame(step);
   }
+  /** whether the way from `from` can be seen: a pixel of the candle or of its volume. Every frame of a glide draws every pane again: fifteen drawings for a move nobody sees (ERRORS M1703) */
+  const seenMove = (from: Shape, to: Shape) => { const far = (s: any, a: number, b: number) => { const p = s.priceToCoordinate(a), q = s.priceToCoordinate(b); return p != null && q != null && Math.abs(p - q) >= 1 };
+    const on = (s: any) => s.options().visible !== false, price = on(ctx.candle) ? ctx.candle : ctx.mainLine;
+    return ctx.displayMode === 'return' || far(price, from.c, to.c) || price === ctx.candle && (far(price, from.h, to.h) || far(price, from.l, to.l)) || on(ctx.volumeSeries) && far(ctx.volumeSeries, from.v, to.v) };
   /** the newest candle sets out from `from` to its real values (the arrays hold them already) */
   function setOut(i: number, from: Shape) {
     glide = { i, from, to:realShape(i), at:performance.now() };
@@ -99,7 +107,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     vol.value = vp.value; vol.color = vp.color;
     if (vp.none) vol.none = true; else delete vol.none;
     const glides = i === ctx.N - 1 && !still() && !(ctx.displayMode === 'return' && i === 0);
-    if (glides) setOut(i, from);
+    if (glides && seenMove(from, realShape(i))) setOut(i, from);
     else { if (glide && glide.i === i) glide = null; paint(i, null) }
     return true;
   }
@@ -115,7 +123,8 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const join = () => joinPart(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
   function draw(bars: LiveBar[]): number {
     const t0 = performance.now(), j = join();
-    if (j.refusal) {                                                       // only the bars up to the hole (UD226 a)
+    if (j.refusal) {                                                       // the files may hold by now what the stream does not (a page asleep for days, ERRORS M1523)
+      if (Date.now() - refusedAt > REFUSED_MS) { refusedAt = Date.now(); askRebuild() }                                                       // only the bars up to the hole (UD226 a)
       const ok = new Set(j.joined.map(b => b.b));
       bars = bars.filter(b => keyOf(b) <= live.storedLast || ok.has(b.b));
       if (!bars.length) return Infinity;                                   // the chart stays as it is, no build
@@ -127,7 +136,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     if (plan.rebuild) askRebuild();
     /* UD715: the tab of EDGE takes the price the axis label takes, now (chart 1's: a chart of the multi-chart has no tab) */
     const now = j.joined[j.joined.length - 1];
-    if (now && now.c !== toldPrice && !inCell()) { toldPrice = now.c; tellPrice(SYMBOL, quoteAt(ctx.M, keyOf(now).slice(0, 10), now.c)) }
+    if (now && now.c !== toldPrice && !inCell()) { toldPrice = now.c; tellPrice(SYMBOL, quoteAt(ctx.M, keyOf(now).slice(0, 10), now.c, j.joined.map(b => ({ d:keyOf(b).slice(0, 10), c:b.c })))) }
     if (Number.isFinite(from)) { probe.draws++; probe.ms = performance.now() - t0 }
     return from;
   }

@@ -1,0 +1,397 @@
+"""The AI Screener's page as the chat of the Terminal's right panel (EXEC UD1034, ai_screener/src/beside-chart.ts), in a real browser beside a chart that is made up here (shared/chart-chat.ts ChatHost). The Terminal's own side of it is
+looked at by verification/terminal_api/terminal_look/chat_check.mjs, on the built Terminal with real rows.
+
+- a question goes with the stock in front, its candles and the days picked; another stock's answer stands in the field until × or the chart moves;
+- what an answer names is drawn on its own chart alone, once, and is kept, cleared, taken off one by one; another stock's asks for a press to open it;
+- the letters are of few sizes, no table is cut at any width the panel has, and a question under way can be stopped.
+Needs Playwright with EDGE_TEST_CHROMIUM and the built page."""
+import json
+import re
+
+import pytest
+
+from e2e_people import CHROMIUM
+from test_ai_screener_browser import ASK, BY, DATES, SENT, STATIC, answer, playwright, serve
+
+HOST = """<!doctype html><body style="margin:0"><iframe id="f" style="border:0;width:315px;height:820px"></iframe><script>
+const said = [], hear = []; let chart = { t: 'AAXX', name: 'AAXX', tf: 'daily', tfName: '1D', to: '2026-12-23', chg: -1.4, idx: true };
+const n = 60, dates = Array.from({ length: n }, (_, k) => new Date(Date.UTC(2026, 9, 25 + k)).toISOString().slice(0, 10)), c = dates.map((_, k) => 1000 + (k % 9) * 10);
+window.told = said; window.move = x => { chart = { ...chart, days: undefined, ...x }; hear.forEach(f => f()) };
+window.edgeChatHost = { chart: () => chart, watch: f => hear.push(f), pick: () => said.push(['pick']), unpick: () => window.move({}), open: t => said.push(['open', t]), go: r => said.push(['go', r]), key: e => said.push(['key', e.code]), fold() {},
+  levels: xs => xs.map(x => ({ ...x, kind: 'level', note: 'peak of 9 Sep' })), trend: () => ({ id: 'trend', kind: 'trend', tone: 'down', label: 'Downtrend, now at', note: 'peaks of 23 Oct and 3 Dec', a: { at: dates[2], v: 1100 }, b: { at: dates[9], v: 1080 }, now: 1055 }),
+  marks: ks => ks.map((k, j) => ({ id: k.from ?? k, kind: 'day', tone: 'ink', label: '', note: '', at: k.from ?? k, n: j + 1 })), view: () => ({ from: dates[24], to: dates[n - 1] }), show: xs => said.push(['show', xs.map(x => x.id)]), keep: xs => { said.push(['keep', xs.map(x => x.id)]); return true }, light: (id, go) => said.push(['light', id, !!go]),
+  shown: () => window.seen, alike: (d, after, ids) => { said.push(['alike', d, after, ids ?? null]); return window.like && { ...window.like, after } },
+  logos: () => ({ 'CRYPTO:BTC': 'v1' }), price: v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), now: () => window.clock,
+  data: async tf => window.coin ? (said.push(['data', tf ?? null]), window.coin) : ({ dates, o: c, h: c.map(x => x + 5), l: c.map(x => x - 5), c, v: c.map(() => 1000), ...(window.rows ? { rows: window.rows } : {}) }) };
+window.seen = [{ id: 'I13', params: { length: 14 }, name: 'RSI 14' }, { id: 'I68', params: {}, name: 'Chart Patterns' }];
+const W = (v, w) => ({ v, w }), P = (from, to, chg, later, v) => ({ from, to, chg, later, figs: [W(v, -1)] });
+window.like = { from: '2026-12-01', to: '2026-12-10', n: 10, by: [{ id: 'I13', name: 'RSI 14', color: '#f5a623' }], figs: [W('33', -1)], hidden: ['SMA 50'], bare: ['Chart Patterns'], near: [P('2026-11-02', '2026-11-11', -3.2, 1.4, '35'), P('2026-10-26', '2026-11-01', 2.1, -.6, '36')], next: null, since: '2026-10-25', until: '2026-12-23', late: null };
+document.getElementById('f').src = '/ai_screener-app/?chart=1'</script>"""
+# the days on which the price closed over 1,060, as the service gives them to be read (apps/screener-table src/on-chart.ts)
+READ = {'tf': 'daily', 'conds': [{'id': 'c1', 'br': '', 'def': {'key': 'x', 'group': 'tech', 'kind': 'num', 'ref': {'kind': 'indicator', 'indicator': 'I17', 'params': {'length': 1, 'source': 'close'}, 'output': 'roc'}},
+                                  'how': {'kind': 'number', 'op': 'lt', 'v': 0, 'v2': None, 'n': 1, 'sh': 0, 'scale': 1, 'pct': 1}}], 'logic': 'all', 'need': 1, 'parts': [[0]], 'classes': {}}
+DAYS = {'kind': 'days', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'stock': 'AAXX', 'ask': ASK, 'words': {'conds': [{'id': 'c1', 'text': 'Price change (1 day) below 0', 'head': 'Change', 'kind': 'number', 'unit': '%', 'tf': 'daily'}], 'rank': None, 'stocks': []},
+        'found': {'t': 'AAXX', 'name': 'PT A', 'days': [], 'of': 0, 'from': None, 'to': None}, 'read': READ}
+
+
+@pytest.fixture
+def chat():
+    if not (STATIC / 'ai_screener-app/index.html').is_file():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    slow = []
+
+    def route(r):
+        url = r.request.url
+        if url.endswith('/host'):
+            return r.fulfill(body=HOST, headers={'content-type': 'text/html'})
+        if url.endswith('/ask') and r.request.post_data:
+            body = json.loads(r.request.post_data)
+            SENT.append(body)
+            if 'lama' in body['q']:
+                return slow.append(r)
+            if body.get('on', {}).get('t') == 'CRYPTO:BTC' and 'saham' not in body['q']:
+                return r.fulfill(json=coin(body['q']))
+            if 'hari besar' in body['q'] or 'jejak' in body['q'] or 'uji' in body['q']:
+                return r.fulfill(json=past(body['q']))
+            if 'tandai' in body['q']:
+                return r.fulfill(json=DAYS)
+            if 'serupa' in body['q'] or 'seperti ini' in body['q']:
+                return r.fulfill(json=alike(body['q']))
+            a = answer(body['q'])
+            if 'P/B' not in body['q'] and 'unused' in body['q']:
+                a = {**a, 'unused': {'from': '2026-12-01', 'to': '2026-12-10'}}
+            t = body['q'].split()[-1]
+            return r.fulfill(json={**a, 'stock': t, 'facts': {**a['facts'], 't': t}} if t in ('ABXX', 'ACXX') and a['kind'] == 'stock' else a)
+        return serve(r)
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True)
+        try:
+            p = browser.new_page(viewport={'width': 1000, 'height': 840})
+            p.errors = []
+            p.on('pageerror', lambda e: p.errors.append(str(e)))
+            p.route('**/*', route)
+            p.goto('http://edge.test/host')
+            f = p.wait_for_selector('#f').content_frame()
+            f.wait_for_selector('body[data-ready]')
+            yield p, f
+            assert not p.errors, p.errors
+        finally:
+            browser.close()
+
+
+LIKE = {'t': 'AAXX', 'd': 0, 'n': 50, 'span': {'from': '2026-12-01', 'to': '2026-12-10', 'n': 10}, 'was': [[33.1, -2.5, 10, 9]], 'of': [{'id': 'f1', 'i': 'I13', 'f': 'n1', 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'tf': 'daily'}]}
+
+
+def past(q):
+    """what the chart itself works out (EXEC UD1034 stage 2): its big days, a broker's trail, what came after"""
+    base = {**DAYS, 'next': {'id': ['Kalau 3 kali hari biasa?'], 'en': []}}
+    if 'uji' in q:
+        return {**base, 'seek': {'test': {'held': [5]}}}
+    return {**{k: v for k, v in base.items() if k != 'read'}, 'ask': {**ASK, 'conds': []}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'stock': 'ABXX' if 'ABXX' in q else 'AAXX',
+            **({'seek': {'who': 'AZ'}, 'whose': 'Sucor Sekuritas'} if 'jejak' in q else {'seek': {'big': 4}})}
+
+
+COIN = {'name': 'BTC', 'pair': 'BTCUSDT', 'contract': True, 'spot': True, 'clock': 'UTC', 'live': True, 'logo': 'v1'}
+# 400 candles of an hour that swing, with the longs closed by force on every fortieth; the newest still runs
+HOURS = '''window.clock = '2026-12-30T01:08'; window.make = (n, last) => { const dates = Array.from({ length: n }, (_, k) => new Date(Date.UTC(2026, 11, 13) + k * 3600e3).toISOString().slice(0, 16)), c = dates.map((_, k) => k === n - 1 && last ? last : 48000 + 900 * Math.sin(k / 17) + 90 * Math.sin(k)), o = c.map((_, k) => c[Math.max(0, k - 1)]), z = f => dates.map((_, k) => k === n - 1 ? null : f(k));
+  window.coin = { dates, o, h: c.map((y, k) => Math.max(y, o[k]) + 30), l: c.map((y, k) => Math.min(y, o[k]) - 30), c, v: c.map(() => 900), running: true, contract: { step: 3600, c: z(k => c[k]), f: z(k => k % 5 - 2), fu: z(k => (k % 5 - 2) * 4e7), s: z(() => 1), su: z(() => 4e4), oi: z(k => 1e5 + k), ls: z(() => 1.5), fr: z(() => 1e-4), paid: z(() => 1e-4), lo: z(k => k % 40 ? 0 : 210), sh: z(() => 0) } } }; window.make(400)'''
+
+
+def coin(q):
+    """An answer about a coin as the service gives it (apps/screener-table/src/coin.ts): what is asked, never a figure."""
+    base = {**{k: v for k, v in DAYS.items() if k != 'read'}, 'stock': 'CRYPTO:BTC', 'coin': {'name': 'BTC', 'tf': '1h', 'contract': True}, 'ask': {**ASK, 'conds': [], 'uni': {'only': ['CRYPTO:BTC']}, 'tf': '1h'}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'read': {'tf': '1h', 'conds': [], 'logic': 'all', 'need': 1, 'parts': []}, 'next': {'id': ['Gambar trennya juga'], 'en': []}}
+    if 'broker' in q:
+        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['broker BTC'], 'note': 'BTC diperdagangkan di bursa kripto.', 'can': 'Yang bisa ditanyakan tentang koin di chart: support dan resistance.'}
+    if 'level' in q:
+        return {**base, 'seek': {'levels': 1}, **({'finer': '15m'} if '15' in q else {}), **({'read': {**base['read'], 'tf': '4h'}} if '4 jam' in q else {})}
+    if 'tajam' in q:
+        return {**base, 'seek': {'big': 4}}
+    held = {**base, 'ask': {**base['ask'], 'later': 24, 'conds': [{'id': 'c1', 'i': 'DV05.long', 'f': 'n1', 'op': 'gt', 'v': 8}]}, 'words': {'conds': [{'id': 'c1', 'text': 'Longs liquidated above $8M', 'head': 'Longs liquidated', 'kind': 'number', 'unit': 'US$ M', 'tf': 'daily'}], 'rank': None, 'stocks': []},
+            'read': {'tf': '1h', 'logic': 'all', 'need': 1, 'parts': [[0]], 'conds': [{'id': 'c1', 'br': '', 'def': {'key': 'x', 'group': 'contract', 'kind': 'num', 'ref': {'key': 'dv_liquidations', 'out': 'long', 'neg': True, 'params': {'unit': 'USDT', 'roll': 1}}}, 'how': {'kind': 'number', 'op': 'gt', 'v': 8, 'v2': None, 'n': 1, 'sh': 0, 'scale': 1e6}}]}}
+    if 'target' in q:
+        return {**held, 'seek': {'test': {'held': [20], 'target': 3, 'stop': 2}}}
+    return {**held, 'seek': {'now': 1}, 'figures': [{'id': 'c1', 'n': 'Longs liquidated', 'u': 'US$ M', 'late': True}]} if 'sekarang' in q else held
+
+
+def alike(q):
+    """When else it was like the days picked, which the chart finds, or the stocks that look so now, from the service."""
+    base = {'language': 'id', 'by': BY, 'note': '', 'dates': DATES}
+    if 'saham' not in q:
+        return {**base, 'kind': 'days', 'stock': 'AAXX', 'ask': {**ASK, 'conds': [], 'uni': {**ASK['uni'], 'only': ['AAXX']}}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'found': {'t': 'AAXX', 'name': 'PT A', 'days': [], 'of': 0, 'from': None, 'to': None},
+                'alike': {'from': '2026-12-01', 'to': '2026-12-10'}, 'next': {'id': ['Saham apa yang sekarang seperti ini?', 'Kalau 20 hari kemudian?'], 'en': []}}
+    s, cell = answer('x'), lambda v: {'f1': {'ok': True, 'v': v, 'ago': None, 'went': -1}, 'like': {'ok': True, 'v': 80, 'ago': None}}        # noqa: E731
+    rows = [{**r, 'cells': cell(34 + k)} for k, r in enumerate(s['answer']['rows'][:9])]
+    return {**base, 'kind': 'screen', 'ask': {**ASK, 'conds': [], 'uni': {**ASK['uni'], 'adv': 5}, 'like': LIKE}, 'words': {'conds': [], 'rank': None, 'stocks': [{'k': 'adv', 'v': '', 'text': 'Value a day Rp 5B or more'}], 'like': {'t': 'AAXX', 'text': 'Like AAXX', 'figures': [{'id': 'f1', 'text': 'RSI 14', 'head': 'RSI', 'kind': 'number', 'unit': '', 'tf': 'daily'}]}},
+            'answer': {'rows': rows, 'match': len(rows), 'eligible': 900, 'total': 900, 'like': {'row': {**rows[0], 't': 'AAXX', 'cells': cell(33.1)}, 'day': '2026-12-10', 'v': {'f1': 33.1}, 'of': 139}}, 'chart': {'bare': ['I68']}}
+
+
+def ask(f, q):
+    n = f.locator('.an .by').count()
+    f.fill('.cp textarea', q)
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_function('n => document.querySelectorAll(".an .by").length > n && !document.querySelector(".an .wt")', arg=n)
+
+
+def asked_over():
+    """The chart the last question went with, without the indicators seen on it."""
+    return {k: v for k, v in SENT[-1]['on'].items() if k != 'shown'}
+
+
+def told(p, what):
+    return p.evaluate('w => window.told.filter(x => x[0] === w).map(x => x[1])', what)
+
+
+def test_a_question_goes_with_the_chart_in_front_and_the_days_picked(chat):
+    p, f = chat
+    assert f.inner_text('.cxr').split() == ['AA', 'AAXX', '1D', 'Select', 'days'] and f.get_attribute('.cp textarea', 'placeholder') == 'Ask about AAXX, or @ another stock'
+    assert 'Kenapa AAXX turun?' in f.inner_text('.sg')
+    ask(f, 'support')
+    assert asked_over() == {'t': 'AAXX', 'tf': 'daily'}
+    f.click('[data-c="pick"]')
+    p.evaluate("window.move({ days: { from: '2026-12-01', to: '2026-12-17' } })")
+    assert told(p, 'pick') and '1 – 17 Dec' in f.inner_text('.cxr') and f.get_attribute('.cp textarea', 'placeholder') == 'Ask about these days'
+    ask(f, 'broker di sini')
+    assert asked_over() == {'t': 'AAXX', 'tf': 'daily', 'from': '2026-12-01', 'to': '2026-12-17'} and f.locator('.me small').last.inner_text() == '1 – 17 Dec'
+    f.click('[data-c="unpick"]')
+    ask(f, 'support few')
+    assert 'from' not in SENT[-1]['on']
+    f.press('.cp textarea', 'Alt+b')
+    assert told(p, 'key') == ['KeyB']
+
+
+def test_an_instrument_that_is_no_idx_share_says_so_and_sends_no_chart(chat):
+    p, f = chat
+    p.evaluate("window.move({ t: 'CRYPTO:BTCUSDT', name: 'BTCUSDT', idx: false })")
+    assert 'not in this chat yet' in f.inner_text('.hello')
+    ask(f, 'support')
+    assert 'on' not in SENT[-1] or SENT[-1]['on'] is None
+
+
+def test_what_an_answer_names_is_drawn_kept_cleared_and_taken_off(chat):
+    p, f = chat
+    ask(f, 'support dan trennya')
+    assert told(p, 'show')[-1] == ['Resistance', 'Support', '200-day average', 'trend']           # past its support: the next level under it, which the answer names
+    f.click('.own tr[data-k="Support"] [data-c="off"]')
+    assert told(p, 'show')[-1] == ['Resistance', '200-day average', 'trend']
+    f.click('[data-c="keep"]')
+    assert told(p, 'keep') == [['Resistance', '200-day average', 'trend']] and told(p, 'show')[-1] == [] and 'Kept on the chart' in f.inner_text('.kp')
+    ask(f, 'support few')
+    assert told(p, 'show')[-1] == ['Resistance', 'Support', '52-week low']
+    f.click('.kp [data-c="clear"]')
+    assert told(p, 'show')[-1] == [] and f.locator('.kp').last.inner_text() == 'Draw on chart'
+    ask(f, 'tandai hari turun')
+    assert f.locator('.kp').nth(1).inner_text() == 'Draw on chart'
+
+
+def test_the_days_are_read_over_the_whole_chart_and_a_row_shows_its_day(chat):
+    p, f = chat
+    ask(f, 'tandai hari turun')
+    assert f.locator('.an p').last.inner_text().startswith('6 hari sejak 3 Nov, terakhir 18 Des. Lima hari kemudian harganya naik di 6 dari 6')
+    assert told(p, 'show')[-1] == ['2026-11-03', '2026-11-12', '2026-11-21', '2026-11-30', '2026-12-09', '2026-12-18']
+    row = f.locator('.dy tbody tr').first
+    assert (row.locator('.dot').inner_text(), row.locator('td b').first.inner_text()) == ('6', '18 Dec')
+    row.click()
+    assert ['light', '2026-12-18', True] in p.evaluate('window.told')
+    assert f.locator('[data-c="all"]').count() == 0                                                # six rows are all of them
+
+
+def test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for(chat):
+    p, f = chat
+    p.evaluate("window.move({ days: { from: '2026-11-04', to: '2026-11-06' } })")
+    ask(f, 'tandai hari turun')
+    assert f.locator('.an p').last.inner_text() == 'AAXX tidak pernah mengalaminya di chart ini, 4 Nov sampai 6 Nov.'
+    assert f.locator('.an .wt').count() == 0 and f.locator('.an .own').count() == 0 and told(p, 'show')[-1:] in ([], [[]])
+
+
+def test_the_times_like_the_days_picked_are_drawn_told_and_looked_at_one_by_one(chat):
+    p, f = chat
+    p.evaluate("window.move({ days: { from: '2026-12-01', to: '2026-12-10' } })")
+    assert 'Cari kondisi serupa seperti ini' in f.inner_text('.sg')
+    ask(f, 'cari kondisi serupa seperti ini')
+    assert SENT[-1]['on']['shown'] == [{'id': 'I13', 'params': {'length': 14}}, {'id': 'I68', 'params': {}}]      # the indicators seen on the chart, and no others
+    assert p.evaluate("window.told.filter(x => x[0] === 'alike')[0]") == ['alike', {'from': '2026-12-01', 'to': '2026-12-10'}, 5, None]
+    assert f.locator('.an p').last.inner_text().startswith('2 periode AAXX serupa dengan 1 – 10 Des. Lima hari sesudahnya harganya naik di 1 dari 2')
+    assert told(p, 'show')[-1] == ['p1', 'p2'] and p.evaluate("window.told.at(-1)")[:2] == ['light', 'p1']          # the closest one stands out by itself
+    assert f.locator('.why2 th').last.inner_text() == '1' and 'SMA 50 (hidden), Chart Patterns (no figure to compare)' in f.inner_text('.an .dt0')
+    f.click('tr[data-k="p2"]')
+    assert f.locator('.why2 th').last.inner_text() == '2' and f.locator('.why2 td').last.inner_text().startswith('36') and ['light', 'p2', True] in p.evaluate('window.told') and p.evaluate("window.told.at(-1)[1]") == 'p2'
+    f.press('tr[data-k="p1"]', 'Enter')
+    assert f.locator('.why2 th').last.inner_text() == '1'
+    f.click('.kp [data-c="keep"]')
+    assert told(p, 'keep')[-1] == ['p1', 'p2'] and told(p, 'show')[-1] == []
+    # none is like it: nothing to draw, and what comes after them is not offered
+    p.evaluate("window.like = { ...window.like, near: [], next: { from: '2026-11-02', to: '2026-11-11', chg: 1, later: 2, figs: [{ v: '54', w: 1 }], at: 'RSI 14', went: true } }")
+    ask(f, 'cari kondisi serupa')
+    assert 'tetapi RSI 14 naik, bukan turun' in f.locator('.an p').last.inner_text() and f.locator('.an').last.locator('.kp').count() == 0 and f.inner_text('.sg').split('\n') == ['Saham apa yang sekarang seperti ini?']
+
+
+def test_the_stocks_that_look_so_now_are_a_list_of_the_chart(chat):
+    p, f = chat
+    ask(f, 'saham apa yang sekarang seperti ini?')
+    assert f.locator('.sk tbody tr').first.locator('td').all_inner_texts()[1:] == ['1 – 10 Dec', '33↘'] and f.locator('.sk tr.ref b').inner_text() == 'AAXX' and f.locator('.sk tr[data-t]').count() == 6
+    assert f.locator('.un .uc').all_inner_texts() == ['RSI 14', 'Value a day Rp 5B or more'] and 'has no number of it: Chart Patterns' in f.inner_text('.an .dt0') and f.locator('.rt').count() == 0
+    f.click('.own .al')
+    n = f.locator('.sk tr[data-t]').count()
+    assert n > 6
+    t = f.locator('.sk tr[data-t]').nth(2).get_attribute('data-t')
+    f.locator('.sk tr[data-t]').nth(2).click()
+    assert told(p, 'open') == [t]
+
+
+def test_days_picked_that_an_answer_leaves_out_are_said(chat):
+    _, f = chat
+    ask(f, 'support unused')
+    assert f.inner_text('.un0') == 'The days picked on the chart, 1 – 10 Dec, are no part of this answer.'
+
+
+def test_another_stock_is_never_drawn_on_this_chart(chat):
+    p, f = chat
+    ask(f, 'support ABXX')
+    assert told(p, 'show')[-1:] in ([], [[]]) and f.inner_text('.who').split()[1:] == ['ABXX', '1D'] and 'chart: AAXX' in f.inner_text('.cxr')
+    ask(f, 'dan broker')                                                                          # a question without a name goes on with it
+    assert asked_over() == {'t': 'ABXX', 'tf': 'daily'}
+    f.click('.kp [data-c="open"]')
+    assert told(p, 'open') == ['ABXX'] and told(p, 'show')[-1:] in ([], [[]])
+    p.evaluate("window.move({ t: 'ABXX', name: 'ABXX' })")
+    assert told(p, 'show')[-1] == ['Resistance', 'Support', '200-day average'] and 'chart:' not in f.inner_text('.cxr') and 'Keep on chart' in f.inner_text('.kp >> nth=0')
+    # the chart goes back: the lines leave it with their answer
+    p.evaluate("window.move({ t: 'AAXX', name: 'AAXX' })")
+    assert told(p, 'show')[-1] == [] and f.inner_text('.kp >> nth=0') == 'Open ABXX and draw'
+    ask(f, 'support ACXX')
+    f.click('[data-c="back"]')
+    ask(f, 'support few')
+    assert asked_over() == {'t': 'AAXX', 'tf': 'daily'}
+
+
+def test_a_question_under_way_is_stopped(chat):
+    _, f = chat
+    f.fill('.cp textarea', 'lama sekali')
+    f.press('.cp textarea', 'Enter')
+    f.click('.cp .stop')
+    assert 'Stopped.' in f.inner_text('.no0') and f.locator('.cp .stop').count() == 0
+    ask(f, 'support')
+
+
+LOOK = """() => { const sizes = new Set(), cut = []; for (const e of document.querySelectorAll('body *')) { const t = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()), r = e.getBoundingClientRect(); if (!t || !r.width || getComputedStyle(e).visibility === 'hidden') continue;
+  sizes.add(parseFloat(getComputedStyle(e).fontSize)); if (e.closest('.own,.cxr,.kp,.cp-b,.sg') && (r.right > innerWidth - 13 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')) cut.push(e.outerHTML.slice(0, 120)) }
+  return { sizes: [...sizes].sort((a, b) => a - b), cut, over: document.documentElement.scrollWidth - innerWidth, thread: document.querySelector('.ai-t').scrollWidth - document.querySelector('.ai-t').clientWidth } }"""
+
+
+@pytest.mark.parametrize('width', [260, 279, 315, 360, 520])
+def test_the_panel_has_few_sizes_of_letters_and_nothing_is_cut(chat, width):
+    p, f = chat
+    p.evaluate("w => { document.getElementById('f').style.width = w + 'px' }", width)
+    for q in ('support dan trennya', 'broker', 'tandai hari turun', 'cari kondisi serupa', 'saham apa yang sekarang seperti ini?', 'support ABXX'):
+        ask(f, q)
+    x = f.evaluate(LOOK)
+    assert not x['cut'] and x['over'] <= 0 and x['thread'] <= 0, x
+    # the Terminal's own four, and those of the dots (their number, a stock's two letters)
+    assert set(x['sizes']) <= {7, 8.5, 10.5, 11, 11.5, 12}, x['sizes']
+
+
+def test_the_big_days_a_trail_and_a_test_are_worked_out_on_the_chart_and_drawn_there(chat):
+    p, f = chat
+    ask(f, 'mana hari besar?')
+    f.wait_for_selector('.an .own tr[data-k="b1"]')
+    # the price falls by a tenth of its climb every ninth day: four of them among the days the chart shows
+    assert re.sub(r'\s+', ' ', f.inner_text('.an:not(.hello) p')).startswith('4 hari besar AAXX sejak Nov: geraknya 4 kali hari biasa atau lebih. Terbesar 21 Nov, turun 7,4%.')
+    assert f.locator('.an .un .uc').all_inner_texts() == ['4× a usual day or more'] and f.locator('.an .own th').all_inner_texts() == ['Day', 'Move', 'Vs usual']
+    assert p.evaluate("window.told.filter(x => x[0] === 'show').at(-1)") == ['show', ['b1', 'b2', 'b3', 'b4']]
+    f.click('.an .own tr[data-k="b2"]')
+    assert f.locator('.an tr.lk-on').get_attribute('data-k') == 'b2' and ['light', 'b2', True] in p.evaluate('window.told')
+    f.click('.an [data-c="keep"]')
+    assert p.evaluate("window.told.filter(x => x[0] === 'keep').at(-1)") == ['keep', ['b1', 'b2', 'b3', 'b4']]
+    # a test: over all the chart has, each first day bought at the next open
+    ask(f, 'uji 5 hari kemudian')
+    f.wait_for_selector('.an .own tr[data-k="c1"]')
+    last = f.locator('.an').last
+    assert 'itu terjadi 6 kali di AAXX' in last.locator('p').first.inner_text() and last.locator('.mb').count() == 1 and last.locator('.own th').all_inner_texts() == ['Signal', 'Bought', 'Sold', 'Result']
+    assert p.evaluate("window.told.filter(x => x[0] === 'show').at(-1)")[1] == ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] and f.locator('.sg button').first.inner_text() == 'Kalau 3 kali hari biasa?'
+    # no broker data on this chart: said, and nothing drawn
+    ask(f, 'jejak AZ')
+    f.wait_for_function("document.querySelectorAll('.an').length > 2 && !document.querySelector('.an .wt')")
+    assert 'Belum ada data broker' in f.locator('.an').last.inner_text() and f.locator('.an').last.locator('[data-c="keep"]').count() == 0
+    # another stock's stands under its own name, with what opens it, and is worked out once it is there
+    ask(f, 'hari besar @ABXX')
+    last = f.locator('.an').last
+    assert last.locator('.who').inner_text().split()[:2] == ['AB', 'ABXX'] and 'ABXX' in last.locator('p').first.inner_text() and last.locator('.own').count() == 0
+    last.locator('[data-c="open"]').click()
+    p.evaluate("window.move({ t: 'ABXX', name: 'ABXX' })")
+    last.locator('.own tr[data-k="b1"]').wait_for(timeout=4000)
+    assert p.evaluate("window.told.filter(x => x[0] === 'show').at(-1)")[1] == ['b1', 'b2', 'b3', 'b4']
+
+
+def test_the_tables_of_the_past_fit_the_narrowest_panel(chat):
+    p, f = chat
+    p.evaluate("""() => { const n = 60, N = 2 * n; window.rows = { n: N, N: n, has: Array(n).fill(1), bf: Array(N).fill(1), sf: Array(N).fill(1), t: Array.from({ length: N }, (_, k) => k >> 1), b: Array.from({ length: N }, (_, k) => k % 2), inv: Array(N).fill(1), brd: Array(N).fill(0), brokers: ['AZ', 'BK'],
+        bv: Array.from({ length: N }, (_, k) => k % 2 ? 1e8 : k < 60 ? 9e9 : 1e8), sv: Array.from({ length: N }, (_, k) => k % 2 ? 2e8 : k < 60 ? 1e8 : 7e9), bl: Array(N).fill(5e4), sl: Array(N).fill(5e4) } }""")
+    for q in ('jejak AZ', 'mana hari besar?', 'uji 5 hari kemudian'):
+        ask(f, q)
+        f.wait_for_function("!document.querySelector('.an .wt')")
+    for w in (279, 300, 315, 420):
+        p.evaluate(f"document.getElementById('f').style.width = '{w}px'")
+        assert f.evaluate("[...document.querySelectorAll('.own')].map(o => o.scrollWidth - o.clientWidth)") == [0, 0, 0], w
+    assert f.locator('.an .own').first.locator('tr.lk-on').count() == 1 and 'rata-rata jual 1.400' in f.locator('.an:not(.hello) p').first.inner_text()
+
+
+def on_coin(p, **more):
+    p.evaluate(HOURS)
+    p.evaluate('x => window.move(x)', {'t': 'CRYPTO:BTC', 'name': 'BTCUSDT', 'tf': '1h', 'tfName': '1H', 'idx': False, 'coin': COIN, 'stamp': 'a', **more})
+
+
+def test_a_coin_has_the_chat_of_its_own(chat):
+    """EXEC UD1045: the field, the first words and the suggestions are the coin's; the question goes with what there is of it."""
+    p, f = chat
+    on_coin(p)
+    assert f.inner_text('.cxr').split() == ['BT', 'BTC', '1h', 'Select', 'candles'] and f.get_attribute('.cxr img', 'src') == '/api/terminal/v1/logo/CRYPTO%3ABTC?v=v1' and f.get_attribute('.cp textarea', 'placeholder') == 'Ask about BTC'
+    assert 'Ask about BTC. Prices are live.' in f.inner_text('.hello') and f.locator('.sg button').count() == 4 and not re.search('broker|asing|IDX', f.inner_text('.hello') + f.inner_text('.sg'), re.I)
+    ask(f, 'level')
+    assert asked_over() == {'t': 'CRYPTO:BTC', 'tf': '1h', 'name': 'BTC', 'pair': 'BTCUSDT', 'contract': True, 'spot': True}
+    p.evaluate("window.move({ days: { from: '2026-12-28T22:00', to: '2026-12-29T03:00' } })")
+    assert '28 Dec 22:00 – 29 Dec 03:00' in f.inner_text('.cxr') and f.get_attribute('.cp textarea', 'placeholder') == 'Ask about these candles'
+    assert f.evaluate('() => { const r = document.querySelector(".cxr").getBoundingClientRect(), x = document.querySelector(".cxr .xb").getBoundingClientRect(); return x.right <= r.right }')
+    ask(f, 'tandai')
+    assert asked_over()['from'] == '2026-12-28T22:00' and f.locator('.me small').last.inner_text() == '28 Dec 22:00 – 29 Dec 03:00'
+    ask(f, 'siapa brokernya')
+    assert 'Chat ini belum bisa menjawab itu.' in f.locator('.an').last.inner_text() and 'Screener' not in f.locator('.an').last.inner_text()
+
+
+def test_an_answer_of_a_coin_stands_until_it_is_updated(chat):
+    """The user 2026-12-30: "A dgn tombol updaye". And ERRORS M1711: the candles were kept until the day changed; every reading takes the chart as it stands."""
+    p, f = chat
+    on_coin(p)
+    ask(f, 'level')
+    first = f.locator('.an').last.inner_text()
+    assert 'As of 30 Dec 01:08 UTC' in first and re.search(r'Line, 1h\s+Price\s+From then', first)
+    # a new price comes: the answer stands; pressed, it is worked out from the candles there are now, without another question
+    p.evaluate("() => { window.make(401, 48777.25); window.clock = '2026-12-30T02:15'; window.move({ stamp: 'b' }) }")
+    assert f.locator('.an').last.inner_text() == first
+    asked = len(SENT)
+    f.click('[data-c="again"]')
+    f.wait_for_selector('text=As of 30 Dec 02:15 UTC')
+    now = f.locator('.an').last.inner_text()
+    assert '48,777.25' in now and '48,777.25' not in first and len(SENT) == asked and f.locator('.an').last.locator('.st, .bt.p').count() == 1
+    # and so does the next question: three readings of the chart, one for each, also where no price came between them
+    ask(f, 'yang mana sekarang')
+    assert told(p, 'data').count(None) == 3 and 'As of 30 Dec 02:15 UTC' in f.locator('.an').last.inner_text()
+    # longer candles come from the chart; shorter ones are said not to be there; a chart of other candles than the answer's cannot update it
+    ask(f, 'level di 4 jam')
+    assert told(p, 'data')[-1] == '4h'
+    ask(f, 'level di 15 menit')
+    assert 'Candle 15 menit tidak bisa dibaca dari chart ini' in f.locator('.an').last.inner_text()
+    p.evaluate("window.move({ tf: '4h', tfName: '4H', stamp: 'c' })")
+    assert 'As of' in f.locator('.an').last.inner_text() and f.locator('.an').last.locator('[data-c="again"]').count() == 0
+
+
+@pytest.mark.parametrize('width', [287, 315, 420])
+def test_a_coins_tables_fit_the_panel(chat, width):
+    p, f = chat
+    on_coin(p)
+    p.evaluate('w => { document.getElementById("f").style.width = w + "px" }', width)
+    for q in ('level', 'kenapa naik turun tajam', 'tandai', 'target 3 stop 2', 'berapa sekarang'):
+        ask(f, q)
+        cut = f.evaluate('() => [...document.querySelectorAll(".an")].at(-1).querySelectorAll(".own").length ? [...document.querySelectorAll(".own")].at(-1).scrollWidth - [...document.querySelectorAll(".own")].at(-1).clientWidth : -1')
+        assert cut <= 0, (q, cut)
+        assert 'As of 30 Dec' in f.locator('.an').last.inner_text(), q
+    assert re.search(r'Win rate\s+\d+%\s+Avg win\s+\S+\s+Avg loss\s+\S+\s+Profit factor', f.inner_text('.ai-t'))
+    assert set(f.evaluate('() => [...document.querySelectorAll(".an *, .me")].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).map(e => getComputedStyle(e).fontSize)')) <= {'12px', '11.5px', '11px', '10.5px', '8.5px'}

@@ -6,10 +6,12 @@ question on and keeps nothing of it.
   GET  /api/ai-screener/v1/start    whether it is on, the models with their reasoning levels and prices, the days of the data
   GET  /api/ai-screener/v1/names    what can be chosen with @ in a question: stocks, sectors, industries, indexes, groups, Radar lists, presets,
                                     indicators, patterns and brokers
-  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected} -> {kind: screen | days | stock | ask | cannot | unread, ...}: a screen with its
-                                    words and stocks, the days of one stock, one stock through every filter, a question back with choices, or what is
+  POST /api/ai-screener/v1/ask      {q, turns, model, level, selected, on: the chart it is asked over} -> {kind: screen | table | days | stock | ask | cannot | unread, ...}: a screen with its
+                                    words and stocks, a table (by sector, through time, the months of the year, what is unusual), the days of one stock, one stock through every filter, a question back with choices, or what is
                                     not in the data; `by`: the model, the time and the cost
   POST /api/ai-screener/v1/screen   a screen of an answer with a condition taken off -> the same shape; no model is asked
+  GET  /api/ai-screener/v1/patterns ?p=1h,INDY,resistance_breakout,confirmed,3010&p=...: the patterns an answer shows, up to 60 at once, as charts (UD957):
+                                    their lines from the service, the candles Pattern Scan kept of the same scan (null where they are of another)
   GET  /api/ai-screener/v1/history  the person's own searches, the last first (UD938, app/ai_screener_history.py): a line's words, no request
   GET  /api/ai-screener/v1/history/<id>   a conversation again: each question with what was found then, and its answer worked out on the
                                     newest table; no model is asked
@@ -18,19 +20,32 @@ question on and keeps nothing of it.
 Access: the tab ai_screener (ai_screener.view), at the lab stage: the admin on the beta; 404 on the live site. The questions of a day may
 cost what the service's SCREENER_TABLE_ASK_USD says. Refusals are app/screener2.py's, and 503 with the service's own words when the
 model's key is refused (MODEL_KEY), it is busy (MODEL_BUSY), late (MODEL_TIMEOUT) or no key is set (ASK_DISABLED)."""
+import asyncio
+import gzip
+import hashlib
+import json
+import re
+from datetime import UTC, datetime
+from urllib.parse import urlencode
+
 from fastapi import Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from starlette.background import BackgroundTask
 
 from . import shell_files
-from .ai_screener_history import ID, History, said
+from .ai_screener_history import ID, KINDS, History, replies, said
+from .pattern_scan import CANDLE_TICKER, CANDLE_TICKERS, PatternScan, candles_of_plan, invalid
+from .pattern_table import KEPT, PROFILE
 from .principal import Principal
 
 TAB, VIEW, BASE = 'ai_screener', 'ai_screener.view', '/api/ai-screener/v1'
+# the Screener's names of Pattern Scan's timeframes
+TFS = {'daily': '1D', '4h': '4h', '1h': '1h', '15m': '15m'}
+PATTERN = re.compile(rf'(?:{"|".join(TFS)}),{CANDLE_TICKER.pattern},[a-z_]{{1,40}},[a-z]{{1,20}},(?:\d{{1,12}}(?:\.\d{{1,10}})?)?')
 TIMEOUT = 75                                        # seconds: the service gives the model 60 in all (src/ask.ts WHOLE_MS)
 
 
-def routes(app, auth, screener2, store):
+def routes(app, auth, screener2, store, candles):
     reader, writer, history = auth.need(VIEW), auth.need(VIEW, write=True), History(store)
     shell_files.first_read(app, TAB, f'{BASE}/start')
 
@@ -42,18 +57,48 @@ def routes(app, auth, screener2, store):
     async def ai_screener_names(request: Request, p: Principal = Depends(reader)):
         return await screener2.ask(request, p, 'GET', '/v1/ask/names')
 
+    @app.get(BASE + '/columns')
+    async def ai_screener_columns(request: Request, p: Principal = Depends(reader)):
+        return await screener2.ask(request, p, 'GET', '/v1/ask/columns')
+
     @app.post(BASE + '/ask')
     async def ai_screener_ask(request: Request, p: Principal = Depends(writer)):
+        began = datetime.now(UTC)
         body = await screener2.body(request)
         chat = body.pop('chat', None) if isinstance(body, dict) else None       # the page's id of this conversation, for the history alone
         answer = await screener2.ask(request, p, 'POST', '/v1/ask', body, timeout=TIMEOUT)
         if isinstance(chat, str) and ID.match(chat):
-            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer)
+            answer.background = BackgroundTask(history.write, p.owner_key, chat, body.get('q'), answer, began)
         return answer
 
     @app.post(BASE + '/screen')
     async def ai_screener_screen(request: Request, p: Principal = Depends(writer)):
         return await screener2.ask(request, p, 'POST', '/v1/ask/screen', await screener2.body(request))
+
+    @app.get(BASE + '/patterns')
+    async def ai_screener_patterns(request: Request, p: Principal = Depends(reader)):
+        asked = request.query_params.getlist('p')
+        if not 1 <= len(asked) <= CANDLE_TICKERS:
+            raise invalid('p', f'send 1 to {CANDLE_TICKERS} patterns, each as p=1h,BBCA,bullish_flag,awaiting,9150.')
+        for x in asked:
+            if not PATTERN.fullmatch(x) or x.split(',')[3] not in KEPT:
+                raise invalid('p', f'{x[:60]!r} names no pattern: timeframe (daily, 4h, 1h, 15m), stock, kind, stage ({", ".join(KEPT)}) and breakout price '
+                                   '(right: p=1h,BBCA,bullish_flag,awaiting,9150; without a price: p=1h,BBCA,bullish_flag,awaiting,).')
+        found = await screener2.ask(None, p, 'GET', '/v1/patterns/shapes?' + urlencode([('p', x) for x in asked]))
+
+        scan = {tf: v.split(':', 1)[-1] for tf, v in found['versions'].items()}       # the stored result of each timeframe (pattern_table.version_of)
+        if any(str((candles.held.get((TFS[tf], PROFILE)) or (None,))[0]) != scan.get(tf) for tf in {x.split(',')[0] for x in asked}):
+            candles.soon()                                                            # the first seconds after a start, or a scan of another site
+
+        def body():
+            out = []
+            for x, shape in zip(asked, found['shapes']):
+                tf, t = x.split(',')[:2]
+                pack = candles.pack(TFS[tf], PROFILE, scan.get(tf), t) if shape and candles_of_plan(p, TFS[tf], [t]) else None
+                out.append({'shape': shape, 'candles': pack} if shape else None)
+            return gzip.compress(json.dumps(out, separators=(',', ':')).encode(), 5)
+        gz = await asyncio.to_thread(body)
+        return PatternScan.packed_response(request, gz, '"' + hashlib.sha256(gz).hexdigest() + '"')
 
     @app.get(BASE + '/history')
     async def ai_screener_history(p: Principal = Depends(reader)):
@@ -61,10 +106,10 @@ def routes(app, auth, screener2, store):
 
     @app.get(BASE + '/history/{history_id}')
     async def ai_screener_history_open(history_id: str, request: Request, p: Principal = Depends(reader)):
-        turns = await run_in_threadpool(history.turns, p.owner_key, history_id)
-        again = [{k: t.get(k) for k in ('kind', 'ask', 'stock')} for t in turns]
-        answers = said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again}))['answers']
-        return {'id': history_id, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': ''}}
+        turns, earlier = await run_in_threadpool(history.turns, p.owner_key, history_id)
+        again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'part', 'over', 'test', 'alike', 'seek') if t.get(k) is not None} for t in turns if t['kind'] in KINDS]
+        answers = replies(turns, said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again, 'charts': True}))['answers'] if again else [])
+        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
                                             for t, a in zip(turns, answers)]}
 
     @app.delete(BASE + '/history')

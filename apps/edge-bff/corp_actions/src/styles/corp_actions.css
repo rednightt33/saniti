@@ -212,7 +212,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .tag.run{background:var(--green-bg);color:var(--green-tag)}
 .tag.past{background:transparent;color:var(--text-3);box-shadow:inset 0 0 0 1px var(--border-2)}
 .newm{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--r-xs);background:var(--blue-bg);color:var(--blue-tag);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);line-height:1}
-.tfoot{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-5);min-height:40px;padding:var(--s-2) var(--s-8);border-top:1px solid var(--border);color:var(--text-3);font-size:var(--fs-12)}
+.tfoot{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-5);min-height:41px;padding:calc(var(--s-2) + 1px) var(--s-8) var(--s-2);position:relative;box-shadow:0 -1px 0 var(--surface),0 -2px 0 var(--border);color:var(--text-3);font-size:var(--fs-12)}   /* its line covers the last row's own, wherever between two pixels that falls: two side by side read as one thick line (KS-43) */
 .ca-page .empty{padding:var(--s-11) var(--s-8);font-size:var(--fs-md)}
 .ca-page .empty strong{font-size:var(--fs-base)}
 .ca-page .empty .btn{margin-top:var(--s-5)}

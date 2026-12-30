@@ -8,6 +8,9 @@ whole day) is published in two shapes, both small:
                                                 worker and the alert worker read them through terminal-api /bundle
   xsection/tradeflow.<sha>.json.gz              every published stock's newest XSECTION_SESSIONS sessions in one file, for
                                                 the Screener (the window of its broker day files)
+  xsection/tradeflow-long.<sha>.json.gz         the same of the newest LONG_SESSIONS sessions, for screener-table: a figure
+                                                against its own past (UD948) needs them. A file of its own: the
+                                                screener-worker reads `tradeflow` whole and is left as it was
 
 A ticker-year is written again when its source stamp (rows, last date, last write, the sum of every column, the file's form)
 differs from the manifest's, so a corrected old date is seen whichever column it touches, and a new form of the file (its
@@ -22,6 +25,9 @@ import json
 
 DATASET = 'trade_flow'
 XSECTION = 'tradeflow'
+LONG = 'tradeflow-long'
+# as many as screener-table reads of a stock's broker days (apps/screener-table/src/past.ts PAST_DAYS; test_trade_flow.py compares them)
+LONG_SESSIONS = 160
 MAINTAINED_BY = ('daily', 'backfill', 'trade_flow')
 UNAVAILABLE = 'public."IDX_Stock_Flow_Daily" is not in the database or not readable (migration 20261224_100 not applied yet)'
 BOARD = 'Regular'
@@ -88,10 +94,10 @@ def stamp(count_, last, ingested, total):
     return f'form={FORM};rows={count_};last={last};ing={ingested};sum={total}'
 
 
-def xsection_doc(schema_version, rows, as_of, sessions):
-    """The `tradeflow` xsection file: rows (ticker, date, ...) of the newest `sessions` dates, by ticker then date."""
+def xsection_doc(schema_version, rows, as_of, sessions, name=XSECTION):
+    """The `tradeflow` xsection file (or `tradeflow-long`): rows (ticker, date, ...) of the newest `sessions` dates, by ticker then date."""
     data = [(t, *r) for t, *rest in rows for r in clean([tuple(rest)])]
-    return {'schema_version': schema_version, 'dataset': 'xsection', 'name': XSECTION, 'as_of': as_of, 'sessions': sessions,
+    return {'schema_version': schema_version, 'dataset': 'xsection', 'name': name, 'as_of': as_of, 'sessions': sessions,
             'units': {'bv': 'IDR', 'sv': 'IDR', 'bl': 'lots as traded', 'sl': 'lots as traded', 'bf': 'trades', 'sf': 'trades'},
             'columns': XSECTION_COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(XSECTION_COLUMNS)}}
 

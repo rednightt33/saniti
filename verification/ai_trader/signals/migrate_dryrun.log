@@ -1,0 +1,14 @@
+Starting Container
+OUT {"q": "engine_reads_the_view", "ms": 1, "part": 0, "rows": [[71]]}
+ERR {"q": "engine_may_not_delete", "error": "InsufficientPrivilege: permission denied for table signal"}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261229_140_ai_trader_signals.sql sha256=a5414aa2f25636798a0f5a29960ff27151ee27e6975fd29b6c551ccfd9e38c1f
+MIG DRYRUN_BODY_OK 20261229_140_ai_trader_signals.sql
+OUT {"q": "accounts", "ms": 1, "part": 0, "rows": [[10, 8, 8]]}
+OUT {"q": "alarms_kept", "ms": 2, "part": 0, "rows": [[95, 0, 0]]}
+OUT {"q": "strategies_kept", "ms": 2, "part": 0, "rows": [[44, 0]]}
+OUT {"q": "decisions_kept", "ms": 4, "part": 0, "rows": [[10, 0, 0]]}
+OUT {"q": "gateway_reads_signals", "ms": 1, "part": 0, "rows": [[0]]}
+ERR {"q": "gateway_may_not_write_one", "error": "InsufficientPrivilege: permission denied for table signal"}

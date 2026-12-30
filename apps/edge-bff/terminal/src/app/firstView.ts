@@ -121,6 +121,9 @@ export function nextFrameOnce(draw: () => void): () => void {
 let drawn = false;
 export function joinView(fn: () => void): void { if (drawn) whenShown(fn); else fn() }
 
+/** `fn` after the next frame is painted: the parts of a longer work each run between two frames, so a frame waits for one part at most. A page nobody sees gets no frames: its parts wait */
+export const betweenFrames = (fn: () => void): void => { requestAnimationFrame(() => { setTimeout(fn, 0) }) };
+
 /** a look taken every `ms`, while the page is seen (shared/seen.ts), at something no event reports (whether a series lives on
     the right axis, an axis' width): it is also taken as the last step before the page is shown, so what it corrects is right in the first picture */
 const looks: (() => void)[] = [];

@@ -23,6 +23,16 @@ EXEMPT = {'terminal': 'the user\'s standing rule "Terminal jangan disentuh": the
 PAGES = sorted(p.parent.name for p in EDGE.glob('*/vite.config.ts') if p.parent.name not in EXEMPT)
 # the style sheets each page's entry imports (its own, the design system's copies it @imports)
 SHEETS = {page: sorted((EDGE / page / 'src/styles').glob('*.css')) for page in PAGES}
+
+
+def laid_out_as(page):
+    """The sheets of another page that this one's own sheets import (the Strategy Monitor is laid out as Pattern Scan and holds no copy of the
+    design system): the pages they belong to."""
+    return sorted({m for p in SHEETS[page] for m in re.findall(r"@import '\.\./\.\./\.\./(\w+)/src/styles/", p.read_text()) if m != page})
+
+
+for _page in PAGES:
+    SHEETS[_page] = SHEETS[_page] + [q for other in laid_out_as(_page) for q in SHEETS[other] if q not in SHEETS[_page]]
 EMBEDDING = ['overview/src/styles/overview.css', 'watchlist/src/styles/watchlist.css', 'radar/src/styles/radar.css',
              'screener/src/styles/screener.css', 'backtest/src/styles/design.css']
 BLUE = re.compile(r'var\(--blue[,)]|#0070f3|#2563eb|#557499|#9dbbe1|var\(--accent,#2563eb\)', re.I)

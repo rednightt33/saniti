@@ -2,6 +2,7 @@
    A line opens it again: its conditions are worked out on the newest figures, no model is asked. The server keeps it, each person's own (app/ai_screener_history.py). */
 import type { Api, Past, Reply } from './api.ts';
 import type { Name } from './names.ts';
+import { named } from './tables.ts';
 import { int } from '../../shared/fmt.ts';
 import { asked, clock, day, dayOf, esc, face, svg } from './view.ts';
 
@@ -12,13 +13,13 @@ export const group = (at: string, now: Date): string => { const n = ago(at, now)
 export const when = (at: string, now: Date, id: boolean): string => { const n = ago(at, now), t = clock(at); return n <= 0 ? `${id ? 'hari ini' : 'today'} ${t}` : n === 1 ? `${id ? 'kemarin' : 'yesterday'} ${t}` : day(dayOf(at), id) };
 /** what is said over an old answer worked out again: how many there were then */
 export function told(then: { at: string; n: number | null }, r: Reply, now: Date): string {
-  const id = r.language === 'id', t = when(then.at, now, id), a = id ? 'Dihitung ulang dengan data terbaru' : 'Worked out again on the newest data'; if (r.kind !== 'screen' || then.n === null) return `${a}.`;
+  const id = r.language === 'id', t = when(then.at, now, id), a = id ? 'Dihitung ulang dengan data terbaru' : 'Worked out again on the newest data'; if (['cannot', 'ask', 'explain', 'unread'].includes(r.kind)) return ''; /* its words of then: nothing was worked out */ if (r.kind !== 'screen' || then.n === null) return `${a}.`;
   return then.n === r.answer.match ? id ? `${a}, jumlahnya sama seperti ${t}.` : `${a}, as many as ${t}.` : id ? `${a}. Waktu itu (${t}) ada ${int(then.n)} saham.` : `${a}. Then (${t}) there ${then.n === 1 ? 'was 1 stock' : `were ${int(then.n)} stocks`}.`;
 }
-/** a conversation as its line shows it after one more answer, as the server writes it down (ai_screener_history.py turn_of); null: an answer that is not kept */
-export function past(id: string, q: string, r: Reply, old: Past | undefined, now: Date): Past | null {
-  if (r.kind !== 'screen' && r.kind !== 'days' && r.kind !== 'stock') return null; const like = r.kind === 'screen' ? r.words.like?.t : null;
-  const top = r.kind === 'screen' ? r.answer.rows.filter(x => x.t !== like).sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0)).slice(0, 3).map(x => x.t) : [r.stock];
+/** a conversation as its line shows it after one more answer, as the server writes it down (ai_screener_history.py turn_of); whatever kind of answer it got (ERRORS M1595) */
+export function past(id: string, q: string, r: Reply, old: Past | undefined, now: Date): Past {
+  const like = r.kind === 'screen' ? r.words.like?.t : null;
+  const top = r.kind === 'screen' ? r.answer.rows.filter(x => x.t !== like).sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0)).slice(0, 3).map(x => x.t) : r.kind === 'table' ? named(r) : r.kind === 'days' || r.kind === 'stock' ? [r.stock] : r.kind === 'test' ? (r.ask.uni.only ?? []).slice(0, 3) : [];
   return { id, at: now.toISOString(), q: old?.q ?? q, more: old ? `${old.more} ${q}`.trim() : '', n: r.kind === 'screen' ? r.answer.match : null, top };
 }
 export interface Env { api: Api; e: HTMLElement; button: HTMLElement; names: () => readonly Name[] | null; /** a line holds a name chosen with @: the list that tells its kind and where it ends */ readNames: () => void; logo: (t: string) => string | null; /** the conversation on the page */ now: () => string; open: (id: string) => void; removed: (ids: string[]) => void; say: (t: string, undo?: () => void) => void; fail: (e: unknown, t: string) => void }
@@ -50,5 +51,5 @@ export function history(v: Env) {
   });
   /* one Tab stop for the list: the arrows go through it, Delete removes the line in focus */
   list.addEventListener('keydown', x => { const b = rows(), i = b.indexOf(x.target as HTMLElement); if (i < 0) return; const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: b.length - 1 }[x.key]; if (x.key === 'Delete') { x.preventDefault(); void remove(b[i].dataset.id) } else if (to !== undefined) { x.preventDefault(); const n = b[Math.max(0, Math.min(b.length - 1, to))]; b[i].tabIndex = -1; n.tabIndex = 0; n.focus() } });
-  return { show, draw, fit, /** one more answer of the conversation on the page */ add(q: string, r: Reply) { if (!xs) return; const id = v.now(), x = past(id, q, r, xs.find(y => y.id === id), new Date()); if (x) { xs = [x, ...xs.filter(y => y.id !== id)]; draw() } } };
+  return { show, draw, fit, /** one more answer of the conversation on the page */ add(q: string, r: Reply) { if (!xs) return; const id = v.now(); xs = [past(id, q, r, xs.find(y => y.id === id), new Date()), ...xs.filter(y => y.id !== id)]; draw() } };
 }

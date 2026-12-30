@@ -175,6 +175,16 @@
 "control": "segment"
 },
 {
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Each bar is the total of this many candles, up to its own"
+},
+{
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
@@ -227,13 +237,26 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [],
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif (HAKA) dikurangi jual agresif (HAKI) di futures, dijumlahkan terus.",
-"info": "CVD Futures menjumlahkan selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Yang dibaca arah dan perubahannya, bukan angka totalnya, karena angka itu tergantung awal data. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "CVD Futures menjumlahkan selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance. Yang dibaca arah dan perubahannya, bukan angka totalnya, karena angka itu tergantung awal data. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -414,6 +437,16 @@
 "control": "segment"
 },
 {
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Each bar is the total of this many candles, up to its own"
+},
+{
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
@@ -466,13 +499,26 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [],
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif dikurangi jual agresif di pasar spot, dijumlahkan terus.",
-"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -715,6 +761,19 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [],
@@ -890,6 +949,19 @@
 "control": "segment"
 },
 {
+"k": "per",
+"label": "Rate",
+"type": "enum",
+"def": "A year",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"A year",
+"A payment"
+],
+"hint": "A year of the rate, the same for coins that settle every 4 and every 8 hours, or the rate of one settlement",
+"control": "segment"
+},
+{
 "k": "plot",
 "label": "Plot",
 "type": "enum",
@@ -955,18 +1027,37 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [
-0.0
+0.0,
+10.95
 ],
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Biaya berkala antara posisi long dan short.",
-"info": "Funding Rate positif: posisi long membayar short. Negatif: short membayar long. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar, tiap 4 atau 8 jam. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "Funding Rate adalah biaya berkala antara posisi long dan short. Positif: long membayar short. Negatif: short membayar long. Angkanya dibuka per tahun supaya koin yang membayar tiap 4 jam dan tiap 8 jam bisa dibandingkan. Garis putus-putus 10,95% per tahun adalah tarif normal: 0,01% tiap 8 jam atau 0,005% tiap 4 jam. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih.",
 "display": "",
 "position": "Separate indicator pane",
-"fillOff": true
+"fillOff": true,
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
 },
 {
 "id": "DV05",
@@ -992,12 +1083,12 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a5d8cf",
-"#089981"
+"#f8b4ba",
+"#f23645"
 ],
 "palette": [
-"#a5d8cf",
-"#089981"
+"#f8b4ba",
+"#f23645"
 ],
 "paletteFrom": "bar_s",
 "paletteLabels": [
@@ -1015,12 +1106,12 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f8b4ba",
-"#f23645"
+"#a5d8cf",
+"#089981"
 ],
 "palette": [
-"#f8b4ba",
-"#f23645"
+"#a5d8cf",
+"#089981"
 ],
 "paletteFrom": "bar_l",
 "paletteLabels": [
@@ -1038,7 +1129,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#089981"
+"#f23645"
 ]
 },
 {
@@ -1051,7 +1142,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f23645"
+"#089981"
 ]
 },
 {
@@ -1073,6 +1164,40 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
 }
 ],
 "params": [
@@ -1093,7 +1218,7 @@
 "k": "unit",
 "label": "Unit",
 "type": "enum",
-"def": "Coins",
+"def": "USDT",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Coins",
@@ -1101,6 +1226,16 @@
 ],
 "hint": "Coins, or their value in USDT",
 "control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Each bar is the total of this many candles, up to its own"
 },
 {
 "k": "ref",
@@ -1155,6 +1290,19 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [
@@ -1163,7 +1311,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Posisi yang ditutup paksa: short ke atas, long ke bawah.",
-"info": "Liquidations menampilkan posisi short yang ditutup paksa (hijau, ke atas, karena dibeli kembali) dan posisi long (merah, ke bawah, karena dijual). Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "Liquidations menampilkan posisi yang ditutup paksa di futures Binance: long ke bawah (hijau, dipaksa jual) dan short ke atas (merah, dipaksa beli). Di panel yang memuat dua sisi, hijau selalu long dan merah selalu short. Dalam USDT, jumlah koinnya dikali harga penutupan candle. Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -1267,7 +1415,7 @@
 "k": "show",
 "label": "Show",
 "type": "enum",
-"def": "Ratio",
+"def": "Long %",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Ratio",
@@ -1343,6 +1491,19 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [
@@ -1351,7 +1512,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Perbandingan jumlah akun long dan short di token ini.",
-"info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak.",
+"info": "Global Long/Short menghitung akun yang memegang posisi long dan short pada kontrak token ini di Binance. 66% berarti 66 dari 100 akun long. Garis putus-putus 50% berarti seimbang. Yang dihitung akun, bukan besar posisinya. Pilihan Ratio menampilkan akun long per akun short. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true,
@@ -1364,9 +1525,9 @@
 {
 "id": "DV07",
 "cat": "Derivatives",
-"name": "Short Interest",
+"name": "Short Accounts",
 "key": "dv_short_interest",
-"short": "Short Interest",
+"short": "Short Accounts",
 "req": "C",
 "needs": [
 "perp"
@@ -1523,6 +1684,19 @@
 "min": 5,
 "step": 1,
 "hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [
@@ -1531,7 +1705,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Bagian akun yang sedang short di token ini, dalam persen.",
-"info": "Short Interest adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak.",
+"info": "Short Accounts adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak. Angkanya kebalikan dari Global Long/Short.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true,
@@ -1693,6 +1867,19 @@
 "min": 0.5,
 "step": 0.5,
 "hint": "Beyond it a value is unusual"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [],
@@ -1720,7 +1907,7 @@
 "outs": [
 {
 "k": "all",
-"label": "All accounts",
+"label": "All (accounts)",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -1733,7 +1920,7 @@
 },
 {
 "k": "all_b",
-"label": "All accounts",
+"label": "All (accounts)",
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
@@ -1746,7 +1933,7 @@
 },
 {
 "k": "top",
-"label": "Top traders",
+"label": "Top traders (size)",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -1756,6 +1943,40 @@
 "colors": [
 "#f5a623"
 ]
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
 }
 ],
 "params": [
@@ -1771,6 +1992,86 @@
 ],
 "hint": "All accounts as bars or a line; the top traders are always a line",
 "control": "segment"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Off",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_of",
+"label": "Reference line of",
+"type": "enum",
+"def": "Top traders",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Top traders",
+"All accounts"
+],
+"hint": "Which of the two lines it is measured on",
+"control": "segment"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
 }
 ],
 "guides": [
@@ -1785,5 +2086,2291 @@
 "width": 1,
 "style": "dashed"
 }
+},
+{
+"id": "DV10",
+"cat": "Derivatives",
+"name": "Open Interest Flow",
+"key": "dv_oi_flow",
+"short": "OI Flow",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "open_l",
+"label": "Long open",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981",
+"#089981"
+],
+"noBadge": true
+},
+{
+"k": "open_s",
+"label": "Short open",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645",
+"#f23645"
+],
+"noBadge": true
+},
+{
+"k": "close_l",
+"label": "Long close",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#a5d8cf"
+],
+"noBadge": true
+},
+{
+"k": "close_s",
+"label": "Short close",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f8b4ba"
+],
+"noBadge": true
+},
+{
+"k": "xl",
+"label": "Long open",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "xs",
+"label": "Short open",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "yl",
+"label": "Long close",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf"
+]
+},
+{
+"k": "ys",
+"label": "Short close",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba"
+]
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line for each part",
+"control": "segment"
+},
+{
+"k": "unit",
+"label": "Unit",
+"type": "enum",
+"def": "% of OI",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"% of OI",
+"USDT"
+],
+"hint": "Percent of the open interest the candle began with, or the value in USDT",
+"control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Each bar is the total of this many candles, up to its own"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Off",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Siapa yang membuka dan menutup posisi: long atau short.",
+"info": "Open Interest Flow memecah perubahan open interest di Binance menjadi empat bagian. Di atas nol posisi yang dibuka: long hijau pekat, short merah pekat. Di bawah nol posisi yang ditutup: long hijau muda, short merah muda. Dihitung per 5 menit lalu dijumlahkan ke candle: open interest naik saat pembeli agresif berarti long dibuka, naik saat penjual agresif berarti short dibuka, turun saat penjual agresif berarti long ditutup, turun saat pembeli agresif berarti short ditutup. Ini perkiraan dari sisi yang agresif, karena setiap kontrak selalu punya satu long dan satu short. Satuan USDT memakai harga penutupan candle. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi: yang dibuka di atas nol, yang ditutup di bawah nol.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV11",
+"cat": "Derivatives",
+"name": "Long/Short Trap",
+"key": "dv_trap",
+"short": "L/S Trap",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "volume_derived",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "trap_l",
+"label": "Long trap",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981"
+],
+"paletteFrom": "big_l",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "trap_s",
+"label": "Short trap",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f23645"
+],
+"palette": [
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "big_s",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "trap_l_l",
+"label": "Long trap",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "trap_s_l",
+"label": "Short trap",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "share",
+"label": "Long %",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"More longs",
+"More longs, unusual",
+"More shorts",
+"More shorts, unusual"
+]
+},
+{
+"k": "ratio",
+"label": "Long ÷ short",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"More longs",
+"More longs, unusual",
+"More shorts",
+"More shorts, unusual"
+]
+},
+{
+"k": "share_l",
+"label": "Long %",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "ratio_l",
+"label": "Long ÷ short",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_l",
+"label": "big_l",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_s",
+"label": "big_s",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "in_l",
+"label": "in_l",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "in_s",
+"label": "in_s",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "px",
+"label": "px",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "USDT",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"USDT",
+"Long %",
+"Long ÷ short"
+],
+"hint": "Each side in USDT, the longs' part of both, or one side divided by the other",
+"control": "segment"
+},
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line for each side",
+"control": "segment"
+},
+{
+"k": "days",
+"label": "Rolling days",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Positions opened in this many days, up to the candle"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Percentile",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %",
+"renamed": "big_pct"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones",
+"renamed": "big_len"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Berapa besar posisi yang baru dibuka dan sekarang rugi.",
+"info": "Long/Short Trap menghitung posisi yang dibuka dalam beberapa hari terakhir (Rolling days, bawaan 3) di futures Binance, belum ditutup, dan sekarang rugi, dalam USDT pada harga masuknya. Long terjebak ke bawah (hijau): masuk di atas harga sekarang. Short terjebak ke atas (merah): masuk di bawah harga sekarang. Siapa yang masuk dibaca seperti Open Interest Flow, dan setiap penutupan mengurangi semua posisi sisi itu dengan bagian yang sama. Warna pekat: luar biasa banyak menurut Reference line. Pilihan Long % dan Long ÷ short membandingkan kedua sisi: ke atas (hijau) lebih banyak long yang terjebak, ke bawah (merah) lebih banyak short. Long % adalah porsi long dari keduanya, 50% berarti seimbang. Long ÷ short menunjukkan berapa kali lipat, 1× berarti seimbang, dan batangnya berhenti di 10×. Ini perkiraan dan menggambarkan keadaan, bukan sinyal arah harga.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV12",
+"cat": "Derivatives",
+"name": "Futures & Spot Loaders",
+"key": "dv_entry",
+"short": "Futures & Spot Loaders",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "in_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f0903a"
+]
+},
+{
+"k": "in_s",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#34489c"
+]
+},
+{
+"k": "in_b",
+"label": "Spot buyers",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
+]
+}
+],
+"params": [],
+"guides": [],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Pilih rentang di chart: siapa yang masuk, di harga berapa, kapan, dan sekarang untung atau rugi.",
+"info": "Futures & Spot Loaders menghitung siapa yang masuk selama rentang yang kamu pilih di chart (Alt+B atau Select on chart); tanpa pilihan, rentangnya candle yang terlihat. Long dan short: posisi futures Binance yang dibuka dalam rentang itu dan belum ditutup sampai akhirnya, diperkirakan dari open interest dan siapa yang agresif. Pembeli spot: jam-jam ketika beli agresif lebih besar dari jual agresif. Batang di kiri menunjukkan harga masuknya, batang di bawah waktunya, garis putus-putus harga masuk rata-ratanya. Persennya dihitung dari harga futures di akhir rentang. Long dan short adalah perkiraan, bukan catatan posisi tiap orang. Beda dengan Futures & Spot Inventory, yang menghitung semua yang dibuka dikurangi semua yang ditutup, termasuk posisi lama.",
+"display": "",
+"position": "On price"
+},
+{
+"id": "DV13",
+"cat": "Derivatives",
+"name": "Taker Buy/Sell Futures",
+"key": "dv_taker_futures",
+"short": "Taker Futures",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "share",
+"label": "Buyers",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Buyers ahead",
+"Buyers ahead, unusual",
+"Sellers ahead",
+"Sellers ahead, unusual"
+]
+},
+{
+"k": "buy",
+"label": "Buy",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981"
+],
+"paletteFrom": "big_b",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "sell",
+"label": "Sell",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f23645"
+],
+"palette": [
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "big_s",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "share_l",
+"label": "Buyers",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "buy_l",
+"label": "Buy",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "sell_l",
+"label": "Sell",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_b",
+"label": "big_b",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_s",
+"label": "big_s",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "pct",
+"label": "pct",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "st",
+"label": "st",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Buyers %",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Buyers %",
+"Value (USDT)"
+],
+"hint": "The buyers' part of the volume, or both sides in USDT",
+"control": "segment"
+},
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Buyers and sellers of this many candles together"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Percentile",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %",
+"renamed": "big_pct"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones",
+"renamed": "big_len"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Siapa yang agresif di futures: pembeli (HAKA) atau penjual (HAKI).",
+"info": "Taker Buy/Sell Futures menunjukkan bagian volume yang dibeli agresif (HAKA) di kontrak perpetual Binance. Di atas 50% pembeli unggul, di bawah 50% penjual unggul. Pilihan Value menampilkan nilai beli dan jual agresif dalam USDT. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV14",
+"cat": "Derivatives",
+"name": "Taker Buy/Sell Spot",
+"key": "dv_taker_spot",
+"short": "Taker Spot",
+"req": "C",
+"needs": [
+"perpSpot"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "share",
+"label": "Buyers",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Buyers ahead",
+"Buyers ahead, unusual",
+"Sellers ahead",
+"Sellers ahead, unusual"
+]
+},
+{
+"k": "buy",
+"label": "Buy",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981"
+],
+"paletteFrom": "big_b",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "sell",
+"label": "Sell",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f23645"
+],
+"palette": [
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "big_s",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "share_l",
+"label": "Buyers",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "buy_l",
+"label": "Buy",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "sell_l",
+"label": "Sell",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_b",
+"label": "big_b",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "big_s",
+"label": "big_s",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "pct",
+"label": "pct",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "st",
+"label": "st",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Buyers %",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Buyers %",
+"Value (USDT)"
+],
+"hint": "The buyers' part of the volume, or both sides in USDT",
+"control": "segment"
+},
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Buyers and sellers of this many candles together"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Percentile",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %",
+"renamed": "big_pct"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones",
+"renamed": "big_len"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Siapa yang agresif di spot: pembeli (HAKA) atau penjual (HAKI).",
+"info": "Taker Buy/Sell Spot sama dengan Taker Buy/Sell Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV15",
+"cat": "Derivatives",
+"name": "HAKA/HAKI Strength",
+"key": "dv_strength",
+"short": "HAKA/HAKI",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "multiple",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "up_s",
+"label": "Spot HAKA",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#a5d8cf"
+],
+"noBadge": true
+},
+{
+"k": "up_f",
+"label": "Futures HAKA",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981",
+"#089981"
+],
+"noBadge": true
+},
+{
+"k": "dn_s",
+"label": "Spot HAKI",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f8b4ba"
+],
+"noBadge": true
+},
+{
+"k": "dn_f",
+"label": "Futures HAKI",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645",
+"#f23645"
+],
+"noBadge": true
+},
+{
+"k": "fut",
+"label": "Futures",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "spot",
+"label": "Spot",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf"
+]
+},
+{
+"k": "pf",
+"label": "pf",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ps",
+"label": "ps",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line for each market",
+"control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Buyers and sellers of this many candles together"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Off",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+},
+{
+"k": "big_len",
+"label": "Usual over the last (candles)",
+"type": "integer",
+"def": 100,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "The candles before this one, never later ones"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Futures dan spot dalam satu batang: siapa yang makan kanan dan seberapa kuat.",
+"info": "HAKA/HAKI Strength membandingkan berat sebelahnya beli dan jual agresif dengan kebiasaan pasar itu sendiri (rata-rata candle-candle sebelumnya, bawaan 100). 2× berarti dua kali lebih berat sebelah dari biasanya. Ke atas HAKA, ke bawah HAKI. Batang pekat futures, batang pucat spot: bertumpuk bila searah, satu ke atas dan satu ke bawah bila berlawanan. Koin tanpa pasangan spot Binance hanya menampilkan futures. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari tinggi batang futures dan spot bersama.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV16",
+"cat": "Derivatives",
+"name": "Absorption",
+"key": "dv_absorption",
+"short": "Absorption",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "volume_derived",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "took_l",
+"label": "Selling absorbed",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981"
+],
+"paletteFrom": "big",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "took_s",
+"label": "Buying absorbed",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f8b4ba",
+"#f23645"
+],
+"palette": [
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "big",
+"paletteLabels": [
+"Normal",
+"Unusually large"
+]
+},
+{
+"k": "took_l_l",
+"label": "Selling absorbed",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "took_s_l",
+"label": "Buying absorbed",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
+"k": "big",
+"label": "big",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "net",
+"label": "net",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ret",
+"label": "ret",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "usual",
+"label": "usual",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line for each side",
+"control": "segment"
+},
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "The flow and the price of this many candles together"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Off",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+},
+{
+"k": "big_pct",
+"label": "Large flow: above percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: a flow among the largest 5 %"
+},
+{
+"k": "moved",
+"label": "Price moved less than (% of usual)",
+"type": "number",
+"def": 25,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 1,
+"hint": "25: a quarter of the usual move, or less"
+},
+{
+"k": "big_len",
+"label": "Usual move over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "What the price usually does for such a flow, read from the candles before this one"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
+"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi.",
+"display": "",
+"position": "Separate indicator pane"
+},
+{
+"id": "DV17",
+"cat": "Derivatives",
+"name": "Absorption Bubbles",
+"key": "dv_bubbles",
+"short": "Absorption",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "overlay",
+"unit": "volume_derived",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "held",
+"label": "Absorbed",
+"r": "bubble",
+"role": "bubble",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981",
+"#f23645"
+],
+"on": "shown",
+"every": true,
+"paletteLabels": [
+"Selling absorbed",
+"Buying absorbed"
+]
+},
+{
+"k": "shown",
+"label": "shown",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "net",
+"label": "net",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ret",
+"label": "ret",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "usual",
+"label": "usual",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "roll",
+"label": "Rolling candles (1 = per candle)",
+"type": "integer",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "The flow and the price of this many candles together"
+},
+{
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Off",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
+},
+{
+"k": "ref_pct",
+"label": "Percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
+},
+{
+"k": "ref_len",
+"label": "Over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Candles up to this one, never later ones"
+},
+{
+"k": "big_pct",
+"label": "Large flow: above percentile",
+"type": "number",
+"def": 95,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"hint": "95: a flow among the largest 5 %"
+},
+{
+"k": "moved",
+"label": "Price moved less than (% of usual)",
+"type": "number",
+"def": 25,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 1,
+"hint": "25: a quarter of the usual move, or less"
+},
+{
+"k": "big_len",
+"label": "Usual move over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "What the price usually does for such a flow, read from the candles before this one"
+}
+],
+"guides": [],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Absorption besar, ditandai langsung di candle.",
+"info": "Absorption Bubbles menandai candle dengan warna pekat di Absorption. Hijau di bawah candle: jual besar ditahan pembeli. Merah di atas candle: beli besar ditahan penjual. Makin besar bagian yang ditahan, makin besar gelembungnya. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, yang ditandai adalah candle yang melewati garis itu.",
+"display": "",
+"position": "On price"
+},
+{
+"id": "DV18",
+"cat": "Derivatives",
+"name": "Futures & Spot Inventory",
+"key": "dv_inventory",
+"short": "Futures & Spot Inventory",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "coins",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "inv_oi",
+"label": "Open interest",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#8a8a8a"
+],
+"lineStyle": "Dashed"
+},
+{
+"k": "inv_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f0903a"
+]
+},
+{
+"k": "inv_s",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#34489c"
+]
+},
+{
+"k": "inv_b",
+"label": "Spot",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
+]
+}
+],
+"params": [
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"hint": "What the colours mean, at the bottom left of the pane",
+"control": "segment"
+}
+],
+"guides": [
+0.0
+],
+"tip": "Perubahan posisi long dan short, dan beli-jual agresif di spot, sejak satu titik awal, sebagai garis waktu.",
+"info": "Futures & Spot Inventory menjumlahkan perubahan posisi sejak satu titik awal: candle pertama yang terlihat (ikut berubah kalau chart digeser), atau periode yang dipilih di chart (Alt+B). Garis putus-putus: perubahan open interest. Long dan Short membagi perubahan itu menurut siapa yang agresif: yang dibuka dikurangi yang ditutup. Spot: beli agresif dikurangi jual agresif, bukan isi dompet siapa pun. Jumlah long dan short di pasar selalu sama, jadi garis Long di atas Short bukan berarti long lebih banyak. Pembagiannya perkiraan tiap 5 menit; kalau beli dan jual hampir seimbang, urutan kedua garis bisa terbalik. Angka hari ini sementara sampai data resmi Binance datang besoknya. Di bawah nol: yang ditutup (di spot: dijual) lebih banyak sejak titik awal, termasuk posisi lama. Dalam koin, garis open interest tepat; dalam USDT tiap koin dihitung dengan harga saat itu, jadi arahnya bisa beda dari nilai totalnya. Beda dengan Loaders, yang hanya menghitung posisi yang dibuka dalam periode dan masih terbuka.",
+"display": "",
+"position": "Separate indicator pane",
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
+},
+{
+"id": "DV19",
+"cat": "Derivatives",
+"name": "Futures & Spot Inventory · Price Chart",
+"key": "dv_inventory_price",
+"short": "Futures & Spot Inventory · Price Chart",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "overlay",
+"unit": "usdt",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "inv_oi",
+"label": "Open interest",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#8a8a8a"
+],
+"lineStyle": "Dashed"
+},
+{
+"k": "inv_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f0903a"
+]
+},
+{
+"k": "inv_s",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#34489c"
+]
+},
+{
+"k": "inv_b",
+"label": "Spot",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
+]
+}
+],
+"params": [],
+"guides": [],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Perubahan posisi long dan short, dan beli-jual agresif di spot, sejak satu titik awal, sebagai garis waktu. Di chart harga.",
+"info": "Futures & Spot Inventory menjumlahkan perubahan posisi sejak satu titik awal: candle pertama yang terlihat (ikut berubah kalau chart digeser), atau periode yang dipilih di chart (Alt+B). Garis putus-putus: perubahan open interest. Long dan Short membagi perubahan itu menurut siapa yang agresif: yang dibuka dikurangi yang ditutup. Spot: beli agresif dikurangi jual agresif, bukan isi dompet siapa pun. Jumlah long dan short di pasar selalu sama, jadi garis Long di atas Short bukan berarti long lebih banyak. Pembagiannya perkiraan tiap 5 menit; kalau beli dan jual hampir seimbang, urutan kedua garis bisa terbalik. Angka hari ini sementara sampai data resmi Binance datang besoknya. Di bawah nol: yang ditutup (di spot: dijual) lebih banyak sejak titik awal, termasuk posisi lama. Dalam koin, garis open interest tepat; dalam USDT tiap koin dihitung dengan harga saat itu, jadi arahnya bisa beda dari nilai totalnya. Beda dengan Loaders, yang hanya menghitung posisi yang dibuka dalam periode dan masih terbuka. Di versi ini garisnya digambar di chart harga, dengan sumbu di kanan.",
+"display": "",
+"position": "On price"
 }
 ]

@@ -115,9 +115,12 @@ def test_the_list_of_a_plan_holds_released_indicators_and_the_public_face_of_an_
             assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', 'conds[1]'), (bad['i'], path)
     # wherever a question names it: the figure a ranking orders by, those two stocks are compared by, a part nobody has thought of yet (ERRORS M1494)
     hidden = {**OWN, 'i': 'I54', 'f': 'n1', 'p': {}}
-    for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
+    for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'cols': [{'own': 'cap'}, hidden]}, 'cols[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
         r = call(site, 'POST', '/screen', {**ask([OWN]), **part}, h)
         assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', at)
+    # a condition's second figure (UD989: a figure less another)
+    r = call(site, 'POST', '/screen', ask([OWN, {**OWN, 'with': {'how': 'minus', 'c': hidden}}]), h)
+    assert (r.status_code, r.json()['error']['field']) == (400, 'conds[1]')
     assert len(posted(service)) == before
     # the service's own words about it carry the public name
     service.answers['/v1/screen'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'conds[0].n', 'message': 'EDGE Far from Average takes 1 to 20 days.'}}, {})
@@ -133,6 +136,16 @@ def test_the_number_of_conditions_is_the_plans_and_a_ready_made_screen_is_whole(
     assert r.status_code == 403 and r.json()['error']['code'] == 'LIMIT_REACHED' and r.json()['error']['details'] == {'limit': 'screener2.conditions', 'allowed': 3, 'needed': 4}
     many = max(CATALOG['presets'], key=lambda x: len(x['c']))
     assert len(many['c']) > 3 and call(site, 'POST', '/screen', ready(many['id']), h).status_code == 200
+
+
+def test_a_topic_is_asked_only_by_a_reader_of_the_originals(site, store, service):   # noqa: F811
+    """A topic (UD1008) is read from figures the service chooses, an original of EDGE among them: an account without those is refused, whatever else the question holds."""
+    h = reader(site, store, 'tia', 'paid')
+    before = len(service.calls)
+    for body in ({**ask([]), 'topics': [{'t': 'trend'}]}, {**ask([OWN]), 'topics': [{'t': 'reversal', 'is': ['3 signs']}], 'same': 1}):
+        r = call(site, 'POST', '/screen', body, h)
+        assert r.status_code == 400 and r.json()['error']['code'] == 'INVALID_SCREEN' and r.json()['error']['field'] == 'topics', r.text
+    assert '/v1/screen' not in [x['path'] for x in service.calls[before:]]
 
 
 @pytest.mark.parametrize('any_preset', [False, True])
@@ -156,7 +169,9 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
         edit(x)
         return x
     edits = [lambda x: x['conds'][0].update(op='gt' if x['conds'][0]['op'] != 'gt' else 'lt'), lambda x: x['uni'].update(adv=0), lambda x: x['uni'].update(sec=['Energy']),
-             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
+             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN),
+             # stocks left out, and conditions joined in part (UD946)
+             lambda x: x['uni'].update({'not': {'sec': ['Energy']}}), lambda x: x['conds'][0].update(g='g1'), lambda x: x['uni'].update(radar={'S1': 'Loose'}, radar_min=0), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
              lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
              # what is left out is no filter to the service, not the page's own start
              lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),

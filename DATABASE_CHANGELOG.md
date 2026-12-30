@@ -1,5 +1,137 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: what comes while an AI works goes to the session at work
+
+- **The user's go (2026-12-30):** "Beresin aja di 1 sesi", then "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan "atau", termasuk label uji di halaman beta". The live site is not in it.
+- **`20261229_170_ai_trader_one_session.sql`** (sha256 `be47e158…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 19:53 UTC of the 29th), then applied (19:55 UTC), before the services. A new table `ai_trader.added` (call, when, words, whether of the owner, when it was given): `ai_trader_engine` reads, adds and marks as given, `ai_trader_runtime` reads and marks; nobody deletes. No row changed; the services of before ran on it.
+- **Read back:** its six columns, 24 tables, 102 calls as before. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/one_session/migrate_170_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-30 — EXEC-AI-TRADER: an entry may wait for its price
+
+- **The user's go (2026-12-30):** "Boleh.", "Usul kamu sudah oke", then "Oke, ya udah boleh.", to "saya boleh memasang halaman ke beta, membuat order menunggu di ai-trader-engine dan ai-gateway (dev), lalu memasang prompt-nya ke sepuluh AI?" The live site is not in it.
+- **`20261229_160_ai_trader_waiting.sql`** (sha256 `5848881d…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 18:25 UTC of the 29th), then applied (18:26 UTC), before the services. `ai_trader.decision` and `ai_trader.trade` have `enter_at` and `enter_until`; the stop and the target of an entry stand on their sides of the price it goes in at (`coalesce(enter_at, price)`), so a long that waits below may have its target below the price of now. No table, no index, no rows changed; the services of before ran on it.
+- **Read back:** the four columns; 4 positions alive and 35 decisions as before. Locally: a second run refuses, the rollback block takes it out, and it applies again. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/waiting/migrate_160_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: a launched strategy goes in by itself, and the limits the owner named are the only ones
+
+- **The user's go (2026-12-29):** "Sisanya oke", to "bolehkah saya membangun yang belum jadi, lalu memasang semuanya di dev dan beta untuk sepuluh AI, termasuk prompt barunya?", with the sub-agents on another model and the open positions first. `dev` and the beta; the live site is not in it.
+- **`20261229_150_ai_trader_auto.sql`** (sha256 `890a7586…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (16:34 UTC), before the services. The ten accounts and the defaults: risk 3%, all positions together 25x, at least 1x each, 48 hours, 30 calls a day; `strategy.launched` (none of the 114 versions was: every strategy starts as a draft); `decision.by_edge`, `trade_id` and the calls near a stop or a target; `trade.hold_hours`, `ended_by` takes `time`; more than one position on a coin (the index `trade_one_a_coin` dropped); a test of up to 500 indicators and its verdict from the four figures; the engine's role may write a decision.
+- **`20261229_151_ai_trader_auto_limits_gone.sql`** (sha256 `f1103812…`): applied 16:37 UTC, after the services that no longer read them: `account.max_open`, `day_loss_pct`, `calls_per_hour`, `must_be_tested` dropped.
+- **The engine stood still for a minute after 151** (ERRORS M1697): a column dropped from a table that an open connection had read by a prepared `SELECT *`. The engine and the gateway were started again.
+- **Read back:** the account's columns as the file has them; 0 closes or moves without their trade. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/auto/migrate_*.log`. Rollback: the block at the end of each file, 151 before 150.
+
+## 2026-12-29 — EXEC-AI-TRADER, the pilot: every signal of the AI traders is a row, taken or passed over
+
+- **The user's go (2026-12-29):** "both a", to the package of five fixes that came out of the audit of that day and its two questions (8 positions at once; only what to avoid is shared). `dev` and the beta; the live site is not in it.
+- **`20261229_140_ai_trader_signals.sql`** (sha256 `a5414aa2…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 11:07 UTC), then applied (11:09 UTC). A new table `ai_trader.signal` (written by the engine's role, read by both); `strategy.entry`; `alarm.setup` and `alarm.strategy_id`, 8 conditions (it was 6); `decision` takes `pass` with `why_not`, `signal_id`, `timeframe`, `stop_distance`, `target_distance`; the view `ended` leaves `pass` out; `account.max_open` 5 to 8 for the ten accounts and as the default.
+- **Read back:** 10 accounts at 8; 96 alarms, 45 strategy versions and 10 decisions kept; in the rehearsal the gateway's role is refused at a signal, the engine's at a delete. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/signals/migrate_*.log`. Rollback block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: what each rule of a test made, and whether a close was asked for by the rules
+
+- **The user's go (2026-12-29):** "OK B", to the texts shown and to the results kept rule by rule. `dev` and the beta; the live site is not in it.
+- **`20261229_130_ai_trader_rule_results.sql`** (sha256 `cfe19084…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 09:22 UTC), then applied (09:24 UTC). `ai_trader.experiment_coin` has `rule` (now in its key) and `without_best_pct`; `ai_trader.strategy` has `experiment_rules`; `ai_trader.decision` and `ai_trader.trade` have `by_rule`. 353 results of 34 tests and 32 versions of strategies kept, all without a rule's name: they are from before.
+- **Read back:** the gateway's role is refused at a change of a result; the key, the check on `by_rule` and the rights as the file has them. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/rules_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: what the AI traders are reminded of, and what the price did after a ring
+
+- **The user's go (2026-12-29):** "go", to the gaps found after "audit lagi, ada celah apa saja". `dev` and the beta; the live site is not in it.
+- **`20261229_120_ai_trader_lessons.sql`** (sha256 `793e86ab…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:23 UTC), then applied (08:30 UTC). `ai_trader.note.cause` takes `target_too_far`; `ai_trader.strategy` has `hold_hours` and `trades` (21 versions kept, none has either); one new table, `ai_trader.ring_after` (written by the engine's role, read by both).
+- **Read back:** in the rehearsal the gateway's role is refused at a write of `ring_after`, the engine's at a change of it. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/lessons_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: the theme of each AI trader is its owner's to change
+
+- **The user's go (2026-12-29):** "Ok, Ok tema juga", to the mockup of the page and the five new AIs. `dev` and the beta; the live site is not in it.
+- **`20261229_110_ai_trader_themes.sql`** (sha256 `4b5c12e6…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 05:18 UTC), then applied (05:23 UTC). One new table, `ai_trader.theme` (written by the engine's role, read by both), with the ten themes as the scheduled tasks had them; the function `ai_trader.retire_all` (the engine's alone).
+- **Read back:** in the rehearsal the gateway's role is refused at a theme and at the function, the engine's at a strategy. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/theme_*.log`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — EXEC-AI-TRADER: a test written down coin by coin, and every trade that ended as a case
+
+- **The user's go (2026-12-29):** "data uji OK pakai tahap B", "kerjakan dulu nanti saya akan sambungkan later" and "1ya" (at most $5 a month more), to the plan in five stages for `dev` and the beta. The live site is not in it.
+- **`20261229_100_ai_trader_cases.sql`** (sha256 `69583150…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, about 04:37 to 04:40 UTC. Two new tables: `ai_trader.experiment_coin` (written by the gateway's role) and `ai_trader.trade_moment` (written by the engine's); `ai_trader.note` + `trade_id`, `cause`, `replaces` and the kinds `avoid` and `idea`. No row changed: 20 notes, 28 results and 1 closed trade as before.
+- **Read back:** in the rehearsal the gateway's role is refused at a moment, the engine's at a test and at changing a moment, and a cause without a trade is refused. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/cases/`. Rollback: the block at the end of the file.
+
+## 2026-12-29 — UD675: the cache drop leaves out the lock of an always-on service (ERRORS M1592)
+
+- **The user's go (2026-12-29):** "Perbaiki pembersihnya", to "Boleh saya buat dan pasang perbaikan pembersih memori Postgres ini?", asked with the cause, the three parts and that the AI traders' engine starts again.
+- **`20261229_010_evict_leaves_out_only_copy.sql`** (sha256 `5ce659d3…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back) 03:10 UTC, applied 03:11 UTC. One condition of `public.evict_file_cache()`: an advisory lock of the class `only_copy` is no job. No table, no row, no grant; owner, SECURITY DEFINER, search_path and the revoked EXECUTE read back as before.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (no table, no column). **Logs:** `verification/pg_evict/only_copy/`.
+
+## 2026-12-28 — EXEC-AI-TRADER, five AIs: what a call hands over to the next, files, the confirmation of an entry, five positions
+
+- **The user's go (2026-12-28):** "go, mulai bangun kelima AI sekarang", to a list of what had been decided and seven proposals (the handoff with figures the system fills in, files within limits, the reason kept with its position, entries refused without a technical indicator, the sentences that kept the AIs from being called, closing early, the order of starting). The live site is not in it.
+- **`20261228_130_ai_trader_handoff.sql`** (sha256 `3a797c01…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, 15:27 to 15:29 UTC. Two new tables (handoff, file), the view `ended`, the function `make_room` (the engine's alone: no role of the AI traders may delete), new columns `account.must_confirm` and `decision.confirmed_by`;
+  defaults and the one account changed: `max_open` 3 to 5, `rest_minutes` 240 to 120, `must_confirm` false for `claude-1` ("Claude 1 bebas").
+- **Read back:** the gateway's role is refused at `make_room` and at changing a handoff, the engine's at reading a file and at writing a handoff. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/five/`. Rollback: the block at the end of the file.
+
+## 2026-12-28 — EXEC-AI-TRADER stage 4: the AI traders' own alarms, their owner's calls, a limit a day
+
+- **The user's go (2026-12-28):** "Oke, pasang", to "Setuju dengan tambahan instruksi AI itu?" and "Boleh saya pasang kelima langkah?" (the tables; the three services; the keys of slots 2 to 10; the page on the beta; the AI's instructions). The live site is not in it.
+- **`20261228_120_ai_trader_alarms.sql`** (sha256 `f4a18e78…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 10:53 UTC), then applied (job `0efba252`, 10:55 UTC). Four new tables (alarm, alarm_state, alarm_ring, owner_call); new columns `account.calls_per_day` (24), `run.owner`, `trade.not_entered`, `engine.judged_at`. No row changed.
+- **Read back:** the gateway's role is refused at a ring, at the owner's calls and at a trade; the engine's at an alarm and at `edge_bff.strategy_trades`. 3 decisions, 1 call and 7 hours of value stood as before.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage4/`. Rollback: the block at the end of the file.
+
+## 2026-12-28 — EXEC-AI-TRADER stage 3: the AI traders' paper accounts in `ai_trader`, and the engine's login
+
+- **The user's go (2026-12-28):** "ok, pasang di dev dan beta sekalian logonya", to the four steps asked on this date (the tables and the login; the two services again; the new service `ai-trader-engine`; `main` and the beta).
+- **`20261228_110_ai_trader_engine.sql`** (sha256 `a845b50d…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, job `91a5aa8c`), then applied (job `f87fee45`, 04:46 UTC). Six new tables (account, run, trade, handled, engine, equity) and the role `ai_trader_engine`, which reads the schema
+  and writes those six alone; the gateway's role may read five of them. No existing table, row or grant changed.
+- **`ai_trader_engine_login`** made by `scripts/provision_ai_gateway_login.py` (job `445b2a82`): SELECT on 12 tables, INSERT on 6, UPDATE on 4, nothing outside the schema and nothing to delete; its password is a Railway variable of `ai-trader-engine`, never printed.
+- **Read back:** the engine's role is refused at `edge_bff.strategy_trades` and at changing a decision, the gateway's at changing a trade.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage3/`. Rollback: the block at the end of the file.
+
+## 2026-12-28 — EXEC-AI-TRADER stage 2: the AI traders' journal, schema `ai_trader`, and its login
+
+- **The user's go (2026-12-28):** "ok", to "Boleh saya jalankan langkah 1 sampai 3 di `dev`: membuat tabel jurnal AI beserta akunnya di database, memasang ulang `asset-indicator-worker`, dan memasang `ai-gateway` dengan alamat internet yang dikunci?".
+- **`20261228_100_ai_trader_journal.sql`** (sha256 `e34d6cfd…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied, 01:28 UTC. A new operational schema of six tables (experiment, experiment_result, strategy, decision, note, call), two domains and the role `ai_trader_runtime`,
+  which may SELECT and INSERT there and nothing else. No existing table, role, grant or row changed.
+- **`ai_gateway_login`** made by `scripts/provision_ai_gateway_login.py` (job `5c65cce4`): it reaches exactly those six tables; its password is a Railway variable of `ai-gateway`, never printed.
+- **Read back:** the role is refused at `edge_bff.strategy_trades`; the rows of the trader `install-check` are those of the installation check and stay, for nothing here is deleted.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage2/`. Rollback: the block at the end of the file.
+
+## 2026-12-28 — Postgres-Assets: the role `asset_reader` may call `evict_file_cache()` (UD975)
+
+- **The user's go (2026-12-28):** "Go, pasang".
+- **Migration `20261228_014_publisher_drops_the_cache.sql`** (sha256 `e214764c…`, applied 03:07 UTC by the loader's step `migrate`): `GRANT EXECUTE` on the one function, and its comment. No table, row or other right changes. Read back: asset-publisher, whose login holds that role, called it at 03:10 UTC.
+
+## 2026-12-28 — Postgres-Assets: the stored candles of Binance pairs written as Binance's own (UD963, UD966; ERRORS M1535, M1536)
+
+- **The user's go (2026-12-28):** "Ok boleh sekalian" (RAILWAY_CHANGELOG this date).
+- **Migration `20261228_013_load_log_exact.sql`** (sha256 `cf3230b3…`, 27 December 20:49 UTC): the text of `asset_load_log.mode` alone.
+- **`asset_price`** (27 December, 21:17 to 22:09 UTC, the step `exact` of asset-price-loader, `mode` `exact` in `asset_load_log`): 30,624 candles of 122 coins: 1D 578 (45 coins), 4h 3,640 (94), 1h 526 (119), 30m 1,690 (117), 15m 4,989 (117), 5m 19,201 (117); 686 of them new rows. The weeks and months of the coins whose days changed were made again. The replaced values are not
+  kept; `backfill` and `archive` bring them back.
+- **Left as they were:** LINK on 12 March 2020 (Binance's low is 0.0001), the time before SUN's change of unit and SNDKB's split, and series with fewer than 100 candles.
+- **Read back (28 December, 01:35 UTC, `verification/asset_door/longer_vs_hourly.py`):** one day of 171,017 and one 4-hour candle of 1,035,012 differ from the hours by more than 0.1 % (LINK's); before, 371 and 2,275.
+
+## 2026-12-27 — EXEC-AI-TRADER stage 1: the asset-indicator-worker's terminal-api account
+
+- **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?", whose first step was one read-only service account.
+- **`20261227_130_terminal_asset_indicator_worker_account.sql`** (sha256 `612a2b81…`), on orc-test-runner with `migration_job.py`: rehearsed (job `7877953d`, rolled back), then applied (job `4588242e`, 20:56 UTC). Expand-only, operational schema `terminal`: one service row
+  `asset-indicator-worker@terminal.local`. No existing table, role, grant or row changed.
+- **Read back:** seven service accounts, six owners and two persons as before; `terminal_runtime` reads the row.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/ai_trader/stage1/`. Rollback: the block at the end of the file.
+
+## 2026-12-27 — EXEC-STRATEGY-ENGINE: since when each setup is watched, and a trade's leverage (ERRORS M1531)
+
+- **The user's go (2026-12-27):** "Oke, boleh.", to "Boleh saya pasang perbaikan ini ke beta?", whose first step was two small columns in the database.
+- **`20261227_120_edge_bff_strategy_watch.sql`** (sha256 `be534678…`), on orc-test-runner with `migration_job.py`: rehearsed (job `c627db3b`, rolled back), then applied (job `911b5adc`, 20:22 UTC). Expand-only, operational schema `edge_bff`: `strategy_engine.setups` (jsonb, filled for the one row from its start), `strategy_trades.leverage`, and one more
+  value of `strategy_trades.skipped_for` (`not_watched`). No row lost, no grant changed.
+- **Read back:** CRYPTO:HYPE holds its four setups since 19:23:47 UTC; `edge_bff_runtime` reads both columns; no trade yet.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/strategy_monitor/s3/watch_dryrun.log`, `watch_apply.log`. Rollback: the block at the end of the file.
+
+## 2026-12-27 — Postgres-Assets: funding rates and "none liquidated" nobody had recorded taken out (ERRORS M1525)
+
+- **The user's go (2026-12-27):** "setiap temuan kau verifikasi, unless butuh konfirmasi saya, sync to main and deploy again" (the crypto audit).
+- **`asset_derivative_long`** (no migration): the step `derivatives_long` run again for the 11 coins with the new rules (`asset-price-loader` `2386bf6b`, 19:33 to 19:34 UTC): 437,943 rows, 11 log rows SUCCESS (`LONG_CANDLES`, cutoff 2026-12-27T12:00Z). It replaces what lies within TradingView's reach and leaves what is older.
+- **What changed, read back in XMR's published files:** the funding rate of 535 days (2020-07-15 to 2021-12-31) from an invented +0.0100 % to unknown; liquidations from 0 to unknown on 2021-10-25 to 31, 2023-08-16 and 2025-06-28 12:00 to 07-01 16:00 UTC. No other figure of 2,519 days.
+
+## 2026-12-27 — EXEC-STRATEGY-ENGINE S3: the Strategy Monitor's three tables and the strategy-worker's terminal-api account
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?", whose first step was the three tables.
+- **`20261227_100_edge_bff_strategy.sql`** (sha256 `38a879c0…`) and **`20261227_110_terminal_strategy_worker_account.sql`** (`e74c03f1…`), on orc-test-runner with `migration_job.py`: rehearsed (job `76769f48`, rolled back), then applied (19:09 UTC). Expand-only, operational schemas `edge_bff` and
+  `terminal`: tables `strategy_engine` (4 columns), `strategy_trades` (30), `strategy_settings` (5), the capability `strategy_monitor.view` that no plan holds, one service row `strategy-worker@terminal.local`. No existing table, role, grant or row changed.
+- **Read back:** `edge_bff_runtime` holds SELECT, INSERT and UPDATE and reads the three (0 rows then); `plan_capabilities` has no row of the capability. After the beta's deploy: one row in `strategy_engine` (CRYPTO:HYPE, since 19:23:46 UTC), no trade.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schemas). **Logs:** `verification/strategy_monitor/s3/`. Rollback: the block at the end of each file (the paper trades are lost).
+
 ## 2026-12-27 — UD954: a Paid account's data limits, 1,500 files an hour and 2,000 MB a day (ERRORS M1508)
 
 - **The user's go (2026-12-27):** "Naikkan batas Paid", to "Boleh saya naikkan batas Paid di live menjadi 1.500 berkas per jam dan 2.000 MB per hari?".

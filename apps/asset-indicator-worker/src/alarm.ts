@@ -1,0 +1,170 @@
+/* An AI trader's alarm (EXEC-AI-TRADER, the user 2026-12-28: "Alarm itu AI yang set. Bukan kita"): conditions on the indicators of a coin at the close of a candle, all or any of them. One rule says
+   whether it is true, for the candle that just closed (/v1/check) and for every candle of the past (/v1/rehearse), so what a rehearsal counts is what will ring. It is judged on every close in turn, for the last ones also when the engine was away meanwhile. It rings when it becomes true, not while
+   it stays true; the engine (apps/ai-gateway) keeps the pause after a ring and calls the AI.
+   A condition may read a longer timeframe or another coin than the alarm (the user 2026-12-28: "ya", to one alarm of two timeframes or two coins): its last candle that had closed by then. A crossing there stays true until that
+   timeframe closes its next candle.
+   The entry rule of a strategy is such an alarm (the user 2026-12-29, after 85 of 236 entries of the past had no ring: rules say "within the last 24 candles", "above the highest of the 18 before", "first this, then that", and an
+   alarm knew only now). So a condition may hold a figure over its last candles (over), against another figure (than), at any of the last candles (within, times), and after a setup on an earlier candle (setup). One judge reads them
+   for the candle that closed and for the past. Since 2026-12-30 (what the AIs said stood in their way, the user: "Kerjakan juga"): a setup may itself come after one (setup.setup: a flush, then a bounce, then its failure), a condition
+   may have others that count in its place (or), and a change may be read in percent (change_pct). */
+import { TF_S } from './bars.ts';
+import type { Bars } from './bars.ts';
+import { itemOf } from './catalog.ts';
+import type { Item } from './catalog.ts';
+import type { Values } from './compute.ts';
+import { sig } from './read.ts';
+import { comparedOf, place, pointAt, pointsOf } from './relative.ts';
+import type { Point, Window } from './relative.ts';
+
+export const PRICE = 'price', PRICES = ['close', 'open', 'high', 'low', 'volume'] as const, COMPARE = ['value', 'average', 'sd', 'percentile'] as const, OPS = ['above', 'below', 'crosses_above', 'crosses_below'] as const;
+export const HOW = ['change', 'change_pct', 'sum', 'mean', 'min', 'max', 'place'] as const;
+/** a figure over its last `n` candles, this one among them: its change since the one n before (change_pct: in percent of what it was there), their sum (of a flag: how often it was on), mean, lowest, highest, or its place between those two (0 to 100; the price's between the lowest
+    low and the highest high). A figure read so, or beside another, is taken as it stands: a line is its own price, a running sum its sum. With `compare` it stands beside what it was at the candles before, as an indicator's own figure does */
+export interface Over { how: typeof HOW[number]; n: number }
+/** another figure of the same coin and timeframe in place of a level: `before` candles earlier, or at the candle of the setup (`before` candles before that one); the level is then added to it */
+export interface Than { indicator: string; output: string | null; over?: Over; before?: number; setup?: boolean }
+export interface Condition { indicator: string; /** of the price: null, the close, or one of PRICES */ output: string | null; compare: typeof COMPARE[number]; op: typeof OPS[number]; /** null with 'average' */ level: number | null; /** a longer one than the alarm's; none: the alarm's own */ timeframe?: string; /** another coin than the one the alarm is judged for */ ticker?: string;
+  over?: Over; than?: Than; /** true when it held at any of this many last candles, this one among them */ within?: number; /** at so many of them */ times?: number; /** it counts as true, too, where one of these is */ or?: Condition[] }
+/** what had to be true, all of it at one candle, on one of the `within` candles before the alarm's; and before that candle, the same way, its own */
+export interface Setup { conditions: Condition[]; within: number; setup?: Setup }
+export interface Alarm { id: string; /** null: every coin */ tickers: string[] | null; timeframe: string; match: 'all' | 'any'; conditions: Condition[]; setup?: Setup }
+export const MOST_ALARMS = 200, MOST_CONDITIONS = 8, MOST_WITHIN = 100, MOST_OVER = 300;
+/** an alarm, then what had to come before it, the newest first */
+const steps = (a: Alarm): (Alarm | Setup)[] => { const out: (Alarm | Setup)[] = []; for (let s: Alarm | Setup | undefined = a; s; s = s.setup) out.push(s); return out };
+/** a condition and those that count in its place */
+const either = (c: Condition): Condition[] => [c, ...(c.or ?? [])];
+/** every condition of an alarm: its own, then those of what came before, each followed by the ones that count in its place */
+export const all = (a: Alarm): Condition[] => steps(a).flatMap(s => s.conditions.flatMap(either));
+/** how many candles before its own a condition reads: within, then over, or before and over of the figure beside it */
+const deep = (c: Condition): number => (c.within ?? 1) - 1 + Math.max(overOf(c.over), (c.than?.before ?? 0) + overOf(c.than?.over)), overOf = (o: Over | undefined): number => !o ? 0 : o.how.startsWith('change') ? o.n : o.n - 1;
+/** per condition of all(): how many candles before the alarm's the step it is of may lie */
+const backs = (a: Alarm): number[] => { let n = 0; return steps(a).flatMap(s => { n += 'within' in s ? s.within : 0; return s.conditions.flatMap(either).map(() => n) }) };
+/** the most candles back an alarm reads, with twice the window a figure over candles stands beside */
+export const reach = (a: Alarm): number => { const back = backs(a); return 2 + Math.max(...all(a).map((c, k) => back[k] + deep(c) + 2 * windowOfIts(c).len)) };
+
+/** the alarm of a request, or the words of what is wrong with it */
+export function alarmOf(x: any): Alarm | string {
+  const bad = (s: string) => `Alarm ${String(x?.id ?? '?').slice(0, 40)}: ${s}`;
+  if (typeof x?.id !== 'string' || !x.id || x.id.length > 40) return 'Every alarm has an id of up to 40 characters.';
+  if (x.tickers !== null && !(Array.isArray(x.tickers) && x.tickers.length && x.tickers.every((t: unknown) => typeof t === 'string'))) return bad('tickers is a list of coins, or null for all.');
+  if (!(x.timeframe in TF_S)) return bad(`${x.timeframe} is not a timeframe: ${Object.keys(TF_S).join(', ')}.`); if (x.match !== 'all' && x.match !== 'any') return bad('match is all or any.');
+  if (!Array.isArray(x.conditions) || !x.conditions.length || x.conditions.length > MOST_CONDITIONS) return bad(`conditions is a list of 1 to ${MOST_CONDITIONS}.`);
+  const whole = (v: unknown, a: number, z: number) => Number.isInteger(v) && (v as number) >= a && (v as number) <= z, list = (v: unknown): v is any[] => Array.isArray(v) && v.length > 0;
+  let many = 0; for (let s = x; s; s = s.setup ?? undefined) {
+    if (!list(s.conditions) || s.conditions.some(c => c?.or !== undefined && (!list(c.or) || c.or.some((o: any) => o?.or !== undefined)))) return bad('a setup has conditions, and or is a list of conditions without another or.');
+    if (s !== x && !whole(s.within, 1, MOST_WITHIN)) return bad(`setup has within, 1 to ${MOST_WITHIN} candles.`);
+    if ((many += s.conditions.reduce((n: number, c: any) => n + 1 + (c?.or?.length ?? 0), 0)) > MOST_CONDITIONS) return bad(`at most ${MOST_CONDITIONS} conditions, those of the setup and of or among them.`);
+  }
+  const outOf = (r: { indicator: string; output: string | null }): string | null => {
+    if (r.indicator === PRICE) return r.output === null || PRICES.includes(r.output as any) ? null : `the price is its ${PRICES.join(', ')}.`;
+    const o = itemOf(r.indicator)?.outs.find(o => o.k === r.output); return !o ? `${r.indicator}.${r.output} is not an output of the catalog (/v1/catalog).` : o.late ? `${r.indicator}.${r.output} comes a day late: there is nothing to wait for.` : null;
+  }, overOf = (o: Over | undefined): string | null => o === undefined || HOW.includes(o?.how) && whole(o.n, o.how === 'change' ? 1 : 2, MOST_OVER) ? null : `over is one of ${HOW.join(', ')} and n, up to ${MOST_OVER} candles.`;
+  for (const [c, after] of steps(x).flatMap(s => s.conditions.flatMap(either).map(c => [c, s.setup] as const))) {
+    if (!COMPARE.includes(c?.compare) || !OPS.includes(c.op)) return bad('a condition compares value, average, sd or percentile, and is above, below, crosses_above or crosses_below.');
+    if (c.compare === 'average' ? c.level !== null : !(c.than !== undefined && c.level === null || Number.isFinite(c.level))) return bad('a condition has a level, and none with average.');
+    const it = c.indicator === PRICE ? null : itemOf(c.indicator), wrong = outOf(c) ?? overOf(c.over) ?? (c.than === undefined ? null : outOf(c.than) ?? overOf(c.than?.over)); if (wrong) return bad(wrong);
+    if (c.compare !== 'value' && c.over === undefined && (!it || ['state', 'flag'].includes(it.outs.find(o => o.k === c.output)!.kind))) return bad(`${c.indicator}.${c.output ?? 'close'} has no average, deviation or percentile here: compare its value.`);
+    if (c.compare !== 'value' && c.than !== undefined) return bad('than compares the value.');
+    if (c.within !== undefined && !whole(c.within, 2, MOST_WITHIN) || c.times !== undefined && !whole(c.times, 1, c.within ?? 1)) return bad(`within is 2 to ${MOST_WITHIN} candles, times how many of them.`);
+    if (c.than?.before !== undefined && !whole(c.than.before, 0, MOST_WITHIN)) return bad(`before is up to ${MOST_WITHIN} candles.`);
+    if (c.than?.setup && (!after || c.timeframe !== undefined || c.ticker !== undefined)) return bad("than reads the setup's candle in a condition of the alarm's own coin and timeframe, where a setup came before it.");
+    if (c.timeframe !== undefined && !(c.timeframe in TF_S)) return bad(`${c.timeframe} is not a timeframe: ${Object.keys(TF_S).join(', ')}.`);
+    if (c.timeframe !== undefined && TF_S[c.timeframe] < TF_S[x.timeframe]) return bad(`an alarm is judged at the closes of its own timeframe, ${x.timeframe}: a condition reads that one or a longer one, not ${c.timeframe}.`);
+    if (c.ticker !== undefined && (typeof c.ticker !== 'string' || !c.ticker)) return bad('the ticker of a condition is a coin.');
+  }
+  return x as Alarm;
+}
+/** where a condition of an alarm is read, for the coin it is judged for */
+export const placeOf = (a: Alarm, c: Condition, coin: string) => ({ ticker: c.ticker ?? coin, tf: c.timeframe ?? a.timeframe });
+export const ofContract = (c: { indicator: string }): boolean => c.indicator !== PRICE && itemOf(c.indicator)!.source === 'contract';
+
+/** whether the number stands on the side the condition names; null: there is no such number */
+function stands(c: Condition, p: Point | null): boolean | null {
+  if (!p) return null; const up = c.op === 'above' || c.op === 'crosses_above', L = c.level!;
+  if (c.compare === 'value') return up ? p.x > L : p.x < L;
+  if (c.compare === 'average') return p.avg === null ? null : up ? p.x > p.avg : p.x < p.avg;
+  if (c.compare === 'sd') return p.sd === null ? null : up ? p.sd > L : p.sd < L;
+  return p.lo === null || p.hi === null ? null : up ? p.lo > L : p.hi < L;
+}
+/** a condition at a candle; `was`: its number a candle before. A crossing is true on the candle it happens on */
+export function truth(c: Condition, p: Point | null, was: Point | null): boolean { const on = stands(c, p); return on === true && (!c.op.startsWith('crosses') || stands(c, was) === false) }
+export const met = (a: Alarm, each: readonly boolean[]) => a.match === 'all' ? each.every(Boolean) : each.some(Boolean);
+/** the number a condition compares, as a person reads it: the value, how far from the average, the deviations, the percentile */
+export function shown(c: Condition, p: Point | null): number | null { const v = !p ? null : c.compare === 'value' ? p.x : c.compare === 'average' ? p.avg === null ? null : p.x - p.avg : c.compare === 'sd' ? p.sd : place(p); return v === null ? null : sig(v, c.compare === 'value' ? 6 : 3) }
+
+/** where a condition is read for one coin. spot: its candle that had closed last at the close of candle i of the alarm; point: the number it compares there, beside the ones before; raw: any figure as it stands */
+export interface Track { spot(i: number): number; point(k: number): Point | null; raw(indicator: string, output: string | null, k: number): number | null }
+/** each: every condition of the alarm's own, and last what came before where there is something; now: the number each compares; beside: what stands beside it where that is no fixed level; by: which of a condition and those in its
+    place these two are of (0: itself), the first that is true */
+export interface Seen { met: boolean; each: boolean[]; now: (number | null)[]; beside: (number | null)[]; by: number[] }
+
+/** a figure at candle k, or over the candles up to it. A hole among them is left out, more than half of them missing is no number */
+function figure(t: Track, r: { indicator: string; output: string | null; over?: Over }, k: number): number | null {
+  const at = (q: number, output = r.output) => q < 0 ? null : t.raw(r.indicator, output, q), x = at(k), o = r.over; if (!o || x === null) return x;
+  if (o.how === 'change' || o.how === 'change_pct') { const y = at(k - o.n); return y === null || o.how === 'change_pct' && !y ? null : o.how === 'change' ? x - y : 100 * (x - y) / Math.abs(y) }
+  const price = r.indicator === PRICE && o.how === 'place'; let seen = 0, sum = 0, lo = Infinity, hi = -Infinity;
+  for (let q = k; q > k - o.n; q--) { const y = at(q); if (y === null) continue; seen++; sum += y; lo = Math.min(lo, price ? at(q, 'low')! : y); hi = Math.max(hi, price ? at(q, 'high')! : y) }
+  return 2 * seen < o.n ? null : o.how === 'sum' ? sum : o.how === 'mean' ? sum / seen : o.how === 'min' ? lo : o.how === 'max' ? hi : hi > lo ? 100 * (x - lo) / (hi - lo) : null;
+}
+const asItStands = (c: Condition) => c.over !== undefined || c.than !== undefined || c.indicator === PRICE;
+/** a figure over candles beside its own past: the sum of 6 candles at percentile 95 of the sums before it (the user 2026-12-29: "bisa derive atau create. Kalkulasi sendiri") */
+const besideItself = (c: Condition) => c.over !== undefined && c.compare !== 'value';
+/** the window such a figure stands beside: the indicator's own; of the price, that of an indicator without one */
+const windowOfIts = (c: Condition): Window => itemOf(c.indicator)?.window ?? { avg: 20, len: 100 };
+/** what is judged at candle i of the alarm, for one coin. `tracks`: one a condition (all()) */
+export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => Seen; known: (i: number) => boolean } {
+  const list = all(a), held = list.map(() => new Map<number, boolean>()), ready = steps(a).map(() => new Map<number, boolean>());
+  /** per step, per condition, the places in `list` of it and of those that count in its place */
+  let next = 0; const groups = steps(a).map(s => s.conditions.map(c => either(c).map(() => next++))), back = steps(a).map(s => 'within' in s ? s.within : 0);
+  /** a figure over candles, kept: the next candle stands beside the same ones. Read back as far as twice its window, for a hole is no figure */
+  const sums = list.map(() => new Map<number, number | null>()), sum = (n: number, q: number) => { let v = sums[n].get(q); if (v === undefined) sums[n].set(q, v = figure(tracks[n], list[n], q)); return v };
+  const beside = (n: number, k: number): Point | null => { const w = windowOfIts(list[n]), from = Math.max(0, k - 2 * w.len); return sum(n, k) === null ? null : pointAt(i => sum(n, i + from), k - from, 1, w) };
+  /** the two numbers of a condition at its candle k; j: the candle of the setup */
+  const pair = (n: number, k: number, j: number): [number | null, number | null] => { const c = list[n], t = tracks[n], y = c.than; return [figure(t, c, k), y ? add(figure(t, y, (y.setup ? j : k) - (y.before ?? 0)), c.level ?? 0) : c.level] };
+  const on = (n: number, k: number, j: number): boolean | null => { const c = list[n]; if (besideItself(c)) return stands(c, beside(n, k)); if (!asItStands(c)) return stands(c, tracks[n].point(k)); const [x, y] = pair(n, k, j); return x === null || y === null ? null : c.op === 'above' || c.op === 'crosses_above' ? x > y : x < y };
+  const once = (n: number, k: number, j: number) => { const c = list[n]; return asItStands(c) ? on(n, k, j) === true && (!c.op.startsWith('crosses') || on(n, k - 1, j) === false) : truth(c, tracks[n].point(k), tracks[n].point(k - 1)) };
+  const holds = (n: number, k: number, j: number): boolean => {
+    const c = list[n], one = (q: number) => { if (c.than?.setup) return once(n, q, j); let v = held[n].get(q); if (v === undefined) held[n].set(q, v = once(n, q, j)); return v }; if (!c.within) return one(k);
+    let left = c.times ?? 1; for (let q = k; q > k - c.within && q >= 0; q--) if (one(q) && !--left) return true; return false;
+  };
+  /** whether a condition of step d is true at candle i, by itself or by one in its place; j: the candle of the step before */
+  const one = (ns: readonly number[], i: number, j: number) => ns.some(n => holds(n, tracks[n].spot(i), j));
+  /** the candles before i at which all of step d + 1 was true, the newest first */
+  const before = function* (d: number, i: number) { for (let j = i - 1; j >= 0 && j >= i - back[d + 1]; j--) if (stood(d + 1, j)) yield j };
+  const stood = (d: number, i: number): boolean => {
+    let v = ready[d].get(i); if (v !== undefined) return v; const on = (j: number) => groups[d].every(ns => one(ns, i, j));
+    if (d + 1 === groups.length) v = on(-1); else { v = false; for (const j of before(d, i)) if (on(j)) { v = true; break } } ready[d].set(i, v); return v;
+  };
+  return {
+    known: i => groups.every(s => s.every(ns => ns.some(n => list[n].than?.setup ? true : on(n, tracks[n].spot(i), i) !== null))),
+    at: i => {
+      const seen = (j: number) => groups[0].map(ns => one(ns, i, j)); let each = seen(-1), last = -1, set = !a.setup, ok = set && met(a, each);
+      if (a.setup) for (const j of before(0, i)) { const e = seen(j); if (!set || met(a, e)) { each = e; last = j } set = true; if (ok = met(a, e)) break }
+      const by = groups[0].map(ns => Math.max(0, ns.findIndex(n => holds(n, tracks[n].spot(i), last)))), short = (v: number | null) => v === null ? null : sig(v, 6);
+      const two = groups[0].map((ns, q) => { const n = ns[by[q]], c = list[n], k = tracks[n].spot(i); if (besideItself(c)) return [shown(c, beside(n, k)), null]; if (!asItStands(c)) return [shown(c, tracks[n].point(k)), null]; const [x, y] = pair(n, k, last); return [short(x), c.than ? short(y) : null] });
+      const more = a.setup ? [null] : []; return { met: ok, each: a.setup ? [...each, set] : each, now: [...two.map(([x]) => x), ...more], beside: [...two.map(([, y]) => y), ...more], by };
+    },
+  };
+}
+const add = (x: number | null, y: number) => x === null ? null : x + y;
+
+/** what a condition is read from in the past: the candles of its coin and timeframe, the values of its indicator, where they begin to be right, and how many candles back a reading may be */
+export interface Past { tf: string; bars: Bars; values: ReadonlyMap<string, Values>; from: number; n: number }
+/** where an alarm would have rung in the candles of `b`, those of the alarm's own coin and timeframe: the close of each candle it became true at, `quiet` seconds apart at least. `of`: the past of each condition (all()). since: the
+    first close it could be judged at; null: never. It is judged from where all it looks back over is there: of a rule that asks for something within 73 candles, the first three days had rings missing (claude-7, 2026-12-30: 3 for 7) */
+export function rings(a: Alarm, b: Bars, of: readonly Past[], from: number, quiet: number): { at: number[]; since: number | null; now: boolean } {
+  const s = TF_S[a.timeframe], count = b.t.length, list = all(a), tracks = list.map((c, k) => trackOf(c, of[k], b, s)), { at, known } = judge(a, tracks), back = backs(a);
+  let first = Math.max(1, from); while (first < count && list.some((c, k) => tracks[k].spot(first - back[k]) - deep(c) < of[k].from)) first++;
+  let since: number | null = null, before = false, last = -Infinity; const out: number[] = [];
+  for (let i = first; i < count; i++) { if (since === null) { if (!known(i)) continue; since = b.t[i] + s; before = at(i - 1).met } const on = at(i).met, close = b.t[i] + s; if (on && !before && close - last >= quiet) { out.push(close); last = close } before = on }
+  return { at: out, since, now: before };
+}
+export const priceOf = (b: Bars, output: string | null, k: number): number | null => { const v = (output === 'open' ? b.o : output === 'high' ? b.h : output === 'low' ? b.l : output === 'volume' ? b.v : b.c)[k]; return Number.isFinite(v) ? v : null };
+function trackOf(c: Condition, q: Past, b: Bars, s: number): Track {
+  const raw = (indicator: string, output: string | null, k: number) => { if (indicator === PRICE) return priceOf(q.bars, output, k); const v = q.values.get(indicator)?.[output!]?.[k]; return typeof v === 'number' && Number.isFinite(v) ? v : null };
+  const it = c.indicator === PRICE ? null : itemOf(c.indicator)!, v = it && q.values.get(c.indicator)?.[c.output!];
+  const points = asItStands(c) || !v ? null : pointsOf(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, q.bars.c), q.bars.t.length, Math.max(0, q.from - 1), q.n, it.window);
+  // the candle of the condition that had closed last at the close of candle i
+  const own = q.bars === b, step = TF_S[q.tf], t = q.bars.t, idx = new Int32Array(own ? 0 : b.t.length); let j = -1; if (!own) for (let i = 0; i < b.t.length; i++) { while (j + 1 < t.length && t[j + 1] + step <= b.t[i] + s) j++; idx[i] = j }
+  return { raw, point: k => points?.[k] ?? null, spot: own ? i => i : i => i < 0 ? -1 : idx[i] };
+}

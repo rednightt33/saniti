@@ -18,6 +18,8 @@ import '@edge-lab-algo';
 import '@edge-lab-bands';
 // EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (they join through app/derivHooks.ts), the lab build only
 import '@edge-lab-deriv';
+// EXEC UD1034: a further view of the right rail (it joins through app/railHooks.ts), the lab build only
+import '@edge-lab-chat';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 /* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
    for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's
@@ -47,6 +49,7 @@ import { initEvents } from './app/events';
 import { initDrawings } from './app/drawings';
 import { alertsNotYet, initAlerts } from './app/alerts';
 import { initRail } from './app/rail';
+import { railHooks } from './app/railHooks';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
 import { initSelect } from './ui/select';
@@ -420,7 +423,7 @@ function tickerKnown(r: Known) {
   const name = r.label ?? codeText(r.symbol);                // an asset's own symbol, never its CLASS:CODE
   $('symText').textContent = name;
   if (r.bond) document.body.classList.add('fi-mode');        // no intraday buttons
-  if (r.asset) document.body.classList.add('no-broker');     // EXEC-CRYPTO-PAGES T2: no Flow Timeline, broker panel or events
+  if (r.asset) noBroker();                                   // EXEC-CRYPTO-PAGES T2: no Flow Timeline, broker panel or events
   paintTimeframes(r.tf, offeredWith(r.timeframes, r.symbol), r.timeframes);
   const ring = document.querySelector<HTMLElement>('.ml-first'), words = spin(`Loading ${name}`);
   if (ring && ring.innerHTML !== words) ring.innerHTML = words;
@@ -432,6 +435,12 @@ function failed(message: string) {
   fail(message);
 }
 
+/** a page without broker data has no right side, but where a module of the lab build has a view of its own there (the AI chat, EXEC UD1045): true then */
+function noBroker(): boolean {
+  const own = railHooks.more.length > 0; document.body.classList.add('no-broker', ...(own ? ['rail-more'] : []));
+  const b = own ? document.getElementById('rpDrawerBtn') : null; if (b) { b.title = railHooks.more[0].title; b.querySelector('span')!.textContent = b.title }
+  return own;
+}
 /* ERRORS M821: what the person holds, drawn from the built page's data: the ticker, the locks (lockedPage), a bond's page
    and the side panels' folds (foldedAtStart, the panels' own rule) */
 function drawRights(M: MarketData) {
@@ -439,7 +448,7 @@ function drawRights(M: MarketData) {
   $('symText').textContent = M.market?.label ?? M.symbol;
   if (M.mode === 'live') logoFirst(M.symbol);
   if (M.fixedIncome) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
-  if (M.market) { document.body.classList.add('no-broker'); ws.classList.remove('has-right') }   // EXEC-CRYPTO-PAGES T2
+  if (M.market && !noBroker()) ws.classList.remove('has-right');   // EXEC-CRYPTO-PAGES T2
   lockedPage(M.lockedData || []);
   ws.classList.toggle('left-collapsed', foldedAtStart('stats', !!M.later));
   ws.classList.toggle('right-collapsed', foldedAtStart('broker', !!M.later));

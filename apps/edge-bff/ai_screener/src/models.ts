@@ -1,0 +1,7 @@
+/* The list of models over the question box: a file beside the page's one script (press.ts), for it opens on a press. */
+import { esc } from './bits.ts';
+import type { Model } from './api.ts';
+import { clock, levelName } from './view.ts';
+const price = (m: Model, k: 'in' | 'out') => m.price ? `$${m.price[k].toFixed(3)}` : '—';
+/** `at`: when the prices were read; `mark`: a maker's own mark */
+export const modelList = (models: readonly Model[], model: Model, level: string, at: string | null, mark: (m: Model) => string): string => `<div class="mh0"><strong>AI model</strong><small>Price per 1M tokens · ${at ? `Prices updated ${clock(at)} WIB` : 'Prices not read'}</small></div><div class="mo0">${models.map((m, k) => `<div class="mc0${m === model ? ' chosen' : ''}"><button type="button" class="mb0" data-m="${k}" aria-pressed="${m === model}"><span class="br0">${mark(m)}<span><small>${esc(m.id.split('/')[0])}</small><strong>${esc(m.name)}</strong></span></span><span class="st0"><span><small>Input</small><b>${price(m, 'in')}</b></span><span><small>Output</small><b>${price(m, 'out')}</b></span></span><span class="id0">${esc(m.id)}</span></button>${m === model ? `<div class="lv0" role="radiogroup" aria-label="Reasoning"><small>Reasoning</small>${m.levels.map(l => `<button type="button" role="radio" aria-checked="${l === level}" data-l="${l}">${levelName(l)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>`;

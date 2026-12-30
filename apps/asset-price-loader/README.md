@@ -9,6 +9,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `loader.py` | the steps below |
 | `daily.py` | the step `daily`, the cron |
 | `archive.py` | the step `archive`, the history older than TradingView gives |
+| `exact.py` | the step `exact`, stored candles that differ in a price from the exchange's own (UD963, ERRORS M1535) |
 | `derivatives.py`, `derivatives.json` | the step `derivatives`; the contract of each asset |
 | `tv.py` | the TradingView client (scanner and candle socket) |
 | `deploy.sh` | uploads the committed code and the migrations with `railway up`, to `asset-price-loader` or the service named as its argument |
@@ -19,9 +20,10 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `seed` | writes the manifest; later only activates coins that were skipped and now have a price, and takes out those marked `DROPPED` |
 | `backfill` | reads every series not yet complete up to `LOADER_CUTOFF`; safe to run again |
 | `archive` | 1h, 30m, 15m and 5m older than TradingView gives, from the exchange's own public archive (below); no token |
+| `exact` | for the assets in `LOADER_ONLY`: a candle that differs in a price from what Binance's public address gives today is written as Binance's, and its weeks and months made again; HELD when more than 5 % differ; run it again after a `backfill` of the same series; no token |
 | `derivatives` | the perpetual contracts per hour, their funding, and the taker buy of the spot pairs, from Binance's archive (below); no token |
 | `derivatives_5m` | the same per 5 minutes, for coins whose hours are loaded (below); name them in `LOADER_ONLY`: all 322 would be about 35 GB |
-| `derivatives_long` | for coins whose 5 minutes are loaded: the running funding rate and the liquidations before them, per 15m, 30m, 1h, 4h and 1D (below) |
+| `derivatives_long` | for coins whose 5 minutes are loaded: the running funding rate and the liquidations before them, per 15m, 30m, 1h, 4h and 1D (below). A rate is carried over candles without one only while the settled rates in them equal it; no liquidation is 0 only where BTC had one within 6 hours; a run replaces what lies within the source's reach (ERRORS M1525). A second run needs a later `LOADER_CUTOFF` |
 | `derive` | builds 1W and 1M from 1D |
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
 | `quality` | counts bars per class, timeframe and day |
@@ -39,6 +41,7 @@ because autovacuum reads a loaded table again within a minute. It waits while ot
 | `LOADER_CUTOFF` | the last close to store, ISO time in UTC |
 | `LOADER_WORKERS` | connections to TradingView (8 used) |
 | `LOADER_ONLY` | optional, a comma list of asset ids |
+| `LOADER_EXACT_TF`, `LOADER_EXACT_APPLY` | the step `exact`: the timeframes (default `1D`; the hours before what is under an hour, whose months are chosen by them), and `true` to write (without it it only counts, per month). It needs `LOADER_ONLY` (`*`: every pair on Binance) |
 | `ARCHIVE_MAX_GB` | the database size at which `archive` and `derivatives` stop (40) |
 | `ARCHIVE_THREADS` | downloads at a time per worker of `derivatives` (24) |
 | `TV_AUTH_TOKEN` | the user's TradingView token, set through stdin (`railway variable set TV_AUTH_TOKEN --stdin`) and deleted after the run |

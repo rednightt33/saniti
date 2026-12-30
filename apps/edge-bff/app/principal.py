@@ -102,6 +102,19 @@ ITEM_KEYS = frozenset({'ids', 'stages', 'all'})
 # other page: "tidak ada yang disembunyikan semuanya 1:1"): the Backtest is the beta's, the Leaderboard is on both sites
 BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'screener', 'backtest'})
 BETA_ONLY_TABS = BETA_ONLY_PAGES | {'broker_pnl_lab'}
+
+
+def engineless_pages(settings):
+    """The shell's pages whose own engine has no address on this site: without it they could only say that they are off."""
+    return frozenset(tab for tab, url in (('backtest', settings.backtest_worker_url), ('screener', settings.screener_worker_url)) if not url)
+
+
+def hidden_pages(settings):
+    """The shell's pages this site does not offer (auth/config hidden_tabs, main.on_this_site): on the live site the beta-only
+    ones; on either site a page without its engine (UD974, the user 2026-12-28: "Yang penting workernya jangan hidup screener
+    worker dan backtest worker. Menu harus tetap bekerja as is. Kecuali old screener dan backtest page"). Give the engine its
+    address again and its page is back; no page is switched off by hand."""
+    return engineless_pages(settings) | (BETA_ONLY_PAGES if settings.site == LIVE else frozenset())
 ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # Track guest (module docstring): the one owner key of every visitor (never an account's, which are u_<hex>; config.py
 # refuses it for EDGE_OWNER and EDGE_ADMIN_OWNERS), and the role and status a guest principal names (it has no account)

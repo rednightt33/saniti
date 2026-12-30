@@ -3,6 +3,8 @@
 import type { Figures } from '../data/derivatives';
 export interface DerivApi {
   symbol: string; tf: string; live: boolean;
+  /** the coin has a spot pair whose trades are published */
+  spot: boolean;
   /** the candles' keys */
   keys: readonly string[];
   /** an indicator's own computation, with the contract's figures beside the candles (`B.D`) */
@@ -11,5 +13,11 @@ export interface DerivApi {
   again: () => boolean;
   /** the first picture waits for it, as for every read that belongs to it */
   hold: (p: Promise<unknown>) => void;
+  /** the first and the last candle in view */
+  view: () => [number, number];
+  /** what is highlighted now (a click on a row of a box) */
+  hl: () => Set<string> | undefined;
+  /** a price in the chart's own decimals */
+  price: (v: number) => string;
 }
 export const derivHooks: { /** their registry rows, in the form of data/indRegistry.json */ rows?: any[]; def?: (row: any, base: any, api: DerivApi) => any | null } = {};

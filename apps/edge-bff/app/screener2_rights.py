@@ -30,6 +30,8 @@ CONDITIONS_HARD = 20                    # apps/screener-table/src/screen.ts MAX_
 SAVED_HARD = 200
 SAVED_KEY = 'scrn.saved'                # the account's preference the saved screens are kept in (shared/edge-session.ts STORAGE)
 KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric')
+# Read by the page (src/page.ts) and here. uni: the filters a new screen and a ready-made one start with; opening: the ready-made screen the page opens on; example: the one a visitor's and a Free account's example shows.
+# A public file: it names no indicator (the public faces are catalog/screener2_faces.json, the server's). The page carries it whole, so its explanation stands here.
 FILE = Path(__file__).resolve().parent.parent / 'screener2' / 'src' / 'public.json'
 FACES_FILE = Path(__file__).resolve().parent.parent / 'catalog' / 'screener2_faces.json'
 
@@ -98,11 +100,12 @@ def plain(by_id, c):
         given = c.get('p') or {}
         p = {q['k']: given.get(q['k'], q['d']) for q in ind['p']}
         broker = any(q['o'][p[q['k']]].get('b') for q in ind['p'])
-        dated = c['op'] == 'in' or c['op'] in ('xu', 'xd')
+        dated = c['op'] in ('in', 'out', 'xu', 'xd')
         number = f['kind'] == 'number'
         return (c['i'], c['f'], c['op'], float(c['v']) if number else None, float(c['v2']) if number and c['op'] in ('bt', 'no') else None,
-                int(c.get('n') or 1) if dated else 1, tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
-                (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily')
+                int(c.get('n') or 1) if dated else 1, int(c.get('w') or 1), tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
+                (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily',
+                c.get('g') or '')    # the group it is joined in: a ready-made screen has none, so a group is a screen of one's own
     except (KeyError, StopIteration, TypeError, IndexError, AttributeError) as e:
         raise ValueError(type(e).__name__) from None
 
@@ -141,7 +144,7 @@ def preset_ask(cat, preset_id):
 
 
 # what the service reads where a filter of the bar is left out: no filter (screen.ts `uni`), never the page's own start
-NO_FILTER = {'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False,
+NO_FILTER = {'not': {}, 'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False,
              'radar': {}, 'radar_min': None, 'radar_day': 0, 'liquid': False}
 
 
@@ -178,6 +181,9 @@ def checked(p, cat, ask, counting=False):
         if p.can(EDIT):
             return ask                                              # not a question: the service says how one looks
         raise p.refusal(EDIT)
+    # a topic reads figures of its own choice, originals among them: only a reader who gets those asks one (screener2.py `allowed` lets them through)
+    if ask.get('topics'):
+        raise Unknown('topics')
     # a ready-made screen is known by what it asks; the reader may open it whatever its number of conditions. Counting without a condition is how
     # many stocks a screen's filters leave: a ready-made screen's filters are part of it
     bare = counting and not ask['conds']
@@ -196,7 +202,8 @@ def checked(p, cat, ask, counting=False):
         if ready is None and most < len(ask['conds']) and most < CONDITIONS_HARD:         # past the service's own number the service says it
             raise Refusal(403, 'LIMIT_REACHED', {'limit': CONDITIONS, 'allowed': most, 'needed': len(ask['conds'])})
         # an indicator, or a filter of one, that the reader's list does not hold: the service has it, so it is refused here
-        for place, c in [(f'conds[{n}]', c) for n, c in enumerate(ask['conds'])] + named({k: v for k, v in ask.items() if k != 'conds'}):
+        # those a condition holds beside its own as well (a figure less another, `with`)
+        for place, c in [x for n, c in enumerate(ask['conds']) for x in [(f'conds[{n}]', c), *((f'conds[{n}]', y) for _, y in named({k: v for k, v in c.items() if k != 'p'}))]] + named({k: v for k, v in ask.items() if k != 'conds'}):
             ind = by_id.get(c.get('i')) if isinstance(c.get('i'), str) else None
             if ind is None or c.get('f') not in {x['k'] for x in ind['f']}:
                 raise Unknown(place)

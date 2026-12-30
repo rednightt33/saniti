@@ -152,6 +152,7 @@ stage. The beta (switch off) shows everything to the admin. A catalog item may a
 | A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset, a Broker P&L Accumulation criterion | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
 | A catalog item at `preview` (not a tab: a tab is lab or released) | `items` | — | held by the admin (`*`, or an account given its id); no plan holds it by stage, so paid, free and guests never see it; listed to its holders only, left out of the menus for the others |
 | A tab that never goes live | `principal.BETA_ONLY_TABS` (`admin`, `monitor`) | — | its keys are refused and its routes answer 404 before any session |
+| A page without its engine, on either site (the Backtest and the current Screener since 2026-12-28, UD974) | the engine's address (`BACKTEST_WORKER_URL`, `SCREENER_WORKER_URL`; `principal.engineless_pages`) | empty: not offered | in `hidden_tabs`, its addresses 404; back with the address |
 
 **3f (EXEC option A item 4, CONTRACT.md 8 "Lab code") built what keeps a lab item out of the public page builds and the
 tab catalogs.** What held back the first lab item after its checker (2026-11-21) is closed on both sites by the deploys

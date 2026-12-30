@@ -1,0 +1,43 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261228_110_ai_trader_engine.sql"
+ ],
+ "probes": [
+  [
+   "tables",
+   null,
+   "SELECT c.relname, has_table_privilege('ai_trader_runtime', c.oid, 'SELECT'), has_table_privilege('ai_trader_runtime', c.oid, 'INSERT'), has_table_privilege('ai_trader_runtime', c.oid, 'UPDATE'), has_table_privilege('ai_trader_engine', c.oid, 'SELECT'), has_table_privilege('ai_trader_engine', c.oid, 'INSERT'), has_table_privilege('ai_trader_engine', c.oid, 'UPDATE'), has_table_privilege('ai_trader_runtime', c.oid, 'DELETE,TRUNCATE'), has_table_privilege('ai_trader_engine', c.oid, 'DELETE,TRUNCATE') FROM pg_class c WHERE relnamespace = to_regnamespace('ai_trader') AND relkind = 'r' ORDER BY 1"
+  ],
+  [
+   "the_engine_reads_its_own",
+   "ai_trader_engine",
+   "SELECT count(*) FROM ai_trader.trade"
+  ],
+  [
+   "the_engine_reads_nothing_else",
+   "ai_trader_engine",
+   "SELECT count(*) FROM edge_bff.strategy_trades"
+  ],
+  [
+   "the_gateway_does_not_trade",
+   "ai_trader_runtime",
+   "UPDATE ai_trader.trade SET stop = 1"
+  ],
+  [
+   "the_engine_does_not_rewrite_a_decision",
+   "ai_trader_engine",
+   "UPDATE ai_trader.decision SET reasons = 'x'"
+  ],
+  [
+   "what_the_rehearsal_left",
+   null,
+   "SELECT (SELECT count(*) FROM ai_trader.decision), (SELECT count(*) FROM ai_trader.strategy), (SELECT count(*) FROM ai_trader.experiment)"
+  ],
+  [
+   "other_schemas",
+   null,
+   "SELECT n.nspname, count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

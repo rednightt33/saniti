@@ -410,7 +410,8 @@ SELECT b, (array_agg(open ORDER BY bar_time))[1], max(high), min(low), (array_ag
        asset_key, (array_agg(venue_key ORDER BY bar_time DESC))[1], %(tf)s
 FROM (SELECT p.*, date_trunc(%(unit)s, bar_time AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS b, c.history_since
       FROM asset_price p JOIN asset_catalog c USING (asset_key)
-      WHERE timeframe = '1D' AND bar_time >= date_trunc(%(unit)s, %(floor)s::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') d
+      WHERE timeframe = '1D' AND bar_time >= date_trunc(%(unit)s, %(floor)s::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+        AND (%(only)s::integer[] IS NULL OR asset_key = ANY (%(only)s::integer[]))) d
 WHERE ((b AT TIME ZONE 'UTC') + %(len)s::interval) AT TIME ZONE 'UTC' <= %(cutoff)s
   -- a week or month the 10-year limit cuts open would show a false open, high and volume
   AND b >= history_since
@@ -439,10 +440,10 @@ def cutoff_env() -> datetime:
 BEGINNING = datetime(1970, 1, 1, tzinfo=UTC)
 
 
-def derive(conn, cutoff: datetime | None = None, floor: datetime = BEGINNING) -> None:
-    """The closed weeks and months up to the cutoff, from the one `floor` is in."""
+def derive(conn, cutoff: datetime | None = None, floor: datetime = BEGINNING, only: list[int] | None = None) -> None:
+    """The closed weeks and months up to the cutoff, from the one `floor` is in; of every asset, or of those in `only`."""
     for tf, unit, length in (("1W", "week", "7 days"), ("1M", "month", "1 month")):
-        n = conn.execute(DERIVE, {"tf": tf, "unit": unit, "len": length, "cutoff": cutoff or cutoff_env(), "floor": floor}).rowcount
+        n = conn.execute(DERIVE, {"tf": tf, "unit": unit, "len": length, "cutoff": cutoff or cutoff_env(), "floor": floor, "only": only}).rowcount
         say("derived", timeframe=tf, rows=n)
 
 
@@ -586,6 +587,7 @@ def main() -> None:
     import archive
     import daily                                                # they read this module
     import derivatives
+    import exact
 
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
@@ -602,7 +604,11 @@ def main() -> None:
                 raise SystemExit("the database cannot be reached") from None
             time.sleep(3)
     with conn:
-        assert conn.execute("SELECT pg_try_advisory_lock(hashtext('asset-price-loader'))").fetchone()[0], "another loader runs"
+        for attempt in range(60):                               # an upload starts beside the run it replaces, which ends within a minute
+            if conn.execute("SELECT pg_try_advisory_lock(hashtext('asset-price-loader'))").fetchone()[0]:
+                break
+            assert attempt < 59, "another loader runs"
+            time.sleep(3)
         for step in steps:
             t0 = time.monotonic()
             if step == "migrate":
@@ -619,6 +625,8 @@ def main() -> None:
                     backfill(url, conn, run_id)
                 elif step == "archive":
                     archive.run(url, conn, run_id, cutoff_env())
+                elif step == "exact":
+                    exact.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives":
                     derivatives.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives_5m":

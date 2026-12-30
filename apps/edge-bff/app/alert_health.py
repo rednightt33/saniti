@@ -12,8 +12,12 @@ Every WATCH_SECONDS (60) it reads /health and decides:
   stalled (check round r2 L-02) a reading running for STALL_SECONDS (120), or none finished for STALL_SECONDS while the
           worker answers: no alert is read meanwhile (the worker stops itself after ALERT_CYCLE_HARD_MS, 10 minutes)
   down    (r2 L-03) /health not read DOWN_READINGS (3) times in a row: the worker is away (down, a crash loop, a wrong URL)
-  stale   (r2 L-04) the newest live bar is from today and STALE_SECONDS (2700) old inside the market's continuous hours
-          (STALE_WINDOWS, no break inside them): the price feed stopped writing while Redis answers
+  stale   (r2 L-04; ERRORS M1547) the market trades today (the newest live bar the worker read is today's) and for
+          STALE_SECONDS (2700) of its continuous hours (STALE_WINDOWS, no break inside them) not one price of the whole
+          exchange changed: the price feed stopped writing while Redis answers. What counts is the price worker's own
+          count of written changes (idx:worker:heartbeat `changes`, `feed`), read at every reading. Never the age of a
+          bar: a daily or hourly bar is over 45 minutes old by its nature, a quiet stock's 5-minute bar too; nor the
+          worker's last_frame_ms, which TradingView's own pings move while no price comes
   files   (r2 L-05) files_source.failing in every reading for FILES_FAILING_SECONDS (300): the published files
   normal  all clear after a warning
 
@@ -103,7 +107,7 @@ class Reading:
     live_ok_at: datetime | None
     running_ms: int | None = None              # r2 L-02: the reading running now, ms
     last_at: datetime | None = None            # when the last reading finished
-    newest_bar_at: datetime | None = None      # r2 L-04: the open of the newest live bar the worker read
+    newest_bar_at: datetime | None = None      # r2 L-04: the open of the newest live bar the worker read; its day alone is used
     files_failing: bool = False                # r2 L-05
     knows_running: bool = False                # the worker sends cycle_running_ms (a build with r2): its last_at is read
 
@@ -130,8 +134,12 @@ class Watch:
     with the same sending: its source, the name of its log lines and how often it reads are its own."""
     source, label, every = TELEGRAM_SOURCE, 'alert_health', WATCH_SECONDS
 
-    def __init__(self, settings, worker_transport=None, telegram_transport=None, clock=time.time):
+    def __init__(self, settings, worker_transport=None, telegram_transport=None, clock=time.time, feed=None):
         self.settings, self.clock = settings, clock
+        # how many price changes the price worker has written (live_prices.LiveHub.written); None: this site reads no live prices
+        self.feed = feed
+        self.written = None          # that count at the last reading
+        self.moved_at = None         # the clock when it last differed (the first reading at the latest); None: not known
         self.worker_transport, self.telegram_transport = worker_transport, telegram_transport
         self.http = {}
         self.alarms = set()          # the kinds warned and not yet followed by a "normal"
@@ -175,15 +183,33 @@ class Watch:
             return int((now - r.last_at.timestamp()) * 1000)
         return None
 
-    @staticmethod
-    def stale_ms(r, now):
-        """r2 L-04: how old the newest live bar is, when the feed ran today and is that old inside STALE_WINDOWS."""
-        if r.newest_bar_at is None:
+    async def look(self, now):
+        """The price worker's count read. A worker that is gone writes no heartbeat (None): its prices do not move either. Redis
+        that cannot be read says nothing of the prices ("live" tells that): the wait starts again when it answers."""
+        if self.feed is None:
+            return
+        try:
+            written = await self.feed()
+        except Exception as e:                       # noqa: BLE001 - its class only
+            if self.moved_at is not None:
+                logger.warning(json.dumps({'event': self.label + '_feed_unreadable', 'error': type(e).__name__}))
+            self.moved_at = None
+            return
+        if self.moved_at is None or written is not None and written != self.written:
+            self.moved_at = now
+        self.written = written if written is not None else self.written
+
+    def stale_ms(self, r, now):
+        """r2 L-04, ERRORS M1547: how long no price has changed inside the running window of STALE_WINDOWS, on a day the market
+        trades (a holiday has no bar of today)."""
+        if self.moved_at is None or r.newest_bar_at is None:
             return None
-        at, bar = datetime.fromtimestamp(now, JAKARTA), r.newest_bar_at.astimezone(JAKARTA)
-        inside = at.isoweekday() <= 5 and any((h1, m1) <= (at.hour, at.minute) <= (h2, m2) for (h1, m1), (h2, m2) in STALE_WINDOWS)
-        age = now - r.newest_bar_at.timestamp()
-        return int(age * 1000) if inside and bar.date() == at.date() and age >= STALE_SECONDS else None
+        at = datetime.fromtimestamp(now, JAKARTA)
+        opened = next((o for o, c in STALE_WINDOWS if o <= (at.hour, at.minute) <= c), None) if at.isoweekday() <= 5 else None
+        if opened is None or r.newest_bar_at.astimezone(JAKARTA).date() != at.date():
+            return None
+        quiet = now - max(self.moved_at, at.replace(hour=opened[0], minute=opened[1], second=0, microsecond=0).timestamp())
+        return int(quiet * 1000) if quiet >= STALE_SECONDS else None
 
     def observe(self, r, now):
         """The messages one reading calls for, as (event, details); the state moves with them."""
@@ -290,6 +316,7 @@ class Watch:
     async def tick(self):
         """One reading: /health, the decision, then every message not accepted yet."""
         now = self.clock()
+        await self.look(now)
         r = await self.read()
         if r is None:
             self.unreadable += 1

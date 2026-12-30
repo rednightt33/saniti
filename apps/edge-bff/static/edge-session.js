@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=3164a9cc20c24232313166960741bfcae6e01539dc0ebbb78f7433d4c13b4327 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=ae1b1a76fd1fe5873de699fb0313fe78b479e6717ffd27fe0b89205c174f8c2a by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -168,7 +168,7 @@ var EdgeSession = (() => {
     // the Corporate Actions (corp_actions/src)
     { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
     // Pattern Scan (pattern_scan/src)
-    { key: "edge.pattern_split", match: "exact", area: "local", kind: "browser", where: "Pattern Scan", what: "the sizes of the panels" },
+    { key: "edge.pattern_split", match: "prefix", area: "local", kind: "browser", where: "Pattern Scan", what: "the sizes of the panels" },
     { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, cap: "pattern_scan.view", where: "Pattern Scan", what: "the pole starts set on chart patterns, for the targets they give" },
     // the new Screener (screener2/src)
     { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", merge: true, where: "New Screener", what: "the screens a person saved: their conditions and filters, under a name" },
@@ -179,7 +179,11 @@ var EdgeSession = (() => {
     { key: "pscan.open", match: "exact", area: "session", kind: "user", cache: true, where: "Pattern Scan", what: "a stock's pattern another page asks this one to show; taken as soon as it is read" },
     { key: "aiscrn.model", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the model and its reasoning chosen" },
     { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" },
-    { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" }
+    { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
+    { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
+    { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
+    { key: "aitr.result", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "whether its results are in dollars or in percent" },
+    { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" }
   ]);
   function classify(key, area = "local") {
     let best = null;

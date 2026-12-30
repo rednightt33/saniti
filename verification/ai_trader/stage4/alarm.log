@@ -1,0 +1,146 @@
+NODE v22.24.0
+JOB_DECLARED db_long_job
+Starting Container
+READ CRYPTO:BTC
+READ CRYPTO:ETH
+READ CRYPTO:HYPE
+READ CRYPTO:XMR
+READ CRYPTO:GRAM
+READ CRYPTO:PEPE
+READ CRYPTO:PUMP
+READ CRYPTO:LIT
+READ CRYPTO:RAY
+READ CRYPTO:CVX
+READ CRYPTO:DATA
+HELD 1h BTC 17424 candles, contract from 2025-01-01, judged from 2025-01-17
+HELD 1h ETH 17424 candles, contract from 2025-01-01, judged from 2025-01-17
+HELD 1h HYPE 17424 candles, contract from 2025-05-30, judged from 2025-06-16
+HELD 1h XMR 17406 candles, contract from 2025-01-01, judged from 2025-01-17
+HELD 1h GRAM 17399 candles, contract from 2026-07-02, judged from 2026-07-19
+HELD 1h PEPE 17424 candles, contract from 2025-01-01, judged from 2025-01-17
+HELD 1h PUMP 12752 candles, contract from 2025-07-10, judged from 2025-07-31
+HELD 1h LIT 8703 candles, contract from 2025-12-30, judged from 2026-01-16
+HELD 1h RAY 17424 candles, contract from 2025-01-01, judged from 2025-01-17
+HELD 1h CVX 17424 candles, contract from 2025-07-23, judged from 2025-08-09
+HELD 1h DATA 15235 candles, contract from 2026-07-03, judged from 2026-07-25
+S 1h cvd_futures stands 10.4% of candles; with CVD Futures 100% of those (CVD Futures itself 10%)
+S 1h taker_futures stands 10.3% of candles; with CVD Futures 37% of those (CVD Futures itself 10%)
+S 1h absorption stands 0.8% of candles; with CVD Futures 89% of those (CVD Futures itself 10%)
+S 1h cvd_spot stands 10.5% of candles; with CVD Futures 35% of those (CVD Futures itself 10%)
+S 1h taker_spot stands 10.4% of candles; with CVD Futures 10% of those (CVD Futures itself 10%)
+S 1h open_interest stands 13.9% of candles; with CVD Futures 18% of those (CVD Futures itself 10%)
+S 1h liquidations stands 10.1% of candles; with CVD Futures 36% of those (CVD Futures itself 10%)
+S 1h long_short stands 25.5% of candles; with CVD Futures 13% of those (CVD Futures itself 10%)
+S 1h trap stands 20.4% of candles; with CVD Futures 16% of those (CVD Futures itself 10%)
+S 1h funding stands 7.7% of candles; with CVD Futures 15% of those (CVD Futures itself 10%)
+R 1h price alone: |return| beyond 95 of 100, cool 4h | calls/day 8.5 alarms/day 15.8 all 9299 | 4h 0.99 (0.96-1.02) halves 1.03/0.95 vs any 1.18 | 12h 0.99 (0.96-1.02) halves 1.04/0.95 vs any 1.12 | 24h 0.99 (0.95-1.02) halves 1.02/0.95 vs any 1.07
+R 1h pct 95, 1+ kinds, cool 4h | calls/day 19.4 alarms/day 40.3 all 23313 | 4h 0.99 (0.97-1.01) halves 1.02/0.96 vs any 1.02 | 12h 0.99 (0.96-1.01) halves 1.03/0.94 vs any 1.00 | 24h 0.99 (0.96-1.02) halves 1.03/0.95 vs any 1.00
+R 1h pct 95, 2+ kinds, cool 4h | calls/day 15.2 alarms/day 26.4 all 14653 | 4h 0.99 (0.97-1.02) halves 1.01/0.98 vs any 1.06 | 12h 0.97 (0.95-1.00) halves 1.01/0.94 vs any 1.01 | 24h 0.99 (0.96-1.01) halves 1.02/0.95 vs any 1.01
+R 1h pct 95, 2+ kinds, cool 12h | calls/day 9.7 alarms/day 13.3 all 7562 | 4h 1.00 (0.97-1.02) halves 1.02/0.98 vs any 1.05 | 12h 0.99 (0.96-1.02) halves 1.02/0.96 vs any 1.03 | 24h 1.00 (0.97-1.03) halves 1.04/0.96 vs any 1.02
+R 1h pct 95, 3+ kinds, cool 4h | calls/day 8.0 alarms/day 11.7 all 6040 | 4h 1.02 (0.99-1.05) halves 1.02/1.02 vs any 1.14 | 12h 0.99 (0.96-1.02) halves 1.01/0.96 vs any 1.07 | 24h 0.99 (0.96-1.03) halves 1.03/0.96 vs any 1.05
+R 1h pct 95, 3+ kinds, cool 12h | calls/day 5.7 alarms/day 7.5 all 3984 | 4h 1.01 (0.97-1.04) halves 1.02/1.00 vs any 1.11 | 12h 1.00 (0.96-1.03) halves 1.02/0.98 vs any 1.07 | 24h 0.99 (0.96-1.03) halves 1.02/0.96 vs any 1.04
+R 1h pct 95, 4+ kinds, cool 4h | calls/day 3.1 alarms/day 4.0 all 1835 | 4h 1.11 (1.05-1.17) halves 1.10/1.12 vs any 1.32 | 12h 1.03 (0.98-1.09) halves 1.02/1.04 vs any 1.17 | 24h 1.04 (0.99-1.10) halves 1.05/1.04 vs any 1.14
+R 1h pct 97.5, 1+ kinds, cool 4h | calls/day 18.3 alarms/day 35.5 all 20485 | 4h 0.99 (0.98-1.01) halves 1.02/0.96 vs any 1.03 | 12h 0.98 (0.96-1.00) halves 1.02/0.94 vs any 1.00 | 24h 0.98 (0.96-1.01) halves 1.03/0.94 vs any 1.00
+R 1h pct 97.5, 2+ kinds, cool 4h | calls/day 12.0 alarms/day 18.8 all 10235 | 4h 1.01 (0.99-1.04) halves 1.03/1.00 vs any 1.09 | 12h 0.97 (0.95-1.00) halves 1.00/0.95 vs any 1.03 | 24h 0.98 (0.95-1.01) halves 1.02/0.94 vs any 1.02
+R 1h pct 99, 1+ kinds, cool 4h | calls/day 16.0 alarms/day 27.1 all 15383 | 4h 0.99 (0.97-1.02) halves 1.02/0.97 vs any 1.04 | 12h 0.99 (0.96-1.02) halves 1.03/0.95 vs any 1.02 | 24h 0.99 (0.96-1.02) halves 1.03/0.95 vs any 1.01
+R 1h pct 99, 2+ kinds, cool 4h | calls/day 6.2 alarms/day 8.2 all 4361 | 4h 1.05 (1.02-1.09) halves 1.06/1.05 vs any 1.18 | 12h 1.00 (0.97-1.04) halves 1.00/1.00 vs any 1.09 | 24h 1.00 (0.96-1.04) halves 1.04/0.96 vs any 1.06
+R 1h pct 99, 2+ kinds, cool 12h | calls/day 4.6 alarms/day 5.9 all 3176 | 4h 1.05 (1.01-1.09) halves 1.06/1.03 vs any 1.16 | 12h 1.00 (0.97-1.04) halves 1.01/0.99 vs any 1.07 | 24h 0.99 (0.95-1.03) halves 1.02/0.95 vs any 1.04
+R 1h pct 99, 3+ kinds, cool 4h | calls/day 1.7 alarms/day 2.1 all 1051 | 4h 1.16 (1.09-1.23) halves 1.17/1.15 vs any 1.39 | 12h 1.07 (1.00-1.14) halves 1.09/1.05 vs any 1.22 | 24h 1.04 (0.98-1.12) halves 1.10/0.98 vs any 1.15
+R 1h pct 97.5, 2+ kinds, cool 12h | calls/day 8.0 alarms/day 10.8 all 6018 | 4h 1.01 (0.99-1.04) halves 1.04/0.98 vs any 1.08 | 12h 0.99 (0.96-1.02) halves 1.01/0.97 vs any 1.03 | 24h 0.98 (0.96-1.02) halves 1.02/0.94 vs any 1.01
+R 1h pct 97.5, 3+ kinds, cool 4h | calls/day 4.9 alarms/day 6.8 all 3423 | 4h 1.06 (1.01-1.10) halves 1.08/1.04 vs any 1.22 | 12h 1.02 (0.97-1.06) halves 1.04/0.99 vs any 1.13 | 24h 1.02 (0.98-1.06) halves 1.06/0.97 vs any 1.09
+R 1h pct 97.5, 3+ kinds, cool 12h | calls/day 3.7 alarms/day 4.9 all 2537 | 4h 1.04 (1.00-1.09) halves 1.06/1.03 vs any 1.19 | 12h 1.01 (0.97-1.05) halves 1.04/0.98 vs any 1.10 | 24h 1.01 (0.96-1.05) halves 1.05/0.96 vs any 1.07
+R 1h pct 97.5, 4+ kinds, cool 4h | calls/day 1.6 alarms/day 2.1 all 955 | 4h 1.24 (1.15-1.34) halves 1.23/1.24 vs any 1.52 | 12h 1.07 (1.00-1.15) halves 1.09/1.05 vs any 1.25 | 24h 1.07 (1.00-1.14) halves 1.07/1.06 vs any 1.19
+R 1h pct 99, 3+ kinds, cool 12h | calls/day 1.5 alarms/day 1.8 all 913 | 4h 1.14 (1.07-1.21) halves 1.13/1.15 vs any 1.34 | 12h 1.05 (0.98-1.12) halves 1.08/1.01 vs any 1.18 | 24h 1.03 (0.96-1.10) halves 1.09/0.97 vs any 1.11
+R 1h pct 99, 4+ kinds, cool 4h | calls/day 0.5 alarms/day 0.5 all 238 | 4h 1.31 (1.14-1.50) halves 1.42/1.21 vs any 1.69 | 12h 1.13 (0.99-1.29) halves 1.10/1.17 vs any 1.36 | 24h 1.09 (0.96-1.23) halves 1.09/1.09 vs any 1.25
+R 1h pct 95, F+S, cool 4h | calls/day 5.3 alarms/day 6.8 all 4187 | 4h 0.99 (0.96-1.03) halves 1.04/0.95 vs any 1.11 | 12h 0.98 (0.94-1.01) halves 1.03/0.92 vs any 1.05 | 24h 1.00 (0.96-1.04) halves 1.05/0.94 vs any 1.05
+R 1h pct 95, F+O, cool 4h | calls/day 4.3 alarms/day 5.0 all 2880 | 4h 1.03 (0.99-1.07) halves 1.05/1.00 vs any 1.16 | 12h 0.98 (0.94-1.02) halves 0.99/0.97 vs any 1.08 | 24h 0.99 (0.95-1.03) halves 1.00/0.98 vs any 1.06
+R 1h pct 95, F+L, cool 4h | calls/day 4.8 alarms/day 7.4 all 3171 | 4h 1.07 (1.03-1.12) halves 1.05/1.09 vs any 1.22 | 12h 1.01 (0.96-1.05) halves 1.01/1.00 vs any 1.10 | 24h 1.00 (0.96-1.05) halves 1.00/1.01 vs any 1.06
+R 1h pct 95, F+C, cool 4h | calls/day 9.1 alarms/day 12.4 all 7010 | 4h 1.00 (0.98-1.03) halves 1.01/1.00 vs any 1.10 | 12h 0.99 (0.96-1.02) halves 1.02/0.96 vs any 1.05 | 24h 1.00 (0.96-1.03) halves 1.03/0.96 vs any 1.04
+R 1h pct 95, F+R, cool 4h | calls/day 2.4 alarms/day 2.6 all 1057 | 4h 1.11 (1.03-1.21) halves 1.23/1.00 vs any 1.22 | 12h 1.01 (0.95-1.07) halves 1.03/0.98 vs any 1.07 | 24h 0.98 (0.92-1.04) halves 1.00/0.97 vs any 1.03
+R 1h pct 95, S+O, cool 4h | calls/day 2.9 alarms/day 3.2 all 1895 | 4h 1.01 (0.96-1.07) halves 1.04/0.97 vs any 1.14 | 12h 0.96 (0.91-1.01) halves 1.01/0.90 vs any 1.05 | 24h 1.00 (0.95-1.05) halves 1.05/0.95 vs any 1.07
+R 1h pct 95, S+L, cool 4h | calls/day 3.1 alarms/day 4.4 all 1861 | 4h 1.05 (1.00-1.11) halves 1.06/1.05 vs any 1.21 | 12h 0.99 (0.94-1.04) halves 0.97/1.01 vs any 1.08 | 24h 0.95 (0.90-1.00) halves 0.92/0.99 vs any 1.01
+R 1h pct 95, S+C, cool 4h | calls/day 6.8 alarms/day 8.3 all 4843 | 4h 1.02 (0.99-1.05) halves 1.03/1.00 vs any 1.09 | 12h 1.01 (0.97-1.04) halves 1.05/0.96 vs any 1.06 | 24h 1.01 (0.97-1.05) halves 1.06/0.96 vs any 1.05
+R 1h pct 95, S+R, cool 4h | calls/day 1.8 alarms/day 1.9 all 724 | 4h 1.08 (1.00-1.17) halves 1.12/1.04 vs any 1.15 | 12h 1.00 (0.93-1.08) halves 0.97/1.04 vs any 1.05 | 24h 0.95 (0.88-1.02) halves 0.90/1.00 vs any 0.98
+R 1h pct 95, O+L, cool 4h | calls/day 3.0 alarms/day 3.7 all 1597 | 4h 1.12 (1.07-1.18) halves 1.09/1.16 vs any 1.28 | 12h 1.02 (0.96-1.07) halves 1.00/1.03 vs any 1.12 | 24h 1.00 (0.95-1.06) halves 1.01/1.00 vs any 1.08
+R 1h pct 95, O+C, cool 4h | calls/day 5.4 alarms/day 6.3 all 3573 | 4h 1.05 (1.01-1.09) halves 1.06/1.04 vs any 1.16 | 12h 1.01 (0.97-1.05) halves 1.04/0.97 vs any 1.09 | 24h 1.02 (0.98-1.06) halves 1.06/0.97 vs any 1.08
+R 1h pct 95, O+R, cool 4h | calls/day 1.6 alarms/day 1.7 all 702 | 4h 1.19 (1.09-1.29) halves 1.25/1.12 vs any 1.30 | 12h 1.05 (0.98-1.13) halves 1.07/1.02 vs any 1.13 | 24h 1.03 (0.95-1.11) halves 1.04/1.02 vs any 1.09
+R 1h pct 95, L+C, cool 4h | calls/day 6.0 alarms/day 9.0 all 3986 | 4h 1.06 (1.02-1.10) halves 1.01/1.11 vs any 1.16 | 12h 1.01 (0.98-1.05) halves 1.00/1.03 vs any 1.08 | 24h 1.01 (0.97-1.05) halves 1.00/1.02 vs any 1.05
+R 1h pct 95, L+R, cool 4h | calls/day 1.6 alarms/day 1.7 all 738 | 4h 1.21 (1.10-1.33) halves 1.27/1.15 vs any 1.37 | 12h 1.06 (0.99-1.13) halves 1.03/1.09 vs any 1.17 | 24h 1.02 (0.96-1.10) halves 1.04/1.01 vs any 1.10
+R 1h pct 95, C+R, cool 4h | calls/day 3.3 alarms/day 3.5 all 1441 | 4h 1.08 (1.02-1.14) halves 1.12/1.04 vs any 1.14 | 12h 1.00 (0.95-1.05) halves 1.01/1.00 vs any 1.04 | 24h 0.98 (0.93-1.03) halves 0.99/0.98 vs any 1.01
+D 1h F alone or with others, 4h: with the flow -0.010% a time (-0.046 to 0.025), 14728 times; the cost is 0.2%
+D 1h F alone or with others, 24h: with the flow 0.004% a time (-0.074 to 0.081), 14716 times; the cost is 0.2%
+D 1h F+L, 4h: with the flow -0.059% a time (-0.158 to 0.038), 3169 times; the cost is 0.2%
+D 1h F+L, 24h: with the flow -0.104% a time (-0.301 to 0.080), 3167 times; the cost is 0.2%
+D 1h F+O, 4h: with the flow 0.006% a time (-0.071 to 0.082), 2880 times; the cost is 0.2%
+D 1h F+O, 24h: with the flow -0.053% a time (-0.216 to 0.116), 2876 times; the cost is 0.2%
+D 1h F+S, 4h: with the flow 0.012% a time (-0.052 to 0.075), 4187 times; the cost is 0.2%
+D 1h F+S, 24h: with the flow -0.003% a time (-0.158 to 0.165), 4185 times; the cost is 0.2%
+D 1h F+C, 4h: with the flow -0.004% a time (-0.059 to 0.046), 7008 times; the cost is 0.2%
+D 1h F+C, 24h: with the flow -0.051% a time (-0.162 to 0.061), 7003 times; the cost is 0.2%
+HELD 4h BTC 15317 candles, contract from 2020-01-01, judged from 2020-03-07
+HELD 4h ETH 15317 candles, contract from 2020-01-01, judged from 2020-03-07
+HELD 4h HYPE 4503 candles, contract from 2025-05-30, judged from 2025-08-05
+HELD 4h XMR 15265 candles, contract from 2020-02-03, judged from 2020-04-10
+HELD 4h GRAM 10217 candles, contract from 2026-07-02, judged from 2026-09-07
+HELD 4h PEPE 8095 candles, contract from 2023-05-05, judged from 2023-07-11
+HELD 4h PUMP 3189 candles, contract from 2025-07-10, judged from 2025-09-19
+HELD 4h LIT 2176 candles, contract from 2025-12-30, judged from 2026-03-07
+HELD 4h RAY 12801 candles, contract from 2024-12-10, judged from 2025-02-15
+HELD 4h CVX 12208 candles, contract from 2022-09-22, judged from 2022-11-28
+HELD 4h DATA 3831 candles, contract from 2026-07-03, judged from 2026-09-10
+S 4h cvd_spot stands 10.2% of candles; with CVD Futures 37% of those (CVD Futures itself 10%)
+S 4h taker_spot stands 10.3% of candles; with CVD Futures 14% of those (CVD Futures itself 10%)
+S 4h open_interest stands 13.1% of candles; with CVD Futures 17% of those (CVD Futures itself 10%)
+S 4h liquidations stands 10.0% of candles; with CVD Futures 38% of those (CVD Futures itself 10%)
+S 4h long_short stands 20.5% of candles; with CVD Futures 15% of those (CVD Futures itself 10%)
+S 4h trap stands 13.4% of candles; with CVD Futures 22% of those (CVD Futures itself 10%)
+S 4h funding stands 8.0% of candles; with CVD Futures 18% of those (CVD Futures itself 10%)
+R 4h price alone: |return| beyond 95 of 100, cool 4h | calls/day 2.3 alarms/day 4.8 all 6199 | 4h 0.98 (0.95-1.01) halves 1.00/0.96 vs any 1.29 | 12h 0.96 (0.93-0.99) halves 0.96/0.96 vs any 1.21 | 24h 0.96 (0.93-0.99) halves 0.97/0.94 vs any 1.17
+S 4h cvd_futures stands 10.4% of candles; with CVD Futures 100% of those (CVD Futures itself 10%)
+S 4h taker_futures stands 10.5% of candles; with CVD Futures 42% of those (CVD Futures itself 10%)
+S 4h absorption stands 0.9% of candles; with CVD Futures 72% of those (CVD Futures itself 10%)
+R 4h pct 95, 1+ kinds, cool 4h | calls/day 5.8 alarms/day 19.7 all 22737 | 4h 0.99 (0.97-1.01) halves 1.02/0.97 vs any 1.04 | 12h 0.98 (0.96-1.00) halves 1.01/0.96 vs any 1.03 | 24h 0.98 (0.96-1.00) halves 1.02/0.95 vs any 1.01
+R 4h pct 95, 2+ kinds, cool 4h | calls/day 4.6 alarms/day 10.3 all 10533 | 4h 0.99 (0.96-1.01) halves 1.02/0.96 vs any 1.10 | 12h 0.99 (0.96-1.01) halves 1.02/0.96 vs any 1.08 | 24h 0.97 (0.94-0.99) halves 1.01/0.93 vs any 1.05
+R 4h pct 95, 2+ kinds, cool 12h | calls/day 3.8 alarms/day 7.0 all 7378 | 4h 0.98 (0.95-1.01) halves 1.01/0.96 vs any 1.08 | 12h 0.98 (0.96-1.01) halves 1.00/0.97 vs any 1.06 | 24h 0.96 (0.94-0.99) halves 0.98/0.95 vs any 1.03
+R 4h pct 95, 3+ kinds, cool 4h | calls/day 2.3 alarms/day 3.7 all 3527 | 4h 1.01 (0.96-1.05) halves 1.07/0.95 vs any 1.24 | 12h 1.01 (0.96-1.06) halves 1.06/0.97 vs any 1.20 | 24h 0.99 (0.94-1.04) halves 1.06/0.93 vs any 1.16
+R 4h pct 95, 3+ kinds, cool 12h | calls/day 1.9 alarms/day 2.8 all 2757 | 4h 0.99 (0.95-1.04) halves 1.03/0.96 vs any 1.20 | 12h 1.01 (0.97-1.05) halves 1.05/0.97 vs any 1.18 | 24h 0.99 (0.95-1.03) halves 1.03/0.95 vs any 1.14
+R 4h pct 95, 4+ kinds, cool 4h | calls/day 0.9 alarms/day 1.1 all 1026 | 4h 1.04 (0.97-1.12) halves 1.15/0.94 vs any 1.43 | 12h 1.03 (0.96-1.11) halves 1.11/0.96 vs any 1.36 | 24h 1.01 (0.94-1.09) halves 1.10/0.93 vs any 1.30
+R 4h pct 97.5, 1+ kinds, cool 4h | calls/day 5.6 alarms/day 15.3 all 17542 | 4h 0.99 (0.97-1.01) halves 1.00/0.98 vs any 1.06 | 12h 0.98 (0.96-1.00) halves 1.01/0.96 vs any 1.04 | 24h 0.98 (0.96-1.01) halves 1.02/0.95 vs any 1.03
+R 4h pct 97.5, 2+ kinds, cool 4h | calls/day 3.5 alarms/day 6.2 all 6404 | 4h 1.00 (0.97-1.03) halves 1.03/0.98 vs any 1.16 | 12h 0.99 (0.96-1.03) halves 1.03/0.96 vs any 1.13 | 24h 0.98 (0.95-1.01) halves 1.03/0.94 vs any 1.10
+R 4h pct 97.5, 2+ kinds, cool 12h | calls/day 2.9 alarms/day 4.5 all 4832 | 4h 1.00 (0.96-1.03) halves 1.02/0.98 vs any 1.14 | 12h 1.00 (0.97-1.03) halves 1.04/0.97 vs any 1.12 | 24h 0.98 (0.95-1.01) halves 1.02/0.94 vs any 1.08
+R 4h pct 97.5, 3+ kinds, cool 4h | calls/day 1.4 alarms/day 2.0 all 1862 | 4h 1.06 (1.00-1.11) halves 1.12/1.00 vs any 1.36 | 12h 1.03 (0.97-1.09) halves 1.08/0.98 vs any 1.28 | 24h 1.04 (0.98-1.10) halves 1.12/0.97 vs any 1.27
+R 4h pct 97.5, 3+ kinds, cool 12h | calls/day 1.2 alarms/day 1.6 all 1539 | 4h 1.05 (0.99-1.11) halves 1.13/0.98 vs any 1.33 | 12h 1.04 (0.98-1.10) halves 1.10/0.98 vs any 1.27 | 24h 1.06 (1.00-1.12) halves 1.15/0.98 vs any 1.27
+R 4h pct 97.5, 4+ kinds, cool 4h | calls/day 0.5 alarms/day 0.6 all 510 | 4h 1.04 (0.96-1.15) halves 1.17/0.92 vs any 1.48 | 12h 1.07 (0.98-1.17) halves 1.15/0.99 vs any 1.44 | 24h 1.03 (0.93-1.14) halves 1.12/0.95 vs any 1.36
+R 4h pct 99, 1+ kinds, cool 4h | calls/day 4.7 alarms/day 9.4 all 10240 | 4h 1.00 (0.98-1.03) halves 1.02/0.99 vs any 1.10 | 12h 0.99 (0.97-1.02) halves 1.03/0.96 vs any 1.07 | 24h 0.99 (0.96-1.02) halves 1.03/0.95 vs any 1.06
+R 4h pct 99, 2+ kinds, cool 4h | calls/day 1.6 alarms/day 2.2 all 2166 | 4h 1.02 (0.97-1.07) halves 1.06/0.99 vs any 1.26 | 12h 1.00 (0.95-1.06) halves 1.07/0.94 vs any 1.20 | 24h 1.00 (0.95-1.05) halves 1.08/0.93 vs any 1.18
+R 4h pct 99, 2+ kinds, cool 12h | calls/day 1.4 alarms/day 1.7 all 1815 | 4h 0.99 (0.94-1.04) halves 1.00/0.98 vs any 1.21 | 12h 0.99 (0.94-1.04) halves 1.05/0.94 vs any 1.17 | 24h 1.00 (0.95-1.05) halves 1.06/0.94 vs any 1.16
+R 4h pct 99, 3+ kinds, cool 4h | calls/day 0.5 alarms/day 0.5 all 487 | 4h 1.08 (0.97-1.19) halves 1.21/0.96 vs any 1.50 | 12h 1.15 (1.03-1.28) halves 1.33/0.99 vs any 1.52 | 24h 1.14 (1.02-1.28) halves 1.35/0.96 vs any 1.48
+R 4h pct 99, 3+ kinds, cool 12h | calls/day 0.4 alarms/day 0.5 all 441 | 4h 1.06 (0.95-1.18) halves 1.17/0.96 vs any 1.46 | 12h 1.13 (1.01-1.26) halves 1.31/0.97 vs any 1.49 | 24h 1.10 (0.99-1.22) halves 1.28/0.95 vs any 1.42
+R 4h pct 99, 4+ kinds, cool 4h | calls/day 0.1 alarms/day 0.1 all 116 | 4h 1.31 (1.04-1.57) halves 1.57/1.07 vs any 1.97 | 12h 1.32 (1.07-1.56) halves 1.55/1.11 vs any 1.89 | 24h 1.12 (0.91-1.35) halves 1.43/0.85 vs any 1.58
+R 4h pct 95, F+S, cool 4h | calls/day 1.4 alarms/day 1.8 all 2699 | 4h 0.96 (0.92-1.00) halves 0.98/0.94 vs any 1.17 | 12h 0.97 (0.93-1.02) halves 0.97/0.97 vs any 1.14 | 24h 0.96 (0.92-1.00) halves 1.01/0.92 vs any 1.11
+R 4h pct 95, F+O, cool 4h | calls/day 1.2 alarms/day 1.4 all 1488 | 4h 0.99 (0.94-1.04) halves 1.05/0.95 vs any 1.20 | 12h 0.93 (0.88-0.98) halves 0.96/0.90 vs any 1.09 | 24h 0.92 (0.87-0.96) halves 0.96/0.88 vs any 1.07
+R 4h pct 95, F+L, cool 4h | calls/day 1.3 alarms/day 2.1 all 1539 | 4h 1.06 (1.00-1.12) halves 1.10/1.01 vs any 1.34 | 12h 1.02 (0.96-1.08) halves 1.10/0.95 vs any 1.25 | 24h 0.99 (0.93-1.05) halves 1.05/0.93 vs any 1.18
+R 4h pct 95, F+C, cool 4h | calls/day 2.3 alarms/day 3.3 all 3480 | 4h 0.96 (0.92-1.00) halves 1.00/0.92 vs any 1.12 | 12h 0.99 (0.94-1.02) halves 1.03/0.95 vs any 1.12 | 24h 0.99 (0.95-1.03) halves 1.05/0.93 vs any 1.10
+R 4h pct 95, F+R, cool 4h | calls/day 0.9 alarms/day 1.0 all 766 | 4h 1.04 (0.96-1.13) halves 1.13/0.97 vs any 1.23 | 12h 1.00 (0.92-1.10) halves 1.09/0.92 vs any 1.15 | 24h 1.02 (0.96-1.11) halves 1.09/0.96 vs any 1.17
+R 4h pct 95, S+O, cool 4h | calls/day 0.8 alarms/day 0.9 all 1103 | 4h 1.00 (0.94-1.06) halves 1.03/0.97 vs any 1.21 | 12h 0.99 (0.94-1.06) halves 1.01/0.98 vs any 1.18 | 24h 0.93 (0.88-1.00) halves 0.98/0.89 vs any 1.09
+R 4h pct 95, S+L, cool 4h | calls/day 0.9 alarms/day 1.2 all 976 | 4h 1.02 (0.94-1.11) halves 1.09/0.95 vs any 1.34 | 12h 1.06 (0.98-1.15) halves 1.17/0.95 vs any 1.33 | 24h 0.99 (0.91-1.07) halves 1.10/0.87 vs any 1.22
+R 4h pct 95, S+C, cool 4h | calls/day 1.7 alarms/day 2.1 all 2478 | 4h 0.99 (0.94-1.04) halves 1.03/0.96 vs any 1.16 | 12h 1.02 (0.97-1.07) halves 1.06/0.98 vs any 1.16 | 24h 1.00 (0.95-1.05) halves 1.08/0.94 vs any 1.13
+R 4h pct 95, S+R, cool 4h | calls/day 0.6 alarms/day 0.6 all 533 | 4h 1.06 (0.96-1.17) halves 1.14/0.98 vs any 1.29 | 12h 1.07 (0.98-1.17) halves 1.19/0.96 vs any 1.26 | 24h 1.04 (0.95-1.14) halves 1.15/0.93 vs any 1.22
+R 4h pct 95, O+L, cool 4h | calls/day 0.9 alarms/day 1.1 all 774 | 4h 1.03 (0.96-1.11) halves 1.04/1.02 vs any 1.35 | 12h 0.99 (0.93-1.06) halves 0.96/1.02 vs any 1.25 | 24h 0.94 (0.87-1.00) halves 0.93/0.94 vs any 1.15
+R 4h pct 95, O+C, cool 4h | calls/day 1.7 alarms/day 2.1 all 2172 | 4h 1.02 (0.97-1.07) halves 1.09/0.97 vs any 1.20 | 12h 1.02 (0.97-1.06) halves 1.06/0.98 vs any 1.17 | 24h 0.98 (0.93-1.02) halves 1.03/0.93 vs any 1.11
+R 4h pct 95, O+R, cool 4h | calls/day 0.6 alarms/day 0.7 all 555 | 4h 1.08 (0.98-1.18) halves 1.21/0.94 vs any 1.30 | 12h 1.06 (0.97-1.15) halves 1.08/1.03 vs any 1.25 | 24h 1.03 (0.95-1.12) halves 1.08/0.98 vs any 1.20
+R 4h pct 95, L+C, cool 4h | calls/day 1.5 alarms/day 2.4 all 1729 | 4h 1.04 (0.99-1.10) halves 1.06/1.02 vs any 1.31 | 12h 1.06 (1.00-1.12) halves 1.11/1.02 vs any 1.29 | 24h 1.02 (0.96-1.09) halves 1.07/0.97 vs any 1.21
+R 4h pct 95, L+R, cool 4h | calls/day 0.6 alarms/day 0.7 all 537 | 4h 1.15 (1.03-1.27) halves 1.27/1.02 vs any 1.51 | 12h 1.11 (1.00-1.22) halves 1.14/1.07 vs any 1.40 | 24h 1.05 (0.93-1.17) halves 1.12/0.97 vs any 1.30
+R 4h pct 95, C+R, cool 4h | calls/day 1.1 alarms/day 1.2 all 1033 | 4h 1.08 (1.01-1.16) halves 1.18/0.98 vs any 1.26 | 12h 1.05 (0.98-1.13) halves 1.11/0.99 vs any 1.20 | 24h 1.02 (0.93-1.11) halves 1.09/0.94 vs any 1.15
+D 4h F alone or with others, 4h: with the flow 0.001% a time (-0.034 to 0.039), 10331 times; the cost is 0.2%
+D 4h F alone or with others, 24h: with the flow -0.008% a time (-0.111 to 0.095), 10328 times; the cost is 0.2%
+D 4h F+L, 4h: with the flow -0.088% a time (-0.221 to 0.047), 1539 times; the cost is 0.2%
+D 4h F+L, 24h: with the flow -0.216% a time (-0.612 to 0.152), 1539 times; the cost is 0.2%
+D 4h F+O, 4h: with the flow 0.010% a time (-0.094 to 0.117), 1488 times; the cost is 0.2%
+D 4h F+O, 24h: with the flow -0.201% a time (-0.439 to 0.056), 1488 times; the cost is 0.2%
+D 4h F+S, 4h: with the flow -0.015% a time (-0.085 to 0.062), 2698 times; the cost is 0.2%
+D 4h F+S, 24h: with the flow 0.027% a time (-0.169 to 0.209), 2698 times; the cost is 0.2%
+D 4h F+C, 4h: with the flow -0.029% a time (-0.098 to 0.035), 3480 times; the cost is 0.2%
+D 4h F+C, 24h: with the flow -0.007% a time (-0.190 to 0.173), 3478 times; the cost is 0.2%
+JOB_DONE 0
+JOB_EXIT 0

@@ -672,6 +672,8 @@ export function dateZoom(host: Host, o: DateBind) {
   sync();
 }
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
+/** ends a glide where it is: a page's own keys start from the view that is drawn, as a press of the pointer does */
+export const viewStop = (host: HTMLElement) => glideStop(host);
 export const zoomSync = (host: HTMLElement) => (host as any).__zoomSync?.();
 /** what the reset control's click does (C5, gliding back, C15), for a chart that offers it elsewhere (`resetControl: false`) */
 export const zoomReset = (host: HTMLElement) => (host as any).__zoomReset?.();

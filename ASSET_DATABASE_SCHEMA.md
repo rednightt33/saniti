@@ -91,7 +91,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 
 ## Memory
 
-`public.evict_file_cache()` (migration 004, the owner only) drops the page cache a load leaves behind; the loader calls it after its steps.
+`public.evict_file_cache()` (migration 004; the owner, and since migration 014 the role `asset_reader`) drops the page cache a load or a publication leaves behind; the loader calls it after its steps, asset-publisher after a run that published.
 
 ## Changing it
 
