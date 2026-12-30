@@ -113,10 +113,13 @@ async def of(c, trader, desk, late, catalog=None):
     eng = (await rows(c, 'SELECT * FROM ai_trader.engine WHERE trader = %s', trader))[0]
     strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
-    # what the rule a strategy uses made in its tests: the figures of the test itself are those of its first rule
+    # what the rule a strategy uses made in its tests, on the coins the strategy runs on: a test tries more coins than that, and its own figures are those of its first rule (ERRORS M1720)
     own = {}
-    for r in await rows(c, '''SELECT s.strategy_id, x.experiment_id, x.rule, sum(x.trades)::int AS trades, sum(x.trades * x.win_rate_pct) / nullif(sum(x.trades), 0) AS win_rate_pct, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average_net_pct
-            FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = e.rule AND x.rule <> '' WHERE s.trader = %s GROUP BY 1, 2, 3 ORDER BY 2 DESC''', trader):
+    for r in await rows(c, '''SELECT s.strategy_id, x.experiment_id, x.rule, sum(x.trades)::int AS trades, sum(x.trades * x.win_rate_pct) / nullif(sum(x.trades), 0) AS win_rate_pct, sum(x.trades * x.average_net_pct) / nullif(sum(x.trades), 0) AS average_net_pct,
+            sum(x.trades * x.without_signal_pct) / nullif(sum(x.trades) FILTER (WHERE x.without_signal_pct IS NOT NULL), 0) AS without_signal_pct, sum(x.trades * x.without_best_pct) / nullif(sum(x.trades) FILTER (WHERE x.without_best_pct IS NOT NULL), 0) AS without_best_pct,
+            count(*) FILTER (WHERE x.trades > 0)::int AS coins, count(*) FILTER (WHERE x.verdict = 'supported')::int AS passed
+            FROM ai_trader.strategy s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = e.rule AND x.rule <> ''
+            WHERE s.trader = %s AND (jsonb_typeof(s.entry -> 'coins') IS DISTINCT FROM 'array' OR s.entry -> 'coins' ? x.ticker::text) GROUP BY 1, 2, 3 ORDER BY 2 DESC''', trader):
         own.setdefault(r.pop('strategy_id'), []).append(r)
     alive = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id DESC", trader)
     closed = await rows(c, "SELECT * FROM ai_trader.trade WHERE trader = %s AND status = 'closed' ORDER BY ended_at DESC, trade_id DESC", trader)
@@ -138,6 +141,10 @@ async def of(c, trader, desk, late, catalog=None):
     mine = await alarms.in_force(lambda statement, args: rows(c, statement, *args), trader)
     tests = await rows(c, """SELECT e.experiment_id, e.hypothesis, e.tickers::text[] AS tickers, e.timeframe, e.created_at, r.verdict, r.trades, r.win_rate_pct, r.average_net_pct, r.note, n.holds, n.pairs FROM ai_trader.experiment e CROSS JOIN LATERAL (SELECT count(*) AS pairs, count(*) FILTER (WHERE x.verdict = 'supported') AS holds FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.experiment_id) n LEFT JOIN ai_trader.experiment_result r
         USING (experiment_id) WHERE e.trader = %s ORDER BY e.experiment_id DESC LIMIT 50""", trader)
+    # each of its rules on each of its coins, in the order of its coins: trades, won, a trade after costs, whether it passed, without the signal, without the best 5%; 0: not tried there
+    grid, two = {}, lambda v: None if v is None else round(v, 2)
+    for x in await rows(c, 'SELECT experiment_id, rule, ticker::text AS ticker, trades, win_rate_pct, average_net_pct, verdict, without_signal_pct, without_best_pct FROM ai_trader.experiment_coin WHERE experiment_id = ANY(%s) ORDER BY experiment_id, rule', [e['experiment_id'] for e in tests]):
+        grid.setdefault(x['experiment_id'], {}).setdefault(x['rule'], {})[x['ticker']] = [x['trades'], two(x['win_rate_pct']), two(x['average_net_pct']), int(x['verdict'] == 'supported'), two(x['without_signal_pct']), two(x['without_best_pct'])]
     themes = await rows(c, 'SELECT * FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT %s', trader, THEMES)
     due, free = await desk.next_check(c, acc, latest), desk.free(acc, eng, day)
     silent, _ = await desk.silent(c, trader)
@@ -173,4 +180,5 @@ async def of(c, trader, desk, late, catalog=None):
                        'session_url': d['session_url'] if (d['session_url'] or '').startswith('https://claude.ai/') else None,
                        'strategy': names.get(d['strategy_id']), 'coin': d['ticker'] or rang.get(d['run_id']) or next((w['ticker'] for w in d.get('watch') or []), None)} for d in decisions],
         'strategies': [as_read(s) for s in strategies if s['strategy_id'] in newest.values()], 'before': [as_read(s) for s in strategies if s['strategy_id'] in went_in and s['strategy_id'] not in newest.values()],
-        'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'holds', 'pairs', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at'])} for e in tests]}
+        'experiments': [{**{k: e[k] for k in ('experiment_id', 'hypothesis', 'tickers', 'timeframe', 'verdict', 'holds', 'pairs', 'trades', 'win_rate_pct', 'average_net_pct', 'note')}, 'at': secs(e['created_at']),
+                         'grid': [[rule, [on.get(t, 0) for t in e['tickers']]] for rule, on in grid.get(e['experiment_id'], {}).items()]} for e in tests]}
