@@ -32391,6 +32391,11 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Sekarang:** sejak 6 November 2026 (awal candle 5 menit tiap koin) hitungan EDGE masuk 5 menit sesudah candle tutup dan mengikuti stop, target, dan batas waktu di candle 5 menit. Sebelum itu masuk saat candle tutup. Sebab dan ukurannya: ERRORS M1802.
 - **Kalimat di jurnal AI** (`replayed.py` `HEAD`) menyebut cara ini. Tidak ada syarat trade baru.
 
+### Claude 5 mulai dari nol sebagai Claude 1 kedua, dan briefing pemilik untuk Claude 10 (go user 2026-12-31: "jalankan ini juga", "tambahkan briefing ini untuk claude 10 dan pasang")
+
+- **Claude 5:** jurnal kosong, saldo $10.000, tema "Free", aturan dan teks sama dengan Claude 1 (tanpa cara berpikir pemilik, tanpa wajib ekstrem, konfirmasi teknikal, dan Statistician; `task/text.py` `FREE`). Data lamanya tersimpan sebagai `claude-5-old` dan tidak terbaca olehnya, kecuali catatan "hindari" yang memang dibaca semua AI. Gunanya: melihat apakah hasil Claude 1 datang dari setelannya atau kebetulan.
+- **Claude 10:** `task/briefing_10.md`. Empat pertentangan dengan instruksinya diselesaikan menurut review user: belian diserap boleh juga mendahului kenaikan, bukti cukup dinilai AI dan Statistician, riset baru hanya absorption sedangkan empat strateginya yang lain tetap jalan, alarm dan masuk otomatis berdampingan. Ditambah paragraf user tentang `setup` dan `within`.
+
 ### Setiap masuk membawa statistik titik masuknya, dihitung EDGE (go user 2026-12-31: "Oke, tampilannya cocok, kerjakan dan pasang semuanya")
 
 - **Asal keputusan (kata user):** "ketika sebuah titik itu masuk, maka historical kalau entry pada kondisi yang konstelasi demikian akan menghasilkan statistik yang demikian pula"; "Wajib meskipun owner yang minta"; "Tidak bisa kita patok 30 kejadian yang sama"; "dari sisi kita tidak ada minimum kriteria, tapi AI yang decide whether this strategy merits to be launched or not"; "Oke, wajib lah untuk statistician".
