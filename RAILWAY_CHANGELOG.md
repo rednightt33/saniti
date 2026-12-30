@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1089 on the beta: the brokers of each stock by name (ERRORS M1816, M1818); `edge-bff` `cd6b4133`, `screener-table-beta` `44c57266`, both on `428e3a608`
+
+The user: "ok", to "Apakah saya pasang tabel nama broker ke beta sekarang?".
+
+- **`screener-table-beta` `44c57266`** SUCCESS 18:52:57 UTC (CLI upload; it was `f85ee39d`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 12:07 UTC was in use at once.
+- **`edge-bff` `cd6b4133`** SUCCESS 18:53:59 UTC by the push of `main` `2f1459dd4` → `428e3a608` (it was `06c26020` on `2f1459dd4`, another session's DV20). `/version` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `06c26020` for the page, `f85ee39d` for the engine; a page of today with the engine before it answers "top 3 broker" with a refusal and everything else as it was.
+
 ## 2026-12-30 — EXEC UD1087 stage 1, UD1084 and ERRORS M1804 to M1817 on the beta: questions over time, what goes on from an answer; `edge-bff` `d5bca63b` on `2c99e039a`, `screener-table-beta` `f85ee39d` on `12f8354dc`
 
 The user: "Pasang dan bangun", to "Apakah saya pasang ke beta sekarang, dan bangun tabel nama broker sesuai mockup?".
