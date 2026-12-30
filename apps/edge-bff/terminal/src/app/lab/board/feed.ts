@@ -20,7 +20,8 @@ export interface Door {
   prices(tickers: string[], since: number, take: (bars: (LiveBar & { t: string })[]) => void, down: (wait: number | null) => void): () => void;
 }
 /** what a column needs of each of its tickers */
-export interface Need { ticker: string; key: string; tf: string; p: Params }
+/** `back`: how many candles before the newest are read too */
+export interface Need { ticker: string; key: string; tf: string; p: Params; back: number }
 export type State = 'loading' | 'ready' | 'failed';
 export interface Clock { seen: () => boolean; every: (ms: number, fn: () => void) => () => void; onSeen: (fn: (on: boolean) => void) => () => void; now: () => number; after: (ms: number, fn: () => void) => void }
 
@@ -67,9 +68,9 @@ export class Feed {
   }
   /** a chart's files where the short one is missing or too short for a column's settings */
   private further(): void {
-    for (const { ticker, key, tf, p } of this.needs) {
+    for (const { ticker, key, tf, p, back } of this.needs) {
       const coin = this.coins.get(ticker)!, id = `${ticker}|${tf}`; if (this.asked.get(ticker) !== 'ready' || this.asked.has(id)) continue;
-      if (coin.holds(tf) && enough(key, p, tf, coin.holds(tf))) continue;
+      if (coin.holds(tf) && enough(key, p, tf, coin.holds(tf), back)) continue;
       this.asked.set(id, 'loading'); void this.read(id, ticker, async c => { const a = await this.door.long(ticker, tf); c.long(tf, a.prices, a.contract) });
     }
   }

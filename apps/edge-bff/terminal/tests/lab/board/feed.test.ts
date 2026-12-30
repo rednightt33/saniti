@@ -17,7 +17,7 @@ function world(over: Partial<Door> = {}) {
   const end = new AbortController(), feed = new Feed(door, clock, t => { told.push(t) }, end.signal);
   return { end, listeners:shown, feed, log, streams, told, waits, turns, turn:async () => { turns.forEach(f => f()); await settle() }, see:async (x: boolean) => { on = x; shown.forEach(f => f(x)); await settle() }, pass:(ms: number) => { now += ms }, take:() => log.splice(0) };
 }
-const need = (ticker: string, key = 'dv_funding', tf = '1h', more: any = {}): Need => ({ ticker, key, tf, p:{ ...defaultsOf(key), ...more } }), names = (n: number) => Array.from({ length:n }, (_, i) => `CRYPTO:C${i}`);
+const need = (ticker: string, key = 'dv_funding', tf = '1h', more: any = {}, back = 0): Need => ({ ticker, key, tf, p:{ ...defaultsOf(key), ...more }, back }), names = (n: number) => Array.from({ length:n }, (_, i) => `CRYPTO:C${i}`);
 
 describe('the feed of the Indicators tab', () => {
   it('reads one short file a coin, then holds one stream and asks one question for all of them', async () => {
@@ -37,6 +37,7 @@ describe('the feed of the Indicators tab', () => {
     const w = world({ short:async t => named(t === 'CRYPTO:C0' ? null : short()) }); w.feed.show([need('CRYPTO:C0', 'rsi'), need('CRYPTO:C0', 'ema'), need('CRYPTO:C0', 'rsi', '4h'), need('CRYPTO:C1', 'ema', '1h', { length:200 }), need('CRYPTO:C1', 'ema', '4h')]); await settle();
     expect(w.take().filter(x => x.startsWith('long')).sort()).toEqual(['long CRYPTO:C0 1h', 'long CRYPTO:C0 4h', 'long CRYPTO:C1 1h']); expect(w.feed.coins.get('CRYPTO:C1')!.holds('1h')).toBe(2000); expect(w.feed.coins.get('CRYPTO:C1')!.holds('4h')).toBe(424);
     w.feed.show([need('CRYPTO:C1', 'ema', '1h', { length:100 })]); await settle(); expect(w.take().some(x => x.startsWith('long') || x.startsWith('short'))).toBe(false); expect([...w.feed.coins.keys()]).toEqual(['CRYPTO:C1']);
+    w.feed.show([need('CRYPTO:C1', 'dv_strength', '4h', {}, 23)]); await settle(); expect(w.take().filter(x => x.startsWith('long'))).toEqual([]); w.feed.show([need('CRYPTO:C1', 'dv_strength', '4h', {}, 24)]); await settle(); expect(w.take().filter(x => x.startsWith('long'))).toEqual(['long CRYPTO:C1 4h']);
   });
   it('asks a failed file again after 4, 15 and 60 seconds, says so meanwhile, and holds up no other coin', async () => {
     let bad = 3; const w = world({ short:async t => { if (t === 'CRYPTO:C0' && bad-- > 0) throw new Error('away'); return named(short()) } }); w.feed.show([need('CRYPTO:C0'), need('CRYPTO:C1')]); await settle();

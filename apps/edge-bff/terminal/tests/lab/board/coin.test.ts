@@ -51,6 +51,12 @@ describe('a coin of the Indicators tab', () => {
     x.prices(price.filter(b => b.b >= END)); x.figures(since(x.reach()), paid); const a = x.at('1h')!, b = filled().at('1h')!; expect(a.D!.tl!.at(-1)).toBeCloseTo(b.D!.tl!.at(-1)!, 4); expect(a.D!.tl!.at(-1)).not.toBeNull();
     const own = new Coin(); own.long('15m', [FULL['15m'].candles], []); expect([own.contract, own.at('15m')!.D]).toEqual([false, undefined]);
   });
+  it('counts windows that stand on each other, and the candles read before the newest', () => {
+    const p = (key: string, back: number, more: any = {}, tf = '1h', held = 424) => enough(key, { ...defaultsOf(key), ...more }, tf, held, back);
+    expect([p('dv_strength', 23), p('dv_strength', 24), p('dv_strength', 300, { ref:'Off' }), p('dv_strength', 5, {}, '4h', 406), p('dv_strength', 6, {}, '4h', 406), p('dv_strength', 3, {}, '1D', 401)]).toEqual([true, false, false, true, false, false]);
+    expect([p('dv_absorption', 23), p('dv_absorption', 0, { ref:'Percentile' }), p('dv_liquidations', 123), p('dv_liquidations', 124), p('rsi', 124), p('rsi', 125), p('dv_ls_zscore', 220, {}, '4h', 406), p('dv_ls_zscore', 221, {}, '4h', 406)]).toEqual([true, false, true, false, true, false, true, false]);
+    expect(enough('ema', {}, '5m', 866)).toBe(true);          // the setting that is not said is the first one
+  });
   it('knows which settings read further back than the short file', () => {
     const p = (key: string, more: any = {}) => enough(key, { ...defaultsOf(key), ...more }, '1h', 424);
     expect([p('ema'), p('ema', { length:200 }), p('ema', { length:5 }), p('dv_trap'), p('dv_trap', { days:7 }), p('dv_ls_zscore'), p('rsi', { over:90 }), p('dv_liquidations', { ref_len:900 })]).toEqual([true, false, true, true, false, false, true, false]);

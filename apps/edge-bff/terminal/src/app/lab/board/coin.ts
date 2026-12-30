@@ -103,8 +103,14 @@ export class Coin {
   }
 }
 
-/** whether so many candles of a timeframe give this column the figure a chart gives it. The short file is long enough for every column as it is first set (board.py CELL); a longer
+/** the candles any figure is given before it is trusted: an average that starts anywhere has settled by then (measured 2026-12-29, apps/asset-publisher/board.py CELL) */
+const SETTLED = 300;
+/** whether so many candles of a timeframe give this column the figure a chart gives it, `back` candles before the newest too. Windows stand on each other: HAKA/HAKI is measured in its usual
+    size over 100 candles, and its line is of 300 of those, so the figure of 5 candles ago needs 406. The short file is long enough for every column as it is first set, over a day; a longer
     setting reads further back, and the Z-Score's usual is of as many days as asked, whatever the candles */
-export function enough(key: string, p: Params, tf: string, candles: number): boolean {
-  return paramsOf(key).every(q => q.type !== 'integer' || (key === 'dv_ls_zscore' ? (+p[q.k] + 1) * DAY / TIMEFRAMES[tf] <= candles : +p[q.k] <= q.def));
+export function enough(key: string, p: Params, tf: string, candles: number, back = 0): boolean {
+  const whole = paramsOf(key).filter(q => q.type === 'integer'), of = (q: { k: string; def: any }) => +(p[q.k] ?? q.def);
+  if (key === 'dv_ls_zscore') return whole.every(q => (of(q) + 1) * DAY / TIMEFRAMES[tf] + back <= candles);
+  const line = p.ref === 'Percentile' || p.ref === 'Standard deviation', used = whole.filter(q => q.k === 'ref_len' ? line : q.k === 'ref_avg' ? p.ref === 'Average' : true);
+  return whole.every(q => of(q) <= q.def) && back + Math.max(SETTLED, used.reduce((n, q) => n + Math.max(0, of(q)), 0)) <= candles;
 }

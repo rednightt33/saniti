@@ -52,8 +52,9 @@ describe('the picture', () => {
   });
   it('a figure among many equal ones is neither high nor low', () => { const S = sheetOf({ A: coin({ '1h': candles(3600, () => 100) }) }); expect(S.place(column('ema', 'away', '1h'), 'A')).toEqual({ above: 0, below: 0 }) });
   it('asks for the files of every column, condition and chart, and nothing of a contract a coin has not', () => {
-    const S = sheetOf({ A: coin({ '1h': candles(3600, flat) }) }), c = column('rsi', 'rsi', '1h'), d = column('dv_funding', 'rate', '1h'); c.also = [{ key: 'ema', k: 'away', tf: '4h', side: 'high', n: 95 }]; const N = needsOf(wantOf([c, d], ['A', 'NEW'], { tf: '1D' }), S).map(x => `${x.ticker} ${x.key} ${x.tf}`);
-    expect(N).toEqual(['A rsi 1h', 'A ema 4h', 'A rsi 1D', 'NEW rsi 1h', 'NEW ema 4h', 'NEW dv_funding 1h']);
+    const S = sheetOf({ A: coin({ '1h': candles(3600, flat) }) }), c = column('rsi', 'rsi', '1h'), d = column('dv_funding', 'rate', '1h'); c.also = [{ key: 'ema', k: 'away', tf: '4h', side: 'high', n: 95 }]; const N = needsOf(wantOf([c, d], ['A', 'NEW'], { tf: '1D' }), S).map(x => `${x.ticker} ${x.key} ${x.tf} ${x.back}`);
+    expect(N).toEqual(['A rsi 1h 23', 'A ema 4h 6', 'A rsi 1D 80', 'A ema 4h 486', 'NEW rsi 1h 23', 'NEW ema 4h 6', 'NEW dv_funding 1h 23']);
+    expect(needsOf(wantOf([{ ...c, keep: 40 }], ['NEW'], { pick: null }), S).map(x => x.back)).toEqual([40, 11]);
   });
   it('sends the chart again only when it changed', () => { const A = coin({ '1h': candles(3600, flat) }), S = sheetOf({ A }), w = wantOf([column('rsi', 'rsi', '1h')], ['A']); expect('drawn' in frameOf(w, S, feed, NOW)).toBe(true); expect('drawn' in frameOf(w, S, feed, NOW)).toBe(false); expect('drawn' in frameOf(w, S, feed, NOW, true)).toBe(true); A.version++; expect('drawn' in frameOf(w, S, feed, NOW)).toBe(true) });
 });

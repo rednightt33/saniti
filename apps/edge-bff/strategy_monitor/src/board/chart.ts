@@ -10,14 +10,14 @@ import { TIMEFRAMES } from '../../../terminal/src/app/lab/board/coin.ts';
 import { axisText, figureText, noteOf, type Pane, paneOf, titleOf } from '../../../terminal/src/app/lab/board/words.ts';
 import { day, hhmm } from '../model.ts';
 import { esc } from '../tables.ts';
-import { type Column, figureOf, type Ink, placeOf, signal } from './model.ts';
+import { type Column, figureOf, type Ink, placeOf, signal, HOME } from './model.ts';
 import type { Drawn, Part } from './protocol.ts';
 
 export const INKS: Record<Ink, string> = { g: 'var(--up)', r: 'var(--down)', a: 'var(--c3)', v: 'var(--violet)' };
 /* the Terminal's pale tones are its full ones on white: mixed with the card they stay the quieter ones in the dark theme too; its black lines take the text's grey */
 const PALE: Record<string, string> = { '#a5d8cf': '#089981', '#f8b4ba': '#f23645', '#9cc7fb': '#0070f3' }, ink = (c: string) => /^#0{3,6}$/i.test(c) ? 'var(--text-2)' : PALE[c] ? `color-mix(in srgb,${PALE[c]} 36%,var(--surface))` : c;
 /** bars that stand on the lowest in view, not on zero: a level (117,000 and 116,000 coins from zero are the same bar) */
-const LEVEL = /^(oi|ls_b|all_b|cvd_b|short_b)$/, FOOT = 20, TOP = 8, HOME = 80, LEAST = 10, LEFT = -20, RIGHT = 400, WIB = 7 * 3600, DAY = 86400, STEPS = [300, 900, 1800, 3600, 7200, 14400, 21600, 43200, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY, 56 * DAY, 112 * DAY];
+const LEVEL = /^(oi|ls_b|all_b|cvd_b|short_b)$/, FOOT = 20, TOP = 8, LEAST = 10, LEFT = -20, RIGHT = 400, WIB = 7 * 3600, DAY = 86400, STEPS = [300, 900, 1800, 3600, 7200, 14400, 21600, 43200, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY, 56 * DAY, 112 * DAY];
 type Values = (number | null)[];
 /** a price in its own decimals; without them, in as many as its size asks for */
 export const priceText = (v: number, decimals: number | null) => num(v, decimals ?? (v >= 1000 ? 1 : v >= 1 ? 3 : Math.min(8, 3 - Math.floor(Math.log10(v || 1)))));

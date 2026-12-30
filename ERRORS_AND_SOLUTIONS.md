@@ -25836,6 +25836,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1720 — A cell of the Indicators tab could miss a signal of some candles ago: the short file was held to be enough by each setting alone, not by what they add up to (found 2026-12-30 by the agent before the tab was on any site, holding HYPE's short file against its chart's files; fixed on `claude/indicator-board`)
+
+- **Symptom:** HAKA/HAKI on 4 hours, 8, 18 and 23 candles ago: the chart's files give an extreme, the short file none (13 of 50 candles; 2 of 50 on 1 hour). The figures themselves were the same.
+- **Verified root cause (both files computed side by side):** its bars are measured in their usual size over 100 candles and its line is the percentile of 300 of those, so a candle's side needs 401 candles. The short file has 400 and a day. `coin.ts` `enough` asked only whether each setting was no longer than its first value, and nothing said how far back a cell is read ("Y up to N candles ago" can be any number).
+- **General class:** windows that stand on each other, and a reader that looks back further than the newest candle: HAKA/HAKI, Absorption with a Reference line (602 candles), every column with a large N, a condition beside it on shorter candles, the chart of the picked cell. It answers "not extreme", never "not known".
+- **Fixed (permanent):** what a column needs is the sum of its windows in use, 300 candles at least, and the candles it is read back over: N or a day, whichever is longer; under the chart the 80 it opens with; of a condition the same span on its own candles (`frame.ts` `needsOf`, `back`). Where the short file holds less, that coin's file of that timeframe is asked for, as before for a longer setting. No indicator is named but the Z-Score, whose window is in days.
+- **Covers:** every indicator of the registries, those to come too, and every setting and N. **Not:** candles older than the file a chart opens with.
+- **Verified:** HYPE's published files of 2026-12-30: 69,436 figures of 23 indicators on 5m, 15m, 1h and 4h, each with every kind of Reference line, as far back as the short file is held to be enough: no colour differs. The figures: an average still settling is within 0.2%, two of EDGE Stochastic 0.5% apart 189 candles ago; Absorption's is not known yet at the very furthest candle (105 ago or more). The first columns of the tab all stay on the short file; a full file costs its worker at most 34 ms a column.
+- **Lesson:** a shortened copy of data is held against the whole one with real figures, back to the furthest candle anyone can ask of it.
+
 ### M1719 — Six tests failed on `main` over the chat of a coin's chart though the page was right: a made-up page without a body, and a week read as a key (found 2026-12-30 by the agent in GitHub's checks of `claude/indicator-board`; fixed on that branch, on no site: tests only)
 
 - **Symptom:** `Backend tests` red on `f5e3005d2` (`main`) and on `11624c98c` alike: five tests of `terminal/tests/data/fullscreen.test.ts` ("reading 'classList'"), and `test_every_page_binding_of_a_shell_key_yields_the_key` ("binds Alt+W without preventDefault", `lab/chat/index.ts:47`).

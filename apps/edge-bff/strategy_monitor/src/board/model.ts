@@ -9,6 +9,8 @@ export interface Also { key: string; k: string; tf: string; side: 'high' | 'low'
 export interface Rule { p: Params; side: Side; /** the colours of its two sides */ up: Ink; down: Ink; also: Also[]; /** how many candles back an extreme still counts */ keep: number }
 export interface Column extends Rule { u: string; key: string; /** the figure (columns.ts figuresOf) */ k: string; tf: string; /** the tickers it is shown for; null: every one */ only: string[] | null; own: Record<string, Rule> }
 export const TFS = ['5m', '15m', '1h', '4h', '1D'], KEEP = 3;
+/** how many candles a chart opens with */
+export const HOME = 80;
 
 /** what a column shows, the same for every ticker; every other setting can be a ticker's own */
 export const VIEW = new Set(['show', 'plot', 'unit', 'per', 'legend']);
