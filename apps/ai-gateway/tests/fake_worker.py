@@ -1,6 +1,7 @@
 """asset-indicator-worker's answers in the form its own tests hold (apps/asset-indicator-worker/tests/service.test.ts), with made-up figures."""
 import gzip
 import json
+import time
 
 import httpx
 
@@ -29,6 +30,7 @@ class FakeWorker:
     def __init__(self):
         self.fresh, self.down, self.long, self.price, self.asked = True, False, False, 100.0, []
         self.past, self.busy, self.lines, self.now = PAST, False, {}, (True, 1)
+        self.at = None                                      # the close /v1/check answers for; none: the last full hour
         self.transport, self.reach = httpx.MockTransport(self.answer), None
 
     def answer(self, r):
@@ -45,7 +47,7 @@ class FakeWorker:
             self.rehearsed = json.loads(r.content)
             return httpx.Response(200, json=self.past)
         if path == '/v1/check':                             # what is read now, and whether it is so (self.now)
-            return httpx.Response(200, json={'alarms': [{'id': a['id'], 'coins': [{'ticker': t, 'waits': False, 'closes': [{'at': T, 'met': self.now[0], 'was': False, 'each': [self.now[0]], 'now': [self.now[1]]}]} for t in a['tickers']]} for a in json.loads(r.content)['alarms']]})
+            return httpx.Response(200, json={'alarms': [{'id': a['id'], 'coins': [{'ticker': t, 'waits': False, 'closes': [{'at': self.at or int(time.time()) // 3600 * 3600, 'met': self.now[0], 'was': False, 'each': [self.now[0]], 'now': [self.now[1]]}]} for t in a['tickers']]} for a in json.loads(r.content)['alarms']]})
         if path == '/v1/unusual':
             return httpx.Response(200, json={'timeframe': q['tf'], 'days': self.past['days'], 'marks': [{'indicator': 'dv_liquidations', 'output': 'bar_l', 'compare': 'value', 'op': 'crosses_above', 'level': .5, 'per_day': 15.4, 'now': ['CRYPTO:HYPE']},
                                                                                                        {'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'crosses_below', 'level': 30, 'per_day': None, 'now': []}]})

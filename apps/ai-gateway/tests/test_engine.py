@@ -95,6 +95,7 @@ class Market:
 
     async def replay(self, ticker, tf, rules, cost_pct, least_reward, grid=None):
         self.asked = [*getattr(self, 'asked', []), (ticker, tf, [(r['id'], r['hours']) for r in rules], cost_pct, least_reward)]
+        self.last_entry = rules[-1]['entry']
         self.ok(ticker)
         return [{'id': r['id'], **self.said[ticker]} for r in rules]
 
@@ -2512,3 +2513,76 @@ def test_with_a_position_open_it_is_called_after_four_hours_at_the_latest(stand)
     assert stand.look() is None
     stand.m.now += 120
     assert stand.look() == ['240 minutes have passed since your last call']
+
+
+# ---- the points an AI has counted, and what the page shows of an entry
+
+def pointed(stand, ticker=A, hold=30, **more):
+    """as the gateway writes one (tools.py count_entry)"""
+    e = {'side': 'long', 'timeframe': '5m', 'coins': None, 'conditions': [{'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'above', 'level': 105}], 'stop_atr': 1, 'target_atr': 3, **more}
+    stand.sql('INSERT INTO ai_trader.point (trader, created_at, ticker, entry, hold_hours) VALUES (%s, to_timestamp(%s), %s, %s, %s)', stand.trader, stand.m.now, ticker, Jsonb(e), hold)
+    return stand.rows('SELECT max(point_id) AS n FROM ai_trader.point WHERE trader = %s', stand.trader)[0]['n']
+
+
+def test_a_point_is_counted_on_every_coin_its_own_first_and_again_while_its_trade_is_open(stand):
+    from app.replayed import point_said
+    stand.look()
+    stand.m.asked = []
+    n = pointed(stand, ticker=B, enter={'away_atr': 1, 'within': 3})
+    made = lambda k, won, **more: {**wins(k, won), 'grid': [[2. if i < won else -1.] for i in range(k)], **more}       # noqa: E731
+    stand.m.said = {A: made(20, 5, signals=50), B: made(4, 3, signals=9)}
+    assert stand.do(stand.e.replay.points) == 1 and stand.do(stand.e.replay.points) == 0
+    assert [(t, tf, r) for t, tf, r, *_ in stand.m.asked] == [(B, '5m', [('point', 30)]), (A, '5m', [('point', 30)])]
+    assert stand.m.last_entry['one_at_a_time'] == 'coin', 'a moment that lasts is one case'
+    p = stand.rows('SELECT *, ticker::text AS ticker FROM ai_trader.point WHERE point_id = %s', n)[0]
+    f = p['figures']
+    assert f['coins'][B]['all'][:5] == [4, 75, 2, -1, 1.25] and f['all'][:2] == [24, round(100 * 8 / 24, 2)] and (f['signals'], f['coins'][B]['signals']) == (59, 9) and f['after'][0] == 0 and p['wrong'] is None
+    said = point_said(p)
+    assert said.startswith('HYPE: 4 cases, 75% won (33% needed to break even), average win +2.00%, average loss -1.00% (2.0x), profit factor 6, +1.25% a trade (+1.25 R).') and 'It came true 9 times' in said and 'All 2 coins together: 24 cases, 33% won' in said and '90% interval' in said
+    # a coin that cannot be counted is named, and the others stand
+    m = pointed(stand)
+    stand.m.said = {A: made(20, 5), B: {'error': 'its contract has no published past'}}
+    stand.do(stand.e.replay.points)
+    p = stand.rows('SELECT *, ticker::text AS ticker FROM ai_trader.point WHERE point_id = %s', m)[0]
+    assert p['wrong'] == 'HYPE: its contract has no published past' and 'All 1 coins together: 20 cases' in point_said(p) and 'Not whole' in point_said(p)
+    # the service away: it stays due, and nothing is written down of it
+    away = pointed(stand)
+    stand.m.down = True
+    stand.do(stand.e.replay.points)
+    assert stand.rows('SELECT figures FROM ai_trader.point WHERE point_id = %s', away)[0]['figures'] is None
+    stand.m.down = False
+
+
+def test_the_page_is_told_what_the_very_way_a_trade_went_in_made_before(stand):
+    n, W = pointed(stand, hold=20), {'by': 'statistician', 'cases_needed': 40, 'why': 'The results swing widely.', 'tried': 840, 'verdict': 'Opened at its owner\'s word.'}
+    stand.m.said = {t: {**wins(k, won), 'grid': [[1.] for _ in range(k)]} for t, k, won in ((A, 4, 2), (B, 20, 6))}
+    stand.look()
+    stand.do(stand.e.replay.points)
+    stand.decide('open', side='long', stop=95., check=10_000)
+    stand.sql('UPDATE ai_trader.decision SET point_id = %s, hold_hours = 20, weighed = %s WHERE trader = %s', n, Jsonb(W), stand.trader)
+    stand.taken()
+    assert stand.trade['hold_hours'] == 20, 'the time of the point, not that of its strategy'
+    k = stand.trade['trade_id']
+    with stand.page() as page:
+        got = page(f'/v1/entry?trader={stand.trader}&trade={k}')[1]
+        assert (got['how'], got['timeframe'], got['words'], got['goes_in'], got['stop'], got['target'], got['hours'], got['coins']) == ('point', '5m', ['Price: above 105'], 'at the next candle', '1 ATR', '3 ATR', 20, 2)
+        assert got['weighed'] == W and got['one']['made'][:2] == [4, 50] and got['all']['made'][0] == 24 and got['one']['after'][0] == 0 and got['one']['r'][0] == 1
+        assert page(f'/v1/entry?trader={stand.trader}&trade=999999')[0] == 404 and page(f'/v1/entry?trader={stand.trader}&trade=x')[0] == 422
+    # one from before entries were counted says that nothing is known of it
+    stand.sql('UPDATE ai_trader.decision SET point_id = NULL WHERE trader = %s', stand.trader)
+    with stand.page() as page:
+        assert page(f'/v1/entry?trader={stand.trader}&trade={k}')[1] == {'how': None}
+
+
+def test_a_trade_edge_opened_shows_the_count_of_its_rule(stand):
+    armed(stand, hold=30)
+    stand.m.said = {t: {**wins(40, 20), 'grid': [[1.5 if i < 20 else -1.] for i in range(40)]} for t in (A, B)}
+    stand.sql("UPDATE ai_trader.strategy SET weighed = '{\"by\": \"myself\", \"cases_needed\": 30, \"why\": \"w\", \"tried\": 3, \"verdict\": \"v\"}' WHERE trader = %s AND name = 'push'", stand.trader)
+    replayed(stand)
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    k = stand.trade['trade_id']
+    with stand.page() as page:
+        got = page(f'/v1/entry?trader={stand.trader}&trade={k}')[1]
+    assert got['how'] == 'rule' and got['one']['made'][0] == 40 and got['all']['made'][0] == 80 and got['one']['r'][0] == .25 and got['weighed']['tried'] == 3 and got['hours'] == 30

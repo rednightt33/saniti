@@ -114,6 +114,20 @@ class Entry(BaseModel):
                                                                                 'so positions may stack: test it the same way')
 
 
+class Enter(BaseModel):
+    """An entry by an order that waits for its price, in place of going in at the next candle."""
+    model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
+    line: Level | None = Field(None, description='The line it stands at, as it stood at the close (gap_atr is not used here). None: it is laid from the close itself')
+    away_atr: float = Field(0, ge=-50, le=50, description='So many ATR(14) of the rule\'s timeframe above that line or close; below: negative. A short order half an ATR above the price: 0.5. For a price your owner names, how far it is from the price of now')
+    within: int = Field(ge=1, le=300, description='For how many candles of the rule\'s timeframe it waits')
+
+
+class Point(Entry):
+    """One way of going in, exact enough to be counted: what the market looks like at that moment (conditions, setup), how it goes in, and the way out. Coins, risk and one_at_a_time are no part of it."""
+    enter: Enter | None = Field(None, description='An order that waits. None: at the next candle')
+    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held; none: the longest in read_account')
+
+
 class Reading(BaseModel):
     """One figure of an indicator."""
     model_config = ConfigDict(extra='forbid')
@@ -206,6 +220,28 @@ def entry(e: Entry, catalog, coins, max_risk_pct, before=None):
     return {'side': e.side, 'timeframe': tf, 'coins': list(dict.fromkeys(e.tickers)) or None, 'conditions': conditions, **({'setup': setup} if setup else {}), 'stop_atr': e.stop_atr, 'target_atr': e.target_atr,
             **{f'{kind}_at': l if isinstance(l, dict) else level(l, catalog, tf) for kind in ('stop', 'target') if (l := getattr(e, f'{kind}_at'))},
             **({'risk_pct': e.risk_pct} if e.risk_pct else {}), **({'risks': e.risks} if e.risks else {}), **{k: v for k in ('near_stop_pct', 'near_target_pct', 'one_at_a_time') if (v := getattr(e, k))}}
+
+
+def point(p: Point, catalog, coins, max_risk_pct):
+    """a point as it is stored: an entry rule for every coin, with the way in"""
+    if p.conditions is None:
+        raise Refused('Give conditions: what the market looks like at the moment it goes in, in figures.')
+    e = {k: v for k, v in entry(p, catalog, coins, max_risk_pct).items() if k not in ('risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')} | {'coins': None}
+    if p.enter is None:
+        return e
+    if p.enter.line is None and not p.enter.away_atr:
+        raise Refused('An order stands at a line, or so many ATR from the close (away_atr). To go in at the next candle leave enter out.')
+    return {**e, 'enter': {**({'line': {k: v for k, v in level(p.enter.line, catalog, e['timeframe']).items() if k != 'gap_atr'}} if p.enter.line else {}), **({'away_atr': p.enter.away_atr} if p.enter.away_atr else {}), 'within': p.enter.within}}
+
+
+def enter_said(e, catalog=None):
+    """how it goes in: 'by an order at Long/Short Trap, average entry of the shorts, 0.5 ATR above it, which waits 16 candles'"""
+    w = e.get('enter')
+    if not w:
+        return 'at the next candle'
+    away = w.get('away_atr', 0)
+    off = f'{abs(away):g} ATR {"above" if away > 0 else "below"} ' if away else ''
+    return f'by an order {off or "at "}{named({**w["line"], "raw": True}, catalog) if w.get("line") else "the close"}, which waits {w["within"]} candle{"s" * (w["within"] > 1)}'
 
 
 def written(e):

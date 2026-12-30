@@ -61,6 +61,23 @@ test('beside each trade: what other stops and targets would have made of the sam
   assert.deepEqual(got.grid, [1, 2].map(() => [R(100, 99, 1), R(100, 99, 1), R(100, 103, 2), R(100, 98, 2), R(100, 103, 2)].map(round))); assert.deepEqual(got.trades, trades(r, bars(rows), [3600, 2 * 3600], ones, () => null, TERMS));
   const early = walked(r, bars(rows.slice(0, 4)), [3600], ones, () => null, TERMS, null, { stops: [2], times: [1.5, 5] }); assert.deepEqual(early.grid, [[round(R(100, 103, 2)), null, round(R(100, 103, 2))]], 'one of them is not over yet');
 });
+test('an order waits for its price as the engine keeps one: met from below or above, taken back after its time, and what came in its own candle counts against it', () => {
+  // a short order 1 ATR above the close of 100, good for 2 candles; stop 2 ATR, target 3 ATR from 101
+  const r = rule({ side: 'short', enter: { away_atr: 1, within: 2 } }); near(made(r, [flat, flat, [100, 101.4, 99.8, 100.4], [100, 100.2, 97.5, 98]], [1]), [[1, net(-1, 101, 98)]]);
+  assert.deepEqual(made(r, [flat, flat, flat, [100, 104, 99, 103], flat], [1]), [], 'its time was over'); near(made(r, [flat, flat, [102, 102.2, 97, 98]], [1]), [[1, net(-1, 102, 99)]]);                   // it opened past the order: in at the open
+  near(made(r, [flat, flat, [100, 103.5, 99, 103.2]], [1]), [[1, net(-1, 101, 103)]]);                                                                       // the stop in the same candle
+  const down = [100, 101.2, 97.5, 99]; assert.deepEqual(made(r, [flat, flat, down], [1]), [], 'its low may have come before the order: no target yet'); near(made(r, [flat, flat, down, [99, 99.2, 97.9, 98]], [1]), [[1, net(-1, 101, 98)]]);
+  // at a line, which stands where it stood at the close; a line that is not known makes no order
+  const l = rule({ side: 'short', enter: { line: { indicator: 'ema', output: 'ema' }, within: 2 } }), rows = [flat, flat, [100, 100.9, 99.8, 100.4], [100, 100.2, 97, 97.5]]; near(made(l, rows, [1], k => k === 'enter' ? 100.8 : null), [[1, net(-1, 100.8, 97.8)]]); assert.deepEqual(made(l, rows, [1]), []);
+  const got = walked(r, bars([flat, flat, [100, 101.4, 99.8, 100.4], [100, 100.2, 97.5, 98]]), [3600], ones, () => null, TERMS, null, { stops: [2], times: [1.5] }); assert.equal(got.grid[0][0], got.grid[0][1], 'the table goes in by the same order');
+  for (const enter of [{ within: 2 }, { away_atr: 1 }, { away_atr: 1, within: 0 }, { away_atr: 1, within: 301 }, { line: { indicator: 'ema', output: 'nope' }, within: 2 }]) assert.equal(typeof ruleOf({ id: 'r', entry: entry({ enter }), hours: 48 }), 'string', JSON.stringify(enter));
+});
+test('… and on 5-minute candles from 5 minutes after the close on', () => {
+  const r = rule({ side: 'short', enter: { away_atr: 1, within: 1 } }), five = (at: Record<number, number[]>, n: number) => { const b = empty(); for (let i = 0; i < n; i++) { const [o, h, l, c] = at[i] ?? flat; b.t.push(i * 300); b.o.push(o); b.h.push(h); b.l.push(l); b.c.push(c); b.v.push(1) } return b };
+  const by = (f: ReturnType<typeof five>) => trades(r, bars([flat, flat, flat, flat, flat]), [2 * 3600], ones, () => null, TERMS, f).map(x => x[1]), same = (got: number[], want: number[]) => { assert.equal(got.length, want.length); got.forEach((x, i) => assert.ok(Math.abs(x - want[i]) < 1e-9, `${x} ${want[i]}`)) };
+  same(by(five({ 24: [100, 101.5, 100, 100] }, 60)), []);                                                                                                    // the candle of the close itself: no order stands yet
+  same(by(five({ 26: [100, 101.5, 100, 100], 30: [100, 100, 97.5, 98] }, 60)), [net(-1, 101, 98)]); same(by(five({ 36: [100, 101.5, 100, 100], 40: [100, 100, 97, 98] }, 60)), []);               // an hour after the close it is taken back
+});
 test('a rule or a question that cannot be read says why', () => {
   assert.match(ruleOf({ id: 'r', entry: entry({ conditions: [rsi('above', 1, { indicator: 'nope' })] }), hours: 48 }) as string, /nope/); assert.match(ruleOf({ id: 'r', entry: entry({ side: 'up' }), hours: 48 }) as string, /long or short/); assert.match(ruleOf({ id: 'r', entry: entry({ stop_atr: 0 }), hours: 48 }) as string, /above 0/);
   assert.match(ruleOf({ id: 'r', entry: entry({ stop_at: { indicator: 'ema', output: 'nope' } }), hours: 48 }) as string, /line of the stop/); const ok = { ticker: A, timeframe: '1h', rules: [{ id: '1', entry: entry(), hours: 48 }], ...TERMS }; assert.equal(typeof askOf(ok), 'object'); assert.deepEqual((askOf({ ...ok, grid: { stops: [1], times: [2], more: 1 } }) as any).grid, { stops: [1], times: [2] });

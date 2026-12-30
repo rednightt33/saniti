@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: the statistics of the very point an entry goes in at
+
+- **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya".
+- **`20261230_150_ai_trader_points.sql`** (sha256 `de9d2ed8…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (17:41 UTC), before the gateway and the engine of this change. New `ai_trader.point` (a way of going in and what EDGE counted of it). `ai_trader.decision`: + `point_id`, `hold_hours`, `weighed`. `ai_trader.strategy`: + `weighed`. `ai_trader.account`: + `must_statistician` (false for `claude-1`). `ai_trader.experiment_coin.verdict`: 30 trades are no part of it, for the five results that lacked only that.
+- **Read back:** the columns; must_statistician true for claude-2 to claude-10; 904 supported, 5,121 unclear, 4,467 rejected. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: a week in place of 48 hours, an extreme behind each entry, how a test won and lost
 
 - **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang"; "batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu".

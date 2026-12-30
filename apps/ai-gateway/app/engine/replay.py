@@ -9,17 +9,18 @@ from psycopg.types.json import Jsonb
 from ..checks import FEE_PCT, LEAST_REWARD
 from ..alarms import same_test
 from ..replayed import GRID, beside, dates, figures, usual
+from .. import alarms
 from ..worker import Unavailable
 
-LOOK_S, DAILY, AGAIN = 60, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
+LOOK_S, SOON_S, DAILY, AGAIN = 60, 3, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
 MOST_RULES = 20                                             # in one question: an AI that asks for a past meanwhile waits for one question, not for all
 # the version in use of every strategy that has an entry rule, and those an open trade went in by
-DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule
+DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_at, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule
     FROM ai_trader.strategy s JOIN ai_trader.account a USING (trader) LEFT JOIN ai_trader.replay r USING (strategy_id)
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
     WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
         OR EXISTS (SELECT 1 FROM ai_trader.trade t WHERE t.strategy_id = s.strategy_id AND t.status IN ('entering', 'open')))
-    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
+    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid', 'picked'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
 # the tests its first version with any stood on: which dates a rule had seen when it was picked
 FIRST = '''SELECT v.entry, x.experiment_id, x.created_at, x.tickers::text[] AS tickers FROM ai_trader.strategy v CROSS JOIN LATERAL unnest(v.experiments) AS e(id) JOIN ai_trader.experiment x ON x.experiment_id = e.id
     WHERE v.trader = %(t)s AND v.name = %(n)s AND v.version = (SELECT min(version) FROM ai_trader.strategy w WHERE w.trader = %(t)s AND w.name = %(n)s AND w.experiments <> '{}') ORDER BY x.experiment_id'''
@@ -28,6 +29,11 @@ HANDED = "SELECT asked, created_at FROM ai_trader.call WHERE trader = %s AND nam
 KEEP = '''INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures, wrong) VALUES (%(id)s, %(now)s, CASE WHEN %(figures)s::jsonb IS NULL THEN NULL ELSE %(now)s::timestamptz END, %(figures)s, %(wrong)s)
     ON CONFLICT (strategy_id) DO UPDATE SET tried_at = excluded.tried_at, wrong = excluded.wrong, counted_at = coalesce(excluded.counted_at, replay.counted_at), figures = coalesce(excluded.figures, replay.figures)'''
 OWN = '''SELECT x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.experiment_coin x WHERE x.experiment_id = %s AND x.rule = %s'''
+
+
+# a point nobody has counted, one that could not be counted an hour ago, and at the day's round those of a trade that is open: what came since it was picked is then told
+POINT = '''SELECT p.point_id, p.ticker::text AS ticker, p.entry, p.hold_hours, p.created_at FROM ai_trader.point p WHERE p.tried_at IS NULL OR p.figures IS NULL AND p.tried_at < %(again)s AND p.created_at > now() - interval '1 day'
+    OR p.tried_at < %(day)s AND EXISTS (SELECT 1 FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE d.point_id = p.point_id AND t.status IN ('entering', 'open')) ORDER BY p.tried_at IS NULL DESC, p.point_id LIMIT 1'''
 
 
 def due_since(now):
@@ -44,8 +50,30 @@ class Replay:
         async with self.desk.pool.connection() as c:
             return await (await c.execute(statement, args)).fetchall()
 
+    async def points(self):
+        """counts the points an AI asked for and waits for, its own coin first, and once a day those an open trade went in by -> how many"""
+        done, day = 0, due_since(self.desk.now())
+        while row := next(iter(await self.rows(POINT, {'day': day, 'again': self.desk.now() - AGAIN})), None):
+            told, away = {}, False
+            for t in sorted(self.desk.coins, key=lambda t: t != row['ticker']):
+                try:
+                    [got] = await self.worker.replay(t, row['entry']['timeframe'], [{'id': 'point', 'entry': {**row['entry'], 'one_at_a_time': 'coin'}, 'hours': row['hold_hours']}], FEE_PCT, LEAST_REWARD, GRID)
+                    told[t] = got
+                except Unavailable as e:
+                    told[t], away = {'error': str(e)}, away or e.soon
+            wrong = '; '.join(f'{t.split(":")[1]}: {x["error"]}' for t, x in told.items() if 'error' in x)[:1000] or None
+            if not told or away and all('error' in x for x in told.values()):
+                return done                                 # the service starts or is away: it is asked again at the next look
+            counted = None if all('error' in x for x in told.values()) else figures(told, None, {}, None, row['created_at'].timestamp())
+            async with self.desk.pool.connection() as c:
+                await c.execute('UPDATE ai_trader.point SET tried_at = %(now)s, wrong = %(wrong)s, counted_at = CASE WHEN %(f)s::jsonb IS NULL THEN counted_at ELSE %(now)s END, figures = coalesce(%(f)s, figures) WHERE point_id = %(id)s',
+                                {'now': self.desk.now(), 'wrong': wrong, 'f': counted and Jsonb(counted), 'id': row['point_id']})
+            done += 1
+        return done
+
     async def once(self):
         """counts those that are due: the ones never counted first and by themselves, so that a new one does not wait for the day's round -> how many"""
+        await self.points()
         now = self.desk.now()
         due = await self.rows(DUE, {'day': due_since(now), 'again': now - AGAIN})
         due = [s for s in due if s['new']] or due
@@ -60,6 +88,7 @@ class Replay:
                 asks.setdefault((t, s['entry']['timeframe']), []).append(s)
         done, later = 0, set()                              # later: asked while the service starts or is away. Nothing is wrong with them: they are due at the next look
         for (ticker, tf), those in sorted(asks.items()):
+            await self.points()                             # an AI waits for these: they go before the day's round
             for i in range(0, len(those), MOST_RULES):
                 part = those[i:i + MOST_RULES]
                 try:
@@ -85,7 +114,7 @@ class Replay:
             frames = await self.worker.past(list(s['told']), s['entry']['timeframe']) if handed else {}
             tested = {r['ticker'] for r in await self.rows(OWN, (s['test'], s['rule']))}
             given = {t: d for t, d in dates(handed, frames).items() if t in tested}
-        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given, await self.first(s)), wrong)
+        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given, await self.first(s), s['created_at'].timestamp()), wrong)
 
     async def first(self, s):
         """{tests, changed: whether its rule is another since, given: {coin: (from, to)}} of the first test of a strategy; None: it has none. given is empty where nobody wrote down what it read"""
@@ -115,7 +144,15 @@ class Replay:
                     self.desk.log('counted', strategies=n)
             except Exception as e:  # noqa: BLE001 - it is tried again; no trade waits for it
                 self.desk.log('replay_failed', error=f'{type(e).__name__}: {e}'[:200])
-            await asyncio.sleep(LOOK_S)
+            waited = 0
+            while waited < LOOK_S:                          # an AI waits for a point: it is looked for much more often
+                await asyncio.sleep(min(SOON_S, LOOK_S))
+                waited += SOON_S
+                try:
+                    if working() and (n := await self.points()):
+                        self.desk.log('points_counted', points=n)
+                except Exception as e:  # noqa: BLE001 - as above
+                    self.desk.log('replay_failed', error=f'{type(e).__name__}: {e}'[:200])
 
 
 async def shown(c, trader, name, version):
@@ -128,4 +165,24 @@ async def shown(c, trader, name, version):
         test, coins = s['figures']['test'], s['figures']['coins']
         own = [r for r in await (await c.execute(OWN, tuple(test))).fetchall() if r['ticker'] in coins] if test else []
         out['figures'] = beside(s['figures'], own)
+    return out
+
+
+async def entered(c, trader, trade_id, catalog):
+    """what the page shows under a position: what the very way it went in made before, on its coin and on all of them, and how its AI weighed it. None: there is no such trade. how: 'point', one its AI had counted; 'rule', the entry rule EDGE went in by;
+    None: an entry from before every one was counted (2026-12-31), of which nothing is known here"""
+    t = await (await c.execute('''SELECT t.ticker::text AS ticker, d.by_edge, d.weighed, p.entry AS point, p.hold_hours AS point_hours, p.figures AS counted, p.wrong AS lost, s.entry AS rule, s.hold_hours, s.weighed AS judged, r.figures, r.wrong FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id)
+        JOIN ai_trader.strategy s ON s.strategy_id = t.strategy_id LEFT JOIN ai_trader.point p ON p.point_id = d.point_id LEFT JOIN ai_trader.replay r ON r.strategy_id = t.strategy_id WHERE t.trader = %s AND t.trade_id = %s''', (trader, trade_id))).fetchone()
+    if t is None:
+        return None
+    how = 'point' if t['point'] else 'rule' if t['by_edge'] and t['rule'] else None
+    if how is None:
+        return {'how': None}
+    e, f, hours, wrong, weighed = (t['point'], t['counted'], t['point_hours'], t['lost'], t['weighed']) if t['point'] else (t['rule'], t['figures'], t['hold_hours'], t['wrong'], t['judged'])
+    a = alarms.alarm_of('', e)
+    out = {'how': how, 'timeframe': e['timeframe'], 'words': alarms.rule_said(a, catalog), 'goes_in': alarms.enter_said(e, catalog), 'stop': alarms.level_said(e, 'stop', catalog), 'target': alarms.level_said(e, 'target', catalog), 'hours': hours, 'weighed': weighed, 'wrong': wrong, 'one': None, 'all': None}
+    if f and 'r' in f:
+        side = lambda x: {'made': x['all'], 'r': x['r'], 'after': x['after'], 'signals': x.get('signals'), 'since': x['since']}      # noqa: E731
+        own = f['coins'].get(t['ticker'])
+        out.update(one=side(own) if own and 'error' not in own else None, all=side(f), coins=sum('error' not in x for x in f['coins'].values()))
     return out

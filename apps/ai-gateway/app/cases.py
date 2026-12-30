@@ -17,8 +17,8 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
-PROVEN_TRADES = 30                                          # what the owner calls passed (`judged`): so many trades on the coin, and an average that is above zero for sure
-FOUR = f'{PROVEN_TRADES} trades, a gain after costs, more than without the signal, and an average above zero for sure (the lower end of its 90% confidence interval)'
+# what the owner calls passed (`judged`). How many trades are enough is no part of it since 2026-12-31 (the user: "dari sisi kita tidak ada minimum kriteria, tapi AI yang decide"): with few of them the interval is wide, and a rule must do better to stay above zero
+THREE = 'a gain after costs, more than without the signal, and an average above zero for sure (the lower end of its 90% confidence interval)'
 WANTED = 2                                                  # what the owner looks for: an average win so many times the average loss. An aim, no condition (2026-12-30)
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
@@ -81,10 +81,10 @@ def rule_of(e, name):
 
 
 def judged(trades, net, other, low):
-    """the verdict of a rule on a coin, by the owner's four conditions and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
-    without the signal; unclear, anything between. The fourth was a gain without the best 5% of the trades until 2026-12-30 (the user: "diganti dengan batas bawah confidence interval"): of 1,508 results 824 had fallen by that alone, most of them few big wins,
+    """the verdict of a rule on a coin, by the owner's three figures and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
+    without the signal; unclear, anything between. The last was a gain without the best 5% of the trades until 2026-12-30 (the user: "diganti dengan batas bawah confidence interval"): of 1,508 results 824 had fallen by that alone, most of them few big wins,
     which is what a far target makes. Tests of before keep their verdict"""
-    if trades >= PROVEN_TRADES and None not in (net, other, low) and net > 0 and net > other and low > 0:
+    if trades > 1 and None not in (net, other, low) and net > 0 and net > other and low > 0:
         return 'supported'
     return 'rejected' if trades > 0 and (net <= 0 or other is not None and net <= other) else 'unclear'
 
@@ -103,13 +103,13 @@ def overall(results):
 def holds_on(verdict, holds, pairs):
     """the verdict in words. A test counts as supported when one rule holds on one coin; of many tried some do by chance, so it is said of how many (the user 2026-12-30: "lolos di 3 dari 33 kombinasi"). `pairs`: rules times coins; none of them
     are kept of the oldest tests"""
-    return f'the four figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
+    return f'the three figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
 
 
 def weak(r):
-    """which of the four conditions a rule lacks on a coin"""
+    """which of the three figures a rule lacks on a coin"""
     net, other, low = r['average_net_pct'], r['without_signal_pct'], r['ci_low_pct']
-    said = [f'{r["trades"]} trades, fewer than {PROVEN_TRADES}'] * (r['trades'] < PROVEN_TRADES) + ['no gain after costs'] * (net is None or net <= 0)
+    said = ['no gain after costs'] * (net is None or net <= 0)
     said += ['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net is not None and net <= other)
     return said + (['ci_low_pct is not known (a test from before it was asked for: count it from the same trades again)' if r.get('average_win_pct') is None and net is not None else 'ci_low_pct is not given'] if low is None else ['its average may still be zero: the lower end of its 90% interval is not above it'] * (low <= 0))
 
@@ -172,13 +172,6 @@ def per_coin(tests, traded, coins=None):
     if done:
         said += ' Traded, all versions: ' + ', '.join(f'{short(r["ticker"])} {r["trades"]}, {r["average_r"]:+.2f} R a trade' for r in done) + '.'
     return said + (f' Open: trade {", ".join(map(str, now))}.' if now else '')
-
-
-def advice(test, ticker):
-    """at an entry: how the strategy's own test ended on this coin. It is told, it holds nothing up (the user 2026-12-29: "ini dalam bentuk instruksi saja dan sifatnya advice")"""
-    if test is None:
-        return f' This strategy was never tested on {short(ticker)} by itself.'
-    return f' Its own test {"lost" if (test["average_net_pct"] or 0) <= 0 else "did no better than without the signal"} on {one_coin(test)}: if you want to try something there, say what in your notes, else close it.{"" if test["rule"] else " " + UNNAMED}' if test['verdict'] == 'rejected' else ''
 
 
 # ---- a trade as a case
