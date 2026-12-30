@@ -14,9 +14,9 @@ type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
     (coins), ls long accounts per short account, fr the running funding rate, paid the last settled one, lo/sh liquidated longs and shorts (coins),
     tp the top traders' long positions per short one, xl/xs longs and shorts opened, yl/ys closed (coins), fv/sv the volume on futures and spot (USDT),
-    tl/ts recent longs and shorts at a loss (USDT), el/es the mean price the recent ones came in at, gap the hours between two settlements; step a candle's seconds, lsBefore the account ratio before the first candle;
+    tl/ts recent longs and shorts at a loss (USDT), el/es the mean price the recent ones came in at, gap the hours the last settled rate is for, due those of the settlement to come, with the rows without a price candle counted with this one; step a candle's seconds, lsBefore the account ratio before the first candle;
     quiet a market that does not trade in every short candle, so that one missing had no trade; held the recent ones of another number of days, from finer rows (index.ts) */
-export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; xl?: Col; xs?: Col; yl?: Col; ys?: Col; fv?: Col; sv?: Col; tl?: Col; ts?: Col; el?: Col; es?: Col; gap?: Col; step?: number; lsBefore?: Col;
+export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; xl?: Col; xs?: Col; yl?: Col; ys?: Col; fv?: Col; sv?: Col; tl?: Col; ts?: Col; el?: Col; es?: Col; gap?: Col; due?: Col; with?: Col; step?: number; lsBefore?: Col;
   quiet?: { futures: boolean; spot: boolean }; held?: (days: number) => Record<keyof Held, Col> | null }
 
 const empty = (n: number): Col => new Array(n).fill(null);
@@ -122,7 +122,7 @@ add('dv_open_interest', { show:'Level', plot:'Histogram', unit:'Coins', change_l
 
 /* a year of the rate, for a coin is settled every 1, 4 or 8 hours and the same normal rate then reads 0.005 % or 0.01 % (the user 2026-12-27: "jadi meaningnya straightforward") */
 add('dv_funding', { show:'Running rate', per:'A year', plot:'Histogram', ...PCT }, ['rate', 'paid', 'up', 'lo', 'bar', 'hit'], (D, p) => {
-  const by = (v: Col): Col => v.map((x, i) => times(x, p.per === 'A payment' ? 100 : 100 * 365 * 24 / (D.gap?.[i] ?? 8))), rate = by(D.fr), paid = by(D.paid), v = p.show === 'Paid rate' ? paid : rate, m = measure(v, p);
+  const by = (v: Col, hours?: Col): Col => v.map((x, i) => times(x, p.per === 'A payment' ? 100 : 100 * 365 * 24 / (hours?.[i] ?? 8))), rate = by(D.fr, D.due ?? D.gap), paid = by(D.paid, D.gap), v = p.show === 'Paid rate' ? paid : rate, m = measure(v, p);
   return { rate, paid, ...m, bar:barTone(v, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
 });
 
@@ -152,7 +152,7 @@ add('dv_ls_zscore', { plot:'Histogram', days:30, sd:2 }, ['z', 'up', 'lo', 'bar'
 });
 /* B: all accounts against the top traders (the fifth of the accounts with the largest margin), both as the share that is long: accounts for all, the size of the positions for the top */
 const long = (v: Col): Col => v.map(x => x === null || x === undefined ? null : 100 * x / (1 + x));
-add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all', 'top', 'up', 'lo'], (D, p, n) => { const all = long(D.ls), top = D.tp ? long(D.tp) : empty(n), { up, lo, st } = measure(p.ref_of === 'All accounts' ? all : top, p); return { all, top, up, lo, st } });
+add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all', 'top', 'up', 'lo'], (D, p, n) => { const all = long(D.ls), top = D.tp ? long(D.tp) : empty(n), { up, lo, st } = measure(p.ref_of === 'All accounts' ? all : top, p); return { all, top, up, lo, st, other:top.map(x => x === null ? null : 0) } });
 
 /* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
    cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle, or the first of the rolling ones, began with (what is open at its end less what
@@ -169,7 +169,7 @@ function buildups(D: ContractBars, n: number): Col[] {
 }
 add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
   const value = p.unit === 'USDT', parts = (byPrice(p) ? buildups(D, n) : [D.xl, D.xs, D.yl, D.ys]).map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
-  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = byPrice(p) ? D.oi[i - rolling(p)] ?? 0 : D.oi[i] === null ? 0 : D.oi[i]! - net(i);      // by the price a candle that stood still counts for nothing, so the parts do not add up to the way there
+  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = D.oi[i] === null ? 0 : D.oi[i - rolling(p)] ?? (byPrice(p) ? 0 : D.oi[i]! - net(i));      // what was open before is read, and only where it is not known counted back from the parts, which leave out what nobody knows (check round 2026-12-30, A3-1-F8)
     return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
   const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);
@@ -191,8 +191,8 @@ export const RATIO_TOP = 10;
 add('dv_trap', { show:'USDT', plot:'Histogram', days:PUBLISHED_DAYS, ...PCT }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px', 'share', 'ratio', 'tone', 'up', 'lo'], (D, p, n) => {
   const days = trapDays(p), H: Partial<Record<keyof Held, Col>> = days === PUBLISHED_DAYS ? D : (D.held ? D.held(days) : heldHere(D, days, n)) ?? {}, l = of(H.tl, n), s = of(H.ts, n), sizes = sided(s, l, p);
   const share = each(n, i => l[i] === null || s[i] === null || l[i]! + s[i]! <= 0 ? null : 100 * l[i]! / (l[i]! + s[i]!) - 50), top = Math.log10(RATIO_TOP), fold = (v: number) => Math.max(-top, Math.min(top, v));
-  /* the line of a comparison is measured on the longs' part, in both views, so that they mark the same candles; it ends where the bars can */
-  const m = measure(share, p), line = (v: Col): Col => v.map(x => { if (x === null) return null; const y = Math.max(-50, Math.min(50, x)); return p.show === 'Long ÷ short' ? fold(Math.log10((50 + y) / (50 - y))) : y }), one = p.show === 'Long %' || p.show === 'Long ÷ short';
+  /* the line of a comparison is measured on the longs' part, in both views, so that they mark the same candles. Farther out than the bars go it is not drawn: at their end it looked passed by none and touched by all (A3-1-F6) */
+  const m = measure(share, p), line = (v: Col): Col => v.map(x => { if (x === null) return null; const y = Math.max(-50, Math.min(50, x)), r = Math.log10((50 + y) / (50 - y)); return p.show !== 'Long ÷ short' ? y : Math.abs(r) < top ? r : null }), one = p.show === 'Long %' || p.show === 'Long ÷ short';
   return { share, ratio:share.map((x, i) => x === null ? null : fold(Math.log10(l[i]! / s[i]!))), tone:barTone(share, m.st, p.ref === 'Off'), ...(one ? { st:m.st } : {}), up:one ? line(m.up) : sizes.up, lo:one ? line(m.lo) : sizes.lo, trap_l:under(l), trap_s:s, big_l:sizes.far_b, big_s:sizes.far_a, in_l:of(H.el, n), in_s:of(H.es, n), px:D.c };
 });
 /* over the chart's own candles, each candle's average of what came in since the first one; the chart itself counts a chosen period from the contract's rows (entryDef.ts) */

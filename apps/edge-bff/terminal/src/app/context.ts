@@ -290,6 +290,7 @@ export interface Ctx {
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
   /** the days picked, and the first and the last candle themselves (their keys: an intraday period begins at an hour) */
   selectRangeOnChart: (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => void;
+  tipAt: (i: number | null) => void;                 // flow.ts: the figures of candle i, under a line another chart of the layout has put there
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
   /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
      from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not

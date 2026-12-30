@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -1225,3 +1226,14 @@ def test_the_figures_before_their_five_minutes_come_from_the_longer_candles(worl
         assert rows[first + step][0] == 0.0001 and rows[first + step][1] < 700 and rows[first][3] is not None, tf
     five = world.doc(files['5m']['current'])
     assert min(t for t, r in zip(five['t'], five['fr']) if r is not None) == begin and P.verify(world.db, world.store) == []
+
+
+def test_the_trap_over_a_hole_reads_as_on_the_page():
+    """trap_rule.json is read by the page's own test too (terminal/tests/calc/derivatives.test.ts)"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(P.derivatives.__file__)), "trap_rule.json"), encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    for c in cases:
+        bars = [(i * 300, 50 + 3 * math.sin(i / 25), math.sin(i * 1.7), None if c["hole"][0] <= i < c["hole"][1] else 5000 + 300 * math.sin(i / 40)) for i in range(1000)]
+        got = P.derivatives.trapped(bars, [(i + 1) * 300 for i in c["at"]])
+        # the page's four are longs, shorts at a loss, then the two mean prices: the order of the files' columns tl, ts, el, es
+        assert [v and pytest.approx(v, rel=1e-8) for v in c["expected"]] == [got.get((i + 1) * 300) and list(got[(i + 1) * 300]) for i in c["at"]], c["hole"]
