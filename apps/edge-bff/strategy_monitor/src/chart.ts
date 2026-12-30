@@ -106,7 +106,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
       paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host);
   }
   let press: { x: number; y: number; ax: boolean } | null = null;
-  host.addEventListener('pointerdown', e => { menu.hidden = true; const b = host.getBoundingClientRect(), x = e.clientX - b.left; if (yAuto) Object.assign(z, ext([lo, hi])); /* the module's gestures start from the range drawn; else the automatic axis stays out of the window, so a glide can end */ press = e.button === 0 ? { x: e.clientX, y: e.clientY, ax: x < G.L || e.ctrlKey || e.metaKey } : null }, true);
+  host.addEventListener('pointerdown', e => { menu.hidden = true; const b = host.getBoundingClientRect(), x = e.clientX - b.left; if (yAuto) Object.assign(z, ext([lo, hi])); /* the module's gestures start from the range drawn; else the automatic axis stays out of the window, so a glide can end */ press = e.button === 0 && e.pointerType !== 'touch' ? { x: e.clientX, y: e.clientY, ax: x < G.L || e.ctrlKey || e.metaKey } : null }, true);
   host.addEventListener('pointermove', e => { if (press?.ax && yAuto && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) yAuto = false }, true);
   host.addEventListener('pointerup', () => { press = null; requestAnimationFrame(() => { if (stale) layer() }) }, true);
   host.addEventListener('dblclick', e => { if (e.clientX - host.getBoundingClientRect().left < G.L) { yAuto = true; fy = [lo, hi]; requestAnimationFrame(paint) } });

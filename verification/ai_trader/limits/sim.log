@@ -1,0 +1,30 @@
+launched 37
+NONE since Mar 2025
+claude-1 strat 4 {'n': 496, 'eq': 2499.74, 'dd': 33.99, 'w24': -11.79, 'mxr': 16.73, 'mxn': 6, 'avg': 0.28}
+claude-2 strat 5 {'n': 361, 'eq': 3404.48, 'dd': 18.76, 'w24': -10.68, 'mxr': 33, 'mxn': 11, 'avg': 0.38}
+claude-3 strat 2 {'n': 351, 'eq': 1269.25, 'dd': 28.09, 'w24': -8.99, 'mxr': 18, 'mxn': 6, 'avg': 0.3}
+claude-4 strat 1 {'n': 58, 'eq': 124.84, 'dd': 13.27, 'w24': -3.13, 'mxr': 6, 'mxn': 2, 'avg': 0.15}
+claude-5 strat 4 {'n': 144, 'eq': 363.97, 'dd': 17.65, 'w24': -8.99, 'mxr': 21, 'mxn': 7, 'avg': 0.33}
+claude-6 strat 8 {'n': 421, 'eq': 3023.44, 'dd': 18.37, 'w24': -14.72, 'mxr': 33, 'mxn': 11, 'avg': 0.34}
+claude-7 strat 1 {'n': 242, 'eq': 598.85, 'dd': 23.15, 'w24': -15.01, 'mxr': 30, 'mxn': 10, 'avg': 0.29}
+claude-8 strat 2 {'n': 240, 'eq': 686.17, 'dd': 19.2, 'w24': -11.97, 'mxr': 30, 'mxn': 10, 'avg': 0.31}
+claude-9 strat 4 {'n': 257, 'eq': 327.12, 'dd': 24.71, 'w24': -13.73, 'mxr': 18, 'mxn': 6, 'avg': 0.17}
+claude-10 strat 6 {'n': 247, 'eq': 1454.66, 'dd': 19.4, 'w24': -7.88, 'mxr': 12, 'mxn': 4, 'avg': 0.4}
+variant | median DD, worst DD | worst 24h | max open risk | trades kept | avg R
+none               DD med  19.3 max  34.0 | 24h  -15.0 | open  33.0 n  11 | kept 100.0% | avgR 0.308 | logret/DD med 0.093
+cap15              DD med  19.3 max  34.0 | 24h  -13.7 | open  15.0 n   6 | kept  97.5% | avgR 0.302 | logret/DD med 0.089
+cap12              DD med  19.3 max  30.6 | 24h  -12.0 | open  12.0 n   6 | kept  94.9% | avgR 0.296 | logret/DD med 0.085
+cap9               DD med  19.5 max  28.1 | 24h  -12.0 | open   9.0 n   4 | kept  89.6% | avgR 0.284 | logret/DD med 0.075
+cap6               DD med  18.4 max  23.3 | 24h   -9.0 | open   6.0 n   4 | kept  78.8% | avgR 0.264 | logret/DD med 0.078
+one per coin       DD med  16.7 max  31.8 | 24h  -14.2 | open  21.0 n   7 | kept  82.5% | avgR 0.293 | logret/DD med 0.089
+one per coin+side  DD med  17.0 max  31.8 | 24h  -14.2 | open  21.0 n   7 | kept  83.3% | avgR 0.293 | logret/DD med 0.089
+side9              DD med  19.4 max  30.9 | 24h  -12.0 | open  18.0 n   6 | kept  91.4% | avgR 0.284 | logret/DD med 0.075
+brake6             DD med  20.8 max  41.4 | 24h  -15.0 | open  33.0 n  11 | kept  97.6% | avgR 0.309 | logret/DD med 0.083
+brake9             DD med  19.3 max  36.8 | 24h  -15.0 | open  33.0 n  11 | kept  99.1% | avgR 0.308 | logret/DD med 0.088
+batch3             DD med  19.3 max  32.9 | 24h  -15.0 | open  33.0 n  11 | kept  99.3% | avgR 0.304 | logret/DD med 0.089
+batch2             DD med  19.3 max  31.4 | 24h  -15.0 | open  33.0 n  11 | kept  97.9% | avgR 0.301 | logret/DD med 0.088
+lev10              DD med  19.3 max  34.0 | 24h  -15.0 | open  33.0 n  11 | kept 100.0% | avgR 0.308 | logret/DD med 0.093
+lev5               DD med  19.3 max  34.0 | 24h  -14.7 | open  30.0 n  10 | kept  98.9% | avgR 0.308 | logret/DD med 0.091
+cap9+coin          DD med  18.0 max  28.1 | 24h  -12.0 | open   9.0 n   4 | kept  79.9% | avgR 0.268 | logret/DD med 0.072
+cap9+coin+brake9   DD med  16.6 max  28.1 | 24h  -12.0 | open   9.0 n   4 | kept  79.7% | avgR 0.268 | logret/DD med 0.072
+cap12+coin         DD med  15.9 max  30.7 | 24h  -12.0 | open  12.0 n   5 | kept  82.2% | avgR 0.284 | logret/DD med 0.085

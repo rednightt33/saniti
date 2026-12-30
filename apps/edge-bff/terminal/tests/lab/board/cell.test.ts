@@ -1,8 +1,9 @@
 /* EXEC-INDICATOR-BOARD stage 1: a cell is extreme exactly where the Terminal says so, against its own words and against a plain computation written another way */
 import { describe, expect, it } from 'vitest';
 import { said } from '../../../src/app/lab/deriv/index';
-import { type Bars, type Col, seen, seriesOf, signalWord } from '../../../src/app/lab/board/cell';
+import { type Bars, type Col, middleOf, seen, seriesOf, signalWord } from '../../../src/app/lab/board/cell';
 import { COLUMNS, defaultsOf, DISTANCES, figuresOf, isContract, paramsOf } from '../../../src/app/lab/board/columns';
+import { paneOf, titleOf } from '../../../src/app/lab/board/words';
 
 /* a coin of 700 hourly candles and its contract, the same every run */
 const N = 700, rnd = (() => { let s = 11; return () => (s = s * 16807 % 2147483647) / 2147483647 })(), g = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.2832 * rnd()), line = (f: (i: number) => number | null): Col => Array.from({ length:N }, (_, i) => f(i));
@@ -29,23 +30,27 @@ describe('a cell of a futures or spot indicator', () => {
       for (let i = N - 150; i < N; i++) if (s.v[i] !== null) { const w = said(key, i, s.raw, p, N - 1, 'ready', false); candles++; coloured += +!!s.side[i]; if (/unusual|than usual<|(above|below) the band/.test(w) !== !!s.side[i]) throw new Error(`${key} ${JSON.stringify(p)} candle ${i}: ${s.v[i]} is ${s.side[i]}, the Terminal says "${w}"`) } }
     expect(candles).toBeGreaterThan(10_000); expect(coloured).toBeGreaterThan(300);
   }, 60_000);
-  it('Strength: both markets together above or below zero, each against its own last ones; Absorption: a large flow the price did not follow', () => {
+  it('Absorption: a large flow the price did not follow', () => {
     const met = new Set<string>();
-    for (const p of settings('dv_strength')) { const [a, b] = ['fut', 'spot'].map(k => seriesOf('dv_strength', p, k, B)), sum = (sign: number) => a.v.map((x, i) => x === null ? null : Math.max(0, sign * x) + Math.max(0, sign * (b.v[i] ?? 0))), up = sum(1), down = sum(-1), on = p.ref === 'Percentile' || p.ref === 'Standard deviation', high = limits(up, p), low = limits(down, p);
-      for (const s of [a, b]) for (let i = N - 200; i < N; i++) { const x = s.v[i], [v, l] = x !== null && x < 0 ? [down[i], low[i]] : [up[i], high[i]]; if (x === null || !l || Math.abs(v! - l[0]!) < 1e-9) continue; const want = on && v! > l[0]! && v! > 0 ? x >= 0 ? 1 : -1 : 0; if (s.side[i] !== want) throw new Error(`strength ${JSON.stringify(p)} candle ${i}: ${x} is ${s.side[i]}, not ${want}`); if (want) met.add(`strength ${want}`) } }
     for (const p of settings('dv_absorption')) for (const [k, sign] of [['took_l', 1], ['took_s', -1]] as const) { const s = seriesOf('dv_absorption', p, k, B); s.v.forEach((x, i) => { const want = p.ref !== 'Average' && s.raw.big[i] === 1 && x !== null && Math.sign(x) === sign ? 1 : 0; if (s.side[i] !== want) throw new Error(`absorption ${k} ${JSON.stringify(p)} candle ${i}: ${x} is ${s.side[i]}`); if (want) met.add(k) }) }
-    expect([...met].sort()).toEqual(['strength -1', 'strength 1', 'took_l', 'took_s']);
+    expect([...met].sort()).toEqual(['took_l', 'took_s']);
   }, 60_000);
   it('is beyond its limit on its own side, against the limits computed the slow way', () => {
-    const signed = new Set(['delta', 'change', 'rate', 'paid']), seenBoth = new Set<string>();
+    const signed = new Set(['delta', 'change', 'rate', 'paid', 'fut', 'spot']), seenBoth = new Set<string>();
     for (const key of keys) for (const p of settings(key)) for (const f of figuresOf(key, p)) { const s = seriesOf(key, p, f.k, B); expect(s.v).toHaveLength(N); expect(s.side).toHaveLength(N);
       if (key === 'dv_ls_zscore') { s.v.forEach((x, i) => expect(s.side[i]).toBe(x === null || Math.abs(x) <= p.sd ? 0 : Math.sign(x))); continue }
-      if (key === 'dv_absorption' || key === 'dv_strength') { if (p.ref === 'Average') expect(s.side.every(x => x === 0), `${key} average`).toBe(true); continue }     // the test above
+      if (key === 'dv_absorption') { if (p.ref === 'Average') expect(s.side.every(x => x === 0), `${key} average`).toBe(true); continue }     // the test above
       if (p.ref !== 'Percentile' && p.ref !== 'Standard deviation' || key === 'dv_ls_top' && (f.k === 'all') !== (p.ref_of === 'All accounts')) { expect(s.side.some(x => x !== 0), `${key} ${p.ref}`).toBe(false); continue }
       const v = f.one ? s.v.map(x => x === null ? null : Math.abs(x)) : f.k === 'ratio' ? seriesOf(key, { ...p, show:'Long %' }, 'share', B).v : s.v, at = limits(v, p);
       for (let i = N - 200; i < N; i++) { const x = v[i], l = at[i], near = l && x !== null && l.some(y => Math.abs(y! - x) < 1e-9 * Math.max(1, Math.abs(x))); if (near) continue; const want = x === null || !l ? 0 : x > l[0] ? 1 : x < l[1] ? -1 : 0, ownSide = f.one ? want === 1 && x !== 0 : !signed.has(f.k) && f.k !== 'share' && f.k !== 'ratio' || (want > 0) === (x! >= 0);
         if (s.side[i] !== (ownSide ? want : 0) && !(f.one && want < 1 && !s.side[i])) throw new Error(`${key} ${f.k} ${JSON.stringify(p)} candle ${i}: ${x} between ${l} is ${s.side[i]}`); if (s.side[i]) seenBoth.add(key) } }
-    expect([...seenBoth].sort()).toEqual(keys.filter(k => !['dv_ls_zscore', 'dv_absorption', 'dv_strength'].includes(k)).sort());
+    expect([...seenBoth].sort()).toEqual(keys.filter(k => !['dv_ls_zscore', 'dv_absorption'].includes(k)).sort());
+  }, 60_000);
+  it('the line a figure is drawn against is the one that coloured it, and the middle said in words is the one that kept a side out (the audit of 2026-12-30, A5)', () => {
+    let out = 0; for (const key of keys) for (const p of settings(key).filter(q => q.ref === 'Percentile' || q.ref === 'Standard deviation')) for (const f of figuresOf(key, p)) { const s = seriesOf(key, p, f.k, B); if (f.one || !s.up || !s.lo || key === 'dv_ls_zscore' || key === 'dv_ls_top' && (f.k === 'all') !== (p.ref_of === 'All accounts')) continue;
+      const mid = middleOf(key, f.k); for (let i = N - 200; i < N; i++) { const x = s.v[i], u = s.up[i], l = s.lo[i]; if (x === null || u === null || l === null || Math.abs(x - u) < 1e-9 || Math.abs(x - l) < 1e-9) continue; const side = x > u ? 1 : x < l ? -1 : 0; if (side === s.side[i]) continue; if (mid === null || s.side[i] !== 0) throw new Error(`${key} ${f.k} ${JSON.stringify(p)} candle ${i}: ${x} between ${l} and ${u} is ${s.side[i]}`); out++ } }
+    expect(out, 'a high that is under its middle, or a low that is over it').toBeGreaterThan(20);
+    for (const k of ['fut', 'spot']) { const p = defaultsOf('dv_strength'), s = seriesOf('dv_strength', p, k, B), at = limits(s.v, p); expect(s.up!.at(-1)).toBeCloseTo(at.at(-1)![0]!, 9); expect(paneOf('dv_strength', 'HYPE', '1h', p, k).under.filter(o => !o.limit).map(o => [o.k, o.from])).toEqual([[k, 'own']]); expect(titleOf('dv_strength', 'HYPE', '1h', p, k)).toContain(k === 'fut' ? '(futures,' : '(spot,') }
   }, 60_000);
 });
 

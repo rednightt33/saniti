@@ -78649,7 +78649,8 @@
     "M1744",
     "M1745",
     "M1746",
-    "M1784"
+    "M1784",
+    "M1802"
    ],
    "finding": "To check: that no rule, alarm, line or count takes a figure older than its candle; that a hole neither ends nor begins a signal, and that a close whose figures come late is judged once and only while it is the newest; that no part of a look beside the trades can stop or delay them; that an AI can close while candles are read; that a coin whose price stands still is told of and a quiet one is not; that the journal names every launched strategy, says its state from the row, and fits an answer whatever is in it; that a version keeps a test only of the same rule.",
    "fix_note": "apps/asset-indicator-worker/src/relative.ts (ownPointAt, whole), alarm.ts (Seen.known, ago, then), room.ts (checked), sheet.ts (missing), live.ts, contract.ts (EVEN); apps/ai-gateway/app/engine/desk.py (heard, held, levels, apart), main.py (prices), worker.py (_json), reading.py, tools.py (strategies_text, runs_text, report_csv), cases.py (per_coin), store.py (NOT_TRADED, HOLDS), replayed.py; database/migrations/20261230_120_ai_trader_tests_stay.sql",
@@ -80511,6 +80512,419 @@
    "from": "scan",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/indicator-board",
+   "finding_id": "Indicators tab",
+   "title": "A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours",
+   "errors": [],
+   "finding": "To check: that every figure, colour and Y or N of the table is what the Terminal's own chart shows for the same coin, timeframe and settings, on all 11 coins, live and at the last close, also as far back as a cell is set to look; that a setting of one cell stays with that cell; that a condition beside a column (\"Only if also\") is read on its own candles; that Latest and the 24h map name the same candles as the chart; that the table comes back on another device and two devices do not undo each other; that a visitor, a paid account and the live site never get the tab, its script or its worker, nor the name of a lab indicator; that nothing is asked while the tab is hidden; the menus on an iPhone; a day whose files are late.",
+   "fix_note": "apps/edge-bff/strategy_monitor/src/board/; apps/edge-bff/terminal/src/app/lab/board/, lab/deriv/look.ts; apps/asset-publisher/board.py; apps/terminal-api/app/main.py (derivatives \"board\"); apps/edge-bff/shared/edge-session.ts (edge.board)",
+   "author_test": "107 tests of the page, 50 of the table's figures, 2,788 of the Terminal; its look check (seven parts, phone to desktop); the real shell with two devices of one account; HYPE's published files beside its chart's: 69,436 figures of 23 indicators, no colour differs, 2026-12-30. Not opened on the beta by its author.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-INDICATOR-BOARD",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "e1e6a0e07",
+    "4da2fceca",
+    "3b3a69567",
+    "b4e96f9a7",
+    "7f8d32551",
+    "4b2655d89",
+    "d45346003",
+    "1b609c315"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1724",
+   "finding_id": "M1724",
+   "title": "A cell of the Indicators tab could miss a signal of some candles ago",
+   "errors": [
+    "M1724"
+   ],
+   "finding": "HAKA/HAKI on 4 hours, 8, 18 and 23 candles ago: the files of the chart give an extreme, the short file none (13 of 50 candles; 2 of 50 on 1 hour).",
+   "fix_note": "ERRORS M1724, Fixed",
+   "author_test": "By its author only: HYPE's published files side by side, and tests of what each column needs (terminal/tests/lab/board/coin.test.ts, feed.test.ts; strategy_monitor/tests/board.test.ts).",
+   "recheck_action": "Hold the short file of other coins against the files of their charts, with long settings and a large N.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1724",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "2e799b904"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1790",
+   "finding_id": "M1790",
+   "title": "Long/Short Trap of another number of days than 3 said a different figure in every timeframe",
+   "errors": [
+    "M1790"
+   ],
+   "finding": "HYPE, 2 days, 07:00 WIB: 66.8 % of the open positions at a loss were longs on 15 minutes, 51.6 % on an hour. Against every 5 minutes: 15 minutes 1.2 points off in the median (12 % of the candles over 5 points), an hour 2.6 (23 %).",
+   "fix_note": "ERRORS M1790, Fixed",
+   "author_test": "By its author only: HYPE's real files: 0.00 points off in the last 24 hours, 1 and 2 days, 15m and 1h; coin.test.ts (1, 2, 3 days in five timeframes against every 5 minutes; fails on the old code).",
+   "recheck_action": "Hold Long/Short Trap at 2 days of other coins against a count from every 5 minutes, in the first minutes of an hour and of a day too.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1790",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1791",
+   "finding_id": "M1791",
+   "title": "The largest \"Longs liquidated\" came last: figures drawn under zero were ranked upside down",
+   "errors": [
+    "M1791"
+   ],
+   "finding": "Sorted high to low, Longs liquidated began with $0 and ended with the largest; \"Lower than 99 % of the last 300\" stood beside the largest of them; \"Sort by most extreme\" was right by accident only.",
+   "fix_note": "ERRORS M1791, Fixed",
+   "author_test": "By its author only: board.test.ts: every one-sided figure of every futures indicator, a large coin over a small one (fails on the old code).",
+   "recheck_action": "Sort each liquidation, trap, flow, taker and absorption column and look at the order and the line over the chart.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1791",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1792",
+   "finding_id": "M1792",
+   "title": "\"Only if also\" on longer candles read what nobody knew yet",
+   "errors": [
+    "M1792"
+   ],
+   "finding": "A 5-minute column with \"RSI 1h low\" beside it: the candle of 16:05 was coloured by the RSI the hour had at 16:59. Latest and the 24h map showed signals that could not have been seen.",
+   "fix_note": "ERRORS M1792, Fixed",
+   "author_test": "By its author only: coin.test.ts: for four moments and four timeframes, every figure of all 23 indicators on the candles \"as they stood\" is that of a coin that was given nothing later; board.test.ts: a fall in the last ten minutes of an hour (fails on the old code).",
+   "recheck_action": "Pick a signal of Latest with a condition on longer candles and compute it by hand with the data until its close.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1792",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1793",
+   "finding_id": "M1793",
+   "title": "Short Accounts, Long Accounts and the Z-Score said \"–\" in the first minutes of every candle",
+   "errors": [
+    "M1793"
+   ],
+   "finding": "At 16:00 to about 16:06 every cell of the three on an hour is empty, on 5 minutes always.",
+   "fix_note": "ERRORS M1793, Fixed",
+   "author_test": "By its author only: coin.test.ts: 5, 15 and 60 minutes, one to four readings late.",
+   "recheck_action": "Look at the three columns at the first minutes of an hour.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1793",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1794",
+   "finding_id": "M1794",
+   "title": "HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them",
+   "errors": [
+    "M1794"
+   ],
+   "finding": "A futures figure beyond its own 95th percentile without a colour, and coloured ones within it: on 5 minutes about half of each (four coins). The sentence of the settings said \"above the 95th percentile\"; for Funding, CVD, Trap and Buyers % it also left out that a low has to be under the middle.",
+   "fix_note": "ERRORS M1794, Fixed",
+   "author_test": "By its author only: cell.test.ts: for every futures figure and kind of limit, the line drawn is the one that coloured, and the middle that is named is the one that kept a side out.",
+   "recheck_action": "Read the sentence of each futures column beside its chart for a coin that is just over and just under the line.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1794",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1795",
+   "finding_id": "M1795",
+   "title": "The Indicators tab said \"Live\" of figures that were not",
+   "errors": [
+    "M1795"
+   ],
+   "finding": "No live price ever came: \"Loading\" beside 32 cells coloured from the files of 07:00. The futures service dead before the page was opened: \"Live\" for ever. One coin stopped: \"Live\". A stream that hangs: \"Live\" for 6 minutes, never asked for again. The session ended: nothing says so, and the prices do not come back after signing in again. A coin whose files failed for 79 seconds was not asked for again for 12 hours, under \"EDGE tries again\".",
+   "fix_note": "ERRORS M1795, Fixed",
+   "author_test": "By its author only: door.test.ts, feed.test.ts, board.test.ts; look check part fresh: each of these states in the built page, and back again by itself.",
+   "recheck_action": "Open the tab with the live service stopped, stop one coin, end the session, and read the pill, the ring and the colours.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1795",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1796",
+   "finding_id": "M1796",
+   "title": "One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times",
+   "errors": [
+    "M1796"
+   ],
+   "finding": "RSI 15 in place of 14: the full files of 11 coins with their futures rows, the worker from 50 to 400 MB and one picture up to 1.6 s (7 s on a slow phone). Settings tried and left kept their figures. At the first opening on the beta 8 streams and 2.8 MB for what one gives in 0.7.",
+   "fix_note": "ERRORS M1796, Fixed",
+   "author_test": "By its author only: HYPE: RSI 15 and 21, EMA 50 stay on the short file (at most 2e-7 off); EMA 200 keeps 1,200 of 8,712 candles, 7e-5 off, no other colour. coin.test.ts, feed.test.ts (11 files one by one: 2 streams, no day asked for twice). One picture of 11 coins: 97 to 104 ms with every coin moving.",
+   "recheck_action": "Change settings for some minutes and watch the worker's memory; open the tab on a slow line and count the streams.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1796",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1797",
+   "finding_id": "M1797",
+   "title": "On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window",
+   "errors": [
+    "M1797"
+   ],
+   "finding": "On an iPhone nothing opened a cell's menu; after a tap the chart lay below the screen; in Add indicator three indicators could not be pressed because the choices lay over the list; a field enlarged the page.",
+   "fix_note": "ERRORS M1797, Fixed",
+   "author_test": "By its author only: look check part phone, 390x664 and 360x640 with a real touch: 13 checks each.",
+   "recheck_action": "On a real iPhone: hold a cell, a title and a ticker, tap a cell, add an indicator, edit a setting.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1797",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc",
+    "f77b71e5b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1798",
+   "finding_id": "M1798",
+   "title": "The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced",
+   "errors": [
+    "M1798"
+   ],
+   "finding": "\"Nothing was extreme in the last 24 hours\" with no file read yet; with 1D chosen over a column of 1h the line above the chart said the hour's figure without a word; 999 became 99.9, \"97,5\" became 99.9, each followed by \"Settings saved\".",
+   "fix_note": "ERRORS M1798, Fixed",
+   "author_test": "By its author only: board.test.ts; look check parts windows, fresh, cells.",
+   "recheck_action": "Type numbers out of range, with a comma and empty, in the settings and in a condition.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1798",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1799",
+   "finding_id": "M1799",
+   "title": "One press in six on a cell of the Indicators tab did nothing",
+   "errors": [
+    "M1799"
+   ],
+   "finding": "A press of 90 ms on a cell whose figure changes: 4 of 24 did not pick it; of 320 ms, 7 of 24. No error, nothing in a log.",
+   "fix_note": "ERRORS M1799, Fixed",
+   "author_test": "By its author only: 0 of 24 at 90 and at 320 ms; look check part cells, a slow press fourteen times.",
+   "recheck_action": "Press cells of fast columns at a normal pace for a minute; look at the other pages with live tables (Watchlist, Leaderboard, Trades).",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1799",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "41dd99fcc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1800",
+   "finding_id": "M1800",
+   "title": "After a tap that also chose something the crosshair was gone",
+   "errors": [
+    "M1800"
+   ],
+   "finding": "Sector's Cumulative return window: gone after 6 of 9 taps; the Terminal's Institutional vs Retail window: always.",
+   "fix_note": "ERRORS M1800, Fixed",
+   "author_test": "By its author only: 9 of 9 taps in Sector's window, and every chart of the module tapped by verification/charts/finger_check.mjs and terminal_look/finger_check.mjs.",
+   "recheck_action": "On a real iPhone: tap a line, a dot and a day on Sector, Leaderboard and the Terminal's windows and read the crosshair.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1800",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "4275e5612",
+    "2c8bbd7e1",
+    "60df3eabf"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1801",
+   "finding_id": "M1801",
+   "title": "On a phone a window opened from the Terminal's right panel lay under that panel",
+   "errors": [
+    "M1801"
+   ],
+   "finding": "At 1100 px and below a window opened from the Broker activity panel stood behind it, unseen.",
+   "fix_note": "ERRORS M1801, Fixed",
+   "author_test": "By its author only: three windows at 390 px with the browser's own touch input (terminal_look/finger_check.mjs).",
+   "recheck_action": "On a real phone and a tablet: open every window of the right panel, close it, dock it back, and open the panel over a window by its button.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1801",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "60df3eabf"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/charts-by-finger",
+   "finding_id": "Charts by finger",
+   "title": "A finger moves, zooms and reads every chart of the shared module on a phone",
+   "errors": [],
+   "finding": "To check, on a real iPhone and a real Android phone: a slide sideways moves each chart and never the page, up and down scrolls the page and never the chart, two fingers zoom what is between them, a finger that rests a moment reads, a tap keeps its crosshair; the held menus of Pattern Scan and the Indicators tab still open; a mouse does what it did.",
+   "fix_note": "apps/edge-bff/shared/chart-zoom.ts (fingers), CHART_INTERACTIONS.md C12",
+   "author_test": "36 charts with the browser's own touch input at 390 px, 2026-12-30; the pages' own pointer checks unchanged. No WebKit.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-INDICATOR-BOARD, \"Chart digeser dengan jari di HP\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Charts",
+   "fix_commits": [
+    "4275e5612",
+    "2c8bbd7e1",
+    "60df3eabf"
+   ],
+   "from": "feature"
   }
  ]
 }
