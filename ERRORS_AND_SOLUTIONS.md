@@ -25875,19 +25875,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 
 ### M1749 — Parts of a question went missing without a word: "selain", "kemarin", numbers in words, codes in small letters, how many (found 2026-12-30 by an agent of the same check with replies written by hand, and by the agent in "berapa persen saham LQ45"; fixed the same day in `4f11bf7a3` and `50fa62d12`, on the beta; tested by its author only)
 
-- **Symptom:** "saham selain bank" could give the banks; "RSI di bawah 30 kemarin" today's; "net buy asing antm" another stock's; "5 saham" ten; "lima ratus miliar" five billion; "berapa persen" a count and no percent.
+- **Symptom:** "saham selain bank" could give the banks; "RSI di bawah 30 kemarin" today's; "net buy asing antm" another stock's; "5 saham" ten; "lima ratus miliar" five billion; "berapa persen" a count and no percent, and asked again of the model after the first fix a table of all forty indices in which LQ45 was one row.
 - **Verified root cause:** the checks after the model (`lost`, `slip`, `either`, `timeless`) read digits, capitals and "atau" alone.
 - **General class:** a check made for the form the first case had. KS-44.
-- **Solution (at the checks):** `said-in.ts` reads number words, codes in small letters, exclusions, past days and counts; `kept`, `anotherDay`, `asMany`, `denied` ask for them once, each with a right and a wrong form.
+- **Solution (at the checks):** `said-in.ts` reads number words, codes in small letters, exclusions, past days and counts; `kept`, `anotherDay`, `asMany`, `denied` ask for them once, each with a right and a wrong form. A table by index narrowed to one index is the list of that index, with its share (`d44346b5b`); "kemarin" is not asked for again where the broker data ends before it, and `behind` says so.
 - **Verified:** `tests/audit3.test.ts`: each is asked for once and stands when written so again; whole questions cost no second call.
 - **Lesson:** a new check is tried with the same thing said in words, in small letters and in slang.
 
 ### M1750 — A number that was replaced was told only if the model wrote so, and the program threw its note away; a fault of the program was sent back to the model as its own (found 2026-12-30 by an agent of the same check, the second by the agent while fixing it; fixed the same day in `50fa62d12`, on the beta; tested by its author only)
 
-- **Symptom:** "RSI 10" on the page is worked out at 9: with an empty note nobody knew. Beside a chart "Likuid dibaca sebagai ..." vanished as soon as the program had a word of its own. A pattern built wrong in the new code came back as "The answer is no JSON of the given form", twice, each time paid for.
+- **Symptom:** "RSI 10" on the page is worked out at 9: with an empty note nobody knew. Beside a chart "Likuid dibaca sebagai ..." vanished as soon as the program had a word of its own; kept, a note could then say the opposite of the program ("jadi dipakai MACD standar" over a MACD 5/35/5). A pattern built wrong in the new code came back as "The answer is no JSON of the given form", twice, each time paid for.
 - **Verified root cause:** nothing compared the numbers of the question with those of the request; `listedOn` set the note in place of adding to it; the reader of the reply took every `SyntaxError` for bad JSON.
 - **General class:** what the person has to know rests on the model's goodwill; an error class that two sources throw.
-- **Solution:** `replaced` writes the sentence itself; the model's sentences stay unless they are of the same settings; `NoJson` is the reader's own error.
+- **Solution:** `replaced` writes the sentence itself; the model's sentences stay unless they are of the same settings, or of the length of an indicator the program tells of (`d44346b5b`); `NoJson` is the reader's own error.
 - **Verified:** `tests/audit3.test.ts`.
 - **Lesson:** a guarantee is the program's to give; a caught error is one that only that place can throw.
 

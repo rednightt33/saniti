@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`, then `7cdcd8dc` on `d44346b5b`
+
+- **The user's go (2026-12-30):** "Setiap temuan kamu verifikasi kembali, dan apabila ada yang perlu dikonfirmasi, konfirmasi ke saya. Otherwise, feel free to deploy." The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` locked to `live`.
+- **Sync:** `origin/main` (`99f7f43bb`, EXEC-AI-TRADER and the alerts of other sessions) merged before the uploads, the tests run on the merge; nothing WAITING or BUILDING.
+- **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model. 4. `screener-table-beta` `7cdcd8dc`** on `d44346b5b`: what those showed (ERRORS M1749, M1750). No migration, no variable, no new service.
+- **What it costs:** nothing more by itself. A call given up is now counted against the day's US$ 2 at US$ 0.001 at least (Max: 0.004), so the day's money ends sooner on slow days.
+- **Rollback:** `edge-bff` `7d637930` (`112ca0c62`), `screener-table-beta` `412ebd52` (`4af774721`), the page first; either page reads either engine's answers.
+
 ## 2026-12-30 — EXEC-AI-TRADER, the audit of seven sub-agents: `asset-indicator-worker` `be285605`, `ai-trader-engine` `047e2255`, `ai-gateway` `14662ead`, `edge-bff` `7d637930` on `112ca0c62`
 
 - **The user's go (2026-12-30):** "Setelah temuan tersebut ada, kamu verifikasi kembali, dan unless ada yang perlu saya konfirmasi, feel free untuk lakukan deployment." New conditions, limits, risk, cost and looks are not in it and were not touched. The live site is not in it.

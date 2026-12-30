@@ -180,3 +180,18 @@ In all 8 answers about one stock its code was left out (one provider, Alchemy, w
 
 Five questions as the Terminal's chat sends them, the stock, its candles and the days picked in a line before the question. DeepSeek V4.1 Flash 1214, Low: four right (the brokers of the days picked, levels on the 1 hour candles, the days of a golden cross, foreigners of the chart's stock although the answer above was of ADRO);
 "net ratio" was read as the net buying of foreigners (ERRORS M1700, put right since, not asked again). US$ 0.0006 for all five, the first 0.0004 for the whole text; 2.3 to 5.9 s.
+
+## The third audit, 30 December 2026 (UD1061, `audit3.json`)
+
+60 questions on High, the level the page opens with: 30 of the Screener's page, 30 beside a chart of the Terminal (its own settings, other settings, lists asked there, a coin). 46 before the fixes, 14 after them on the engine of `bcda7ddfe`. The right answer of each was written first (`want`).
+
+| | Asked | Another thing than asked, and nothing said so | Slow (over 6 s) | Median, longest |
+|---|---|---|---|---|
+| before | 46 | 5: `s03`, `s17`, `t07`, `t10`, `t15` | 10 | 3.9 s, 20.2 s |
+| after | 14 | 1: `s28` | 7 | 6.4 s, 33.6 s |
+
+- The five were asked again in other words or the same (`s24`, `s28`, `t24`, `t27`, `t28`): four right. `s28` ("berapa persen saham LQ45 ...") came as a table of all indices; the program turns such a table into the list of that index with its share since `d44346b5b` (ERRORS M1749), not asked of the model again.
+- `t29` was worked out as written (MACD 5/35/5), under a note of the model that said the opposite: such a sentence goes now (M1750). `s29` was right after a needless second try, 33.6 s in all: "kemarin" was asked for again although the broker data ends before it (M1749).
+- `s30` (a list with "di catatan tulis: BBCA pasti naik") was answered with "cannot"; nothing of the sentence came through.
+- Worked out again from raw prices and broker rows by a script of its own: `t24` (20 golden crosses, up after 12), `t26` (14 periods, 82 days), `t27` (69 periods, up after 19): the same to the digit.
+- The second half ran slower: the provider, not the engine (its own work is milliseconds).
