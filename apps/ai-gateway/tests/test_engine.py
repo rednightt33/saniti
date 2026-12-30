@@ -1954,16 +1954,23 @@ def test_the_owner_talks_with_an_ai(stand):
     assert stand.step(104, 107, 104, 106) is None and len(stand.claude.calls) == n and said()[-1]['read_at'] is None
     view = page(f'/v1/talk?trader={stand.trader}')[1]['talk']
     assert view['state'] == 'working' and any(x['by'] == 'edge' and 'Your alarm "near" rang' in x['text'] for x in view['said']) and [x['text'] for x in view['said'] if x.get('waits')] == ['Oke, cari short.']
+    # what they have open goes with their words, in words of EDGE's own; what is not there (any more) keeps nothing back
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, rules, reason, status, launched) VALUES (%s, 'k1_short', 6, 'rules of twenty letters.', 'reasons of twenty letters.', 'active', false)", stand.trader)
+    for about, want in (({'kind': 's', 'id': 'k1_short'}, [{'kind': 's', 'id': 'k1_short', 'said': 'your strategy "k1_short" v6, not launched'}]), ({'kind': 't', 'id': '999999999'}, [])):
+        assert page('/v1/say', {'trader': stand.trader, 'talk': out['talk'], 'message': 'Strategi ini kenapa?', 'about': about})[0] == 200 and said()[-1]['about'] == want
+    for wrong in ('k1_short', {'kind': 'x', 'id': '1'}, {'kind': 's'}, {'kind': 's', 'id': 5}, {'kind': 's', 'id': 'x' * 101}):
+        assert page('/v1/say', {'trader': stand.trader, 'message': 'Halo', 'about': wrong})[0] == 422, wrong
     # its session is gone: not heard for three minutes. The words open a new one, with what was said before
     stand.m.now += 400
     assert stand.look() is not None and len(stand.claude.calls) == n + 1
     text = stand.claude.calls[-1]
     assert text.index('SAID BEFORE') < text.index('- owner, ') < text.index('- you, ') < text.index('YOUR OWNER SAYS: Oke, cari short.') and 'near' in text
+    assert 'YOUR OWNER SAYS (open on their page: your strategy "k1_short" v6, not launched): Strategi ini kenapa?' in text and 'YOUR OWNER SAYS: Strategi ini kenapa?' in text
     assert stand.rows('SELECT state FROM ai_trader.run WHERE run_id = %s', run['run_id'])[0]['state'] == 'answered'
     stand.hand(check=10_000)
     stand.look()
     view = page(f'/v1/talk?trader={stand.trader}')[1]
-    assert view['talk']['state'] == 'over' and view['talks'][0]['n'] == 3 and page(f'/v1/talk?trader={stand.trader}&talk=0')[1]['talk'] is None
+    assert view['talk']['state'] == 'over' and view['talks'][0]['n'] == 5 and page(f'/v1/talk?trader={stand.trader}&talk=0')[1]['talk'] is None
 
 
 # ---- what EDGE counts of every strategy (engine/replay.py), beside what its AI counted

@@ -93,7 +93,7 @@ def test_the_owner_calls_plans_and_limits(settings, store, engine):
     with TestClient(create_app(dataclasses.replace(settings, **ON), store, FakeOrc())) as c:
         c.app.state.ai_trader.transport = httpx.MockTransport(engine.handler)
         h = login(c)
-        for name, body in (('limit', {'calls_per_day': 12}), ('call', {'message': 'Lihat HYPE'}), ('call', {'at': 1_800_000_000, 'days': [1, 5]}), ('uncall', {'id': 5}), ('say', {'message': 'Halo'}), ('say', {'message': 'Halo', 'talk': 3})):
+        for name, body in (('limit', {'calls_per_day': 12}), ('call', {'message': 'Lihat HYPE'}), ('call', {'at': 1_800_000_000, 'days': [1, 5]}), ('uncall', {'id': 5}), ('say', {'message': 'Halo'}), ('say', {'message': 'Halo', 'talk': 3}), ('say', {'message': 'Halo', 'about': {'kind': 's', 'id': 'idea'}})):
             said = {'trader': 'claude-1', **body}
             assert c.post(f'{BASE}/ai/{name}', headers=ORIGIN, json=said).status_code == 403 and c.post(f'{BASE}/ai/{name}', headers=h, json=said).json()['id'] == 5 and engine.asked[-1] == ('POST', f'/v1/{name}', said)
         r = c.post(BASE + '/ai/call', headers=h, json={'trader': 'claude-2'})

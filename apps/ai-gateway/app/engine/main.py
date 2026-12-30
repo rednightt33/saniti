@@ -9,7 +9,7 @@ no order leaves EDGE. One process works at a time (an advisory lock), so a deplo
    POST /v1/call             key: {"trader", "message"?}: call it now; {.., "at", "days"?}: at that moment (UTC seconds), and again on those days of the week (1 Monday to 7 Sunday, WIB) at that time
    GET  /v1/replay           key: ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI (replay.py)
    GET  /v1/talk             key: ?trader=&talk=: its talks with the owner and what was said in one (talk.py)
-  POST /v1/say              key: {"trader", "message", "talk"?}: the owner's words in a talk, without its number in a new one; the session at work is given them, else one is opened
+  POST /v1/say              key: {"trader", "message", "talk"?, "about"?: {"kind": s, e or t, "id"}}: the owner's words in a talk, without its number in a new one, with the strategy, test or trade they have open; the session at work is given them, else one is opened
   POST /v1/uncall           key: {"trader", "id"}: take such a call back
 
 Settings (app/config.py engine): AI_ENGINE_DATABASE_URL (ai_trader_engine_login), AI_ENGINE_KEY (edge-bff's), INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY, AI_TRADERS (the slots) and per slot AI_TRADER_TASK_<NAME> (the id
@@ -280,7 +280,11 @@ def create_app(settings=None, engine=None, loop=True):
             return bad('This AI has no scheduled task to call.', 409, 'NOT_CONNECTED')
         if (await e.desk.one(c, 'SELECT paused FROM ai_trader.account WHERE trader = %s', trader))['paused']:
             return bad('It is paused. Continue it first.', 409, 'PAUSED')
-        got = await talk.begin(c, trader, at, words.strip(), e.desk.now())
+        x = b.get('about')
+        if x is not None and not (isinstance(x, dict) and x.get('kind') in ('s', 'e', 't') and isinstance(x.get('id'), str) and 1 <= len(x['id']) <= 100):
+            return bad('about is {kind: s, e or t, id}, or left out.')
+        x = x and await talk.about(c, trader, x)            # gone meanwhile: the words are what counts, they go without it
+        got = await talk.begin(c, trader, at, words.strip(), e.desk.now(), x)
         if got is None:
             return bad('There is no such talk.', 404, 'NO_TALK')
         asyncio.get_running_loop().call_later(SOON_S, e.soon.set)

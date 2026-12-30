@@ -1219,7 +1219,7 @@ def test_an_ai_answers_its_owner_and_waits(gateway, database, monkeypatch):
         c.execute('INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING', (t,))
         refuses(gateway, 'answer_owner', 'Your owner began no talk in this call', trader=t, call=run, text='Halo')
         talk = one("INSERT INTO ai_trader.talk (trader, title) VALUES (%s, 'Short') RETURNING talk_id", t)['talk_id']
-        ask = lambda words: one("INSERT INTO ai_trader.said (talk_id, by, words) VALUES (%s, 'owner', %s) RETURNING said_id", talk, words)['said_id']      # noqa: E731
+        ask = lambda words, about='[]': one("INSERT INTO ai_trader.said (talk_id, by, words, about) VALUES (%s, 'owner', %s, %s) RETURNING said_id", talk, words, about)['said_id']      # noqa: E731
         waits = lambda: one('SELECT waits_at FROM ai_trader.run WHERE run_id = %s', run)['waits_at']      # noqa: E731
         # it is shown under a reading once, and given with a writing
         first = ask('Cari short.')

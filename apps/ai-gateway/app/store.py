@@ -252,8 +252,8 @@ class Store:
         """what the owner said in a talk and no session was given; `told`: this one is given it now, and is at work with it"""
         if told:
             return sorted(await self._all("""UPDATE ai_trader.said s SET read_at = now(), run_id = %s FROM ai_trader.talk t WHERE t.talk_id = s.talk_id AND t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL
-                RETURNING s.said_id, s.talk_id, s.words""", (run_id, trader)), key=lambda r: r['said_id'])
-        return await self._all("SELECT s.said_id, s.talk_id, s.words FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL ORDER BY s.said_id", (trader,))
+                RETURNING s.said_id, s.talk_id, s.words, s.about""", (run_id, trader)), key=lambda r: r['said_id'])
+        return await self._all("SELECT s.said_id, s.talk_id, s.words, s.about FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.by = 'owner' AND s.read_at IS NULL ORDER BY s.said_id", (trader,))
 
     async def talk_now(self, trader, run_id):
         """the talk this call is in: the one its session was last given words of, with when that was and when it last answered"""
@@ -293,7 +293,7 @@ class Store:
             # what its owner said stays in sight: it holds until the owner says otherwise
             'owner': [{'at': r['at'], 'text': x.removeprefix(told)} for r in await self._all('''SELECT called_at AS at, reasons FROM ai_trader.run WHERE trader = %(t)s AND owner AND state <> 'refused' AND reasons::text LIKE %(q)s
                 UNION SELECT a.at, jsonb_build_array(a.words) FROM ai_trader.added a JOIN ai_trader.run USING (run_id) WHERE trader = %(t)s AND NOT run.owner AND a.owner ORDER BY at DESC LIMIT 10''', {'t': trader, 'q': f'%{told}%'}) for x in r['reasons'] if x.startswith(told)],
-            'talk': await self._all("SELECT s.at, s.by, s.words, s.talk_id FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.at > now() - interval '7 days' ORDER BY s.said_id DESC LIMIT 12", (trader,)),
+            'talk': await self._all("SELECT s.at, s.by, s.words, s.about, s.talk_id FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.at > now() - interval '7 days' ORDER BY s.said_id DESC LIMIT 12", (trader,)),
             'files': await self._all('SELECT file_id, created_at, name, about, size FROM ai_trader.file WHERE trader = %s ORDER BY file_id DESC LIMIT %s', (trader, newest)),
             'strategies': await self.strategies(trader), 'replayed': await self.replayed(trader),
             'experiments': await self._all(TESTS.format(where='') + ' LIMIT %s', (trader, newest)),

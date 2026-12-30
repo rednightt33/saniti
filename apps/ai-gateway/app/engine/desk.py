@@ -11,7 +11,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..checks import FEE_PCT, LEAST_REWARD, OWNER, TALKS, WAIT_HEARD_S, laid, reward, waits
+from ..checks import FEE_PCT, LEAST_REWARD, OWNER, TALKS, WAIT_HEARD_S, laid, reward, seen, waits
 from ..reading import plain, seconds_of, stands_at, value_of
 from ..worker import Unavailable
 from . import rules
@@ -565,14 +565,14 @@ class Desk:
         out = []
         for talk in dict.fromkeys(s['talk_id'] for s in said):
             new, before, room = [s for s in said if s['talk_id'] == talk], [], TALK_CHARS
-            for s in await (await c.execute('SELECT at, by, words FROM ai_trader.said WHERE talk_id = %s AND said_id < %s ORDER BY said_id DESC LIMIT 60', (talk, new[0]['said_id']))).fetchall():
-                line = f'- {"owner" if s["by"] == "owner" else "you"}, {s["at"]:%d %b %H:%M} UTC: {s["words"]}'
+            for s in await (await c.execute('SELECT at, by, words, about FROM ai_trader.said WHERE talk_id = %s AND said_id < %s ORDER BY said_id DESC LIMIT 60', (talk, new[0]['said_id']))).fetchall():
+                line = f'- {"owner" if s["by"] == "owner" else "you"}, {s["at"]:%d %b %H:%M} UTC{f" ({seen(s)})" if s["by"] == "owner" and seen(s) else ""}: {s["words"]}'
                 room -= len(line)
                 if room < 0:
                     before.append('- (what came before that is left out)')
                     break
                 before.append(line)
-            out += [f'YOUR OWNER TALKS WITH YOU, talk {talk}. Answer with answer_owner: it is read on the page, nothing else is.', *(['SAID BEFORE', *before[::-1]] if before else []), *(f'YOUR OWNER SAYS: {s["words"]}' for s in new)]
+            out += [f'YOUR OWNER TALKS WITH YOU, talk {talk}. Answer with answer_owner: it is read on the page, nothing else is.', *(['SAID BEFORE', *before[::-1]] if before else []), *(f'YOUR OWNER SAYS{f" ({seen(s)})" if seen(s) else ""}: {s["words"]}' for s in new)]
         return out
 
     # ---- what the owner asks for

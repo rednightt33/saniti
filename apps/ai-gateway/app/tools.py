@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import alarms, cases, replayed
+from . import alarms, cases, checks, replayed
 from .cases import BEST_PCT, PROVEN_TRADES
 from .checks import BY_EDGE, FEE_PCT, HANDED, LEAST_REWARD, PLAN_ATR, PRICE, WAIT_MINUTES, WHY_NOT, Refused, known, laid, reward, session, trade, waits
 from .door import trader_of_request
@@ -321,7 +321,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
                    + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 5))))
     if j['talk']:
-        out.append('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 6))))
+        out.append('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}{f" ({checks.seen(s)})" if s["by"] == "owner" and checks.seen(s) else ""}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 6))))
     room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
     out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin')
     if j['experiments']:
@@ -506,7 +506,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             seen['said'] = said[-1]['said_id']
         if told and now['waits_at'] and (new or said):      # what it waited for is there: it is at work again
             await store.waits(now['run_id'], False)
-        return f'\n\n# NEW since call {now["run_id"]} began\n' + '\n'.join([*(f'- {r["words"]}' for r in new), *(f'- YOUR OWNER SAYS (talk {r["talk_id"]}): {r["words"]}' for r in said)]) if new or said else ''
+        return f'\n\n# NEW since call {now["run_id"]} began\n' + '\n'.join([*(f'- {r["words"]}' for r in new), *(f'- YOUR OWNER SAYS (talk {r["talk_id"]}{"; " * bool(checks.seen(r))}{checks.seen(r)}): {r["words"]}' for r in said)]) if new or said else ''
 
     def tool(title, annotations):
         """A tool that knows its trader from the key, says a refusal in words, and is written down in ai_trader.call."""
