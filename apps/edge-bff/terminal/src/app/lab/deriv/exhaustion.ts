@@ -10,7 +10,8 @@
      3 liq      unusually many shorts closed by force
      4 crowd    the funding rate or the part of the accounts that is long unusually high (beyond its line, not at it: a rate that rests at the exchange's normal one is no crowd)
    1, 3 and 4 count for `seen` candles; 0 and 2 while they hold. A sign that cannot be told on a candle (no reading, or not enough candles before it) is not counted and is named in `miss`:
-   not known is not "no". */
+   not known is not "no". Where so few can be told that the mark could not be reached whatever they said (a week of a young coin has no 300 candles before it), there is no number at all: a 0 there
+   read as "no exhaustion" (the check of 2026-12-30, ERRORS M1819). */
 import type { absorbed, Col, ContractBars, measure, rolled } from './formulas';
 import type { Params } from '../../../calc/indicators';
 
@@ -58,6 +59,7 @@ export function exhaustion(D: ContractBars, p: Params, n: number, B: { C: number
 
   /* nothing before the contract's first candle: its signs are not "none" there, there is no contract */
   let i = 0; while (i < n && D.fu[i] === null && D.c[i] === null) i++;
+  const need = Math.min(mark, asked(p)), told = (bits: number) => { let k = asked(p); for (; bits; bits &= bits - 1) k--; return k };
   const rows = p.show === 'Signs', r = ON.map((_, k) => out[`r${k}`]), c = ON.map((_, k) => out[`c${k}`]); let farUp = -1, farDown = -1, sinceUp = -Infinity, sinceDown = -Infinity;
   for (; i < n; i++) {
     if (Number.isNaN(z[i])) continue;
@@ -65,10 +67,10 @@ export function exhaustion(D: ContractBars, p: Params, n: number, B: { C: number
     if (z[i] >= limit) farUp = i; if (-z[i] >= limit) farDown = i; if (!rise.near[i]) b = 0; if (!fall.near[i]) w = 0;
     /* the side whose price was far last: within `seen` candles it can have been far both ways */
     const side = !rise.near[i] && !fall.near[i] ? 0 : farUp > farDown ? 1 : -1;
-    buy[i] = b; sell[i] = -w || 0; up[i] = mark; lo[i] = -mark; big_b[i] = +(b >= mark); big_s[i] = +(w >= mark); far[i] = side; signs_b[i] = eb; signs_s[i] = es; miss[i] = side > 0 ? mb : side < 0 ? ms : 0; dotted[i] = 0;
+    up[i] = mark; lo[i] = -mark; if (told(mb) >= need) { buy[i] = b; big_b[i] = +(b >= mark) } if (told(ms) >= need) { sell[i] = -w || 0; big_s[i] = +(w >= mark) } far[i] = side; signs_b[i] = eb; signs_s[i] = es; miss[i] = side > 0 ? mb : side < 0 ? ms : mb | ms; dotted[i] = 0;
     /* one mark for each time it comes: again only after more than `seen` candles under the limit */
     if (w >= mark) { if (i - sinceDown > M) { dot[i] = w; dotted[i] = 1 } sinceDown = i } if (b >= mark) { if (i - sinceUp > M) { dot[i] = -b; dotted[i] = 1 } sinceUp = i }
-    if (rows) for (let k = 0; k < SIGNS; k++) { if (!on[k]) continue; const x = eb >> k & 1, y = es >> k & 1; r[k][i] = SIGNS - 1 - k + .9; c[k][i] = x && (side >= 0 || !y) ? side > 0 ? 1 : 0 : y ? side < 0 ? 3 : 2 : 4 }
+    if (rows) for (let k = 0; k < SIGNS; k++) { if (!on[k]) continue; const x = eb >> k & 1, y = es >> k & 1; if (!x && !y && miss[i]! >> k & 1) continue; r[k][i] = SIGNS - 1 - k + .9; c[k][i] = x && (side >= 0 || !y) ? side > 0 ? 1 : 0 : y ? side < 0 ? 3 : 2 : 4 }
   }
   return out;
 }

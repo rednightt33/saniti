@@ -2,6 +2,7 @@
    Terminal's alert window and the alert worker, so that neither offers what the other refuses. An output is made from the figures the pane draws (formulas.ts): a size that is drawn below zero is told as the
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
 import { trapDays, PUBLISHED_DAYS } from './formulas';
+import { asked, markOf } from './exhaustion';
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
 /** value: a figure; state: 1 while it holds; event: 1 on the candle it happens */
@@ -32,9 +33,9 @@ const trapSizes = (p: P) => p.show !== 'Long %' && p.show !== 'Long ÷ short';
 const large = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
 const STATE = (k: string, label: string, of: string): AlertOut => ({ k, label, unit:'flag', kind:'state', from:o => flag(o[of], v => v !== 0) });
 
-/** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price) */
+/** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price). With fewer signs switched on than the mark it never can: no value, so the alert is refused when it is made */
 const unsure = (o: O, i: number, side: number) => o.far[i] === side && !!o.miss[i];
-const ran = (k: string, label: string, kind: 'state' | 'event', side: number): AlertOut => ({ k, label, unit:'flag', kind, from:o => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null ? null : v === 1 ? kind === 'state' ? 1 : +((o.dot[i] ?? 0) * side < 0) : unsure(o, i, side) ? null : 0) });
+const ran = (k: string, label: string, kind: 'state' | 'event', side: number): AlertOut => ({ k, label, unit:'flag', kind, from:(o, p) => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null || asked(p) < markOf(p) ? null : v === 1 ? kind === 'state' ? 1 : +((o.dot[i] ?? 0) * side < 0) : unsure(o, i, side) ? null : 0) });
 const signs = (k: string, label: string, side: number): AlertOut => value(k, label, 'signs', o => (side > 0 ? o.buy : size(o.sell)).map((v, i) => unsure(o, i, side) ? null : v));
 
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */

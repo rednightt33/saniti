@@ -4879,7 +4879,7 @@
 "min": 50,
 "step": 1,
 "max": 99.9,
-"hint": "80: among the largest 20 % of its falls and rises"
+"hint": "80: a larger fall than 80 % of its changes before"
 },
 {
 "k": "on_liq",
@@ -4958,7 +4958,7 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 5,
 "step": 1,
-"hint": "What unusual is measured against, never later candles"
+"hint": "What unusual is measured against, never later candles. A week or a month chart has fewer candles: take a shorter one there"
 },
 {
 "k": "legend",
