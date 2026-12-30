@@ -41,6 +41,13 @@ export function nameOf(i: Entry, p: Params): string {
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
 }
 
+/** whether a choice says something else than the chart has: "Top 3 buyers" where it is the top 6 there. Its length is written into the choice itself (exact.ts withNumbers) */
+export const unsaid = (s: Params, as: Params): boolean => Object.entries(s).some(([k, v]) => as[k] !== undefined && !LENGTH.test(k) && listed(as[k]) !== listed(v));
+/** that choice in the words of the chart: "Top 6", "Top 3, Foreign", "Nego" */
+export function saidInstead(i: Ind, s: Params, as: Params): string {
+  const m = { ...defaultsOf(i.id), ...s, ...as }, few = listed(m.investors); if ('scope' in s) return [m.scope === 'topn' ? SAID.top(m.top) : m.scope === 'selected' ? SAID.brokers(m.brokers) : '', few && !few.includes(',') ? few : m.scope === 'all' ? 'all clients' : ''].filter(Boolean).join(', ');
+  return Object.keys(s).map(k => SAID[k] ? SAID[k](m[k]) : String(m[k])).filter(Boolean).join(', ');
+}
 /** settings of a chart that no choice of the catalog names, where they are another than usual: "high" of an RSI of the highs */
 export function besides(i: Ind, as: Params): string[] {
   const own = known(i.id, as), usual = known(i.id, defaultsOf(i.id)), told = new Set(i.p.flatMap(q => q.o.flatMap(o => Object.keys(o.s)))); return Object.keys(own).filter(k => !told.has(k) && !LENGTH.test(k) && !DRAWN.test(k) && !same(own[k], usual[k])).map(k => SAID[k] ? SAID[k](own[k]) : typeof own[k] === 'boolean' ? '' : typeof own[k] === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${own[k]}` : String([own[k]].flat().join(' + '))).filter(Boolean).slice(0, 3);

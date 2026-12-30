@@ -281,6 +281,8 @@ export class Screener {
   }
   /** whether a filter of an indicator is a figure worked out from prices alone: one that is made with any setting when it is asked for */
   priced(id: string, f: string): boolean { const i = this.inds.get(id), F = i?.f.find(x => x.k === f) ?? i?.f[0]; return !!i && !!F && !!this.made && !isPattern(id) && defOf(this.baseKey({ i: id, f: F.k, p: Object.fromEntries(i.p.map(q => [q.k, q.d])), two: F.two ? 1 : 0, pick: F.pick?.[0]?.v ?? '', tf: DAY } as Cond))?.group === 'tech' }
+  /** whether a figure is known of a past day: of prices, or one the broker sums give */
+  ofThen(c: Cond): boolean { return this.priced(c.i, c.f) || this.summed(c) || !isPattern(c.i) && !!this.made?.sums(this.keyOf(c)) }
   /** of the settings of a chart those a figure of brokers' trades differs by: not how it is drawn there */
   matters(c: Cond, as: Record<string, unknown>): Record<string, unknown> | undefined { const x = Object.keys(as).length && !isPattern(c.i) ? this.made?.matters(this.baseKey({ ...c, x: undefined, as: undefined }), as) ?? as : {}; return Object.keys(x).length ? x : undefined }
   /** whether a list of stocks can have a figure with settings of its own: one of prices any its formula takes, one of net buying on the day's candles any the broker sums give */

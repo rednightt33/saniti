@@ -2,6 +2,7 @@
    alone ("Kalau nggak, kita bisa filter semua indikator di terminal, which is not good"). The rule is the one the chart itself is searched by (apps/edge-bff/shared/alike.ts): of each figure its average over the candles and where it went, each no
    further than NEAR of what is usual for it on the stock the picked candles are of. */
 import { two, type Span, type Two, type Was } from '../../edge-bff/shared/alike.ts';
+import { settingOf, type Exact } from './exact.ts';
 import { DAY } from './keys.ts';
 import { kept, paramsOf } from './marks.ts';
 import { drawable, valuesOf } from './panes.ts';
@@ -21,6 +22,11 @@ export function settingsOf(i: any, params: Shown['params']): { p: Record<string,
   for (const q of i.p) { const by = q.o.map((o: any, k: number) => ({ k, o, d: away(o.s, params) })).filter((y: any) => y.d !== null).sort((a: any, b: any) => a.d - b.d || hits(b.o.s) - hits(a.o.s) || +(b.k === q.d) - +(a.k === q.d)); if (!by.length) { off = true; continue } p[q.k] = by[0].k; if (by[0].d > 1e-9) off = true; if (by[0].o.b) { const b = [params.brokers ?? []].flat().map(String); if (b.length !== 1) many = true; br = b[0] ?? '' } }
   return { p, br, off, many };
 }
+/** A figure of brokers' trades with the settings it has on a chart, `as` those that are another than its choices `c`: a length by its number, the rest by the Terminal's names. Null where a list of stocks cannot have it so (Screener.takes); its choices alone where nothing of the figure is another */
+export function chartOwn(S: Screener, i: any, c: Pick<Cond, 'f' | 'p' | 'br' | 'x' | 'dates'>, as: Record<string, unknown>, tf: string): { p: Record<string, number>; x?: Exact; as?: Record<string, unknown> } | null {
+  const p = { ...c.p }, x: Exact = { ...c.x }, over: Record<string, unknown> = {}, usual = paramsOf(i, { ...c, x: undefined } as Cond); for (const [k, v] of Object.entries(as)) { if (JSON.stringify(usual[k]) === JSON.stringify(v)) continue; const q = i.p.find((q: any) => Object.keys(q.o[0].s).join() === k), one = q && settingOf(q, v); if (!one) over[k] = v; else { p[q.k] = one.p; if (one.x) x[q.k] = one.x; else delete x[q.k] } }
+  const c1 = { i: i.id, f: c.f, p, br: c.br, tf, two: 0, pick: '', ...(c.dates ? { dates: c.dates } : {}), ...(Object.keys(x).length ? { x } : {}) } as unknown as Cond, its = S.matters(c1, over), all = { ...c1, ...(its ? { as: its } : {}) } as Cond; return !all.x && !its || S.takes(all) ? { p, ...(all.x ? { x: all.x } : {}), ...(its ? { as: its } : {}) } : null;
+}
 /** The indicators as figures of the table, each with the settings nearest to those on the chart, all on the same candles: the chart's, or the day's where one of them has no others (`daily`: which). `other`: whose settings are others; `bare`: those that are no number here (a mark, a line alone, one the table has not) */
 export function figuresOf(S: Screener, shown: readonly Shown[], tf: string): { of: Cond[]; other: string[]; bare: string[]; daily?: string[] } {
   const of: Cond[] = [], other: string[] = [], bare: string[] = [];
@@ -28,12 +34,14 @@ export function figuresOf(S: Screener, shown: readonly Shown[], tf: string): { o
     let i: any; try { i = S.ind(x.id) } catch { i = undefined } const f = i?.f.find((y: any) => y.kind === 'number'); if (!i || !f || of.length >= 12) { bare.push(x.id); continue }
     const { p, br, off: far, many } = settingsOf(i, x.params), free = S.priced(i.id, f.k); let off = far && !free;
     // a figure of prices is read with every setting it has on the chart, for all stocks (history.ts ownSeries); its candles of less than a day have the choices of the catalog alone
-    const usual = paramsOf(i, { p, br } as Cond), as = free ? Object.fromEntries(Object.entries(kept(i.id, x.params)).filter(([k, v]) => JSON.stringify(usual[k]) !== JSON.stringify(v))) : {}, own = (t: string) => Object.keys(as).length && (t === DAY || t in LONG) ? { as } : {};
+    const usual = paramsOf(i, { p, br } as Cond), as = free ? Object.fromEntries(Object.entries(kept(i.id, x.params)).filter(([k, v]) => JSON.stringify(usual[k]) !== JSON.stringify(v))) : {}, own = (t: string): Partial<Pick<Cond, 'p' | 'x' | 'as'>> => net ? t === DAY ? net : {} : Object.keys(as).length && (t === DAY || t in LONG) ? { as } : {}; let net: ReturnType<typeof chartOwn> = null;
     if (many) { bare.push(x.id); continue } /* a line for each of several brokers is no one figure */
     // whose clients: a setting of its own here, beside a broker or a class of brokers; where the buyer is "Foreign" it is said already
     if (CLIENTS in p) p[CLIENTS] = i.p.some((q: any) => q.k !== CLIENTS && q.o[p[q.k]]?.s.investors) ? 0 : Math.max(0, ['', 'Foreign', 'Domestic'].indexOf(list(x.params.investors)));
+    // of net buying the settings the broker sums give (net.ts): beside a choice of whose clients, else with them as the chart names them
+    if (!free && far) { const on = kept(i.id, x.params), { investors: _, ...less } = on; net = p[CLIENTS] && chartOwn(S, i, { f: f.k, p, br }, less, DAY) || chartOwn(S, i, { f: f.k, p: { ...p, ...(CLIENTS in p ? { [CLIENTS]: 0 } : {}) }, br }, on, DAY) }
     const one = (t: string) => S.ask({ conds: [], uni: {}, like: { t: S.stocks()[0][0], d: 0, n: 1, of: [{ i: i.id, f: f.k, p, br, tf: t, ...own(t) }] } }).like!.of[0]; let c: Cond | null = null; for (const t of [tf, DAY]) try { c = one(t); break } catch (e) { if (!(e instanceof Refused)) throw e }
-    if (!c || !drawable(S, c)) { bare.push(x.id); continue } if (off || free && far && !own(c.tf).as) other.push(x.id); of.push({ ...c, id: `f${of.length + 1}` });
+    if (!c || !drawable(S, c)) { bare.push(x.id); continue } if (off && !(net && c.tf === DAY) || free && far && !own(c.tf).as) other.push(x.id); of.push({ ...c, id: `f${of.length + 1}` });
   }
   const daily = of.filter(c => c.tf !== tf); return daily.length ? { ...daily.length < of.length ? figuresOf(S, shown, DAY) : { of, other, bare }, daily: daily.map(c => c.i) } : { of, other, bare };
 }
