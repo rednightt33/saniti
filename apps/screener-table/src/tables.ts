@@ -7,7 +7,7 @@ import { AVERAGE, averageOf } from './average.ts';
 import { averageT, sheetOf, type Sheet } from './figures.ts';
 import { plainOf } from './panes.ts';
 import { DAY, unitOf } from './keys.ts';
-import { CHANGED, lengthOf } from './sums.ts';
+import { CHANGED, lengthOf, settingsIn } from './sums.ts';
 import { grouped, type GroupBy, type Groups } from './groups.ts';
 import { figures } from './said.ts';
 import { seasons, type Seasons } from './seasons.ts';
@@ -36,7 +36,7 @@ export function tableOf(x: any, S: Screener): TableAsk {
 export const MOST_COUNTED = 250;
 /** a figure of single days, of which every day there is is kept: a day's change of the price, a day's net buying. Undefined: any other figure */
 function daily(S: Screener, c: Cond, n: number): { days: string[]; /** of a stock by its place, the oldest first; null where it did not trade */ of: (k: number) => (number | null)[]; /** the whole stretch: added up, or one change after another; none of a percent of what was traded */ whole: ((xs: (number | null)[]) => number) | null } | undefined {
-  const i = S.ind(c.i) as any, len = lengthOf(Object.assign({}, ...i.p.map((q: any) => q.o[c.p[q.k]].s))), finite = (x: number) => Number.isFinite(x) ? Number(x.toPrecision(7)) : null; if (c.with || c.sh || c.dates || c.place) return undefined;
+  const i = S.ind(c.i) as any, len = lengthOf(settingsIn(i, c)), finite = (x: number) => Number.isFinite(x) ? Number(x.toPrecision(7)) : null; if (c.with || c.sh || c.dates || c.place) return undefined;
   if (c.i === CHANGED && S.bars && Number(i.p[0].o[c.p[i.p[0].k]].t) === 1) { const B = S.bars, to = B.days.length, days = B.days.slice(Math.max(1, to - n)); return { days, of: k => { const x = B.column(S.stock(k).ticker, 'c'), out: (number | null)[] = []; let was = NaN; for (let d = 0; d < to; d++) { if (d >= to - days.length) out.push(finite((x[d] / was - 1) * 100)); if (Number.isFinite(x[d])) was = x[d] } return out }, whole: xs => xs.some(x => x !== null) ? (xs.reduce<number>((m, x) => m * (1 + (x ?? 0) / 100), 1) - 1) * 100 : NaN /* no day of it: it did not trade, which is no 0% (ERRORS M1641) */ } }
   if (!S.summed(c) || len !== 1) return undefined; const W = S.flows!, unit = unitOf(i, i.f.find((x: any) => x.k === c.f), c.p), m = S.sumsByDay(c), days = Array.from({ length: n }, (_, d) => W.day(d)).filter((d): d is string => d !== null).reverse(); const B = S.bars; return { days, of: k => { const x = B?.column(S.stock(k).ticker, 'c'); return days.map(d => { const j = B ? B.dayAt(d) : -1; return x && B!.days[j] === d && !Number.isFinite(x[j]) ? null /* the stock did not trade: its sums are 0, which is no figure of that day */ : finite(m.of(k, d) / scaleOf(unit)) }) }, whole: unit.startsWith('Rp') ? xs => xs.some(x => x !== null) ? xs.reduce<number>((s, x) => s + (x ?? 0), 0) : NaN : null };
 }

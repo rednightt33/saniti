@@ -1554,6 +1554,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1732 | The day FTX fell read as one of the calmest days for liquidations (audit of three, 2026-12-30) | KS-14, KS-21 |
 | M1733 | The button that folds a pane stood over its newest figure and hid the unit (audit of three, 2026-12-30) | KS-08 |
 | M1734 | Names, titles and explanations of the futures indicators that said less, or another thing, than the figure (audit of three, 2026-12-30) | KS-21, KS-24 |
+| M1736 | A day of the month, or a count of days back, taken for the length of an indicator | KS-44 |
+| M1737 | A list fast on a warm disk that blocked the server for 18 seconds on its cold one | KS-39 |
 
 ### Checker findings with no ERRORS entry
 

@@ -1,7 +1,7 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
-import { besides } from './marks.ts';
+import { besides, saidInstead, unsaid } from './marks.ts';
 import type { Range } from './flows.ts';
 import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
@@ -43,7 +43,7 @@ function name(i: Ind & { p: any[] }, c0: Cond): { len: string; rest: string[] } 
   const c = withNumbers(i, c0);
   // a change of the price is told as one, over how long beside it, as a person says it: "Price change (5 days)"
   if (i.id === CHANGED) return { len: '', rest: [c.dates ? spanOf(c.dates) : step(c.tf, Number(i.p[0].o[c.p[i.p[0].k]].t))] };
-  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL).map(p => c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
+  const own = i.p.filter(p => !(p as any).len && !(p as any).as).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d || c.x?.[p.k] !== undefined || p.k === 'board' && p.o[c.p[p.k]].t === ALL || !!c.as && unsaid(p.o[c.p[p.k]].s, c.as)).map(p => c.as && unsaid(p.o[c.p[p.k]].s, c.as) ? saidInstead(i, p.o[c.p[p.k]].s, c.as) : c.dates && isTime(p) ? spanOf(c.dates) : p.o[c.p[p.k]].b ? brokers(c.br) : optT(p.o[c.p[p.k]] as any, c.tf)); if (c.as) own.push(...besides(i, c.as)); if (earlier(c) && byType(i as any, c.p)) own.push(TYPES_TODAY); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
 /** an indicator's name with the filter's: a filter that begins with the indicator's name is said once ("Profit or loss, Rp") */
 const both = (i: Ind & { h: string; f: Filter[] }, f: Filter & { alone?: 1 }, len: string): string => { const title = `${i.h}${len ? ` ${len}` : ''}`; return i.f.length === 1 || f.l === i.h ? title : f.alone || !len && f.l.startsWith(`${i.h},`) ? f.l : `${title}: ${f.l}` };

@@ -57,9 +57,9 @@ test('a list takes the settings of the chart in front, else of the one other cha
   // opened again from a history, it is the same list
   const again = (await post('/v1/ask/again', { charts: true, turns: [{ kind: 'screen', ask: a.ask }] })).body.answers[0]; assert.deepEqual(again.answer.rows, a.answer.rows);
 });
-test('what a list has only the choices of the catalog for takes the nearest one, and says what it is not: net buying, and candles shorter than a day', async () => {
-  const f = await ask('saham yang insti flownya positif', [{ conditions: [C('FL34', 'above', { v: 0 })] }], over([ind('FL34', { window: 13, boards: ['Nego'] })])); assert.equal(f.ask.conds[0].as, undefined); assert.equal(f.note, 'Institutional vs Retail Net 13D (Nego) di chart Anda tidak ada untuk daftar saham, jadi dipakai Institutional vs Retail Net 10D.');
-  const g = await ask('saham yang asingnya positif', [{ conditions: [C('FL34', 'above', { v: 0 })] }], over([ind('FL34', { window: 10 })])); assert.equal(g.note, 'Mengikuti chart Anda: Institutional vs Retail Net 10D.');
+test('what a list has only the choices of the catalog for takes the nearest one, and says what it is not: trades counted one by one, and candles shorter than a day', async () => {
+  const f = await ask('saham yang imbalance transaksinya positif', [{ conditions: [C('FL10', 'above', { v: 0 })] }], over([ind('FL10', { window: 7 })])); assert.equal(f.ask.conds[0].x, undefined); assert.equal(f.note, 'Transactions · Buy/Sell Imbalance 7D di chart Anda tidak ada untuk daftar saham, jadi dipakai Transactions · Buy/Sell Imbalance 5D.');
+  const g = await ask('saham yang asingnya positif', [{ conditions: [C('FL34', 'above', { v: 0 })] }], over([ind('FL34', { window: 10 })])); assert.equal(g.note, 'Mengikuti chart Anda: Institutional vs Retail Net 10D.'); assert.equal(g.ask.conds[0].x, undefined);
 });
 test('a state in a list is read by the levels the chart has, a figure of prices without any against its own past', async () => {
   const a = await ask('saham yang momentumnya ekstrem tinggi', [{ conditions: [C('I63', 'extreme_high')] }], over([ind('I63', { ob_level: 41 })])); assert.equal(a.ask.conds[0].v, 41); assert.equal((await ask('saham yang momentumnya ekstrem tinggi', [{ conditions: [C('I63', 'extreme_high')] }], over([]))).ask.conds[0].v, 60);

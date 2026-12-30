@@ -8,6 +8,8 @@ FROM node:22-slim
 ENV NODE_ENV=production
 # glibc keeps what the calculation's threads freed unless its arenas are few (apps/broker-pnl-worker/README.md "Measured")
 ENV MALLOC_ARENA_MAX=2
+# an array of 32 KB or more goes back to the system the moment it is let go: else that limit grows with use, and nine lists of net buying left 110 MB of empty room (measured 2026-12-30)
+ENV MALLOC_MMAP_THRESHOLD_=32768 MALLOC_TRIM_THRESHOLD_=65536
 WORKDIR /app
 COPY apps/screener-table/package.json apps/screener-table/package-lock.json ./apps/screener-table/
 RUN cd apps/screener-table && npm ci --omit=dev --no-audit --no-fund
