@@ -114,7 +114,7 @@ describe('the indicators', () => {
     expect(flow.open_l[k]).toBeCloseTo(flow.xl[k] + flow.xs[k], 9); expect(flow.close_l[k]).toBeCloseTo(flow.yl[k] + flow.ys[k], 9); expect([flow.open_s, flow.close_s]).toEqual([flow.xs, flow.ys]);
     expect(value.ys[k]).toBeCloseTo(-D.ys[k] * D.c[k], 9); expect([flow.xl[9], flow.open_l[9], value.ys[9], flow.xl[3]]).toEqual([null, null, null, null]); expect(value.xl[3]).not.toBeNull();   // no reading at the candle's end: no percent, still a value
     expect(Object.is(value.ys[7], 0)).toBe(true);
-    /* UD1047 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): the four usual names by their own definition, one for a candle, in percent of what was open before it */
+    /* UD1051 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): the four usual names by their own definition, one for a candle, in percent of what was open before it */
     const by: any = F.dv_oi_flow(B, { by:'Price direction' }), usd: any = F.dv_oi_flow(B, { by:'Price direction', unit:'USDT' }), four: any = F.dv_oi_flow(B, { by:'Price direction', roll:4 }), seen = new Set<string>();
     const name = (i: number): string | null => { const [a, b, c, d] = [D.oi[i - 1], D.oi[i], D.c[i - 1], D.c[i]]; if ([a, b, c, d].some(x => x === null || x === undefined)) return null; return b === a || d === c ? 'none' : b > a ? d > c ? 'xl' : 'xs' : d < c ? 'yl' : 'ys' };
     for (let i = 0; i < N; i++) { const w = name(i), k4 = ['xl', 'xs', 'yl', 'ys'] as const; if (w === null) { expect(k4.map(x => by[x][i]), String(i)).toEqual([null, null, null, null]); continue }
@@ -243,7 +243,7 @@ describe('the contract on the chart\'s candles', () => {
     const lost = new Contract('CRYPTO:X', '1h', async () => { throw new Error('away') }, async () => { throw new Error('away') });
     await lost.first; expect(lost.state).toBe('failed');
   });
-  it('a reader that comes now and then gets the newest figures though nobody listens for them, and asks no more than once in a while (UD1046)', async () => {
+  it('a reader that comes now and then gets the newest figures though nobody listens for them, and asks no more than once in a while (UD1045)', async () => {
     let asked = 0, rows = [[T0, ...row(1)]]; const c = new Contract('CRYPTO:X', '5m', async () => ({ contract:'XUSDT', docs:[] }), async () => { asked++; return { rows, paid:{ t:[], rate:[] }, at:null } }), at = () => c.on(['2026-12-27 00:00', '2026-12-27 00:05']).f;
     await c.first; expect([asked, at()]).toEqual([1, [1, null]]);
     rows = [[T0, ...row(1)], [T0 + 300, ...row(4)]]; await c.fresh(); expect([asked, at()]).toEqual([1, [1, null]]) /* a moment ago */;

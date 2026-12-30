@@ -44,7 +44,7 @@ const FIXED:Record<string, string> = Object.fromEntries([...['long', 'long_l', '
     figure keeps the colour of its sign, full outside and faint inside. A line is one colour, as the Flow indicators' (the user 2026-12-27: "saya suka deh bagian line chart
     yang saya screenshot ini. Terlihat rapi dan bagus": the ratio in one ink, no piece of it green or red) */
 const against = (key: string, p: any, o: any) => o.r === 'histogram' && !STACKS.has(key) && key !== 'dv_ls_top' && p.ref && p.ref !== 'Off' && (!FLOW.has(figureOf(o)) || p.ref === 'Average');
-/** UD1046: the switch "Contrast colour above the line" paints what is beyond its line orange and all else grey, as on the stocks' indicators; which output marks each figure (`lit`: formulas.ts) */
+/** UD1050: the switch "Contrast colour above the line" paints what is beyond its line orange and all else grey, as on the stocks' indicators; which output marks each figure (`lit`: formulas.ts) */
 const HITS: Record<string, Record<string, string>> = { dv_liquidations:{ short:'bar_s', long:'bar_l' }, dv_oi_flow:{ open_l:'far_a', open_s:'far_a', close_l:'far_b', close_s:'far_b' }, dv_strength:{ up_s:'far_a', up_f:'far_a', dn_s:'far_b', dn_f:'far_b' },
   dv_trap:{ trap_l:'big_l', trap_s:'big_s', share:'lit', ratio:'lit' }, dv_taker_futures:{ share:'lit', buy:'big_b', sell:'big_s' }, dv_taker_spot:{ share:'lit', buy:'big_b', sell:'big_s' }, dv_absorption:{ took_l:'lit_took_l', took_s:'lit_took_s' } };
 const litOn = (key: string, p: any) => isLit(p) && !lineless(key, p) && key !== 'dv_bubbles';       // a bubble is drawn beyond its line only

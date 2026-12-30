@@ -435,7 +435,7 @@ function failed(message: string) {
   fail(message);
 }
 
-/** a page without broker data has no right side, but where a module of the lab build has a view of its own there (the AI chat, EXEC UD1046): true then */
+/** a page without broker data has no right side, but where a module of the lab build has a view of its own there (the AI chat, EXEC UD1045): true then */
 function noBroker(): boolean {
   const own = railHooks.more.length > 0; document.body.classList.add('no-broker', ...(own ? ['rail-more'] : []));
   const b = own ? document.getElementById('rpDrawerBtn') : null; if (b) { b.title = railHooks.more[0].title; b.querySelector('span')!.textContent = b.title }

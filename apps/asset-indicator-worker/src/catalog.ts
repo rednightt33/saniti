@@ -65,7 +65,7 @@ function ownOf(r: any, outs: readonly Out[]): string | undefined {
   const measured = outs.filter(o => o.kind !== 'state' && o.kind !== 'flag'), role = (k: string) => r.outs.find((o: any) => o.k === k)?.role;
   return (measured.find(o => !BESIDE.has(role(o.k))) ?? measured.find(o => role(o.k) === 'center_line') ?? measured[0])?.k;
 }
-/** the reading a figure is described by here (means.ts), where the Terminal opens with another: Open Interest Flow by who was aggressive, not by the way of the price (UD1047) */
+/** the reading a figure is described by here (means.ts), where the Terminal opens with another: Open Interest Flow by who was aggressive, not by the way of the price (UD1051) */
 const READ_AS: Record<string, Record<string, unknown>> = { dv_oi_flow: { by: 'Aggressive side' } };
 const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])), ...(READ_AS[r.key] ?? {}) });
 function item(r: any, source: Item['source']): Item {

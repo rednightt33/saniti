@@ -66,7 +66,7 @@ describe('the indicators of a perpetual contract', () => {
     expect([-.034, .0012, 0, 12.34].map(v => def.words(pc, v))).toEqual(['0.03%', '<0.01%', '0.0%', '12.3%']); expect(def.words(usd, -2.5e6)).toBe('2.50M');
     expect([-10, .5, 0].map(v => def.axisFmt(pc, v))).toEqual(['−10.0%', '0.50%', '0%']); expect(def.scaleOf({ o:{ k:'open_l' }, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 });
     expect([said('dv_oi_flow', 0, raw, pc, 1, 'ready', false), said('dv_oi_flow', 0, { open_l:[null] }, pc, 1, 'ready', false)]).toEqual(['', 'No data on this candle']);
-    /* by the way of the price a candle is one of the four: the others are left out, and what made it so is said (UD1047) */
+    /* by the way of the price a candle is one of the four: the others are left out, and what made it so is said (UD1051) */
     const by = { ...pc, by:'Price direction', roll:1 }, one = (o: any) => ({ open_l:[0], open_s:[0], close_l:[0], close_s:[0], xl:[0], xs:[0], yl:[0], ys:[0], ...o }), covering = one({ ys:[-.3], close_l:[-.3], close_s:[-.3] });
     expect(bars.filter((b: any) => !def.omit(b, 0, covering, by)).map((b: any) => b.o.label)).toEqual(['Short covering']); expect(bars.filter((b: any) => !def.omit(b, 0, covering, { ...by, roll:12 }))).toHaveLength(4); expect(bars.filter((b: any) => !def.omit(b, 0, covering, pc))).toHaveLength(4);
     expect([covering, one({ xl:[1] }), one({ xs:[1] }), one({ yl:[-1] }), one({})].map(x => said('dv_oi_flow', 0, x, by, 1, 'ready', false))).toEqual(['price up, open interest down', 'price up, open interest up', 'price down, open interest up', 'price down, open interest down', 'price or open interest did not move']);

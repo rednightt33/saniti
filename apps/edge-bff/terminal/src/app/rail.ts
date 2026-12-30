@@ -98,7 +98,7 @@ function railNav(): HTMLElement {
 /** the panel shown last (the account's alert settings, `panel`, UD335 8A), once this page read or chose it: a page built again
     in place opens on it at once and does not ask again */
 let last: View | null = null;
-/** a further view (the AI chat) stands open: it stays so over a change of the ticker, also between a share and a coin, which keep their folds apart (EXEC UD1046) */
+/** a further view (the AI chat) stands open: it stays so over a change of the ticker, also between a share and a coin, which keep their folds apart (EXEC UD1045) */
 let inUse = false;
 /** UD604: what the Watchlist and the Alerts panel show, kept over a build in place (a ticker chosen from the list itself, a
     timeframe, a new live candle): the next build draws the panel at once as it stood, its place in the list included, and
@@ -116,7 +116,7 @@ export function initRail(ctx: Ctx): void {
   const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
   if (!aside || !ws || !inner || document.getElementById('rpRail')) return;   // this build's rail is there already
   const ticker = ctx.SYMBOL;
-  /* an instrument without broker data (a coin) has the further views alone, where there are any (EXEC UD1046); the view of the shares is kept for the next of them */
+  /* an instrument without broker data (a coin) has the further views alone, where there are any (EXEC UD1045); the view of the shares is kept for the next of them */
   const more = railHooks.more.map(m => m.key as View), alone = !!ctx.M.market && more.length > 0;
   let view: View = alone ? more.find(k => k === last) ?? more[0] : last ?? 'broker';
   aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;

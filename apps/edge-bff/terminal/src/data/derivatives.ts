@@ -40,7 +40,7 @@ export class Contract {
     this.stop ||= everySeen(POLL_MS, () => { void this.poll() });
     return () => { this.listeners.delete(fn); if (!this.listeners.size) { this.stop?.(); this.stop = null } };
   }
-  /** the newest figures for a reader that comes now and then (the AI chat, EXEC UD1046): asked where nobody listens and they were not asked a moment ago, for they are read again only while somebody does */
+  /** the newest figures for a reader that comes now and then (the AI chat, EXEC UD1045): asked where nobody listens and they were not asked a moment ago, for they are read again only while somebody does */
   fresh(): Promise<void> { return this.stop || Date.now() - this.askedAt < JUST_MS ? this.asking ?? Promise.resolve() : this.poll() }
   /** the live service has said nothing for a while: the newest candles stand still */
   get late(): boolean { return this.state === 'ready' && seen() && Date.now() - Math.max(this.heard, this.made) > LATE_MS }

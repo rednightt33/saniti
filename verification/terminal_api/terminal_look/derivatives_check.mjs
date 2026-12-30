@@ -84,7 +84,7 @@ const pick = async (page, label) => { await page.click('#symbolPill'); await pag
 const shoot = async (page, name) => { if (OUT) await page.screenshot({ path:join(OUT, `${name}.png`) }) };
 /* the four parts of a candle in percent of what was open when it began, as the legend writes them */
 const flows = r => { const [xl, xs, yl, ys] = r.slice(14), began = r[6] - xl - xs + yl + ys; return ['Long buildup', 'Short buildup', 'Long unwinding', 'Short covering'].map((n, i) => { const v = 100 * [xl, xs, yl, ys][i] / began; return `${n} ${v && v < .01 ? '<0.01%' : `${v.toFixed(v && v < .1 ? 2 : 1)}%`}` }).join(' ') };
-/* the one name a candle has by the way of its price (UD1047), in percent of what was open before it, and what made it so */
+/* the one name a candle has by the way of its price (UD1051), in percent of what was open before it, and what made it so */
 const named = (a, b) => { const oi = b[6] - a[6], c = b[1] - a[1], v = 100 * Math.abs(oi) / a[6]; return !oi || !c ? 'price or open interest did not move' : `${oi > 0 ? c > 0 ? 'Long buildup' : 'Short buildup' : c > 0 ? 'Short covering' : 'Long unwinding'} ${v < .01 ? '<0.01%' : `${v.toFixed(v < .1 ? 2 : 1)}%`} price ${c > 0 ? 'up' : 'down'}, open interest ${oi > 0 ? 'up' : 'down'}` };
 const figures = v => { const a = Math.abs(v), [n, u] = a >= 1e12 ? [a / 1e12, 'T'] : a >= 1e9 ? [a / 1e9, 'B'] : a >= 1e6 ? [a / 1e6, 'M'] : a >= 1e4 ? [a / 1e3, 'K'] : [a, '']; return (v < 0 ? '−' : '') + (u || n < 100 ? (n < .01 ? String(+n.toPrecision(2)) : n.toFixed(2)) : Math.round(n).toLocaleString('en-US')) + u };
 
@@ -259,7 +259,7 @@ const paths = {
     check('a layout saved before keeps its numbers', t.Percentile === '80' && t['Over the last (candles)'] === '120' && k.Percentile === '85' && k['Over the last (candles)'] === '100', [t, k]); await was.context.close();
   },
   async 'the contrast, and the usual names'() {
-    /* UD1046 (the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): beyond the line orange, all else grey, in every pane; the switch in the settings, off by default */
+    /* UD1050 (the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): beyond the line orange, all else grey, in every pane; the switch in the settings, off by default */
     const LIST = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_top', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption'], avg = { ref:'Average', ref_avg:20, big_len:60, plot:'Histogram' };
     const inks = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-row.in-pane')].map(r => { const t = r.getBoundingClientRect().top + 6, x = [...document.querySelectorAll('#chart canvas')].find(c => { const q = c.getBoundingClientRect(); return q.width > 400 && t >= q.top && t < q.bottom }), d = x.getContext('2d').getImageData(0, 0, x.width, x.height).data, n = { orange:0, grey:0, sides:0 };
       for (let i = 0; i < d.length; i += 4) { const k = `${d[i]},${d[i + 1]},${d[i + 2]}`; if (d[i + 3] < 250) continue; if (k === '255,165,0') n.orange++; else if (k === '176,184,180') n.grey++; else if (['8,153,129', '242,54,69', '165,216,207', '248,180,186'].includes(k)) n.sides++ } return [r.dataset.def, n] })));
@@ -269,7 +269,7 @@ const paths = {
     check('off by default: the colours as they were', !off.dv_strength.orange && off.dv_strength.sides > 100, off);
     await cfg('dv_strength'); check('the switch stands under the line it reads, off', await row('Contrast colour above the line').locator('input[type=checkbox],[role=switch]').first().evaluate(e => !(e.checked ?? e.getAttribute('aria-checked') === 'true'))); await row('Contrast colour above the line').locator('input[type=checkbox],[role=switch]').first().click({ force:true }); await page.waitForTimeout(300); await page.locator('.idlg').getByText('Ok', { exact:true }).click(); await page.waitForTimeout(400);
     const on = await inks(page); check('and paints at once', on.dv_strength.orange > 20 && on.dv_strength.grey > 20 && !on.dv_strength.sides, on);
-    /* UD1047 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum") */
+    /* UD1051 (the user 2026-12-30: "maybe diganti namanya dengan istilah umum") */
     await page.mouse.move(5, 5); await page.waitForTimeout(200); const [was, now] = fold(madeUp('CRYPTO:BTC'), 3600).slice(-2); check('by the way of the price: one name', REAL || (await legends(page)).dv_oi_flow.includes(named(was, now)), [named(was, now), (await legends(page)).dv_oi_flow]);
     await cfg('dv_oi_flow'); await row('Read by').getByText('Aggressive side', { exact:true }).click(); await page.locator('.idlg').getByText('Ok', { exact:true }).click(); await page.mouse.move(5, 5); await page.waitForTimeout(400);
     check('by who was aggressive: all four, as before', REAL || (await legends(page)).dv_oi_flow.includes(flows(now)), [flows(now), (await legends(page)).dv_oi_flow]); check('no error on the page (names)', !errors.length, errors); await context.close();

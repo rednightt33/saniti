@@ -27,7 +27,7 @@ describe('the reference line', () => {
     for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation']); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
       if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(['up', 'lo']) }
   });
-  /* UD1046 (the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock pada SS terlampir?"): the switch, against the lines as they are drawn */
+  /* UD1050 (the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock pada SS terlampir?"): the switch, against the lines as they are drawn */
   it('has the contrast of the stocks\' indicators: beyond the drawn line one colour, all else grey, off by default', () => {
     const TOTAL: Record<string, string> = { up_f:'up_s', up_s:'up_s', dn_f:'dn_s', dn_s:'dn_s', open_l:'open_s', open_s:'open_s', close_l:'close_s', close_s:'close_s' }, wrong: any[] = []; let seen = 0, lit = 0;
     for (const reg of own.filter(x => x.params.some((q: any) => q.k === 'ref'))) { const q = def(reg.key, reg.params.map((x: any) => ({ key:x.k, def:x.def }))), at = q.inputs.findIndex((x: any) => x.key === 'ref_color');

@@ -1,4 +1,4 @@
-/* Longer candles put together from a coin's chart for a question that names them (src/app/lab/chat/frames.ts, EXEC UD1046). */
+/* Longer candles put together from a coin's chart for a question that names them (src/app/lab/chat/frames.ts, EXEC UD1045). */
 import { describe, expect, it } from 'vitest';
 import { longer, type Raw } from '../../src/app/lab/chat/frames';
 const hours = (from: string, n: number): Raw => { const t = Date.parse(from + ':00Z'), dates = Array.from({ length:n }, (_, k) => new Date(t + k * 3600e3).toISOString().slice(0, 16)); return { dates, o:dates.map((_, k) => 100 + k), h:dates.map((_, k) => 102 + k), l:dates.map((_, k) => 99 + k), c:dates.map((_, k) => 101 + k), v:dates.map((_, k) => k === 5 ? null : 10) } };
