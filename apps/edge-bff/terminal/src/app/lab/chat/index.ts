@@ -5,7 +5,7 @@
    The frame lives outside <body> (as the frames of the multi-chart grid do), over the panel's place: a build of the page on another ticker or timeframe replaces <body>, and the conversation goes on. */
 import './chat.css';
 import { CHAT_HOST, type ChatChart, type ChatHost, type Shape } from '../../../../../shared/chart-chat';
-import { labelOf, logoVersion, onLogos, type Ctx } from '../../context';
+import { allLogos, labelOf, logoVersion, onLogos, type Ctx } from '../../context';
 import { gridHooks, inCell } from '../../gridHooks';
 import { onDispose, onEveryDispose } from '../../life';
 import { pickTicker } from '../../pick';
@@ -61,8 +61,10 @@ function figureOf(x: Seen, C: ArrayLike<number>): (Figure & { say(v: number): st
 const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number] => { if (!d) return [Math.max(0, c.N - NONE), c.N - 1]; const t = tf(c), a = isIntraday(t) ? c.dates.findIndex(k => k.slice(0, d.from.length) >= d.from) : candleOf(c, d.from); return [a, candleOf(c, d.to)] };
 
 /* ---- what the chat asks of it ---- */
+/** whether a candle still runs: a feed that stands still leaves the newest one behind, and nothing of it is told as of now */
+const runs = (key: string | undefined, t: Timeframe): boolean => !!key && (t === 'M' ? Date.UTC(+key.slice(0, 4), +key.slice(5, 7), 1) / 1000 : startOf(key.slice(0, 16)) + (SECONDS[t] ?? (t === 'W' ? 7 : 1) * 86400)) > Date.now() / 1000;
 /** a coin, or another instrument of the asset door, as the chat is told of it */
-const coinOf = (c: Ctx): ChatChart['coin'] => { const M = c.M as any, m = M.market; return M.mode === 'live' && m ? { name:m.unit || m.label, pair:m.label, contract:!!M.perpetual, spot:!!M.perpetual?.spot, clock:m.timezone || 'UTC', ...(logoVersion(c.SYMBOL) ? { logo:logoVersion(c.SYMBOL) } : {}) } : undefined };
+const coinOf = (c: Ctx): ChatChart['coin'] => { const M = c.M as any, m = M.market; return M.mode === 'live' && m ? { name:m.unit || m.label, pair:m.label, contract:!!M.perpetual, spot:!!M.perpetual?.spot, clock:m.timezone || 'UTC', live:runs(c.dates[c.N - 1], tf(c)), ...(logoVersion(c.SYMBOL) ? { logo:logoVersion(c.SYMBOL) } : {}) } : undefined };
 const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, stamp:[c.N, c.dates[c.N - 1], c.closes[c.N - 1], c.volume.at(-1)?.value].join(' '), ...(coinOf(c) ? { coin:coinOf(c) } : {}), ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
 const host: ChatHost = {
   chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => { const d = front()?.container.ownerDocument; if (e.key === 'Escape' && !d?.querySelector('.rs-layer')) return /* the chat's own: a menu of it that closes */; if (e.key !== 'Escape' && document.activeElement === frame) { frame?.blur(); window.focus() } /* what it begins hears the keys that follow */ d?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })) },
@@ -103,7 +105,7 @@ const host: ChatHost = {
         dm.add({ kind:top ? 'arrow-mark-up' : 'arrow-mark-down', text:String(s.n), points:[point(c.dates[i], top ? k.low : (tip === null ? null : c.candle.coordinateToPrice(tip) as number | null) ?? k.high)], style:{ color:'#0070f3', textColor:'#0070f3', fontSize:12, bold:true, width:1, lineStyle:0 } }) } }
     return true },
   light:(id, go) => { lit = id; const c = front(); if (!c) return; layerOf(c).light(id); const s = go ? shapes.find(x => x.id === id) : null; if (!s || s.kind === 'level' || s.kind === 'trend') return; const i = candleOf(c, s.kind === 'day' || s.kind === 'note' ? s.at : s.from), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 0 || !r || i > r.from + 2 && i < r.to - 2) return; const n = r.to - r.from; ts.setVisibleLogicalRange({ from:i - n / 2, to:i + n / 2 }) },
-  price:v => front()?.priceText(v) ?? String(v),
+  logos:allLogos, price:v => front()?.priceText(v) ?? String(v),
   now:() => { const m = (front()?.M as any)?.market; return new Date(Date.now() + (m ? m.utcOffsetSeconds ?? 0 : 7 * 3600) * 1000).toISOString().slice(0, 16) },
   data:async want => {
     const c = front(); if (!c) return null; if (coinOf(c)) return ofCoin(c, want); const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
@@ -115,9 +117,9 @@ const host: ChatHost = {
 const DATA_TF: Record<string, Timeframe> = { daily:'D', weekly:'W', monthly:'M' }, FIRST_MS = 6000;
 async function ofCoin(c: Ctx, want?: string) {
   const own = tf(c), to = want ? DATA_TF[want] ?? want as Timeframe : own, v = c.volume.map((x: any) => x.none ? null : x.value ?? null) as (number | null)[], raw = { dates:c.dates, o:c.ohlc.map(k => k.open), h:c.ohlc.map(k => k.high), l:c.ohlc.map(k => k.low), c:c.ohlc.map(k => k.close), v };
-  const x = to === own ? raw : longer(raw, own, to); if (!x || !x.dates.length) return null; const M = c.M as any, last = x.dates[x.dates.length - 1], end = to === 'M' ? Date.UTC(+last.slice(0, 4), +last.slice(5, 7), 1) / 1000 : startOf(last.slice(0, 16)) + (SECONDS[to] ?? (to === 'W' ? 7 : 1) * 86400);
+  const x = to === own ? raw : longer(raw, own, to); if (!x || !x.dates.length) return null; const M = c.M as any;
   let contract = null; if (M.perpetual) { const k = contractOf(c.SYMBOL, to); if (k.state === 'loading') await Promise.race([k.first, new Promise(r => setTimeout(r, FIRST_MS))]); if (k.state === 'ready') contract = k.on(x.dates) as unknown as Record<string, unknown> }
-  return { ...x, contract, running:end > Date.now() / 1000 };
+  return { ...x, contract, running:runs(x.dates[x.dates.length - 1], to) };
 }
 /** the contract's file begins to load with the chat, so that it is there before the first question is read */
 const ready = () => { const c = front(); if (c && place?.shown() && (c.M as any).perpetual && coinOf(c)) contractOf(c.SYMBOL, tf(c)) };
@@ -139,7 +141,7 @@ function open(): void {
 const inFrame = (what: string) => (frame?.contentDocument?.querySelector(`[data-a="${what}"]`) as HTMLElement | null)?.click();
 
 gridHooks.onFront = () => { const c = front(); if (c) hear(c); paint(); tell(); head(); ready() };
-function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.coin?.pair ?? x.name, x.tfName, x.coin ? 'Live' : `data to ${long(x.to)}`].join(' · ') }
+function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.coin?.pair ?? x.name, x.tfName, x.coin?.live ? 'Live' : `data to ${long(x.to)}`].join(' · ') }
 
 railHooks.more.push({ key:'chat', title:'AI chat', icon:'<path d="M12.5 7H9a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h.5v3l3.5-3H19a3 3 0 0 0 3-3v-1.5"/><path d="M19.5 5.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>',
   mount(at, ctx) {

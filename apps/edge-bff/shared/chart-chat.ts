@@ -3,7 +3,7 @@
    (the user 2026-12-29: "Tidak boleh."). */
 
 /** the chart in front: chart 1, or the one chosen of several */
-export interface ChatChart { /** its ticker */ t: string; name: string; /** the timeframe as the Screener names it: "daily", "1h", "weekly" ...; "5m" it does not have */ tf: string; /** and as the Terminal writes it: "1D" */ tfName: string; /** the last day of its candles, and how the last of them closed beside the one before, in % */ to: string; chg: number; /** an IDX share */ idx: boolean; /** a coin, or another instrument of the asset door: what it is called, whether its perpetual contract is published and its spot trades with it, and the clock of its candles ("UTC") */ coin?: { name: string; pair: string; contract: boolean; spot: boolean; clock: string; /** the version of its logo */ logo?: string }; /** which candles it holds: another text after every change of them, the newest one's price too */ stamp: string; /** the days picked on it (Alt+B) */ days?: { from: string; to: string } }
+export interface ChatChart { /** its ticker */ t: string; name: string; /** the timeframe as the Screener names it: "daily", "1h", "weekly" ...; "5m" it does not have */ tf: string; /** and as the Terminal writes it: "1D" */ tfName: string; /** the last day of its candles, and how the last of them closed beside the one before, in % */ to: string; chg: number; /** an IDX share */ idx: boolean; /** a coin, or another instrument of the asset door: what it is called, whether its perpetual contract is published and its spot trades with it, and the clock of its candles ("UTC") */ coin?: { name: string; pair: string; contract: boolean; spot: boolean; clock: string; /** its newest candle still runs: the prices are those of now */ live: boolean; /** the version of its logo */ logo?: string }; /** which candles it holds: another text after every change of them, the newest one's price too */ stamp: string; /** the days picked on it (Alt+B) */ days?: { from: string; to: string } }
 /** Something to draw. `id` names it in the answer it belongs to */
 export type Shape = { id: string; tone: 'up' | 'down' | 'ink'; /** its name on the chart */ label: string; /** where it comes from: "peak of 3 Dec" */ note: string } & (
   | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string; /** a line that begins at a candle, not at the left edge */ from?: string }
@@ -53,6 +53,8 @@ export interface ChatHost {
   light(id: string | null, go?: boolean): void;
   /** `tf`: longer candles than its own, put together from them ("4h", "daily"); null where they are none of them */
   data(tf?: string): Promise<ChatData | null>;
+  /** the version of every logo the chart knows, a coin's too */
+  logos(): Record<string, string>;
   /** a price as the chart writes it */
   price(v: number): string;
   /** what the clock of the chart says now, "2026-12-30T01:08" */

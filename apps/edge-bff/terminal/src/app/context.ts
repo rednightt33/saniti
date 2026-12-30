@@ -108,7 +108,7 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
       { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:labelOf(img.dataset.t!).slice(0, 2) }));
   }, true);
 };
-export const logoVersion = (ticker: string): string | undefined => LOGOS?.[ticker];
+export const logoVersion = (ticker: string): string | undefined => LOGOS?.[ticker], allLogos = () => LOGOS ?? {};
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
 /* EXEC-CRYPTO-PAGES T2: what a person reads for an instrument's code. An asset's code is CLASS:CODE (CRYPTO:BTC), which no
    label, title or tooltip shows: its own symbol from the instrument list (BTC), or the code without its class where the
