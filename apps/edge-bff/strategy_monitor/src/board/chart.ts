@@ -90,7 +90,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   }
   /* the module's gestures begin from the range drawn; a stretch of the price axis, or a box, ends the automatic one */
   let press: { x: number; y: number; axis: boolean } | null = null;
-  host.addEventListener('pointerdown', e => { if (!D) return; if (auto) Object.assign(z, ext([lo, hi])); press = e.button ? null : { x: e.clientX, y: e.clientY, axis: e.clientX - host.getBoundingClientRect().left > G.R || e.ctrlKey || e.metaKey } }, true);
+  host.addEventListener('pointerdown', e => { if (!D) return; if (auto) Object.assign(z, ext([lo, hi])); press = e.button || e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY, axis: e.clientX - host.getBoundingClientRect().left > G.R || e.ctrlKey || e.metaKey } }, true);
   host.addEventListener('pointermove', e => { if (press?.axis && auto && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) auto = false }, true); host.addEventListener('pointerup', () => { press = null }, true);
   host.addEventListener('dblclick', e => { if (e.clientX - host.getBoundingClientRect().left > G.R) { auto = true; fy = [lo, hi]; requestAnimationFrame(paint) } });
   host.addEventListener('keydown', e => {

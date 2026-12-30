@@ -135,7 +135,7 @@ export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
 
 /* ===================== shared parts of the two gesture binders ===================== */
 export interface Plot { L: number; R: number; T: number; B: number }
-type Host = HTMLElement & { __noClick?: boolean; __zoomClick?: boolean; __onAxis?: (e: MouseEvent) => boolean };
+type Host = HTMLElement & { __noClick?: boolean; __zoomClick?: boolean; __onAxis?: (e: MouseEvent) => boolean; __fingers?: Fingers; __fingersOn?: boolean };
 /** the pointer in the svg's own pixels (the charts draw at their box's size, never scaled) */
 const at = (svg: SVGSVGElement, e: MouseEvent): [number, number] => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] };
 /** a drag never counts as a click: the click that ends it is stopped before the chart's own handlers see it. EXEC-BROKER-PNL
@@ -296,7 +296,8 @@ function glideThrow(host: any, vx: number, vy: number) {
 function glideStop(host: any) { const g = host.__glide as Glide | undefined; if (g) halt(g) }
 const glideTarget = (host: any): Wd | null => (host.__glide as Glide | undefined)?.tgt || null;
 /** the speed of a drag (px/ms), smoothed as the guide's (60 % the last speed, 40 % this move) */
-const track = (d: { vx?: number; vy?: number; lx?: number; ly?: number; lt?: number }, x: number, y: number) => {
+interface Track { vx?: number; vy?: number; lx?: number; ly?: number; lt?: number }
+const track = (d: Track, x: number, y: number) => {
   const t = performance.now();
   if (d.lt !== undefined) { const dt = Math.max(1, t - d.lt); d.vx = (d.vx || 0) * 0.6 + ((x - (d.lx as number)) / dt) * 0.4; d.vy = (d.vy || 0) * 0.6 + ((y - (d.ly as number)) / dt) * 0.4 }
   d.lx = x; d.ly = y; d.lt = t;
@@ -307,6 +308,54 @@ function boxDiv(host: HTMLElement): HTMLDivElement {
   const b = document.createElement('div'); b.className = 'zbox'; b.setAttribute('aria-hidden', 'true');
   Object.assign(b.style, { position: 'absolute', pointerEvents: 'none', zIndex: '5', background: 'rgba(0,112,243,.1)', border: '1px solid rgba(0,112,243,.6)', boxSizing: 'border-box' });
   host.appendChild(b); return b;
+}
+
+/* ===================== C12: fingers (the user 2026-12-30: "Kerjakan 6 dulu", a chart moved by a finger on a phone) ===================== */
+/** what a binder gives the gestures of a finger; every place is in the svg's px */
+interface FingerBind {
+  at(e: PointerEvent): [number, number] | null;
+  /** what a slide that begins here does: moves the view, or stretches the dates (on their axis); null: there is nothing to move, so the crosshair goes with the finger */
+  slide(mx: number, my: number): string | null;
+  /** the crosshair here; false: outside of the plot, and it is gone. `held`: a finger that has it takes it to the edge of the plot and no farther */
+  read(mx: number, my: number, held?: boolean): boolean;
+  leave(): void;
+  /** keeps the view a gesture starts from; `move` and `pinch` are told from there. `f`: how much wider the view becomes round (mx, my), which has gone (dx, dy) since */
+  begin(): void; move(how: string, dx: number, dy: number): void; pinch(f: number, mx: number, my: number, dx: number, dy: number): void;
+}
+type Finger = { x: number; y: number };
+/** a gesture under way, kept on the host: a chart drawn again in the middle of it binds anew and goes on */
+interface Fingers extends Track { o: FingerBind; on: Map<number, Finger>; how: 'wait' | 'read' | 'pinch' | 'none' | 'move'; as: string; x: number; y: number; from: [number, number]; far: number; calm: boolean; held: number }
+const inside = (p: Plot, mx: number, my: number): [number, number] => [Math.max(p.L, Math.min(p.R, mx)), Math.max(p.T, Math.min(p.B, my))];
+/** px a finger goes before it is a slide; ms it rests before a slide reads instead (the Terminal's main chart: lightweight-charts' own long tap) */
+const SLIDE = 6, HELD_MS = 240;
+/** as on the Terminal's main chart: one finger sideways moves the view and a quick one lets it glide on, two zoom it between them, a tap shows the crosshair and keeps it, and a finger that rests a moment first takes
+    the crosshair along instead. Up and down is the page's scroll, always (`touch-action`), and so is what the browser takes for one */
+function fingers(host: Host, o: FingerBind): void {
+  host.style.touchAction = 'pan-y'; const s: Fingers = host.__fingers ||= { o, on: new Map(), how: 'none', as: '', x: 0, y: 0, from: [0, 0], far: 1, calm: false, held: 0 }; s.o = o; if (host.__fingersOn) return; host.__fingersOn = true;
+  const two = () => { const [a, b] = [...s.on.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) } };
+  const starts = (how: Fingers['how'], as: string, x: number, y: number) => { s.how = how; s.as = as; s.x = x; s.y = y; s.lt = undefined; s.vx = s.vy = 0; s.o.leave(); s.o.begin(); host.dataset.drag = '1' };
+  const rests = () => { if (!host.dataset.drag) return; delete host.dataset.drag; host.__noClick = true; setTimeout(() => { if (!s.on.size) host.__noClick = false }, 400); host.dispatchEvent(new Event('dragend', { bubbles: true })) };        // a short slide may still be told as a click
+  const down = (e: PointerEvent) => {
+    if (isMouse(e)) return; clearTimeout(s.held); if (e.isPrimary) s.on.clear(); const p = s.o.at(e); if (!p || s.on.size > 1) return; glideStop(host); s.on.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (s.on.size === 1) { s.how = 'wait'; s.calm = false; s.x = e.clientX; s.y = e.clientY; s.from = p; s.held = window.setTimeout(() => { if (s.how === 'wait' && s.o.read(...s.from)) s.how = 'read' }, HELD_MS); return }
+    const c = two(), q = s.o.at({ clientX: c.x, clientY: c.y } as PointerEvent); if (!q) return; s.from = q; s.far = c.d; s.calm = true; starts('pinch', '', c.x, c.y); try { for (const id of s.on.keys()) host.setPointerCapture(id) } catch { /* a finger is gone */ }
+  };
+  const move = (e: PointerEvent) => {
+    const f = s.on.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY;
+    if (s.how === 'wait') {
+      const dx = f.x - s.x, dy = f.y - s.y; if (Math.hypot(dx, dy) < SLIDE) return; clearTimeout(s.held); if (Math.abs(dy) > Math.abs(dx)) { s.how = 'none'; return }        // the page's scroll: the browser takes it from here
+      const as = s.o.slide(...s.from); try { host.setPointerCapture(e.pointerId) } catch { /* the finger is gone */ }
+      if (as === null) s.how = 'read'; else starts('move', as, f.x, f.y);
+    }
+    if (s.how === 'read') { const p = s.o.at(e); if (p) s.o.read(...p, true) } else if (s.how === 'move') { track(s, f.x, f.y); s.o.move(s.as, f.x - s.x, f.y - s.y) } else if (s.how === 'pinch' && s.on.size === 2) { const c = two(); s.o.pinch(s.far / c.d, ...s.from, c.x - s.x, c.y - s.y) }
+  };
+  const up = (e: PointerEvent) => {
+    if (!s.on.delete(e.pointerId)) return; clearTimeout(s.held); const was = s.how, off = e.type !== 'pointerup';
+    if (was === 'pinch' && s.on.size === 1) { const [f] = s.on.values(); starts('move', s.o.slide(...s.from) ?? '', f.x, f.y); return }        // one finger lifted: the other goes on
+    s.how = 'none'; if (was === 'wait' && !off) { const p = s.o.at(e); if (p) s.o.read(...p) }
+    if (was === 'move' && !off && !s.calm && thrown(s)) glideThrow(host, s.as === 'pan' ? s.vx || 0 : 0, s.as === 'pan' ? s.vy || 0 : 0); if (was === 'move' || was === 'pinch') rests();
+  };
+  host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
 }
 
 /* ===================== 1B: a scatter's window ===================== */
@@ -427,7 +476,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   };
   host.onpointerdown = e => {
     host.__noClick = false; const sv = o.svg(); if (!sv) return;
-    if (!isMouse(e)) { const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') o.hover(mx, my); else o.leave(); return }    // a tap shows the crosshair there
+    if (!isMouse(e)) return;                              // `fingers` below
     if (e.button !== 0) return;
     glideStop(host);                                       // a press holds the view where it is
     const [px, py] = at(sv, e), zn = zone(px, py);
@@ -438,7 +487,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     drag = { mode: 'pan', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave();
   };
   host.onpointermove = e => {
-    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag || !isMouse(e)) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
     if (!drag.moved) { drag.moved = true; host.dataset.drag = '1'; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
     const V = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T;
@@ -464,6 +513,11 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(); if (!sv) return; const zn = zone(...at(sv, e)), b = (glideTarget(host) as unknown as Win | null) || z;
     if (zn === 'y') goTo({ x0: b.x0, x1: b.x1, y0: H.y0, y1: H.y1 }); else if (zn === 'x') goTo({ x0: H.x0, x1: H.x1, y0: b.y0, y1: b.y1 }) };
+  let V0: Win = { ...z }; const shift = (w: Win, dx: number, dy: number) => { const p = o.plot(), sx = -(dx / (p.R - p.L)) * (w.x1 - w.x0), sy = (dy / (p.B - p.T)) * (w.y1 - w.y0); setWin(w.x0 + sx, w.x1 + sx, w.y0 + sy, w.y1 + sy) };
+  fingers(host, {
+    at: e => { const sv = o.svg(); return sv ? at(sv, e) : null }, slide: (mx, my) => (zone(mx, my) === 'plot' && !atHome() ? 'pan' : null), read: (mx, my, held) => { const at = held ? inside(o.plot(), mx, my) : [mx, my] as const, on = zone(...at) === 'plot'; if (on) o.hover(...at); else o.leave(); return on }, leave: () => o.leave(), begin: () => { V0 = { ...z } }, move: (as, dx, dy) => { if (as) shift(V0, dx, dy) },
+    pinch: (f, mx, my, dx, dy) => { const p = o.plot(); shift(scatterWheel(V0, F, f, Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))), Math.max(0, Math.min(1, (my - p.T) / (p.B - p.T))), H), dx, dy) },
+  });
   rs.onclick = e => { e.stopPropagation(); goTo({ ...H }) };
   guardClick(host);
   sync();
@@ -606,7 +660,7 @@ export function dateZoom(host: Host, o: DateBind) {
   guardClick(host);
   const tap = (e: PointerEvent) => { const sv = o.svg(); if (!sv) return; const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') { inPlot = true; o.hover(mx, my) } else out() };
   (host as any).__zoomSync = sync;
-  if (o.gestures === false) { host.onpointerdown = host.onpointermove = e => { if (!isMouse(e)) tap(e) }; sync(); return }
+  if (o.gestures === false) { host.onpointerdown = host.onpointermove = e => { if (!isMouse(e)) tap(e) }; sync(); return }        // a still picture: a finger reads it
   host.onwheel = e => {
     const sv = o.svg(), v = V(); if (!sv || !v) return; const [mx, my] = at(sv, e); if (!zone(mx, my)) return;
     e.preventDefault(); e.stopPropagation();
@@ -619,7 +673,7 @@ export function dateZoom(host: Host, o: DateBind) {
   };
   host.onpointerdown = e => {
     host.__noClick = false; const sv = o.svg(), v = V(); if (!sv || !v) return;
-    if (!isMouse(e)) { tap(e); return }        // a finger: the crosshair where it taps (the page keeps its scroll)
+    if (!isMouse(e)) return;                               // `fingers` below
     if (e.button !== 0) return;
     const [px, py] = at(sv, e), zn = zone(px, py); if (!zn) return;
     glideStop(host);                                       // a press holds the view where it is
@@ -634,9 +688,14 @@ export function dateZoom(host: Host, o: DateBind) {
     if (zn === 'plot' && full()) return;
     drag = { m: zn === 'plot' ? 'pan' : zn, x: e.clientX, y: e.clientY, V: { ...v.z }, moved: false, id: e.pointerId };
   };
+  /** the view a gesture started from, and it moved by so many px since: the dates, and the value axes that are not automatic */
+  const back = (v: { z: DWin }, W0: DWin) => { Object.assign(v.z, o.autoY?.() ? { x0: W0.x0, x1: W0.x1 } : W0) };
+  const shift = (v: { F: DWin }, W0: DWin, dx: number, dy: number) => {
+    const p = o.plot(), sx = (dx / (p.R - p.L)) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
+    vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / (p.B - p.T)) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
+  };
   host.onpointermove = e => {
-    if (!isMouse(e)) { tap(e); return }
-    const v = V(); if (!drag || !v) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const v = V(); if (!drag || !v || !isMouse(e)) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
     if (drag.m === 'pick') {
       if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } }
@@ -644,15 +703,10 @@ export function dateZoom(host: Host, o: DateBind) {
     }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
     if (drag.m === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
-    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, o.autoY?.() ? { x0: W0.x0, x1: W0.x1 } : W0);
+    const W0 = drag.V; back(v, W0);
     if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); cursorOf(host, 'ns-resize') }
     else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); cursorOf(host, 'ew-resize') }
-    else {
-      const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
-      vals().forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
-      track(drag, e.clientX, e.clientY);
-      cursorOf(host, 'grabbing');
-    }
+    else { shift(v, W0, dx, dy); track(drag, e.clientX, e.clientY); cursorOf(host, 'grabbing') }
     upd();
   };
   const end = (e?: PointerEvent) => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } cursorOf(host, ''); if (mv) host.__noClick = true;
@@ -662,6 +716,13 @@ export function dateZoom(host: Host, o: DateBind) {
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F;
     if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
+  let V0: DWin | null = null; fingers(host, {
+    at: e => { const sv = o.svg(); return sv && V() ? at(sv, e) : null }, slide: (mx, my) => { const zn = zone(mx, my); return zn === 'x' ? 'x' : zn === 'plot' && !full() ? 'pan' : null },
+    read: (mx, my, held) => { const at = held ? inside(o.plot(), mx, my) : [mx, my] as const; inPlot = zone(...at) === 'plot'; if (inPlot) o.hover(...at); else o.leave(); return inPlot }, leave: () => { inPlot = false; o.leave() }, begin: () => { const v = V(); V0 = v && { ...v.z } },
+    move: (as, dx, dy) => { const v = V(); if (!v || !V0 || !as) return; back(v, V0); if (as === 'x') zoomAx('x', Math.exp(-dx / 120), (V0.x0 + V0.x1) / 2, 0.5); else shift(v, V0, dx, dy); upd() },
+    /* as the wheel: the dates alone, and the one between the fingers stays between them */
+    pinch: (f, mx, _my, dx) => { const v = V(); if (!v || !V0) return; back(v, V0); const p = o.plot(), of = (x: number) => Math.max(0, Math.min(1, (x - p.L) / (p.R - p.L))), [l0, l1] = lim(v, 'x'), n0 = sp(V0, 'x'), ns = Math.max(minSp(v, 'x'), Math.min(l1 - l0, n0 * f)), av = V0.x0 + n0 * of(mx), fr = of(mx + dx); set('x', av - ns * fr, av + ns * (1 - fr)); upd() },
+  });
   const resetNow = () => { const v = V(); if (!v) return;
     if (o.toDefault) { glideStop(host); const h = o.toDefault(); if (!h) return;
       // a window returned: Reset glides there (C15), each axis kept inside its limits
