@@ -3,6 +3,7 @@
 
    A period is as many candles as those picked. Of each indicator shown two things are compared, its average over the candles and where it went (the average of the last quarter less that of the first); a period is like the picked one when each of them is
    no further from it than NEAR of what is usual for that figure on this chart (its standard deviation over all periods of that length). One that is further in a single one is not named: nothing is called alike because it is the least different. */
+/** `MOST`: how many of them are drawn; all are counted: twelve stood there as the count of 51, and the share that rose was of the twelve alone (ERRORS M1753) */
 export const NEAR = .7, NONE = 10, MOST = 12, WHOLE = .75, BEFORE = 60;
 /** a figure on the candles: `way` alone where its level says nothing (a running total); `of`: what its values are */
 export interface Figure { name: string; v: ArrayLike<number | null>; way?: true; /** worked out anew within each period: the price as a change since its first candle, the volume beside that of the sixty candles before */ own?: 'price' | 'volume' }
@@ -31,6 +32,6 @@ export function alike(figures: readonly Figure[], from: number, to: number, N: n
   for (let i = 0; i + n <= N; i++) { const two: Two[] = []; let whole = true; figures.forEach((f, k) => { const x = twoOf(f, i, n); if (x) { starts[k] = Math.min(starts[k], i); two.push(x) } else whole = false }); if (!whole) continue; all.push({ i, two }); if (i === from) me = two }
   if (!me) return null; const mine = me, sd = figures.map((_, k) => ([0, 1] as const).map(j => { const m = mean(all.map(p => p.two[k][j])); return Math.sqrt(mean(all.map(p => (p.two[k][j] - m) ** 2))) }));
   const far = all.filter(p => Math.abs(p.i - from) >= n).map((p): Period => { let most = -1, at: [number, 0 | 1] = [0, 0]; figures.forEach((f, k) => { for (const j of f.way ? [1] as const : [0, 1] as const) { const d = Math.abs(p.two[k][j] - mine[k][j]), x = d === 0 ? 0 : d / (NEAR * sd[k][j]); if (x > most) { most = x; at = [k, j] } } }); return { from: p.i, to: p.i + n - 1, figs: p.two, far: most, at } }).sort((a, b) => a.far - b.far || b.from - a.from);
-  const near: Period[] = []; for (const p of far) { if (p.far > 1 || near.length >= MOST) break; if (near.every(x => Math.abs(x.from - p.from) >= n)) near.push(p) }
+  const near: Period[] = []; for (const p of far) { if (p.far > 1) break; if (near.every(x => Math.abs(x.from - p.from) >= n)) near.push(p) }
   const late = starts.indexOf(Math.max(...starts)); return { from, to, figs: mine, sd, near, next: near.length ? null : far[0] ?? null, since: Math.max(all[0].i, ...figures.map(f => { let i = 0; while (i < N && typeof f.v[i] !== 'number') i++; return f.own ? 0 : i })), until: all[all.length - 1].i + n - 1, late, looked: far.length };
 }

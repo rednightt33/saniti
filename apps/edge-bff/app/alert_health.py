@@ -19,6 +19,10 @@ Every WATCH_SECONDS (60) it reads /health and decides:
           bar: a daily or hourly bar is over 45 minutes old by its nature, a quiet stock's 5-minute bar too; nor the
           worker's last_frame_ms, which TradingView's own pings move while no price comes
   files   (r2 L-05) files_source.failing in every reading for FILES_FAILING_SECONDS (300): the published files
+  blind   (the audit of 2026-12-30, ERRORS M1767) alerts not read as they should be for BLIND_SECONDS (600) for a reason that is the
+          system's and not the alert's (BLIND_WHY: no prices, prices that stopped, files away, an error; stocks and coins): `alerts` of them
+  restarts (M1767) the worker began anew RESTARTS (3) times within RESTART_SECONDS (1800): it answers between two falls, so it is never
+          "down", and reads little or nothing; `alerts` is the count of starts
   normal  all clear after a warning
 
 A warning is sent once when its condition starts, and at most once per kind per REPEAT_SECONDS (3600): a condition that
@@ -58,7 +62,7 @@ if not logger.hasHandlers():
     logger.setLevel(logging.INFO)
 
 TELEGRAM_SOURCE = 'Alert_Worker_Health'      # telegram-monitor ALERT_HEALTH_SOURCE
-EVENTS = ('slow', 'live', 'stalled', 'down', 'stale', 'files', 'normal')   # telegram-monitor ALERT_HEALTH_EVENTS
+EVENTS = ('slow', 'live', 'stalled', 'down', 'stale', 'files', 'blind', 'restarts', 'normal')   # telegram-monitor ALERT_HEALTH_EVENTS
 WARNINGS = EVENTS[:-1]
 WATCH_SECONDS = 60.0
 SLOW_READINGS = 3
@@ -66,6 +70,9 @@ LIVE_FAILING_SECONDS = 300.0
 FILES_FAILING_SECONDS = 300.0
 STALL_SECONDS = 120.0
 DOWN_READINGS = 3
+BLIND_SECONDS = 600.0
+BLIND_WHY = {'live_down', 'live_stopped', 'live_gap', 'no_data', 'files_down', 'failed', 'contract_stopped'}
+RESTARTS, RESTART_SECONDS = 3, 1800.0
 STALE_SECONDS = 2700.0
 # the IDX's continuous trading hours with no break inside, every weekday (session 1 09:00-12:00, Friday to 11:30; session 2
 # 13:30-15:50, Friday from 14:00), less a quarter hour for the feed's own ~10 minutes delay at the start
@@ -109,6 +116,8 @@ class Reading:
     last_at: datetime | None = None            # when the last reading finished
     newest_bar_at: datetime | None = None      # r2 L-04: the open of the newest live bar the worker read; its day alone is used
     files_failing: bool = False                # r2 L-05
+    blind: tuple = ()                          # M1767: (alerts, since) of each reason of BLIND_WHY
+    started_at: datetime | None = None
     knows_running: bool = False                # the worker sends cycle_running_ms (a build with r2): its last_at is read
 
 
@@ -120,13 +129,15 @@ def reading_of(body):
     source = body.get('live_source') if isinstance(body.get('live_source'), dict) else {}
     budget = _whole(body.get('cycle_budget_ms'))
     files = body.get('files_source') if isinstance(body.get('files_source'), dict) else {}
+    dark = body.get('blind') if isinstance(body.get('blind'), dict) else {}
     return Reading(slow_cycles=_whole(body.get('slow_cycles')),
                    budget_ms=budget if budget is not None and BUDGET_MS[0] <= budget <= BUDGET_MS[1] else None,
                    last_ms=_whole(last.get('ms')), alerts=_whole(last.get('alerts')),
                    live_failing=source.get('failing') is True, live_ok_at=_moment(source.get('ok_at')),
                    running_ms=_whole(body.get('cycle_running_ms')), last_at=_moment(body.get('last_cycle_at')),
                    newest_bar_at=_moment(source.get('newest_bar_at')), files_failing=files.get('failing') is True,
-                   knows_running='cycle_running_ms' in body)
+                   blind=tuple((_whole(x.get('alerts')) or 0, _moment(x.get('since'))) for k, x in dark.items() if k in BLIND_WHY and isinstance(x, dict)),
+                   started_at=_moment(body.get('started_at')), knows_running='cycle_running_ms' in body)
 
 
 class Watch:
@@ -146,6 +157,8 @@ class Watch:
         self.warned_at = {}          # kind -> the clock of its last warning
         self.live_seen = None        # the clock of this watcher's first reading of live_source.failing in a row
         self.files_seen = None       # the same for files_source.failing (r2 L-05)
+        self.starts = []             # the clock at which each start of the worker was first seen, newest last (M1767)
+        self.start = None
         self.outbox = []             # [{'execution_id', 'details', 'tries'}] not accepted by telegram-monitor yet
         self.unreadable = 0
         self.stopping = asyncio.Event()
@@ -216,25 +229,33 @@ class Watch:
         self.live_seen = (self.live_seen if self.live_seen is not None else now) if r.live_failing else None
         self.files_seen = (self.files_seen if self.files_seen is not None else now) if r.files_failing else None
         stalled, stale = self.stalled_ms(r, now), self.stale_ms(r, now)
+        dark = [(n, now - t.timestamp()) for n, t in r.blind if n and t is not None and now - t.timestamp() >= BLIND_SECONDS]
+        if r.started_at is not None and r.started_at != self.start:
+            self.starts += [now] if self.start is not None else []           # the first one seen is no fall
+            self.start = r.started_at
+        self.starts = [t for t in self.starts if now - t < RESTART_SECONDS]
         # slow with the facts its message shows: the budget, and the last reading over it with its count of alerts
         on = {'slow': (r.slow_cycles is not None and r.slow_cycles >= SLOW_READINGS and r.budget_ms is not None
                        and r.last_ms is not None and r.last_ms > r.budget_ms and r.alerts is not None),
               'live': self.live_seen is not None and now - self.live_seen >= LIVE_FAILING_SECONDS,
               'stalled': stalled is not None, 'stale': stale is not None,
-              'files': self.files_seen is not None and now - self.files_seen >= FILES_FAILING_SECONDS}
+              'files': self.files_seen is not None and now - self.files_seen >= FILES_FAILING_SECONDS,
+              'blind': bool(dark), 'restarts': len(self.starts) >= RESTARTS}
         minutes = {'stalled': stalled, 'stale': stale,
-                   'files': None if self.files_seen is None else int((now - self.files_seen) * 1000)}
+                   'files': None if self.files_seen is None else int((now - self.files_seen) * 1000),
+                   'blind': int(max(s for _, s in dark) * 1000) if dark else None, 'restarts': int(RESTART_SECONDS * 1000)}
+        count = {'blind': sum(n for n, _ in dark), 'restarts': len(self.starts)}
         out = []
-        for kind in ('slow', 'live', 'stalled', 'stale', 'files'):
+        for kind in ('slow', 'live', 'stalled', 'stale', 'files', 'blind', 'restarts'):
             if on[kind] and kind not in self.alarms and now - self.warned_at.get(kind, -math.inf) >= REPEAT_SECONDS:
                 self.alarms.add(kind)
                 self.warned_at[kind] = now
-                out.append((kind, self.details(kind, r, now, minutes.get(kind))))
+                out.append((kind, {**self.details(kind, r, now, minutes.get(kind)), **({'alerts': count[kind]} if kind in count else {})}))
         # slow is clear when the last reading was within the budget; a worker that has not finished one since its start
         # says nothing yet; a worker that does not count (a build before step 7) has no slow condition to clear; "down" is
         # clear with any reading
         slow_clear = r.slow_cycles is None or (r.slow_cycles == 0 and r.last_ms is not None)
-        if self.alarms and slow_clear and not r.live_failing and not r.files_failing and stalled is None and stale is None:
+        if self.alarms and slow_clear and not r.live_failing and not r.files_failing and stalled is None and stale is None and not dark and not on['restarts']:
             self.alarms.clear()
             out.append(('normal', self.details('normal', r, now)))
         return out

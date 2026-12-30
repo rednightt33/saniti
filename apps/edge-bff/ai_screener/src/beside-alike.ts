@@ -1,6 +1,7 @@
 /* What the chat beside a chart says of "cari kondisi serupa seperti ini" (EXEC UD1034, mockup of 2026-12-29): the other times of the stock that were like the days picked, with the shown indicators of the picked ones beside the period looked at; or
    the stocks whose newest candles are so. The finding is shared/alike.ts, on the chart for the first and in the service for the second. */
 import { int, num, pct, price } from '../../shared/fmt.ts';
+import { MOST } from '../../shared/alike.ts';
 import { esc } from './view.ts';
 import type { Act, Reply, Row } from './api.ts';
 import type { Likeness, Went } from '../../shared/chart-chat.ts';
@@ -16,7 +17,7 @@ const cut = (x: Likeness) => (k: string) => x.times ? k : k.slice(0, 10);
 
 /** the sentence: how many times, and where the price stood after; or that there is none, and what parts the closest from it */
 export function alikeSaid(x: Likeness | null, t: string, id: boolean): string {
-  if (!x) return id ? `Hari yang dipilih belum punya semua angka dari indikator di chart ini, jadi tidak ada yang bisa dibandingkan.` : `The days picked have not every figure of the indicators on this chart, so nothing can be compared.`; const daily = x.from.length <= 10, K = cut(x), me = span(K(x.from), K(x.to), id), n = x.near.length, unit = (k: number) => daily ? id ? 'hari' : k === 1 ? 'day' : 'days' : id || k === 1 ? 'candle' : 'candles';
+  if (!x) return id ? `Belum semua indikator di chart ini punya angka untuk hari-hari itu, jadi tidak ada yang bisa dibandingkan.` : `Not every indicator on this chart has a figure for these days, so nothing can be compared.`; const daily = x.from.length <= 10, K = cut(x), me = span(K(x.from), K(x.to), id), n = x.near.length, unit = (k: number) => daily ? id ? 'hari' : k === 1 ? 'day' : 'days' : id || k === 1 ? 'candle' : 'candles';
   if (!n) { const y = x.next; if (!y) return id ? `Chart ini terlalu pendek untuk mencari periode lain seperti ${me}.` : `This chart is too short to look for other times like ${me}.`; const k = x.by.findIndex(b => b.name === y.at), when = span(K(y.from), K(y.to), id), a = y.figs[k], b = x.figs[k], W = id ? { '-1': 'turun', 0: 'mendatar', 1: 'naik' } as Record<string, string> : { '-1': 'fell', 0: 'stayed level', 1: 'rose' } as Record<string, string>;
     return `<b>${id ? 'Tidak ada periode lain' : 'No other time'}</b> ${id ? `${esc(t)} yang serupa dengan ${me}. Yang paling dekat ${when}, tetapi ` : `of ${esc(t)} was like ${me}. The closest is ${when}, but `}${y.went && a.w !== b.w ? id ? `${esc(y.at)} ${W[a.w]}, bukan ${W[b.w]}.` : `${esc(y.at)} ${W[a.w]} there and ${W[b.w]} here.` : y.went ? id ? `${esc(y.at)} bergerak jauh berbeda.` : `${esc(y.at)} moved much more or less.` : id ? `rata-rata ${esc(y.at)} ${ID(esc(a.v), true)}, bukan ${ID(esc(b.v), true)}.` : `the average of ${esc(y.at)} was ${esc(a.v)}, not ${esc(b.v)}.`}` }
   const xs = x.near.map(p => p.later).filter((v): v is number => v !== null), up = xs.filter(v => v > 0).length, N = x.after, w = WORD[N]; return `<b>${int(n)} ${id ? 'periode' : n === 1 ? 'time' : 'times'}</b> ${id ? `${esc(t)} serupa dengan ${me}.` : `${esc(t)} was like ${me}.`}${xs.length ? id ? ` ${w?.[0] ?? N} ${unit(N)} sesudahnya harganya naik di ${up} dari ${xs.length}, median ${ID(pct(median(xs), 1), true)}.${xs.length < 30 ? ' Kasusnya sedikit, jadi belum bisa jadi patokan.' : ''}` : ` ${w?.[1] ?? N} ${unit(N)} later the price was up in ${up} of ${xs.length}, median ${pct(median(xs), 1)}.${xs.length < 30 ? ' These are few, so no yardstick yet.' : ''}` : ''}`;
@@ -32,7 +33,7 @@ export function periods(x: Likeness, sel: number, all: boolean, more: (t: string
 /** how it was compared, and what was left out */
 export function alikeNote(x: Likeness): string {
   const out = [...x.hidden.map(n => `${n} (hidden)`), ...x.bare.map(n => `${n} (no figure to compare)`)], short = out.length > 4 ? [...out.slice(0, 3), `${out.length - 3} more`] : out;
-  return `${x.near.length ? 'Alike: every indicator shown on the chart was close.' : x.by.length > 1 ? 'Hide one of them on the chart and ask again to compare by the other' + (x.by.length > 2 ? 's' : '') + ' alone.' : ''}${short.length ? ` Left out: ${esc(short.join(', '))}.` : ''} Looked through ${d1(x.since.slice(0, 10), false, x.until)} – ${d1(x.until.slice(0, 10))}${x.late ? `, where ${esc(x.late)} has data` : ''}.`.trim();
+  return `${x.near.length ? `Alike: every indicator shown on the chart was close.${x.near.length > MOST ? ` The ${MOST} closest are marked on it.` : ''}` : x.by.length > 1 ? 'Hide one of them on the chart and ask again to compare by the other' + (x.by.length > 2 ? 's' : '') + ' alone.' : ''}${short.length ? ` Left out: ${esc(short.join(', '))}.` : ''} Looked through ${d1(x.since.slice(0, 10), false, x.until)} – ${d1(x.until.slice(0, 10))}${x.late ? `, where ${esc(x.late)} has data` : ''}.`.trim();
 }
 
 /* ---- the stocks that look so now ---- */

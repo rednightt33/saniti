@@ -1,6 +1,7 @@
 /* What a thing of the Screener means (UD939, the user 27 December 2026: "jelaskan maksudnya apa % net buying"; "seharusnya sudah ada katalog ya di backend, so that AI can refer to this"): an indicator, a preset, a Radar
    list or a broker. The question's reading (chat.ts) says which one; the program takes its own text from the catalog, and a figure of the screen above as the example; the model is given these alone and writes them again in the
    language of the question. What it writes is checked: a number, or a stock's code, that stands in neither is refused, once with the reason, and then the catalog's own words are shown. */
+import { notOurs } from './own-words.ts';
 import { presetAsk } from './about.ts';
 import { ownNames } from './names.ts';
 import { isPattern, lookOf } from './patterns.ts';
@@ -83,6 +84,7 @@ export function wrongIn(texts: unknown, things: Thing[], ex: Example | null, S: 
   if (!Array.isArray(texts) || texts.length !== things.length) return `texts holds ${Array.isArray(texts) ? texts.length : 'no list'}; write ${things.length}, one for each thing.`;
   const given = [...things.flatMap(x => [x.n, ...x.facts]), ex ? `${ex.t} ${ex.figure} ${ex.of}` : '', q].join(' '), known = new Set(numbers(given)), stocks = new Set(S.stocks().map(([t]) => t));
   for (const [k, x] of texts.entries()) { const t = String(x ?? '').trim(); if (!t || t.length > LONGEST_TEXT) return `texts[${k}] is ${t ? `${t.length} characters; write at most 70 words` : 'empty; write what the thing means'}.`;
+    if (notOurs(t)) return `texts[${k}] gives an advice, an address, or takes a rise or a fall as certain. Leave it out: right is what the figure tells, wrong is "pasti naik", "beli sekarang".`;
     const n = numbers(t).find(y => !known.has(y)); if (n) return `texts[${k}] has the number ${n}, which stands neither in the text nor in the example. Leave it out, or use a number that stands there.`;
     const s = (t.match(/\b[A-Z]{4}\b/g) ?? []).find(y => stocks.has(y) && !given.includes(y)); if (s) return `texts[${k}] names the stock ${s}. Name no stock but ${ex ? ex.t : 'none: there is no example'}.` }
   return '';

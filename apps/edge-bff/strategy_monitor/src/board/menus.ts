@@ -18,6 +18,9 @@ function quick(c: Column, own: boolean): string {
     + (kind === 'percentile' ? pick('ref_pct', 'Percentile', [90, 95, 97, 99]) : kind === 'deviation' ? pick('ref_sd', 'Standard deviations', [1.5, 2, 2.5, 3]) : kind === 'average' ? pick('ref_avg', 'Average of (candles)', [10, 20, 50]) : kind === 'flow' ? pick('big_pct', 'Large flow, percentile', [90, 95, 97, 99]) : kind === 'usual' ? pick('sd', 'Standard deviations', [1.5, 2, 2.5, 3]) : kind === 'levels' ? line('Reference lines', `<span class="tx">${esc(limitText(c))}</span>`) : '')
     + (choosesSide(c) ? line('Side', choice('side', c.side, sideChoice(c), 'Side')) : '') + (signal(c) ? line(keepWords(c), choice('keep', c.keep, near([0, 1, 3, 5, 10], c.keep).map(([v]) => [v, v || 'Now']), keepWords(c))) : '');
 }
+/** where there is no pointer to drag a column or a row with (table.ts), its menu moves it by one place */
+const touch = () => matchMedia('(hover:none)').matches;
+function moved<T>(L: readonly T[], one: T, by: number): T[] { const i = L.indexOf(one), j = i + by; if (i < 0 || j < 0 || j >= L.length) return [...L]; const M = [...L]; M.splice(i, 1); M.splice(j, 0, one); return M }
 /** a value a menu gives back as text, in the form the setting has */
 const typed = (p: Record<string, any>, k: string, v: string) => typeof p[k] === 'number' ? +v : v;
 
@@ -25,10 +28,10 @@ export function makeMenus(x: Ctx, menu: ReturnType<typeof makeMenu>, act: { sett
   const { st } = x, soon = (f: () => void) => { setTimeout(f) };
   function column(u: string, px: number, py: number): void {
     menu.open(px, py, () => { const c = columnOf(st, u)!, own = Object.keys(c.own), by = (k: string) => st.keys[0]?.k === k ? st.keys[0].dir : 0;
-      return `<div class="h">${esc(nameOf(c))}<span>every ticker</span></div>${quick(c, false)}${line('Candles', choice('tf', c.tf, TFS.map(f => [f, f]), 'Candles'))}<hr>${item('hi', 'Sort high to low', by(u) < 0)}${item('lo', 'Sort low to high', by(u) > 0)}${item('far', 'Sort by most extreme', by(`x:${u}`) < 0)}<hr>${item('set', 'Edit settings')}${own.length ? item('own', 'Clear own settings', own.map(code).join(', ')) : ''}${item('del', 'Remove column')}` },
+      return `<div class="h">${esc(nameOf(c))}<span>every ticker</span></div>${quick(c, false)}${line('Candles', choice('tf', c.tf, TFS.map(f => [f, f]), 'Candles'))}<hr>${item('hi', 'Sort high to low', by(u) < 0)}${item('lo', 'Sort low to high', by(u) > 0)}${item('far', 'Sort by most extreme', by(`x:${u}`) < 0)}<hr>${item('set', 'Edit settings')}${own.length ? item('own', 'Clear own settings', own.map(code).join(', ')) : ''}${touch() ? item('left', 'Move left') + item('right', 'Move right') : ''}${item('del', 'Remove column')}` },
     ([k, v, w]) => { const c = columnOf(st, u)!;
       if (k === 'p') setParam(c, v, typed(c.p, v, w)); else if (k === 'side') c.side = v as Column['side']; else if (k === 'keep') c.keep = +v; else if (k === 'tf') c.tf = v;
-      else { if (k === 'hi' || k === 'lo' || k === 'far') { const n = { k: k === 'far' ? `x:${u}` : u, dir: k === 'lo' ? 1 as const : -1 as const }, was = st.keys[0]; st.keys = was?.k === n.k && was.dir === n.dir ? [] : [n]; act.draw() } else if (k === 'set') soon(() => act.settings(u, null)); else if (k === 'own') { const was = c.own; c.own = {}; x.changed(); x.toast('Every ticker follows the column', () => { c.own = was; x.changed() }) } else if (k === 'del') { const was = st.columns; st.columns = was.filter(q => q !== c); x.changed(); x.toast('Column removed', () => { st.columns = was; x.changed() }) } return false }
+      else { if (k === 'hi' || k === 'lo' || k === 'far') { const n = { k: k === 'far' ? `x:${u}` : u, dir: k === 'lo' ? 1 as const : -1 as const }, was = st.keys[0]; st.keys = was?.k === n.k && was.dir === n.dir ? [] : [n]; act.draw() } else if (k === 'left' || k === 'right') { st.columns = moved(st.columns, c, k === 'left' ? -1 : 1); x.changed() } else if (k === 'set') soon(() => act.settings(u, null)); else if (k === 'own') { const was = c.own; c.own = {}; x.changed(); x.toast('Every ticker follows the column', () => { c.own = was; x.changed() }) } else if (k === 'del') { const was = st.columns; st.columns = was.filter(q => q !== c); x.changed(); x.toast('Column removed', () => { st.columns = was; x.changed() }) } return false }
       x.changed(); return true });
   }
   function cell(u: string, t: string, px: number, py: number): void {
@@ -42,17 +45,19 @@ export function makeMenus(x: Ctx, menu: ReturnType<typeof makeMenu>, act: { sett
   }
   function ticker(t: string, px: number, py: number): void {
     const name = code(t), mine = () => st.columns.filter(c => c.own[t]);
-    menu.open(px, py, () => `<div class="h">${esc(name)}<span>${esc(x.frame()?.about[t]?.name ?? '')}</span></div>${mine().length ? item('own', 'Clear own settings', String(mine().length)) : ''}${item('term', 'Open in Terminal')}${item('add', 'Add ticker')}${item('del', `Remove ${name}`)}`, ([k]) => {
+    menu.open(px, py, () => `<div class="h">${esc(name)}<span>${esc(x.frame()?.about[t]?.name ?? '')}</span></div>${mine().length ? item('own', 'Clear own settings', String(mine().length)) : ''}${item('term', 'Open in Terminal')}${item('add', 'Add ticker')}${touch() && !st.keys.length ? item('up', 'Move up') + item('down', 'Move down') : ''}${item('del', `Remove ${name}`)}`, ([k]) => {
       if (k === 'own') { const was = mine().map(c => [c, c.own[t]] as const); for (const [c] of was) delete c.own[t]; x.changed(); x.toast(`${name} follows the columns`, () => { for (const [c, o] of was) c.own[t] = o; x.changed() }) }
-      else if (k === 'term') x.terminal(t); else if (k === 'add') soon(act.addTicker); else { const was = st.tickers; st.tickers = was.filter(q => q !== t); x.changed(); x.toast(`${name} removed`, () => { st.tickers = was; x.changed() }) } });
+      else if (k === 'term') x.terminal(t); else if (k === 'add') soon(act.addTicker); else if (k === 'up' || k === 'down') { st.tickers = moved(st.tickers, t, k === 'up' ? -1 : 1); x.changed() } else { const was = st.tickers; st.tickers = was.filter(q => q !== t); x.changed(); x.toast(`${name} removed`, () => { st.tickers = was; x.changed() }) } });
   }
   function sheet(px: number, py: number): void {
     menu.open(px, py, () => `${item('ai', 'Add indicator')}${item('at', 'Add ticker')}<hr>${item('only', 'Show coloured only', st.only)}${item('last', 'Show last close', st.last)}${st.keys.length ? item('clr', 'Clear sort') : ''}<hr>${item('first', 'Reset table')}`, ([k]) => { if (k === 'ai') soon(act.addIndicator); else if (k === 'at') soon(act.addTicker); else if (k === 'first') act.reset(); else { if (k === 'only') st.only = !st.only; else if (k === 'last') st.last = !st.last; else st.keys = []; act.draw() } });
   }
   /** a right-click, or the keyboard's menu key, anywhere on the table's card */
-  function open(e: MouseEvent): void {
-    const q = e.target as HTMLElement; if (q.closest('input')) return; e.preventDefault(); const t = q.closest<HTMLElement>('tr[data-t]')?.dataset.t, h = q.closest<HTMLElement>('th[data-u]'), v = q.closest<HTMLElement>('td.v'), b = q.getBoundingClientRect(), px = e.clientX || b.left + 12, py = e.clientY || b.bottom;
+  function open(e: MouseEvent): void { const q = e.target as HTMLElement; if (q.closest('input')) return; e.preventDefault(); const b = q.getBoundingClientRect(); at(q, e.clientX || b.left + 12, e.clientY || b.bottom) }
+  /** the menu of what stands at a place */
+  function at(q: HTMLElement, px: number, py: number): void {
+    const t = q.closest<HTMLElement>('tr[data-t]')?.dataset.t, h = q.closest<HTMLElement>('th[data-u]'), v = q.closest<HTMLElement>('td.v');
     if (v && t) cell(v.dataset.u!, t, px, py); else if (t) ticker(t, px, py); else if (h) column(h.dataset.u!, px, py); else sheet(px, py);
   }
-  return { open, column };
+  return { open, at, column };
 }

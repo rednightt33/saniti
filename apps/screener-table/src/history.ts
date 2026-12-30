@@ -14,6 +14,7 @@ import { USUAL_PAST, exactly } from './exact.ts';
 import { flowDefaults } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { periodOf } from './flows.ts';
 import { PAST_WHEN, type Ind, type PastKind } from './keys.ts';
+import { A_SERIES, charge } from './charge.ts';
 import { flowRef, matters, needOf, netFigure, type FlowRef, type NetFrom, type NetNeed } from './net.ts';
 import { INDEX, type Bars } from './prices.ts';
 import { Screener, type Cond } from './screen.ts';
@@ -110,7 +111,7 @@ export class Made {
     const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
 }
 /** answers a question, making what it lacks: it is asked again for each series that was not there */
-export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> { for (let n = 0; ; n++) try { return await work() } catch (e) { if (!(e instanceof Later) || !S.made || n > 60) throw e; await S.made.make(e.key) } }
+export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> { for (let n = 0; ; n++) try { return await work() } catch (e) { if (!(e instanceof Later) || !S.made || n > 60) throw e; charge(A_SERIES); await S.made.make(e.key) } }
 
 /** the indicators whose figures are sums of net buying: what else than prices is known of a past day */
 const summedUp = (cat: { indicators: Ind[] }): string[] => cat.indicators.filter(i => { const start = Object.fromEntries(i.p.map(q => [q.k, q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'); return i.f.some(f => (who?.o ?? [null]).some((_, k) => sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[q === who ? k : start[q.k]].s))))) }).map(i => i.id);

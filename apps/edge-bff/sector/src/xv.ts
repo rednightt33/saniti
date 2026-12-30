@@ -452,11 +452,12 @@ const ORDER = ['other', 'peek', 'ih', 'thin', 'col', 'sel', 'hi'];
     a dot draws the chart again, which dropped the crosshair; the crosshair comes back at the tapped point after a drawing,
     until a mouse moves or a tap lands outside the plot */
 function keepTap(box: HTMLElement, P: { L: number; R: number; T: number; B: number }, hover: (mx: number, my: number) => unknown) {
-  const bx = box as HTMLElement & { __tapW?: boolean; __tap?: [number, number] | null };
+  const bx = box as HTMLElement & { __tapW?: boolean; __tap?: [number, number] | null; __tapAt?: number };
   if (!bx.__tapW) {
     bx.__tapW = true;
-    box.addEventListener('pointerdown', e => { const sv = box.querySelector(':scope > svg'); if (!sv) return; if (e.pointerType === 'mouse') { bx.__tap = null; return } const r = sv.getBoundingClientRect(); bx.__tap = [e.clientX - r.left, e.clientY - r.top] }, true);
-    box.addEventListener('mousemove', () => { bx.__tap = null });
+    box.addEventListener('pointerdown', e => { const sv = box.querySelector(':scope > svg'); if (!sv) return; if (e.pointerType === 'mouse') { bx.__tap = null; return } const r = sv.getBoundingClientRect(); bx.__tap = [e.clientX - r.left, e.clientY - r.top]; bx.__tapAt = e.timeStamp }, true);
+    /* a browser follows a tap with a mousemove of its own before the click: taken for a mouse, it let the crosshair go after two taps of three (found 2026-12-30) */
+    box.addEventListener('mousemove', e => { if (e.timeStamp - (bx.__tapAt ?? -Infinity) > 800) bx.__tap = null });
   }
   const t = bx.__tap; if (t && t[0] >= P.L && t[0] <= P.R && t[1] >= P.T && t[1] <= P.B) requestAnimationFrame(() => { if (box.isConnected && bx.__tap === t) hover(t[0], t[1]) });
 }

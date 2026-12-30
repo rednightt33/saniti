@@ -19,5 +19,6 @@ test('the contract\'s row in the columns of the published files', () => {
 test('a running 5 minutes is left out, and spot is waited for a moment', () => {
   const T = START + STEP; assert.equal(contractRows({ [START]: f(START, 1), [T]: f(T, 0) }, { [START]: s(1), [T]: s(0) }, {}, T + 100).through, START + STEP);
   assert.equal(contractRows({ [START]: f(START, 1), [T]: f(T, 1) }, { [START]: s(1), [T]: s(0) }, {}, T + STEP + 5).through, START + STEP); assert.equal(contractRows({ [START]: f(START, 1), [T]: f(T, 1) }, { [START]: s(1) }, {}, T + STEP + 31).through, T + STEP);
+  const late = contractRows({ [START]: f(START, 1), [T]: f(T, 1) }, { [START]: s(1), [T]: s(0) }, {}, T + STEP + 31); assert.equal(late.through, T + STEP); assert.deepEqual([late.rows[1][4], late.rows[1][13]], [null, null], 'after the wait too: its first trades are not the whole of it');
   assert.equal(contractRows({ [START]: f(START, 1) }, {}, {}, START + STEP + 1).through, START + STEP, 'a coin whose spot is not recorded waits for none');
 });

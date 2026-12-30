@@ -20,6 +20,15 @@ export function makeMenu(signal: AbortSignal) {
   el.addEventListener('contextmenu', e => e.preventDefault()); return { open, close, el };
 }
 
+/** a finger held still opens what a right-click opens, after as long as on Pattern Scan's chart (pattern_scan/src/chart.ts HOLD_MS), and lifting it then presses nothing. An iPhone says no
+    `contextmenu`; a phone that says it itself is let go first */
+export function held(el: HTMLElement, open: (at: HTMLElement, x: number, y: number) => void): void {
+  let turn = 0, from: { x: number; y: number } | null = null, done = false; const off = () => { clearTimeout(turn); from = null };
+  el.addEventListener('pointerdown', e => { off(); done = false; if (e.pointerType !== 'touch' || !e.isPrimary) return; const at = e.target as HTMLElement, { clientX: x, clientY: y } = e; from = { x, y }; turn = window.setTimeout(() => { from = null; done = true; open(at, x, y) }, 550) });
+  el.addEventListener('pointermove', e => { if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) off() }); for (const k of ['pointerup', 'pointercancel', 'contextmenu'] as const) el.addEventListener(k, off, true);
+  el.addEventListener('click', e => { if (done) { done = false; e.preventDefault(); e.stopImmediatePropagation() } }, true);
+}
+
 /** a window over the page; its focus stays inside, and goes back where it came from. `closed` is told once */
 export function openWindow(m: HTMLElement, cls: string, label: string, html: string, back: () => HTMLElement | null) {
   m.innerHTML = `<div class="backdrop"><div class="dialog ${cls}" role="dialog" tabindex="-1" aria-modal="true" aria-label="${esc(label)}">${html}</div></div>`; const off = new AbortController(), box = m.querySelector<HTMLElement>('.dialog')!; let down: EventTarget | null = null;

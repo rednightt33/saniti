@@ -11,7 +11,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .. import alarms
-from ..checks import OWNER, TALKS, WAIT_HEARD_S, laid, waits
+from ..checks import FEE_PCT, LEAST_REWARD, OWNER, TALKS, WAIT_HEARD_S, laid, reward, waits
 from ..reading import plain, seconds_of, stands_at, value_of
 from ..worker import Unavailable
 from . import rules
@@ -49,6 +49,12 @@ def next_due(due, days, now):
 def first_open(moment):
     """the open of the first 5-minute candle after a moment: from there on what was decided then holds"""
     return at((int(moment.timestamp()) // 300 + 1) * 300)
+
+
+def in_time(now, closed):
+    """whether what is decided at `now` still goes in at the candle a signal of the close `closed` goes in at. The one gate of an entry EDGE makes by itself, whatever kept it: the engine, the indicator service, a feed or the database (the user
+    2026-12-30: "assume mesin edge digunakan real time for trading, maka pasti projected P&L akan gerak dan tidak akurat?", then "Ok gas"). A later price is not the one its rule was tested at"""
+    return first_open(now) <= closed + STEP
 
 
 def kept(reasons):
@@ -91,6 +97,13 @@ LATEST = 'SELECT * FROM ai_trader.ended WHERE trader = %s ORDER BY created_at DE
 # the rings no call was told of yet. One whose alarm the AI took away since is no reason to call it: what it was to say, the AI does not want to hear any more. Nor is one whose signals it answered already, in the call it came during
 UNTOLD = '''r.trader = %s AND r.run_id IS NULL AND NOT EXISTS (SELECT 1 FROM ai_trader.alarm a JOIN ai_trader.alarm b ON b.trader = a.trader AND b.name = a.name AND b.version > a.version AND b.status = 'removed' WHERE a.alarm_id = r.alarm_id)
     AND NOT (EXISTS (SELECT 1 FROM ai_trader.signal g WHERE g.ring_id = r.ring_id) AND NOT EXISTS (SELECT 1 FROM ai_trader.signal g WHERE g.ring_id = r.ring_id AND g.answer IS NULL))'''
+
+
+def heard(closes):
+    """the close a coin counts as judged at, of those that were. The newest at which a figure of the rule is still missing is asked for again until the next one comes: open interest that came later than it is waited for once cost
+    the close its signal. An older one that nobody can judge is let be"""
+    last = closes[-1]
+    return last['at'] if last['met'] or last.get('known', True) else last['at'] - 1
 
 
 class Desk:
@@ -136,9 +149,10 @@ class Desk:
             handled = await self.decisions(c, acc, eng, why)
             await self.trades(c, acc, why)
             latest = await self.one(c, LATEST, trader)
-            await self.answers(c, trader)
-            await self.worth(c, acc)
             await c.execute('UPDATE ai_trader.engine SET ticked_at = %s, decision_id = %s, pending = %s WHERE trader = %s', (self.now(), handled, Jsonb(kept(why[-MOST_REASONS:])), trader))
+        # what is not a trade comes after them, each by itself: the hourly row of the account once held up every stop when it could not be read (audit 2026-12-30)
+        await self.apart(trader, self.answers, None, trader)
+        await self.apart(trader, self.worth, None, acc)
         self.judged.update(await self.apart(trader, self.ring, {}, acc, mine))              # only what was written: else they are judged again
         asked = await self.apart(trader, self.owner_calls, [], acc)
         return await self.call(acc, eng, latest, why, asked, await self.apart(trader, self.unread, [], trader))
@@ -167,8 +181,8 @@ class Desk:
     # ---- the decisions
 
     async def decisions(self, c, acc, eng, why):
-        rows = await (await c.execute('SELECT d.*, s.name, s.version FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE d.trader = %s AND d.decision_id > %s ORDER BY d.decision_id',
-                                      (acc['trader'], eng['decision_id']))).fetchall()
+        rows = await (await c.execute('SELECT d.*, s.name, s.version FROM ai_trader.decision d LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE d.trader = %s AND (d.decision_id > %s OR d.created_at > %s AND d.decision_id > %s - 100 AND NOT EXISTS (SELECT 1 FROM ai_trader.handled h WHERE h.decision_id = d.decision_id)) ORDER BY d.decision_id',
+                                      (acc['trader'], eng['decision_id'], self.now() - timedelta(minutes=10), eng['decision_id']))).fetchall()          # a number that was written after a higher one was read is not lost
         for d in rows:
             words, done = 'Nothing to do.', True
             if d['action'] != 'wait':
@@ -177,6 +191,9 @@ class Desk:
                         words = await getattr(self, 'left' if d['action'] == 'pass' else d['action'])(c, acc, d)
                 except psycopg.OperationalError:
                     raise                                   # the database, not the decision: the whole look is made again
+                except rules.TooLate as e:                  # its signal is one that was left, and nobody is called for it
+                    words, done = f'Not done: {e}.', False
+                    await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = 'edge_late', decision_id = NULL WHERE signal_id = %s", (d['signal_id'],))
                 except Exception as e:  # noqa: BLE001 - this decision alone falls, never the look that follows the other trades
                     if not isinstance(e, rules.NotOpened):
                         self.log('decision_failed', trader=acc['trader'], decision=d['decision_id'], error=type(e).__name__, sqlstate=getattr(e, 'sqlstate', None))
@@ -186,7 +203,7 @@ class Desk:
                 if d['action'] in ('open', 'pass') and not d['enter_at']:                       # an order that waits is no chance of this moment: the trade it becomes stands for itself
                     await self.answer(c, d)
             await c.execute('INSERT INTO ai_trader.handled (decision_id, trader, done, words) VALUES (%s, %s, %s, %s)', (d['decision_id'], acc['trader'], done, words[:500]))
-        return rows[-1]['decision_id'] if rows else eng['decision_id']
+        return max(rows[-1]['decision_id'], eng['decision_id']) if rows else eng['decision_id']
 
     async def left(self, c, acc, d):
         return 'Written down as left.'
@@ -211,6 +228,8 @@ class Desk:
 
     async def open(self, c, acc, d):
         """the owner's list says what may stop an entry; here it is the owner's Pause alone, and at its candle the leverage of all positions together (enter)"""
+        if d['by_edge'] and not in_time(self.now(), d['candle_closed_at']):
+            raise rules.TooLate('EDGE could not go in within 5 minutes of the close')
         if acc['paused']:
             raise rules.NotOpened('trading is paused by the owner')
         # the newest test of the rule it uses, on this coin: a test that held on another coin or for another rule is not its own
@@ -247,18 +266,23 @@ class Desk:
         await c.execute('UPDATE ai_trader.trade SET stop = %s, target = %s, near_stop_pct = %s, near_target_pct = %s WHERE trade_id = %s', (stop, target, *near, t['trade_id']))
         return f'Stop {price(stop)}' + (f', target {price(target)}' if target else ', no target') + ', from the open of the next 5-minute candle.' + ''.join(f' You are called when the price is {v:g}% from its {w}.' for w, v in zip(('stop', 'target'), near) if v)
 
-    async def levels(self, c, trades):
-        """{trade: [(from which candle, stop, target)]}: a moved stop or target holds from the first candle that opens after the decision, never for prices from before it. Read from the decisions themselves"""
-        out = {}
-        for t in trades:
-            first, d = await self.one(c, 'SELECT price, target, stop_distance, target_distance FROM ai_trader.decision WHERE decision_id = %s', t['decision_id']), rules.sign(t['side'])
-            t['before'] = first['price']                    # the price it was given at
-            t['far'] = first['stop_distance'] and -d * first['stop_distance'], first['target_distance'] and d * first['target_distance']       # from the price it goes in at; None: where the decision put it
-            steps = [(t['created_at'], t['first_stop'], t['entry'] + t['far'][1] if t['entry'] and t['far'][1] else first['target'])]
-            for d in await (await c.execute("SELECT d.created_at, d.stop, d.target FROM ai_trader.decision d JOIN ai_trader.handled h USING (decision_id) WHERE d.trade_id = %s AND d.action = 'adjust' AND h.done ORDER BY d.decision_id", (t['trade_id'],))).fetchall():
-                steps.append((first_open(d['created_at']), d['stop'] or steps[-1][1], d['target'] or steps[-1][2]))
-            out[t['trade_id']] = steps
-        return out
+    async def levels(self, c, t):
+        """[(from which candle, stop, target)]: a moved stop or target holds from the first candle that opens after the decision, never for prices from before it. Read from the decisions themselves. What an adjust did not name is None: it stays as it was,
+        also where it is laid only when the trade goes in"""
+        first, d = await self.one(c, 'SELECT price, target, stop_distance, target_distance FROM ai_trader.decision WHERE decision_id = %s', t['decision_id']), rules.sign(t['side'])
+        t['before'] = first['price']                        # the price it was given at
+        t['far'] = first['stop_distance'] and -d * first['stop_distance'], first['target_distance'] and d * first['target_distance']       # from the price it goes in at; None: where the decision put it
+        moved = await (await c.execute("SELECT d.created_at, d.stop, d.target FROM ai_trader.decision d JOIN ai_trader.handled h USING (decision_id) WHERE d.trade_id = %s AND d.action = 'adjust' AND h.done ORDER BY d.decision_id", (t['trade_id'],))).fetchall()
+        return [(t['created_at'], t['first_stop'], t['entry'] + t['far'][1] if t['entry'] and t['far'][1] else first['target']), *((first_open(m['created_at']), m['stop'], m['target']) for m in moved)]
+
+    @staticmethod
+    def held(levels, when):
+        """the stop and the target that hold for the candle that opens at `when`"""
+        _, stop, target = levels[0]
+        for since, s, g in levels[1:]:
+            if since <= when:
+                stop, target = s or stop, g or target
+        return stop, target
 
     # ---- the trades
 
@@ -266,13 +290,13 @@ class Desk:
         return acc['start_balance'] + (await self.one(c, "SELECT coalesce(sum(result_usd), 0) AS v FROM ai_trader.trade WHERE trader = %s AND status = 'closed'", acc['trader']))['v']
 
     async def trades(self, c, acc, why):
-        rows = await (await c.execute("SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id FOR UPDATE", (acc['trader'],))).fetchall()
-        levels = await self.levels(c, rows)
+        # NO KEY: a close or an adjust that its AI writes meanwhile names the trade and is not kept waiting (audit 2026-12-30: it was refused while the candles were asked for)
+        rows = await (await c.execute("SELECT * FROM ai_trader.trade WHERE trader = %s AND status IN ('entering', 'open') ORDER BY trade_id FOR NO KEY UPDATE", (acc['trader'],))).fetchall()
         for t in rows:
             said = []
             try:
                 async with c.transaction():                 # one trade that cannot be followed holds up no other
-                    await self.follow(c, acc, t, levels[t['trade_id']], said)
+                    await self.follow(c, acc, t, await self.levels(c, t), said)
             except psycopg.OperationalError:
                 raise
             except Exception as e:  # noqa: BLE001
@@ -307,7 +331,7 @@ class Desk:
             if first and any(t['far']):
                 since, stop, target = levels[0]
                 levels[0] = since, entry + t['far'][0] if t['far'][0] else stop, entry + t['far'][1] if t['far'][1] else target
-            t['stop'], t['target'] = next((stop, target) for since, stop, target in reversed(levels) if since <= k['at'])
+            t['stop'], t['target'] = self.held(levels, k['at'])
             if first and not await self.enter(c, acc, t, k, entry, why, levels[0][1] if t['enter_at'] is None else t['stop']):       # the stop an order was given last is its first as a position
                 break
             if await self.step(c, t, k, first, why, entry):
@@ -355,9 +379,14 @@ class Desk:
         await c.execute("UPDATE ai_trader.trade SET status = 'open', entry = %s, entry_at = %s, quantity = %s, risk_usd = %s, leverage = %s, risk_pct = %s, price = %s, read_to = %s, stop = %s, first_stop = %s, target = %s WHERE trade_id = %s",
                         (entry, k['at'], q, risk, leverage, t['risk_pct'], entry, k['at'], t['stop'], first_stop, t['target'], t['trade_id']))
         d = await self.one(c, 'SELECT d.by_edge, d.timeframe, d.candle_closed_at, s.name, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.decision_id = %s', t['decision_id'])
+        # the price may have moved since a stop and a target were given as prices: what is left of the trade is said, and whether to stay in is the AI's to judge (audit 2026-12-30)
+        left, away = reward(entry, t['stop'], t['target']) if t['target'] else None, 100 * abs(entry - t['stop']) / entry
+        moved = f'Risk Reward {left:.2f} from there, the stop {away:.2f}% away' if left is not None else f'the stop {away:.2f}% away'
+        if not d['by_edge'] and not t['enter_at'] and (left is not None and left < LEAST_REWARD - 1e-9 or away < 2 * FEE_PCT - 1e-9):
+            why.append(f'Trade {t["trade_id"]}, your {t["side"]} in {t["ticker"]}, went in at {price(entry)}, not at the {price(t["before"])} it was decided at: {moved}. Move them, or get out, if it is not the trade you meant')
         if d['by_edge'] or t['enter_at']:
-            why.append(f'{"EDGE WENT IN FOR YOU" if d["by_edge"] else "YOUR ORDER WENT IN"}, trade {t["trade_id"]}: {t["side"]} {t["ticker"]} at {price(entry)}, stop {price(t["stop"])}, target {price(t["target"])}, {t["risk_pct"]:.1f}% at risk, {leverage:.1f}x, by {d["name"]} v{d["version"]} '
-                       + (f'(its rule came true at the {d["timeframe"]} close of {d["candle_closed_at"]:%d %b %H:%M} UTC)' if d['by_edge'] else f'(it waited for {price(t["enter_at"])} since {t["created_at"]:%d %b %H:%M} UTC)') + '. Look at it with all you have: move, close, note, watch')
+            why.append(f'{"EDGE WENT IN FOR YOU" if d["by_edge"] else "YOUR ORDER WENT IN"}, trade {t["trade_id"]}: {t["side"]} {t["ticker"]} at {price(entry)}, stop {price(t["stop"])}, target {price(t["target"])}, {t["risk_pct"]:.1f}% at risk, {leverage:.1f}x, {moved}, by {d["name"]} v{d["version"]} '
+                       + (f'(its rule came true at the {d["timeframe"]} close of {d["candle_closed_at"]:%d %b %H:%M} UTC, {round((k["at"] - d["candle_closed_at"]).total_seconds() / 60)} minutes before)' if d['by_edge'] else f'(it waited for {price(t["enter_at"])} since {t["created_at"]:%d %b %H:%M} UTC)') + '. Look at it with all you have: move, close, note, watch')
         return True
 
     async def step(self, c, t, k, first, why, entry):
@@ -413,7 +442,8 @@ class Desk:
 
     async def ring(self, c, acc, mine):
         """An alarm rings for a coin at the close where it became true, and then keeps quiet there. Every close is judged once, in turn. What was true when it was set is not new.
-        The entry rule of a strategy keeps no quiet, and what is true already when the strategy is saved counts (the user 2026-12-29). Only where the version before was true there too, and the engine went in by it, it is the same signal, not another
+        The entry rule of a strategy keeps no quiet. What is true already when the strategy is saved is written down, and is no new signal (`signals`; the user 2026-12-30, in place of 2026-12-29). Where the version before was true there too, and
+        the engine went in by it, it is the same signal and not written again
         -> {(alarm, coin): the close it was judged at}"""
         fresh = []
         for a in mine:
@@ -434,6 +464,8 @@ class Desk:
                 closed = at(x['at'])
                 if x['at'] <= self.judged.get((a['alarm_id'], k['ticker']), 0) or changed and closed <= changed:
                     continue
+                if not x['met'] and not x.get('known', True):
+                    continue                                # a figure of it is missing at this close: that is no word on the rule, and the next close is not a new signal (audit 2026-12-30)
                 after = closed > a['created_at']
                 before = met if met is not None else (a['alarm_id'], k['ticker']) in followed if a['strategy_id'] else x['was'] or not after
                 if x['met'] and not before and not acc['paused'] and (a['strategy_id'] or after and not (last and closed - last < timedelta(minutes=a['quiet_minutes']))):
@@ -441,7 +473,7 @@ class Desk:
                     last = closed
                 if x['met'] != met:
                     met, changed = x['met'], closed
-            if s is None or (met, changed, last) != (s['met'], s['at'], s['rang_at']):
+            if met is not None and (s is None or (met, changed, last) != (s['met'], s['at'], s['rang_at'])):
                 await c.execute('''INSERT INTO ai_trader.alarm_state (alarm_id, ticker, met, at, rang_at) VALUES (%s, %s, %s, %s, %s) ON CONFLICT (alarm_id, ticker) DO UPDATE SET met = excluded.met, at = excluded.at, rang_at = excluded.rang_at''',
                                 (a['alarm_id'], k['ticker'], met, changed, last))
         await c.execute('UPDATE ai_trader.engine SET judged_at = %s WHERE trader = %s', (self.now(), acc['trader']))
@@ -458,7 +490,7 @@ class Desk:
             more = f'; also {", ".join(t.split(":")[1] for t, _ in coins[3:])}' if len(coins) > 3 else ''
             words = f'Your alarm "{a["name"]}" rang at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC: {"; ".join(said[:3])}{more}'[:2000]
             await c.execute('INSERT INTO ai_trader.alarm_ring (alarm_id, trader, at, tickers, words) VALUES (%s, %s, %s, %s::text[]::ai_trader.ticker[], %s)', (alarm_id, acc['trader'], closed, [t for t, _ in coins], words))
-        return {(a['alarm_id'], k['ticker']): k['closes'][-1]['at'] for a, k in fresh}
+        return {(a['alarm_id'], k['ticker']): heard(k['closes']) for a, k in fresh}
 
     async def signals(self, c, acc, a, closed, coins, catalog):
         """the entry rule of a strategy came true: one signal a coin, with the figures it was judged on, and the engine's own decision to go in, which the next look carries out as it does the AI's (`open`).
@@ -473,23 +505,28 @@ class Desk:
                                f'The entry rule of your strategy {s["name"]} v{s["version"]} came true at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC: {e["side"]} {", ".join(t.split(":")[1] for t, _ in coins)}. No stop could be laid: there is no ATR'))['ring_id']
         for t, x, now, atr, at in rows:
             words = alarms.rule_said(a, catalog, x.get('by'))
-            checks = [{'words': w, 'met': bool(on), 'now': v, 'beside': beside} for w, on, v, beside in zip(words, x['each'], x['now'], x.get('beside') or [None] * len(words))]
+            # of a condition that was true at one of the last candles: the figures of that candle, and how many candles ago (ago); those of this one stood beside "below -4" as 0.11 (audit 2026-12-30)
+            none = [None] * len(words)
+            checks = [{'words': w, 'met': bool(on), 'now': then[0] if then else v, 'beside': then[1] if then else beside, **({'ago': ago} if ago else {})}
+                      for w, on, v, beside, ago, then in zip(words, x['each'], x['now'], x.get('beside') or none, x.get('ago') or none, x.get('then') or none)]
             far, there, room = laid(e, now, atr, at) if atr else ({'stop': None, 'target': None}, [], True)
             signal = (await self.one(c, '''INSERT INTO ai_trader.signal (trader, strategy_id, ring_id, ticker, side, timeframe, at, checks, hold_hours, stop_distance, target_distance) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING signal_id''',
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
-            held = s['launched'] and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
-            if not room or not s['launched'] or held:
-                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", ('no_room' if not room else 'held' if held else 'not_launched', self.now(), signal))
+            # the gate: only what came true at this very close, and only while EDGE can still go in when its tests do
+            kept_out = 'not_new' if x['was'] else None if in_time(self.now(), closed) else 'edge_late'
+            held = not kept_out and s['launched'] and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
+            if kept_out or not room or not s['launched'] or held:
+                await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", (kept_out or ('no_room' if not room else 'held' if held else 'not_launched'), self.now(), signal))
                 continue
             if not atr:                                     # the ring stays untold, so its AI is called for it
                 self.log('signal_without_atr', trader=a['trader'], ticker=t, timeframe=a['timeframe'])
                 continue
             stop, target, asked = max(now - d * far['stop'], now * 1e-6), max(now + d * far['target'], now * 1e-6), e.get('risks', {}).get(t) or e.get('risk_pct')
             risk = min(acc['risk_pct'], max(asked or 0, rules.risk_at(acc['least_leverage'], now, stop)))
-            figures = '; '.join(f'{k["words"]}' + (f' ({plain(k["now"], 5)}{"" if k["beside"] is None else f" beside {plain(k["beside"], 5)}"})' if k['now'] is not None else '') for k in checks)
+            figures = '; '.join(f'{k["words"]}' + (f' ({plain(k["now"], 5)}{"" if k["beside"] is None else f" beside {plain(k["beside"], 5)}"}{f", {k['ago']} candle{'s' * (k['ago'] > 1)} before" if k.get("ago") else ""})' if k['now'] is not None else '') for k in checks)
             n = (await self.one(c, '''INSERT INTO ai_trader.decision (trader, created_at, action, by_edge, signal_id, ticker, side, strategy_id, price, candle_closed_at, stop, target, risk_pct, timeframe, stop_distance, target_distance, near_stop_pct, near_target_pct, reasons)
                 VALUES (%s, %s, 'open', true, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING decision_id''', a['trader'], self.now(), signal, t, e['side'], s['strategy_id'], now, closed, stop, target, risk, a['timeframe'], *(None if k in there else far[k] for k in ('stop', 'target')), e.get('near_stop_pct'), e.get('near_target_pct'),
-                                f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.{"".join(f" The {k} stands at {alarms.named({**lines[k], 'raw': True}, catalog)}, {price(at[k])}." for k in there)}'[:4000]))['decision_id']
+                                f'EDGE went in by itself: every condition of {s["name"]} v{s["version"]} was true at the {a["timeframe"]} close of {closed:%d %b %H:%M} UTC = {closed.astimezone(WIB):%d %b %H:%M} WIB. {figures}.{"".join(f" The {k} stands at {alarms.named({**lines[k], 'raw': True}, catalog)}, {price(at[k])}." for k in there)}'[:4000]))['decision_id']
             await c.execute("UPDATE ai_trader.signal SET answer = 'taken', decision_id = %s, answered_at = %s WHERE signal_id = %s", (n, self.now(), signal))
 
     async def holds(self, c, trader, ticker, name):

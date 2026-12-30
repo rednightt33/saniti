@@ -5,7 +5,7 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, bandsFit, bandsOff, channelPair, crossOff, crossesOneWay, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, isPriceField, isPriceLevel, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, openingOn, preferred, repeats, signalCondition, splitTitle, valueWords, withSrc } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, bandsFit, bandsOff, channelPair, crossOff, crossesOneWay, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, isPriceField, isPriceLevel, levelsOf, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, openingOn, preferred, repeats, running, signalCondition, splitTitle, valueWords, withSrc } from './alertModel';
 import type { BandSide, Bands, GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { floatDialog } from '../ui/floatDialog';
@@ -14,7 +14,7 @@ import type { PickOpt } from './alertPick';
 import { logoHtml } from './context';
 import { derivHooks } from './derivHooks';
 import { codeText, isAssetCode } from '../../../shared/instrument-code';
-import { CHANNEL_NAMES, channelsOf } from '../../../shared/alert-words';
+import { CHANNEL_NAMES, channelsOf, levelWords, readNumber } from '../../../shared/alert-words';
 import { PLANE, TELEGRAM_WORDS, linkScreen, phaseButton, telegramDefault, telegramOn, telegramWho } from '../../../shared/telegram-link';
 import type { LinkScreen, TelegramState } from '../../../shared/telegram-link';
 import { dateFormat, numberFormat, timeFormat } from '../data/intlCache';
@@ -50,6 +50,8 @@ export interface AlertDialogOpen {
       toolbar, Alt+A, the Alerts panel): every indicator's on the chart */
   scope?: string;
   drawing?: AlertDrawingTarget;          // the drawing the alert reads (the drawing's menu)
+  /** the ticker's alerts: one made twice is asked about (A5-4-F14) */
+  existing?: readonly Alert[];
   edit?: Alert; notify?: Partial<Notify>; onSaved?: (a: Alert) => void;
   priceNow?: number | null;              // the newest close: a price condition's value opens on it
   schedule?: Schedule;                   // the account's notification schedule, a new alert's own unless changed (UD343)
@@ -160,7 +162,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     : leadOn?.field === 'close' ? lead : gapLines[0];
   const first = (leadOn && o.sources.find(s => s.source.kind === 'price' && s.source.field === leadOn.field)) || lead || (o.drawing?.subjects?.length ? byId.get(o.drawing.subjects[0]) : undefined) || price;
   const blank = (src: AlertSourceOption, drawing?: AlertDrawingTarget, line = drawing ? undefined : scopedLine(src)): CondState => ({
-    src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? (line && openingOn(line)?.op) ?? 'crosses' : '',
+    src: src.id, op: drawing ? drawingOps(drawing.kind)[0]?.op ?? 'crosses' : src.kind === 'value' ? running(src.source) ? 'moving_up' : (line && openingOn(line)?.op) ?? 'crosses' : '',
     target: line?.id ?? 'value', value: src.source.kind === 'price' && src.source.field !== 'volume' && typeof o.priceNow === 'number' && Number.isFinite(o.priceNow) ? o.priceNow : '',
     upper: 'value', upperValue: '', lower: 'value', lowerValue: '', amount: '', bars: 5, gapUnit: 'pct', gapN: GAP_N.default, gapOwn: false,
     way: src.kind === 'state' ? 'starts' : src.kind === 'category' ? 'changes' : 'appears', hold: 3,
@@ -175,6 +177,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return ids.some(id => (byId.get(id) ?? bandById.get(id)?.line)?.flow) })());
   const flowNow = () => srcFlow() || lineFlow();
   const called = o.label ?? codeText(o.ticker);              // a coin by the name of its chart (BTCUSDT), as its messages call it
+  const isFutures = (s: Source | undefined) => s?.kind === 'contract';
   const words1 = (v: number, unit: string | null | undefined) => unit === 'price' && o.price && Number.isFinite(v) ? o.price(v) : valueWords(v, unit);
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
@@ -244,8 +247,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       if (c.way === 'holds') return { cond: signalCondition({ source: src.source, way: 'holds', bars: Number(c.hold) || 1 }) as Condition, name: `${src.label} holds for ${c.hold} bars` };
       return { cond: signalCondition({ source: src.source, way: c.way }) as Condition, name: `${src.label} ${c.way === 'starts' ? 'starts' : 'appears'}` };
     }
+    if ([c.value, c.upperValue, c.lowerValue, c.amount].some(v => Number.isNaN(v))) return { missing: `condition ${k + 1}: write the number as 97500 or 97,500.5` };
     const op = c.op as LineOp, choice = { source: src.source, op, target: targetOf(c.target, c.value), upper: targetOf(c.upper, c.upperValue),
       lower: targetOf(c.lower, c.lowerValue), amount: Number(c.amount), bars: Number(c.bars), gapUnit: c.gapUnit, gapN: gapBars(c.gapN) };
+    // a price is never at 0 or below it: such an alert would never fire (A5-4-F13)
+    if (!GAP_OPS.includes(op) && !MOVE_OPS.includes(op) && (src.source.kind === 'price' || isPriceLevel(src.source, src.unit)) && [choice.target, choice.upper, choice.lower].some(t => t && 'value' in t && !(t.value > 0)))
+      return { missing: `condition ${k + 1}: ${src.source.kind === 'price' && src.source.field === 'volume' ? 'a volume' : 'a price'} is above 0` };
     if (GAP_OPS.includes(op)) {
       if (!gapLines.some(l => l.id === c.target)) return { missing: `condition ${k + 1}: choose the line it is measured from` };
       // UD545: 0 on either side is every bar, so Above or Below By takes an amount above 0
@@ -266,13 +273,22 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     for (const x of opts) { const op = new Option(x.t, x.v, false, x.v === value); if (x.off) { op.disabled = true; op.title = x.off } s.add(op) }
     s.onchange = () => onChange(s.value); return s;
   };
-  const num = (v: number | '', label: string, onChange: (v: number | '') => void, cls = 'sm') => {
-    const i = document.createElement('input'); i.type = 'number'; i.className = `idlg-in ${cls}`; i.value = v === '' ? '' : String(v); i.setAttribute('aria-label', label); i.step = 'any'; i.placeholder = 'value';
-    i.oninput = () => { onChange(i.value === '' ? '' : Number(i.value)); refreshName() }; return i;
+  const notes = new WeakMap<HTMLElement, HTMLElement>();
+  const num = (v: number | '', label: string, onChange: (v: number | '') => void, cls = 'sm', priced = false) => {
+    /* ERRORS M1776: a field of its own reading (shared readNumber): the browser's number field turned 97.500 and 97,500 into other numbers
+       without a word. What was read is said under it where it was not written the pages' way, or lies far from the price now */
+    const i = document.createElement('input'), note = document.createElement('div'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.className = `idlg-in ${cls}`; i.setAttribute('aria-label', label); i.placeholder = 'value';
+    i.value = v === '' || Number.isNaN(v) ? '' : numberFormat('en-US', { useGrouping: false, maximumSignificantDigits: 15 }).format(v);
+    note.className = 'al-note al-read'; note.hidden = true; note.innerHTML = `${INFO}<span></span>`; notes.set(i, note);
+    const near = priced && typeof o.priceNow === 'number' && o.priceNow > 0 ? o.priceNow : null;
+    const show = (odd: boolean, x: number | null) => { const off = near && x ? (x / near - 1) * 100 : 0, far = !!near && x !== null && Math.abs(off) > 50;
+      note.hidden = !(x !== null && (Number.isNaN(x) || odd || far)); if (note.hidden) return;
+      (note.lastChild as HTMLElement).textContent = Number.isNaN(x) ? 'Not a number. Write it as 97500 or 97,500.5.' : `Read as ${levelWords(x!)}${far ? `: ${numberFormat('en-US', { maximumFractionDigits: Math.abs(off) < 1000 ? 1 : 0 }).format(Math.abs(off))}% ${off > 0 ? 'above' : 'below'} the price now` : ''}.` };
+    i.oninput = () => { const r = readNumber(i.value, near); i.setAttribute('aria-invalid', String(Number.isNaN(r.v))); show(r.odd, r.v); onChange(r.v ?? ''); refreshName() }; return i;
   };
   /* ERRORS I-07: a number of bars is whole: the field takes whole numbers from 1, and the name says the number sent */
   const bars = (v: number | '', label: string, onChange: (v: number | '') => void) => {
-    const i = num(v, label, onChange); i.step = '1'; i.min = '1'; i.inputMode = 'numeric'; i.placeholder = 'bars';
+    const i = num(v, label, onChange); notes.delete(i); i.type = 'number'; i.step = '1'; i.min = '1'; i.inputMode = 'numeric'; i.placeholder = 'bars';
     i.oninput = () => { onChange(i.value === '' ? '' : Math.max(1, Math.round(Number(i.value)))); refreshName() };
     i.onblur = () => { if (i.value !== '') i.value = String(Math.max(1, Math.round(Number(i.value)))) };
     return i;
@@ -315,7 +331,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const once = (x: PickOpt) => !pre || !x.sub?.startsWith(pre) ? x : { ...x, sub: x.sub.slice(pre.length).trim() };
     const which = pick([{ v: 'value', t: 'Value', ...(pre ? { pre } : {}) }, ...lineOpts(lines, isPriceField(src.source) ? bands : [], pre).map(once)],
       id, label, x => { setId(x); paint() }, 'al-sel');
-    return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num')) : which;
+    return id === 'value' ? pair('al-pn', which, num(v, `${label} value`, setV, 'al-num', src.source.kind === 'price' ? src.source.field !== 'volume' : isPriceLevel(src.source, src.unit))) : which;
   };
 
   /** UD548: Crossing against a line a price crosses one way only (Donchian's Upper: up, Lower: down) turns that way; and from one
@@ -337,6 +353,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     const parts = condPartsOf(c, k), starts = startsOf(c);
     if (starts.length) { const n = document.createElement('div'); n.className = 'al-note al-starts'; n.innerHTML = `${CALENDAR}<span>Line starts <b></b><br>fixed for this alert</span>`;
       (n.querySelector('b') as HTMLElement).textContent = starts.map(longDay).join(', '); parts.push(n) }
+    for (const p of [...parts]) for (const i of [p, ...p.querySelectorAll<HTMLElement>('input')]) { const n = notes.get(i); if (n) parts.splice(parts.indexOf(p) + 1, 0, n) }
     for (const p of parts) for (const el of [p, ...p.querySelectorAll<HTMLElement>('[data-fk]')]) if (el.dataset.fk) el.dataset.fk = `c${k}:${el.dataset.fk}`;
     return parts;
   }
@@ -427,7 +444,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       const own = () => { c.gapOwn = true; note.hidden = !onBands(c) };
       if (b?.on) (note.lastChild as HTMLElement).textContent = bandsFit(b) ? "Taken from this indicator's Deviation bands. Change the bands there and the alert follows." : bandsOff(b);
       const amount = num(c.amount, 'Amount above or below the line', v => { c.amount = v; own() }, 'al-num');
-      amount.min = '0'; amount.placeholder = 'amount';
+      amount.placeholder = 'amount';
       out.push(pair('al-pn', amount, pick(GAP_UNITS.map(u => ({ v: u.v, t: u.t, side: u.v === 'price' && o.currency ? o.currency : u.side })), c.gapUnit, 'Unit',
         v => { c.gapUnit = v as GapUnit; c.gapOwn = true; paint() }, 'al-sel al-gapunit')));
       if (c.gapUnit === 'sd') {
@@ -649,7 +666,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     body.appendChild(Object.assign(document.createElement('p'), { className: 'al-foot-note', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
   }
 
-  let paints = 0, dirty = false;
+  const futuresNow = () => o.edit ? JSON.stringify(o.edit.conditions).includes('"kind":"contract"') : conds.some(c => [c.src, c.target, c.upper, c.lower].some(id => isFutures(byId.get(id)?.source)));
+  let paints = 0, dirty = false, twice = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
   // ERRORS M1027: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
   dlg.addEventListener('input', () => { err.hidden = true });
@@ -677,6 +695,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     if (o.edit) {
       // an alert's conditions and interval stay as it was made (7A: it keeps what it reads); its delivery is edited here
       cell('Condition', fixedBox(o.edit.name, TIMEFRAMES.find(x => x.v === o.edit!.timeframe)?.t ?? o.edit.timeframe), false);
+      const levels = levelsOf(o.edit.conditions).map(levelWords).filter(t => !o.edit!.name.includes(t));      // a name the person wrote, or one from before with its level rounded (ERRORS M1772)
+      if (levels.length) cell(levels.length > 1 ? 'Levels' : 'Level', fixedBox([...new Set(levels)].join(', ')));
     } else {
       const stack = document.createElement('div'); stack.className = 'al-stack';
       conds.forEach((c, k) => stack.append(...condParts(c, k)));
@@ -719,21 +739,28 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       cell('', n);
     }
     /* EXEC-COIN-ALERTS: a futures figure is whole when its candle has closed and its last reading has come: said, for a price condition is read while the candle runs */
-    if (conds.some(c => [c.src, c.target].some(id => byId.get(id)?.source.kind === 'contract'))) {
+    if (futuresNow()) {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
-      (n.lastChild as HTMLElement).textContent = 'A futures figure is read when its candle has closed, up to 2 minutes later.'; cell('', n);
+      (n.lastChild as HTMLElement).textContent = 'Checked when a candle has closed, usually within 2 minutes: a futures figure is whole only then. So is the price beside it.'; cell('', n);
     }
     /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
        words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
     fitDialog();
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
+    /* a futures figure is whole when its candle has closed: "Once per bar" would be read at the close too, and "Once per minute" fire once per candle
+       (ERRORS M1777). The server refuses the last */
+    const futures = futuresNow();
+    // UD1071 (the user 2026-12-30: "Ok agree"): of the last price, one that only touched the level counts, but for a close (apps/alert-worker/src/touch.ts)
+    const priced = !futures && (o.edit ? JSON.stringify(o.edit.conditions).includes('"field":"close"') : conds.some(c => { const s = byId.get(c.src)?.source; return s?.kind === 'price' && s.field === 'close' }));
+    if (futures && trigger !== 'once') trigger = 'bar_close';
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
-    const trigOpts: PickOpt[] = TRIGGERS.filter(x => !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint }));
+    const trigOpts: PickOpt[] = TRIGGERS.filter(x => futures ? x.v === 'once' || x.v === 'bar_close' : !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint + (!priced ? '' : x.v === 'bar_close' ? '. A wick does not count' : '. A touch counts') }));
     if (flow) trigOpts.push({ v: '#why', t: 'Once per bar close and Once per minute are not offered: broker data comes once a day.', foot: true });
+    if (futures) trigOpts.push({ v: '#why', t: 'Once per bar and Once per minute are not offered: a futures figure is whole when its candle has closed.', foot: true });
     cell('Trigger', pick(trigOpts, trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-setv al-trig'));
     // UD343 (box 6): each expiration with the moment it ends (WIB)
-    const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)) : '' };   // box 6: "Thu 17 Dec, 23:59"
+    const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)) + (isAssetCode(o.ticker) ? ' WIB' : '') : '' };   // box 6: "Thu 17 Dec, 23:59"; a coin's chart is in UTC, so its clock is named (A5-4-F9)
     // box 6: Custom date under a line, its calendar at the right
     const exp = pick(EXPIRIES.map(([v, t]) => ({ v, t, side: v === 'open' ? 'No end date' : v === 'date' ? '' : endOf(v), ...(v === 'date' ? { sideIcon: CALENDAR, sep: true } : {}) })),
       expiry, 'Expiration', v => { expiry = v; paint() }, 'al-setv al-exp');
@@ -746,6 +773,9 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // UD343 (boxes 2 and 8): the notifications in words, opening their screen
     const nw = notifyWords(notify); (notifyBtn.firstChild as HTMLElement).textContent = nw; notifyBtn.setAttribute('aria-label', `Notifications: ${nw}. Change them`);
     cell('Notifications', notifyBtn);
+    // toast, browser and sound come from an open EDGE page only (A5-5-F8)
+    if (!notify.email && !(notify.telegram && telegramOn(tg))) { const n = document.createElement('div'); n.className = 'al-note al-reach'; n.innerHTML = `${INFO}<span></span>`;
+      (n.lastChild as HTMLElement).textContent = notify.toast || notify.browser ? `Reaches you only while EDGE is open in a browser. Turn on ${tg?.available ? 'Telegram or email' : 'email'} to be told at any time.` : 'No notice is sent: it is only written in the Log.'; cell('', n) }
     refreshName(); showMessage();
   }
 
@@ -799,13 +829,15 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       } catch (e: any) { err.textContent = refusalWords(e); err.hidden = false; ok.disabled = false }
       return;
     }
+    const sameName = (name || autoName() || 'Alert').slice(0, 120);
+    if (!twice && o.existing?.some(a => a.status === 'active' && a.name === sameName && a.timeframe === tf)) { twice = true; err.textContent = 'You already have this alert. Press Create again to make a second one.'; err.hidden = false; return }
     const built = conds.map(conditionOf), missing = built.find(b => b.missing);
     if (missing) { err.textContent = `${missing.missing[0].toUpperCase()}${missing.missing.slice(1)}.`; err.hidden = false; return }
     if (expiry === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(expDate)) { err.textContent = 'Choose the expiry date.'; err.hidden = false; return }
     /* EXEC-ALERT-LAYOUTS L1: each condition names the chart's indicator each of its sources is read from (the options it chose) */
     // UD548: with whether its Std dev is the indicator's Deviation bands (a band as a line, or the amount taken from them)
     const used = (c: CondState) => { const bands = onBands(c) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target);
-      return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands })) };
+      return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands, says: x.label, out: x.kind })) };
     const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map((b, k) => withSrc(b.cond!, used(conds[k]), o.layoutId)),
       trigger, expires_at: expiryOf(expiry, expDate), notify };
     ok.disabled = true;

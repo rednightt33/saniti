@@ -6,7 +6,7 @@
                            last_cycle_at, cycle_budget_ms, slow_cycles, slow_since} (CycleBudget: the readings in a row over
                            ALERT_CYCLE_BUDGET_MS; edge-bff app/alert_health.py reads it every minute and tells Telegram)
    POST /v1/validate {ticker, timeframe, conditions}
-                           200 {ok: true, reads_flow, reads_bars, line_gap, conditions} (normalized: parameters complete, no geometry), or
+                           200 {ok: true, reads_flow, reads_bars, reads_contract, line_gap, conditions} (normalized: parameters complete, no geometry), or
                            200 {ok: false, error: {code, field, message, details?}}: edge-bff answers the refusal to
                            the page as 422 naming the field (a 4xx here would read as the worker being down)
    POST /v1/exchange {site, version, alerts | null, acks}
@@ -17,8 +17,9 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
+import { contractNeed } from './contract.ts';
 import { checkConditions } from './conditions.ts';
-import type { DrawingCondition } from './conditions.ts';
+import type { AlertCondition, DrawingCondition } from './conditions.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import type { Config } from './config.ts';
 import { readLive } from './live.ts';
@@ -29,13 +30,15 @@ import { CoinSource } from './coins.ts';
 import { AssetFiles } from '../../asset-indicator-worker/src/files.ts';
 import type { LiveSource } from './market.ts';
 import { SourceGate } from './gate.ts';
-import type { LiveSource } from './market.ts';
+import { heardOf } from './feed.ts';
 import { Redis } from './redis.ts';
 import { isTicker, SITES, Sites, timeframesOf } from './sites.ts';
-import { isAsset } from './coins.ts';
+import { isAsset, rolls } from './coins.ts';
 import type { Site } from './sites.ts';
 
 export const KEY_HEADER = 'x-alert-worker-key';
+/** how long a new alert is looked at before it is taken as it is (edge-bff waits 15 s for the answer) */
+const LOOK_MS = 8_000;
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 export const log: Log = (level, event, fields = {}) => {
   let line: string;
@@ -47,6 +50,7 @@ class HttpError extends Error {
   status: number; code: string; field?: string;
   constructor(status: number, code: string, message = '', field?: string) { super(message); this.status = status; this.code = code; this.field = field }
 }
+const STARTED = Date.now();
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 function send(res: http.ServerResponse, status: number, body: unknown): void {
@@ -76,8 +80,8 @@ export function validateBody(b: unknown): unknown {
   const frames = timeframesOf(b.ticker);
   if (!frames.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${frames.join(', ')}.` } };
   try {
-    const c = checkConditions(b.conditions, undefined, isAsset(b.ticker));
-    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
+    const c = checkConditions(b.conditions, undefined, isAsset(b.ticker), rolls(b.ticker, b.timeframe as string));
+    return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, reads_contract: contractNeed(c.conditions) !== null, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };
     if (!x.code) throw e;
@@ -141,6 +145,8 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
             down_until: iso(filesGate.down_until > t ? filesGate.down_until : 0) },
           // EXEC-COIN-ALERTS: the coins' two sources, and the coins whose live candles do not lead back to the published ones
           ...(sources.coins ? { coins: Object.fromEntries([...[['files', sources.coins.filesGate], ['live', sources.coins.liveGate]].map(([k, g]) => [k, { ok_at: iso((g as SourceGate).ok_at), failed_at: iso((g as SourceGate).failed_at), failing: (g as SourceGate).failing }]), ['gaps', [...sources.coins.gaps]]]) } : {}),
+          // ERRORS M1767: the alerts that are not read as they should be, whatever the reason, and when this process began (one that begins again and again is no engine)
+          blind: Object.fromEntries(Object.entries(sites.blind()).map(([k, x]) => [k, { alerts: x.alerts, since: iso(x.since) }])), started_at: iso(STARTED),
           sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
           // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
           cycle_running_ms: ev?.startedAt != null ? t - ev.startedAt : null,
@@ -148,7 +154,12 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
           pending_dropped: sites.dropped });
       }
       if (!keyOk(req.headers[KEY_HEADER], key)) throw new HttpError(401, 'UNAUTHORIZED');
-      if (req.method === 'POST' && path === '/v1/validate') return send(res, 200, validateBody(await readBody(req, cfg.maxRequestBytes)));
+      if (req.method === 'POST' && path === '/v1/validate') {
+        const body = await readBody(req, cfg.maxRequestBytes) as { ticker: string; timeframe: string; conditions: AlertCondition[] }, got = validateBody(body) as { ok: boolean };
+        // ERRORS M1769: read once on what there is; a source that is slow or away says nothing against the alert
+        const why = got.ok && ev ? await Promise.race([ev.lacking(body.ticker, body.timeframe, body.conditions).catch(() => null), new Promise<null>(r => setTimeout(r, LOOK_MS, null).unref())]) : null;
+        return send(res, 200, why ? { ok: false, error: { code: 'NEVER_RINGS', field: 'conditions', message: why } } : got);
+      }
       if (req.method === 'POST' && path === '/v1/exchange') {
         const a = exchangeArgs(await readBody(req, cfg.maxRequestBytes));
         const out = sites.exchange(a.site, a.version, a.alerts, a.acks);
@@ -170,7 +181,7 @@ export async function main(env = process.env): Promise<void> {
   const client = new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
   const redis = cfg.redisUrl ? new Redis(cfg.redisUrl) : null;
   // check round r2 L-01, L-04: the live source keeps its gate and the newest bar it read; r2 L-05: the files' gate is the history's
-  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since), gate: new SourceGate('live'), newest: { at: 0 } } : null;
+  const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since), heard: heardOf(redis, 'idx:worker:heartbeat', 'last_frame_ms'), gate: new SourceGate('live'), newest: { at: 0 } } : null;
   const sites = new Sites();
   const history = new TerminalHistory(client, cfg.refreshSeconds * 1000);
   const assetRedis = cfg.assetRedisUrl ? new Redis(cfg.assetRedisUrl) : null, t = cfg.terminal;

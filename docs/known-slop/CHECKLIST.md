@@ -84,6 +84,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 2. Interaction and page state
 
+- [ ] **[KS-10]** Where figures move by themselves: press a cell, a row and a button with a press that lasts (90 and 320 ms), twenty times each: every press does what it
+  should. An instant click of a test never meets a part that is replaced while it is pressed (`apps/edge-bff/strategy_monitor/tests/look/board.mjs` part cells, M1799).
 - [ ] **[KS-10]** After each choice the focus stays on its control (or row), Tab enters and leaves each table once (T11),
   the scroll position stays, and the nodes that did not change are the same nodes (`PAGE_PERFORMANCE.md` rule 3).
 - [ ] **[KS-11]** Every view state (maximised, selected, zoom, synced crosshair, a dialog's fields) survives or ends right
@@ -174,6 +176,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
+- [ ] **[KS-45]** Each source stopped while the thing runs (its writer, not only its server): what is shown, logged and told says so within a few of its rhythms; no old value is read as the present;
+  "sent" stands only beside what arrived.
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did
   not decide.
 

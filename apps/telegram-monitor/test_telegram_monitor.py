@@ -1462,7 +1462,14 @@ class AlertWorkerHealthTests(unittest.TestCase):
                       self.read("alert-worker-beta-stale-2026-12-18-101600", event="stale", minutes=52, **quiet))
         self.assertIn("terminal-api) tidak terbaca sejak sekitar 2 jam",
                       self.read("alert-worker-beta-files-2026-12-18-101600", event="files", minutes=130, **quiet))
+        self.assertIn("⚠️ 7 alert tidak sedang dibaca sejak sekitar 10 menit\n",
+                      self.read("alert-worker-beta-blind-2026-12-18-101600", event="blind", minutes=10, **{**quiet, "alerts": 7}))
+        self.assertIn("mati dan menyala lagi 3 kali dalam 30 menit\n",
+                      self.read("alert-worker-beta-restarts-2026-12-18-101600", event="restarts", minutes=30, **{**quiet, "alerts": 3}))
         import telegram_monitor as tm
+        for event in ("blind", "restarts"):
+            with self.assertRaises(ValueError):
+                tm.parse_alert_worker_health(f"alert-worker-beta-{event}-2026-12-18-101600", self.details(event=event, minutes=3, **quiet))
         for event in ("stalled", "down", "stale", "files"):
             for bad in (None, 0, -1, "3", True):
                 with self.assertRaises(ValueError, msg=(event, bad)):

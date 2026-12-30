@@ -6,26 +6,38 @@ import { figureText } from '../../../terminal/src/app/lab/board/words.ts';
 import { type Also, alsoColumn, type Column, figureOf, needsContract, placeOf, ruleOf, signal, yesNo } from './model.ts';
 import type { About, Cell, Detail, Drawn, Extreme, Found, HourRow } from './protocol.ts';
 
-const HOUR = 3600;
+const HOUR = 3600, STEP = 300;
+/** the size of a one-sided figure, whichever way the Terminal draws its bar: longs liquidated stand below zero there, and the largest of them came last in the order (the audit of 2026-12-30, A2) */
+const sized = (c: Column, v: number | null | undefined): number | null => v === null || v === undefined ? null : figureOf(c).one ? Math.abs(v) : v;
 
 export class Sheet {
-  private kept = new Map<string, { version: number; s: Series }>();
+  private kept = new Map<string, { version: number; s: Series; turn: number }>();
   private others = new WeakMap<Also, Column>();
+  /** whether a condition held at a moment that is past: it is judged once, as it stood then */
+  private stood = new Map<string, { of: string; is: boolean; turn: number }>();
+  private turn = 0;
   constructor(readonly coins: ReadonlyMap<string, Coin>, private codeOf: (ticker: string) => string) {}
+  /** a picture is drawn: what the last two of them did not use is let go. A setting tried and changed again left its figures of every candle behind (M-2) */
+  begin(): void { this.turn++; for (const m of [this.kept, this.stood] as Map<string, { turn: number }>[]) for (const [id, q] of m) if (q.turn < this.turn - 2) m.delete(id) }
   bars(ticker: string, tf: string): Timed | null { return this.coins.get(ticker)?.at(tf) ?? null }
   /** a column is not shown for a ticker it was not chosen for, nor a contract's figure for a coin without one. A coin whose files are not here yet may have one */
   shown(c: Column, ticker: string): boolean { const x = this.coins.get(ticker); return (!c.only || c.only.includes(ticker)) && !(needsContract(c) && x && x.from > 0 && !x.contract) }
   /** the figure with a ticker's own settings (`c`: ruleOf); null: nothing to compute it from yet */
   series(c: Column, ticker: string): Series | null {
     const coin = this.coins.get(ticker), b = coin?.at(c.tf); if (!b || needsContract(c) && !b.D) return null;
-    const id = `${ticker}|${c.tf}|${c.key}|${c.k}|${JSON.stringify(c.p)}`, had = this.kept.get(id); if (had?.version === coin!.version) return had.s;
-    if (this.kept.size > 3000) this.kept.clear(); const s = seriesOf(c.key, c.p, figureOf(c).k, b); this.kept.set(id, { version: coin!.version, s }); return s;
+    const id = `${ticker}|${c.tf}|${c.key}|${c.k}|${JSON.stringify(c.p)}`, had = this.kept.get(id); if (had?.version === coin!.version) { had.turn = this.turn; return had.s }
+    const s = seriesOf(c.key, c.p, figureOf(c).k, b); this.kept.set(id, { version: coin!.version, s, turn: this.turn }); return s;
   }
   private other(w: Also): Column { let c = this.others.get(w); if (!c) this.others.set(w, c = alsoColumn(w)); return c }
-  /** whether another indicator was extreme on the side asked when candle `i` of `tf` stood: on its own candles, the one of that moment */
+  /** whether another indicator was extreme on the side asked when candle `i` of `tf` closed (the running one: now), on its own candles. One of those that was still open at that moment is
+      taken as it stood then, never with what came after: a figure of an hour, read on its first 5 minutes, knew the other 55 (the audit of 2026-12-30, A4) */
   also(w: Also, ticker: string, tf: string, i: number): boolean {
-    const c = this.other(w), s = this.series(c, ticker), t = this.bars(ticker, tf)?.t[i], b = this.bars(ticker, w.tf); if (!s || !b || t === undefined) return false;
-    const j = placeOf(b.t, t + TIMEFRAMES[tf] - 1); return j >= 0 && (w.side === 'low' ? s.side[j] < 0 : s.side[j] > 0);
+    const c = this.other(w), s = this.series(c, ticker), coin = this.coins.get(ticker), t = coin?.at(tf)?.t, b = coin?.at(w.tf); if (!s || !b || !coin || t?.[i] === undefined) return false;
+    const end = t[i] + TIMEFRAMES[tf], j = placeOf(b.t, end - 1), is = (q: Series, k: number) => k >= 0 && (w.side === 'low' ? q.side[k] < 0 : q.side[k] > 0);
+    if (j < 0 || i === t.length - 1 || b.t[j] + TIMEFRAMES[w.tf] <= end) return is(s, j);
+    /* what came late of the last quarter of an hour may still change it; of an older moment only new files do */
+    const id = `${ticker}|${w.tf}|${w.key}|${w.k}|${w.n}|${w.side}|${end}`, of = coin.priced() - end < STEP * 3 ? `v${coin.version}` : `f${coin.filed}`, had = this.stood.get(id); if (had?.of === of) { had.turn = this.turn; return had.is }
+    const then = coin.stood(w.tf, end), q = then && seriesOf(c.key, c.p, figureOf(c).k, then), yes = q ? is(q, q.v.length - 1) : is(s, j - 1); this.stood.set(id, { of, is: yes, turn: this.turn }); return yes;
   }
   /** whether the column's rule holds on candle `i`, and on which side */
   hit(c: Column, ticker: string, s: Series, i: number): 0 | 1 | -1 { const x = s.side[i]; return !x || c.side === 'high' && x < 0 || c.side === 'low' && x > 0 || !c.also.every(w => this.also(w, ticker, c.tf, i)) ? 0 : x > 0 ? 1 : -1 }
@@ -38,12 +50,12 @@ export class Sheet {
   text(c: Column, ticker: string, s: Series, ago = 0, found: Extreme = null): string { return signal(c) ? signalWord(c.key, s, found, ago) : figureText(c.key, this.codeOf(ticker), c.tf, c.p, figureOf(c).k, s.v[s.v.length - 1 - ago]) }
   /** the parts of its last 300 candles a figure is above and below, 0 to 1: a sum of nothing is neither beside the many candles of nothing */
   place(column: Column, ticker: string): { above: number; below: number } | null {
-    const s = this.series(ruleOf(column, ticker), ticker), n = s?.v.length ?? 0, v = s?.v[n - 1]; if (v === null || v === undefined) return null; let lo = 0, hi = 0, m = 0;
-    for (let i = n - 2; i >= Math.max(0, n - 301); i--) { const x = s!.v[i]; if (x === null || x === undefined) continue; m++; if (x < v) lo++; else if (x > v) hi++ } return m ? { above: lo / m, below: hi / m } : null;
+    const c = ruleOf(column, ticker), s = this.series(c, ticker), n = s?.v.length ?? 0, v = sized(c, s?.v[n - 1]); if (v === null) return null; let lo = 0, hi = 0, m = 0;
+    for (let i = n - 2; i >= Math.max(0, n - 301); i--) { const x = sized(c, s!.v[i]); if (x === null) continue; m++; if (x < v) lo++; else if (x > v) hi++ } return m ? { above: lo / m, below: hi / m } : null;
   }
   /** what a column is sorted by: its figure; of Y and N the newest first */
   value(column: Column, ticker: string): number | null {
-    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null; if (!s) return null; if (!yesNo(c)) return s.v[s.v.length - 1] ?? null; const x = this.extreme(column, ticker); return x ? 1e3 - x.ago + (x.side > 0 ? .5 : 0) : 0;
+    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null; if (!s) return null; if (!yesNo(c)) return sized(c, s.v[s.v.length - 1]); const x = this.extreme(column, ticker); return x ? 1e3 - x.ago + (x.side > 0 ? .5 : 0) : 0;
   }
   /** the price now, and what it moved in 24 hours in %: from the shortest candles there are */
   price(ticker: string): { now: number; change: number | null } | null {
@@ -51,27 +63,29 @@ export class Sheet {
   }
   /** a cell of the table. `state`: of the coin's files, while there is nothing to compute it from */
   cell(column: Column, ticker: string, state: () => 'loading' | 'ready' | 'failed'): Cell {
-    const c = ruleOf(column, ticker), none = { text: '', last: '', x: null, v: null, r: null }; if (!this.shown(c, ticker)) return { s: 'no', ...none };
+    const c = ruleOf(column, ticker), none = { text: '', last: '', x: null, v: null, r: null, old: false }; if (!this.shown(c, ticker)) return { s: 'no', ...none };
     const s = this.series(c, ticker); if (!s) { const now = state(); return { s: now === 'failed' ? 'lost' : now === 'loading' ? 'wait' : 'ok', ...none, text: '–', last: '–' } }
-    const x = this.extreme(column, ticker), far = this.place(column, ticker); return { s: 'ok', text: this.text(c, ticker, s, 0, x), last: signal(c) ? '' : this.text(c, ticker, s, 1), x, v: this.value(column, ticker), r: far && Math.abs(far.above - far.below) };
+    /* before the live figures are here the newest is that of the end of the files: it is shown, as such, and says nothing of now */
+    const old = !this.coins.get(ticker)!.current(needsContract(c)), x = old ? null : this.extreme(column, ticker), far = this.place(column, ticker);
+    return { s: 'ok', text: signal(c) && old ? '–' : this.text(c, ticker, s, 0, x), last: signal(c) ? '' : this.text(c, ticker, s, 1), x, v: this.value(column, ticker), r: far && Math.abs(far.above - far.below), old };
   }
   about(ticker: string, now: number): About {
-    const c = this.coins.get(ticker), p = this.price(ticker); return { name: c?.name ?? '', decimals: c?.decimals ?? null, contract: c?.from ? c.contract : null, price: p?.now ?? null, change: p?.change ?? null, live: !!c && c.priced() > 0 && (!c.contract || c.newest() >= c.from), hole: !!c?.hole(now) };
+    const c = this.coins.get(ticker), p = this.price(ticker); return { name: c?.name ?? '', decimals: c?.decimals ?? null, contract: c?.from ? c.contract : null, price: p?.now ?? null, change: p?.change ?? null, live: !!c?.current(c.contract), at: c?.last() ?? 0, rows: c?.contract ? c.newest() : 0, hole: !!c?.hole(now) };
   }
   /** the candles a column became extreme on since `from`, the newest first, and what the price has done since */
   events(column: Column, ticker: string, from: number): Found[] {
-    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null, b = this.bars(ticker, c.tf); if (!s || !b) return []; const n = s.v.length, out: Found[] = [], now = this.price(ticker)?.now ?? b.C[n - 1];
+    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null, b = this.bars(ticker, c.tf); if (!s || !b) return []; const old = !this.coins.get(ticker)!.current(needsContract(c)), n = s.v.length, out: Found[] = [], now = this.price(ticker)?.now ?? b.C[n - 1];
     let i = Math.max(0, placeOf(b.t, from - 1)), was = this.hit(c, ticker, s, i);
-    for (i++; i < n; i++) { const x = this.hit(c, ticker, s, i), ago = n - 1 - i; if (x && x !== was) out.push({ ticker, u: c.u, ago, side: x, at: b.t[i], since: ago ? 100 * (now / b.C[i] - 1) : null, text: this.text(c, ticker, s, ago, { ago: 0, side: x }) }); was = x } return out.reverse();
+    for (i++; i < n; i++) { const x = this.hit(c, ticker, s, i), ago = n - 1 - i; if (x && x !== was) out.push({ ticker, u: c.u, ago, side: x, at: b.t[i], since: ago || old ? 100 * (now / b.C[i] - 1) : null, text: this.text(c, ticker, s, ago, { ago: 0, side: x }) }); was = x } return out.reverse();
   }
   /** the 24 hours from `from` on: where the column was extreme. A candle longer than an hour stands in each of its hours up to `now` */
-  hours(column: Column, ticker: string, from: number, now: number): HourRow | null {
-    const c = ruleOf(column, ticker); if (!this.shown(c, ticker)) return null; const s = this.series(c, ticker), b = this.bars(ticker, c.tf), side = Array(24).fill(0) as HourRow['side'], n = Array(24).fill(0) as number[], step = TIMEFRAMES[c.tf]; if (!s || !b) return { ticker, side, n };
-    for (let i = s.v.length - 1; i >= 0 && b.t[i] + step > from; i--) { const x = this.hit(c, ticker, s, i); if (x) for (let at = b.t[i]; at < b.t[i] + step && at <= now; at += HOUR) { const k = Math.floor((at - from) / HOUR); if (k >= 0 && k < 24) { side[k] ||= x; n[k]++ } } } return { ticker, side, n };
+  hours(column: Column, ticker: string, from: number, now: number, state: () => 'loading' | 'ready' | 'failed'): HourRow | null {
+    const c = ruleOf(column, ticker); if (!this.shown(c, ticker)) return null; const s = this.series(c, ticker), b = this.bars(ticker, c.tf), side = Array(24).fill(0) as HourRow['side'], n = Array(24).fill(0) as number[], step = TIMEFRAMES[c.tf]; if (!s || !b) return { ticker, side, n, state: state() };
+    for (let i = s.v.length - 1; i >= 0 && b.t[i] + step > from; i--) { const x = this.hit(c, ticker, s, i); if (x) for (let at = b.t[i]; at < b.t[i] + step && at <= now; at += HOUR) { const k = Math.floor((at - from) / HOUR); if (k >= 0 && k < 24) { side[k] ||= x; n[k]++ } } } return { ticker, side, n, state: 'ready' };
   }
   detail(column: Column, ticker: string): Detail | null {
-    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null; if (!s) return null; const x = this.extreme(column, ticker), i = s.v.length - 1 - (x?.ago ?? 0), own = s.side[i];
-    return { now: this.text(c, ticker, s, 0, x), last: signal(c) ? '' : this.text(c, ticker, s, 1), place: signal(c) ? null : this.place(column, ticker), x, met: [!!own && (c.side === 'both' || own > 0 === (c.side === 'high')), ...c.also.map(w => this.also(w, ticker, c.tf, i))] };
+    const c = ruleOf(column, ticker), s = this.shown(c, ticker) ? this.series(c, ticker) : null; if (!s) return null; const old = !this.coins.get(ticker)!.current(needsContract(c)), x = old ? null : this.extreme(column, ticker), i = s.v.length - 1 - (x?.ago ?? 0), own = s.side[i];
+    return { old, now: this.text(c, ticker, s, 0, x), last: signal(c) ? '' : this.text(c, ticker, s, 1), place: signal(c) ? null : this.place(column, ticker), x, met: [!!own && (c.side === 'both' || own > 0 === (c.side === 'high')), ...c.also.map(w => this.also(w, ticker, c.tf, i))] };
   }
   /** what the chart draws: the ticker's candles of `tf`, the column on them and the conditions beside it on their own */
   drawn(column: Column, ticker: string, tf: string): Drawn | null {

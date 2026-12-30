@@ -38,7 +38,8 @@ let order: string[] = [];                               // back to front
    behind stay usable, a click on them does not close a window) and no focus. One layer under every open window, whatever
    their number, pinned ones included: the windows themselves are never dimmed, the one in front or not, and the dim does not
    darken with more windows; it goes with the last window closed (or docked). The page's own layers above the windows (menus,
-   tooltips, dialogs, the phone's panel drawer) stay above it. */
+   tooltips, dialogs, the phone's panel drawer) stay above it; a drawer that is open when a window opens makes way for it (app/broker.ts,
+   told by `fwopen` and `fwclose`: on a phone the window it opened lay under it, unseen). */
 let dim: HTMLElement | null = null;
 const dimPage = (on: boolean) => {
   if (on && !dim) { dim = document.createElement('div'); dim.className = 'fw-dim'; dim.setAttribute('aria-hidden', 'true'); markFloating(dim); document.body.appendChild(dim) }
@@ -60,6 +61,7 @@ const restack = () => order.forEach((id, k) => {
   const w = open.get(id)!; w.el.style.zIndex = String(w.el.classList.contains('pinned') ? PIN_Z : BASE_Z + Math.min(k, 8));
 });
 
+const told = (what: 'fwopen' | 'fwclose') => { document.dispatchEvent(new Event(what)) };
 export const isWinOpen = (id: string) => open.has(id);
 export const getWin = (id: string) => open.get(id) || null;
 
@@ -85,7 +87,7 @@ export function headButtons(o: Pick<WinOptions, 'title' | 'tools' | 'onDock' | '
 
 export function openWin(o: WinOptions): Win {
   const had = open.get(o.id);
-  if (had) { had.front(); return had }
+  if (had) { had.front(); told('fwopen'); return had }
   const minW = o.minW ?? 360, minH = o.minH ?? 240;
   let saved: any = {};
   try { saved = JSON.parse(store.get('ml.win.' + o.id) || '{}') || {} } catch { /* a broken entry is the first place */ }
@@ -115,7 +117,7 @@ export function openWin(o: WinOptions): Win {
     if (gone) return; gone = true;
     el.remove(); open.delete(o.id); order = order.filter(x => x !== o.id); removeEventListener('resize', onViewport); ro.disconnect();
     if (!open.size) dimPage(false);                                  // R6: the last window took the dim with it
-    o.onClose?.();
+    o.onClose?.(); told('fwclose');
   };
   /* ERRORS M1410 (B4-F15): a window that stood whole in the page stays whole when the page gets narrower or lower (its right edge and
      its close cross ran past the screen); one the user pushed past an edge keeps its place */
@@ -169,7 +171,7 @@ export function openWin(o: WinOptions): Win {
 
   const win: Win = { el, body, close, front, setSub:html => { (el.querySelector('.fw-sub') as HTMLElement).innerHTML = html } };
   open.set(o.id, win);
-  place(); setPin(!!saved.pin); front();
+  place(); setPin(!!saved.pin); front(); told('fwopen');
   ro.observe(el);
   return win;
 }

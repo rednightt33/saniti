@@ -116,7 +116,7 @@ try {
     const dlg = await page.evaluate(() => { const d = document.querySelector('.al-dlg')?.getBoundingClientRect(); return d ? { top: Math.round(d.top), bottom: Math.round(d.bottom), h: innerHeight } : null });
     check(`${width}: the dialog opens inside the window`, !!dlg && dlg.top >= 0 && dlg.bottom <= dlg.h, dlg);
     await page.screenshot({ path: join(OUT, `dialog_${width}.png`) });
-    await page.fill('.al-dlg .al-stack input[type=number]', '4300'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(700);
+    await page.fill('.al-dlg .al-stack input:is(.al-num,[type=number])', '4300'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(700);
     const sent = created.at(-1);
     check(`${width}: Create sends Close Crossing 4300 on the daily bars, once per bar`, !!sent && JSON.stringify(sent.conditions) === JSON.stringify([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: { value: 4300 } } } }])
       && sent.timeframe === '1D' && sent.trigger === 'bar' && sent.name === 'Close Crossing 4,300', sent);

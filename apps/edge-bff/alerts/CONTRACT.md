@@ -47,8 +47,10 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 - its candles are UTC's: a day ends at 00:00 UTC, a week with its Sunday; there is no market hour, no IHSG and no broker, so a Flow reference and `vs_index` are refused by name;
 - a series may be a futures indicator: `{"kind": "contract", "indicator": "DV05", "output": "long_beyond", "params": {...}}`, with the settings it has on the chart, its Reference line and "Read by" included. What can be read of
   each is one list for the window and the worker (`terminal/src/app/lab/deriv/alertOutputs.ts`): 15 of the 19. Not: All vs Top Traders (a day late), and Loaders and the two Inventories (a period, not a candle). A figure drawn below zero is told as the size it is;
-- an alert with a futures indicator reads whole candles alone: closed, their open interest and accounts there or 120 seconds past; with "Once per bar" it fires at the close;
-- the indicators are lab items (`allow.py` REFERENCES `contract`): the beta's admin holds them, no plan does. The Alerts page names such an alert "Futures" and tells it by its own name: its build has no lab item's name;
+- an alert with a futures indicator reads whole candles alone (`reads_contract` of `/v1/validate`): closed, and with what its formula asks for: the trades up to 150 seconds after the close, open interest and accounts up to 15 minutes; what never comes is unknown and not
+  taken from the candle before (ERRORS M1765). The triggers offered are Once only and Once per bar close; `bar` fires at the close, `minute` is refused (M1777);
+- a sum since the first candle that is loaded (the futures CVD shown as Cumulative; OBV, PVT, ADL, NVI, PVI) has no fixed height below 1D: a number or a drawing beside it is refused, how far it moves and its own line are not (M1769);
+- the indicators are lab items (`allow.py` REFERENCES `contract`): the beta's admin holds them, no plan does. The Alerts page's build has no lab item's name: `src` carries the figure in words (`says`, `out`; M1775);
 - `{{ticker}}` reads BTC, the time of a candle is said in UTC, and the exchange's "delayed about 10 minutes" is not said.
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
@@ -165,8 +167,15 @@ bar forming (the market closed), the newest closed candle fires once at once whe
 (`at_creation: true` on the firing, dated by that candle, sent as any firing, whatever trigger); a Flow alert its newest
 data date the same. Older candles and data dates never fire. A line that starts after the newest candle has no value on
 it, so nothing fires until a candle reaches it. An edit that changes the definition is a new first reading; a candle that
-already fired does not fire again (its firing id, `alert_id:bar`, is applied once). A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
+already fired fires again when it holds (ERRORS M1763: it was silent for the rest of a week on a weekly alert): every edit and every turning on begins an `arm` in the state (`{v: 1, arm}`), the firing id is `alert_id:arm:bar`
+(`alert_id:bar` without one), applied once, and a firing whose `arm` is not the alert's is dropped. Where the source cannot say what the price is now (its writer silent for 2 minutes, a gap, Redis away), the first reading waits and no
+forming bar is judged; what has closed is (M1762). A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
 held only at its close fires then. once per minute fires again on the forming bar after 60 seconds.
+
+**A price that only touched it** (UD1071, the user 2026-12-30: "Ok agree"; `apps/alert-worker/src/touch.ts`). The engine reads the last price about every 15 seconds; one that reached the level and came back in between is seen by the candle's high and low.
+`once`, `bar` and `minute` count it: where the conditions do not hold at the last price they are judged, all of them, at the highest and the lowest price of the candle, for the candle the alert began in only at what came after (`state.began`), for `minute` at what
+came since the reading before. A crossing within the candle counts too: up when the price was at or below the line since then and is above it now. It is for a condition that compares the last price (`close`: with a number, a line, a drawing, or how far it moved); an
+indicator, a signal, a volume and a futures figure are read at the last price as before, and `bar_close` at the close alone. The firing carries `values.touch: true` and `values.close` is the price that was reached ("Reached 97,520" in a message).
 
 ### 2.3 Expiry, late bars, corporate actions
 
@@ -197,7 +206,7 @@ the Terminal's own value. Their references take the point-in-time parameters and
 ### 2.5 Message placeholders
 
 `{{ticker}}`, `{{interval}}`, `{{close}}`, `{{value}}` (the first condition's subject), `{{target}}` (its other side or
-line), `{{time}}` (the bar's time, WIB), `{{name}}`. The dialog shows them as chips. A placeholder a firing has no value
+line), `{{time}}` (the bar's time in words with its clock: "Wed 30 Dec, 10:30 WIB", a coin's "10:30 UTC"), `{{name}}`. The dialog shows them as chips. A placeholder a firing has no value
 for is written as "—".
 
 ## 3. Drawing geometry (`apps/edge-bff/shared/alert-geometry.ts`)
@@ -267,12 +276,15 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | `GET /api/v1/alerts/stream` | server-sent events of the account's firings (`event: fired`, the log row with `sent`, the alert's `sound` and `data_words`), for the shell's toast, browser notification and sound (`static/edge-app.js` alertNotices: a toast for `sent.toast` = sent, and for `sent.browser` = sent on the tab being looked at (UD468 A), a browser notification for `sent.browser` = sent whether EDGE is seen or not (UD468 B), the sound with either; only rows with `show`, check round r2 D-01) |
 | `GET/PUT /api/v1/alerts/settings` | notification defaults, schedule, last panel |
 
+An active alert that is not being checked now carries `not_checked: {why, since, message?}` (ERRORS M1767; the reasons: apps/alert-worker/src/market.ts `Blind`, and `engine` when the worker has not answered for 3 minutes; one that passes by itself is told
+after 3 minutes). The stream takes `?n=1` from a browser that may show notifications; without it a browser channel is logged `no_permission` and spends no Once only alert (M1774).
+
 Private, edge-bff to the alert-worker (the backtest worker's way: edge-bff is the client, the worker reaches nothing;
 the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; an output whose kind is `none` in `shared/alert-output-kinds.json` and a Flow indicator whose data this worker does not load (`needs`: the trade flow) are refused, as the dialog does not offer them (ERRORS M1415); edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, reads_contract, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; an output whose kind is `none` in `shared/alert-output-kinds.json` and a Flow indicator whose data this worker does not load (`needs`: the trade flow) are refused, as the dialog does not offer them (ERRORS M1415); edge-bff checks the normalized conditions again and stores only their own fields |
 | `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, at_creation?, values, state}], states: {alert_id: state}, revs: {alert_id: revision}, resend}`; each feed alert carries its `revision` (EXEC-ALERT-LAYOUTS L3). edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
 | `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 
@@ -293,7 +305,7 @@ older guard (a state is not saved onto an alert edited after the exchange began)
 - No shared cap (UD347 C, the user 2026-12-18): only each person's limit above; the Resend quota that sign-in codes and MFA
   also use is weighed with EDGE's Resend plan (UD337).
 - A "once only" alert stops when a notice reached the person (UD346 B): a toast or a browser notification sent while one of
-  their EDGE pages had the stream open, or an email or a Telegram message queued; one muted by the schedule, over the day's email limit or with no
+  their EDGE pages had the stream open (a browser notification: in a browser that allows it), or an email or a Telegram message queued (one that ends unsent for a reason that passes turns the alert on again, ERRORS M1774); one muted by the schedule, over the day's email limit or with no
   page open reads on; one none of whose channels can ever send (no channel on, an email with no address, a plan that ended)
   stops on its firing.
 - Emails go through the existing outbox (`app/mailer.py` `enqueue`, purpose `alert`), so the suppression list, retries
