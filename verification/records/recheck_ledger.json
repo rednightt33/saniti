@@ -75816,7 +75816,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -75833,10 +75833,43 @@
    "finding": "To check: that a list of stocks reads an indicator of prices with every setting it has on the chart, equal to the Terminal's figure on each stock; that the question's own number goes first, then the front chart, then the one other chart, and that charts that differ are asked about; that net buying and candles under a day take the nearest choice and say both; that a state in a list goes by the levels of the chart; that stocks like marked days hold the marked condition by their own band and the side of the period, near its figure; that a day older than the service's broker data is read off the chart; that the same day and the other days of the stock are asked by a press without a model; that nothing is left out unnamed; memory and time with several custom settings at once.",
    "fix_commits": [
     "be2f8fcf7",
-    "ceb9c782a"
+    "ceb9c782a",
+    "43dd9b8be"
    ],
    "fix_note": "apps/screener-table/src/listed.ts, stocks-like.ts, history.ts, alike-now.ts; apps/edge-bff/ai_screener/src/beside-need.ts, beside-alike.ts, beside-chart.ts; terminal/src/app/gridHooks.ts",
    "author_test": "tests/listed.test.ts (81 settings on five stocks), beside-need.test.ts, chat_check.mjs (46 checks, two charts side by side), INDY's real rows, 2026-12-30.",
+   "evidence": "EXEC.md UD1052; AI_SCREENER.md section 10"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1736",
+    "M1737"
+   ],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-net",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1052 step 3",
+   "title": "Lists of stocks by net buying with any setting of the chart, on any day",
+   "finding": "To check: that a list of stocks by net buying (institutional net, top brokers, foreigners, their percentiles and runs of days) with the chart's length, market, clients and lists of brokers equals the Terminal's figure on each stock and day, stocks that missed days included; that what the broker sums do not give is told and takes the nearest choice; that the words of the condition name every setting used; that a figure of a class of brokers is known on past days; that one broker's single days are not to be had from two lengths; memory and time on the server with a cold disk and several questions at once.",
+   "fix_commits": [
+    "48f3c3dfa",
+    "49091a1fb",
+    "1a8f9c0a0",
+    "79d973ff7",
+    "b97011f1f"
+   ],
+   "fix_note": "apps/screener-table/src/net.ts, flows.ts, sums.ts, history.ts, screen.ts, listed.ts, alike-now.ts, marks.ts, words.ts, Dockerfile",
+   "author_test": "By its author only: tests/net.test.ts (17 settings on five stocks, 21 days), 308,596 figures against the table on the files of 23 December, five paid questions on the beta before the reader was changed and nine lists without a model after it, 2026-12-30.",
    "evidence": "EXEC.md UD1052; AI_SCREENER.md section 10"
   },
   {
@@ -75845,7 +75878,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -75861,11 +75894,68 @@
    "finding": "Over INDY with RSI 14 and Institutional vs Retail Net on the chart and 5 January 2026 picked, the answer compares by RSI 14 alone: 42 stocks, no note, though the net flow stands on the chart (+9.1% that day). The same question with the day as `as_of` gives the same 42 of today, no note.",
    "fix_commits": [
     "be2f8fcf7",
-    "ceb9c782a"
+    "ceb9c782a",
+    "43dd9b8be"
    ],
    "fix_note": "ERRORS M1722, Solution",
    "author_test": "By its author only: tests/listed.test.ts, INDY's real rows (5 January, the net flow read off the chart).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1722"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1736"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism over a coin's chart and for other numbers beside a word.",
+   "key": "agent_20261230-terminal-chat/M1736",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1736",
+   "title": "A number of the question that says something else is taken for the length of an indicator",
+   "finding": "Over INDY with Institutional vs Retail Net of 13 days on the chart, \"saham yang insti flownya di atas 10 dalam 5 hari terakhir\" and \"... pada 5 Oktober\" were answered with the net of 5 days, no note.",
+   "fix_commits": [
+    "48f3c3dfa"
+   ],
+   "fix_note": "ERRORS M1736, Solution",
+   "author_test": "By its author only: tests/net.test.ts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1736"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1737"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Ask several such lists at once on the server after its cache was dropped; look at the other readers of the volume.",
+   "key": "agent_20261230-terminal-chat/M1737",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1737",
+   "title": "A list by a figure of every broker blocks the engine for 18 seconds and leaves it 114 MB larger",
+   "finding": "On screener-table-beta 2013c725 a list by the top 4 brokers over 17 days took 21.9 s, of which the model 3.8 s; three other questions waited with it. The service went from 135 to 249 MB.",
+   "fix_commits": [
+    "1a8f9c0a0",
+    "79d973ff7",
+    "b97011f1f"
+   ],
+   "fix_note": "ERRORS M1737, Solution",
+   "author_test": "By its author only: nine lists on the beta without a model (screens_live.py), 0.5 to 3.6 s, 126 to 218 MB.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1737"
   },
   {
    "key": "agents_20261230-futures-audit/A3-1-F1",
