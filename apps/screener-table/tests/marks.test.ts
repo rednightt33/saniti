@@ -7,7 +7,7 @@ import { computeFlow, flowRows, tradeFlow, type FlowContext } from '../../edge-b
 import { BY_ID, calculate, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';
-import { itemOf, stateFor, termsIn, READS, TERMS_ALL } from '../src/marks.ts';
+import { itemOf, optionsOf, stateFor, termsIn, READS, TERMS_ALL } from '../src/marks.ts';
 import { createService } from '../src/server.ts';
 import { seriesOf } from '../src/panes.ts';
 import { anchored, defaultsOf, drawnAs, known, limitsOf, REG } from '../src/states.ts';
@@ -109,6 +109,12 @@ test('one clear meaning is marked at once and offers the others; the indicator o
   const a = await ask('tandai saat oversold', [{ conditions: [C('I15', 'extreme_low')] }], here); assert.deepEqual([a.term.w, a.term.i, a.ask.conds[0].i, a.words.conds[0].text], ['jenuh jual', 'I13', 'I13', 'RSI 10 below 30']); assert.ok(a.term.items.length > 3); const b = await ask('tandai saat stochastic oversold', [{ conditions: [C('I15', 'extreme_low')] }], here); assert.deepEqual([b.term, b.ask.conds[0].i], [undefined, 'I15']);
   const n = await ask('tandai saat wyckoff', [{ conditions: [C('FL27', 'is', { f: 's1' })] }]); assert.deepEqual([n.term.near, n.term.i, n.term.items.map((x: any) => x.i)], [1, undefined, ['FL27', 'FL23', 'I64']]); const f = await ask('tandai saat flow ekstrem', [{ conditions: [C('FL58', 'extreme')] }], { on: { ...on, shown: [...shown, { id: 'FL58', params: defaultsOf('FL58') }] } }); assert.deepEqual(f.term.items.map((x: any) => x.i), ['FL58', 'FL34'], 'of the flow indicators on the chart alone'); const o = await ask('tandai saat flow ekstrem', [{ conditions: [C('FL58', 'extreme')] }], here); assert.equal(o.term.i, 'FL34', 'one of them stands there');
   assert.match((await ask('fair value gap di mana?', [{ answer: 'cannot', missing: ['fair value gap'] }])).told, /"fair value gap": there is no figure of it/);
+});
+test('a word for one group of people, or for one pair of averages, is read with that setting on the chart; one the question names itself stays (ERRORS M1738)', async () => {
+  const t = (n: string) => TERMS_ALL.find(x => x.w === n)!, get = (id: string) => indOf(id), base = (i: string, f: string, p: object = {}) => ({ id: 'c1', i, f, op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(indOf(i).p.map((q: any) => [q.k, (p as any)[q.k] ?? q.d])), sh: 0, br: '', two: 0, pick: '', tf: 'daily' }) as never, who = (n: string, id: string, c: never, q?: string, shown: any[] = []) => { const x = optionsOf(t(n), 'positive', c, get as never, shown, false, () => true, q).find(o => o.i.id === id)!, q0 = indOf(id).p.find((y: any) => y.k === (id === 'macross' ? 'pair' : 'group')); return [q0.o[(x.c as any).p[q0.k]].t, (x.c as any).as?.group] };
+  assert.deepEqual(who('retail buying', 'FL56', base('FL56', 'n1'), 'tandai saat ritel beli'), ['Retail', undefined]); assert.deepEqual(who('retail buying', 'FL56', base('FL34', 'n1'), 'tandai saat ritel beli', [{ id: 'FL56', params: { group: 'inst', window: 10 } }]), ['Retail', undefined]); assert.deepEqual(who('institusi beli', 'FL57', base('FL56', 'n1')), ['Institutions', undefined]);
+  const pair = (q: string, k?: number) => who('golden cross', 'macross', base('macross', 's1', k === undefined ? {} : { pair: k }), q)[0]; assert.deepEqual([pair('tandai golden cross'), pair('golden cross MA5 sama MA20', 0), pair('golden cross MA20 sama MA50'), pair('golden cross ma50 dan ma200')], ['50 and 200', '5 and 20', '20 and 50', '50 and 200']);
+  assert.match((await ask('tandai saat ritel beli', [{ answer: 'days', stock: T, conditions: [C('FL56', 'positive')] }])).words.conds[0].text, /retail/i);
 });
 test('a state asked of a list of stocks is said in numbers there, or refused with the way out; one that a chart cannot be read by is told so', async () => {
   const s = async (q: string, c: object, again: object = {}) => ask(q, [{ answer: 'screen', conditions: [c] }, { answer: 'screen', conditions: [C('I13', 'below', { v: 30 })], ...again }]), c = (a: any) => { const { op, v, v2, past } = a.ask.conds[0]; return { op, v, v2, ...(past ? { past } : {}) } };
