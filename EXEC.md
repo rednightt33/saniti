@@ -32499,3 +32499,163 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Diperiksa sesudah dipasang:** 27 dari 27 perbandingan dengan hitungan ulang dari Postgres-Assets cocok, funding dan likuidasi live termasuk (RAILWAY_CHANGELOG.md 2026-12-27; `verification/ai_trader/stage1`).
 - **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.
+
+## EXEC-INDICATOR-BOARD — tab Indicators di Strategy Monitor: tabel nilai indikator, baris = ticker, kolom = indikator (rencana 2026-12-29; go user 2026-12-29 untuk tahap 0 dan 1: "Mulai tahap 0 dan 1", untuk tahap 2: "Pakai cara B", untuk tahap 3: "Lanjut ke tahap 3", untuk tahap 4: "boleh", dan untuk tahap 5: "Ok"; tahap 0 diukur, tahap 1 sampai 4 di branch `claude/indicator-board`, belum dipasang di mana pun)
+
+### Kata-kata user (2026-12-29)
+
+- "kita akan buat 1 tab baru di strategy page, tab terpisah"; "Row = ticker / Kolom = indicator"; "Karena ini nanti juga untuk saham."
+- "Kalau bisa jangan lewat backend lagi karena bebannya udah berat."
+- "Saya tidak mau HTML kita dummy dalam hal ini": setting dan rumusnya milik Terminal. "Hijau pekat artinya kondisi ekstrim."
+- "indikator technical tidak perlu ditambahkan semua. Yang paling penting adalah price structure V2, edge volatility, edge price action buy, alpha extract", "edge stochastic juga"; "EMA juga tambahin ya, across time frame. Stochastic juga, RSI juga."
+- Price Structure V2: "jarak current price ke resistance / supoprt in % rolling, dengan STD deviation"; "terhadap price 100 candle terakhir"; "Di-configurable aja kolomnya mau di-display, resistant, atau support. Tetap satu kolom."
+- Price Action: "configurable, but default is up."
+- Y dan N: "Kita mau remark Y ketika apa? Apakah ketika terdeteksi 1 sessions ago, 5 sessions ago ... harus bisa di-configurable on column level atau on specific cell level."
+- Sel terpilih: "di fill aja, dikasih fill terus fontnya putih"; angka batas milik satu ticker: "Fill biru, font putih juga"; tidak ada tampilan hover di tabel.
+- Go itu menjawab pertanyaan yang menyebut Percentile 95 untuk enam indikator futures dan dua perubahan backend di bawah. Tampilan yang diikuti: `verification/strategy_monitor/mockup/indicators` (v17, data contoh).
+
+### Rancangan
+
+Perhitungan di browser, di Web Worker milik tab itu. Rumus, setting dan aturan "ekstrim" adalah modul Terminal yang sama, tidak disalin: `apps/edge-bff/terminal/src/app/lab/board/`
+(`columns.ts` kolom dan settingnya dari registry, `cell.ts` angka, sisi ekstrim, jendela Y, `coin.ts` satu koin dari berkas dan data live, `feed.ts` apa yang diminta dan kapan, `door.ts` jalurnya ke EDGE, `fold.ts` candle panjang dari 5 menit live). Hanya paket lab: indikator kontrak dan rumus EDGE
+Volatile (UD666) tidak boleh sampai ke halaman umum; `tests/lab/board/columns.test.ts` gagal bila sesuatu selain `strategy_monitor/src/board/` mengimpornya. `asset-indicator-worker` dan `strategy-worker` tidak diubah.
+
+| Tahap | Isi | Status |
+|---|---|---|
+| 0 | Ukur beban dengan data asli (hanya membaca) | selesai, hasil di bawah |
+| 1 | Mesin hitung bersama Terminal, dengan tes | di branch |
+| 2 | Data: riwayat dan live, cara B | di branch, hasil di bawah; pemasangan menunggu go tersendiri |
+| 3 | Tabel, menu klik kanan, jendela setting, chart, Latest, 24h map; syarat "Only if also" | di branch, hasil di bawah |
+| 4 | Kolom dan setting disimpan di akun (`/api/v1/preferences`) | di branch, hasil di bawah |
+| 5 | Beta, dengan konfirmasi user untuk deploy itu | go user 2026-12-29, sesudah pemeriksaan GitHub lulus; belum dijalankan |
+| 6 | Saham IDX dengan 8 indikator teknikal | belum |
+
+### Batasan dan asalnya
+
+| Batasan | Nilai | Asal |
+|---|---|---|
+| Ekstrim | menurut setting indikator di Terminal | user |
+| Batas Price Structure V2 | 2 standar deviasi, 100 candle | 100 candle dari user, 2 usulan |
+| EMA | jarak harga ke EMA 20 dalam %, 2 standar deviasi, 100 candle | usulan, ditunjukkan di mockup |
+| Open Interest, Global Long/Short, Short Accounts, All vs Top, OI Flow, HAKA/HAKI | Percentile 95 dari 300 candle, hanya di tab ini | usulan, user go 2026-12-29 |
+| Y atau warna masih dihitung | sampai 3 candle lalu; 0 = hanya candle berjalan; per kolom dan per sel | diminta user, angka 3 usulan |
+| Latest dan 24h map | 24 jam | usulan |
+| Lebar kolom tersempit | 76 px, lalu tabel digeser | usulan |
+| Jumlah kolom dan ticker | tidak dibatasi | usulan |
+| Ukuran setting tersimpan | 64 KB (batas `preferences.py`); tabel awal di bawah 6 KB, 60 kolom dan 50 ticker dengan seperlima selnya punya setting sendiri masih muat | sudah ada |
+| Bukan kolom | DV12, DV18, DV19 (dihitung sejak titik pilihan user), DV17 (angka Absorption); indikator harga selain delapan itu | sifatnya; user |
+
+### Tahap 0: hasil ukur (2026-12-29, 11 koin, 17 kolom mockup)
+
+| Yang diukur | Hasil | Sasaran (usulan) |
+|---|---|---|
+| Unduhan pertama dengan cara chart Terminal (tiap timeframe berkasnya sendiri) | 44 MB, hampir seluruh simpanan berkas browser (50 MB, `rack.ts`) | 10 MB |
+| Unduhan pertama hanya dari berkas 5 menit (dua bulan) dan 4h harga | 14,7 MB; hari berikutnya sekitar 7,6 MB, sisanya dari simpanan browser | 10 MB |
+| Memori di Chromium, data buatan seukuran aslinya | 96 MB | 300 MB |
+| Membaca dan menyusun candle; menghitung 187 sel | 0,6 detik; 0,25 detik | halaman tidak macet |
+| Waktu sampai terisi di jaringan user | **belum diukur** (satu berkas 0,5 MB sekitar 2 detik dari sandbox) | 5 detik |
+
+- **Candle 1 jam dari 5 menit sama dengan yang diterbitkan:** HYPE, CVX dan XMR, 1.392 jam masing-masing (1 Nov sampai 28 Des), semua kolom kontrak; selisihnya pembulatan sembilan angka. Harga HYPE 672 candle, 0 beda.
+  Angka dan warna sel 500 jam terakhir sama (CVX: dua angka spot beda pembulatan, warnanya sama).
+- **Running funding** di berkas 5 menit baru mulai 2 Nov (CVX, XMR) dan 16 Nov (HYPE); berkas 1 jam punya yang lebih lama. Hilang sendiri sesudah berkas November tidak dipakai lagi; sampai saat itu Funding Rate 1 jam punya cukup 300 candle.
+- **Riwayat yang dibutuhkan** agar sama dengan Terminal (BTC 1 jam asli, 200 titik): 300 candle untuk semua kolom teknikal, 400 untuk EDGE Stochastic, EMA 200 perlu 1.000. Berkas 5 menit hanya memberi 180 sampai 366 candle 4 jam,
+  jadi kolom 4h dan 1D membuka berkasnya sendiri.
+- Seberapa sering Y muncul di BTC 1 jam bila dihitung sampai 0 / 1 / 3 / 5 / 10 candle lalu: EDGE Volatile 8 / 11 / 16 / 20 / 29 %, Price Action 6 / 11 / 20 / 27 / 42 %, Extract 3 / 5 / 9 / 12 / 20 %.
+
+### Tahap 2: cara B (user 2026-12-29: "Pakai cara B")
+
+Ditawarkan: A browser menyusun dari berkas 5 menit (5 sampai 12 MB, tanpa perubahan backend); B berkas ringkas dari server. User memilih B.
+
+| Layanan | Perubahan | Pemasangan |
+|---|---|---|
+| `asset-publisher` | `board.py`: satu berkas ringkas per koin yang punya kontrak (11 koin), ditulis bersama berkas kontraknya | dulu; run pertama menulis 11 berkas itu sendiri |
+| `terminal-api` | `/bundle` mengenal `"derivatives": "board"` (satu aturan nama), dengan kunci lab yang sama. **Tidak disebut waktu B ditawarkan**, ditemukan saat membangun | kedua |
+| `edge-bff` | `/api/v1/live/derivatives?tickers=` (banyak koin, satu perjalanan Redis) dan `/api/v1/live/bars?tf=5m&for=board` | bersama tab-nya, tahap 5 |
+
+- **Terukur di Chromium, 11 koin, 17 kolom, berkas dari angka asli HYPE, server tiruan:** 187 dari 187 sel terisi; unduhan pertama 3,5 MB (berkas 2,8 MB, live hari itu 0,7 MB), dibuka lagi 0,7 MB; satu sambungan harga;
+  tab disembunyikan 12 detik: 0 permintaan, 0 sambungan; terlihat lagi: 14 KB.
+- **edge-bff dengan Redis sungguhan, 11 koin:** permintaan tiap 10 detik 18 KB dan 4 ms; permintaan pertama hari itu 0,4 MB, paling lama 8 ms menahan proses.
+- **Sama dengan chart:** candle dan semua kolom kontrak 400 candle terakhir di lima timeframe, dan sisi serta angka setiap kolom 24 jam terakhir (`tests/lab/board/coin.test.ts`, data buatan); HYPE asli 1 jam, 24 jam: 28 dari 28
+  angka. Long/Short Z-Score 30 hari di 1 jam ke bawah, dan setting yang lebih panjang dari bawaannya, membuka berkas chart untuk timeframe itu.
+
+| Batasan baru | Nilai | Asal |
+|---|---|---|
+| Candle di berkas ringkas | 400 per timeframe dan satu hari lagi untuk 24h map; 5 menit 3 hari dan 2 candle | usulan, dari ukuran tahap 0 |
+| Ticker per permintaan | 50 (`watchlist.py` PER_LIST); tabel lebih panjang bertanya dalam beberapa bagian | sudah ada |
+| Sambungan harga | jumlah yang sama dengan chart (6 per akun), dihitung terpisah | sudah ada |
+| Berkas dibaca ulang | tiap 12 jam bila halaman dibiarkan terbuka | sama dengan Terminal |
+| Berkas gagal diambil | dicoba lagi sesudah 4, 15 dan 60 detik | sama dengan Terminal |
+| Data live yang tersimpan | 3 hari: bila `asset-publisher` berhenti lebih lama dari itu ada lubang, `Coin.hole` mengatakannya | sudah ada |
+
+### Tahap 3 (user 2026-12-29: "Lanjut ke tahap 3")
+
+Go itu menjawab pertanyaan "Boleh saya lanjut ke tahap 3, membuat tampilannya di branch, tanpa memasang ke beta?". Kodenya di `apps/edge-bff/strategy_monitor/src/board/`; tampilannya mockup v17.
+
+- **Halaman punya dua paket**, seperti Terminal: paket umum tanpa tab ini, dan paket lab (`static/strategy_monitor-app-lab`, alias `@edge-lab-board`) yang hanya dikirim ke admin yang memegang semua item di beta. Dijaga `tests/bundle.test.mjs`,
+  `test_3f_lab_pages.py` dan `test_3f_public_bundles.py`.
+- **Worker** (`worker.ts`, `frame.ts`, `sheet.ts`) memegang koin dan menghitung; halaman menggambar dan meneruskan permintaan yang butuh sesi. Worker mulai saat tab dibuka pertama kali dan berhenti bertanya saat tab atau halaman tidak dilihat.
+- **Kata-kata, setting dan bentuk pane milik Terminal** dibaca dari definisinya sendiri: bagian `app/lab/deriv/index.ts` yang tidak meminta data dipindah apa adanya ke `look.ts`, dan `lab/board/words.ts` memakainya. Chart Terminal tidak berubah.
+- **Yang diberitahukan ke user di tab itu:** riwayat yang berakhir lebih dari 3 hari lalu (`Coin.hole`), riwayat yang gagal dibaca, harga atau angka futures yang terlambat.
+- `asset-publisher`: daftar koin (`ref/assets`) bertambah satu kolom, `contract`; dipakai jendela Add ticker untuk "Price only".
+- **"Only if also" dengan candle lebih panjang** dibaca dari candle panjang yang memuat saat itu (sama dengan mockup). Untuk candle yang sudah lewat, itu nilai penutupannya, yang saat itu belum diketahui. Jadi Latest dan "Price since" pada kolom seperti itu bukan hasil uji.
+
+| Diukur di Chromium (11 koin, 17 kolom, data buatan, mesin sandbox) | Hasil |
+|---|---|
+| Tab terisi sejak ditekan (dua kali ukur) | 1,8 dan 2,1 detik |
+| Halaman tertahan lebih dari 50 ms selama mengisi | paling banyak 1 kali, 76 ms |
+| ... selama 6 detik harga bergerak | 1 kali, 58 sampai 70 ms |
+| Dari menekan sel sampai chartnya | 55 sampai 190 ms |
+| Kursor bergerak di atas chart, lalu di atas tabel, sambil harga berubah tiap detik (PAGE_PERFORMANCE aturan 13) | bingkai terlama 17 ms, tidak ada yang lewat 100 ms |
+| Paket lab dibanding paket umum, terkompresi | skrip halaman +145 KB, worker 133 KB |
+
+| Batasan baru | Nilai | Asal |
+|---|---|---|
+| Persentil tertinggi | 99,9 | rumus Terminal (`formulas.ts` `PCT_MOST`); jendela setting kini mengatakannya |
+| Disebut terlambat | harga 7 menit tanpa candle baru; futures 3 menit tanpa kabar | usulan |
+| Latest digambar ulang | paling sering sekali per detik | usulan |
+| Panel terkecil saat garis batas ditarik | tabel 170 px, bagian bawah 240 px, daftar 300 px, chart 420 px | usulan |
+
+Satu harga baru menghitung ulang kolom koin itu saja, di worker, paling sering 4 kali per detik untuk semua koin sekaligus; halaman menulis sel yang berubah, menggambar chart hanya bila koin yang dipilih berubah, dan di Latest hanya angka yang berubah.
+
+Pemeriksaan: `strategy_monitor/tests/look/board.mjs` (8 bagian: live, cells, menus, windows, lists, states, widths, dan pointer yang berjalan sendiri; server tiruan `board-serve.mjs`, data buatan), `tests/board.test.ts`, `terminal/tests/lab/board/words.test.ts`.
+
+### Tahap 4 (user 2026-12-29: "boleh")
+
+"boleh" itu menjawab "Boleh saya lanjut ke tahap 4, menyimpan kolom dan setting di akunmu, tetap di branch tanpa memasang ke beta?".
+
+- **Yang disimpan:** ticker dan urutannya, kolom dan urutannya, semua setting kolom dan setting milik satu ticker, urutan sortir, dan "Show last close". Yang tidak: sel terpilih, "Coloured only", pilihan Latest atau 24h map.
+- **Caranya sudah ada di EDGE:** satu kunci browser, `edge.board` (`shared/edge-session.ts`, `user`, `sync`, `merge`, hanya untuk pemegang `strategy_monitor.view`), disalin shell ke akun dan dipulihkan di perangkat lain. Tidak ada rute atau tabel database baru.
+  Kode: `strategy_monitor/src/board/store.ts`.
+- **Dua perangkat terbuka bersamaan:** perubahan keduanya digabung per kolom dan per ticker (`mergeById`), bukan salah satu menang. Bila keduanya mengubah kolom yang sama, yang terakhir menyimpan yang berlaku. Perangkat yang sudah terbuka melihat perubahan perangkat lain
+  saat ia sendiri menyimpan atau dimuat ulang; tab lain di browser yang sama langsung.
+- **Tabel yang belum diubah tidak ditulis,** jadi ikut tabel awal halaman bila itu berubah nanti.
+- **Tidak ada yang dibuang diam-diam:** kolom yang tidak dikenal versi halaman itu disebutkan di atas tabel dan tetap disimpan; tabel yang melewati 64 KB, atau browser yang tidak menyimpan, juga diberitahukan.
+- **Ditambahkan, tidak ada di mockup:** "Reset table" di klik kanan bagian kosong tabel, dengan Undo. Sebelum ada penyimpanan, memuat ulang halaman sudah mengembalikan tabel awal.
+- Pemeriksaan: `strategy_monitor/tests/store.test.ts`, `tests/look/board.mjs` bagian kept, dan `tests/test_strategy_browser.py` (dua perangkat satu akun lewat shell, server dan database sungguhan).
+
+### Tahap 5: pemasangan ke beta (user 2026-12-29: "Ok")
+
+"Ok" itu menjawab "Boleh saya pasang tab Indicators ke beta (`asset-publisher`, `terminal-api`, lalu `edge-bff`) setelah pemeriksaan GitHub lulus semua?", dengan daftar batasan di atasnya: 6 sambungan harga per akun, 64 KB per tabel, persentil 50 sampai 99,9,
+kolom paling sempit 76 px, tanda terlambat 7 dan 3 menit.
+
+1. `asset-publisher` (unggahan CLI, `apps/asset-publisher/deploy.sh`), lalu satu putaran jadwalnya (menit ke-35) yang menulis 11 berkas ringkas. Dicek: manifest ke-11 koin punya `derivatives.files.board`, dan `ref/assets` punya kolom `contract`.
+2. `terminal-api` (unggahan CLI dari `apps/terminal-api`). Dicek: `/bundle` dengan `"derivatives": "board"` menjawab satu berkas untuk admin.
+3. `main` (fast-forward branch ini): hanya `edge-bff` yang berganti karenanya; `edge-bff-live` dan `terminal-api-live` mengikuti branch `live`.
+4. Sesudahnya: tab dibuka di beta, angka beberapa koin dicocokkan dengan chart Terminal, log dibaca, `RAILWAY_CHANGELOG.md` dan `verification/records/deployed_commits.json` ditulis.
+
+Mundur: `asset-publisher` `c349eb25`, `terminal-api` `501317b7`, `edge-bff` `b848aab9` (commit `0040f0a4a`), kebalikan urutannya. Berkas ringkas yang tertinggal tidak dibaca siapa pun.
+
+Sesi ini berjalan di lingkungan "AI Trader", yang sengaja tanpa kunci Railway, jadi langkah 1 dan 2 tidak bisa dijalankan darinya. User 2026-12-29: "Ok", menjawab "Boleh saya buka satu sesi baru di lingkungan "Default" untuk memasang `asset-publisher` dan `terminal-api`
+setelah pemeriksaan GitHub lulus?" (pilihan lain: kunci Railway di lingkungan ini, yang juga dipakai jadwal AI Trader). Sesi baru itu hanya mengerjakan langkah 1 dan 2.
+
+- **2026-12-29 20:27 UTC:** kelima pemeriksaan GitHub untuk `1b609c315` lulus (satu tes `asset-price-loader`, yang tidak disentuh branch ini, lulus pada putaran kedua). Sesi baru: `session_015yBxacZnofFMThfBEtjGwE`.
+- **20:29 UTC:** pengaman otomatis di sesi itu menahan unggahan `asset-publisher` sampai user sendiri mengizinkannya di sana. Belum ada yang terpasang.
+- **Gabungan dengan `main` (`27ebcdc71`)** gagal di 10 tes Screener baru, sama seperti `main` sendiri: ERRORS M1710, dibetulkan di `main` (`3fb5688b0`).
+
+### Menunggu user
+
+- Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
+
+### Tidak termasuk
+
+Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".

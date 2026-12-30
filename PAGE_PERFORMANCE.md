@@ -208,7 +208,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   following chart 2's pointer when Sync Crosshair is on). Owner: the main agent; trigger: the next Terminal performance round or
   the user's next report of a slow chart; the check is the beta measurement of RF44 (scratchpad method in ERRORS M1006).
 
-- **The live-pointer guard on the other pages that follow live figures (rule 13, 2026-12-29).** Measured on the Terminal's main chart alone. Not measured: the AI Trader page (`strategy_monitor/src/ai.ts`, prices by a
+- **The live-pointer guard on the other pages that follow live figures (rule 13, 2026-12-29).** Measured on the Terminal's main chart, and on the Strategy Monitor's Indicators tab
+  (`strategy_monitor/tests/look/board.mjs` part pointer: longest frame 17 ms). Not measured: the AI Trader page (`strategy_monitor/src/ai.ts`, prices by a
   stream), the Terminal with several charts, EDGE's own tabs with a price. No one has reported them slow. Owner: the main agent; trigger: the page's next change, or the user's report.
 
 - **The Terminal's Flow indicators are computed on the page (rule 9; EXEC-REFINE-17DEC RF49, 2026-12-19).** RF49 moved the

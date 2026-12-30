@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=3c5ce9e3c8541fca44bdeef8b6b8adabe748fb3edf8948cedabcecd7b3ff6400 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=6a909c28cf62cbfcd458b414ce8da3cf07324203b253781f09721882f503e612 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -181,10 +181,12 @@ var EdgeSession = (() => {
     { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" },
     { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
     { key: "aiscrn.drawn", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "how the drawings of the last 40 conversations beside a chart were left: shown, cleared or kept" },
+    { key: "edge.board", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the tickers and columns of its table, with their settings" },
     { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
     { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
     { key: "aitr.result", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "whether its results are in dollars or in percent" },
-    { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" }
+    { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" },
+    { key: "edge.ai_talk_seen", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "up to when its answers were read, on this device" }
   ]);
   function classify(key, area = "local") {
     let best = null;

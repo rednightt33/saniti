@@ -228,7 +228,10 @@ What is built:
   every file that names items (a preview list entry marked `release: 'preview'`). An unlisted id is lab, a missing release file or a part of a registry that is missing stops the
   build.
   - `npm run build` of the Terminal and the Backtest page also makes a lab build (`static/terminal-app-lab`,
-    `backtest/dist-lab`), which keeps every entry and the lab formulas. The other pages have no lab build.
+    `backtest/dist-lab`), which keeps every entry and the lab formulas. The Alerts page has one too (ERRORS M841), and the
+    Strategy Monitor, itself a lab tab (`static/strategy_monitor-app-lab`, EXEC-INDICATOR-BOARD): its Indicators tab computes with
+    the lab's indicators and EDGE Volatile's formula (UD666), so `@edge-lab-board` is an empty module in its public build. The
+    other pages have no lab build.
   - edge-bff serves the lab build from the same address to the admin on the beta (`auth.lab_admin`: with the switch on,
     admin.access and the second factor passed; on today's beta, with the switch off, the owner's signed-in session) who
     holds every item of every kind (`catalog.holds_every_item`: the build carries them all). Its files answer under

@@ -147,9 +147,15 @@ def binds(body, keys, helpers=()):
     hit = []
     for k in keys:
         letter = k[-1]
-        if re.search(rf'\b{k}\b', body) or re.search(rf"\bkey\b[^;\n]{{0,60}}?['\"]{letter}['\"]", body, re.I):
+        if re.search(rf'\b{k}\b', body) or any(not of_another(m.group()) for m in re.finditer(rf"\bkey\b[^;\n]{{0,60}}?['\"]{letter}['\"]", body, re.I)):
             hit.append(k)
     return hit
+
+
+def of_another(said):
+    """the letter at the end is compared with a name that is no key: `t === 'W'`, a week, behind a parameter called key"""
+    m = re.search(r"([\w$]+)(?:\.to(?:Lower|Upper)Case\(\))?\s*[!=]==?\s*['\"]\w['\"]$", said)
+    return bool(m) and not m.group(1).lower().endswith('key')
 
 
 def expanded(text, body, depth=2):
@@ -271,7 +277,8 @@ GOOD = {'a.ts': """document.addEventListener('keydown', (e: any) => {
 });
 window.addEventListener('keydown', onKey, true);
 function onKey(e) { if (e.altKey && e.key === 'w') { e.preventDefault(); shut() } }
-el.addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyB') open() });"""}
+el.addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyB' && !over(k, t)) open() });
+const over = (key, t) => !!key && (t === 'M' ? 31 : t === 'W' ? 7 : 1) > 1;"""}
 
 
 def test_the_reader_on_made_up_sources():

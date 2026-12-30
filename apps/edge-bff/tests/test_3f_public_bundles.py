@@ -34,8 +34,9 @@ STATIC = EDGE / 'static'
 # repository (the image copies the same folders, Dockerfile)
 PUBLIC_BUILDS = (STATIC / 'terminal-app', EDGE / 'backtest' / 'dist', EDGE / 'screener' / 'dist', EDGE / 'radar' / 'dist',
                  EDGE / 'overview' / 'dist', EDGE / 'watchlist' / 'dist', EDGE / 'sector' / 'dist',
-                 STATIC / 'corp_actions-app', STATIC / 'broker_pnl-app', STATIC / 'leaderboard-app', EDGE / 'alerts' / 'dist')
-LAB_BUILDS = (STATIC / 'terminal-app-lab', EDGE / 'backtest' / 'dist-lab', STATIC / 'backtest-app-lab', EDGE / 'alerts' / 'dist-lab')
+                 STATIC / 'corp_actions-app', STATIC / 'broker_pnl-app', STATIC / 'leaderboard-app', EDGE / 'alerts' / 'dist', STATIC / 'strategy_monitor-app')
+LAB_BUILDS = (STATIC / 'terminal-app-lab', EDGE / 'backtest' / 'dist-lab', STATIC / 'backtest-app-lab', EDGE / 'alerts' / 'dist-lab', STATIC / 'strategy_monitor-app-lab')
+# a lab tab's page is the admin's, yet its public build is scanned too: the Strategy Monitor is watched beside released tabs, and only its lab build may hold formulas
 # (the admin page's build, admin/dist -> static/admin-app, is not public either: main.py serves it to the beta's admin
 # only, page_app admin_only, tests/test_admin_page.py; so it is outside this scan, as the lab builds are)
 TEXT = {'.js', '.mjs', '.html', '.css', '.json', '.svg', '.txt'}
@@ -261,8 +262,8 @@ def test_the_proof_builds_keep_each_planted_item_where_it_belongs(tmp_path):
                 mains = [f for f in (folder / 'assets').glob('index-*.js')]
                 if page in formula_pages():
                     assert len(mains) == 1 and plant['formula'] in mains[0].read_text(), f'{page}: the lab formula is not in the lab build'
-                else:           # a lab build of names only (ERRORS M841, M894): the lab items, no formula
+                else:           # a lab build without the module of terminal/src/lab: of names only (ERRORS M841, M894), or with a tab of its own (EXEC-INDICATOR-BOARD)
                     assert len(mains) == 1 and leaks(files_of(folder), [plant['formula']]) == [], (
-                        f'{page}: a lab build of names only carries the lab formula')
+                        f'{page}: a lab build that takes no lab formula carries one')
     assert formula_pages() == ['backtest', 'terminal'], formula_pages()
-    assert labs == ['alerts', 'backtest', 'terminal'], labs
+    assert labs == ['alerts', 'backtest', 'strategy_monitor', 'terminal'], labs

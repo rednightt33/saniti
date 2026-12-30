@@ -19,6 +19,9 @@ type Col = (number | null)[];
 export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; xl?: Col; xs?: Col; yl?: Col; ys?: Col; fv?: Col; sv?: Col; tl?: Col; ts?: Col; el?: Col; es?: Col; gap?: Col; due?: Col; with?: Col; step?: number; lsBefore?: Col;
   quiet?: { futures: boolean; spot: boolean }; held?: (days: number) => Record<keyof Held, Col> | null }
 
+/** the highest percentile a line can stand on: of 300 candles nothing is above the 100th */
+export const PCT_MOST = 99.9;
+
 const empty = (n: number): Col => new Array(n).fill(null);
 /** up, lo: the band's edges; st: 1 above it, -1 below, 0 inside; score: how far (standard deviations from the mean, or the percentile) */
 export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: Col } {
@@ -30,7 +33,7 @@ export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: 
       const a = w.reduce((s, y) => s + y, 0) / m, eps = 1e-9 * Math.max(1, Math.abs(a)); up[i] = a; st[i] = x > a + eps ? 1 : x < a - eps ? -1 : 0 });
     return { up, lo, st, score };
   }
-  const k = +p.ref_sd || 2, q = Math.min(99.9, Math.max(50, +p.ref_pct || 95)), pct = p.ref === 'Percentile';
+  const k = +p.ref_sd || 2, q = Math.min(PCT_MOST, Math.max(50, +p.ref_pct || 95)), pct = p.ref === 'Percentile';
   const win: number[] = [], sorted: number[] = [];           // win: every value so far, its last n are the window (a shift per candle moved 8,640 values each time)
   let head = 0, gone = 0, fresh = 0, anchor = 0, sum = 0, sq = 0;
   const find = (x: number) => { let a = 0, b = sorted.length; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < x) a = m + 1; else b = m } return a };

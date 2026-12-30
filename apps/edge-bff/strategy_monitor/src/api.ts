@@ -39,6 +39,7 @@ export const api: Api & AiApi = {
   telegramLink: () => send<LinkCode>('POST', '/telegram/link'),
   telegramTest: () => send('POST', '/telegram/test'),
   telegramOff: () => send<Telegram>('DELETE', '/telegram'),
+  async ask(path, body) { try { const r = await edge.send(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, text: await r.text() } } catch { return { ok: false, status: 0, text: '' } } },
   // the shell opens a page only for its own frame (static/edge-app.js "edge-nav"); the Terminal opens on the ticker stored here
   terminal: ticker => { try { localStorage.setItem('ml.symbol', ticker) } catch { /* storage off: the Terminal opens on its own */ } try { parent.postMessage({ type: 'edge-nav', route: 'terminal', tf: '5m' }, location.origin) } catch { /* not framed */ } },
 };
