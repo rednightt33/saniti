@@ -697,6 +697,45 @@ def test_a_test_is_written_down_coin_by_coin_and_told_where_the_strategy_is_used
     assert 'Never tested coin by coin.' in says(gateway, 'read_journal', trader='claude-2')
 
 
+def test_the_figures_of_a_test_come_as_a_file_from_the_code_that_counted_them(gateway, database):
+    """Claude 7 and 10 (2026-12-30): every figure had to be typed again into finish_experiment, a rule on a coin a row, up to 132 of them"""
+    t, coins = 'claude-rules', [BTC, 'CRYPTO:HYPE']
+    text = says(gateway, 'register_experiment', trader=t, **{**IDEA, 'tickers': coins})
+    n, to, note = int(text.split()[1]), next(u for u in re.findall(r"https?://[^\s']+", text) if '/data/figures.json' in u), 'Forty-five rules, one of them holds on BTC.'
+    whole = dict(note=note, results=[dict(rule=f'R{i}', coins=[one(BTC, 40, 60, 1, without_signal_pct=-.1, ci_low_pct=.2 if i == 7 else -.2), one('CRYPTO:HYPE', 0)]) for i in range(45)])
+    def wrong(said, body, address=to):
+        r = httpx.put(address, content=body if isinstance(body, (str, bytes)) else json.dumps(body))
+        assert r.status_code == 422 and said in r.text, r.text
+    wrong('Nothing is written down. 1 thing is wrong: the file: Invalid JSON', '{"note": ')
+    wrong('results.0.coins.0.trades: Field required', {**whole, 'results': [dict(rule='A', coins=[dict(ticker=BTC)])]})
+    wrong('average_net_pct', json.dumps({**whole, 'results': [dict(rule='A', coins=[{**one(BTC), 'average_net_pct': float('nan')}])]}))    # what a script writes where it divided by nothing
+    wrong('Missing: CRYPTO:HYPE', {**whole, 'results': results(one(BTC))})
+    wrong('note: Field required', {'results': whole['results']})
+    wrong('The file is empty', '')
+    assert httpx.put(f'{gateway}/data/figures.json?experiment={n}', content='{}', headers={'Authorization': f'Bearer {KEYS[t]}'}).status_code == 422
+    assert rows(database, f'SELECT count(*) FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(0,)], 'nothing of a file that is wrong is kept'
+    again = says(gateway, 'finish_experiment', trader=t, experiment_id=n)
+    assert '/data/figures.json?' in again and f'experiment={n}' in again, 'a later session gets the address too'
+    refuses(gateway, 'finish_experiment', 'results and note together', trader=t, experiment_id=n, note=note)
+    r = httpx.put(to, content=json.dumps(whole))
+    assert r.status_code == 200 and 'the three figures hold on 1 of 90 (a rule on a coin)' in r.text and 'All three hold for R7 on BTC' in r.text, r.text
+    assert rows(database, f'SELECT count(*), count(DISTINCT rule) FROM ai_trader.experiment_coin WHERE experiment_id = {n}') == [(90, 45)]
+    assert rows(database, f'SELECT note FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(note,)]
+    wrong('has a result already', whole)
+    refuses(gateway, 'finish_experiment', 'has a result already', trader=t, experiment_id=n)
+    refuses(gateway, 'finish_experiment', 'no experiment', trader='claude-2', experiment_id=n)
+    # a session that is over writes nothing this way either
+    m = says(gateway, 'register_experiment', trader=t, **{**IDEA, 'tickers': [BTC]})
+    to = next(u for u in re.findall(r"https?://[^\s']+", m) if '/data/figures.json' in u)
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        run = c.execute("INSERT INTO ai_trader.run (trader, called_at, reasons, state) VALUES (%s, now(), '[]', 'answered') RETURNING run_id", (t,)).fetchone()[0]
+    try:
+        wrong('one session of you works at a time', dict(note=note, results=results(one(BTC))), to)
+    finally:
+        with psycopg.connect(database['owner'], autocommit=True) as c:
+            c.execute('DELETE FROM ai_trader.run WHERE run_id = %s', (run,))
+
+
 def test_each_rule_of_a_test_keeps_its_own_figures_and_a_strategy_follows_one(gateway, database):
     """Two strategies from one test both showed the figures of its first rule: "lost on BTC" stood at a long that had won there (found 2026-12-29 on claude-7 and claude-8; the user: "OK B")"""
     t, coins = 'claude-rules', [BTC, 'CRYPTO:HYPE']
