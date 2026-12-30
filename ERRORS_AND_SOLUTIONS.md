@@ -25855,6 +25855,42 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1741 — "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have (found 2026-12-30 by the agent in its five questions on the beta, minutes after EXEC UD1057 went there; fixed the same hour in `d50eb516c`, in the engine `screener-table-beta` `a24bdde5`; tested by its author only)
+
+- **Symptom:** the word was told as "higher than 90% of all stocks" (`"v":90,"place_in":"all"`); the answer held "ATR in percent above 90%", which no stock is, and said nothing of it.
+- **Verified root cause (the form in the code beside the answer):** `place_in` is a field of the connector's form; the form the AI Screener's model fills (`SCHEMA`, `apps/screener-table/src/chat.ts`) has none. A structured answer cannot hold what its form has not, so the field went and the number stayed, with another meaning. The agent's own tests gave the model's answer by hand, with the field.
+- **General class:** two callers of one reader with different forms; what one may write is told to the other. Every filter told to the model.
+- **Solution (at what is told):** the three words that need a comparison with other stocks say it in the form's own fields ("1.5 times the average of all stocks"), and `tests/heard.test.ts` fails for a word whose filter has a field the form lacks.
+- **Verified:** 124 words against the form; on this disk's table of 23 December 128 stocks for the word alone and 52 with "sideways"; the same request without a model on the beta gives 53 stocks of 29 December in 68 ms. Not asked of the model again (five questions are the most of a test).
+- **Lesson:** a reply written by hand proves the reader, not that the model can write it.
+
+### M1740 — A chat opened again worked its marks out over the whole chart and on candles of a day, whatever days and candles they were asked on (found 2026-12-30 by the agent while building EXEC UD1057; fixed the same day in `966d56a7b`, on the beta; tested by its author only)
+
+- **Symptom:** "tandai hari asing beli bersih di sini" over the days picked on the chart, or a question on candles of an hour, gave other marks when the conversation was opened from the history: all the chart's, and of days. Nothing said so.
+- **Verified root cause (code):** a turn of `edge_bff.ai_screener_history` held the request and the stock and nothing of the chart it was asked beside; the engine's `again` (`apps/screener-table/src/ask.ts`) named candles of a day for every one of them, and the page had no days to hold the marks to.
+- **General class:** what an answer depends on and is not kept with it. Every answer that the chart works out itself: marked days, big days, a broker's trail, a test.
+- **Solution (at the record):** a turn keeps its chart (`on`: ticker, candles, days picked; `chart_of` checks each), the engine reads the days again on those candles, and the page holds the marks to those days. Where the chart has other candles now the answer says on which to look. No migration: the turns are jsonb. **Not:** a conversation kept before it, which is read as until now.
+- **Verified:** `test_the_last_conversation_beside_a_chart_is_found_by_its_ticker`; `chat_check.mjs`.
+- **Lesson:** what is shown again later is asked for everything it was made from, before it is kept.
+
+### M1739 — "Positive" of a figure that is never below nothing takes every stock of the market (found 2026-12-30 by the agent while measuring the traders' words for EXEC UD1057; fixed the same day in `b94ac9630`, on the beta; tested by its author only)
+
+- **Symptom:** a list by a state of such a figure ("saham yang lagi ditampung": the built-up position of the top brokers above 0) held 833 of the 833 stocks that have it; "below" held none. A state that turns ("Supertrend berbalik") was refused by the table and cost a second question to the model.
+- **Verified root cause (the engine on this disk's figures of 23 December):** `plainState` (`apps/screener-table/src/marks.ts`), which says a state in numbers for a list, took the middle of a figure for nothing where the indicator names none. A share, a count of days, a value traded has every stock on one side of it. On a chart the same state has been read against the figure's own average since UD1052. And a number whose crossings the table does not keep was written as a crossing.
+- **General class:** a limit that divides nothing; every one-sided figure (29 of the words' indicators), and every number without kept crossings.
+- **Solution (where a state is said in numbers, for all of them):** where the market's figures stand on one side of the middle, read from the table of the day, high and low are of its own average, or of its usual band; where the table keeps neither it is refused with the way out. A turn is the indicator's own turning signal, or its line's.
+- **Verified:** the 124 words told to the model, each filter run on the real table: none refused, none that takes all or none by its sign; `tests/heard.test.ts`.
+- **Lesson:** a filter is tried on the whole market before it is offered: one that takes all of it is none.
+
+### M1738 — "Ritel beli" marked the days on which institutions bought; "golden cross" the averages of 20 and 50 days, "ATH" a high of the volume line (found 2026-12-30 by the agent while measuring the traders' words for EXEC UD1057; on the beta since UD1046; fixed the same day in `b94ac9630` and `d83111ea9`, on the beta; tested by its author only)
+
+- **Symptom:** in the chat beside the chart, twelve words read an indicator with its usual setting where the word means another: `ritel`, `ritel beli`, `weak hands` read Broker Strength of **institutions**; `institusi beli` and `institusi jual` offered the lots of **foreigners**; `big acc`, `akumulasi diam-diam`, `strong hands` those of foreigners in place of the top buyers; `panic selling`, `guyur` the **buying** activity; `golden cross` 20 and 50 in place of 50 and 200 as in the rules; `ATH`, `52 week high`, `52 week low` a high of the volume line OBV, or of 20 days.
+- **Verified root cause (each word's indicators and their usual settings listed beside its meaning):** `terms.json` named an indicator and its side, and had no way to name a setting, so the catalog's usual one was taken.
+- **General class:** an entry that names a thing without the choice that makes it that thing. Any word for a group of people, a side of the trading, a length or a line.
+- **Solution (in the dictionary's form):** an entry may carry its settings (`FL56{group=Retail}+`); they go to the model, to the condition and to the other readings offered. A choice the question names itself stays ("golden cross MA5 sama MA20"). Beside it nine words got the side they mean (`lot gede`, `mean reversion`, `pompom`), or a filter of their own for a list of stocks where the word is a kind of stock and no state of a day (`gorengan`, `illiquid`, `tertahan`).
+- **Covers:** `tests/marks.test.ts` fails for a setting the catalog has not, and for a word for retail or institutions whose indicator reads another group. **Not:** a word whose meaning is argued about; its other readings stand beside it.
+- **Lesson:** a dictionary is checked by what each entry selects, not by whether its entries exist.
+
 ### M1737 — A list by a figure of every broker blocks the engine for 18 seconds and leaves it 114 MB larger (found 2026-12-30 by the agent in its five questions on the beta, minutes after step 3 of EXEC UD1052 went there; fixed the same hour in `1a8f9c0a0`, `79d973ff7` and `b97011f1f`, on the beta; tested by its author only)
 
 - **Symptom:** on `screener-table-beta` `2013c725` a list by the top 4 brokers over 17 days took 21.9 s, of which the model 3.8 s; three other questions waited with it. The service went from 135 to 249 MB. In the agent's container the same figure took 0.9 s.
