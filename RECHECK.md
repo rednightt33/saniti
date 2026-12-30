@@ -337,7 +337,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the Indicators tab | `feature/indicator-board` | A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours | `e1e6a0e07`, `4da2fceca`, `3b3a69567`, `b4e96f9a7`, `7f8d32551`, `4b2655d89`, `d45346003`, `1b609c315` | beta |
 | Charts | `feature/charts-by-finger` | A finger moves, zooms and reads every chart of the shared module on a phone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1087` | The calculator of parts, stage 1 | `b425a1709`, `6d7485f67` | beta |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1089` | The brokers of each stock by name | `2a46e0be4`, `21bfc1f28` | branch |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1089` | The brokers of each stock by name | `2a46e0be4`, `21bfc1f28` | beta |
 
 ## Menunggu uji ulang: 1793 item
 
@@ -709,7 +709,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 79 | 0 | 77 | 2 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 79 | 0 | 79 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4312,8 +4312,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-parts/M1811` | The other side than the one asked for | `6d7485f67` | beta | M1811 | 0 |
 | `agent_20261230-parts/M1812` | A cut-off answer taken because it came first | `6d7485f67` | beta | M1812 | 0 |
 | `agent_20261230-parts/M1813` | A chip taken off by its name, and another one went | `98ee6191b` | beta | M1813 | 0 |
-| `agent_20261230-parts/M1816` | Three brokers asked for by name, a sum shown | `2a46e0be4` | branch | M1816 | 0 |
-| `agent_20261230-parts/M1818` | A week the broker data does not reach yet | `21bfc1f28` | branch | M1818 | 0 |
+| `agent_20261230-parts/M1816` | Three brokers asked for by name, a sum shown | `2a46e0be4` | beta | M1816 | 0 |
+| `agent_20261230-parts/M1818` | A week the broker data does not reach yet | `21bfc1f28` | beta | M1818 | 0 |
 | `agent_20261230-parts/M1814` | An average price across a stock split | `e230c8315` | beta | M1814 | 0 |
 | `agent_20261230-parts/M1815` | An average price beside a list, and a table in the order of its column | `e230c8315` | beta | M1815 | 0 |
 | `agent_20261230-parts/M1817` | A ranking by a figure all have the same of | `e230c8315` | beta | M1817 | 0 |
