@@ -78739,7 +78739,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -78766,7 +78766,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78793,7 +78793,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78820,7 +78820,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78847,7 +78847,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78874,7 +78874,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78901,7 +78901,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78928,7 +78928,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78955,7 +78955,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -78980,7 +78980,8 @@
    ],
    "fix_commits": [
     "4f11bf7a3",
-    "50fa62d12"
+    "50fa62d12",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1749, Solution",
    "runs_on": "branch",
@@ -79011,7 +79012,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1752, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
    "status": "waiting",
    "open_row": "",
@@ -79036,7 +79037,8 @@
    ],
    "fix_commits": [
     "4f11bf7a3",
-    "50fa62d12"
+    "50fa62d12",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1749, Solution",
    "runs_on": "branch",
@@ -79064,7 +79066,8 @@
    ],
    "fix_commits": [
     "4f11bf7a3",
-    "50fa62d12"
+    "50fa62d12",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1749, Solution",
    "runs_on": "branch",
@@ -79094,7 +79097,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79121,7 +79124,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79148,7 +79151,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1755, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79198,7 +79201,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1755, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79225,7 +79228,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1755, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79252,7 +79255,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1755, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, 683 notes of earlier trials read by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79302,7 +79305,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79327,7 +79330,8 @@
    ],
    "fix_commits": [
     "4f11bf7a3",
-    "50fa62d12"
+    "50fa62d12",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1749, Solution",
    "runs_on": "branch",
@@ -79359,7 +79363,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79384,7 +79388,8 @@
    ],
    "fix_commits": [
     "50fa62d12",
-    "bcda7ddfe"
+    "bcda7ddfe",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1750, Solution",
    "runs_on": "branch",
@@ -79416,7 +79421,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79445,7 +79450,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79474,7 +79479,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79499,7 +79504,8 @@
    ],
    "fix_commits": [
     "50fa62d12",
-    "bcda7ddfe"
+    "bcda7ddfe",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1750, Solution",
    "runs_on": "branch",
@@ -79576,7 +79582,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1752, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
    "status": "waiting",
    "open_row": "",
@@ -79601,7 +79607,8 @@
    ],
    "fix_commits": [
     "50fa62d12",
-    "bcda7ddfe"
+    "bcda7ddfe",
+    "d44346b5b"
    ],
    "fix_note": "ERRORS M1750, Solution",
    "runs_on": "branch",
@@ -79633,7 +79640,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79662,7 +79669,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79691,7 +79698,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1747, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/marks.test.ts (every indicator with a length, three ways), tests/listed.test.ts, tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79718,7 +79725,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79745,7 +79752,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79772,7 +79779,7 @@
     "50fa62d12"
    ],
    "fix_note": "ERRORS M1748, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, 106 words run on the real market by a script.",
    "status": "waiting",
    "open_row": "",
@@ -79799,7 +79806,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79826,7 +79833,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79853,7 +79860,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1751, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79880,7 +79887,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79907,7 +79914,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79934,7 +79941,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79961,7 +79968,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1751, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -79988,7 +79995,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1753, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: ai_screener/tests/told-whole.test.ts, tests/marks.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80015,7 +80022,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1751, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80043,7 +80050,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1752, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/audit3.test.ts, tests/test_ai_screener_beside_chart.py.",
    "status": "waiting",
    "open_row": "",
@@ -80070,7 +80077,7 @@
     "163968f4c"
    ],
    "fix_note": "ERRORS M1751, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/coin.test.ts, tests/audit3.test.ts, ai_screener/tests/told-whole.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80097,7 +80104,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80124,7 +80131,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80151,7 +80158,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80178,7 +80185,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80205,7 +80212,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80232,7 +80239,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80259,7 +80266,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80286,7 +80293,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80313,7 +80320,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80340,7 +80347,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80367,7 +80374,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80417,7 +80424,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -80444,7 +80451,7 @@
     "f70fb0623"
    ],
    "fix_note": "ERRORS M1754, Solution",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: six tests in Chromium (tests/test_ai_screener_beside_chart.py), tests/audit3.test.ts.",
    "status": "waiting",
    "open_row": "",

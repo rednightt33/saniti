@@ -85,3 +85,13 @@ test('why it moved, over days picked on the chart, is of those days; a day the q
   const D = M.days, picked = on([], { from: D.at(-9), to: D.at(-3) }), why = { answer: 'stock', stock: T, part: 'why' }; const a = await says('kenapa turun dalam banget di sini?', [why], picked); assert.deepEqual([a.kind, a.seek], ['days', { big: 4, any: 1 }]); const b = await says('kenapa turun hari ini?', [why], picked); assert.deepEqual([b.kind, b.part], ['stock', 'why']); assert.match((await says('kenapa T000 turun tanggal 16 Oktober?', [why])).note, /bukan .*16 Oktober/i);
   assert.match((await says('tandai saat harga nyentuh bollinger bawah', [{ answer: 'days', stock: T, conditions: [C('I27', 'below', null, { f: 'l3' })] }], on())).note, /harga penutupan/);
 });
+/* ---- what the last 14 questions to the real model showed ---- */
+test('a share of one index is asked of that index: a table of all indices narrowed to one becomes the list, with the share told', async () => {
+  const L = S.names('indices')[0], r = await says(`berapa persen saham ${L} yang RSI-nya di bawah 90?`, [{ answer: 'table', stocks: { ...none, indices: [L] }, conditions: [C('I13', 'below', 90)], table: { shape: 'groups', by: 'index', figures: [], averages: null } }]); assert.deepEqual([r.kind, r.calls, r.ask.uni.idx.length], ['screen', 1, 1]); assert.match(r.note, /^\d+ dari \d+ saham, yaitu [\d,]+%\./);
+});
+test('the note of the model does not contradict what the program did with the same indicator; the rest of it stays', async () => {
+  const r = await says('saham lain yang MACD 5 35 5 nya di atas garis sinyal', [{ note: 'MACD tidak punya pilihan panjang, jadi dipakai MACD standar; T000 tidak disertakan karena yang dicari saham lain.', conditions: [C('I06', 'above', null, { f: 'l1' })], stocks: { ...none, without: ['stock:T000'] } }], on([at('I06', { fast_length: 8, slow_length: 21, signal_length: 5 })])); assert.equal(r.note, 'T000 tidak disertakan karena yang dicari saham lain. MACD (fast 5, slow 35, signal 5) seperti yang Anda tulis.');
+});
+test('a state tells the days of its chart alone, never those of the number that stands under it; net buying names its days', async () => {
+  const r = await says('tandai saat asing jual tapi harganya naik', [{ answer: 'days', stock: T, conditions: [C('fnet', 'negative', null, { set: ['window=1 day'] }), C('chg_1d_pct', 'above', 0)] }], on([])); assert.deepEqual([r.kind, r.found.days, r.found.of], ['days', [], 0]); assert.match(r.words.conds[0].text, /^Foreign net.* 1D negative$/);
+});
