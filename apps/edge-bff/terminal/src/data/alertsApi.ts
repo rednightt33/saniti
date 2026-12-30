@@ -6,7 +6,7 @@ import type { LinkCode, TelegramState } from '../../../shared/telegram-link';
 import { savedClient } from './layoutsApi';
 
 export type Trigger = 'once' | 'bar' | 'bar_close' | 'minute';
-export type AlertTimeframe = '5m' | '15m' | '1h' | '4h' | '1D' | '1W' | '1M';
+export type AlertTimeframe = '5m' | '15m' | '30m' | '1h' | '4h' | '1D' | '1W' | '1M';
 /** a notification schedule (WIB): 24/7, market_hours (IDX sessions, Monday to Friday) or custom days (Monday 1) and hours */
 export interface Schedule { mode: '24/7' | 'market_hours' | 'custom'; days?: number[]; from?: string; to?: string }
 /** an alert's notifications; `schedule`, the alert's own (UD343, ALERTS_MOCKUP box 8), else the account's decides */

@@ -1,0 +1,72 @@
+/* EXEC-COIN-ALERTS (the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures yang ada di kripto"): a reference to a futures indicator of a coin,
+   {kind: 'contract', indicator: 'DV05', output: 'long', params}, as a series of the shared grammar. The formulas are the Terminal's own (terminal/src/app/lab/deriv/formulas.ts) with the settings of the
+   chart, the figures the ones coins.ts lays on the frame's candles, and what may be read stands in the list the alert window is built from (alertOutputs.ts). */
+import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
+import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
+import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
+import { installSeriesKind } from '../../edge-bff/screener/src/core/metrics.ts';
+import type { ResolvedSeries } from '../../edge-bff/screener/src/core/metrics.ts';
+import { DEFAULTS, F } from '../../edge-bff/terminal/src/calc/indicators.ts';
+import '../../edge-bff/terminal/src/app/lab/deriv/formulas.ts';
+import { ALERT_OUTPUTS, alertRefusal, alertUnit } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
+import REG from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
+import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+
+export interface ContractRef { kind: 'contract'; indicator: string; output: string; params: Record<string, unknown> }
+interface Param { k: string; label: string; type: string; def: unknown; opts?: string[]; min?: number }
+interface Row { id: string; key: string; name: string; short?: string; params: Param[] }
+const BY_ID = new Map((REG as unknown as Row[]).map(r => [r.id, r]));
+/** the indicators an alert can read */
+export const CONTRACT_IDS: readonly string[] = [...BY_ID.values()].filter(r => ALERT_OUTPUTS[r.key]).map(r => r.id);
+/** how it is drawn, which no value reads */
+const DRAWN = new Set(['plot', 'legend', 'legendShut', 'ref_color']);
+/** a number of candles or days no alert needs, and which would hold the engine */
+const MOST = 5000;
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const refuse = (message: string, field: string, allowed?: readonly unknown[]): never => { throw new ScreenerError('INVALID_CONDITION', message, field, allowed ? { allowed: [...allowed] } : undefined) };
+
+/** the reference checked and complete: every setting the figure reads named, those that only draw it left out */
+export function checkContract(ref: unknown, field: string): { row: Row; ref: ContractRef } {
+  const x = isObj(ref) ? ref : refuse(`${field} is a futures indicator of a coin (right: {"kind": "contract", "indicator": "DV05", "output": "long", "params": {}}).`, field) as never;
+  const row = BY_ID.get(String(x.indicator)) ?? refuse(`${field}.indicator: ${String(x.indicator)} is not a futures indicator (right: "DV05").`, `${field}.indicator`, CONTRACT_IDS) as never;
+  if (x.params !== undefined && !isObj(x.params)) refuse(`${field}.params is the settings of ${row.id} (right: {"roll": 4}).`, `${field}.params`);
+  const given = (x.params ?? {}) as Record<string, unknown>, params: Record<string, unknown> = { ...(DEFAULTS as Record<string, object>)[row.key] };
+  for (const k of DRAWN) delete params[k];
+  for (const q of row.params) if (!DRAWN.has(q.k)) params[q.k] = q.def;
+  for (const [k, v] of Object.entries(given)) {
+    if (DRAWN.has(k)) continue; const q = row.params.find(y => y.k === k), at = `${field}.params.${k}`; if (!q) { refuse(`${at}: ${row.id} has no setting "${k}".`, at, row.params.map(y => y.k)); continue }
+    if (q.type === 'enum') { if (!q.opts?.includes(String(v))) refuse(`${at} is one of ${q.opts?.join(', ')}.`, at, q.opts) }
+    else if (typeof v !== 'number' || !Number.isFinite(v) || q.type === 'integer' && !Number.isInteger(v) || v < (q.min ?? 0) || v > MOST) refuse(`${at} is a ${q.type === 'integer' ? 'whole ' : ''}number from ${q.min ?? 0} to ${MOST}.`, at);
+    params[k] = v;
+  }
+  const why = alertRefusal(row.key, params); if (why) refuse(`${field}: ${row.name} ${why}.`, field);
+  const outs = ALERT_OUTPUTS[row.key].filter(o => !o.when || o.when(params)), out = outs.find(o => o.k === x.output) ?? refuse(`${field}.output: ${row.name} with these settings has no "${String(x.output)}" to read; one of ${outs.map(o => o.k).join(', ')}.`, `${field}.output`, outs.map(o => o.k)) as never;
+  return { row, ref: { kind: 'contract', indicator: row.id, output: out.k, params } };
+}
+
+/** the contract's figures on the candles of a Calc (coins.ts); a Calc without them (a share, a coin with no contract) gives no value */
+const FIGURES = new WeakMap<Calc, Figures>(), MADE = new WeakMap<Calc, Map<string, Record<string, (number | null)[]>>>();
+export const holdContract = (c: Calc, f: Figures): void => { FIGURES.set(c, f) };
+function valuesOf(c: Calc, row: Row, ref: ContractRef): (number | null)[] {
+  const D = FIGURES.get(c); if (!D) return new Array(c.n).fill(null);
+  let made = MADE.get(c); if (!made) MADE.set(c, made = new Map()); const k = canonicalJson([row.key, ref.params]); let o = made.get(k);
+  if (!o) made.set(k, o = F[row.key]({ T: c.meta.dates, O: c.bars.O, H: c.bars.H, L: c.bars.L, C: c.bars.C, V: c.bars.V, D } as never, ref.params as never) as unknown as Record<string, (number | null)[]>);
+  return ALERT_OUTPUTS[row.key].find(x => x.k === ref.output)!.from(o, ref.params);
+}
+export function resolveContract(given: unknown, field: string): ResolvedSeries {
+  const { row, ref } = checkContract(given, field), out = ALERT_OUTPUTS[row.key].find(x => x.k === ref.output)!;
+  return { kind: 'contract' as never, key: canonicalJson(ref), ref: ref as never, label: `${row.id}.${ref.output}`, unit: alertUnit(row.key, out, ref.params), historyClass: null, inputs: ['C'], comparableWith: null, compareLag: { gt: 0, lt: 0 },
+    full: t => valuesOf(t.calc, row, ref) };
+}
+installSeriesKind('contract', resolveContract);
+
+/** whether a condition reads a futures indicator anywhere in it */
+export const readsContract = (x: unknown): boolean => Array.isArray(x) ? x.some(readsContract) : isObj(x) && (x.kind === 'contract' || Object.values(x).some(readsContract));
+/** what a firing's value is, in the words of a short message: "Liquidated · Longs liquidated"; null for a state or an event (0 and 1) */
+export function contractLabel(x: unknown): string | null {
+  if (!isObj(x) || x.kind !== 'contract') return null; const row = BY_ID.get(String(x.indicator)), out = row && ALERT_OUTPUTS[row.key]?.find(o => o.k === x.output);
+  return out?.kind === 'value' ? `${row!.name}: ${out.label}` : null;
+}
+/** an output that is 1 on the candle it happens */
+export const contractEvent = (x: unknown): boolean => { if (!isObj(x) || x.kind !== 'contract') return false; const row = BY_ID.get(String(x.indicator)); return !!row && ALERT_OUTPUTS[row.key]?.find(o => o.k === x.output)?.kind === 'event' };

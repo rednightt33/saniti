@@ -3,6 +3,8 @@ settings at /api/v1/alerts, the limits, the firings the worker hands back, and t
 from dataclasses import replace
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -883,3 +885,35 @@ def test_the_ways_an_alert_reaches_the_person_are_the_pages_own_list():
     ends = re.search(r"status IN \('pending', 'sending', 'sent', ([^)]*)\)", migration)[1]
     for status in re.findall(r"'(\w+)'", ends):
         assert f"telegram_{status}: '" in words, status
+
+
+FUTURES = {'kind': 'test', 'test': {'kind': 'state', 'lhs': {'kind': 'contract', 'indicator': 'DV05', 'output': 'long', 'params': {}}, 'op': 'gt', 'rhs': {'value': 1e6}}}
+
+
+def test_an_alert_of_a_coin(app, store, monkeypatch):
+    """EXEC-COIN-ALERTS (the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures"): a coin's code and the timeframes of its chart; told by its own clock, without the
+    exchange's delay; its futures indicators are the account's own to hold, like any other"""
+    made = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', timeframe='30m', conditions=[FUTURES], trigger='bar_close'))
+    assert made.status_code == 201, made.text
+    assert app.calls[-1]['ticker'] == 'CRYPTO:BTC' and app.get('/api/v1/alerts?ticker=CRYPTO:BTC', headers=app.h).json()['alerts'][0]['timeframe'] == '30m'
+    for body, field in ((alert(timeframe='30m'), 'timeframe'), (alert(ticker='CRYPTO:BTC', timeframe='2h'), 'timeframe'), (alert(ticker='crypto:btc'), 'ticker'), (alert(ticker='BTC:'), 'ticker')):
+        r = app.post('/api/v1/alerts', headers=app.h, json=body)
+        assert r.status_code == 422 and r.json()['error']['field'] == field, (body['ticker'], r.text)
+    s = A.AlertStore(store, 'beta', 'https://edge.example')
+    a, at = made.json(), datetime(2026, 12, 30, 19, 0, 40, tzinfo=timezone.utc)                                      # 02:00 of the next day in WIB
+    s.apply({'firing_id': 'c1', 'alert_id': a['alert_id'], 'bar_time': '2026-12-30T18:30', 'values': {'close': 88000, 'value': 1.2e6, 'target': 1e6}, 'detected_at': at.timestamp() * 1000}, _star, now=at)
+    row = app.get('/api/v1/alerts/log?ticker=CRYPTO:BTC').json()['events'][0]
+    assert (row['ticker'], row['message'], row['data_words']) == ('CRYPTO:BTC', 'BTC, 30m at 88,000', '30m bar of 18:30 UTC')
+    assert A.data_words('1h', '2026-12-29T18:00', None, False, at, 'CRYPTO:BTC') == '1h bar of Tue 29 Dec, 18:00 UTC' and A.data_words('1h', '2026-12-31T01:00', None, False, at) == '1h bar of 01:00'
+    mail = repr(A.alert_email(a, 'text', at, '2026-12-30T18:30', None, False, {}, 'https://edge.example'))
+    assert 'https://edge.example/terminal?s=CRYPTO%3ABTC' in mail and 'delayed' not in mail and 'EDGE alert: BTC, 30m' in mail
+    assert 'delayed about 10 minutes' in repr(A.alert_email({**a, 'ticker': 'BBRI'}, 'text', at, '2026-12-30T10:30', None, False, {}, 'https://edge.example'))
+    # a futures indicator is lab: no plan holds it
+    monkeypatch.setattr(A.allow, 'allow_of', lambda p, worker: {'indicator': ['I13'], 'flow_indicator': [], 'candle_pattern': [], 'screener_metric': [], 'timeframe': []})
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(ticker='CRYPTO:BTC', conditions=[FUTURES]))
+    assert (r.status_code, r.json()['error']['field'], r.json()['error']['details']['id']) == (403, 'conditions[0].test.lhs.indicator', 'DV05')
+
+
+def test_the_timeframes_of_a_coin_are_the_workers():
+    src = (Path(__file__).resolve().parents[2] / 'alert-worker/src/coins.ts').read_text()
+    assert re.findall(r"'(\w+)'", re.search(r'ASSET_TIMEFRAMES = \[([^\]]+)\]', src).group(1)) == list(A.ASSET_TIMEFRAMES)

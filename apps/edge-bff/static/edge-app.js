@@ -3808,7 +3808,7 @@ const alertNotices = (() => {
         const more = shown.length - MAX_SHOWN;
         // UD343 (ALERTS_MOCKUP box 10): the ticker, interval and name, the message, the data it read (a price alert's ~10 min delay)
         box.innerHTML = shown.slice(-MAX_SHOWN).reverse().map(e => `<div class="edge-alert-toast" data-ev="${e.event_id}" role="status">
-            <span class="eat-ic" aria-hidden="true">${TOAST_ALARM}</span><div class="eat-top">${esc(e.ticker)}, ${esc(e.timeframe)} · ${esc(e.alert_name)}</div>
+            <span class="eat-ic" aria-hidden="true">${TOAST_ALARM}</span><div class="eat-top">${esc(e.ticker.slice(e.ticker.indexOf(':') + 1))}, ${esc(e.timeframe)} · ${esc(e.alert_name)}</div>
             <button type="button" class="eat-x" data-x="${e.event_id}" aria-label="Close this notification">×</button>
             <div class="eat-m">${esc(e.message)}</div>
             <div class="eat-a"><span class="eat-d">${esc(dataLine(e))}</span><button type="button" data-open="${e.event_id}">Open chart</button></div></div>`).join("")
@@ -3842,7 +3842,7 @@ const alertNotices = (() => {
         if (notice && browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
             noticeAt = t;
             // ERRORS M847: the notice says the date of the data it read (the server's words, as the toast and the Log)
-            try { const n = new Notification(`${e.ticker}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
+            try { const n = new Notification(`${e.ticker.slice(e.ticker.indexOf(':') + 1)}, ${e.timeframe} · ${e.alert_name}`, { body:`${e.message} · ${dataLine(e)}`, tag:`edge-alert-${e.event_id}` }); n.onclick = () => { window.focus(); openChart(e); n.close(); }; } catch { /* the browser refused */ }
         }
         if (sound && (toast || browser) && e.sound) { soundAt = t; play(e.sound); }
     }

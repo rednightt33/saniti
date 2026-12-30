@@ -7,8 +7,8 @@ import OUT_KINDS from '../../shared/alert-output-kinds.json';
 import { CHANNELS, OP_LABEL, DRAWING_NAMES, bandTestOf, bandWords, channelsOf, outputKind, refTestOf, refTestWords, sdWords } from '../../shared/alert-words.ts';
 import type { Alert, AlertEvent, Status, Trigger } from './types.ts';
 
-export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing';
-export const KINDS: Kind[] = ['Price', 'Indicator', 'EDGE', 'Flow', 'Drawing'];
+export type Kind = 'Price' | 'Indicator' | 'EDGE' | 'Flow' | 'Drawing' | 'Futures';
+export const KINDS: Kind[] = ['Price', 'Indicator', 'EDGE', 'Flow', 'Drawing', 'Futures'];
 export type Group = 'active' | 'triggered' | 'paused' | 'stopped';
 export const GROUPS: [Group | 'all', string][] = [['all', 'All'], ['active', 'Active'], ['triggered', 'Triggered'], ['paused', 'Paused'], ['stopped', 'Stopped']];
 
@@ -23,7 +23,7 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
   if (Array.isArray(v)) v.forEach(x => refs(x, out));
   else if (v && typeof v === 'object') {
     const o = v as Record<string, any>;
-    if (o.kind === 'indicator' || o.kind === 'flow' || o.kind === 'price') out.push(o);
+    if (o.kind === 'indicator' || o.kind === 'flow' || o.kind === 'price' || o.kind === 'contract') out.push(o);
     Object.values(o).forEach(x => refs(x, out));
   }
   return out;
@@ -32,6 +32,8 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
 export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
   if (a.conditions.some(c => c.kind === 'drawing')) return 'Drawing';
   const r = refs(a.conditions);
+  // a coin's futures indicator (EXEC-COIN-ALERTS): its name is not in this page's build (a lab item), the alert's own name says it
+  if (r.some(x => x.kind === 'contract')) return 'Futures';
   if (r.some(x => x.kind === 'flow' || /^FL\d+$/.test(String(x.metric || x.indicator || '')))) return 'Flow';
   if (r.some(x => x.kind === 'indicator' && isEdge(String(x.indicator)))) return 'EDGE';
   if (r.some(x => x.kind === 'indicator')) return 'Indicator';
@@ -42,6 +44,7 @@ export function watches(a: Pick<Alert, 'conditions'>): string {
   const k = kindOf(a), names = new Set<string>();
   for (const x of refs(a.conditions)) {
     if (x.kind === 'indicator') names.add(IND.get(String(x.indicator))?.short || String(x.indicator));
+    else if (x.kind === 'contract') continue;
     else if (x.kind === 'flow') names.add(FLOWS.get(String(x.metric)) || String(x.metric));
     else names.add(x.field ? x.field[0].toUpperCase() + x.field.slice(1) : 'Price');
   }
@@ -77,6 +80,7 @@ export function seriesWords(s: unknown): string {
     return o.output && o.output !== FIRST_OUT.get(String(o.indicator)) && out !== n ? `${n} · ${out}` : n;
   }
   if (o.kind === 'flow') { const n = FLOWS.get(String(o.metric)) || String(o.metric), t = flowTest(o); return t ? `${n} · ${t}` : o.output && o.output !== 'value' ? `${n} · ${o.output}` : n }
+  if (o.kind === 'contract') return 'Futures figure';
   if (o.kind === 'transform') return seriesWords(o.of);
   return '';
 }

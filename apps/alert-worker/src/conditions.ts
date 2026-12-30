@@ -43,6 +43,7 @@ import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { ty
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
+import { contractEvent, contractLabel, readsContract } from './contract.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 
 export const MAX_CONDITIONS = 5;
@@ -51,6 +52,8 @@ export const POSITION_OPS = ['target_hit', 'stop_hit'] as const;
 
 /** Reference kinds with no value on every bar (grammar.ts NOT_PER_DAY): refused in an alert. */
 const NOT_A_SERIES = new Set(['universe', 'xsection', 'rank']);
+/** the transforms that read IHSG beside the ticker's bars (transforms.ts) */
+const INDEXED = new Set(['vs_index']);
 
 export class AlertError extends Error {
   code: string; field: string; details?: Record<string, unknown>;
@@ -87,7 +90,7 @@ export function readsGap(x: unknown): boolean {
 export function readsBars(x: unknown): boolean {
   if (Array.isArray(x)) return x.some(readsBars);
   if (!isObj(x)) return false;
-  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern') return true;
+  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern' || x.kind === 'contract') return true;
   if (x.kind === 'flow') return false;
   return Object.values(x).some(readsBars);
 }
@@ -248,7 +251,7 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
    that way is read the new way (the output's kind from shared/alert-output-kinds.json, the file the dialog reads). */
 const KIND_OF = KINDS as { indicators: Record<string, Record<string, string>>; flows: Record<string, Record<string, string>> };
 const eventOutput = (r: unknown) => isObj(r) && ((r.kind === 'indicator' && KIND_OF.indicators[String(r.indicator)]?.[String(r.output)] === 'event')
-  || (r.kind === 'flow' && KIND_OF.flows[String(r.metric)]?.[String(r.output)] === 'event'));
+  || (r.kind === 'flow' && KIND_OF.flows[String(r.metric)]?.[String(r.output)] === 'event') || contractEvent(r));
 export function appearsOf(t: unknown): unknown {
   if (!isObj(t) || t.kind !== 'event' || (t.within ?? 1) !== 1 || !isObj(t.signal)) return t;
   const g = t.signal as Record<string, unknown>, rhs = g.rhs as Record<string, unknown> | undefined;
@@ -297,13 +300,23 @@ export function withoutDrawing(x: unknown): unknown {
   return out;
 }
 
+/** EXEC-COIN-ALERTS: what the ticker's market has. A coin has no brokers and is not measured against IHSG; a share has no perpetual contract. */
+function ofMarket(x: unknown, field: string, asset: boolean): void {
+  if (!asset) { if (readsContract(x)) bad(field, `${field}: a futures indicator belongs to a coin; a stock has none (right on a stock: {"kind": "indicator", "indicator": "I13", "output": "rsi"}).`); return }
+  walkRefs(x, field, (v, f) => {
+    if (v.kind === 'flow') bad(`${f}.metric`, `${f}: ${String(v.metric)} reads the brokers of a stock; a coin has none (right on a coin: {"kind": "contract", "indicator": "DV10", "output": "is_xl", "params": {}} or a price indicator).`);
+    if (v.kind === 'transform' && INDEXED.has(String(v.fn))) bad(`${f}.fn`, `${f}: ${String(v.fn)} compares with IHSG, which a coin is not measured against.`);
+  });
+}
+
 /** The conditions of an alert checked (CONTRACT 2.1): 1-5 conditions, each a test or a drawing condition. */
-export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS): Checked {
+export function checkConditions(conditions: unknown, limits: GrammarLimits = GRAMMAR_DEFAULTS, asset = false): Checked {
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS)
     bad('conditions', `conditions is a list of 1 to ${MAX_CONDITIONS} conditions, all read on the same bar.`);
   let flow = false, bars = false;
   const out = (conditions as unknown[]).map((given, k): AlertCondition => {
     const field = `conditions[${k}]`, c = withoutDrawing(given);
+    ofMarket(c, field, asset);
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
       const test = checkAlertTest(appearsOf(c.test), field, limits);
@@ -412,6 +425,7 @@ export function readingLabel(cond: AlertCondition | undefined): string | null {
     : t?.kind === 'event' ? (t.signal as Record<string, unknown> | undefined)?.lhs : t?.kind === 'channel' ? t.of : null) as Record<string, unknown> | null | undefined;
   if (!isObj(r)) return null;
   if (r.kind === 'price') return typeof r.field === 'string' && r.field !== 'close' ? r.field[0].toUpperCase() + r.field.slice(1) : null;
+  if (r.kind === 'contract') return contractLabel(r);
   const id = String(r.kind === 'flow' ? r.metric : r.indicator), flow = r.kind === 'flow';
   if (!flow && r.kind !== 'indicator') return null;
   type Out = { key: string; label: string; ref?: { of: string } };

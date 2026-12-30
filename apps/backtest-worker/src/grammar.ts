@@ -164,6 +164,7 @@ const ITEM_KEY: Record<string, [string, (id: string) => AllowKind]> = {
   pattern: ['type', id => CANDLE_IDS.includes(id) ? 'candle_pattern' : 'screener_metric'],
   xsection: ['metric', () => 'screener_metric'],
   universe: ['attr', () => 'screener_metric'],
+  contract: ['indicator', () => 'indicator'],      // a coin's futures indicator: the alert worker's own kind (EXEC-COIN-ALERTS); a backtest refuses it before it is read
 };
 export function testItems(test: unknown, field: string): { kind: AllowKind; id: string; field: string }[] {
   const out: { kind: AllowKind; id: string; field: string }[] = [];

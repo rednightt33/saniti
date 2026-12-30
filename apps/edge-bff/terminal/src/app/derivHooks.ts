@@ -20,4 +20,13 @@ export interface DerivApi {
   /** a price in the chart's own decimals */
   price: (v: number) => string;
 }
-export const derivHooks: { /** their registry rows, in the form of data/indRegistry.json */ rows?: any[]; def?: (row: any, base: any, api: DerivApi) => any | null } = {};
+/** EXEC-COIN-ALERTS: what an alert can read of these indicators (lab/deriv/alertOutputs.ts, the list the alert worker reads too); absent in the public build */
+export interface DerivAlerts {
+  /** the outputs an alert can read with these settings; [] where the settings leave none (`why`) */
+  outputs: (id: string, params: Record<string, unknown>) => { k: string; label: string; kind: 'value' | 'state' | 'event'; unit: string; positive: boolean }[];
+  has: (id: string) => boolean;
+  /** an output's name and what it is, whatever the settings */
+  output: (id: string, k: string) => { label: string; kind: 'value' | 'state' | 'event'; positive: boolean } | null;
+  name: (id: string) => string | null;
+}
+export const derivHooks: { alerts?: DerivAlerts; /** their registry rows, in the form of data/indRegistry.json */ rows?: any[]; def?: (row: any, base: any, api: DerivApi) => any | null } = {};

@@ -11,6 +11,7 @@
      browser notifications asked for here (a click).
    The page writes nothing it did not read: Edit and New open the Terminal's dialog (one dialog), through the session key
    edge-alert-open the Terminal reads once (shared/edge-session.ts STORAGE). */
+import { codeText } from '../../shared/instrument-code.ts';
 import { sortClick, sortMark, sortNote, orderRows, type SortKey } from '../../shared/table-sort.ts';
 import { cachedIssuerLogos, issuerLogoIcon } from '../../shared/issuer-logos.ts';
 import { everySeen } from '../../shared/seen.ts';
@@ -101,7 +102,7 @@ export function start(api: Api, PAGE: HTMLElement) {
   /* ---------- the parts ---------- */
   const logo = (t: string) => {
     const src = issuerLogoIcon(t, logos, failedLogos);
-    return src ? `<img class="lg" src="${esc(src)}" alt="" width="18" height="18" data-t="${esc(t)}">` : `<span class="lg mono" aria-hidden="true">${esc(t.slice(0, 2))}</span>`;
+    return src ? `<img class="lg" src="${esc(src)}" alt="" width="18" height="18" data-t="${esc(t)}">` : `<span class="lg mono" aria-hidden="true">${esc(codeText(t).slice(0, 2))}</span>`;
   };
   // UD343 (ALERTS_PAGE_MOCKUP): Active green, Paused grey, Triggered · stopped amber, Stopped · expired red
   const statusPill = (a: Alert) => `<span class="pill ${a.status === 'active' ? 'pos' : a.status === 'paused' ? '' : a.status === 'expired' ? 'neg' : 'warn'}">${M.STATUS_WORDS[a.status]}</span>`;
@@ -152,7 +153,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const body = rows.map(a => `<tr data-id="${esc(a.alert_id)}" class="${picked.has(a.alert_id) ? 'on' : ''}">
       <td class="chk"><input type="checkbox" data-act="pick" aria-label="Select ${esc(a.name)}" ${picked.has(a.alert_id) ? 'checked' : ''}></td>
       <td class="l two"><span class="nm">${esc(a.name)}</span><span class="cd">${esc(M.conditionsWords(a))}</span></td>
-      <td class="l stk"><span class="stkw">${logo(a.ticker)}<b>${esc(a.ticker)}</b></span></td><td class="l">${esc(M.intervalWords(a.timeframe, M.kindOf(a)))}</td>
+      <td class="l stk"><span class="stkw">${logo(a.ticker)}<b>${esc(codeText(a.ticker))}</b></span></td><td class="l">${esc(M.intervalWords(a.timeframe, M.kindOf(a)))}</td>
       <td class="l">${esc(M.TRIGGER_WORDS[a.trigger])}</td><td class="l snds">${via(M.waysOf(a.notify)) || '—'}</td><td class="l">${statusPill(a)}</td>
       <td class="mono">${esc(M.whenWords(a.last_fired_at))}</td><td class="mono">${esc(M.dateWords(a.expires_at))}</td>
       <td class="act"><button class="iconbtn sm" data-act="menu" aria-label="Actions for ${esc(a.name)}" aria-haspopup="menu">${ic('more')}</button></td></tr>`).join('');
@@ -181,7 +182,7 @@ export function start(api: Api, PAGE: HTMLElement) {
     const sent = (e: AlertEvent) => { const p = M.sentParts(e.sent); return (via(p.went) + p.not.map(n => `<span class="pill${/failed|not sent/i.test(n) ? ' neg' : ''}">${esc(n)}</span>`).join('')) || '—' };
     // the user 2026-12-19 ("klik row alert ya maka otomatis akan mark alert as read"): a click on an unread firing marks it read
     const body = rows.map(e => `<tr data-ev="${e.event_id}" class="${e.read_at ? 'read' : 'unread'}"${e.read_at ? '' : ' tabindex="0" title="Click to mark as read"'}><td class="l mono"><span class="ud${e.read_at ? ' read' : ''}"${e.read_at ? '' : ' title="Not read yet"'}></span>${esc(M.whenWords(e.fired_at))}</td>
-      <td class="l"><span class="nm">${esc(e.alert_name)}</span></td><td class="l stk"><span class="stkw">${logo(e.ticker)}<b>${esc(e.ticker)}</b></span></td>
+      <td class="l"><span class="nm">${esc(e.alert_name)}</span></td><td class="l stk"><span class="stkw">${logo(e.ticker)}<b>${esc(codeText(e.ticker))}</b></span></td>
       <td class="l msg">${esc(e.message)}</td><td class="l mono">${esc(M.dataOf(e))}</td><td class="l sent">${sent(e)}</td></tr>`).join('');
     const none = `<tr class="norow"><td colspan="6" class="empty">${q || logTicker ? 'No firing matches the search.' : `No alert fired ${logDays === 1 ? 'today' : `in ${logDays === 90 ? 'the 90 days kept' : `${logDays} days`}`}.`}</td></tr>`;
     const mk = logDir < 0 ? '▼' : '▲';
@@ -401,7 +402,7 @@ export function start(api: Api, PAGE: HTMLElement) {
         e.stopPropagation(); const v = el!.dataset.v;
         if (MENU && el!.getAttribute('aria-expanded') === 'true') { closeMenu(); break }
         if (v === 'ticker') openChoices(el!, tickersOf(alerts), ticker, 'All tickers', x => { ticker = x });
-        else if (v === 'kind') openChoices(el!, M.KINDS, kind, 'All kinds', x => { kind = x as typeof kind });
+        else if (v === 'kind') openChoices(el!, M.KINDS.filter(k => k !== 'Futures' || alerts.some(a => M.kindOf(a) === k)), kind, 'All kinds', x => { kind = x as typeof kind });
         else if (v === 'logticker') openChoices(el!, tickersOf([...events, ...alerts]), logTicker, 'All tickers', x => { logTicker = x });   // ERRORS P2-04
         break;
       }

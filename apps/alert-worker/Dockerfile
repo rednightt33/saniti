@@ -30,6 +30,10 @@ COPY apps/edge-bff/terminal/src/data/timeframe.ts ./apps/edge-bff/terminal/src/d
 COPY apps/edge-bff/shared/price-rows.ts ./apps/edge-bff/shared/price-rows.ts
 COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entries.ts
 COPY apps/edge-bff/shared/alert-geometry.ts ./apps/edge-bff/shared/alert-geometry.ts
+# the coins (EXEC-COIN-ALERTS): the asset door's readers, the contract's rows and the formulas of the futures indicators
+COPY apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/derivativeRows.ts
+COPY apps/edge-bff/terminal/src/app/lab/deriv ./apps/edge-bff/terminal/src/app/lab/deriv
+COPY apps/asset-indicator-worker/src ./apps/asset-indicator-worker/src
 COPY apps/backtest-worker/package.json ./apps/backtest-worker/package.json
 COPY apps/backtest-worker/src ./apps/backtest-worker/src
 COPY apps/backtest-worker/loader ./apps/backtest-worker/loader
