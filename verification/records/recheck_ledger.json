@@ -75740,7 +75740,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-AI-TRADER",
    "area": "AI Trader: the paper engine and its page",
    "fix_commits": [
@@ -75756,7 +75756,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -75772,7 +75772,8 @@
    "finding": "To check: that a state is read by the line or band the chart shows, else the indicator's own levels, else 1 standard deviation of 120 candles, for every indicator of a share and of a coin, shown or not; that the settings are the chart's and the question's own words win; that the periods, their furthest figure and the return after them are those counted apart from it; that a word of several meanings lists its indicators with the right number of times, a clear one is marked at once, an unknown one is asked back; that the pick holds in the next question; that the buttons (only the most extreme, one side, another indicator, Change, Update) ask no model and cost nothing; that the bands stand on the prices and in the indicator's own pane alone, green for buying or high, red for selling or low; Keep and Undo; a list of stocks with a state is written in numbers or refused with the way out; 279 px to 520 px, the drawer, by the keyboard.",
    "fix_commits": [
     "55adccd2e",
-    "41b7f6d46"
+    "41b7f6d46",
+    "cf5331453"
    ],
    "fix_note": "apps/screener-table/src/states.ts, marks.ts, terms.json; apps/edge-bff/shared/states.ts, state-names.ts; apps/edge-bff/ai_screener/src/beside-marks.ts",
    "author_test": "tests/marks.test.ts (every indicator, every setting, the 242 words), coin.test.ts, beside-marks.test.ts, chat_check.mjs (43 checks), counted apart on INDY's and BTC's real rows, 2026-12-30.",
@@ -75784,7 +75785,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -75800,7 +75801,8 @@
    "finding": "Over INDY with Institutional vs Retail Net on the chart, \"below −10%\" gives the same 22 periods whether its market board is Regular or Nego and its investors all or Foreign alone (counted apart: 5 and 28); RSI of the highs gives the periods of the closes; with two RSIs on the chart the answer is of a third.",
    "fix_commits": [
     "55adccd2e",
-    "41b7f6d46"
+    "41b7f6d46",
+    "cf5331453"
    ],
    "fix_note": "ERRORS M1721, Solution",
    "author_test": "By its author only: tests/marks.test.ts \"every setting of every indicator\" beside the Terminal's own calculation; INDY's real rows with the board and the investors changed.",
