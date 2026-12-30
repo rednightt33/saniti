@@ -2103,7 +2103,7 @@
 "outs": [
 {
 "k": "open_l",
-"label": "Long open",
+"label": "Long buildup",
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
@@ -2118,7 +2118,7 @@
 },
 {
 "k": "open_s",
-"label": "Short open",
+"label": "Short buildup",
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
@@ -2133,7 +2133,7 @@
 },
 {
 "k": "close_l",
-"label": "Long close",
+"label": "Long unwinding",
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
@@ -2148,7 +2148,7 @@
 },
 {
 "k": "close_s",
-"label": "Short close",
+"label": "Short covering",
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
@@ -2163,7 +2163,7 @@
 },
 {
 "k": "xl",
-"label": "Long open",
+"label": "Long buildup",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -2176,7 +2176,7 @@
 },
 {
 "k": "xs",
-"label": "Short open",
+"label": "Short buildup",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -2189,7 +2189,7 @@
 },
 {
 "k": "yl",
-"label": "Long close",
+"label": "Long unwinding",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -2202,7 +2202,7 @@
 },
 {
 "k": "ys",
-"label": "Short close",
+"label": "Short covering",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -2260,6 +2260,19 @@
 "Line"
 ],
 "hint": "Bars, or one line for each part",
+"control": "segment"
+},
+{
+"k": "by",
+"label": "Read by",
+"type": "enum",
+"def": "Price direction",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Price direction",
+"Aggressive side"
+],
+"hint": "What tells longs from shorts: the way of the price, or who bought and sold aggressively",
 "control": "segment"
 },
 {
@@ -2358,8 +2371,8 @@
 ],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Siapa yang membuka dan menutup posisi: long atau short.",
-"info": "Open Interest Flow memecah perubahan open interest di Binance menjadi empat bagian. Di atas nol posisi yang dibuka: long hijau pekat, short merah pekat. Di bawah nol posisi yang ditutup: long hijau muda, short merah muda. Dihitung per 5 menit lalu dijumlahkan ke candle: open interest naik saat pembeli agresif berarti long dibuka, naik saat penjual agresif berarti short dibuka, turun saat penjual agresif berarti long ditutup, turun saat pembeli agresif berarti short ditutup. Ini perkiraan dari sisi yang agresif, karena setiap kontrak selalu punya satu long dan satu short. Satuan USDT memakai harga penutupan candle. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi: yang dibuka di atas nol, yang ditutup di bawah nol.",
+"tip": "Long dan short yang dibuka atau ditutup: long buildup, short buildup, long unwinding, short covering.",
+"info": "Open Interest Flow memberi nama pada perubahan open interest di Binance. Di atas nol open interest naik: long buildup (hijau pekat) atau short buildup (merah pekat). Di bawah nol open interest turun: long unwinding (hijau muda) atau short covering (merah muda). Read by Price direction memakai arah harga candle itu: naik bersama harga long buildup, naik saat harga turun short buildup, turun saat harga turun long unwinding, turun saat harga naik short covering. Read by Aggressive side melihat siapa yang agresif tiap 5 menit, bukan arah harga, jadi hasilnya bisa berbeda. Dua-duanya perkiraan, karena setiap kontrak selalu punya satu long dan satu short. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi.",
 "display": "",
 "position": "Separate indicator pane"
 },

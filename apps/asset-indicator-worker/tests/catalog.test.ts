@@ -46,6 +46,9 @@ test('each indicator has figures of its own, and what is drawn beside them is to
   for (const x of ITEMS) { const m = x.outs.filter(o => !['state', 'flag'].includes(o.kind)); if (m.length) assert.ok(own(x.key).length, x.key); if (x.source === 'price') assert.ok(own(x.key).length <= 1, x.key); else assert.deepEqual(own(x.key), m.map(o => o.k)) }
   assert.deepEqual(['alpha_extract', 'alpha_volatile', 'alpha_block_money', 'alpha_smi_mtf', 'bollinger', 'keltner', 'macd', 'vwap'].map(k => own(k)[0]), ['bdo', 'distance', 'fa', 'smi1', 'basis', 'basis', 'macd', 'vwap']);
 });
+test('Open Interest Flow is read by who was aggressive, as it is described here, whatever the Terminal opens with', () => {
+  assert.equal(ITEMS.find(x => x.key === 'dv_oi_flow')!.params.by, 'Aggressive side');
+});
 test('the settings that follow the timeframe are named, and no output is known only later without saying so', () => {
   assert.deepEqual(ITEMS.filter(x => x.follows.length).map(x => [x.key, ...x.follows]).sort(), [['hist_vol', 'annualization_periods'], ['vwap', 'anchor']]);
   assert.deepEqual(ITEMS.flatMap(x => x.outs.filter(o => o.late).map(o => `${x.key}.${o.k}`)), ['dv_ls_top.top']);

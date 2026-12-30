@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 296 item
+## Fitur baru menunggu cek pertama: 298 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -314,15 +314,17 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-waiting` | An entry of an AI trader may wait for its price, beside the position it follows | `322447c9a` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-reach` | What an AI trader could not see or say: whatever was written before, another coin beside a condition, a quiet pair, the version in use | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | branch |
 | Terminal: indikator futures koin | `feature/futures-rolling` | Rolling candles, rolling days, free limits and the colour legend of the futures indicators | `c2e57c60c`, `fc9bdaf2f` | beta |
 | Terminal: indikator futures koin | `feature/trap-longs-against-shorts` | Long/Short Trap: the longs against the shorts | `c8da0b53e` | beta |
 | Terminal: indikator futures koin | `feature/futures-reference-line` | The Reference line on every futures indicator it fits | `a7134598a` | beta |
+| Terminal: indikator futures koin | `feature/oi-flow-buildups` | Open Interest Flow in the usual words: long and short buildup, long unwinding, short covering, by the way of the price or by who was aggressive | `5b9df6fc5` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-1` | The AI chat beside the Terminal's chart, stage 1 | `16cc8abb6`, `2ce51ec71` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-alike` | "Find what is like this" beside the Terminal's chart | `27be03584`, `d756cb704`, `6c562646a`, `0419d00a1` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-stage-2` | The AI chat beside the Terminal's chart, stage 2: big days, a broker's trail, a test of the past, settings by their number | `9897ff32e`, `be89c60be` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-coins` | The AI chat over a coin's chart, stage 3a | `4dddb6745`, `fd5b428b4`, `26531b7f3`, `40ad1f9be`, `4b6115eb5`, `5f8b4c68d` | beta |
 
-## Menunggu uji ulang: 1603 item
+## Menunggu uji ulang: 1606 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -650,7 +652,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 207 | 21 | 186 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE, EXEC-LIVE-PARITY | 208 | 21 | 187 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -681,7 +683,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 8 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES | 2 | 0 | 2 | 0 | 0 | 0 |
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
@@ -689,6 +691,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
+| edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3528,7 +3531,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (207)
+### New Screener: the page (a lab tab) and its way to the figures (208)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3739,6 +3742,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | beta | M1689 | 0 |
 | `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | beta | M1690 | 0 |
 | `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | beta | M1691 | 0 |
+| `errors/M1716` | The Screener's engine kept a refusal of the older terminal-api for good | `2c441ecbb` | beta | M1716 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -4006,11 +4010,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1542` | The leaner indicator worker read no coin: a contract's file with no row in the window lost its times | `7594f4f09` | beta | M1542 | 0 |
 
-### Terminal: indikator futures koin (1)
+### Terminal: indikator futures koin (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1568` | A hover changed the colours of bars that stand on each other | `a555eb175` | beta | M1568 | 0 |
+| `session_20261230-futures/M1717` | The futures' Reference line without the contrast colour of the stocks' indicators | `5b9df6fc5` | beta | M1717 | 0 |
 
 ### Database (1)
 
@@ -4099,11 +4104,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `session_20261229-freeze/UD1043` | Five tests red on main: lists not told of new files, a shared test database, a page over its budget | `25fc40ce0` | beta | M1702 | 0 |
 
+### edge-bff: the memory of the server (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1715` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | beta | M1715 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1603 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1606 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4111,9 +4122,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 170 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 296 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 298 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2749** |
+| **Total** | | **2754** |
 
 Dari 170 baris `open`, 103 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
