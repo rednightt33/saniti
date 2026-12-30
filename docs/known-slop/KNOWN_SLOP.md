@@ -1605,10 +1605,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
 | M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
-| M1819 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
-| M1820 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
-| M1821 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
-| M1822 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
 | M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
 | M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
 | M1787 | The model was told how to fill the form and nowhere what the data is; two rules contradicted each other | KS-44, KS-23 |
@@ -1639,6 +1635,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
 | M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 | M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
+| M1819 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
+| M1820 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
+| M1821 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
+| M1822 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
 
 ### Checker findings with no ERRORS entry
 
