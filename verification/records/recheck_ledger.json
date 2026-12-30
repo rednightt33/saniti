@@ -81286,6 +81286,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1812"
   },
   {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1813"
+   ],
+   "key": "agent_20261230-parts/M1813",
+   "finding_id": "M1813",
+   "title": "A chip taken off by its name, and another one went",
+   "finding": "A screen held RSI, \"Net buying by type (Institutions, Foreign clients ...)\" and \"Topic: Big brokers: accumulation\"; \"remove filter big brokers\" took off the net buying and kept the topic. Its sentence began in English and went on in Indonesian.",
+   "fix_commits": [
+    "98ee6191b"
+   ],
+   "fix_note": "ERRORS M1813, Solution",
+   "author_test": "By its author only: tests/chat.test.ts; the conversation asked of the model again.",
+   "recheck_action": "On a screen with every kind of chip (indicator, topic, Radar list, index, size, ranking) take each off in words, in both languages, one and two at once; what is named is gone and nothing else.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1813"
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
