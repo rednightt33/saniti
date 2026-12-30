@@ -87,6 +87,14 @@ class Market:
         return {a['id']: {'id': a['id'], 'coins': [], 'error': 'nope is not an output of the catalog.'} if a['conditions'][0]['indicator'] == 'nope' else
                 {'id': a['id'], 'coins': [self.judged(a, t) for t in a['tickers'] or self.bars if t not in self.gone]} for a in alarms}
 
+    async def replay(self, ticker, tf, rules, cost_pct, least_reward):
+        self.asked = [*getattr(self, 'asked', []), (ticker, tf, [(r['id'], r['hours']) for r in rules], cost_pct, least_reward)]
+        self.ok(ticker)
+        return [{'id': r['id'], **self.said[ticker]} for r in rules]
+
+    async def past(self, tickers, tf):
+        return {t: {'tf': tf, 'past': 2160, 'first': T0 - 90 * 86400, 'reach': {'from': T0 - 400 * 86400, 'begins': {}}} for t in tickers}
+
     async def map(self):
         self.ok(None)
         return [{'ticker': t, 'error': 'not read yet'} if t in self.gone else
@@ -1937,3 +1945,187 @@ def test_the_owner_talks_with_an_ai(stand):
     stand.look()
     view = page(f'/v1/talk?trader={stand.trader}')[1]
     assert view['talk']['state'] == 'over' and view['talks'][0]['n'] == 3 and page(f'/v1/talk?trader={stand.trader}&talk=0')[1]['talk'] is None
+
+
+# ---- what EDGE counts of every strategy (engine/replay.py), beside what its AI counted
+
+D = 86400
+
+
+def wins(n, won, first=T0 - 100 * D):
+    """n trades, one a day: +2% and -1%"""
+    return {'since': first - 5 * D, 'until': T0, 'trades': [[first + i * D, 2. if i < won else -1.] for i in range(n)]}
+
+
+def counted(stand):
+    return {r['name'] + str(r['version']): r for r in stand.rows('SELECT s.name, s.version, r.* FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %s', stand.trader)}
+
+
+def own_test(stand, coins, handed, rule='A'):
+    """its AI's own test of `push`: {coin: (trades, won %, a trade %)}, on the pasts `handed` to it: (coin, what the gateway wrote down)"""
+    stand.sql("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES (%s, 'an idea of twenty letters', 'rules of twenty letters', %s, '5m', '{}')", stand.trader, list(coins))
+    n = stand.rows('SELECT max(experiment_id) AS n FROM ai_trader.experiment WHERE trader = %s', stand.trader)[0]['n']
+    stand.sql("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, %s, 'unclear', 1, 'a note of twenty letters')", n, stand.trader)
+    for t, (trades, won, net) in coins.items():
+        stand.sql("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct) VALUES (%s, %s, %s, %s, 'unclear', %s, %s, %s)", n, stand.trader, rule, t, trades, won, net)
+    for t, asked in handed:
+        stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'history.csv', %s, true, 1, 1)", stand.trader, T0, Jsonb({'experiment': str(n), 'ticker': t, **asked}))
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = %s WHERE trader = %s AND name = 'push'", [n], [rule], stand.trader)
+    return n
+
+
+def replayed(stand):
+    stand.sql('UPDATE ai_trader.strategy SET entry = NULL, launched = false WHERE trader <> %s', stand.trader)          # those of the other tests are not asked about
+    stand.look()
+    stand.m.asked = []
+    return stand.do(stand.e.replay.once)
+
+
+def test_edge_counts_every_strategy_beside_its_ai_on_the_same_dates(stand):
+    armed(stand, hold=30)
+    n = own_test(stand, {A: (50, 60, .8), B: (31, 50, .5)}, [(A, {'begins': T0 - 50 * D}), (B, {'from': '2026-12-01', 'to': '2026-12-20'})])
+    stand.m.said = {A: wins(100, 60), B: wins(80, 40)}
+    assert replayed(stand) == 1
+    assert [(t, tf, [h for _, h in r], cost, least) for t, tf, r, cost, least in stand.m.asked] == [(A, '5m', [30], .1, 1.2), (B, '5m', [30], .1, 1.2)]
+    f = counted(stand)['push1']['figures']
+    assert f['test'] == [n, 'A'] and f['coins'][A]['all'][:5] == [100, 60, 2, -1, .8] and f['coins'][A]['all'][7] == 3 and f['all'][0] == 180 and f['since'] == T0 - 105 * D
+    low, high = f['coins'][A]['all'][5:7]
+    assert low < .8 < high and round(high - .8, 2) == round(.8 - low, 2) == .29, 'the interval of the mean of 100 trades'
+    assert (f['coins'][A]['same'][0], f['coins'][A]['from']) == (50, T0 - 50 * D), 'the last fifty: where its test began'
+    # a past of some days: from the first of them (its trades end on the 7th) to the end of the last
+    assert f['coins'][B]['same'][0] == 7 and f['same'][0] == 57
+    with stand.page() as page:
+        got = page(f'/v1/replay?trader={stand.trader}&name=push&version=1')[1]
+        assert page(f'/v1/replay?trader={stand.trader}&name=push&version=2')[0] == 404 and page(f'/v1/replay?trader={stand.trader}&name=push')[0] == 422 and page('/v1/replay?trader=nobody&name=push&version=1')[0] == 422
+    assert got['timeframe'] == '5m' and got['counted_at'] and got['wrong'] is None
+    f = got['figures']
+    assert f['coins'][A]['own'] == [50, 60, .8] and f['coins'][A]['match'] == {'edge': 50, 'own': 50, 'differ': False}
+    assert f['coins'][B]['match'] == {'edge': 7, 'own': 31, 'differ': True} and f['match'] == {'edge': 57, 'own': 81, 'differ': True}
+    assert f['own'][0] == 81 and round(f['own'][2], 3) == round((50 * .8 + 31 * .5) / 81, 3)
+
+
+def test_what_a_test_was_given_before_its_dates_were_written_down(stand):
+    """the pasts handed out before 2026-12-30 say the day they were asked from, or nothing where it was the usual one"""
+    armed(stand)
+    own_test(stand, {A: (90, 60, .8), B: (100, 50, .5)}, [(A, {}), (B, {'from': '2020-01-01'})])
+    stand.m.said = {A: wins(100, 60), B: wins(100, 40)}
+    replayed(stand)
+    f = counted(stand)['push1']['figures']
+    assert f['coins'][A]['same'][0] == 90 and f['coins'][B]['same'][0] == 100 and f['coins'][B]['from'] == T0 - 105 * D, 'from the first candle its rule can be judged at, where the past begins before'
+
+
+def test_a_strategy_is_counted_when_it_is_saved_and_once_a_day(stand):
+    armed(stand)
+    stand.m.said = {A: wins(10, 6), B: wins(2, 1)}
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) VALUES (%s, 'gone', 1, 'retired', 'rules of twenty letters', 'reason of twenty letters', %s)", stand.trader, Jsonb(PLAN))
+    assert replayed(stand) == 1 and set(counted(stand)) == {'push1'}, 'neither a retired one nor one without an entry rule'
+    assert counted(stand)['push1']['figures']['coins'][B]['all'] == [2, 50, 2, -1, .5, None, None, 2], 'too few for an interval'
+    assert 'same' not in counted(stand)['push1']['figures'] and counted(stand)['push1']['figures']['test'] is None
+    assert replayed(stand) == 0 and stand.m.asked == []
+    # a new version alone; the one before is not in use, and no trade went in by it
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) SELECT trader, name, 2, status, rules, reason, entry || '{\"coins\": null}' FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)
+    stand.m.now += 86400
+    assert replayed(stand) == 1 and [a[0] for a in stand.m.asked] == [A, B] and set(counted(stand)) == {'push1', 'push2'}, 'every coin that is read'
+    assert replayed(stand) == 0, 'the one before is out of use'
+    stand.m.now += 86400
+    assert replayed(stand) == 1 and len(stand.m.asked) == 2
+
+
+def test_the_version_an_open_trade_went_in_by_is_counted_too(stand):
+    armed(stand)
+    for bar in ((100, 100, 100, 100), (100, 106, 100, 106), (106, 106, 106, 106), (106, 107, 106, 107)):
+        stand.step(*bar)
+    assert stand.trade['status'] == 'open'
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) SELECT trader, name, 2, 'retired', rules, reason, entry FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)
+    stand.m.said = {A: wins(10, 6), B: wins(10, 6)}
+    assert replayed(stand) == 1 and set(counted(stand)) == {'push1'}
+
+
+def test_a_service_that_starts_or_is_away_costs_no_count(stand):
+    """dev, 2026-12-30: the first round came while the coins were still being read, and each would have stood as failed for an hour"""
+    armed(stand)
+    stand.m.said = {A: wins(10, 6), B: wins(10, 6)}
+    good, asked = stand.m.replay, []
+
+    async def starting(ticker, *rest):
+        asked.append(ticker)
+        if len(asked) == 2:
+            raise Unavailable('CRYPTO:HYPE is still being read, for the service has just started.', True)
+        return await good(ticker, *rest)
+    stand.m.replay = starting
+    assert replayed(stand) == 0 and asked == [A, B] and counted(stand) == {}, 'nothing is written down of it'
+    assert replayed(stand) == 1 and counted(stand)['push1']['wrong'] is None, 'the next look counts it'
+
+
+def test_a_count_that_fails_says_why_is_tried_again_and_keeps_what_was_counted(stand):
+    armed(stand)
+    stand.m.said = {A: wins(10, 6), B: {'error': 'its contract has no published past'}}
+    replayed(stand)
+    r = counted(stand)['push1']
+    assert r['wrong'] == 'HYPE: its contract has no published past' and r['figures']['all'][0] == 10 and r['figures']['coins'][B] == {'error': 'its contract has no published past'}
+    assert replayed(stand) == 0, 'not before an hour'
+    stand.m.now += 3700
+    stand.m.gone = {A, B}
+    assert replayed(stand) == 1
+    again = counted(stand)['push1']
+    assert again['wrong'].startswith('BTC: The indicator service does not answer') and again['figures'] == r['figures'] and again['counted_at'] == r['counted_at'] and again['tried_at'] > r['tried_at']
+    stand.m.gone, stand.m.said = set(), {A: wins(10, 6), B: wins(10, 6)}
+    stand.m.now += 3700
+    assert replayed(stand) == 1 and counted(stand)['push1']['wrong'] is None and counted(stand)['push1']['figures']['all'][0] == 20
+    # one that was never counted
+    stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) VALUES (%s, 'other', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s)", stand.trader, Jsonb({**PLAN, 'coins': [A]}))
+    stand.m.gone = {A}
+    replayed(stand)
+    with stand.page() as page:
+        got = page(f'/v1/replay?trader={stand.trader}&name=other&version=1')[1]
+    assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None}
+
+
+@pytest.mark.parametrize('how', ['it never answers', 'it answers rubbish', 'its table is locked', 'its table is away'])
+def test_a_count_that_fails_holds_up_no_trade(stand, how):
+    """the user 2026-12-30: "setiap error yang terjadi karena mesin edge tidak mampu menghitung statistik ... tidak boleh menghalangi trade" """
+    armed(stand)
+    asked = []
+
+    async def replay(*_):
+        asked.append(1)
+        if how == 'it never answers':
+            await asyncio.Event().wait()
+        return 'rubbish' if how == 'it answers rubbish' else []
+    stand.e.replay.worker = type('Worker', (), {'replay': staticmethod(replay)})()
+
+    async def run():
+        import app.engine.replay as R
+        R_LOOK, R.LOOK_S = R.LOOK_S, .01
+        await stand.e.pool.open()
+        beside = asyncio.create_task(stand.e.replay.run(lambda: True))
+        try:
+            for bar in ((100, 100, 100, 100), (100, 106, 100, 106), (106, 106, 106, 106), (106, 107, 106, 107), (107, 113, 107, 113)):
+                stand.m.now = stand.m.now // 300 * 300
+                stand.m.tick(*bar)
+                stand.m.now += 5
+                await stand.e.once()
+                await asyncio.sleep(.05)
+            assert not beside.done()
+        finally:
+            R.LOOK_S = R_LOOK
+            beside.cancel()
+            await stand.e.lock.close()
+            stand.e.lock = None
+            await stand.e.pool.close()
+    with psycopg.connect(stand.db['owner']) as other:
+        if how == 'its table is locked':
+            other.execute('LOCK TABLE ai_trader.replay IN ACCESS EXCLUSIVE MODE')
+        elif how == 'its table is away':
+            other.execute('ALTER TABLE ai_trader.replay RENAME TO replay_away')
+            other.commit()
+        try:
+            asyncio.run(run())
+        finally:
+            if how == 'its table is away':
+                other.execute('ALTER TABLE ai_trader.replay_away RENAME TO replay')
+                other.commit()
+    assert asked or how.startswith('its table')
+    t = stand.trade
+    assert (t['status'], t['ended_by'], t['entry'], t['exit']) == ('closed', 'target', 106, 112), 'it went in, was followed, and came to its target'
+    assert [g['answer'] for g in signals(stand)] == ['taken']

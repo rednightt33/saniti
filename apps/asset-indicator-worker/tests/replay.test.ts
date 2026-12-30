@@ -1,0 +1,71 @@
+/* What an entry rule would have made on every candle there is (src/replay.ts): the way of a trade on made-up candles, and the whole way through the door against the past an AI is given. */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type http from 'node:http';
+import type net from 'node:net';
+import { empty, TF_S } from '../src/bars.ts';
+import { askOf, ruleOf, trades } from '../src/replay.ts';
+import type { Rule } from '../src/replay.ts';
+import { askPast, askReplay, KEY_HEADER, makeServer, queue } from '../src/server.ts';
+import { KEY, START } from './fakes.ts';
+import { A, B, closers, DAY, end, mkt, stand, T } from './stand.ts';
+
+after(async () => { for (const c of closers) await c() });
+const TERMS = { cost_pct: .1, least_reward: 1.2 }, rsi = (op: string, level: number, more = {}) => ({ indicator: 'rsi', output: 'rsi', compare: 'value', op, level, ...more });
+const entry = (over = {}) => ({ side: 'long', coins: null, timeframe: '1h', match: 'all', conditions: [rsi('crosses_above', 40)], stop_atr: 2, target_atr: 3, ...over });
+
+const s = await stand([mkt(A, { whole: true }), mkt(B, { whole: true })], T + 90); await s.look();
+const env = { ...process.env, INDICATOR_WORKER_KEY: KEY, TERMINAL_URL: s.up.url, TERMINAL_PROXY_KEY: KEY, INDICATOR_FILE_ORIGIN: s.up.url, ASSET_REDIS_URL: 'redis://127.0.0.1:1' };
+const serve = async (replay = askReplay(undefined, env), room = s.room) => { const server: http.Server = makeServer(KEY, room, askPast(undefined, env), replay); await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok)); closers.push(() => { server.closeAllConnections(); return new Promise(ok => server.close(ok)) }); return `http://127.0.0.1:${(server.address() as net.AddressInfo).port}` };
+const base = await serve(), ask = async (over: object, at = base) => { const r = await fetch(`${at}/v1/replay`, { method: 'POST', headers: { [KEY_HEADER]: KEY }, body: JSON.stringify({ ticker: A, timeframe: '1h', rules: [{ id: '1', entry: entry(), hours: 48 }], ...TERMS, ...over }) }); return [r.status, await r.json()] as [number, any] };
+const table = async (tf: string, keys: string) => { const [head, ...rows] = (await (await fetch(`${base}/v1/past?ticker=${A}&tf=${tf}&keys=${keys}`, { headers: { [KEY_HEADER]: KEY } })).text()).trimEnd().split('\n').map(l => l.split(',')); return rows.map(r => Object.fromEntries(head.map((h, i) => [h, i ? r[i] === '' ? NaN : +r[i] : Date.parse(r[i]) / 1000])) as Record<string, number>) };
+
+/** hours of [open, high, low, close] */
+const bars = (rows: number[][]) => { const b = empty(); rows.forEach(([o, h, l, c], i) => { b.t.push(i * 3600); b.o.push(o); b.h.push(h); b.l.push(l); b.c.push(c); b.v.push(1) }); return b };
+const flat = [100, 100.5, 99.5, 100], ones = new Array(60).fill(1), rule = (over = {}, hours = 48) => ruleOf({ id: 'r', entry: entry(over), hours }) as Rule;
+const net = (up: number, p: number, x: number) => 100 * (up * (x - p) - .001 * (x + p)) / p, made = (r: Rule, rows: number[][], at: number[], line: (k: string, i: number) => number | null = () => null) => trades(r, bars(rows), at.map(i => i * 3600), ones, line, TERMS), near = (got: [number, number][], want: [number, number][]) => { assert.deepEqual(got.map(x => x[0]), want.map(x => x[0] * 3600)); got.forEach((x, i) => assert.ok(Math.abs(x[1] - want[i][1]) < 1e-9, `${x[1]} and not ${want[i][1]}`)) };
+
+test('a trade goes in at the next open and out at the stop, the target or when its time is over', () => {
+  const r = rule(); near(made(r, [flat, flat, flat, [100, 104, 99, 103]], [1]), [[1, net(1, 100, 103)]]); near(made(r, [flat, flat, flat, [100, 101, 97, 98]], [1]), [[1, net(1, 100, 98)]]);
+  near(made(r, [flat, flat, [100, 104, 97, 100]], [1]), [[1, net(1, 100, 98)]]);                                                                             // one candle reached both: the stop counts
+  near(made(r, [flat, flat, flat, [96, 97, 95, 96]], [1]), [[1, net(1, 100, 96)]]); near(made(r, [flat, flat, flat, [105, 106, 104, 105]], [1]), [[1, net(1, 100, 105)]]);      // opened beyond it
+  near(made(rule({}, 3), [flat, flat, flat, [100, 101, 99, 100.7], flat, flat], [1]), [[1, net(1, 100, 100.7)]]);
+  const s = rule({ side: 'short' }); near(made(s, [flat, flat, [100, 101, 96, 97]], [1]), [[1, net(-1, 100, 97)]]); near(made(s, [flat, flat, [100, 102.5, 99, 100]], [1]), [[1, net(-1, 100, 102)]]);
+  assert.deepEqual(made(r, [flat, flat, flat], [1]), [], 'its end is not in the candles yet'); assert.deepEqual(made(r, [flat, flat], [2]), [], 'no candle after it'); assert.deepEqual(trades(r, bars([flat, flat]), [3600], [null, null], () => null, TERMS), [], 'no ATR yet');
+});
+test('a second trade goes in while one is open, unless the rule says one at a time', () => {
+  const rows = [flat, flat, flat, flat, [100, 104, 99, 103], flat, [100, 104, 99, 103]]; assert.deepEqual(made(rule(), rows, [1, 2, 5]).map(x => x[0] / 3600), [1, 2, 5]); assert.deepEqual(made(rule({ one_at_a_time: 'strategy' }), rows, [1, 2, 5]).map(x => x[0] / 3600), [1, 5]);
+  assert.deepEqual(made(rule({ one_at_a_time: 'strategy' }), rows.slice(0, 4), [1, 2]), [], 'one that is still open holds the next one off too');
+});
+test('a stop and a target stand at a line where that is nearer, and a target too near leaves the trade out', () => {
+  const at = { stop_at: { indicator: 'price', output: 'low', gap_atr: .5 }, target_at: { indicator: 'price', output: 'high' } }, r = rule(at), end_ = [100, 110, 90, 100], lines = (stop: number, target: number) => (k: string) => k === 'stop' ? stop : target;
+  near(made(r, [flat, flat, end_], [1], lines(99.5, 102)), [[1, net(1, 100, 99)]]); near(made(r, [flat, flat, [100, 110, 99.5, 100]], [1], lines(99.5, 102)), [[1, net(1, 100, 102)]]);
+  near(made(r, [flat, flat, end_], [1], lines(95, 120)), [[1, net(1, 100, 98)]]); near(made(r, [flat, flat, end_], [1], lines(101, 99)), [[1, net(1, 100, 98)]]);        // farther than the ATR, or passed: the ATR counts
+  assert.deepEqual(made(r, [flat, flat, end_], [1], lines(99.5, 100.5)), []);
+  const wide = trades(rule(), bars([flat, [100, 100, 99.85, 100], [100, 100.35, 99.85, 100]]), [3600], new Array(9).fill(.05), () => null, TERMS); near(wide, [[1, net(1, 100, 100.3)]]);        // a stop is no nearer than what going in and out costs, the target as many times farther
+});
+test('a rule or a question that cannot be read says why', () => {
+  assert.match(ruleOf({ id: 'r', entry: entry({ conditions: [rsi('above', 1, { indicator: 'nope' })] }), hours: 48 }) as string, /nope/); assert.match(ruleOf({ id: 'r', entry: entry({ side: 'up' }), hours: 48 }) as string, /long or short/); assert.match(ruleOf({ id: 'r', entry: entry({ stop_atr: 0 }), hours: 48 }) as string, /above 0/);
+  assert.match(ruleOf({ id: 'r', entry: entry({ stop_at: { indicator: 'ema', output: 'nope' } }), hours: 48 }) as string, /line of the stop/); const ok = { ticker: A, timeframe: '1h', rules: [{ id: '1', entry: entry(), hours: 48 }], ...TERMS }; assert.equal(typeof askOf(ok), 'object');
+  for (const bad of [{ ticker: 1 }, { timeframe: '2h' }, { rules: [] }, { cost_pct: null }, { rules: [{ id: '1', entry: entry({ timeframe: '4h' }), hours: 48 }] }]) assert.equal(typeof askOf({ ...ok, ...bad }), 'string', JSON.stringify(bad));
+});
+
+test('through the door: the trades an AI counts by itself on the past it is given', async () => {
+  const rows = await table('1h', 'rsi,atr'), [status, j] = await ask({ rules: [{ id: '1', entry: entry(), hours: 48 }, { id: '2', entry: entry({ one_at_a_time: 'strategy' }), hours: 48 }] }); assert.equal(status, 200); const [all, alone] = j.rules, want: [number, number][] = [];
+  for (let i = 1; i + 1 < rows.length; i++) { if (!(rows[i]['rsi.rsi'] > 40 && rows[i - 1]['rsi.rsi'] <= 40 && rows[i]['atr.atr'] > 0)) continue; const p = rows[i + 1].open, a = rows[i]['atr.atr'], stop = p - 2 * a, goal = p + 3 * a; let x = NaN; for (let k = i + 1; k < Math.min(rows.length, i + 49) && Number.isNaN(x); k++) x = rows[k].low <= stop ? stop : rows[k].high >= goal ? goal : k === i + 48 ? rows[k].close : NaN; if (!Number.isNaN(x)) want.push([rows[i].time + 3600, net(1, p, x)]) }
+  assert.ok(want.length > 15, `${want.length}`); assert.deepEqual(all.trades.map((t: number[]) => t[0]), want.map(t => t[0])); all.trades.forEach((t: number[], i: number) => assert.ok(Math.abs(t[1] - want[i][1]) < .02, `${t} and not ${want[i]}`)); assert.ok(alone.trades.length < all.trades.length && alone.trades.length > 5); assert.equal(all.until, end); assert.ok(all.since >= START && all.since < START + 5 * DAY);
+});
+test('a rule that asks for more before it, of another coin, of a longer timeframe and of the contract goes in where the live judge rings', async () => {
+  const e = entry({ conditions: [rsi('above', 45), { indicator: 'price', output: null, compare: 'value', op: 'above', level: 0, than: { indicator: 'ema', output: 'ema' } }, { indicator: 'rsi', output: 'rsi', compare: 'value', op: 'above', level: 40, timeframe: '4h' }, { indicator: 'rsi', output: 'rsi', compare: 'value', op: 'above', level: 30, ticker: B }], setup: { within: 24, conditions: [{ indicator: 'dv_open_interest', output: 'oi', compare: 'value', op: 'above', level: 0, over: { how: 'change', n: 6 } }, rsi('below', 45)] } }), [status, j] = await ask({ rules: [{ id: '1', entry: e, hours: 48 }] }); assert.equal(status, 200, JSON.stringify(j)); assert.equal(j.rules[0].error, undefined, j.rules[0].error); assert.ok(j.rules[0].trades.length > 5, `${j.rules[0].trades.length}`);
+  const { rules: _, ...rest } = j; assert.deepEqual(rest, { ticker: A, timeframe: '1h' }); const live = (await s.room.rehearse({ id: '1', tickers: [A], timeframe: '1h', match: 'all', conditions: e.conditions, setup: (e as any).setup } as any, 0)); assert.ok(live.days > 10); const inside = j.rules[0].trades.length; assert.ok(live.coins[0].rings >= inside - 60 && live.coins[0].rings > 0);
+});
+test('what costs one rule does not cost the others, and a past that cannot be counted is no answer', async () => {
+  const [, j] = await ask({ rules: [{ id: 'bad', entry: entry({ conditions: [rsi('above', 1, { indicator: 'nope' })] }), hours: 48 }, { id: 'away', entry: entry({ conditions: [rsi('above', 30, { ticker: 'CRYPTO:GONE' })] }), hours: 48 }, { id: 'good', entry: entry(), hours: 48 }] }); assert.match(j.rules[0].error, /nope/); assert.match(j.rules[1].error, /CRYPTO:GONE 1h/); assert.ok(j.rules[2].trades.length > 5);
+  assert.equal((await ask({ ticker: 'CRYPTO:NO' }))[0], 404); assert.equal((await ask({ rules: [] }))[0], 422);
+  const dead = async (js: string, inTurn = queue()) => ask({}, await serve(askReplay(['-e', js], env, inTurn))); assert.deepEqual((await dead('process.stderr.write("no files"); process.exit(1)')), [503, { error: { code: 'NOT_COUNTED', message: `The past of ${A} 1h could not be counted: no files` } }]); assert.equal((await dead(''))[0], 503); assert.equal((await dead('process.stdout.write("[1")'))[0], 503);
+  assert.equal((await ask({}))[0], 200, 'the next one is answered');
+});
+test('one past at a time, whoever asks, and the sheets are answered meanwhile', async () => {
+  const line = queue(), order: string[] = [], slow = (n: string) => line(async () => { order.push(`${n} begins`); await new Promise(ok => setTimeout(ok, 20)); order.push(`${n} ends`); if (n === 'b') throw new Error('b') }); const got = await Promise.allSettled([slow('a'), slow('b'), slow('c')]); assert.deepEqual(order, ['a begins', 'a ends', 'b begins', 'b ends', 'c begins', 'c ends']); assert.deepEqual(got.map(g => g.status), ['fulfilled', 'rejected', 'fulfilled']);
+  let done = false; const counting = ask({}).then(() => { done = true }), sheet = await fetch(`${base}/v1/sheet?ticker=${A}`, { headers: { [KEY_HEADER]: KEY } }); assert.equal(sheet.status, 200); assert.equal(done, false); await counting;
+});

@@ -36,7 +36,7 @@ class FakeWorker:
         assert r.headers['x-indicator-worker-key'] == 'w' * 32
         q, path = r.url.params, r.url.path
         if path == '/health':
-            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC', 'frames': [{'tf': '1h', 'past': 2160, **({'reach': self.reach} if self.reach else {})}]}, {'ticker': 'CRYPTO:HYPE'}]})
+            return httpx.Response(200, json={'coins': [{'ticker': 'CRYPTO:BTC', 'frames': [{'tf': '1h', 'past': 2160, 'first': 1790600400, **({'reach': self.reach} if self.reach else {})}]}, {'ticker': 'CRYPTO:HYPE'}]})
         if path == '/v1/catalog':
             return httpx.Response(200, json=CATALOG)
         if path == '/v1/rehearse' and r.method == 'POST':

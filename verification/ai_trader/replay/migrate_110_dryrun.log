@@ -1,0 +1,12 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261230_110_ai_trader_replay.sql sha256=daf883ead162da9c2b5b0229e6ff1d93b2a88aa9d0243ff737dda797d53e2316
+MIG DRYRUN_BODY_OK 20261230_110_ai_trader_replay.sql
+OUT {"q": "columns", "ms": 10, "part": 0, "rows": [["strategy_id bigint, tried_at timestamp with time zone, counted_at timestamp with time zone, figures jsonb, wrong text"]]}
+OUT {"q": "rights", "ms": 9, "part": 0, "rows": [["ai_trader_engine", "INSERT,SELECT,UPDATE"], ["ai_trader_runtime", "SELECT"]]}
+OUT {"q": "engine reads", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "gateway reads", "ms": 1, "part": 0, "rows": [[0]]}
+ERR {"q": "gateway may not write", "error": "InsufficientPrivilege: permission denied for table replay"}
+OUT {"q": "books", "ms": 4, "part": 0, "rows": [[252, 16, 0]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0

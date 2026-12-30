@@ -75990,6 +75990,33 @@
    "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1057"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1743"
+   ],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/one-sentence",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1060",
+   "title": "One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks",
+   "finding": "To check: that a question with such a word (gorengan, multibagger, fibonacci, a word nobody knows), alone and beside other conditions, on the AI Screener's page, over a chart and over a coin's, gives the one sentence and buttons that can be pressed and answered; that the rest of the question stands first among them; that no plain question is refused for it (\"sejak akhir tahun\", \"asing jual saat naik\"); that what the program knows (no such stock, a coin has no brokers) is still said; that a chat opened again shows the same.",
+   "fix_commits": [
+    "ffd78ffc8"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/beside-drawings.ts, beside-chart.ts, terminal/src/app/lab/chat/index.ts, app/ai_screener_history.py, apps/screener-table/src/heard.ts, marks.ts, terms.json",
+   "author_test": "By its author only: tests/heard.test.ts, chat, coin and marks tests, the page's browser tests, the build beside the mockup; the model's answers written by hand.",
+   "evidence": "EXEC.md UD1060"
+  },
+  {
    "run": "agent_20261230-terminal-chat",
    "open_row": "",
    "recheck": [],
@@ -76077,7 +76104,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "errors": [
@@ -76097,6 +76124,33 @@
    "fix_note": "ERRORS M1741, Solution",
    "author_test": "By its author only: tests/heard.test.ts, the request without a model.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1741"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1743"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Read the ways to write the other words of terms.json for phrases that mean something without the jargon.",
+   "key": "agent_20261230-terminal-chat/M1743",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1743",
+   "title": "Everyday phrases were read as words of traders",
+   "finding": "Before \"saham yang naik sejak akhir tahun lalu\" the model was told that there is no figure of \"akhir tahun\"; before \"saham yang asing jual saat naik\", RSI above 70.",
+   "fix_commits": [
+    "ffd78ffc8"
+   ],
+   "fix_note": "ERRORS M1743, Solution",
+   "author_test": "By its author only: tests/heard.test.ts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1743"
   },
   {
    "key": "agents_20261230-futures-audit/A3-1-F1",
@@ -76957,6 +77011,33 @@
     "f8003f2de"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-replay",
+   "finding_id": "AI Trader statistics counted by EDGE",
+   "title": "EDGE counts what each strategy would have made on every candle, beside the count of its AI",
+   "errors": [
+    "M1742"
+   ],
+   "finding": "To check: that the counter goes in, out and pays as the live engine does (a line that is passed, a target too near, one position at a time, a candle that opens beyond the stop, a trade whose end is not in the candles); that nothing that opens, follows or closes a trade reads or waits for it, however it fails; that a failure keeps the figures of before, says why and is tried again; that the dates of an AI's test are those of the data it was given, and that two counts are only called the same or different on them; that the AI is told its own count is the main one and that nothing is held back; that the page says so where there is no count; that an open talk is sent again only when something in it is new.",
+   "fix_note": "database/migrations/20261230_110_ai_trader_replay.sql; apps/asset-indicator-worker/src/replay.ts, server.ts (askReplay, queue), past.ts (pastInput); apps/ai-gateway/app/replayed.py, engine/replay.py, engine/main.py, worker.py, main.py (begins), store.py, tools.py; apps/edge-bff/app/ai_trader.py (packed, sent); apps/edge-bff/strategy_monitor/src/ai-replay.ts, ai-chat.ts",
+   "author_test": "97 tests of the indicator service (8 new, one against an independent count on the past an AI is given), 197 of the gateway and the engine with a real PostgreSQL (four ways the counter fails while a trade goes in and comes to its target), 15 of the page's server, 104 of the page and its 21 browser parts, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Statistik strategi dihitung EDGE, di samping hitungan AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
   },
   {
    "key": "feature/ai-trader-talk",
