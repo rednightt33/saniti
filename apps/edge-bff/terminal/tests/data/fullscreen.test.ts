@@ -42,7 +42,7 @@ async function life() {
   mainCol.classList.toggle('flow-collapsed', store.get('ml.flow.collapsed') === '1');
   const search = new El(); search.id = 'symSearch'; page.set('symSearch', search); ws.id = 'workspace'; page.set('workspace', ws);
   g.document = Object.assign(new EventTarget(), { getElementById:(id: string) => page.get(id) ?? null, createElement:() => new El(),
-    querySelector:(s: string) => s === '.main-col' ? mainCol : null, documentElement:root });
+    querySelector:(s: string) => s === '.main-col' ? mainCol : null, documentElement:root, body:new El() /* a page with broker data (context.ts rightFold) */ });
   vi.resetModules();
   const { initFullscreen } = await import('../../src/ui/fullscreen');
   hold = await import('../../src/ui/panelHold');

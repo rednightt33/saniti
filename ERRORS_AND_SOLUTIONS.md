@@ -25836,6 +25836,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1719 — Six tests failed on `main` over the chat of a coin's chart though the page was right: a made-up page without a body, and a week read as a key (found 2026-12-30 by the agent in GitHub's checks of `claude/indicator-board`; fixed on that branch, on no site: tests only)
+
+- **Symptom:** `Backend tests` red on `f5e3005d2` (`main`) and on `11624c98c` alike: five tests of `terminal/tests/data/fullscreen.test.ts` ("reading 'classList'"), and `test_every_page_binding_of_a_shell_key_yields_the_key` ("binds Alt+W without preventDefault", `lab/chat/index.ts:47`).
+- **Verified root cause (both run here):** (1) since UD1045 `context.ts` `rightFold` asks `document.body` whether the page has broker data; the test's made-up document had no body. (2) The reader of `tests/test_shell_keys.py` takes the word `key` followed by a quoted `w` for the key W. A function the listener calls has a parameter `key` and, behind it, `t === 'W'`, a timeframe of a week. The page binds Alt+B alone.
+- **General class:** a check that reads source text takes a letter for what it looks like; a made-up page that holds less than the real one.
+- **Fixed (permanent):** a letter compared with another name (`t === 'W'`) is no key; with `key`, `e.key` or its lower case it still is. The made-up page has a body.
+- **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
+- **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
+- **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+
 ### M1703 — The Terminal stood still under the pointer at every live price of a coin, up to 0.75 s with six indicators (found 2026-12-29 by the user: "ada harga update, kayak nge-freeze sedikit dan tidak smooth"; fixed in `25fc40ce0`, on the beta since 2026-12-29; tested by its author only)
 
 - **Symptom:** 5M chart of a coin, the pointer moved without rest: smooth while the price stands, smooth without indicators; with six futures indicators and a price a second frames of 116 to 750 ms, about 20 over 100 ms in 14 seconds (1.9 s at half the processor's speed).
