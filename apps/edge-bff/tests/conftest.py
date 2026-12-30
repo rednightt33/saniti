@@ -231,6 +231,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261230_010_edge_bff_alerts_instrument_code.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
             # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())

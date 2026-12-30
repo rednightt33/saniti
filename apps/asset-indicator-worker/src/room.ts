@@ -16,6 +16,8 @@ import type { Input } from './compute.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published, Reach } from './files.ts';
 import { join } from './live.ts';
+import { pack, unpack } from './packed.ts';
+import type { Packed } from './packed.ts';
 import type { Contract5m, Live } from './live.ts';
 import { sig } from './read.ts';
 import type { Col } from './read.ts';
@@ -302,10 +304,6 @@ const wholeOf = (c: Coin, tf: string, bars: Bars, live: Contract5m) => { const e
 const contractMark = (stamp: string, whole: number[], s: number, live: Contract5m) => { const n = whole.length, end = n ? whole[n - 1] + s : 0, last = live.rows.find(r => r[0] === end - STEP); return `${stamp}|${n}|${whole[n - 1]}|${hashOfRows(live.rows, 0, end)}|${hashOfRows([live.paid.t, live.paid.rate], -Infinity, Infinity)}|${last?.[SPOT] != null || (live.rows.at(-1)?.[0] ?? 0) >= end}` };
 /** a short print of the rows that open in [from, to) */
 function hashOfRows(rows: readonly (number | null)[][], from: number, to: number): string { let h = 2166136261; for (const r of rows) if (r[0]! >= from && r[0]! < to) for (const ch of r.join()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0).toString(36) }
-/** the contract's rows are kept as columns of numbers (NaN: none) and laid out as rows only while they are read: as rows they took two thirds of all that is kept */
-interface Packed { doc: any; cols: [string, Float64Array][] }
-const pack = (d: any): Packed => { const names = (d.columns as string[]).filter(k => k === 't' || d[k].some((v: unknown) => typeof v === 'number')); return { doc: { ...Object.fromEntries(Object.entries(d).filter(([k]) => !d.columns.includes(k))) }, cols: names.map(k => [k, Float64Array.from(d[k], (v: any) => typeof v === 'number' ? v : NaN)]) } };
-const unpack = (p: Packed): any => ({ ...p.doc, ...Object.fromEntries(p.cols.map(([k, v]) => [k, Array.from(v, x => Number.isNaN(x) ? null : x)])) });
 function rowsOf(c: Coin, tf: string, live: Contract5m): Rows { const r = new Rows(TF_S[tf]); for (const f of c.rows.get(tf)!.files) r.addFile(unpack(f)); r.addLive(live.rows, live.paid); return r }
 /** the rows of a published document that open in [from, to) */
 function span(doc: any, from: number, to: number): any { const t = doc.t as number[], at = (x: number) => { const i = t.findIndex(y => y >= x); return i < 0 ? t.length : i }, a = at(from), z = at(to); return { ...doc, ...Object.fromEntries(doc.columns.map((k: string) => [k, doc[k].slice(a, z)])) } }

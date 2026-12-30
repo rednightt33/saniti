@@ -22,6 +22,9 @@ read-only). The contract it serves: [`apps/edge-bff/alerts/CONTRACT.md`](../edge
   dialog uses too) with the backtest core's `compare` and `channel`.
 - **Timeframes:** 5m, 15m, 1h, 4h (published intraday bars + Redis's bars of the timeframe), 1D (daily + Redis's D bar),
   1W and 1M (built from the daily bars by the Terminal's `aggregateRows`).
+- **Coins (EXEC-COIN-ALERTS):** `src/coins.ts` reads an instrument of the asset door with the readers the AI traders' engine has (`apps/asset-indicator-worker/src/files.ts`, `live.ts`): the published candles, those of Redis-Assets after them,
+  joined by their links, on the coin's own clock (UTC, a week to its Sunday, 30m too). `src/contract.ts` makes a futures indicator a series of the grammar: the Terminal's formulas on the page's own rows (`derivativeRows.ts`), whole candles
+  alone. `tests/coins.test.ts` holds every output of every indicator equal to what the pane draws.
 
 ## Routes
 
@@ -38,7 +41,7 @@ The key is `x-alert-worker-key` = `ALERT_WORKER_KEY` (the same value as edge-bff
 `src/config.ts` lists every variable. Required: `ALERT_WORKER_KEY` (32 characters or more), `TERMINAL_URL`,
 `TERMINAL_PROXY_KEY`, `ALERT_FILE_ORIGIN` (the bucket origin, as the backtest worker's `BACKTEST_FILE_ORIGIN`). Optional:
 `LIVE_REDIS_URL` (the read-only Redis user, as edge-bff's `LIVE_REDIS_URL`; without it the alerts read the published bars
-only), `ALERT_EVAL_SECONDS` (15), `ALERT_REFRESH_SECONDS` (300), `ALERT_CYCLE_BUDGET_MS` (5000: the longest one reading of every alert should take; EXEC-ALERT-LINE-GAP step 7), the cache and HTTP limits. A missing or invalid variable
+only), `ASSET_REDIS_URL` (the read-only user of Redis-Assets, as edge-bff's `EDGE_ASSET_REDIS_URL`; without it the coins' alerts read the published candles, a day behind), `ALERT_EVAL_SECONDS` (15), `ALERT_REFRESH_SECONDS` (300), `ALERT_CYCLE_BUDGET_MS` (5000: the longest one reading of every alert should take; EXEC-ALERT-LINE-GAP step 7), the cache and HTTP limits. A missing or invalid variable
 stops the start with a message that names it, never its value.
 
 ## Run and test
@@ -88,6 +91,8 @@ row over the budget, at a live source failing for five minutes, and when both ar
 - One reading costs one Redis read per (ticker, timeframe) and, every `ALERT_REFRESH_SECONDS`, one terminal-api call
   per (ticker, timeframe) for the names of its files (`/bundle`; a file is read only when it is a new one); a condition
   is computed again only when its bars or the alert changed.
+- A coin's futures figures: nothing is asked of Redis between two closes of 5 minutes. 120 alerts on 12 coins in three timeframes (36 pairs, real files, 30 December 2026): the process 300 MB with the image's two limits
+  (544 without them), 0.022 vCPU, no reading over 2.8 s, the first one after a start.
 - A Flow value is computed on the whole broker history at every new data date (as the Backtest reads it); a Flow alert is
   1D, once or once per bar (edge-bff refuses the others).
 

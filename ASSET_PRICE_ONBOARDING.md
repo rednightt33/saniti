@@ -177,7 +177,8 @@ komoditas, FX, indeks atau saham luar negeri, ini harus dibangun dulu:
 | Harga 0 atau negatif | syarat tabel `asset_price` (`open > 0`, `low > 0`, `close > 0`) | baris ditolak |
 | Daftar aset selain dari CoinMarketCap | `discover.py`, `cmc_id` sebagai nomor unik di `loader.py` | kelas baru butuh penyusun daftar dan nomor unik sendiri |
 | Gambar logo | `publisher.py` `LOGO_SOURCES` hanya untuk CRYPTO | halaman menampilkan inisial |
-| Screener, Backtest, alert, Watchlist | belum membaca aset berkelas | tidak tersedia; tombolnya diredupkan |
+| Screener, Backtest, Watchlist | belum membaca aset berkelas | tidak tersedia; tombolnya diredupkan |
+| Alert | membaca aset yang pasarnya buka 24 jam (`apps/alert-worker/src/coins.ts`, jam UTC); indikator futures hanya untuk yang punya kontrak | aset baru yang buka 24 jam ikut sendiri; yang punya jam bursa ditolak sampai ada kalendernya |
 | Chat AI di Terminal (beta, UD1045) | menjawab aset yang chartnya terbuka, dihitung di browser dari candle dan data futures yang sudah dimuat chart; jam pasarnya dibaca dari `market` di manifest | aset baru ikut sendiri; angka futures hanya untuk yang punya kontrak |
 
 Kerjakan di lapisan data (satu tabel kalender: zona waktu, jam buka, hari libur, keterlambatan, hari per tahun), lalu pemuat, worker, publisher dan halaman membacanya.

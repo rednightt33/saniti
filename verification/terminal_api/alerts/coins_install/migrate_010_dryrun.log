@@ -1,0 +1,10 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG DRYRUN 20261230_010_edge_bff_alerts_instrument_code.sql sha256=1a79cbac38280c5a57d690dd178a721d26148f1ffe339e7eb05d080e3b9009e0
+MIG DRYRUN_BODY_OK 20261230_010_edge_bff_alerts_instrument_code.sql
+OUT {"q": "checks", "ms": 7, "part": 0, "rows": [["edge_bff.alert_events", "alert_events_ticker_check", true, "CHECK (((ticker ~ '^[A-Z0-9]{1,12}$'::text) OR (ticker ~ '^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$'::text)))"], ["edge_bff.alerts", "alerts_ticker_check", true, "CHECK (((ticker ~ '^[A-Z0-9]{1,12}$'::text) OR (ticker ~ '^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$'::text)))"], ["edge_bff.alerts", "alerts_timeframe_check", true, "CHECK ((timeframe = ANY (ARRAY['5m'::text, '15m'::text, '30m'::text, '1h'::text, '4h'::text, '1D'::text, '1W'::text, '1M'::text])))"]]}
+OUT {"q": "alerts", "ms": 3, "part": 0, "rows": [["beta", "active", 1]]}
+OUT {"q": "events", "ms": 4, "part": 0, "rows": [["beta", 4]]}
+OUT {"q": "locks_waiting", "ms": 4, "part": 0, "rows": [[0]]}
+JOB_DONE MIGRATION DRYRUN
+JOB_EXIT 0
