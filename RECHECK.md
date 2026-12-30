@@ -335,9 +335,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/one-sentence` | One fixed sentence for whatever cannot be answered; a word EDGE has no figure of never lists stocks | `ffd78ffc8` | beta |
 | Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 | Strategy Monitor: the Indicators tab | `feature/indicator-board` | A table of indicator values: a row per coin, a column per indicator and timeframe, a chart, the latest signals and a map of 24 hours | `e1e6a0e07`, `4da2fceca`, `3b3a69567`, `b4e96f9a7`, `7f8d32551`, `4b2655d89`, `d45346003`, `1b609c315` | beta |
-| Charts | `feature/charts-by-finger` | A finger moves, zooms and reads every chart of the shared module on a phone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | branch |
+| Charts | `feature/charts-by-finger` | A finger moves, zooms and reads every chart of the shared module on a phone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta |
 
-## Menunggu uji ulang: 1773 item
+## Menunggu uji ulang: 1779 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -707,8 +707,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 59 | 0 | 0 | 0 |
-| Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 1 | 12 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 65 | 0 | 65 | 0 | 0 | 0 |
+| Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4232,7 +4232,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-futures-audit/A3-16` | Negative Offset: the newest candles say "Read when the candle closes" | `f8003f2de` | beta | M1728 | 0 |
 | `agents_20261230-futures-audit/A3-17` | 999,999 is written "1000.00K", 999,999,999 "1000.00M" | `f8003f2de` | beta | M1734 | 0 |
 
-### The AI Screener and the AI chat in the Terminal's right panel (lab) (59)
+### The AI Screener and the AI chat in the Terminal's right panel (lab) (65)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4263,6 +4263,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/figures-6` | Net Flow / Turnover or Persistence of the "Top gross buyers" becomes the net buying of FOREIGNERS, not the nearest choice | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-7` | Broker Buy Breadth as "Number of brokers" is listed with a % sign | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-10` | "5 / 10 / 13 hari terakhir" of broker data ends on 23 December, a week before the question, and no word of the answer says so | `0f79ec041`, `9efefdddf` | beta | M1786 | 0 |
 | `agents_20261230-screener-audit3/figures-11` | "kenapa turun dalam banget di sini?" over 12 to 23 October is answered with why INDY fell on 30 December | `163968f4c`, `f70fb0623` | beta | M1752 | 0 |
 | `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-13` | Names and chips that contradict or hide the setting used | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
@@ -4295,40 +4296,45 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/process-11` | A slow answer is signed "Low" though High was chosen, and shows half of what is counted against the day | `f70fb0623` | beta | M1754 | 0 |
 | `agents_20261230-screener-audit3/process-13` | A long indicator name pushes "5 days later" out of the panel, at its usual width too | `f70fb0623` | beta | M1754 | 0 |
 | `agents_20261230-screener-audit3/process-14` | On a phone the model's name is cut where the models differ: "DeepSeek V4.1 Flash 1…" | `f70fb0623` | beta | M1754 | 0 |
+| `agent_20261230-combinations/M1770` | "3 candles ago" and "at least 9 candles ago" | `0f79ec041` | beta | M1770 | 0 |
+| `agent_20261230-combinations/M1771` | An average price for a whole sector, and "investor asing" of brokers | `0f79ec041`, `c7a5265f6` | beta | M1771 | 0 |
+| `agent_20261230-combinations/M1785` | Which broker bought most of a sector's stocks | `0f79ec041`, `a36edec4e` | beta | M1785 | 0 |
+| `agent_20261230-combinations/M1786` | "Asing" gone from the sentence of a table over some days | `9efefdddf` | beta | M1786 | 0 |
+| `agent_20261230-context/M1787` | What the data is, told to the model before any rule | `30b5865ea` | beta | M1787 | 0 |
 
 ### Strategy Monitor: the Indicators tab (13)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agent_20261230-indicator-board/M1724` | A cell of the Indicators tab could miss a signal of some candles ago | `2e799b904` | beta | M1724 | 0 |
-| `agent_20261230-indicator-board/M1790` | Long/Short Trap of another number of days than 3 said a different figure in every timeframe | `41dd99fcc` | branch | M1790 | 0 |
-| `agent_20261230-indicator-board/M1791` | The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down | `41dd99fcc` | branch | M1791 | 0 |
-| `agent_20261230-indicator-board/M1792` | "Only if also" on longer candles read what nobody knew yet | `41dd99fcc` | branch | M1792 | 0 |
-| `agent_20261230-indicator-board/M1793` | Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle | `41dd99fcc` | branch | M1793 | 0 |
-| `agent_20261230-indicator-board/M1794` | HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them | `41dd99fcc` | branch | M1794 | 0 |
-| `agent_20261230-indicator-board/M1795` | The Indicators tab said "Live" of figures that were not | `41dd99fcc` | branch | M1795 | 0 |
-| `agent_20261230-indicator-board/M1796` | One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times | `41dd99fcc` | branch | M1796 | 0 |
-| `agent_20261230-indicator-board/M1797` | On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window | `41dd99fcc`, `f77b71e5b` | branch | M1797 | 0 |
-| `agent_20261230-indicator-board/M1798` | The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced | `41dd99fcc` | branch | M1798 | 0 |
-| `agent_20261230-indicator-board/M1799` | One press in six on a cell of the Indicators tab did nothing | `41dd99fcc` | branch | M1799 | 0 |
-| `agent_20261230-indicator-board/M1800` | After a tap that also chose something the crosshair was gone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | branch | M1800 | 0 |
-| `agent_20261230-indicator-board/M1801` | On a phone a window opened from the Terminal's right panel lay under that panel | `60df3eabf` | branch | M1801 | 0 |
+| `agent_20261230-indicator-board/M1790` | Long/Short Trap of another number of days than 3 said a different figure in every timeframe | `41dd99fcc` | beta | M1790 | 0 |
+| `agent_20261230-indicator-board/M1791` | The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down | `41dd99fcc` | beta | M1791 | 0 |
+| `agent_20261230-indicator-board/M1792` | "Only if also" on longer candles read what nobody knew yet | `41dd99fcc` | beta | M1792 | 0 |
+| `agent_20261230-indicator-board/M1793` | Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle | `41dd99fcc` | beta | M1793 | 0 |
+| `agent_20261230-indicator-board/M1794` | HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them | `41dd99fcc` | beta | M1794 | 0 |
+| `agent_20261230-indicator-board/M1795` | The Indicators tab said "Live" of figures that were not | `41dd99fcc` | beta | M1795 | 0 |
+| `agent_20261230-indicator-board/M1796` | One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times | `41dd99fcc` | beta | M1796 | 0 |
+| `agent_20261230-indicator-board/M1797` | On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window | `41dd99fcc`, `f77b71e5b` | beta | M1797 | 0 |
+| `agent_20261230-indicator-board/M1798` | The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced | `41dd99fcc` | beta | M1798 | 0 |
+| `agent_20261230-indicator-board/M1799` | One press in six on a cell of the Indicators tab did nothing | `41dd99fcc` | beta | M1799 | 0 |
+| `agent_20261230-indicator-board/M1800` | After a tap that also chose something the crosshair was gone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta | M1800 | 0 |
+| `agent_20261230-indicator-board/M1801` | On a phone a window opened from the Terminal's right panel lay under that panel | `60df3eabf` | beta | M1801 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1773 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1779 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 182 |
+| `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 311 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2946** |
+| **Total** | | **2951** |
 
-Dari 182 baris `open`, 115 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

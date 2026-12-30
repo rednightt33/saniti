@@ -72,7 +72,7 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 |---|---|---|---|
 | `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
 | `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
-| `table` | figures by sector or investor, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
+| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`; of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
 | `days` | on which days one stock met something | `Screener.days`, the 21 days the table keeps | `view.ts` |
 | `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
 | `explain` | what a thing means, or what the answer above used | `explain.ts`: the catalog's own text, put into words by a second, short call without reasoning | `view.ts` |
@@ -81,7 +81,11 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 
 The program itself adds a ninth outcome, `unread`: both tries were refused. It is a defect of ours, not of the person's words: read why (section 6).
 
-**What the model is sent.** The rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
+**What it is told before any rule** (`context.ts`, UD1082, M1787): its part, then in ten points how the data is built and what the words for it mean: stocks, the three kinds of data and what each does not know, amounts and signs, the three labels of a trade (broker, investor type of 2, market of 3), the 4 types
+of broker, what somebody did, who, when, several readings, what is not there. The numbers are counted from the data. **What a thing IS goes there; how it is WRITTEN in the form goes into the rules; neither is said in both.** It names no field and no indicator (`tests/chat.test.ts` holds that). The connector reads its second part too, in `how_to_ask`. What the program works out from the
+model's text (`heard.ts`, `shownIn`: which words the text knows already) reads it without this part (`withoutContext`): a word explained there still gets its hint. A change of it is held against `verification/screener/ask_trial/blind.mjs`, before and after.
+
+**What the model is sent.** That context, the rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
 the ready-made screens, the topics, what is not in the data. Then the last 4 turns (of a longer conversation its first and the newest three, and how many are left out, M1754), each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
 by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
 
@@ -103,10 +107,12 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `asMany` | "5 saham" and a ranking of another number |
 | `theStock` | an empty `stock` although the question or the answer above names it |
 | `chartOf` | a chart asked of several stocks, or called "cannot" |
+| `atMoment` | "3 candle lalu", "minimal 9 candle lalu" and another moment in the form, or none (M1770) |
 | `standsIn` | a list, marked days, a test or a table under a question with a word EDGE has no figure of (`near`, `none` in `terms.json`): its nearest indicator, or the rest of the question alone. Written so again, it is `cannot` (`no-figure.ts`) |
 | `misnamed` | a name EDGE shows for an indicator ("net ratio") that the model says it took for something else, or for what is not in the data (`names.ts`); such names are told beside the question that holds one, for the dictionary has them not |
 | `overChart` | asked over the Terminal's chart, a list of the whole market for a question that names no stock and asks for none (`on-chart.ts`, section 10) |
 
+**A moment some candles back** (`ago`, M1770): "3 candle lalu" is that very candle, "minimal 9 candle lalu" from 9 to 20 back, "dalam 3 candle terakhir" stays `within`. The question's own words are read by the program too (`momentsIn` in `said-in.ts`); where the form says another moment it is asked for once more.
 **What a question says in words** (`said-in.ts`, M1749): these checks read "tiga puluh lima", "setengah triliun", "antm" and "ato" as they read 35, 0,5 triliun, ANTM and "atau". **The numbers behind an indicator's name** (`numbers-asked.ts`, M1750): "MACD 5 35 5" beside a
 chart is worked out so; where a list has only its choices the program itself writes which were taken, whatever the model wrote. **The model's own sentences** (`own-words.ts`, M1755) are read before anything is made of the answer: one with an address, an advice, a certainty, or in a note
 a count, percent or amount that stands neither in the question nor in the request, is left out. What is still being made (`BEING_MADE`) is told at once, without a second call.
@@ -123,7 +129,8 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `A_MINUTE` | `apps/screener-table/src/ask.ts` | 10 | questions a minute of one person |
 | `WHOLE_MS` | `apps/screener-table/src/ask.ts` | 60000 | milliseconds for the model in all; edge-bff waits 75 seconds |
 | `MOST_AGAIN` | `apps/screener-table/src/ask.ts` | 10 | answers of a kept conversation worked out again at once |
-| `SLOW_MS` | `apps/screener-table/src/model.ts` | 6000 | after so long the model is asked a second time, the first answer is taken |
+| `SLOW_MS` | `apps/screener-table/src/model.ts` | 4000 | after so long the model is asked a second time, the first answer is taken (6000 until UD1063: about half of the questions are asked twice now, US$ 0.0001 to 0.0003 more each) |
+| `MOST_STOCKS` | `apps/screener-table/src/average.ts` | 150 | stocks whose average prices are told in one table; each has a broker file of its own (48 banks: 3.5 s; the largest sector, 139 stocks: 8.6 s, 3.5 s of them CPU, up to 55 MB for the moment; ERRORS M1771) |
 | `LONGEST` | `apps/screener-table/src/model.ts` | 12000 | tokens of a reply on High and Max |
 | `SOON` | `apps/screener-table/src/model.ts` | 6000 | tokens of a reply on Low |
 | `MAX_CONDITIONS` | `apps/screener-table/src/screen.ts` | 20 | conditions of a screen |
@@ -141,7 +148,7 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 
 - **The day's money:** `SCREENER_TABLE_ASK_USD`, US$ 2 for everybody together, kept in `asked.json` beside the table (M1632). There is no limit a day for one person yet, and with reasoning Max one empties it in 28 minutes (UD1027). A call that was given up is counted at US$ 0.004 at least (M1755).
 - **A question costs** US$ 0.0004 to 0.0015; the first after a new table or new rules about 0.0014 to 0.0022, for the provider reads the whole text once; two calls or a slow provider up to 0.0034. An answer takes 1.5 to 5 s, at times 10 to 20.
-- **The text's length:** `tests/chat.test.ts` refuses rules and dictionary over 77,600 characters on its invented table (85,000 on the real one). To make room take words out first; a higher limit is told to the user with its cost.
+- **The text's length:** `tests/chat.test.ts` refuses context, rules and dictionary over 87,000 characters on its invented table (94,000 on the real one; 77,600 and 85,000 before the context, UD1082). To make room take words out first; a higher limit is told to the user with its cost.
 - **The models** (`model.ts` `MODELS`, the first is where a reader starts; changing the list needs the user's word): `deepseek/deepseek-v4.1-flash-1214`, `deepseek/deepseek-v4.1-flash-1017`, `deepseek/deepseek-v4.1-flash`, `xiaomi/mimo-v2.6-flash`. Low reads as well as High in the
   trials and is quicker; MiMo without its reasoning reads one in five wrong. A change runs `scripts/generate_ai_models_doc.py`.
 - **The page's weight** (`apps/edge-bff/ai_screener/tests/bundle.test.mjs`): the first script under 149,000 bytes (148,430 on 2026-12-29: **nearly full**). What opens on a press goes into `press.ts`, cards into `cards.ts`, a chart into `panes.ts`, each a file of its own.
@@ -153,7 +160,7 @@ Before any of it: is it there already under another name? `GET /v1/said/find?q=`
 
 | What | Start at | Then |
 |---|---|---|
-| **A word people use** that is read wrong or refused | the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
+| **A word people use** that is read wrong or refused | first: is it what the thing means (`context.ts`, a principle that settles its whole class) or how it is written; then the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
 | **An indicator, a filter, a setting** | `catalog.json`; a new choice goes at the **end** of its list, for saved screens name it by its place (`tests/places.json`) | `node scripts/build-series.mjs`; its phrase in `say.json`; `tests/table.test.ts` holds it to the Terminal's formula. No formula is written here. **The next round works everything out again** (9 to 15 minutes, 3 to 4 GB): tell the user first |
 | **A figure another EDGE page shows** | a file like `page-pnl.ts`, an entry in `pages.ts` | the page's own functions, never a copy; a comparison over the whole published file |
 | **A topic** | `topics.json` | its readings by hand in `tests/topics.test.ts` |
@@ -210,6 +217,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 |---|---|---|---|
 | A part of the question is gone and nothing says so | a field is read by one reader and not by the other; a reader returns before the rest | every field is used or refused; try the field with **every** kind of answer, not with the one it was made for. `form.ts`, `lost`, `either`, `otherCandles`; a check is tried with the same thing said in words, in small letters and in slang | M1507, M1510, M1555, M1559, M1612, M1670, M1749, M1752 |
 | The words of an answer name another setting, side or day than the one that was worked out | the figure and its label are made from two sources | one source for both (`paramsOf`, `withName`), and a test over the whole catalog that compares the number in the words with the one in the series | M1699, M1717, M1747, M1751, M1753 |
+| "EDGE cannot answer", and it can for fewer stocks or with one word less | a limit, or who the buyer is, told to the model in a refusal it cannot act on; the person hears the fixed sentence | a refusal for size ends in a smaller answer that says so; what the question says in as many words ("investor asing" beside brokers) the program puts in the form itself (`theirs` in `chat.ts`) | M1771, M1785 |
 | "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |
 | A refusal where only one thing can be meant | the form is stricter than the sense, and a second call is paid for | read it as that one thing in the program (`asNumber`, `theStock`) | M1594, M1690 |
 | The next question does not know the answer above | a new kind of answer or a table was not put among the turns | section 5, steps 4 and 5 | M1585, M1617, M1621, M1674 |

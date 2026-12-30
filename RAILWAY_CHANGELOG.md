@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
+
+- **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.
+- **Sync:** `origin/main` (`c74f7fab4`) merged before; nothing WAITING or BUILDING. The beta had moved to `f70276fbc` by another session (its files of the alerts and the phone), which is in this commit.
+- **1. `screener-table-beta` `2331458b`** (it was `7cdcd8dc`) SUCCESS 14:09 UTC. **2. `main` `c74f7fab4` to `8c24e53e3`: `edge-bff` `0132dcd1`** (it was `de30fd85`) SUCCESS 14:24 UTC, `/version` `8c24e53e3`. No migration, no variable; the table was not worked out again.
+- **Read back:** the connector's `how_to_ask` begins with the market and its data. On the engine, no model asked (`verification/screener/new_screener/tables_live.py`): average prices of AK, BK and ZP for foreign clients in 39 healthcare stocks 2.8 s, of all foreigners in the 139 stocks of the largest sector 7.6 s, the brokers of the energy stocks 0.1 s; asked again 0.03 s.
+- **Rollback:** `screener-table-beta` from `d44346b5b`; `main` back to the pages of `f70276fbc` by a revert.
+
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?" The live site is not in it.

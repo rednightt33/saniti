@@ -11,7 +11,7 @@ import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 /** the same of a coin's chart, in one file with the formulas (over-coin.ts) */
 export { bigCoin, levelsOf, nowOf, overCoin } from './over-coin.ts';
 
-export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
+export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; /** and on none newer than so many back */ ago?: number; with?: { def: SeriesDef; br: string }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
 /** what a state is read by, as the service writes it (apps/screener-table src/marks.ts) */
 export interface Marked { s: State; l: Limits; gap?: SeriesDef; pct?: 1; lo?: SeriesDef; hi?: SeriesDef; up?: SeriesDef; dn?: SeriesDef; meas?: Record<string, unknown>; flow?: 1; plain?: 1 }
 type Bar = ReturnType<typeof everyBar>;
@@ -55,7 +55,7 @@ export function overChart(read: DaysRead, x: ChartData): OverChart | null {
     const on = holdsOn(c.how, N, own ?? (() => NaN), other, () => all); met.push(on); figs.push(own && !c.with ? own : null);
     // the first candle on which it can be told at all: a figure's own first, the first on which a line has two sides; a signal's is the first there is
     let until = N - 1; let k = 0; if (own) while (k < N && (Number.isNaN(own(k)) || other && Number.isNaN(other(k)))) k++; else if (all.side) while (k < N && !all.side(k)) k++; for (const g of [c.def.group, c.with?.def.group]) if (g === 'flow') { k = Math.max(k, firstRow); until = Math.min(until, lastRow) } else if (g === 'trade') { k = Math.max(k, x.dates.indexOf(trade!.dates[0])); until = Math.min(until, x.dates.indexOf(trade!.dates.at(-1)!)) }
-    if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') k = Math.max(k, until + 1 - c.back) } lo.push(k); hi.push(until);
+    if (c.ago) on.fill(0, Math.max(0, until + 1 - c.ago)); if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') k = Math.max(k, until + 1 - c.back) } lo.push(k); hi.push(until);
   }
   const { need, from, to, each } = toldOver(read, met, lo, hi, N), on: OverChart['on'] = [];
   for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });

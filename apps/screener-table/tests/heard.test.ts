@@ -52,6 +52,11 @@ test('a word EDGE has no figure of: the model is told, a list by its nearest ind
   // told once, the model answers as it should; where the question says itself what it takes the word for, its second answer stands. A word used for something else gets the fixed sentence too: a model that insists is no reason to show a list in its place (ERRORS M1748)
   assert.equal((await says(`${q} dong`, { conditions: [side] }, no)).kind, 'cannot'); assert.equal((await says('gorengan, maksudnya ATR in Percent di atas 5', { conditions: [C('I31', 'above', 5)] }, { conditions: [C('I31', 'above', 5)] })).kind, 'screen'); assert.equal((await says('saham yang RSI di bawah 90, buat spring cleaning', { conditions: [C('I13', 'below', 90)] }, { conditions: [C('I13', 'below', 90)] })).kind, 'cannot');
 });
+test('a word of buying or selling says only the side: beside a buyer it is no hint of a figure that cannot be of that buyer; a word of something else stays (EXEC UD1082)', () => {
+  const of = (q: string) => heardIn(q, prompt, S, cat, () => true).map(x => [x.said, x.xs[0].i]);
+  for (const q of ['domestik lagi buang saham apa', 'ritel buang barang di saham apa', 'YP lagi buang saham apa', 'institusi nampung saham apa']) assert.deepEqual(of(q), [], q);
+  assert.deepEqual(of('saham yang lagi dibuang').map(x => x[1]), ['FL58'], 'nobody named'); assert.ok(of('asing beli saham yang lagi sideways').some(x => x[0] === 'sideways'), 'no word of buying');
+});
 test('a share asked for is told as a share, not as a count alone', async () => {
   const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');
 });
