@@ -10,7 +10,9 @@ import { empty, TF_S, TIMEFRAMES } from './bars.ts';
 import type { Bars } from './bars.ts';
 
 export interface Instrument { symbol: string; name: string; pair: string; venue: string; quote: string; decimals: number | null }
-export interface Published { stamp: string; instrument: Instrument; bars: Record<string, Bars>; yearBars: Record<string, number | null>; contract: { name: string; docs: Record<string, any[]> } | null }
+/** where the past of a timeframe begins, the older files included: the first candle that both the price and the contract are published of, and the first one each column of the contract is known of */
+export interface Reach { from: number; begins: Record<string, number> }
+export interface Published { stamp: string; reach?: Record<string, Reach>; instrument: Instrument; bars: Record<string, Bars>; yearBars: Record<string, number | null>; contract: { name: string; docs: Record<string, any[]> } | null }
 export interface FilesOptions { url: string; proxyKey: string; fileOrigin: string; fetch?: typeof fetch; timeoutMs?: number; maxBytes?: number }
 /** an asset this service cannot read, for a reason that waiting does not change */
 export class NotSupported extends Error {}
@@ -52,13 +54,13 @@ export class AssetFiles {
     const raw = await this.ask(f.url, {}, 'The list of assets'), doc: any = f.sha256 ? await inflateVerified(raw, f, 'The list of assets', this.max) : await decodeColumnar(raw, 'The list of assets', this.max);
     return (doc.ticker as string[]).filter((_, i) => doc.calendar?.[i] === CALENDAR);
   }
-  /** the files of `ticker`; null: the publication is still the one named `have` */
-  async read(ticker: string, have = '', timeframes: readonly string[] = TIMEFRAMES): Promise<Published | null> {
+  /** the files of `ticker`; null: the publication is still the one named `have`. `span`: the days to read of a timeframe, older files too; without it what a chart opens with */
+  async read(ticker: string, have = '', timeframes: readonly string[] = TIMEFRAMES, span?: (tf: string) => { since: string; until?: string }): Promise<Published | null> {
     const m = await this.api(`/manifest/${ticker}`, `The manifest of ${ticker}`), stamp = String(m?.generated_at ?? '');
     if (stamp && have === stamp) return null;
-    const out: Published = { stamp, instrument: null as any, bars: {}, yearBars: {}, contract: null };
+    const out: Published = { stamp, reach: m?.past ?? {}, instrument: null as any, bars: {}, yearBars: {}, contract: null };
     for (const tf of timeframes) {
-      const what = `The ${tf} files of ${ticker}`, b = await this.api('/bundle', what, { ticker, datasets: tf === '1D' ? ['price'] : [], ...(tf === '1D' ? {} : { timeframe: tf }), derivatives: tf }), i = b?.instrument;
+      const what = `The ${tf} files of ${ticker}`, b = await this.api('/bundle', what, { ticker, datasets: tf === '1D' ? ['price'] : [], ...(tf === '1D' ? {} : { timeframe: tf, ...span?.(tf) }), derivatives: tf }), i = b?.instrument;
       if (i?.calendar !== CALENDAR) throw new NotSupported(`${ticker}: its market is not open all day (calendar ${JSON.stringify(i?.calendar ?? null)}).`);
       out.instrument ??= { symbol: String(i.symbol ?? ticker.split(':')[1]), name: String(i.name ?? ''), pair: String(i.pair ?? ''), venue: String(i.venue ?? ''), quote: String(i.quote ?? ''), decimals: Number.isInteger(i.price_decimals) ? i.price_decimals : null };
       const d = tf === '1D' ? b.datasets?.price : b.datasets?.intraday, p = b.datasets?.derivatives;

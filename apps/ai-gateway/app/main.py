@@ -14,6 +14,7 @@ import logging
 import sys
 import time
 from contextvars import ContextVar
+from datetime import date
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -24,7 +25,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import config
 from .checks import Refused
 from .door import Door, trader_of_request
-from .links import Links
+from .links import FREE, Links
 from .store import Store
 from .tools import FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, build, report_csv
 from .worker import Unavailable, Worker
@@ -105,8 +106,14 @@ def create_app(settings=None, store=None, worker=None):
             raise Refused('This experiment is finished. A new test is a new experiment.')
         if q.get('ticker') not in e['tickers']:
             raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
-        past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators']), 'gzip' in request.headers.get('accept-encoding', '')
-        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker']}
+        days = {k: q[k] for k in FREE if q.get(k)}
+        for k, v in list(days.items()):
+            try:
+                days[k] = date.fromisoformat(v).isoformat()
+            except ValueError:
+                raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
+        past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
+        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days}
 
         async def parts():
             size, wrong = 0, 'cut off'

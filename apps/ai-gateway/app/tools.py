@@ -416,6 +416,19 @@ def account_text(a, now=None, catalog=None):
 
 
 PRICES = ('open', 'high', 'low', 'close')                   # a stop and a target are met by the high and the low, not by the close
+BEGINS = {'oi': 'open interest', 'ls': 'long and short accounts', 'fr': 'running funding', 'lo': 'liquidations'}
+
+
+def further(frame, step, now):
+    """how far back a coin's past goes with the older files, where that is further than it goes without them, and which futures figures begin later"""
+    reach = frame.get('reach')
+    if not reach or reach['from'] > now - (frame['past'] + 2) * step - 2 * 86400:
+        return ''
+    day = lambda t: datetime.fromtimestamp(t, timezone.utc).date().isoformat()  # noqa: E731
+    late = [f'{name} from {day(t)}' for k, name in BEGINS.items() if (t := reach['begins'].get(k)) and t > reach['from'] + 7 * 86400]
+    return f'; from {day(reach["from"])}: {(now - reach["from"]) / step:,.0f} candles' + (f', {", ".join(late)}' if late else '')
+
+
 ENDS = {'stop': 'stop', 'target': 'target', 'ai': 'closed by you', 'gap': 'opened past the stop', 'time': 'its time was over'}
 
 
@@ -672,15 +685,16 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
-        """Write an idea down before testing it, and get the address of the past data for it: the whole published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, longer ones as far as there is data; the last day is not in it yet. Without an open experiment there is no past data."""
+        """Write an idea down before testing it, and get the address of the past data for it: the published past with the indicators you name, one coin per file. 5m and 15m reach some months back, 1h up to two years, 4h up to six; with &from=DAY behind an address as far as its line says; the last day is not in it yet. Without an open experiment there is no past data."""
         coins, [tf], keys = await worker.coins(), await frames([timeframe]), await items(indicators)
         for t in tickers:
             known(t, coins, 'coin that is read')
         tickers = list(dict.fromkeys(tickers))
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
-        files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]:,} candles, {held[t] * step / 86400:.0f} days)' if t in held else '') for t in tickers)
-        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n'
+        files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]["past"]:,} candles, {held[t]["past"] * step / 86400:.0f} days{further(held[t], step, time.time())})' if t in held else '') for t in tickers)
+        longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
+        return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A value stands at the close of its candle: go in at the next open. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
                 'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
 

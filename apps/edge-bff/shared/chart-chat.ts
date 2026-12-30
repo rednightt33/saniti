@@ -8,7 +8,7 @@ export interface ChatChart { /** its ticker */ t: string; name: string; /** the 
 export type Shape = { id: string; tone: 'up' | 'down' | 'ink'; /** its name on the chart */ label: string; /** where it comes from: "peak of 3 Dec" */ note: string } & (
   | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string; /** a line that begins at a candle, not at the left edge */ from?: string }
   | { kind: 'trend'; a: { at: string; v: number }; b: { at: string; v: number }; /** where the line stands on the newest candle */ now: number }
-  | { kind: 'day'; /** the candle's key */ at: string; /** of days in a row, the last of them */ to?: string; /** its number, the oldest 1 */ n: number }
+  | { kind: 'day'; /** the candle's key */ at: string; /** of days in a row, the last of them */ to?: string; /** its number, the oldest 1 */ n: number; /** its band stands on the prices and in the panes of these indicators alone; left out: in every pane */ panes?: readonly string[] }
   | { kind: 'note'; /** a candle with what it did in a small card: `label` its first line, `note` its second */ at: string; n: number; /** how much it matters beside the others: where the room is short, the greater ones have their card */ size: number }
   | { kind: 'band'; /** a period in which somebody bought or sold, `label` how much */ from: string; to: string; n: number }
   | { kind: 'box'; /** a trade of the past: from the candle it was bought on to the one it ended on, at these prices; `label` what it made */ from: string; to: string; buy: number; sold: number; n: number; /** the prices it was to be sold at */ goal?: number; stop?: number }
@@ -26,7 +26,7 @@ export interface Likeness { /** the candles looked for, and how many */ from: st
   near: LikePeriod[]; /** where none is near: the closest, and what parts it from the picked one */ next: (LikePeriod & { at: string; went: boolean }) | null; /** the candles looked through; `late`: the indicator that begins after the chart does */ since: string; until: string; late: string | null; after: number; /** its candles were picked by their time, not by their day */ times?: boolean }
 export interface ChatHost {
   chart(): ChatChart | null;
-  /** hears another ticker, timeframe, chart in front, and days picked or let go */
+  /** hears another ticker, timeframe, chart in front, another setting of an indicator, and days picked or let go */
   watch(fn: () => void): void;
   /** the days are picked on the chart, as Alt+B does */
   pick(): void;

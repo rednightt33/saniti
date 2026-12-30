@@ -25836,6 +25836,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tested:** the look check, one step each; `tests/ai.test.ts`; `tests/test_ai_trader.py`.
 - **Lesson:** the page shows what the engine says, and counts nothing it was told.
 
+### M1723 — A new setting of the publisher for eleven coins made it write all 486 again (found 2026-12-30 in its first run, stopped after two minutes; fixed the same hour, on `dev`; tested by its author only)
+
+- **Symptom:** `event="planning" todo=486 why={"all":486}` where 11 were meant.
+- **Verified root cause (`apps/asset-publisher/publisher.py`):** `state.json` keeps `parts`, how the files are cut, and a run that finds other `parts` writes every asset anew. The new setting (how deep the coins with a contract are published) was put into it.
+- **General class:** a fingerprint that decides over everything is given what concerns a few. The tests ran on one coin with a contract, where all and that one are the same.
+- **Fixed (permanent):** the depth stands beside `parts` (`deep`), and each contract says how deep its own files are (`depth`, `derivatives.due`): another depth writes those coins alone.
+- **Covers:** every later change of the depth, 15 and 5 minutes next. **Not:** a change of what a file looks like, which is to write all.
+- **Verified:** a test with a second coin that has no contract; the next run: `todo=11 why={"derivatives":11}`, 222 files, 272 s. The run that was stopped had finished no asset by halves: a manifest is written after its files.
+
 ### M1720 — A strategy was told of on every coin its test had tried, and a test by its first rule beside a count over all of them (found 2026-12-30 while drawing the filter on statistics; fixed on `dev` and the beta; tested by its author only)
 
 - **Symptom:** the owner asked what "2 of 22" meant beside "798 trades": the 22 were two rules on eleven coins, the 798 trades those of the first rule alone (1,531 together). `squeeze_gagal_short` runs on BTC and was told of with 1,308 trades and 43% won; its rule made 93 trades there, 59% won.
@@ -25915,6 +25924,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the words follow the unit ("tepat" in coins alone); the explanation says that there are always as many longs as shorts and what the two lines split; what could not be split is written as an amount, measured as open interest's change less longs and shorts; futures too say from when they count; a time without a contract, a feed that is late, a coin without a spot pair and an ended period's "Final 24h" are said, with the box open or shut. `inventoryDef.ts` `less`, `registry.json`.
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
+
+### M1722 — "Which stocks look like these days" leaves an indicator of the chart out without a word where the picked days are older than the server's broker data, and answers of today when a past day is asked for (found 2026-12-30 by the agent, on the user's question about a mark of 5 January; open, on the beta alone; to be fixed with EXEC UD1052)
+
+- **Symptom:** over INDY with RSI 14 and Institutional vs Retail Net on the chart and 5 January 2026 picked, the answer compares by RSI 14 alone: 42 stocks, no note, though the net flow stands on the chart (+9.1% that day, above its band). The same question with the day as `as_of` gives the same 42 of today, no note.
+- **Verified root cause (code, and the engine on this disk's files of 23 December):** `wasOf` (`apps/screener-table/src/alike-now.ts`) reads the picked days from the server's own files, which hold 160 broker days (from 4 May 2026), and passes over a figure without a value there; what is left out is told only for an indicator the Screener has no number of. The chart in the reader's browser has the value. `like` over a chart takes no `as_of` and does not say so. The page's sentence names the day it is read to, so the second is told in part.
+- **General class:** a part of the question that cannot be read is dropped instead of told (ERRORS M1721 is the same for settings).
+- **Solution (planned):** the values of the picked days come from the chart, with its settings; the same settings are made for the other stocks; what cannot be compared is named. "On that day too" is a question of its own: prices since 2018, broker data since 4 May 2026, told where it ends.
+- **Lesson:** every part of a question ends in the answer or in its note.
+
+### M1721 — The Terminal's chat marks the days of an indicator by settings that are not the chart's: only a changed length is followed (found 2026-12-30 by the agent, on the user's question "bagimana kalau user buat speisifikasi sendiri"; fixed the same day with EXEC UD1052 step 1, on the branch; tested by its author only)
+
+- **Symptom:** over INDY with Institutional vs Retail Net on the chart, "below −10%" gives the same 22 periods (112 days, the last 19 Nov) whether its market board is Regular or Nego and its investors all or Foreign alone. Counted apart from it: Nego 5 periods (42 days, the last 27 Nov), Foreign 28 (204 days, the last 6 Nov). RSI 14 of the highs gives the periods of the closes. With RSI 7 and RSI 21 both on the chart the answer is of RSI 14, which is not on it. The answer names its length alone, so nothing tells the reader. A changed length is right (RSI 21: 18 periods; the net of 10 days: 30).
+- **The same in a list of stocks asked for over the chart:** a length the Screener has is taken from the chart (RSI 21: 41 stocks, RSI 14: 104), one it has not is told ("RSI 10 tidak ada untuk daftar saham, jadi dipakai 9"), and the board, the investors and the price source are dropped in silence (157 stocks whatever they are).
+- **Verified root cause (code, and the built page on INDY's real rows):** `asShown` (`apps/screener-table/src/on-chart.ts`) carries over from the chart only the settings whose every choice is a number, and only where the indicator stands there once; the page then works the figure out anew from the dictionary's settings instead of reading the one the chart has.
+- **General class:** a figure told as the chart's own, worked out a second time from a list of settings that is shorter than the chart's. It holds for every indicator with a setting beside its length (board, investors, brokers, source, kind of average, band), for the test of the past over the same reading, and for coins.
+- **Solution (marked days, tests and coins):** a condition carries `as`, the settings its indicator has on the chart by the Terminal's own names, and the page works the series out with the very formula and settings of the pane (`drawnAs`, `apps/screener-table/src/states.ts`; `kept`, `marks.ts`); what the question names wins; two of one indicator on the chart are asked about; the answer and its table name the settings; a setting changed later is told with Update. `tests/marks.test.ts` lays every indicator with every setting changed beside the Terminal's own calculation, candle by candle: writing it found two more of the kind, the side of a flow ("sell" read as buying) and a choice the question names that the chart overwrote, both fixed before anything was deployed. INDY below −10%: Regular 22 periods, Nego 5, Foreign 28, as counted apart.
+- **Still open:** a list of stocks asked for over the chart takes the lengths alone, as before: EXEC UD1052 step 2.
+- **Lesson:** a figure that stands on the screen is read, not made again.
 
 ### M1712 — Beside a coin's chart the change of the open interest, and the positions opened and closed, were counted in dollars though told in percent (found 2026-12-30 by the agent, on the first questions to the real model, before any page asked them; fixed the same day in `5f8b4c68d`, on the beta; tested by its author only)
 
