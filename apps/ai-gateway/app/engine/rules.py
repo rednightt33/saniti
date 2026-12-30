@@ -16,6 +16,10 @@ class NotOpened(Exception):
     pass
 
 
+class TooLate(NotOpened):
+    """an entry of EDGE's own that could not be made in time (desk.py in_time)"""
+
+
 def sign(side):
     return 1 if side == 'long' else -1
 

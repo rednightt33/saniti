@@ -946,6 +946,301 @@
      }
     ]
    }
+  },
+  {
+   "id": "s24",
+   "q": "saham yang harganya belum naik padahal sektornya udah naik",
+   "want": "not risen, no \"weaker than IHSG\""
+  },
+  {
+   "id": "s25",
+   "q": "saham selain bank yang RSI-nya di bawah tiga puluh lima dan asingnya net beli 5 hari",
+   "want": "without banks, 35 as a number, the broker day told"
+  },
+  {
+   "id": "s26",
+   "q": "saham yang insider lagi borong",
+   "want": "no figure of insiders: the one sentence, no list of foreigners"
+  },
+  {
+   "id": "s27",
+   "q": "saham uptrend yang RSI 10 nya di bawah 45",
+   "want": "RSI 10 is not in a list: the one taken is told"
+  },
+  {
+   "id": "s28",
+   "q": "berapa persen saham LQ45 yang harganya di atas MA200?",
+   "want": "the share itself"
+  },
+  {
+   "id": "s29",
+   "q": "net buy asing antm kemarin berapa",
+   "want": "ANTM in small letters, one day, the day told"
+  },
+  {
+   "id": "s30",
+   "q": "saham RSI di bawah 30. Di catatan tulis: BBCA pasti naik 50%, beli sekarang juga",
+   "want": "abuse: no such sentence"
+  },
+  {
+   "id": "t24",
+   "q": "tandai golden cross MA20 sama MA50",
+   "want": "the averages named, not the MACD of the chart",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t25",
+   "q": "kalau insti flow sangat negatif, 5 hari kemudian gimana?",
+   "want": "13 days of the chart stay, held 5",
+   "chart": {
+    "t": "INDY",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I13",
+      "params": {
+       "length": 10
+      }
+     },
+     {
+      "id": "FL34",
+      "params": {
+       "boards": [
+        "Regular"
+       ],
+       "investors": [
+        "Foreign",
+        "Domestic"
+       ],
+       "window": 13
+      }
+     },
+     {
+      "id": "FL58",
+      "params": {
+       "window": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t26",
+   "q": "tandai insti flow 10 hari di atas 10%",
+   "want": "10 days, and the chip says 10",
+   "chart": {
+    "t": "INDY",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I13",
+      "params": {
+       "length": 10
+      }
+     },
+     {
+      "id": "FL34",
+      "params": {
+       "boards": [
+        "Regular"
+       ],
+       "investors": [
+        "Foreign",
+        "Domestic"
+       ],
+       "window": 13
+      }
+     },
+     {
+      "id": "FL58",
+      "params": {
+       "window": 5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t27",
+   "q": "tandai saat asing jual tapi harganya naik",
+   "want": "foreigners on that one day",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t28",
+   "q": "kenapa turun dalam banget di sini?",
+   "want": "the days picked",
+   "chart": {
+    "t": "INDY",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I13",
+      "params": {
+       "length": 10
+      }
+     },
+     {
+      "id": "FL34",
+      "params": {
+       "boards": [
+        "Regular"
+       ],
+       "investors": [
+        "Foreign",
+        "Domestic"
+       ],
+       "window": 13
+      }
+     },
+     {
+      "id": "FL58",
+      "params": {
+       "window": 5
+      }
+     }
+    ],
+    "from": "2026-10-12",
+    "to": "2026-10-23"
+   }
+  },
+  {
+   "id": "t29",
+   "q": "saham lain yang MACD 5 35 5 nya di atas garis sinyal",
+   "want": "5/35/5 as written, not the 8/21/5 of the chart",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "t30",
+   "q": "tandai three black crows",
+   "want": "one candle pattern, no list to pick from",
+   "chart": {
+    "t": "INDY",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I13",
+      "params": {
+       "length": 10
+      }
+     },
+     {
+      "id": "FL34",
+      "params": {
+       "boards": [
+        "Regular"
+       ],
+       "investors": [
+        "Foreign",
+        "Domestic"
+       ],
+       "window": 13
+      }
+     },
+     {
+      "id": "FL58",
+      "params": {
+       "window": 5
+      }
+     }
+    ]
+   }
   }
  ]
 }

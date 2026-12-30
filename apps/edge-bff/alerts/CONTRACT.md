@@ -172,6 +172,11 @@ already fired fires again when it holds (ERRORS M1763: it was silent for the res
 forming bar is judged; what has closed is (M1762). A bar that fired while it was forming does not fire again at its close (once, bar, minute); a bar whose conditions
 held only at its close fires then. once per minute fires again on the forming bar after 60 seconds.
 
+**A price that only touched it** (UD1071, the user 2026-12-30: "Ok agree"; `apps/alert-worker/src/touch.ts`). The engine reads the last price about every 15 seconds; one that reached the level and came back in between is seen by the candle's high and low.
+`once`, `bar` and `minute` count it: where the conditions do not hold at the last price they are judged, all of them, at the highest and the lowest price of the candle, for the candle the alert began in only at what came after (`state.began`), for `minute` at what
+came since the reading before. A crossing within the candle counts too: up when the price was at or below the line since then and is above it now. It is for a condition that compares the last price (`close`: with a number, a line, a drawing, or how far it moved); an
+indicator, a signal, a volume and a futures figure are read at the last price as before, and `bar_close` at the close alone. The firing carries `values.touch: true` and `values.close` is the price that was reached ("Reached 97,520" in a message).
+
 ### 2.3 Expiry, late bars, corporate actions
 
 - `expires_at` passed: status `expired`, nothing fires after it.

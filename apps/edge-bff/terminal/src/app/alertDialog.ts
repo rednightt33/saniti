@@ -750,10 +750,12 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     /* a futures figure is whole when its candle has closed: "Once per bar" would be read at the close too, and "Once per minute" fire once per candle
        (ERRORS M1777). The server refuses the last */
     const futures = futuresNow();
+    // UD1071 (the user 2026-12-30: "Ok agree"): of the last price, one that only touched the level counts, but for a close (apps/alert-worker/src/touch.ts)
+    const priced = !futures && (o.edit ? JSON.stringify(o.edit.conditions).includes('"field":"close"') : conds.some(c => { const s = byId.get(c.src)?.source; return s?.kind === 'price' && s.field === 'close' }));
     if (futures && trigger !== 'once') trigger = 'bar_close';
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
-    const trigOpts: PickOpt[] = TRIGGERS.filter(x => futures ? x.v === 'once' || x.v === 'bar_close' : !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint }));
+    const trigOpts: PickOpt[] = TRIGGERS.filter(x => futures ? x.v === 'once' || x.v === 'bar_close' : !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint + (!priced ? '' : x.v === 'bar_close' ? '. A wick does not count' : '. A touch counts') }));
     if (flow) trigOpts.push({ v: '#why', t: 'Once per bar close and Once per minute are not offered: broker data comes once a day.', foot: true });
     if (futures) trigOpts.push({ v: '#why', t: 'Once per bar and Once per minute are not offered: a futures figure is whole when its candle has closed.', foot: true });
     cell('Trigger', pick(trigOpts, trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-setv al-trig'));

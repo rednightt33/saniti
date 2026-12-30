@@ -126,7 +126,7 @@ def reading(item):
     good = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
     if isinstance(v.get('label'), str) and v['label'] and good(v.get('value')):
         return f'{v["label"]} {number(v["value"])}'
-    return f'Close {number(v["close"], True)}' if good(v.get('close')) else ''
+    return f'{"Reached" if v.get("touch") else "Close"} {number(v["close"], True)}' if good(v.get('close')) else ''
 
 
 DELAYED = '~10 min delayed'
