@@ -81068,6 +81068,31 @@
    "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
    "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; on the page, in the chat and through the connector.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
+  },
+  {
+   "key": "feature/exhaustion-coins",
+   "finding_id": "Exhaustion (coins)",
+   "title": "Exhaustion (DV20): how many of five signs say that the side which moved a coin's price is running out",
+   "errors": [],
+   "finding": "To check, on real coins: each of the five signs against its definition (lab/deriv/exhaustion.ts) on 5m to 1W, a young coin and a coin whose readings begin late; that a sign that cannot be told is named and never taken for no; that the dots, the rows, the legend and the alerts say the same candle; that an alert on it rings once for each dot, at the close, and never on a candle that is not complete; the settings (switches, limits, groups), saved layouts and the Strategy Monitor's two columns; what it costs on a chart of two years of hours.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/exhaustion.ts, look.ts, alertOutputs.ts, registry.json DV20; apps/alert-worker/src/contract.ts",
+   "author_test": "By its author only: tests/calc/exhaustion.test.ts, derivatives_check path 18, coin_replay (1,625 firings of three coins, 0 wrong), 8,712 real hours equal to the mock-up.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-EXHAUSTION",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal",
+   "fix_commits": [
+    "2496a52eb"
+   ],
+   "from": "feature"
   }
  ]
 }
