@@ -322,6 +322,130 @@ def test_a_run_now_inside_b6_is_refused_at_once(cron):
     assert cron['evicted'] == 0 and events(cron) == ['refused'] and cron['sent'][0][1]['waited_minutes'] == 0
 
 
+# --- an eviction's own margin (ERRORS M1804) ----------------------------------------------------------------------------
+CHAIN = {'idx-price-cron': '0 10 * * *', 'idx-intraday-cron': '30 10 * * 1-5', 'terminal-publisher': '0,30 0,1,12 * * *',
+         'fixed-income-price-us-cron': '0 23 * * *', 'fixed-income-price-us-recovery-cron': '0 0 * * *'}
+
+
+@pytest.mark.parametrize('at, evicts', [
+    ((10, 19), True),       # 17:19 WIB, between the price and the intraday cron: 1.96 GB stood there on 29 December
+    ((23, 18), True),       # 06:18 WIB, after the US bonds, 42 minutes before the next one
+    ((9, 49), True),        # 11 minutes before the price cron
+    ((9, 51), False),       # 9 minutes before it: it would read everything again
+    ((10, 25), False),      # 5 minutes before the intraday cron
+    ((0, 19), False),       # 07:19 WIB: the B6 window holds for an eviction too
+])
+def test_an_eviction_looks_only_at_what_is_about_to_start_a_restart_at_both_sides(cron, monkeypatch, at, evicts):
+    seen = []
+    monkeypatch.setattr(rp, 'checks', lambda args, services=None, crons=None: seen.append(args) or (guards(), services))
+    for kind in ('scheduled', 'manual-railway', 'manual-telegram'):
+        cron['kind'] = kind
+        rp.cron_main()
+    tick, run_now, button = seen
+
+    def reasons(args):
+        due = rp.crons_due(CHAIN, utc(*at), args.margin, args.self_service, args.behind)
+        return bool(due) or bool(rp.in_b6(utc(*at)))
+    assert reasons(tick) is reasons(run_now) is (not evicts)
+    assert reasons(button) is True, 'a restart keeps its 45 minutes either side'
+
+
+def test_the_work_guards_of_an_eviction_are_as_before(guard, project):
+    """The margin is what changed: a job at work still stops an eviction, whatever the clock says."""
+    args = rp.argparse.Namespace(min_gb=0.5, margin=rp.EVICT_AHEAD_MINUTES, behind=0, self_service=rp.SERVICE, evict=True)
+    for field in ('active_statements', 'open_transaction', 'job_running', 'broker_round', 'autovacuum'):
+        guard['activity'] = act(**{field: 1})
+        assert rp.checks(args, project['services'], {})[0]['reasons'] == [field]
+
+
+# --- the other databases (EVICT_URL_<NAME>) ------------------------------------------------------------------------------
+@pytest.fixture
+def others(cron, project, monkeypatch):
+    """The cron with two more databases; `gb` each one's memory, `calls` the addresses evicted, `at` the clock."""
+    state = dict(cron=cron, gb={'Postgres': 0.24, 'Postgres-Assets': 1.4, 'My.Next DB': 0.9}, calls=[], at=utc(5, 16), answer={})
+    services = {**project['services'], 'Postgres-Assets': 'pa', 'My.Next DB': 'nd'}
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return state['at']
+
+    def evict(url=None):
+        state['calls'].append(url)
+        answer = state['answer'].get(url, {'evicted': True, 'ms': 1300})
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+    monkeypatch.setattr(rp, 'datetime', Now)
+    monkeypatch.setattr(rp, 'evict', evict)
+    monkeypatch.setattr(rp, 'services_by_name', lambda: services)
+    monkeypatch.setattr(rp, 'cron_schedules', lambda s: {**HOURLY, **OURS})
+    monkeypatch.setattr(rp, 'memory_gb', lambda s, since_minutes=30, name='Postgres': {'ts': 9e12, 'value': state['gb'][name]})
+    monkeypatch.setenv('EVICT_URL_POSTGRES_ASSETS', SECRET)
+    monkeypatch.setenv('EVICT_URL_MY_NEXT_DB', NEXT)
+    cron['checks'] = [guards(memory=0.24, reasons=['memory_low'])]
+    return state
+
+
+NEXT = 'postgresql://x:NEVER-PRINTED@next.railway.internal:5432/railway'
+
+
+def lines(capsys):
+    text = capsys.readouterr().out
+    assert 'NEVER-PRINTED' not in text and 'railway.internal' not in text
+    return {x.get('database'): x for x in (json.loads(l[len('PG_RESTART '):]) for l in text.splitlines() if l.startswith('PG_RESTART '))}
+
+
+def test_every_database_given_is_cleaned_though_the_first_has_nothing_to_free(others, capsys):
+    assert rp.cron_main() == 0
+    assert sorted(others['calls']) == sorted([SECRET, NEXT]) and others['cron']['sent'] == []
+    said = lines(capsys)
+    assert said[None]['reason'] == 'memory_low' and said['Postgres-Assets']['action'] == said['My.Next DB']['action'] == 'evicted'
+
+
+def test_each_database_has_its_own_crons_and_its_own_threshold(others, capsys):
+    others['at'], others['gb']['My.Next DB'] = utc(5, 26), 0.4            # 9 minutes before asset-publisher, which works on the assets alone
+    assert rp.cron_main() == 0 and others['calls'] == []
+    said = lines(capsys)
+    assert said['Postgres-Assets']['reasons'] == ['cron_due'] and said['My.Next DB']['reasons'] == ['memory_low']
+    others['at'], others['gb']['My.Next DB'] = utc(9, 51), 0.9            # 9 minutes before idx-price-cron, which works on the first alone
+    assert rp.cron_main() == 0 and len(others['calls']) == 2
+
+
+def test_the_window_the_switch_check_mode_and_the_button_hold_for_the_others_too(others, monkeypatch, capsys):
+    others['at'] = utc(0, 50)
+    assert rp.cron_main() == 0 and lines(capsys)['My.Next DB']['reasons'] == ['b6_window']
+    others['at'] = utc(5, 16)
+    others['cron']['auto'] = False
+    assert rp.cron_main() == 0
+    others['cron']['auto'], others['cron']['kind'] = True, 'manual-telegram'
+    others['cron']['checks'] = [guards()]
+    assert rp.cron_main() == 0 and others['cron']['restarted'] is True
+    others['cron']['kind'] = 'scheduled'
+    monkeypatch.setenv('PG_RESTART_MODE', 'check')
+    assert rp.cron_main() == 0 and lines(capsys)['Postgres-Assets']['action'] == 'check'
+    assert others['calls'] == []
+
+
+@pytest.mark.parametrize('answer, code, action', [
+    ({'evicted': False, 'reason': 'job', 'count': 1}, 0, 'skipped'),      # the loader or the publisher of that database at work
+    (RuntimeError('connection to postgres-assets.railway.internal failed: NEVER-PRINTED'), 1, 'failed'),
+    (SystemExit('Railway refused'), 1, 'failed')])
+def test_one_database_s_refusal_or_failure_stops_neither_the_first_nor_the_next(others, capsys, answer, code, action):
+    others['answer'][SECRET] = answer
+    others['cron']['checks'] = [guards()]
+    assert rp.cron_main() == code
+    assert others['calls'][0] is None and set(others['calls']) == {None, SECRET, NEXT}
+    assert events(others['cron']) == ['evicted'], 'the first one is reported as ever'
+    assert lines(capsys)['Postgres-Assets']['action'] == action
+
+
+def test_an_address_without_its_service_is_told_and_not_used(others, monkeypatch, capsys):
+    monkeypatch.setenv('EVICT_URL_GONE', NEXT)
+    assert rp.cron_main() == 1 and len(others['calls']) == 2
+    assert lines(capsys)['EVICT_URL_GONE']['error'] == 'LookupError'
+
+
 def test_a_failed_eviction_is_reported_and_exits_1(cron):
     cron['evict'] = RuntimeError('connection refused')
     cron['checks'] = [guards()]

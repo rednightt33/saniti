@@ -544,7 +544,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
   `EVICT_SCHEDULE`, the same value in `.railway/railway.ts` and `apps/postgres-memory-cron/railway.json`). A tick drops
   the cache when the automatic cleanup is ON, memory is at least 0.5 GB and every guard passes; otherwise it does
   nothing, sends nothing and the next tick tries again.
-- Guards (one place, `checks()`): no cron of another service that works on this Postgres within 45 minutes either side (read
+- Guards (one place, `checks()`): no cron of another service that works on this Postgres within 45 minutes either side of a restart, or due
+  within 10 minutes of a cache drop (`EVICT_AHEAD_MINUTES`; a drop cuts nothing, and a job at work is seen by itself: ERRORS M1804) (read
   live: a service that holds this database's address; a job of another database never counts, ERRORS M1177), outside B6
   (07:00-08:45 and 19:00-20:20 WIB), the activity readable (a role that cannot see other sessions, such as pgweb, is
   refused), and no running work: a client statement, a session idle in a transaction, a session holding an advisory
@@ -557,6 +558,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
 - Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button; once a
   day, 09:15 WIB, when the schedules leave no free tick in 24 hours: a new cron on this database then needs another time),
   ❌ failed, 🧪 check; for the button 🔔, ⏳ and ✅ too. `PG_RESTART_MODE`: `check` decides and reports, `apply` acts.
+- After its own database a cache-drop run cleans every other Postgres it was given: one variable `EVICT_URL_<NAME>` on postgres-memory-cron
+  (`<NAME>`: the service in capitals with `_`) and `evict_file_cache()` in that database, no code (`evict_other`, ERRORS M1804). It only logs.
 - A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
   shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its
   own (or `db_long_job`, shared) on one connection while it works.

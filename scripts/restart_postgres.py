@@ -13,8 +13,9 @@ Telegram button's, and it never cuts a job (M443).
 
 Guards (checks()), read at one minute:
   time (a run stops at once): a cron of another service that works on this Postgres within --margin minutes either side
-       (45; its own cron left out; works_here: a service that holds this database's address, read live, so a job of
-       another database never counts, ERRORS M1177), the B6 windows (00:00-01:45 and 12:00-13:20 UTC, the publisher's),
+       of a restart (45), or due within EVICT_AHEAD_MINUTES of an eviction (10, nothing behind: an eviction takes seconds and
+       cuts nothing, and a job still at work is seen by the work guards, ERRORS M1804); its own cron left out; works_here: a
+       service that holds this database's address, read live, so a job of another database never counts (M1177); the B6 windows (00:00-01:45 and 12:00-13:20 UTC, the publisher's),
        or the database activity cannot be read (activity_unreadable: a role that does not see the other sessions, such as
        pgweb, would see no job, M443);
   work (waited for by a restart and by a Run Now eviction, a scheduled eviction waits for the next tick instead):
@@ -38,6 +39,10 @@ A postgres-memory-cron run (--cron; cronSchedule EVICT_SCHEDULE, every 30 minute
                    least PG_EVICT_MIN_GB and every guard passes; otherwise nothing (the next tick tries again);
   manual-railway   any other start (Railway Run Now, `--evict-now`, run_job.sh after a large write): an EVICTION now,
                    memory and the switch ignored, waiting up to EVICT_WAIT_MINUTES (30) for the work guards.
+  After it an eviction run does the same for every other Postgres it was given the address of: one variable EVICT_URL_<NAME> each,
+  <NAME> the service's name in capitals with _ (EVICT_URL_POSTGRES_ASSETS), whose database has evict_file_cache(). Its time guards are
+  those above for that database, its memory threshold holds for a Run Now too, the work guards are the function's own (statements, autovacuum, a
+  declared job), and its log line names the database. It sends nothing to Telegram, and never touches the first one's outcome (evict_other).
   PG_RESTART_MODE "check" decides and reports without acting, "apply" acts.
   Telegram (telegram-monitor source Postgres_Restart): evicted, refused, failed, check; for a restart also manual,
   started and success. A scheduled run that does nothing sends nothing (its log line says why), but for one a day
@@ -80,6 +85,8 @@ SCHEDULE_SLACK_MINUTES = 10                         # a start this long after it
 MANUAL_TELEGRAM_MINUTES = 15                        # a RESTART_POSTGRES command this recent makes the run manual
 WAIT_STEP_SECONDS = 300
 EVICT_MIN_GB = 0.5                                  # Postgres at rest is 0.24-0.25 GB (M660); tails of 0.4-0.75 GB stay
+EVICT_AHEAD_MINUTES = 10                            # no eviction this shortly before a cron of the same database: it would read it all again
+EVICT_URL = 'EVICT_URL_'                            # the address of another Postgres to clean, by its service's name
 EVICT_WAIT_MINUTES = 30                             # a Run Now eviction waits this long for the work guards
 HARD = ('cron_due', 'b6_window', 'activity_unreadable')
 SOFT = ('active_statements', 'open_transaction', 'job_running', 'broker_round', 'user_runs', 'runs_unreadable')
@@ -243,13 +250,14 @@ def cron_schedules(services):
     return out
 
 
-def crons_due(crons, now, margin, skip=None):
-    """(service, '<service> (<cron>) at HH:MM UTC') for every cron of another service firing within margin minutes of now."""
+def crons_due(crons, now, margin, skip=None, behind=None):
+    """(service, '<service> (<cron>) at HH:MM UTC') for every cron of another service firing within margin minutes of now;
+    `behind`: how far back, when not as far as ahead."""
     due = []
     for name, cron in crons.items():
         if name == skip:
             continue
-        for k in range(-margin, margin + 1):
+        for k in range(-(margin if behind is None else behind), margin + 1):
             t = now + timedelta(minutes=k)
             if cron_matches(cron, t):
                 due.append((name, f'{name} ({cron}) at {t:%H:%M} UTC'))
@@ -257,16 +265,16 @@ def crons_due(crons, now, margin, skip=None):
     return due
 
 
-def addresses(services):
-    """How a service reaches this Postgres: the private host of this service's own DATABASE_URL and the public proxies."""
-    host = urllib.parse.urlsplit(os.environ.get('DATABASE_URL') or '').hostname or 'postgres.railway.internal'
+def addresses(services, name='Postgres', url=None):
+    """How a service reaches a Postgres: the private host of the address this service was given (DATABASE_URL) and the public proxies."""
+    host = urllib.parse.urlsplit(url or os.environ.get('DATABASE_URL') or '').hostname or 'postgres.railway.internal'
     proxies = gql('query($s:String!,$e:String!){tcpProxies(serviceId:$s,environmentId:$e){domain proxyPort}}',
-                  {'s': services['Postgres'], 'e': ENV})['tcpProxies']
+                  {'s': services[name], 'e': ENV})['tcpProxies']
     return [host] + [f"{p['domain']}:{p['proxyPort']}" for p in proxies or []]
 
 
-def works_here(services):
-    """A test for crons_due's names: does the service work on this Postgres? ERRORS M1177: the guard counted every cron of
+def works_here(services, database='Postgres', url=None):
+    """A test for crons_due's names: does the service work on this Postgres (`database`, at `url`)? ERRORS M1177: the guard counted every cron of
     the project, so asset-publisher, hourly on Postgres-Assets, left no moment free and the cleaning stopped for 30 hours.
     Derived from the live settings: a service works here when one of its variables holds this database's address, however
     the variable is named or composed. Only the answer is kept, never a value. A service whose variables cannot be read, or
@@ -278,7 +286,7 @@ def works_here(services):
             known[name] = True
             try:
                 if not found:
-                    found.extend(addresses(services))
+                    found.extend(addresses(services, database, url))
                 values = gql('query($p:String!,$e:String!,$s:String!){variables(projectId:$p,environmentId:$e,serviceId:$s)}',
                              {'p': PID, 'e': ENV, 's': services[name]})['variables']
                 at = re.compile('|'.join(rf'(?<![\w.-]){re.escape(a)}(?![\w.-])' for a in found), re.I)
@@ -289,11 +297,11 @@ def works_here(services):
     return here
 
 
-def stuck(crons, now, margin, skip, here):
+def stuck(crons, now, margin, skip, here, behind=None):
     """Whether the time guards leave no tick of the next 24 hours free."""
     ticks = [t for t in (now + timedelta(minutes=k) for k in range(24 * 60)) if cron_matches(EVICT_SCHEDULE, t)]
     ours = {n: c for n, c in crons.items() if n != skip and here(n)}
-    return not any(in_b6(t) is None and not crons_due(ours, t, margin) for t in ticks)
+    return not any(in_b6(t) is None and not crons_due(ours, t, margin, behind=behind) for t in ticks)
 
 
 def in_b6(now):
@@ -301,11 +309,11 @@ def in_b6(now):
                  if (h1, m1) <= (now.hour, now.minute) <= (h2, m2)), None)
 
 
-def memory_gb(services, since_minutes=30):
+def memory_gb(services, since_minutes=30, name='Postgres'):
     now = datetime.now(timezone.utc)
     m = gql('query($p:String!,$e:String!,$s:String!,$d:DateTime!){metrics(projectId:$p,environmentId:$e,serviceId:$s,'
             'startDate:$d,measurements:[MEMORY_USAGE_GB],sampleRateSeconds:300){values{ts value}}}',
-            {'p': PID, 'e': ENV, 's': services['Postgres'], 'd': (now - timedelta(minutes=since_minutes)).isoformat()})
+            {'p': PID, 'e': ENV, 's': services[name], 'd': (now - timedelta(minutes=since_minutes)).isoformat()})
     # EXEC-PG-MEMORY (2026-11-03): the newest 5-minute value; an hourly average lags behind a restart
     vals = [v for x in m['metrics'] for v in x['values']]
     return max(vals, key=lambda v: v['ts']) if vals else None
@@ -359,7 +367,7 @@ def holders():
 
 def checks(args, services=None, crons=None):
     """Every guard at this minute: (out, services); out['reasons'] holds the codes, out['refusals'] the words.
-    args.min_gb (memory), args.margin, args.self_service, args.evict (an eviction also waits for autovacuum)."""
+    args.min_gb (memory), args.margin, args.behind, args.self_service, args.evict (an eviction also waits for autovacuum)."""
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     services = services or services_by_name()
     out = {'now': now.isoformat(), 'refusals': [], 'reasons': []}
@@ -378,7 +386,8 @@ def checks(args, services=None, crons=None):
     if window:
         refuse('b6_window', f'inside the B6 window {window} UTC')
     crons = cron_schedules(services) if crons is None else crons
-    due, here = crons_due(crons, now, getattr(args, 'margin', 45), getattr(args, 'self_service', None)), works_here(services)
+    due = crons_due(crons, now, getattr(args, 'margin', 45), getattr(args, 'self_service', None), getattr(args, 'behind', None))
+    here = works_here(services)
     ours = [text for name, text in due if here(name)]
     out['crons_elsewhere'] = [text for name, text in due if not here(name)]
     if ours:
@@ -541,10 +550,10 @@ def telegram_manual():
     return bool('rows' in r and r['rows'][0][0])
 
 
-def evict():
-    """public.evict_file_cache() through DATABASE_URL (postgres-memory-cron's), in a read-only session: the function
+def evict(url=None):
+    """public.evict_file_cache() through `url`, or DATABASE_URL (postgres-memory-cron's), in a read-only session: the function
     reads and runs its fixed command only. {'evicted': bool, 'ms' | 'reason', 'count'}."""
-    url = os.environ.get('DATABASE_URL')
+    url = url or os.environ.get('DATABASE_URL')
     if not url:
         raise SystemExit('DATABASE_URL is not set: the eviction runs in postgres-memory-cron (--evict-now presses it)')
     import psycopg
@@ -585,6 +594,38 @@ def blocking_of(out, args):
     return [r for r in out['reasons'] if r in HARD or r in SOFT or (args.evict and r in EVICT_ONLY)]
 
 
+def other_databases(services):
+    """[(service or None, variable, url)] of every EVICT_URL_<NAME>: the service whose name reads <NAME> in capitals with _."""
+    names = {re.sub(r'\W+', '_', n).upper(): n for n in services}
+    return [(names.get(k[len(EVICT_URL):]), k, v) for k, v in sorted(os.environ.items()) if k.startswith(EVICT_URL) and v]
+
+
+def evict_other(name, variable, url, kind, mode, services, crons, args):
+    """One more Postgres (module text): evicted when it holds args.min_gb or more and its time guards pass; the function refuses while
+    work runs there. One log line; 1 when it failed. Nothing raises: the first database's run is over."""
+    now, facts = datetime.now(timezone.utc), {'kind': kind, 'work': 'evict', 'database': name or variable, 'mode': mode}
+    try:
+        if name is None:
+            raise LookupError('no service of that name')
+        mem = memory_gb(services, name=name)
+        facts['memory_gb'] = mem['value'] if mem else None
+        due, here = crons_due(crons, now, args.margin, args.self_service, args.behind), works_here(services, name, url)
+        ours = [text for n, text in due if here(n)]
+        reasons = [c for c, stop in (('memory_low', not mem or mem['value'] < args.min_gb), ('b6_window', in_b6(now)), ('cron_due', ours)) if stop]
+        if reasons or mode == 'check':
+            log(action='skipped' if reasons else 'check', reasons=reasons, refusals=ours, **facts)
+            return 0
+        result = evict(url)
+        if result.get('evicted'):
+            log(action='evicted', ms=result.get('ms'), **facts)
+        else:
+            log(action='skipped', reasons=[EVICT_REFUSALS.get(result.get('reason'), 'active_statements')], function=result, **facts)
+        return 0
+    except (SystemExit, Exception) as e:             # noqa: BLE001  (its kind only: an address may stand in the words)
+        log(action='failed', error=type(e).__name__, **facts)
+        return 1
+
+
 def cron_main():
     """One run of postgres-memory-cron (module text). Exit 1 only when a restart or an eviction failed."""
     mode = os.environ.get('PG_RESTART_MODE', 'check').strip().lower()
@@ -597,16 +638,23 @@ def cron_main():
     auto = auto_on()
     action = 'restart' if kind == 'manual-telegram' else 'evict'
     base = {'mode': mode, 'auto': auto}             # the report adds 'action' (send), the log 'work'
-    args = argparse.Namespace(margin=45, self_service=self_service, evict=action == 'evict',
+    # a restart cuts every connection: 45 minutes either side; an eviction cuts none, so only what is about to start counts (M1804)
+    margin, behind = (45, 45) if action == 'restart' else (EVICT_AHEAD_MINUTES, 0)
+    args = argparse.Namespace(margin=margin, behind=behind, self_service=self_service, evict=action == 'evict',
                               min_gb=float(os.environ.get('PG_EVICT_MIN_GB', str(EVICT_MIN_GB))))
     if action == 'restart':
         return restart_run(kind, run_id, mode, base, args, services, crons)
-
-    def send(event, details):
-        notify(kind, run_id, event, dict(details, action='evict'))
     if kind == 'scheduled' and not auto:
         log(kind=kind, work='evict', action='skipped', reason='auto_off', **base)
         return 0
+    first = evict_run(kind, run_id, mode, base, args, services, crons, now)
+    return max([first] + [evict_other(*other, kind, mode, services, crons, args) for other in other_databases(services)])
+
+
+def evict_run(kind, run_id, mode, base, args, services, crons, now):
+    """The eviction of this service's own Postgres (DATABASE_URL). Exit 1 only when it failed."""
+    def send(event, details):
+        notify(kind, run_id, event, dict(details, action='evict'))
     out, _ = checks(args, services, crons)
     facts = dict(base, memory_gb=out['postgres_memory_gb'])
     if kind == 'scheduled':
@@ -632,7 +680,7 @@ def cron_main():
             send('refused', dict(facts, reasons=blocking))
         elif at_tick(now, STUCK_TICK):
             held = [c for c in blocking if c in ('job_running', 'open_transaction')] if held_long(out.get('holders'), now) else []
-            shut = held + (timed if timed and stuck(crons, now, args.margin, self_service, works_here(services)) else [])
+            shut = held + (timed if timed and stuck(crons, now, args.margin, args.self_service, works_here(services), args.behind) else [])
             if shut:
                 log(kind=kind, work='evict', action='stuck', reasons=shut)
                 send('refused', dict(facts, reasons=shut))
