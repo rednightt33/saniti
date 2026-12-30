@@ -26,6 +26,7 @@
   "edge.watchlist.view": "watchlist.view",
   "edge.pattern_poles": "pattern_scan.view",
   "scrn.saved": "screener2.view",
-  "scrn.cols": "screener2.view"
+  "scrn.cols": "screener2.view",
+  "edge.board": "strategy_monitor.view"
  }
 }

@@ -1016,7 +1016,9 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     world.run()
     m = world.manifest('CRYPTO:AAA')['derivatives']
     assert (m['contract'], m['spot'], m['through']) == ('AAAUSDT', True, today) and 'derivatives' not in world.manifest('CRYPTO:BBB')
-    assert {tf: list(f) for tf, f in m['files'].items()} == {'1D': ['all'], '5m': ['archive', 'current'], '15m': ['archive', 'current'], '30m': ['current'],
+    ref = world.store.get_json('ref/assets.json.gz')                       # the list of coins says which has one (the Indicators tab's Add ticker)
+    assert dict(zip(ref['ticker'], ref['contract'])) == {'CRYPTO:AAA': 'AAAUSDT', 'CRYPTO:BBB': None}
+    assert {tf: list(f) for tf, f in m['files'].items()} == {'1D': ['all'], 'board': ['all'], '5m': ['archive', 'current'], '15m': ['archive', 'current'], '30m': ['current'],
                                                             '1h': ['current'], '4h': ['current']}
     day = world.doc(m['files']['1D']['all'])
     assert len(day['t']) == (today - T0) // DAY and day['t'][0] == T0 and day['t'][-1] == today - DAY
@@ -1261,6 +1263,92 @@ def test_the_figures_before_their_five_minutes_come_from_the_longer_candles(worl
         assert rows[first + step][0] == 0.0001 and rows[first + step][1] < 700 and rows[first][3] is not None, tf
     five = world.doc(files['5m']['current'])
     assert min(t for t, r in zip(five['t'], five['fr']) if r is not None) == begin and P.verify(world.db, world.store) == []
+
+
+# ---- the short file of the Indicators tab (board.py) ---------------------------------------------------------------------
+
+def of_the_chart(world, m, tf, lo, what='derivatives'):
+    """The rows a chart of `tf` reads from `lo` on, from the files it opens with."""
+    if what == 'derivatives':
+        docs, names = [world.doc(e) for e in m['derivatives']['files'][tf].values()], P.derivatives.COLUMNS
+    elif tf == '1D':
+        docs, names = [world.doc(m['packs']['price'])], P.COLUMNS
+        docs = [{**d, 'd': [ts(*map(int, x.split('-'))) for x in d['d']]} for d in docs]
+    else:
+        docs, names = [world.doc(e) for e in m['intraday'][tf]['files'].values()], P.INTRADAY_COLUMNS
+    return sorted(r for d in docs for r in zip(*(d[c] for c in names)) if r[0] >= lo)
+
+
+def short_file(world, code='CRYPTO:AAA'):
+    m = world.manifest(code)
+    return m, world.doc(m['derivatives']['files']['board']['all'])
+
+
+@needs_db
+def test_the_short_file_holds_the_newest_rows_of_the_files_beside_it_and_is_written_with_them(world):
+    a, va = world.asset(1, 'AAA')
+    b, vb = world.asset(2, 'BBB')
+    world.history(a, va, days=114)                              # to the day the contract's files end
+    world.history(b, vb)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    world.run()
+    m, doc = short_file(world)
+    assert (doc['dataset'], doc['ticker'], doc['through'], doc['every']) == ('board', 'CRYPTO:AAA', today, {'futures': True, 'spot': True}) and 'derivatives' not in world.manifest('CRYPTO:BBB')
+    assert set(doc['contract']) == set(doc['candles']) == {'5m', '15m', '1h', '4h', '1D'} and P.board.HELD == P.derivatives.HELD_S + 600
+    for tf, step in P.board.STEPS.items():
+        n, days = max(400 + DAY // step, (3 * DAY + 600) // step), (today - T0) // DAY
+        lo = today - n * step
+        rows = [tuple(r) for r in zip(*(doc['contract'][tf][c] for c in P.derivatives.COLUMNS))]
+        own = [tuple(r) for r in zip(*(doc['candles'][tf][c] for c in 'tohlcv'))]
+        assert rows == of_the_chart(world, m, tf, lo) and len(rows) == min(n, days * DAY // step) and rows[-1][0] == today - step, tf
+        assert own == of_the_chart(world, m, tf, lo, 'price') and own, tf
+    assert doc['paid']['t'][0] <= T0 and doc['paid']['t'][-1] == today - 28800 and set(doc['paid']['h']) == {8}
+    entry = m['derivatives']['files']['board']['all']
+    assert entry['key'].startswith('assets/v1/deriv/CRYPTO/AAA/board-all.') and entry['bytes'] < 400_000 and entry['part'] == 'all'
+    assert P.verify(world.db, world.store) == [] and world.run('cleanup') and world.doc(entry) == doc
+    assert world.run()[0] == {'nothing_new': True}
+
+
+@needs_db
+def test_the_short_file_reaches_into_the_month_before_and_follows_a_corrected_candle(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    second = ts(2026, 12, 2)                                    # one day of December: 3 days of 5 minutes begin in November
+    perpetual(world, a, T0, second)
+    world.run()
+    m, doc = short_file(world)
+    assert len(doc['contract']['5m']['t']) == 866 and doc['contract']['5m']['t'][0] == second - 866 * 300
+    assert [tuple(r) for r in zip(*(doc['contract']['5m'][c] for c in P.derivatives.COLUMNS))] == of_the_chart(world, m, '5m', second - 866 * 300)
+    # the coin's own candle is corrected and nothing of its contract: the candles alone are new
+    at = doc['candles']['1h']['t'][-3]
+    world.db.execute("UPDATE asset_price SET close = close + 0.125 WHERE asset_key = %s AND timeframe = '1h' AND bar_time = to_timestamp(%s)", (a, at))
+    world.db.execute("INSERT INTO asset_load_log (run_id, mode, asset_key, venue_key, timeframe, cutoff, status, authenticated, bars_fetched, bars_written, first_bar, last_bar) "
+                     "VALUES ('fix', 'daily', %s, %s, '1h', now(), 'SUCCESS', false, 1, 1, to_timestamp(%s), to_timestamp(%s))", (a, va, at, at))
+    assert world.run()[0]['why'] == {'candles': 1}
+    after = short_file(world)[1]
+    assert after['candles']['1h']['c'][-3] == pytest.approx(doc['candles']['1h']['c'][-3] + 0.125) and after['contract'] == doc['contract'] and after['through'] == doc['through']
+    assert P.verify(world.db, world.store) == []
+    world.db.execute('UPDATE asset_derivative_5m SET open_interest = 5 WHERE bar_time = to_timestamp(%s)', (second - 300,))
+    assert any(d.startswith('CRYPTO:AAA board 5m contract') for d in P.verify(world.db, world.store))
+
+
+@needs_db
+def test_a_coin_published_before_the_short_file_gets_one_and_its_other_files_stay(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    perpetual(world, a, T0, ts(2026, 12, 24))
+    world.run()
+    m = world.manifest('CRYPTO:AAA')
+    keys = {e['key'] for tf, named in m['derivatives']['files'].items() if tf != 'board' for e in named.values()}
+    gone = m['derivatives']['files'].pop('board')['all']
+    m['derivatives'].pop('board')
+    world.store.put('manifest/CRYPTO/AAA.json', json.dumps(m).encode(), 'application/json')
+    done, p = world.run()
+    m = world.manifest('CRYPTO:AAA')
+    assert done['why'] == {'derivatives': 1} and p.written == 0 + (m['derivatives']['files']['board']['all']['key'] != gone['key']) + 1
+    assert {e['key'] for tf, named in m['derivatives']['files'].items() if tf != 'board' for e in named.values()} == keys
+    assert m['derivatives']['files']['board']['all']['sha256'] == gone['sha256'] and world.run()[0] == {'nothing_new': True}
 
 
 def test_the_trap_over_a_hole_reads_as_on_the_page():

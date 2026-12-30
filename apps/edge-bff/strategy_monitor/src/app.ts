@@ -9,6 +9,7 @@ import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { headRow, watchHeadRow } from '../../pattern_scan/src/headrow.ts';
 import { makeSplit } from '../../pattern_scan/src/split.ts';
 import { makeAi } from './ai.ts';
+import { makeBoard } from '@edge-lab-board';
 import { logo, watchLogos } from './logo.ts';
 import type { AiApi } from './ai-types.ts';
 import { Said } from './api.ts';
@@ -30,7 +31,7 @@ interface Cols { wait: boolean; left: boolean; /** the switch; else it stands ov
 const COLS: readonly Cols[] = [{ wait: true, left: true, sw: true, edge: 16, gap: 14, name: 110, steps: 158 }, { wait: false, left: true, sw: true, edge: 16, gap: 14, name: 80, steps: 165 }, { wait: false, left: false, sw: false, edge: 10, gap: 10, name: 78, steps: 100 }];
 const SIDES: readonly Side[] = ['long', 'short'];
 const rowId = (r: Row) => `${r.ticker}|${r.setup}`;
-type Tab = 'setups' | 'trades' | 'ai'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
+type Tab = 'setups' | 'trades' | 'ai' | 'ind'; type Low = 'closed' | 'orders' | 'record'; type Sorted_ = 'setups' | 'open' | 'closed' | 'orders';
 
 export function start(api: Api & AiApi) {
   const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -204,24 +205,25 @@ export function start(api: Api & AiApi) {
   function head_() {
     const h = health(S!), ok = h.ok && !refused, p = $('#pill'); p.className = `pill ${ok ? h.late ? 'warn' : 'pos' : 'neg'}`; p.title = refused || (ok ? h.late : ''); p.innerHTML = `<span class="dot"></span>${refused ? signedOut ? 'Signed out, last candle' : 'No answer, last candle' : ok ? h.late ? 'Waiting, last candle' : 'Live, candle' : h.candle === null ? 'Starting' : 'Stopped, last candle'}${h.candle === null ? '' : ` ${hhmm(h.candle)} WIB`}`;
     // one answer that fails is not told; a session that ended, or a page without an answer for 15 seconds, is
-    const cut = signedOut || misses > 2, b = $('#banner'); b.hidden = st.tab === 'ai' || !cut && (h.ok || h.candle === null); b.innerHTML = cut ? esc(refused) : '<b>The engine stopped.</b> What you see is from its last candle, and new signals are missed until it is back.'; const shut = SIDES.filter(q => !S!.sides[q]); $('#pz').hidden = !shut.length; $('#pzT').textContent = shut.length > 1 ? 'Trades paused' : shut[0] === 'long' ? 'Long paused' : 'Short paused'; $('#pmenu').querySelectorAll<HTMLInputElement>('input').forEach(q => { if (!busy.has(q)) q.checked = S!.sides[q.dataset.side as Side] }); $('#tgn').hidden = !(S!.telegram === 'none' || S!.telegram === 'blocked') || !Object.values(S!.settings.telegram).some(Boolean);
+    const cut = signedOut || misses > 2, b = $('#banner'); b.hidden = apart(st.tab) || !cut && (h.ok || h.candle === null); b.innerHTML = cut ? esc(refused) : '<b>The engine stopped.</b> What you see is from its last candle, and new signals are missed until it is back.'; const shut = SIDES.filter(q => !S!.sides[q]); $('#pz').hidden = !shut.length; $('#pzT').textContent = shut.length > 1 ? 'Trades paused' : shut[0] === 'long' ? 'Long paused' : 'Short paused'; $('#pmenu').querySelectorAll<HTMLInputElement>('input').forEach(q => { if (!busy.has(q)) q.checked = S!.sides[q.dataset.side as Side] }); $('#tgn').hidden = !(S!.telegram === 'none' || S!.telegram === 'blocked') || !Object.values(S!.settings.telegram).some(Boolean);
     const nb = S!.rows.filter(r => r.signal).length; $('#cntS').textContent = nb ? `${nb} buy` : String(S!.rows.filter(r => r.stage > 0).length); $('#cntS').classList.toggle('go', nb > 0); $('#cntT').textContent = String(S!.running.length);
   }
   function controls() {
     document.querySelectorAll<HTMLElement>('#tabs button').forEach(q => q.setAttribute('aria-selected', String(q.dataset.t === st.tab))); $('#tabSetups').hidden = st.tab !== 'setups'; $('#tabTrades').hidden = st.tab !== 'trades';
     document.querySelectorAll<HTMLElement>('[data-g]').forEach(q => { const [k, v] = q.dataset.g!.split(':'), on = String((st as any)[k]) === v; q.classList.toggle('on', on); q.setAttribute('aria-pressed', String(on)) });
   }
-  /** the AI Trader tab is a page of its own (ai.ts): it stands while the engine of the setups is not there, and the other way round */
-  function view_() { const on = st.tab === 'ai'; $('#tabAi').hidden = $('#actAi').hidden = !on; $('#wk').hidden = $('#actSt').hidden = on; if (on) $('#banner').hidden = true; ai.show(on) }
-  function draw() { view_(); if (st.tab === 'ai') { controls(); if (S) head_(); return } if (!S) { controls(); return } head_(); controls(); if (st.tab === 'setups') drawSetups(); else { drawTrades(); void history() } void chosen() }
+  /** the AI Trader tab (ai.ts) and the lab's Indicators tab (board/) are pages of their own: they stand while the engine of the setups is not there, and the other way round */
+  const apart = (t: Tab) => t === 'ai' || t === 'ind';
+  function view_() { const on = st.tab === 'ai', own = apart(st.tab); $('#tabAi').hidden = $('#actAi').hidden = !on; $('#wk').hidden = $('#actSt').hidden = own; if (own) $('#banner').hidden = true; ai.show(on); board?.show(st.tab === 'ind') }
+  function draw() { view_(); if (apart(st.tab)) { controls(); if (S) head_(); return } if (!S) { controls(); return } head_(); controls(); if (st.tab === 'setups') drawSetups(); else { drawTrades(); void history() } void chosen() }
   let reading = false;
   /** the trades that are over, when their number moved on; a read that fails is asked again with the next state (take) */
   async function history(): Promise<void> { const of = S!.over; if (reading || pastRead()) return; reading = true; try { const p = await api.past(); past = p; pastOf = of; if (st.tab === 'trades') { drawTrades(); void chosen() } } catch { /* the next state */ } finally { reading = false } }
 
-  watchLogos(document); let toastAt = 0; const ai = makeAi(api, s => toast(s)), toast = (s: string) => { const t = $('#toast'); t.hidden = false; t.textContent = s; clearTimeout(toastAt); toastAt = window.setTimeout(() => { t.hidden = true }, 5000) };
+  watchLogos(document); let toastAt = 0; const ai = makeAi(api, s => toast(s)), toast = (s: string, undo?: () => void) => { const t = $('#toast'); t.hidden = false; t.textContent = s; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { t.hidden = true; undo() }; t.append(b) } clearTimeout(toastAt); toastAt = window.setTimeout(() => { t.hidden = true }, 5000) }, board = makeBoard?.(api, toast);
   /** a new state: what changed is drawn again, the rest stays as it is (a row under the keyboard, a scroll, the chart's view) */
   function take(next: State) {
-    const was = S; S = next; $('#view').dataset.state = 'ready'; if (!was) return draw(); head_(); if (st.tab === 'ai') return;
+    const was = S; S = next; $('#view').dataset.state = 'ready'; if (!was) return draw(); head_(); if (apart(st.tab)) return;
     const began = (x: State) => x.tickers.map(t => t.forming?.t ?? 0).join(), same = <K extends keyof State>(k: K) => JSON.stringify(was[k]) === JSON.stringify(next[k]), candle = next.tickers.some(t => was.tickers.find(q => q.ticker === t.ticker)?.candle_t !== t.candle_t) || began(was) !== began(next), rows = !same('rows') || !same('settings') || !same('sides'), trades = JSON.stringify(was.running.map(t => [t.id, t.status])) !== JSON.stringify(next.running.map(t => [t.id, t.status])) || was.over !== next.over;
     const fresh = next.rows.filter(r => r.signal && !was.rows.some(q => rowId(q) === rowId(r) && q.signal)); if (fresh.length) for (const t of new Set(fresh.map(r => r.ticker))) { const mine = fresh.filter(r => r.ticker === t); toast(`${mine[0].side === 'long' ? 'Buy' : 'Sell'} signal: ${sym(t)}, ${mine.map(r => r.name).join(', ')}`) }
     if (st.tab === 'setups') { if (rows) holding($('#tw'), drawSetups); if (rows || candle || broken) void chosen() }
@@ -250,7 +252,7 @@ export function start(api: Api & AiApi) {
   function menu(open: boolean) { $('#pmenu').hidden = !open; $('#pause').setAttribute('aria-expanded', String(open)); if (open) $('#pmenu input').focus(); else if ($('#pmenu').contains(document.activeElement)) $('#pause').focus() }
   document.addEventListener('pointerdown', e => { if (!$('#pmenu').hidden && !(e.target as HTMLElement).closest('.pwrap')) menu(false) }); $('.pwrap').addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && !$('#pmenu').hidden) { e.stopPropagation(); menu(false); $('#pause').focus() } });
   const chat = (t: Telegram) => { if (!S) return; S = { ...S, telegram: !t.available ? 'off' : t.link ? t.link.status : 'none' }; head_() };
-  document.addEventListener('click', e => { const q = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!q || $('#modal').contains(q) || $('#tabAi').contains(q)) return; const d = q.dataset; if (d.t && (!S || d.t === 'ai')) { st.tab = d.t as Tab; draw(); return } if (!S) return;
+  document.addEventListener('click', e => { const q = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!q || $('#modal').contains(q) || q.closest('#tabAi,#tabInd,.ind-menu')) return; const d = q.dataset; if (d.t && (!S || apart(d.t as Tab))) { st.tab = d.t as Tab; draw(); return } if (!S) return;
     if (d.t) { st.tab = d.t as Tab; draw() } else if (d.l) { st.low = d.l as Low; drawLow() } else if (q.id === 'bSk') { st.skipped = !st.skipped; const had = st.trade; drawTrades(); if (had !== st.trade) void chosen() } else if (d.clear) { st.show = st.dir = 'all'; st.q = ''; $<HTMLInputElement>('#q').value = ''; draw() }
     else if (d.g) { const [k, v] = d.g.split(':'); if (k === 'tf') { st.tf = +v; controls(); chart.tf(st.tf) } else { (st as any)[k] = v; controls(); const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() } }
     else if (q.id === 'pause') menu($('#pmenu').hidden)

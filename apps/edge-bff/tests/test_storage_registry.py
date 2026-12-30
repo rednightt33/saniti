@@ -189,6 +189,7 @@ SYNCED = {'edge-model-choice', 'ml.symbol', 'ml.tf', 'ml.fi.metric', 'ml.chart.s
           'ml.view',            # EXEC-REFINE-23DEC D27 (UD609 A, 2026-12-24): the view each chart was left with
           'edge-workspace-account',   # EXEC-REFINE-23DEC D11 (UD518 A, 2026-12-23): the account's copy of the open tabs
           'scrn.saved', 'scrn.cols',   # EXEC-SCREENER-SIMPLE stage 3 (2026-12-26): the new Screener's saved screens and extra columns
+          'edge.board',         # EXEC-INDICATOR-BOARD stage 4 (2026-12-29): the tickers and columns of a lab tab's table, with their settings
           'edge.pattern_poles'}   # EXEC-CHART-PATTERNS PS-R2 (CP62 2B, 2026-12-18): kept per account, with "Reset to EDGE target"
                                   # (named 'edge.chart_patterns.poles' until ERRORS M926: a key names no lab item)
 
