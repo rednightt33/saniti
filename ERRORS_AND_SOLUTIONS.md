@@ -26301,7 +26301,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
-### M1818 — "Top 3 foreign buyers by broker ... this week?" was "cannot": the broker data stood at last week's days (found 2026-12-30 by the agent in the trial of M1816; fixed the same day in `21bfc1f28`, on the branch; tested by its author only)
+### M1818 — "Top 3 foreign buyers by broker ... this week?" was "cannot": the broker data stood at last week's days (found 2026-12-30 by the agent in the trial of M1816; fixed the same day in `21bfc1f28`, on the beta; tested by its author only)
 
 - **Symptom:** the prices are of 30 December, the broker data of 23 December. "This week" of brokers was answered with "Broker data for this week is not available yet", after 19 s; other questions of the same kind had taken the newest days with a word on it.
 - **Verified root cause:** the model is told the days, in the line of `spansOf` (`src/chat.ts`): "of broker data, which is not there yet: 2026-12-21..2026-12-23". The words say what is missing before what to take, and one reading of them is "cannot".
@@ -26315,7 +26315,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a ranking by a figure that belongs to the group: every figure of the part "Sector strength", by sector and by industry.
 - **Solution (permanent):** the engine tells of a figure whether every stock of a row has one and the same (`same`, read from the figures, no list of names); such a row opens with all its stocks and no ranking. A ranking asked in words whose stocks all have one figure says so: "All 38 stocks have the same figure, so none comes first".
 
-### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; fixed the same day in `2a46e0be4`, on the branch; tested by its author only)
+### M1816 — Asked for the three brokers that bought each stock most, the AI Screener showed one sum without a name (found 2026-12-30 by the user, picture with an X: "harusnya ada nama broker X Y Z"; fixed the same day in `2a46e0be4`, on the beta; tested by its author only)
 
 - **Symptom:** "Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic" added a column "Top buyers − sellers, Rp".
 - **Verified root cause:** no answer has a place for it. The brokers are told by name of one stock (its card), or of several stocks added together (`by-broker.ts`). The figures are there: every broker's net buying of every stock, by its clients, is on the engine's disk (`flows.ts`).
