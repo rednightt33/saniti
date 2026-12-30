@@ -105,7 +105,7 @@ def coin(q):
     """An answer about a coin as the service gives it (apps/screener-table/src/coin.ts): what is asked, never a figure."""
     base = {**{k: v for k, v in DAYS.items() if k != 'read'}, 'stock': 'CRYPTO:BTC', 'coin': {'name': 'BTC', 'tf': '1h', 'contract': True}, 'ask': {**ASK, 'conds': [], 'uni': {'only': ['CRYPTO:BTC']}, 'tf': '1h'}, 'words': {'conds': [], 'rank': None, 'stocks': []}, 'read': {'tf': '1h', 'conds': [], 'logic': 'all', 'need': 1, 'parts': []}, 'next': {'id': ['Gambar trennya juga'], 'en': []}}
     if 'broker' in q:
-        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['broker BTC'], 'note': 'BTC diperdagangkan di bursa kripto.', 'can': 'Yang bisa ditanyakan tentang koin di chart: support dan resistance.'}
+        return {'kind': 'cannot', 'language': 'id', 'by': BY, 'missing': ['broker BTC'], 'note': 'BTC diperdagangkan di bursa kripto.'}
     if 'level' in q:
         return {**base, 'seek': {'levels': 1}, **({'finer': '15m'} if '15' in q else {}), **({'read': {**base['read'], 'tf': '4h'}} if '4 jam' in q else {})}
     if 'tajam' in q:
@@ -479,7 +479,7 @@ def test_a_coin_has_the_chat_of_its_own(chat):
     ask(f, 'tandai')
     assert asked_over()['from'] == '2026-12-28T22:00' and f.locator('.me small').last.inner_text() == '28 Dec 22:00 – 29 Dec 03:00'
     ask(f, 'siapa brokernya')
-    assert 'Chat ini belum bisa menjawab itu.' in f.locator('.an').last.inner_text() and 'Screener' not in f.locator('.an').last.inner_text()
+    assert f.locator('.an .no0').last.inner_text().split('\n\n') == ['EDGE tidak dapat menjawab pertanyaan ini.', 'BTC diperdagangkan di bursa kripto.'], 'the one sentence of every page, and what the program knows of it (EXEC UD1060)'
 
 
 def test_an_answer_of_a_coin_stands_until_it_is_updated(chat):
