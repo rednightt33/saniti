@@ -4,7 +4,7 @@
    target and stop, intraday points read as the chart's seconds, and drawings without an alert. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { barIndexOf, barsPerDay, drawingSeries, keyOfTime, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
+import { barIndexOf, drawingSeries, keyOfTime, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 
 // two weeks of sessions, Monday 2026-12-07 .. Friday 2026-12-18
 const DAYS = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
@@ -18,34 +18,24 @@ test('a point time as a bar key: a date, a business day, the chart seconds of an
   assert.equal(keyOfTime('nope'), null);
 });
 
-test('a point sits on the bar that holds it; after the last bar, per bar (weekdays; intraday: the bars a day of the series)', () => {
-  assert.equal(barIndexOf(DAYS, '2026-12-07'), 0);
-  assert.equal(barIndexOf(DAYS, '2026-12-12'), 4);              // a Saturday: Friday's bar
-  assert.equal(barIndexOf(DAYS, '2026-12-06'), null);           // before the first bar
-  assert.equal(barIndexOf(DAYS, '2026-12-21'), 10);             // the Monday after: one bar on (the weekend is not a bar)
-  assert.equal(barIndexOf(DAYS, '2026-12-23'), 12);
-  const intra = ['2026-12-17T09:00', '2026-12-17T10:00', '2026-12-17T11:00', '2026-12-18T09:00', '2026-12-18T10:00', '2026-12-18T11:00'];
-  assert.equal(barsPerDay(intra), 3);
-  assert.equal(barIndexOf(intra, '2026-12-17T10:30'), 1);
-  // ERRORS T-08: after the last bar a point lands on the bar of its time of day (Monday 09:00 is the first bar after
-  // Friday 11:00, Monday 10:30 the second); a date alone is the start of its day (the last bar before it)
-  assert.equal(barIndexOf(intra, '2026-12-21T09:00'), 6);
-  assert.equal(barIndexOf(intra, '2026-12-21T10:30'), 7);
-  assert.equal(barIndexOf(intra, '2026-12-22T11:00'), 11);
-  assert.equal(barIndexOf(intra, '2026-12-21'), 5);
-  const open = intra.slice(0, 5);                                 // the last day still open: 18 Dec 10:00 the last bar
-  assert.equal(barIndexOf(open, '2026-12-18T11:00'), 5);          // the same day, later: the bar of that time
-  assert.equal(barIndexOf(open, '2026-12-18T10:30'), 4);
-  // ERRORS E2-08: a weekday with sessions of its own (a Friday's shorter day here) is counted by its own times
-  const fri = ['2026-12-10T09:00', '2026-12-10T10:00', '2026-12-10T11:00', '2026-12-10T14:00', '2026-12-11T09:00', '2026-12-11T10:00', '2026-12-11T14:00',
-    '2026-12-14T09:00', '2026-12-14T10:00', '2026-12-14T11:00', '2026-12-14T14:00'];
-  assert.equal(barIndexOf(fri, '2026-12-18T14:00'), 10 + 4 * 3 + 3);   // Tue, Wed, Thu, of 4 bars (Thursday's), Friday's 3
-  // ERRORS E2-01: weekly bars (keyed by their first session) and monthly bars count weeks and months after the last one
-  const weeks = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'];
-  assert.equal(barIndexOf(weeks, '2026-12-30'), 4 + 2);
-  assert.equal(barIndexOf(weeks, '2026-12-18'), 4);
-  const months = ['2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01'];
-  assert.equal(barIndexOf(months, '2027-03-15'), 4 + 3);
+/* ERRORS M1748 (the audit of 2026-12-30): the chart's own rule (lightweight-charts-drawing gn, _e), written out here as it stands in the library, against the module's */
+const seconds = (k: string) => Date.parse(`${k.length > 10 ? k : k + 'T00:00'}:00Z`) / 1000;
+const chartIndex = (keys: string[], key: string) => { const t = keys.map(seconds), x = seconds(key), g: number[] = []; for (let n = Math.max(1, t.length - 50); n < t.length; n++) if (t[n] > t[n - 1]) g.push(t[n] - t[n - 1]); const a = g.length ? g.sort((p, q) => p - q)[Math.floor(g.length / 2)] : 86400, r = t[t.length - 1];
+  if (x >= r) return t.length - 1 + (x - r) / a; if (x < t[0]) return (x - t[0]) / a; let o = 0, i = t.length - 1; while (o < i) { const m = o + i + 1 >> 1; if (t[m] <= x) o = m; else i = m - 1 } return o };
+test('a point sits on the bar that holds it; after the last bar and before the first, where the chart draws it', () => {
+  assert.equal(barIndexOf(DAYS, '2026-12-07'), 0); assert.equal(barIndexOf(DAYS, '2026-12-12'), 4);              // a Saturday: Friday's bar
+  assert.equal(barIndexOf(DAYS, '2026-12-06'), -1); assert.equal(barIndexOf(DAYS, '2026-12-21'), 12); assert.equal(barIndexOf([], '2026-12-21'), null);
+  const intra = ['2026-12-17T09:00', '2026-12-17T10:00', '2026-12-17T11:00', '2026-12-18T09:00', '2026-12-18T10:00', '2026-12-18T11:00'], coin = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(2026, 11, 20) + i * 3600e3).toISOString().slice(0, 16)),
+    weeks = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'], months = ['2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01'];
+  for (const [keys, points] of [[DAYS, ['2026-11-01', '2026-12-08', '2026-12-19', '2027-02-10']], [intra, ['2026-12-01T09:00', '2026-12-17T10:30', '2026-12-18T11:00', '2026-12-21T10:30']], [coin, ['2026-11-30T05:00', '2026-12-24T07:30', '2027-01-04T00:00']], [weeks, ['2026-10-01', '2026-12-18', '2026-12-30']], [months, ['2026-01-01', '2027-03-15']]] as [string[], string[]][])
+    for (const p of points) assert.ok(Math.abs(barIndexOf(keys, p)! - chartIndex(keys, p)) < 1e-9, `${keys[0]} ${p}: ${barIndexOf(keys, p)} ${chartIndex(keys, p)}`);
+});
+
+test('a line with a point in the future, or one older than the candles read, stands where the chart draws it', () => {
+  const coin = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 11, 26) + i * 3600e3).toISOString().slice(0, 16)), n = coin.length, line = (a: string, p: number, b: string, q: number) => drawingSeries({ type: 'trend-line', points: [{ time: a, price: p }, { time: b, price: q }] }, coin)!.value!;
+  const last = seconds(coin[n - 1]), ahead = line(coin[0], 100, '2027-01-04T00:00', 200); assert.ok(Math.abs(ahead[n - 1] - (100 + 100 * (last - seconds(coin[0])) / (seconds('2027-01-04T00:00') - seconds(coin[0])))) < 1e-9);          // A1-F6, A4-F3: over a weekend it stood at 137.5 for 125
+  const old = line('2026-12-01T00:00', 50, '2026-12-27T00:00', 60); assert.ok(old.every(Number.isFinite) && Math.abs(old[24] - 60) < 1e-9 && Math.abs(old[0] - (50 + 10 * 25 / 26)) < 1e-9);                                         // A1-F7, A4-F1: no line at all, and an alert that never rang
+  const box = drawingSeries({ type: 'rectangle', points: [{ time: '2026-12-01T00:00', price: 90 }, { time: '2026-12-28T00:00', price: 110 }] }, coin)!; assert.deepEqual([box.upper![0], box.upper![48], Number.isNaN(box.upper![49])], [110, 110, true]);
 });
 
 test('a trend line goes on per bar to the right and starts at its first bar; an extended line reaches left too', () => {
@@ -55,7 +45,7 @@ test('a trend line goes on per bar to the right and starts at its first bar; an 
   near(drawingSeries({ type: 'trend-line', points: pts, style: { extendLeft: true } }, DAYS)!.value!, [95, 100, 105, 110, 115, 120, 125, 130, 135, 140]);
   // a point beyond the last bar: placed per bar, the line through it
   const ahead = drawingSeries({ type: 'ray', points: [{ time: '2026-12-17', price: 50 }, { time: '2026-12-21', price: 60 }] }, DAYS)!.value!;
-  near(ahead, [N, N, N, N, N, N, N, N, 50, 55]);
+  near(ahead, [N, N, N, N, N, N, N, N, 50, 52.5]);                                    // Monday stands three days on, as the chart has it (ERRORS M1748)
   assert.equal(drawingSeries({ type: 'trend-line', points: [pts[0], { time: '2026-12-08', price: 120 }] }, DAYS), null);   // vertical: no line
 });
 

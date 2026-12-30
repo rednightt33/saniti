@@ -306,6 +306,12 @@ KEEP = object()  # update(): keep the link the bar holds (None for a bar not hel
 
 
 @dataclass
+class Line:
+    """One socket: when it last said anything (its heartbeats count, every 10 s)."""
+    heard_s: float = 0.0
+
+
+@dataclass
 class Series:
     symbol: Symbol
     tf: str
@@ -317,6 +323,7 @@ class Series:
     restored: bool = False
     linked: bool = False    # the socket's first snapshot came: a new bar's predecessor is the newest bar received
     lost: dict[int, int | None] = field(default_factory=dict)   # links of bars a failed write dropped (State.forget)
+    line: Line = field(default_factory=Line)                    # the socket the series is asked on
 
     @property
     def ticker(self) -> str:
@@ -524,6 +531,14 @@ def known_end(series: Series, bar_open_s: int) -> int | None:
     return bar_end(series, bar_open_s)
 
 
+def known_to(state: State, series: Series, now_s: float) -> float:
+    """Until when everything that was traded is known, by the socket of the series (a derived one: of its source). The clock closes a
+    bar up to there and no further: while the feed is away a bar stays live, for closed with the part that had come it was read as
+    the bar's close by alerts that never read it again (the audit of 2026-12-30, ERRORS M1751)."""
+    source = state.series.get((DERIVED_FROM, series.ticker)) if series.tf in DERIVED else series
+    return min(now_s, source.line.heard_s) if source is not None and source.linked else 0.0
+
+
 def closable(series: Series, now_s: float) -> list[tuple[int, str]]:
     """The live bars that are closed now: (bar_open_s, closed_by). With the delay unknown only next_bar closes."""
     out = []
@@ -703,7 +718,9 @@ async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stat
                        max_size=512 * 1024) as socket:
         stats.sockets_open += 1
         try:
+            line = Line(time.time())
             for series in shard:
+                series.line = line
                 series.linked = False   # until this socket's snapshot: a bar pushed before it may follow a gap
             await subscribe(socket, sessions)
             last_rx = time.monotonic()
@@ -716,6 +733,7 @@ async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stat
                         raise
                     continue
                 last_rx = time.monotonic()
+                line.heard_s = time.time()
                 at_ms = time.time_ns() // 1_000_000
                 received: list[tuple[Series, int, Values, str]] = []
                 for message in messages(packet):
@@ -875,11 +893,11 @@ def plan_shards(series: list[Series], per_socket: int, max_sockets: int) -> list
 
 
 async def sweeper(state: State, sink: Sink, redis_error: type[Exception]) -> None:
-    """Close by the clock the bars no later bar closes (the lunch break, the session's end, a quiet stock)."""
+    """Close by the clock the bars no later bar closes (the lunch break, the session's end, a quiet stock), as far as the feed was heard (known_to)."""
     while True:
         await asyncio.sleep(SWEEP_EVERY_S)
         at_ms, now_s = time.time_ns() // 1_000_000, time.time()
-        changes = [c for series in list(state.series.values()) for c in close_bars(state, series, now_s, at_ms)]
+        changes = [c for series in list(state.series.values()) for c in close_bars(state, series, known_to(state, series, now_s), at_ms)]
         if changes:
             try:
                 await deliver(state, sink, changes)

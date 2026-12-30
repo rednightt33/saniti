@@ -5,9 +5,8 @@
    - A point's time is the drawing library's (terminal/src/app/drawings.ts): 'YYYY-MM-DD' (a daily point), a business day
      {year, month, day}, or a number, the chart's seconds of an intraday candle (its key's wall clock read as UTC,
      terminal/src/data/chartTime.ts). It is placed on the bar that holds it: the last bar whose key is at or before it.
-   - A point after the last bar sits that many bars further (decision 2A, the user 2026-12-17: a line extends per bar;
-     a weekend or a holiday is not a bar): weekdays after the last daily bar; on intraday bars the median number of bars
-     a day of the series itself (derived from the data, never a table of sessions).
+   - A point after the last bar, or before the first, sits where the chart draws it (barIndexOf, ERRORS M1748). The line
+     between two points then goes on per bar (decision 2A, the user 2026-12-17: a weekend or a holiday is not a bar).
    - Lines: trend-line, ray and extended-line are linear in the bar index through their two points and extend to the
      right per bar (decision 2A), to the left only when drawn so (style.extendLeft; an extended line by default);
      horizontal-line is its price on every bar, horizontal-ray from its bar on. A parallel channel: its first line and
@@ -42,93 +41,26 @@ export function keyOfTime(t: unknown): string | null {
   return null;
 }
 
-const dayOf = (k: string) => k.slice(0, 10);
-const mondayOf = (d: string) => { const t = Date.parse(d + 'T00:00:00Z'), w = (new Date(t).getUTCDay() + 6) % 7; return t - w * 86400000 };
-/** daily, weekly or monthly date keys, from the median gap of the newest ones (W: 5 days or more, M: 25 or more) */
-function periodOf(keys: readonly string[]): 'D' | 'W' | 'M' {
-  const tail = keys.slice(-12), gaps: number[] = [];
-  for (let i = 1; i < tail.length; i++) gaps.push((Date.parse(dayOf(tail[i]) + 'T00:00:00Z') - Date.parse(dayOf(tail[i - 1]) + 'T00:00:00Z')) / 86400000);
-  if (!gaps.length) return 'D';
-  const g = gaps.sort((x, y) => x - y)[Math.floor(gaps.length / 2)];
-  return g >= 25 ? 'M' : g >= 5 ? 'W' : 'D';
-}
-/** the times of day of a weekday's sessions: the newest day of that weekday in the series (the newest day of the series left
-    out: it may still be running) that has as many bars as the most of its last four (a full session of that weekday); none
-    in the series: a full day's (sessionTimes) */
-function weekdayTimes(keys: readonly string[], weekday: number, perDay: number): string[] {
-  const days = new Map<string, string[]>(), open = dayOf(keys[keys.length - 1]);      // the newest day may still be running
-  for (const x of keys) { const d = dayOf(x); if (d === open || new Date(d + 'T00:00:00Z').getUTCDay() !== weekday) continue; (days.get(d) ?? days.set(d, []).get(d)!).push(x.slice(11, 16)) }
-  const last4 = [...days.entries()].slice(-4);
-  if (!last4.length) return sessionTimes(keys, perDay);
-  const most = Math.max(...last4.map(([, t]) => t.length));
-  return [...last4].reverse().find(([, t]) => t.length === most)![1];
-}
-/** the times of day ('HH:MM') of the bars of the newest day that has perDay bars (a full session), oldest first */
-function sessionTimes(keys: readonly string[], perDay: number): string[] {
-  let end = keys.length;
-  while (end > 0) {
-    const day = dayOf(keys[end - 1]);
-    let start = end - 1;
-    while (start > 0 && dayOf(keys[start - 1]) === day) start--;
-    if (end - start >= perDay) return keys.slice(start, end).map(x => x.slice(11, 16));
-    end = start;
-  }
-  return keys.filter(x => dayOf(x) === dayOf(keys[keys.length - 1])).map(x => x.slice(11, 16));
-}
-function weekdaysBetween(from: string, to: string): number {
-  // weekdays after `from` up to and including `to` (both 'YYYY-MM-DD'); 0 when to <= from
-  const a = Date.parse(from + 'T00:00:00Z'), b = Date.parse(to + 'T00:00:00Z');
-  if (!(b > a)) return 0;
-  let n = 0;
-  for (let t = a + 86400000; t <= b; t += 86400000) { const w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) n++ }
-  return n;
-}
-/** The median number of bars a day of an intraday series (its own data); 1 on daily keys. */
-export function barsPerDay(keys: readonly string[]): number {
-  if (!keys.length || keys[0].length <= 10) return 1;
-  const counts: number[] = [];
-  let day = dayOf(keys[0]), n = 0;
-  for (const k of keys) { if (dayOf(k) === day) n++; else { counts.push(n); day = dayOf(k); n = 1 } }
-  counts.push(n);
-  const tail = counts.slice(-20).sort((x, y) => x - y);
-  return Math.max(1, tail[Math.floor(tail.length / 2)]);
+/** a bar key as the chart's clock has it: seconds, the key's wall clock read as UTC (terminal/src/data/chartTime.ts) */
+const secondsOf = (k: string): number => Date.parse(`${k.length > 10 ? k : k + 'T00:00'}:00Z`) / 1000;
+/** the distance between two candles: the middle one of the newest 50 (the drawing library's _e) */
+function gapOf(keys: readonly string[]): number {
+  const gaps: number[] = [];
+  for (let i = Math.max(1, keys.length - 50); i < keys.length; i++) { const g = secondsOf(keys[i]) - secondsOf(keys[i - 1]); if (g > 0) gaps.push(g) }
+  return gaps.length ? gaps.sort((x, y) => x - y)[Math.floor(gaps.length / 2)] : 86400;
 }
 
-/** The bar index of a point's key: the last bar at or before it; after the last bar, that many bars further (per bar,
-    decision 2A); before the first bar, null. */
-export function barIndexOf(keys: readonly string[], key: string, perDay = barsPerDay(keys)): number | null {
+/** The bar index of a point's key, the one the chart draws it at (the drawing library's gn): the last bar at or before it; after the last bar and before the first, its distance in time over the distance between two
+    candles, a part of a candle included. So a line with a point in the future, or one older than the candles read, stands where the person sees it (the audit of 2026-12-30, ERRORS M1748: weekends were left out,
+    0.85 % off on a coin's daily line and 160 for 133 on an hourly one; and a point before the first candle left the alert without a line, silent for ever). null: there are no bars. */
+export function barIndexOf(keys: readonly string[], key: string): number | null {
   if (!keys.length) return null;
-  const k = keys[0].length > 10 && key.length <= 10 ? key + 'T00:00' : keys[0].length <= 10 ? key.slice(0, 10) : key;
-  if (k < keys[0]) return null;
-  const last = keys.length - 1;
-  if (k <= keys[last]) {
-    let lo = 0, hi = last;
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (keys[mid] <= k) lo = mid; else hi = mid - 1 }
-    return lo;
-  }
-  if (keys[0].length <= 10) {
-    /* ERRORS E2-01 (the re-check of 2026-12-18): on weekly or monthly bars (a date key a week or a month apart) a point after
-       the last bar is that many weeks or months on, not weekdays */
-    const per = periodOf(keys), a = dayOf(keys[last]), b = dayOf(k);
-    // (a point inside the last bar's own week or month is on that bar)
-    if (per === 'M') return last + Math.max(0, (+b.slice(0, 4) * 12 + +b.slice(5, 7)) - (+a.slice(0, 4) * 12 + +a.slice(5, 7)));
-    if (per === 'W') return last + Math.max(0, Math.round((mondayOf(b) - mondayOf(a)) / (7 * 86400000)));
-    return last + Math.max(1, weekdaysBetween(a, b));
-  }
-  /* ERRORS T-08: on intraday bars a point after the last bar lands on the bar of its time of day, as the chart places it:
-     the rest of the last bar's day, the whole weekdays between, then the bars of the point's day up to its time (the
-     sessions' times of a full day of the series: the lunch break counted as it is) */
-  // ERRORS E2-08 (the re-check of 2026-12-18): each day by the sessions of its own weekday (a Friday's longer break), read
-  // from the series; a weekday the series has not got takes a full day's
-  const tod = (x: string) => x.slice(11, 16), lastTod = tod(keys[last]), lastDay = dayOf(keys[last]), day = dayOf(k);
-  const of = (d: string) => weekdayTimes(keys, new Date(d + 'T00:00:00Z').getUTCDay(), perDay);
-  if (day === lastDay) return last + of(lastDay).filter(t => t > lastTod && t <= tod(k)).length;
-  let n = last + of(lastDay).filter(t => t > lastTod).length;
-  for (let t = Date.parse(lastDay + 'T00:00:00Z') + 86400000; t < Date.parse(day + 'T00:00:00Z'); t += 86400000) {
-    const w = new Date(t).getUTCDay();
-    if (w !== 0 && w !== 6) n += of(new Date(t).toISOString().slice(0, 10)).length;
-  }
-  return n + of(day).filter(t => t <= tod(k)).length;
+  const k = keys[0].length > 10 && key.length <= 10 ? key + 'T00:00' : keys[0].length <= 10 ? key.slice(0, 10) : key, last = keys.length - 1;
+  if (k < keys[0]) return (secondsOf(k) - secondsOf(keys[0])) / gapOf(keys);
+  if (k >= keys[last]) return last + (secondsOf(k) - secondsOf(keys[last])) / gapOf(keys);
+  let lo = 0, hi = last;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (keys[mid] <= k) lo = mid; else hi = mid - 1 }
+  return lo;
 }
 
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -138,18 +70,18 @@ const kindOf = (d: AlertDrawing) => d.type ?? d.kind ?? '';
     zone, a level or a position (a brush, a text, a pattern) or its points are not usable. `level`: a fib level. */
 export function drawingSeries(d: AlertDrawing, keys: readonly string[], level?: number): DrawingSeries | null {
   const kind = kindOf(d), pts = (d.points ?? []).filter(p => p && finite(p.price));
-  const n = keys.length, perDay = barsPerDay(keys), at = pts.map(p => { const k = keyOfTime(p.time); return k === null ? null : barIndexOf(keys, k, perDay) });
+  const n = keys.length, at = pts.map(p => { const k = keyOfTime(p.time); return k === null ? null : barIndexOf(keys, k) });
   const nan = () => new Float64Array(n).fill(NaN);
   const line = (i1: number, p1: number, i2: number, p2: number, from: number, to = n - 1) => {
     const out = nan();
     if (i1 === i2) return null;
-    for (let i = Math.max(0, from); i <= to && i < n; i++) out[i] = p1 + (p2 - p1) * (i - i1) / (i2 - i1);
+    for (let i = Math.max(0, Math.ceil(from)); i <= to && i < n; i++) out[i] = p1 + (p2 - p1) * (i - i1) / (i2 - i1);
     return out;
   };
   if (kind === 'horizontal-line' && pts.length >= 1) return { value: nan().fill(pts[0].price) };
   if (kind === 'horizontal-ray' && pts.length >= 1) {
     const from = at[0] ?? 0, out = nan();
-    for (let i = Math.max(0, from); i < n; i++) out[i] = pts[0].price;
+    for (let i = Math.max(0, Math.ceil(from)); i < n; i++) out[i] = pts[0].price;
     return { value: out };
   }
   // a line starts at its first bar unless it is drawn extended to the left (the library's style.extendLeft; an extended
@@ -171,13 +103,13 @@ export function drawingSeries(d: AlertDrawing, keys: readonly string[], level?: 
     // between its two bars, or beyond them where the library's style draws it extended (extendLeft, extendRight)
     const a = d.style?.extendLeft ? 0 : Math.min(at[0] as number, at[1] as number), b = d.style?.extendRight ? n - 1 : Math.max(at[0] as number, at[1] as number);
     const hi = Math.max(pts[0].price, pts[1].price), lo = Math.min(pts[0].price, pts[1].price), upper = nan(), lower = nan();
-    for (let i = Math.max(0, a); i <= b && i < n; i++) { upper[i] = hi; lower[i] = lo }
+    for (let i = Math.max(0, Math.ceil(a)); i <= b && i < n; i++) { upper[i] = hi; lower[i] = lo }
     return { upper, lower };
   }
   if (kind === 'fib-retracement' && pts.length >= 2 && at[0] !== null && at[1] !== null && finite(level)) {
     const reverse = !!d.style?.reverse, start = reverse ? pts[1].price : pts[0].price, end = reverse ? pts[0].price : pts[1].price;
     const price = end + level * (start - end), out = nan();
-    for (let i = Math.max(0, Math.max(at[0] as number, at[1] as number)); i < n; i++) out[i] = price;
+    for (let i = Math.max(0, Math.ceil(Math.max(at[0] as number, at[1] as number))); i < n; i++) out[i] = price;
     return { value: out };
   }
   if ((kind === 'long-position' || kind === 'short-position') && pts.length >= 1) {
@@ -187,7 +119,7 @@ export function drawingSeries(d: AlertDrawing, keys: readonly string[], level?: 
     const stop = finite(s.stopLevel) ? s.stopLevel as number : span || PRICE_STEP * 100;
     const from = at[0] ?? 0, target = nan(), stopAt = nan();
     const to = pts[1] && at[1] !== null && at[1] !== undefined ? Math.max(at[1] as number, from) : n - 1;   // UD348 C: its right edge
-    for (let i = Math.max(0, from); i <= to && i < n; i++) { target[i] = entry + side * profit; stopAt[i] = entry - side * stop }
+    for (let i = Math.max(0, Math.ceil(from)); i <= to && i < n; i++) { target[i] = entry + side * profit; stopAt[i] = entry - side * stop }
     return side > 0 ? { upper: target, lower: stopAt } : { upper: stopAt, lower: target };
   }
   return null;

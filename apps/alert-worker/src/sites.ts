@@ -12,8 +12,10 @@ import { checkConditions } from './conditions.ts';
 import type { AlertCondition, DrawingCondition } from './conditions.ts';
 import { TRIGGERS, stateOf } from './engine.ts';
 import type { AlertState, Firing, Trigger } from './engine.ts';
-import { ASSET_TIMEFRAMES, isAsset } from './coins.ts';
-import { readsContract } from './contract.ts';
+import { ASSET_TIMEFRAMES, isAsset, rolls } from './coins.ts';
+import { contractNeed } from './contract.ts';
+import type { ContractNeed } from './contract.ts';
+import type { Blind } from './market.ts';
 import { ALERT_TIMEFRAMES } from './market.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 
@@ -32,7 +34,7 @@ export interface HeldAlert {
   reads_flow: boolean;
   reads_bars: boolean;                  // with reads_flow: read on the live bar too (conditions.ts Checked)
   /** a coin's: a condition reads a futures indicator, so the alert is read on whole candles (coins.ts) */
-  reads_contract: boolean;
+  reads_contract: ContractNeed | null;
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
   look: string;                         // def plus the geometry: an evaluation is kept while it stays
   state: AlertState | null;
@@ -40,6 +42,8 @@ export interface HeldAlert {
       a feed brings a new revision of the same definition (an edit of its name, its notices), so edge-bff never loses it */
   rev: number | null;
   error?: { code: string; field: string; message: string };
+  /** why it is not being read as it should, and since when (ms): told to edge-bff at every exchange, for the person whose alert it is (ERRORS M1747) */
+  blind?: { why: Blind; since: number; message?: string };
 }
 interface SiteHeld { version: string; alerts: Map<string, HeldAlert> }
 
@@ -61,14 +65,14 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const state = before && before.def === def ? before.state : stateOf(a.state);
   const rev = typeof a.revision === 'number' && Number.isInteger(a.revision) ? a.revision : null;
   const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state, rev };
-  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
+  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: null, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
-    const checked = checkConditions(raw, limits, isAsset(ticker));
+    const checked = checkConditions(raw, limits, isAsset(ticker), rolls(ticker, timeframe));
     const conditions = checked.conditions.map((c, k): AlertCondition => c.kind === 'drawing' ? { ...c, geometry: (raw[k] as DrawingCondition).geometry ?? null } : c);
-    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars, reads_contract: readsContract(checked.conditions) };
+    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars, reads_contract: contractNeed(checked.conditions) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string };
-    return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
+    return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: null, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
   }
 }
 
@@ -82,6 +86,16 @@ export class Sites {
   private droppedLoggedAt = 0;
   constructor(limits?: GrammarLimits) { this.limits = limits }
 
+  /** what a reading found of an alert: `why` it is not read as it should be, null when it is */
+  see(site: Site, alertId: string, why: Blind | null, now: number, message?: string): void {
+    const h = this.held.get(site)?.alerts.get(alertId); if (!h) return;
+    if (!why) delete h.blind; else if (h.blind?.why !== why) h.blind = { why, since: h.blind?.since ?? now, ...(message ? { message: message.slice(0, 200) } : {}) };
+  }
+  /** the alerts of both sites that are not read as they should be, for /health: how many, since when, and the reasons */
+  blind(): { alerts: number; since: number | null; why: Record<string, number> } {
+    const all = SITES.flatMap(s => this.alerts(s)).filter(a => a.blind), why: Record<string, number> = {}; for (const a of all) why[a.blind!.why] = (why[a.blind!.why] ?? 0) + 1;
+    return { alerts: all.length, since: all.length ? Math.min(...all.map(a => a.blind!.since)) : null, why };
+  }
   alerts(site: Site): HeldAlert[] { return [...(this.held.get(site)?.alerts.values() ?? [])] }
   version(site: Site): string | null { return this.held.get(site)?.version ?? null }
   counts(): Record<string, { alerts: number; unreadable: number; pending: number }> {
@@ -110,23 +124,24 @@ export class Sites {
   }
 
   /** POST /v1/exchange: the acks applied, the feed replaced when one came, the waiting firings and changed states. */
-  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; revs?: Record<string, number | null>; resend: boolean; more?: boolean } {
+  exchange(site: Site, version: string, alerts: unknown[] | null, acks: readonly string[]): { firings: Firing[]; states: Record<string, AlertState>; revs?: Record<string, number | null>; resend: boolean; more?: boolean; blind?: Record<string, { why: Blind; since: number; message?: string }> } {
     const p = this.pending.get(site);
     for (const id of acks) p?.delete(id);
     if (alerts === null) {
       if (!this.held.has(site)) return { firings: [], states: {}, resend: true };
     } else {
-      const before = this.held.get(site)?.alerts, next = new Map<string, HeldAlert>();
+      const before = this.held.get(site)?.alerts, next = new Map<string, HeldAlert>(), now = Date.now();
       for (const a of alerts) {
         const was = before?.get((a as { alert_id?: string })?.alert_id ?? ''), h = heldOf(a, was, this.limits);
         if (!h) continue;
         next.set(h.alert_id, h);
+        if (h.error) h.blind = { why: 'unreadable', since: was?.blind?.why === 'unreadable' ? was.blind.since : now, message: h.error.message }; else if (was?.blind && was.blind.why !== 'unreadable') h.blind = was.blind;
         // check round r2 E-04: an alert whose definition changed starts afresh (heldOf takes the state edge-bff reset): the
         // state the old definition left, not yet handed over, is not handed (edge-bff would save it onto the edited alert),
         // and a firing of the old definition still waiting goes to the Log without a state
         if (was && was.def !== h.def) {
           this.changed.get(site)?.delete(h.alert_id);
-          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;
+          for (const f of this.pending.get(site)?.values() ?? []) if (f.alert_id === h.alert_id) delete (f as { state?: unknown }).state;      // edge-bff writes none of another arm (ERRORS M1743); one from before the arm goes to the Log
         } else if (was && was.rev !== h.rev && h.state) {
           // L3 (ERRORS M996): the same definition at a new revision: its state is handed again, under the new revision
           let m = this.changed.get(site); if (!m) this.changed.set(site, m = new Map()); m.set(h.alert_id, h.state);
@@ -140,6 +155,6 @@ export class Sites {
     const held = this.held.get(site)?.alerts, revs = Object.fromEntries(Object.keys(states).map(k => [k, held?.get(k)?.rev ?? null]));
     const waiting = this.pending.get(site)?.size ?? 0;
     // r2 L-06: `more` tells edge-bff that more firings wait than one answer carries, so it asks again at once
-    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, revs, resend: false, more: waiting > FIRINGS_PER_ANSWER };
+    return { firings: [...(this.pending.get(site)?.values() ?? [])].slice(0, FIRINGS_PER_ANSWER), states, revs, resend: false, more: waiting > FIRINGS_PER_ANSWER, blind: Object.fromEntries(this.alerts(site).filter(a => a.blind).map(a => [a.alert_id, a.blind!])) };
   }
 }

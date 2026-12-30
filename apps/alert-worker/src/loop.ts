@@ -13,14 +13,15 @@
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { dataDaysOf, readCondition, readingLabel, releaseCalc } from './conditions.ts';
-import type { ConditionRead } from './conditions.ts';
+import type { AlertCondition, ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import type { AlertState, Evaluated, Values } from './engine.ts';
 import { buildFrame } from './market.ts';
-import type { Frame, HistorySource, LiveSource } from './market.ts';
-import { SITES } from './sites.ts';
+import type { Blind, Frame, HistorySource, LiveSource } from './market.ts';
+import type { ContractNeed } from './contract.ts';
+import { SITES, heldOf } from './sites.ts';
 import type { HeldAlert, Site, Sites } from './sites.ts';
-import { isAsset } from './coins.ts';
+import { BlindError, isAsset } from './coins.ts';
 import type { CoinSource } from './coins.ts';
 
 const r12 = (x: unknown): number | null => typeof x === 'number' && Number.isFinite(x) ? Number(x.toPrecision(12)) : null;
@@ -68,7 +69,7 @@ function keptValues(alertId: string, from: number, tail: readonly Values[]): (i:
     share, and the signal and the message values of the bars the state has not read yet (`from` on: those after `floor`,
     always the newest bar). Before `from` the signal is 0 and `values` throws: step never reads there, and the loop reads
     an alert again when its state went back. */
-export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits): { e: Evaluated; prev: AlertState['prev']; floor: string } {
+export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits): { e: Evaluated; prev: AlertState['prev']; floor: string; dark: boolean } {
   const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
   const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
   // each condition's signal on the bars from `from` (conditions.ts ReadContext.from), and their AND there
@@ -82,7 +83,10 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
   for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
-  return { e: { keys, closeMs: f.closeMs, signal, values: keptValues(a.alert_id, from, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor };
+  /* a price alert keeps the bars its state has not read and the one before them (step names the newest closed one), not the frame's whole list: with hundreds of (ticker, timeframe) those lists were most of what the engine
+     held (ERRORS M1744). An alert that reads the broker data looks for its data dates further back and keeps them all */
+  const cut = dataDays ? 0 : Math.max(0, from - 1), part = <T>(x: ArrayLike<T> & { slice(a: number): unknown }) => cut ? x.slice(cut) as typeof x : x;
+  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark) };
 }
 
 /** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
@@ -91,7 +95,7 @@ export interface CycleReport { alerts: number; pairs: number; read: number; firi
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 export class Evaluator {
-  private kept = new Map<string, { stamp: string; look: string; e: Evaluated; prev: AlertState['prev']; floor: string }>();
+  private kept = new Map<string, { stamp: string; look: string; e: Evaluated; prev: AlertState['prev']; floor: string; dark: boolean }>();
   private running = false;
   last: CycleReport | null = null;
   lastAt: number | null = null;
@@ -99,11 +103,25 @@ export class Evaluator {
   startedAt: number | null = null;
   private sites: Sites; private src: HistorySource; private live: LiveSource | null;
   /** the coins' candles (EXEC-COIN-ALERTS); without it their alerts wait */
-  private coins: Pick<CoinSource, 'frame'> | null;
+  private coins: Pick<CoinSource, 'frame'> & Partial<Pick<CoinSource, 'sweep'>> | null;
   private o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number };
-  constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number; coins?: Pick<CoinSource, 'frame'> | null } = {}) {
+  constructor(sites: Sites, src: HistorySource, live: LiveSource | null, o: { limits?: GrammarLimits; now?: () => number; log?: Log; concurrency?: number; coins?: Pick<CoinSource, 'frame'> & Partial<Pick<CoinSource, 'sweep'>> | null } = {}) {
     this.coins = o.coins ?? null; this.sites = sites; this.src = src; this.live = live; this.o = o;
   }
+
+  /** Whether an alert that is about to be made can ever ring on what there is (ERRORS M1749): null when it can, or when that cannot be known now (a source is away); else why not, in words for the person. */
+  async lacking(ticker: string, timeframe: string, conditions: readonly AlertCondition[]): Promise<string | null> {
+    const now = (this.o.now ?? Date.now)(), h = heldOf({ alert_id: `a_${'0'.repeat(20)}`, ticker, timeframe, trigger: 'bar_close', conditions, state: null }, undefined, this.o.limits), name = ticker.split(':').pop();
+    if (!h || h.error || h.reads_flow) return null;
+    let f: Frame | null;
+    try { f = isAsset(ticker) ? this.coins ? await this.coins.frame(ticker, timeframe, h.reads_contract, now, new Map()) : null : await buildFrame(ticker, timeframe, false, this.src, this.live, now) }
+    catch (e) { const why = e instanceof BlindError ? e.why : null; return why === 'no_contract' ? `${name} has no futures contract whose figures are recorded, so an alert on them could never ring.` : why === 'no_data' ? `There are no ${timeframe} candles of ${name} to read.` : null }
+    if (!f) return isAsset(ticker) ? null : `There are no ${timeframe} candles of ${name} to read.`;
+    const n = f.keys.length, r = evaluate(h, f, null, this.o.limits), c = f.built(); if (c) releaseCalc(c);
+    return !r.dark ? null : `${name} has ${n.toLocaleString('en-US')} candles on ${timeframe}, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's settings.`;
+  }
+  /** the alerts of a (ticker, timeframe) that could not be read at all */
+  private unread(items: readonly [Site, HeldAlert][], why: Blind, now: number, e?: Error): void { for (const [site, a] of items) this.sites.see(site, a.alert_id, why, now, e?.message) }
 
   /** One reading of every alert; null while the previous one still runs. */
   async cycle(): Promise<CycleReport | null> {
@@ -113,7 +131,7 @@ export class Evaluator {
     this.startedAt = t0;                // check round r2 L-02: a reading still running is seen (/health, the watchdog)
     const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
-      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; contract: boolean; items: [Site, HeldAlert][] }>();
+      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; contract: ContractNeed | null; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
         if (a.error) continue;
         // a frame per (ticker, timeframe, what its alerts read): the bars with the live bar; the broker data without it; both,
@@ -132,8 +150,8 @@ export class Evaluator {
           report.pairs++;
           let f: Frame | null;
           try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
-          catch (e) { report.failed++; log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
-          if (!f) continue;
+          catch (e) { report.failed++; this.unread(g.items, e instanceof BlindError ? e.why : 'failed', now(), e as Error); log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
+          if (!f) { this.unread(g.items, 'no_data', now()); continue }
           for (const [site, a] of g.items) {
             const key = `${site}:${a.alert_id}`;
             seen.add(key);
@@ -147,13 +165,13 @@ export class Evaluator {
                 k = { stamp: f.stamp, look: a.look, ...r };
                 this.kept.set(key, k);
               }
-              const out = step(a.alert_id, a.trigger, k.e, a.state, now());
+              const out = step(a.alert_id, a.trigger, k.e, a.state, now(), !f.why);
               const state = k.prev ? { ...out.state, prev: k.prev } : out.state;
               for (const x of out.firings) if (k.prev) x.state = { ...x.state, prev: k.prev };
-              this.sites.record(site, a.alert_id, out.firings, state, a.def);
+              this.sites.record(site, a.alert_id, out.firings, state, a.def); this.sites.see(site, a.alert_id, f.why ?? (k.dark ? 'no_figure' : null), now());
               report.firings += out.firings.length;
             } catch (e) {
-              report.failed++;
+              report.failed++; this.sites.see(site, a.alert_id, 'failed', now(), (e as Error).message);
               log('warn', 'alert_evaluation_failed', { site, alert_id: a.alert_id, error: (e as Error).name, code: (e as { code?: string }).code ?? null, message: (e as Error).message });
             }
           }
@@ -163,6 +181,7 @@ export class Evaluator {
       };
       await Promise.all(Array.from({ length: Math.max(1, Math.min(this.o.concurrency ?? 4, list.length)) }, lane));
       for (const k of this.kept.keys()) if (!seen.has(k)) this.kept.delete(k);
+      this.coins?.sweep?.(now()); this.src?.sweep?.(now());
     } finally {
       this.running = false; this.startedAt = null;
       report.ms = now() - t0;

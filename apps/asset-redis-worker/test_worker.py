@@ -126,6 +126,20 @@ def test_a_quiet_coin_is_closed_by_the_clock():
     assert rows[("5m", D0 + 9 * 3600)].prev == D0 + 7 * 3600 and rows[("1h", D0 + 7 * 3600)].closed
 
 
+def test_the_clock_closes_a_candle_only_as_far_as_the_feed_was_heard():
+    """ERRORS M1751: a feed away from 10:20 on; at 11:02 the hour stood closed at the last price that had come, 101 for a true 98."""
+    now = D0 + 7 * 3600 + 30
+    a, _ = started(bars(D0 - DAY, now), now)
+    late = D0 + 8 * 3600 + w.GRACE_S + 60
+    a.linked, a.line = True, w.Line(D0 + 7 * 3600 + 290)
+    assert w.rows_of(a, a.bars, (), a.known_to(late), a.start) == [] and ("1h", D0 + 7 * 3600) in a.live
+    a.linked = False                                                                    # a new socket: heard, and what was missed is still to come
+    a.line = w.Line(late)
+    assert w.rows_of(a, a.bars, (), a.known_to(late), a.start) == []
+    a.linked = True
+    assert ("1h", D0 + 7 * 3600, True) in [(r.tf, r.t, r.closed) for r in w.rows_of(a, a.bars, (), a.known_to(late), a.start)]
+
+
 def test_a_reconnect_fills_what_was_missed_and_counts_what_was_wrong():
     now = D0 + 12 * 3600
     points = dict(bars(D0 - 4 * DAY, now))

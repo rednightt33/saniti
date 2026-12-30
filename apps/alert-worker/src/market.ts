@@ -21,6 +21,7 @@ import type { TerminalClient, Dataset } from '../../backtest-worker/src/terminal
 import { REDIS_TF, WIB_OFFSET_S, joinLive, openOfKey } from './live.ts';
 import type { LiveBar } from './live.ts';
 import { SourceGate } from './gate.ts';
+import { FEED_STALE_MS } from './feed.ts';
 
 export const ALERT_TIMEFRAMES = ['5m', '15m', '1h', '4h', '1D', '1W', '1M'] as const;
 export const isIntradayAlertTf = (tf: string) => tf === '5m' || tf === '15m' || tf === '1h' || tf === '4h';
@@ -35,10 +36,14 @@ export interface HistorySource {
   /** null when terminal-api does not publish the ticker's bars of that timeframe */
   history(ticker: string, timeframe: 'D' | string, flow: boolean): Promise<History | null>;
   classification(): Promise<Record<string, string>>;
+  /** after a reading: what no alert has read for a while is let go (ERRORS M1744) */
+  sweep?(now: number): void;
 }
 /** The live bars' source; `gate` (check round r2 L-01, gate.ts) and `newest` (r2 L-04: the open of the newest live bar read,
     ms) are its state when the worker keeps one (server.ts main); a source without them is read at every reading. */
-export interface LiveSource { read(tf: string, ticker: string, sinceS: number): Promise<LiveBar[]>; gate?: SourceGate; newest?: { at: number } }
+export interface LiveSource { read(tf: string, ticker: string, sinceS: number): Promise<LiveBar[]>; gate?: SourceGate; newest?: { at: number };
+  /** when the worker that writes the live bars last heard from its feed (ms), null: it is gone (feed.ts). Without it the bars are taken as they are */
+  heard?(): Promise<number | null> }
 
 export interface Frame {
   keys: string[];
@@ -52,7 +57,11 @@ export interface Frame {
   built(): Calc | null;
   /** a coin's pair (coins.ts), the name its chart has */
   pair?: string;
+  /** null: the newest candle is the price now; else why it is not, in the words of WHY (engine.ts step `current`; told to edge-bff for the alert's owner) */
+  why: Blind | null;
 }
+/** why alerts of a (ticker, timeframe) are not read as they should be now (sites.ts, /health `blind`) */
+export type Blind = 'live_down' | 'live_stopped' | 'live_gap' | 'no_data' | 'no_contract' | 'contract_stopped' | 'files_down' | 'no_figure' | 'failed' | 'unreadable';
 
 interface Rows { dates: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: (number | null)[]; closeMs: (number | null)[]; stamp: string; live: boolean }
 
@@ -84,12 +93,12 @@ function publishedOf(h: History, base: string): Rows {
 /** The published bars of (ticker, timeframe's base) and the live ones read with them: the stamp of the two, and `join`,
     the bars as one (`live` null, or no live bar: the published bars themselves, the same object while the file does not
     change; never mutated). */
-interface Read { stamp: string; live: boolean; history: History; join(): Rows }
+interface Read { stamp: string; live: boolean; why: Blind | null; history: History; join(): Rows }
 async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null): Promise<Read | null> {
   const h = await src.history(ticker, base, flow);
   if (!h) return null;
   const p = publishedOf(h, base), n = p.dates.length;
-  if (!live) return { stamp: p.stamp, live: false, history: h, join: () => p };
+  if (!live) return { stamp: p.stamp, live: false, why: null, history: h, join: () => p };
   const last = n ? h.dates[n - 1] : null, since = last ? openOfKey(last) : 0;
   let got: ReturnType<typeof joinLive> = [], stamp = p.stamp, read = false;
   // check round r2 L-01 (gate.ts): while the live source is down no call is made to it; the alert reads the published bars
@@ -122,7 +131,9 @@ async function rows(ticker: string, base: string, flow: boolean, src: HistorySou
     for (const x of got) { r.dates.push(x.key); r.O.push(x.o); r.H.push(x.h); r.L.push(x.l); r.C.push(x.c); r.V.push(x.v); r.closeMs.push(x.closedMs) }
     return joined = r;
   };
-  return { stamp, live: read, history: h, join };
+  let why: Blind | null = read ? null : 'live_down';
+  if (read && live.heard) { const at = await live.heard().catch(() => null); if (at === null || Date.now() - at > FEED_STALE_MS) why = 'live_stopped' }
+  return { stamp, live: read, why, history: h, join };
 }
 
 const LIVE_READ_MS = 8000;
@@ -216,7 +227,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   const lastDate = own.history.dates[own.history.dates.length - 1];
   const ended = period && lastDate ? (now >= periodEnd(lastDate, timeframe === '1W' ? 'W' : 'M') ? ':ended' : ':open') : '';
   return { get keys() { return bars().dates }, get closeMs() { return bars().closeMs }, get calc() { return calc ??= make() },
-    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, built: () => calc ?? null };
+    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, why: own.why, built: () => calc ?? null };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */
@@ -228,7 +239,8 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
     and handed new objects, so each ticker's Flow lines were computed again at the next live bar, every `refreshMs`.
     When only some files changed, the History is read again and keeps the broker data object of unchanged broker files. */
 export class TerminalHistory implements HistorySource {
-  private kept = new Map<string, { at: number; h: History | null; files: string | null; broker: string | null }>();
+  private kept = new Map<string, { at: number; used: number; h: History | null; files: string | null; broker: string | null }>();
+  sweep(now: number): void { for (const [k, x] of this.kept) if (now - x.used > 600_000) this.kept.delete(k) }
   private refs: { at: number; c: Record<string, string> } | null = null;
   private client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>; private refreshMs: number; private now: () => number;
   /** check round r2 L-05: the published files' source, down for a backoff after a failure (gate.ts; /health files_source) */
@@ -237,7 +249,7 @@ export class TerminalHistory implements HistorySource {
   stats = { loads: 0, same: 0 };
   constructor(client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
   async history(ticker: string, timeframe: string, flow: boolean): Promise<History | null> {
-    const k = `${ticker}|${timeframe}|${flow}`, got = this.kept.get(k);
+    const k = `${ticker}|${timeframe}|${flow}`, got = this.kept.get(k); if (got) got.used = this.now();
     if (got && this.now() - got.at < this.refreshMs) return got.h;
     // check round r2 L-05: while terminal-api is down (gate.ts) no file is asked for: the kept bars are read (a ticker never
     // read yet waits); asked again after the backoff
@@ -272,14 +284,17 @@ export class TerminalHistory implements HistorySource {
     } catch (e) {
       // r2 L-05: a failure other than a missing file puts the source down for its backoff (logged, in /health); the kept
       // bars are read meanwhile
-      if (!(e instanceof DataError && e.code === 'DATA_MISSING')) { this.gate.fail(e, this.now()); if (got) return got.h; throw e }
+      const code = e instanceof DataError ? e.code : null;
+      if (code !== 'DATA_MISSING' && code !== 'DATA_INTEGRITY') { this.gate.fail(e, this.now()); if (got) return got.h; throw e }
       this.gate.ok(this.now());
+      // a file that is not as announced is that ticker's own: the others are read on (ERRORS M1744); it keeps what it had and is asked again with the next refresh
+      if (code === 'DATA_INTEGRITY') { if (got) { got.at = this.now(); return got.h } throw e }
     }
     // a ticker's first reading is dated up to half a `refreshMs` back, by its key: the tickers first read in one reading
     // (a start, a new feed) are then asked again over many readings, not all in the same one every `refreshMs`
     let back = 0;
     if (!got) { let x = 0; for (let i = 0; i < k.length; i++) x = (Math.imul(x, 31) + k.charCodeAt(i)) >>> 0; back = x % Math.max(1, Math.floor(this.refreshMs / 2)) }
-    this.kept.set(k, { at: this.now() - back, h, files, broker: brokerFiles });
+    this.kept.set(k, { at: this.now() - back, used: this.now(), h, files, broker: brokerFiles });
     if (this.kept.size > 5000) this.kept.delete(this.kept.keys().next().value as string);
     return h;
   }

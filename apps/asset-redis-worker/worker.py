@@ -75,6 +75,12 @@ def window_start(now: float) -> int:
 
 
 @dataclass
+class Line:
+    """One socket: when it last said anything (its pings count, every 10 s)."""
+    heard: float = 0.0
+
+
+@dataclass
 class Asset:
     asset_id: str
     symbol: str
@@ -84,6 +90,12 @@ class Asset:
     live: set = field(default_factory=set)                  # (tf, open) written as not closed
     ready: bool = False                                     # Redis holds the window
     linked: bool = False                                    # this socket's snapshot came
+    line: Line = field(default_factory=Line)                # the socket it is asked on
+
+    def known_to(self, now: float) -> float:
+        """Until when everything that was traded is known: a candle is closed by this clock and not by the wall's. While the feed is away a candle stays open: closed with the
+        part that had come, it was read as the hour's close (101 for a true 98) by alerts that then never read it again (the audit of 2026-12-30, ERRORS M1751)."""
+        return min(now, self.line.heard) if self.linked else 0.0
 
     @property
     def venue(self) -> str:
@@ -377,8 +389,9 @@ class Worker:
         async with connect(URL, origin=ORIGIN, open_timeout=15, close_timeout=5, max_queue=8, max_size=4 * 1024 * 1024) as ws:
             self.stats["sockets_open"] += 1
             try:
+                line = Line(self.clock())
                 for a in shard:
-                    a.linked = False
+                    a.linked, a.line = False, line
                 await subscribe(ws, sessions)
                 born = heard = time.monotonic()
                 audit: dict[str, int] = {}
@@ -393,7 +406,7 @@ class Worker:
                         if time.monotonic() - heard > 2 * SWEEP_S:
                             raise
                         continue
-                    heard = time.monotonic()
+                    heard, line.heard = time.monotonic(), self.clock()
                     self.stats["frames"] += 1
                     events = []
                     for m in messages(packet):
@@ -450,7 +463,7 @@ class Worker:
         for asset in list(self.assets.values()):
             if asset.ready and asset.live:
                 before = set(asset.live)
-                rows = rows_of(asset, asset.bars, (), now, asset.start)
+                rows = rows_of(asset, asset.bars, (), asset.known_to(now), asset.start)
                 try:
                     await self.write(rows)
                 except self.redis_error:

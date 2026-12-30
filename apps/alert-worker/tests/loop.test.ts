@@ -261,3 +261,16 @@ test('L3: a state is handed with its revision, and again after an edit of the sa
   // a feed that only resends the same revision hands nothing
   assert.equal(Object.keys(sites.exchange('beta', 'v3', [{ ...at(2), state: {} }], []).states).length, 0);
 });
+
+test('the audit of 2026-12-30: a stock whose live prices have stopped, or cannot be read, is not judged on an old one, and that is told', async () => {
+  const { hist, live, sites, ev, at, now } = setup(), last = A.dates[hist.through - 1], today = nextDay(last), t = Date.parse(today + 'T10:00:00+07:00'); at(t); let heard: number | null = t;
+  (live as LiveSource).heard = () => Promise.resolve(heard); const real = Date.now; Date.now = () => now();
+  try {
+    const why = () => sites.exchange('beta', 'v1', null, []).blind; live.bars = [liveBar(today, last, 5)]; heard = t - 200_000;
+    sites.exchange('beta', 'v1', [priceAlert(1, 1), { ...priceAlert(2, 1), conditions: [{ kind: 'test', test: { kind: 'state' } }] }, { ...priceAlert(3, 1), ticker: 'NONE' }], []); await ev.cycle();
+    const b = why()!; assert.deepEqual([b[ID(1)].why, b[ID(2)].why, b[ID(3)].why], ['live_stopped', 'unreadable', 'no_data']); assert.equal(sites.exchange('beta', 'v1', null, []).firings.length, 0);
+    assert.deepEqual([sites.blind().alerts, sites.blind().why], [3, { live_stopped: 1, unreadable: 1, no_data: 1 }]);
+    heard = null; at(t + 15_000); await ev.cycle(); assert.equal(why()![ID(1)].since, b[ID(1)].since);                                          // its writer is gone: the same trouble, since the same moment
+    heard = t + 30_000; at(t + 30_000); await ev.cycle(); const x = sites.exchange('beta', 'v1', null, []); assert.equal(x.blind![ID(1)], undefined); assert.deepEqual(x.firings.map(f => f.bar_time), [today]);
+  } finally { Date.now = real }
+});
