@@ -1634,6 +1634,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1815 | What one answer can show refused beside another; a table that cannot be put in the order of its own column | KS-24, KS-44 |
 | M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
 | M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
+| M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
 
 ### Checker findings with no ERRORS entry
 

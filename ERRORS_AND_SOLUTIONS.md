@@ -26301,6 +26301,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1818 — "Top 3 foreign buyers by broker ... this week?" was "cannot": the broker data stood at last week's days (found 2026-12-30 by the agent in the trial of M1816; fixed the same day in `SHA`, on the branch; tested by its author only)
+
+- **Symptom:** the prices are of 30 December, the broker data of 23 December. "This week" of brokers was answered with "Broker data for this week is not available yet", after 19 s; other questions of the same kind had taken the newest days with a word on it.
+- **Verified root cause:** the model is told the days, in the line of `spansOf` (`src/chat.ts`): "of broker data, which is not there yet: 2026-12-21..2026-12-23". The words say what is missing before what to take, and one reading of them is "cannot".
+- **General class:** a fact told to the model that names a gap and not the way out. It shows only while the broker data is behind the prices by a week or a month.
+- **Solution (permanent):** the line says what to take: "of net buying and brokers take 2026-12-21..2026-12-23, the newest there are". The sentence that the data ends there is the program's own (M1637), now for this table too.
+
 ### M1817 — "Healthcare: saham dengan Momentum tertinggi" listed ten of 38 stocks that all have the same figure (found 2026-12-30 by the agent in the user's picture; fixed the same day in `e230c8315`, on the beta since 2026-12-30 (`2c99e039a`); tested by its author only)
 
 - **Symptom:** a row of a table by sector was pressed; the page asked for the ten stocks of Healthcare with the highest Momentum. All read 102.4, and the ten shown were the first by the alphabet, under "Ini 10 saham teratas".
