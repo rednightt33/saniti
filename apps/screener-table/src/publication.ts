@@ -44,7 +44,7 @@ export class Publication {
   }
   state(): Promise<PublicationState> { return this.api.state() }
   /** the lists refused or not to be had in this round. A refusal may end by itself: the engine and the live site's terminal-api deploy at the same moment, and the older one still answers that a new page's files are not
-      this service's (2026-12-27, ERRORS M1714). So they are asked for again (server.ts AGAIN), and the round says "the same" while nothing changed */
+      this service's (2026-12-27, ERRORS M1716). So they are asked for again (server.ts AGAIN), and the round says "the same" while nothing changed */
   readonly refused: string[] = [];
   /** every broker day the publication names, the oldest first: far more than a table reads (flows.ts) */
   brokerDays(st: PublicationState): DayRef[] { return Object.entries(st.xsection ?? {}).flatMap(([n, x]) => { const d = brokerDayDate(n); return d ? [{ date: d, sha256: x.sha256 }] : [] }).sort((a, b) => a.date < b.date ? -1 : 1) }

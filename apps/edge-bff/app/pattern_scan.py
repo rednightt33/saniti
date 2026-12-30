@@ -44,7 +44,7 @@ a stock, a timeframe or a history the plan limits is left out, and the page then
 cuts or refuses it by the plan. The answer names each timeframe's data version, so candles of another scan than the one a page
 shows are not drawn.
 A result is up to 18 MB of JSON: it is read, packed and merged in a process of its own that ends (app/aside.py, app/pattern_parts.py;
-ERRORS M1713), never here, where it would leave its memory behind.
+ERRORS M1715), never here, where it would leave its memory behind.
 A stock's whole history comes from its published files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user
 2026-12-18: "B"), once it stays chosen.
 

@@ -267,7 +267,7 @@ COPY admin/ ./
 RUN npm run build
 
 FROM python:3.12-slim
-# MALLOC_ARENA_MAX: as the other Python services; without it each thread that reads an answer keeps a heap of its own (ERRORS M1713)
+# MALLOC_ARENA_MAX: as the other Python services; without it each thread that reads an answer keeps a heap of its own (ERRORS M1715)
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2
 WORKDIR /app
 COPY requirements.txt .

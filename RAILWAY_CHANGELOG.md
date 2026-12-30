@@ -2,8 +2,8 @@
 
 ## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
 
-- **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1713 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.
-- **Read back:** SUCCESS 04:37:21 UTC, `/ready` 200, `/version` `4355db7fa`, the bot ready. No code, variable or migration. The memory rises again at each scan until M1713's fix is on it. **Rollback:** none needed.
+- **The user's go:** "Perbaiki & restart live", to the question on ERRORS M1715 (870 MB kept after the scheduled pattern scans). A new deployment of the same commit (04:36 UTC; it was `eca60040`), so the old one served until the new one was ready; no user run at work.
+- **Read back:** SUCCESS 04:37:21 UTC, `/ready` 200, `/version` `4355db7fa`, the bot ready. No code, variable or migration. The memory rises again at each scan until M1715's fix is on it. **Rollback:** none needed.
 
 ## 2026-12-30 — UD1045, stage 3a of the Terminal's chat: over a coin's chart; `screener-table-beta` `8db5e8d3`, `edge-bff` `fbefe74a` on `57c695eb2`
 
@@ -682,7 +682,7 @@ The user, 2026-12-29: "saklar fallback Ok". Only the engine the beta alone uses;
   the owner's browser saves again.)
 - **2. `live` `5827ebeaf` → `4355db7fa`** (fast-forward, 17:22:13 UTC); the push started all six by itself, SUCCESS by 17:23:32: **`edge-bff-live` `eca60040`** (`/version`), **`terminal-api-live` `f9514da8`**, **`screener-table` `8b64d02b`**, **`broker-pnl-worker` `a7b1c8f0`**, **`alert-worker` `dfe706ed`**, **`pattern-worker` `9d028375`** (the last three: the same code, a README in their folders).
 - **What the live site got:** M1509 (UD955: one box, one sentence, no "Example", no line of the history window), M1500 and M1503 (Net Flow Streak on an intraday chart), M1499, the new Screener's 18 indicators of Broker P&L, Sector Analysis and the Leaderboard (UD943). The AI Screener and the coins stay the beta's. No variable, no migration.
-- **3. `screener-table` `b756a2be`** (17:36, the same commit once more): its first table was made without the three pages' figures (ERRORS M1714); now 21,411 series, nothing waiting.
+- **3. `screener-table` `b756a2be`** (17:36, the same commit once more): its first table was made without the three pages' figures (ERRORS M1716); now 21,411 series, nothing waiting.
 - **Read back on the live site:** the HTTP and browser smokes as expected; 15 places that ask a visitor to sign in show the one box; the bot ready; `engine_lock.py` every engine locked, `live_branch_services.py` 0 problems. Not read: the pages as a Paid account (the check accounts are off).
 - **Rollback:** `live` back is not a fast-forward: redeploy `7363bd0c` (edge-bff-live), `c1ca3298`, `66ea2769`, `ff4ecae8`, `f87aaa04`, `d8c4dcb6`; the beta `20a2684a`.
 

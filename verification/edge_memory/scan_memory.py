@@ -1,4 +1,4 @@
-"""What edge-bff keeps in memory after scheduled pattern scans (ERRORS M1713): the page's own code (app/pattern_scan.py read, finished, merged) on made-up answers of the real size, four timeframes at once,
+"""What edge-bff keeps in memory after scheduled pattern scans (ERRORS M1715): the page's own code (app/pattern_scan.py read, finished, merged) on made-up answers of the real size, four timeframes at once,
 Strict then Loose, slot after slot, then one opening of the page. No network, no database. From apps/edge-bff:
   [MALLOC_ARENA_MAX=2] python ../../verification/edge_memory/scan_memory.py [slots] [inside]      inside: the same work in the server's own process, as it was before the fix"""
 import asyncio, ctypes, gc, gzip, hashlib, json, logging, os, random, sys, time

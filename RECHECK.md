@@ -3738,7 +3738,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1689` | Long heads took the logos from a list on a phone | `fb9ab9ca7` | beta | M1689 | 0 |
 | `errors/M1690` | A line asked for as a figure was refused and paid for twice | `ffcaa1b35` | beta | M1690 | 0 |
 | `errors/M1691` | A page was built from a file its image did not have | `74a6eb7a9` | beta | M1691 | 0 |
-| `errors/M1714` | The Screener's engine kept a refusal of the older terminal-api for good | `2c441ecbb` | branch | M1714 | 0 |
+| `errors/M1716` | The Screener's engine kept a refusal of the older terminal-api for good | `2c441ecbb` | branch | M1716 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -4103,7 +4103,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1713` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | branch | M1713 | 0 |
+| `errors/M1715` | edge-bff keeps about 200 MB after every scheduled pattern scan | `be973e6ec` | branch | M1715 | 0 |
 
 ## Hitungan per status
 

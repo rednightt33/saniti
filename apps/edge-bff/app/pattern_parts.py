@@ -1,5 +1,5 @@
 """What Pattern Scan does with a large result (app/pattern_scan.py, app/pattern_table.py): the pure functions, and the three jobs made of
-them that run in a process of their own (app/aside.py; ERRORS M1713). The standard library and app/strict_json.py alone.
+them that run in a process of their own (app/aside.py; ERRORS M1715). The standard library and app/strict_json.py alone.
 
   scan    meta {tf, profile, previous_as_of, new_max, pack_bytes}, blob: the worker's answer, gzip (or plain JSON, meta.plain)
           -> meta {result: without its patterns and candles, patterns: how many, new, truncated, tickers}, blobs: the result as it is
