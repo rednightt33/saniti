@@ -2,7 +2,7 @@
 import { num } from '../../shared/fmt.ts';
 import type { AiOne, AiStrategy, AiTest, AiTrade } from './ai-types.ts';
 import { wholeOf } from './ai-stats.ts';
-import { sg, stamp, usdSigned } from './model.ts';
+import { sg, stamp } from './model.ts';
 
 const VERDICTS = { supported: 'it held up on some coin', unclear: 'unclear, neither proven nor disproven', rejected: 'rejected, it lost or did no better than chance' } as const;
 const made = (e: Pick<AiTest, 'trades' | 'win_rate_pct' | 'average_net_pct'>): string => `${e.trades} trades${e.win_rate_pct === null ? '' : `, ${num(e.win_rate_pct, 0)}% won`}${e.average_net_pct === null ? '' : `, ${sg(e.average_net_pct)}% a trade after costs`}.`;
@@ -15,5 +15,5 @@ export const strategyText = (who: string, name: string, s: AiStrategy, tests: Ai
 export const ideaText = (who: string, e: AiTest): string => ['Trading idea, tested on past candles', by(who), '', tested(e)].join('\n');
 /** a trade with why it was made and the strategy it went in by, as that stood then; `told`: the engine's words as the page writes them */
 export const tradeText = (who: string, x: AiTrade, s: AiStrategy | null, told: (t: string) => string): string => [`${x.side === 'long' ? 'Long' : 'Short'} ${x.ticker.split(':').pop()}`, by(who),
-  `${x.entry === null ? x.enter_at === null ? 'Goes in at the next candle' : `Waits for ${x.enter_at}` : `In at ${x.entry} on ${stamp(x.entry_at!)} WIB`}, stop ${x.stop}, target ${x.target ?? 'none'}.${x.status === 'closed' ? ` Out at ${x.exit} on ${stamp(x.ended_at!)} WIB: ${usdSigned(x.result_usd!)}, ${sg(x.result_r!)}R.` : ''}`,
+  `${x.entry === null ? x.enter_at === null ? 'Goes in at the next candle' : `Waits for ${x.enter_at}` : `In at ${x.entry} on ${stamp(x.entry_at!)} WIB`}, stop ${x.stop}, target ${x.target ?? 'none'}.${x.status === 'closed' ? ` Out at ${x.exit} on ${stamp(x.ended_at!)} WIB: ${x.entry && x.quantity ? `${sg(x.result_usd! / (x.entry * x.quantity) * 100, 2)}%, ` : ''}${sg(x.result_r!)}R.` : ''}`,
   ...x.why ? ['', 'WHY IT WENT IN', told(x.why.opened), ...x.why.closed ? ['', 'WHY THE AI CLOSED IT', told(x.why.closed)] : []] : [], ...s ? ['', `THE STRATEGY IT WENT IN BY: ${s.name}, version ${s.version}`, s.rules, '', 'WHY THAT VERSION', s.reason] : []].join('\n');

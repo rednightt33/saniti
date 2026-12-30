@@ -32397,6 +32397,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Sekarang:** sejak 6 November 2026 (awal candle 5 menit tiap koin) hitungan EDGE masuk 5 menit sesudah candle tutup dan mengikuti stop, target, dan batas waktu di candle 5 menit. Sebelum itu masuk saat candle tutup. Sebab dan ukurannya: ERRORS M1802.
 - **Kalimat di jurnal AI** (`replayed.py` `HEAD`) menyebut cara ini. Tidak ada syarat trade baru.
 
+### Briefing pemilik untuk Claude 2, hasil uji lewat berkas, dan halaman tanpa dolar (go user 2026-12-31: "Oke, pasang ke Claude 2 dengan tambahan kalimat itu dan kerjakan keluhan AI."; "saya tidak mau melihat angka dolar dimanapun, karena ini bisa merusak psikologi. Tapi hanya berlaku untuk di page AI trader")
+
+- **Claude 2:** `task/briefing_2.md` (momentum yang didukung aliran transaksi), dengan kalimat "These are options, not a checklist..." di bagian pemicunya. Paling lama 48 jam per posisi, untuk Claude 2 saja (`account.hold_hours` dan `task/text.py` `MOST_HOURS`); tema baru di EDGE; tidak ada strategi yang dipensiunkan. Trade permintaan pemilik tetap menurut instruksi umum: angka dan pendapat dulu, lalu keputusan pemilik yang berlaku. Batas rugi 3% per trade tidak berubah.
+- **Hasil uji lewat berkas:** `register_experiment` memberi alamat yang menerima berkas JSON dari kode AI, dan `finish_experiment` tanpa hasil memberi alamat yang sama. Pemeriksaan, jawaban, dan pencatatannya sama dengan `finish_experiment`; berkas yang salah tidak mencatat apa pun.
+- **Halaman AI Trader:** hasil hanya dalam persen dan R, di Positions, Closed, Leaderboard, kurva, jendela trade, tema, dan teks yang disalin; di tulisan AI dan EDGE uang akun dihapus atau ditutup (`ai-money.ts`), sedangkan uang pasar (likuidasi, volume) tetap. Pilihan $ / % dan kolom Value dihapus. Telegram tidak berubah.
+- **Belum dipasang:** batas untuk panggilan "perubahan tidak biasa" yang berbunyi karena likuidasi sangat kecil; angkanya ditunjukkan dulu ke user.
+
 ### Claude 5 mulai dari nol sebagai Claude 1 kedua, dan briefing pemilik untuk Claude 10 (go user 2026-12-31: "jalankan ini juga", "tambahkan briefing ini untuk claude 10 dan pasang")
 
 - **Claude 5:** jurnal kosong, saldo $10.000, tema "Free", aturan dan teks sama dengan Claude 1 (tanpa cara berpikir pemilik, tanpa wajib ekstrem, konfirmasi teknikal, dan Statistician; `task/text.py` `FREE`). Data lamanya tersimpan sebagai `claude-5-old` dan tidak terbaca olehnya, kecuali catatan "hindari" yang memang dibaca semua AI. Gunanya: melihat apakah hasil Claude 1 datang dari setelannya atau kebetulan.

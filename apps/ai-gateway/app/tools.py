@@ -14,7 +14,7 @@ import psycopg.errors
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import alarms, cases, checks, replayed
 from .cases import THREE, WANTED
@@ -27,7 +27,7 @@ from .worker import Unavailable
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
 MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
-REPORT_PATH, FILE_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', 6, 5, 2 * 1024 * 1024
+REPORT_PATH, FILE_PATH, FIGURES_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', '/data/figures.json', 6, 5, 2 * 1024 * 1024
 WAIT_PATH, WAIT_S = '/data/wait', 45                       # where a session waits for its owner's next word, and how long one question there is held
 COUNT_S = 45                                               # so long count_entry waits for EDGE's count before it says to ask again
 READS = dict(readOnlyHint=True, openWorldHint=False)
@@ -88,6 +88,17 @@ class Weighed(BaseModel):
 def judge(terms, weighed):
     if terms and terms['must_statistician'] and weighed.by != 'statistician':
         raise Refused('Your owner asks that your Statistician, a sub-agent, weighs what you launch and every entry of your own: give it the answer of count_entry, and write down in weighed what it said.')
+
+
+Results = Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60)]
+Seen = Annotated[str, Field(min_length=20, max_length=4000)]
+
+
+class Figures(BaseModel):
+    """The figures of an experiment as a file: what finish_experiment takes."""
+    model_config = ConfigDict(extra='forbid')
+    results: Results
+    note: Seen
 
 
 class Passed(BaseModel):
@@ -543,6 +554,8 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         writes = not annotations['readOnlyHint']
 
         def wrap(fn):
+            takes = inspect.signature(fn).parameters
+
             @functools.wraps(fn)
             async def run(**asked):
                 trader, began, refused, text = trader_of_request.get(), time.monotonic(), None, ''
@@ -554,7 +567,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         raise Refused(f'Not yet: see to this first, or say in saw why you leave it. Then hand over again.{new}')
                     if now and now['waits_at'] and not now['over'] and fn.__name__ != 'answer_owner':
                         await store.waits(now['run_id'], False)                      # it does not wait, it works
-                    text = await fn(trader, **{k: v for k, v in asked.items() if k != 'call' or not writes})
+                    text = await fn(trader, **{k: v for k, v in asked.items() if k in takes})
                     if len(text) > MOST_CHARACTERS:
                         raise Refused(f'The answer is {len(text):,} characters and {MOST_CHARACTERS:,} fit. Ask for less: fewer timeframes, candles or rows.')
                     if fn.__name__ == 'answer_owner':
@@ -572,8 +585,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                     await store.note_call(trader, fn.__name__, {k: v.model_dump() if hasattr(v, 'model_dump') else [x.model_dump() if hasattr(x, 'model_dump') else x for x in v] if isinstance(v, list) else v
                                                                for k, v in asked.items() if v is not None}, refused is None, refused, ms, len(text))
             # the trader is not a parameter an AI can see or give
-            sig = inspect.signature(fn)
-            run.__signature__ = sig.replace(parameters=[*([inspect.Parameter('call', inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=CALL)] if writes else []), *(p for n, p in sig.parameters.items() if n != 'trader')])
+            run.__signature__ = inspect.signature(fn).replace(parameters=[*([inspect.Parameter('call', inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=CALL)] if writes else []), *(p for n, p in takes.items() if n != 'trader' and not (writes and n == 'call'))])
             run.__annotations__ = {**({'call': CALL} if writes else {}), **{k: v for k, v in fn.__annotations__.items() if k != 'trader'}}
             server.add_tool(run, name=fn.__name__, title=title, description=inspect.getdoc(fn), annotations=ToolAnnotations(title=title, **annotations), structured_output=False)
             strict(server._tool_manager.get_tool(fn.__name__))
@@ -764,8 +776,13 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             raise Refused(f'replaces names an avoid of read_journal. There is no {replaces}.' if shared else 'replaces belongs to an avoid.')
         return f'Note {await store.add_note(trader, kind, ticker, text, trade, cause, replaces)} is kept{", and every AI trader reads it" if shared else ""}.'
 
+    def by_file(trader, call, experiment_id):
+        """how the figures of a test go in without being typed again (what the AIs asked for 2026-12-30: up to 132 rows of a test had to be written out by hand)"""
+        return (f'write {{"results": [{{"rule": "A", "coins": [{{"ticker": ..., "trades": ..., ...}}]}}], "note": "what was seen, and what speaks against it"}}, the arguments of finish_experiment, to a JSON file and send it, which finishes the test: '
+                f"curl -sS -T FILE '{links.make(public_url(), trader, 'PUT', FIGURES_PATH, 60 * FILE_HOURS, experiment=experiment_id, call=call)}'. The answer says what EDGE makes of it, or what is wrong; then nothing is written down and the same address takes it again.")
+
     @tool('Register an experiment', WRITES)
-    async def register_experiment(trader, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
+    async def register_experiment(trader, call, hypothesis: Annotated[str, Field(min_length=20, max_length=2000, description='What you expect and why it should be so')],
                                   rules: Annotated[str, Field(min_length=20, max_length=4000, description='When it goes in, when it goes out, how it is judged: exact enough for another to repeat it. Several rules in one test: give each a name')],
                                   tickers: Annotated[list[str], Field(min_length=1, max_length=50)], timeframe: Timeframe,
                                   indicators: Annotated[list[str], Field(description='The keys the rules read, any number of them; ["all"]: every indicator, to see which matter most')] = []) -> str:
@@ -780,12 +797,32 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A row is named by the time its candle OPENED, and what stands in it is known only when that candle has closed, {timeframe} later: go in at the next open, and beside a longer timeframe take only candles that had closed by then. Live EDGE goes in one 5-minute candle after the close. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
-                'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out.')
+                f'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
 
     @tool('Finish an experiment', WRITES)
-    async def finish_experiment(trader, experiment_id: int, results: Annotated[list[cases.RuleResult], Field(min_length=1, max_length=60, description='Each rule of the test, with its figures on every coin')],
-                                note: Annotated[str, Field(min_length=20, max_length=4000, description='What was seen, and what speaks against it')]) -> str:
-        """Write down the figures of an experiment, rule by rule and coin by coin, once. EDGE counts which meet the owner's three figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
+    async def finish_experiment(trader, call, experiment_id: int, results: Annotated[Results | None, Field(description='Each rule of the test, with its figures on every coin. None, and no note: the address to send both to as a file your code writes')] = None,
+                                note: Annotated[Seen | None, Field(description='What was seen, and what speaks against it')] = None) -> str:
+        """Write down the figures of an experiment, rule by rule and coin by coin, once. With many of them let your code write them: register_experiment gives an address for that file, and so does this without results. EDGE counts which meet the owner's three figures; what is launched is yours to decide. An idea that does not hold may be changed and tested again as a new experiment, as often as it is worth it."""
+        if results is None and note is None:
+            if (e := await store.experiment(trader, experiment_id)) is None or e['verdict'] is not None:
+                raise Refused(f'Experiment {experiment_id} has a result already. A new test is a new experiment.' if e else f'You have no experiment {experiment_id}.')
+            return 'From your code: ' + by_file(trader, call, experiment_id)
+        if results is None or note is None:
+            raise Refused('Give results and note together, or neither: then this gives the address to send both to as a file.')
+        return await finished(trader, experiment_id, results, note)
+
+    async def by_figures(trader, call, experiment_id, body):
+        """the same from a file the session's code wrote: what may write, what is checked and what is answered are those of finish_experiment"""
+        session(await store.call_now(trader), call)
+        try:
+            f = Figures.model_validate_json(body)
+        except ValidationError as e:
+            wrong = e.errors()
+            raise Refused(f'Nothing is written down. {len(wrong)} {"thing is" if len(wrong) == 1 else "things are"} wrong: ' + '; '.join(f'{".".join(str(x) for x in w["loc"]) or "the file"}: {w["msg"]}' for w in wrong[:8])) from e
+        return await finished(trader, experiment_id, f.results, f.note)
+    server.by_figures = by_figures
+
+    async def finished(trader, experiment_id, results, note):
         e = await store.experiment(trader, experiment_id)
         if e is None:
             raise Refused(f'You have no experiment {experiment_id}.')
