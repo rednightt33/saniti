@@ -138,7 +138,7 @@ export function onOne(i: Entry, c: Cond, set: readonly string[], shown: readonly
 }
 
 /* ---- the words of a question ---- */
-export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string } }
+export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string }; /** the other reading, as a question that goes on */ or?: { id: string; en: string } }
 export const TERMS_ALL = (TERMS as unknown as { words: Term[] }).words, READS = (TERMS as unknown as { reads: Record<string, string> }).reads;
 export const plainWords = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}%&]+/gu, ' ').trim()} `;
 const plain = plainWords, BY = TERMS_ALL.flatMap(t => t.as.map(a => [` ${a} `, t] as const)).sort((a, b) => b[0].length - a[0].length);

@@ -45,10 +45,10 @@ export function toldHeard(xs: readonly Word[]): string {
 }
 /** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1748: "belum naik" was read as behind the IHSG, and only the other word was told) */
 export function readings(xs: readonly Word[], a: Ask, language: 'id' | 'en', named: (i: string) => string): { note: string; next?: { id: string[]; en: string[] } } | null {
-  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => !x.whose && x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [];
+  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => !x.whose && x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [], alt: NonNullable<Term['or']>[] = [];
   for (const w of ws.slice(0, 3)) {
-    const own = w.xs.find(y => used.has(y.i))!; if (w.t.say) { out.push(w.t.say[language].replace('{w}', w.said)); continue } const n = name(own.i), rest = w.t.k === 'clear' ? [] : w.xs.filter(y => y.i !== own.i && !used.has(y.i)).slice(0, 3).map(y => name(y.i)), or = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} ${id ? 'atau' : 'or'} ${rest.at(-1)}` : rest[0];
+    const own = w.xs.find(y => used.has(y.i))!; if (w.t.say) { out.push(w.t.say[language].replace('{w}', w.said)); if (w.t.or) alt.push(w.t.or); continue } const n = name(own.i), rest = w.t.k === 'clear' ? [] : w.xs.filter(y => y.i !== own.i && !used.has(y.i)).slice(0, 3).map(y => name(y.i)), or = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} ${id ? 'atau' : 'or'} ${rest.at(-1)}` : rest[0];
     if (!or && (plainWords(n).includes(` ${w.said} `) || plainWords(w.said).includes(plainWords(n)))) continue; out.push(`${id ? `"${w.said}" dibaca sebagai ${n}` : `"${w.said}" is read as ${n}`}${or ? id ? `; bisa juga ${or}` : `; it can also be ${or}` : ''}.`); if (!next.length) next.push(...rest.slice(0, 2));
   }
-  return out.length ? { note: out.join(' '), ...(next.length ? { next: { id: next.map(n => `Pakai ${n} saja`), en: next.map(n => `Use ${n} instead`) } } : {}) } : null;
+  return out.length ? { note: out.join(' '), ...(next.length || alt.length ? { next: { id: [...alt.map(x => x.id), ...next.map(n => `Pakai ${n} saja`)], en: [...alt.map(x => x.en), ...next.map(n => `Use ${n} instead`)] } } : {}) } : null;
 }
