@@ -9,11 +9,24 @@
 - **The live site** (`4355db7fa`) shares the engine; it holds no alert.
 - **Rollback:** `alert-worker`: its source to `112ca0c62`; `edge-bff` `ef01a019`; in any order: the server drops nothing the older engine sends, and the older engine reads a state with `began` as one without.
 
-## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`, then `7cdcd8dc` on `d44346b5b`
+## 2026-12-30 — EXEC-AI-TRADER: one gate before an entry EDGE makes by itself, and what stands beside a count; `ai-gateway` `2197c863`, `ai-trader-engine` `e1a0d899` on `2588ff90e`
+
+- **The user's go (2026-12-30):** "Ok gas", to the recap of A (the gate, 5 minutes), B (three pieces of information in the journal, 24 hours for "the same trade") and C (one sentence in the instructions of the ten AIs). The gate takes the place of the user's word of 2026-12-29 on what is true already when a strategy is saved. The live site, the page and the costs are not in it.
+- **Sync:** `origin/main` merged before the uploads; nothing WAITING or BUILDING.
+- **1. `ai-gateway` `2197c863`** (it was `14662ead`) and **2. `ai-trader-engine` `e1a0d899`** (it was `047e2255`), both SUCCESS 12:26 UTC. No migration, no variable. Every strategy is counted once more, since its row lacks when its trades were (`engine/replay.py` DUE). **3. The ten scheduled tasks:** the one sentence, each read back and compared with the file it was sent from.
+- **Rollback:** `ai-trader-engine` `047e2255` and `ai-gateway` `14662ead`, together with the sentence of before; the rows written meanwhile (`edge_late`, `not_new`) are read by either as signals that were left.
+
+## 2026-12-30 — EXEC UD1061 on the beta, the engine once more: what the last 14 questions showed; `screener-table-beta` `7cdcd8dc` on `d44346b5b`
+
+- **The user's go (2026-12-30):** that of the entry below ("feel free to deploy"). The page was not deployed with it, and the live site is untouched.
+- **`screener-table-beta` `7cdcd8dc`** (it was `f11546bb`) SUCCESS 12:01 UTC (ERRORS M1749, M1750). No migration, no variable. Asked of the real model after it: "berapa persen saham LQ45 di atas MA200?", on the Screener's page and beside a chart: 6 of 45, 13.3%, both times.
+- **Rollback:** `f11546bb` (`bcda7ddfe`).
+
+## 2026-12-30 — EXEC UD1061 on the beta: the fixes of the third audit of the AI Screener and the Terminal's AI chat; `edge-bff` `ef01a019` on `2d4e3c4ed`, `screener-table-beta` `f11546bb` on `bcda7ddfe`
 
 - **The user's go (2026-12-30):** "Setiap temuan kamu verifikasi kembali, dan apabila ada yang perlu dikonfirmasi, konfirmasi ke saya. Otherwise, feel free to deploy." The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` locked to `live`.
 - **Sync:** `origin/main` (`99f7f43bb`, EXEC-AI-TRADER and the alerts of other sessions) merged before the uploads, the tests run on the merge; nothing WAITING or BUILDING.
-- **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model. 4. `screener-table-beta` `7cdcd8dc`** on `d44346b5b`: what those showed (ERRORS M1749, M1750). No migration, no variable, no new service.
+- **1. `screener-table-beta` `f11546bb`** (it was `412ebd52`) SUCCESS 11:44 UTC. **2. `main` `99f7f43bb` to `2d4e3c4ed`: `edge-bff` `ef01a019`** (it was `7d637930`) SUCCESS 11:50 UTC, `/version` `2d4e3c4ed`. **3. 14 questions to the real model**, whose fixes are the entry above. No migration, no variable, no new service.
 - **What it costs:** nothing more by itself. A call given up is now counted against the day's US$ 2 at US$ 0.001 at least (Max: 0.004), so the day's money ends sooner on slow days.
 - **Rollback:** `edge-bff` `7d637930` (`112ca0c62`), `screener-table-beta` `412ebd52` (`4af774721`), the page first; either page reads either engine's answers.
 

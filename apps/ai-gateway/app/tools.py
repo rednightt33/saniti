@@ -39,7 +39,7 @@ One session of you works at a time: give call, the number you were called with, 
 hand_over is your last act: let your sub-agents finish first, for nothing is taken from a session that has handed over.
 Your owner may talk with you on EDGE's page: YOUR OWNER SAYS in your call, or as NEW. They read there what you say with answer_owner, and nothing else you write in this session. Answer first what was asked, short and in their language; with more, that you go on; then without, and wait as it tells you.
 
-The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch): once you agree to one, EDGE goes in by itself the moment all of it is true, on each coin it is true for, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
+The entry rule of a strategy (save_strategy, entry) is judged by EDGE at every close. Which strategy is launched is yours to decide (launch): once you agree to one, EDGE goes in by itself when all of it comes true, on each coin it comes true for, within 5 minutes of the close or not at all, and then calls you: look at the trade with all you have. Move its stop or its target, close it, note what you think, watch it,
 or go on with your research. While you doubt a strategy leave it unlaunched: its signals are written down and followed to their end, and nothing is traded. Stop, target and the longest time a trade is held work without you. A chance you saw yourself and left is worth a line of pass_signals; EDGE follows it to its end.
 You may go in yourself too (submit_decision), with a technical indicator that confirms it: now, or at a price that has not come yet (enter_at), where EDGE goes in for you when it is touched. There is no most number of positions, not on one coin either: each trade has a number, and closing or adjusting names it.
 For anything else save_alarm names conditions on any indicator, for one coin or every coin, also of a longer timeframe or another coin, and calls you when they become true: an anomaly that appears, or one that is over. An alarm stays until you change or remove it. next_check_minutes of your handoff calls you at the latest.
@@ -275,7 +275,7 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
         return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
-            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 500)] if s['entry'] and counts is not None else [])]))
+            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 900)] if s['entry'] and counts is not None else [])]))
     share = RULES_CHARS // max(1, min(many, len(active)))
     for least in (260, 220, 180, 140, 100, 60, 20):
         rows = [row(s, share, least) for s in active[:many]]
@@ -425,7 +425,8 @@ def signals_text(a):
         out.append('# What your entry rules make left alone: followed to stop, target or time, whatever you did with the trade\n' + '\n'.join(
             f'- {m["name"]} v{m["version"]}{f", since replaced by v{m["newest"]}" if m["newest"] != m["version"] else "" if m["launched"] else ", NOT LAUNCHED"}: {m["signals"]} signals, {m["ended"]} ended' + (f', {m["won"]} of them won ({100 * m["won"] / m["ended"]:.0f}%), {m["average_r"]:+.2f} R each' if m['ended'] else '')
             + (f'; {m["taken"]} gone in for{r(m["taken_r"])}, {m["passed"]} not{r(m["passed_r"])}' if m['taken'] and m['passed'] else '')
-            + (f'; besides, {m["no_room"]} not gone in for since a line stood too near{r(m["no_room_r"])}, by the distances in ATR' if m['no_room'] else '') for m in a['signals_made']))
+            + (f'; besides, {m["no_room"]} not gone in for since a line stood too near{r(m["no_room_r"])}, by the distances in ATR' if m['no_room'] else '')
+            + (f'; besides, {m["gated"]} that EDGE lets be, for it was late or the rule was true already{r(m["gated_r"])}' if m['gated'] else '') for m in a['signals_made']))
     if a['passed']:
         way = lambda g: f'{g["ended_by"]}, {g["result_r"]:+.2f} R' if g['ended_by'] else 'STILL FOLLOWED' + ('' if g['best_r'] is None else f': at best {g["best_r"]:+.2f} R, at worst {g["worst_r"]:+.2f} R until {when(g["read_to"])}')      # noqa: E731
         out.append('# Chances that were left, and how each goes by the rule\n' + '\n'.join(f'- {g["side"]} {g["ticker"].split(":")[1]}, {when(g["at"])}{", " + g["name"] if g["name"] else ""}: left, {BY_EDGE.get(g["why_not"]) or WHY_NOT.get(g["why_not"], g["why_not"])}; {way(g)}' for g in a['passed']))
@@ -659,7 +660,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         every = sum(c['rings'] for c in p['coins'])
         said = [f'On the last {p["days"]} days it would have {called} at {p["calls"]} closes, {p["per_day"]:g} a day' + (f'; as several coins may share a close, {every} times counted coin by coin' if every != p['calls'] else '') + f' ({", ".join(f"{short(c["ticker"])} {c["rings"]}" for c in p["coins"][:12])}).' if p['days'] else 'There is not enough past to say how often it would have rung.']
         if p['now']:
-            said.append(f'It is true already for {", ".join(map(short, p["now"]))}: ' + {True: 'EDGE goes in there now, unless it did so by the version before and that is still true.', False: 'its signal there is written down now.', None: 'there it rings when it becomes true again.'}[a.get('entry')])
+            said.append(f'It is true already for {", ".join(map(short, p["now"]))}: ' + {True: 'EDGE does not go in there now: it waits until the rule has stopped being true and comes true again. You may still go in yourself (submit_decision).', False: 'that is no new signal; the next one is written down when it comes true again.', None: 'there it rings when it becomes true again.'}[a.get('entry')])
         if p['without'] and p['days']:
             said.append(f'Too little past to judge: {", ".join(map(short, p["without"]))}.')
         return {k: p[k] for k in ('days', 'calls', 'per_day')}, said
@@ -775,7 +776,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                             hold_hours: Annotated[int | None, Field(ge=1, le=720, description='The longest it holds a trade, in hours: then EDGE closes it. None, or more than the longest in read_account: that one')] = None, entry: Annotated[alarms.Entry | None, Field(description='The entry rule as conditions EDGE judges itself. None: the one of the version before stays. Without conditions: that one with only what you give here changed, {"risk_pct": 1.5}')] = None,
                             launch: Annotated[bool | None, Field(description='Your decision. true: you agree to it, and from now on EDGE goes in by itself whenever the entry rule comes true. false: you still doubt it, its signals are only written down and followed. None: as the version before, a new one is not launched')] = None,
                             retired: Annotated[bool, Field(description='true: stop using it')] = False) -> str:
-        """Save a strategy or change one: a new version, the earlier ones stay. Only a strategy that is saved can open a trade. Give entry, the whole of its entry rule and nothing looser: from then on EDGE judges it at every close. With launch it goes in by itself, also where the rule is true at this moment;
+        """Save a strategy or change one: a new version, the earlier ones stay. Only a strategy that is saved can open a trade. Give entry, the whole of its entry rule and nothing looser: from then on EDGE judges it at every close. With launch it goes in by itself at each new signal; where the rule is true already at this moment it waits for the next one;
         without, it writes the signals down and follows them, so that you can decide. The answer says how often it came true in the past."""
         stands = {}
         for x in experiments:
@@ -820,7 +821,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             return f'{name} v{s["version"]} is saved as retired.' + (f' What it began goes on: {", ".join(f"trade {t["trade_id"]} ({t["side"]} {t["ticker"]}" + (f", waits for {plain(t["enter_at"], 8)})" if waits(t) else ")") for t in left)}. Close it with submit_decision if it should not.' if left else '')
         if judged is None:
             return f'{name} v{s["version"]} is saved, without an entry rule: EDGE cannot tell when it comes true, so it can neither be launched nor followed. Save it again with entry where its rules can be said as conditions.'
-        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it is true.' if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
+        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it comes true.' if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
 
     @tool('Submit a decision', WRITES)
     async def submit_decision(trader, action: Annotated[Literal['open', 'close', 'adjust'], Field(description='adjust: another stop or target for an open position, or how near to them you are called')], ticker: Ticker,

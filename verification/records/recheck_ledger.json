@@ -110,15 +110,15 @@
    "finding_id": "A5-1-F4",
    "title": "A candle closed by the clock during a feed outage is judged with a partial price, and never again",
    "errors": [
-    "M1771"
+    "M1783"
    ],
    "finding": "agent 1, A5-1-F4, high: what a trader sees: Feed drops at 10:20. At 11:02 the 10:00 hour candle is written 'closed' at 101; the true close is 98. 'Once per bar close above 100' fires for something that did not happen. With partial 99 and true 103 it stays silent for good. · cause: asset-redis-worker/worker.py:134 ended = ... or now >= t+length+GRACE_S(120) and sweep_once closes it with the 5m it has; engine.ts:149 moves seen past it. · how to reproduce: venv python /tmp/claude-0/s/880491391793/scratchpad/audit4/1/partial.py: the sweeper writes the 1h row closed=1 from 5 of 12 candles. bash /tmp/claude-0/s/880491391793/scratchpad/audit4/1/run.sh <probe> with the probe's full path in audit4/1. partial_engine.mjs: fires '11:02:07 bar 10:00 close 101' (true 98); nothing for 99/103. · also: idx-redis-worker closes by clock the same way (its closable(), by code, suspected); every timeframe up to 1D (1W/1M are built from 1D); 'once' is spent by it.",
-   "fix_note": "ERRORS M1771, Solution",
-   "author_test": "By its author only: the tests and browser checks ERRORS M1771 names, red on the code before.",
+   "fix_note": "ERRORS M1783, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1783 names, red on the code before.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1771",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1783",
    "run": "agents_20261230-coin-alerts-audit",
    "open_row": "",
    "recheck": [],
@@ -403,15 +403,15 @@
    "finding_id": "A5-2-F2",
    "title": "Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin",
    "errors": [
-    "M1770"
+    "M1782"
    ],
    "finding": "agent 2, A5-2-F2, critical: what a trader sees: Alert 'Funding > 8' (% a year); the trader switches the pane to 'A payment': the alert is patched, threshold still 8, never fires again. 'Longs liquidated > 5,000,000' (USDT) then pane to Coins: 5 -> 0 hits in 168 hours. 'CVD per candle > 500' then pane to USDT: 43 -> 89 hits. 'Accounts long% > 70' then Ratio: 24 -> 0. No word; alerts of the same indicator on other coins change too, and the patch clears the alert's state so a now-true condition fires at once. · cause: apps/edge-bff/terminal/src/app/alertModel.ts followedParams copies every setting the alert holds, `unit`, `per`, `show`, `by` included, and leaves the threshold; app/alerts.ts followIndicators patches all alerts (every ticker) naming the indicator; apps/edge-bff/app/alerts.py:777-778 sets state='{}'. · how to reproduce: cd <copy>/apps/alert-worker && node --experimental-strip-types --no-warnings=ExperimentalWarning --import ../backtest-worker/loader/register.mjs /tmp/claude-0/s/880491391793/scratchpad/audit4/2/follow.mjs (the real followed(), checkConditions and readCondition on BTC 1h). · also: DV01/02/03/05/10 unit, DV04 per, DV06 show, DV10 by. Stocks by the same code: Flow indicators with a Lot/Rupiah unit (FL13-16, FL23, FL38, FL46) - read in flowRegistry.json, not run.",
-   "fix_note": "ERRORS M1770, Solution",
-   "author_test": "By its author only: the tests and browser checks ERRORS M1770 names, red on the code before.",
+   "fix_note": "ERRORS M1782, Solution",
+   "author_test": "By its author only: the tests and browser checks ERRORS M1782 names, red on the code before.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere (stocks too).",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1770",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1782",
    "run": "agents_20261230-coin-alerts-audit",
    "open_row": "",
    "recheck": [],
@@ -78615,6 +78615,31 @@
     "f8003f2de"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-trader-gate",
+   "finding_id": "AI Trader entry gate",
+   "title": "EDGE goes in by itself only on what came true at this close, within 5 minutes of it",
+   "errors": [],
+   "finding": "To check: that no entry of EDGE's own is made on a close before the newest signal, or later than the candle its tests go in at, whatever was away (the engine, the indicator service, a feed, the database), and none after an engine that died between the signal and its order; that a version saved while its rule is true waits for the next signal, and one whose version before went in is not written twice; that what is held back is written down with its reason, followed and told apart from what a rule makes; that an AI's own entries, waiting orders, stops, targets and the 48 hours are untouched; that the dates of a first test are those it could have read, and that the share of trades with another AI counts each trade once and tells no rule.",
+   "fix_note": "apps/ai-gateway/app/engine/desk.py (in_time, signals, open), rules.py (TooLate), engine/replay.py (first), replayed.py (figures, shared, more_said), store.py (SIGNALS_MADE, PASSED, REPORT, went_in), cases.py (per_coin), checks.py (BY_EDGE), tools.py",
+   "author_test": "224 tests of the gateway and the engine with a real PostgreSQL, 9 new: an outage with the rule still true and not, 280 and 301 seconds after the close, an engine that dies in between, an AI's own entry; the ten journals written from a copy of the books, 2026-12-30.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Gate untuk entry otomatis, dan info tambahan di jurnal AI\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the paper engine and its page",
+   "fix_commits": [
+    "41294d37c"
+   ],
+   "from": "feature"
   },
   {
    "key": "feature/ai-trader-audit",

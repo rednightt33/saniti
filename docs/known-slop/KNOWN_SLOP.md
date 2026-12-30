@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1762 (360 firings on a frozen price), M1767, M1771, M1774, M1779.
+- **Examples.** M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1590,8 +1590,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1767 | An alert nobody was reading stood there as "Active", and the watcher was silent | KS-45 |
 | M1768 | A drawn line was read at another height than the chart shows it, or not at all | KS-17 |
 | M1769 | Alerts that could never fire were accepted; the level of a running total moved with the files | KS-22, KS-19 |
-| M1770 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
-| M1771 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
 | M1772 | Prices of cheap coins were written 0, or as the same number | KS-15, KS-21 |
 | M1773 | Open chart of a coin's alert did nothing; a message's link opened the timeframe used last | KS-23, KS-41 |
 | M1774 | Of alerts that fired together one was announced; "sent" was written for notices nobody got | KS-45 |
@@ -1602,6 +1600,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1779 | Nothing said that the pinned alert engine and the page had moved apart | KS-45, KS-27 |
 | M1780 | Every alert on a futures indicator made in the window was refused by the server | KS-29, KS-24 |
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
+| M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
+| M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
 
 ### Checker findings with no ERRORS entry
 

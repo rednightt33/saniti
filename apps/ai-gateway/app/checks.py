@@ -15,8 +15,8 @@ LEAST_REWARD = 1.2                                         # how far a target st
 
 # why a chance was left, in the words that can be counted
 WHY_NOT = {'condition': 'a condition that matters was not true, or not any more', 'ran': 'the price had run already', 'late': 'seen too long after it came', 'against': 'evidence against it weighed more', 'unsure': 'waiting for one more confirmation',
-           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}                 # and by EDGE itself: not_launched, and no_room where a line of the rule stands too near (engine/desk.py signals)
-BY_EDGE = {'no_room': 'its target line stood too near', 'held': 'a position was open there (one_at_a_time)'}
+           'same_bet': 'another position is the same bet', 'limit': 'a limit of the account or of its risk', 'other': 'the reasons say it'}                 # and by EDGE itself: not_launched, and those of BY_EDGE (engine/desk.py signals)
+BY_EDGE = {'no_room': 'its target line stood too near', 'held': 'a position was open there (one_at_a_time)', 'edge_late': 'EDGE could not go in within 5 minutes of the close', 'not_new': 'the rule was true already at the candle before: no new signal'}
 PLAN_ATR = 2.5, 3.0                                       # stop and target a chance is followed with where nobody named any
 
 

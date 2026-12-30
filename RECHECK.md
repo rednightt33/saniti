@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 308 item
+## Fitur baru menunggu cek pertama: 309 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -316,6 +316,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | AI Trader: the paper engine and its page | `feature/ai-trader-why-page` | The strategies and ideas of the AI traders are searched and filtered, and a position opens with why it is there | `3248c6e7e` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-statistics` | A test says on how many of how many it passed and on which coins; strategies and ideas are filtered by their statistics | `7a0139575` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-older-past` | The past an AI trader tests on goes back as far as price and contract are both stored | `3528e7f19`, `ecd52dc65`, `76af765b2`, `de1c996a2` | beta |
+| AI Trader: the paper engine and its page | `feature/ai-trader-gate` | EDGE goes in by itself only on what came true at this close, within 5 minutes of it | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-audit` | A rule is judged on its own candle, a stop is followed whatever else fails, and an AI is told what stands in the books | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-replay` | EDGE counts what each strategy would have made on every candle, beside the count of its AI | `41294d37c` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-talk` | The owner talks with an AI trader on the page, in one session of Claude | `41294d37c` | beta |
@@ -719,7 +720,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-coin-alerts-audit/A5-1-F1` | A new, edited or resumed alert fires on an old candle when the live candles are away | `01ed39a0c` | beta | M1762 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F2` | A price touch that comes back before the next reading, or a re-cross inside one candle, is never alerted | `c3bcbef49` | beta | M1781 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F3` | An edited or re-armed alert is deaf for the rest of its candle: its hit is dropped as a repeat | `01ed39a0c` | beta | M1763 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `01ed39a0c` | beta | M1771 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-1-F4` | A candle closed by the clock during a feed outage is judged with a partial price, and never again | `01ed39a0c` | beta | M1783 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F5` | A frozen forming candle is read as the price now for hours | `01ed39a0c` | beta | M1762 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F6` | A coin's trend line, ray or channel with a point in the future is read at the wrong price (weekends skipped) | `01ed39a0c` | beta | M1768 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F7` | A drawing anchored before the history the engine loads is silent for ever, with no error | `01ed39a0c` | beta | M1768 | 0 |
@@ -729,7 +730,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-coin-alerts-audit/A5-1-F12` | Liquidations, funding and spot figures are not waited for before a candle is judged | `01ed39a0c` | beta | M1765 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-1-F13` | A candle in the middle of the list still marked running is skipped silently | `01ed39a0c` | beta | M1765 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-2-F1` | Weekly and monthly futures alerts add the running week/month to the last closed candle | `01ed39a0c` | beta | M1766 | 0 |
-| `agents_20261230-coin-alerts-audit/A5-2-F2` | Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin | `01ed39a0c` | beta | M1770 | 0 |
+| `agents_20261230-coin-alerts-audit/A5-2-F2` | Changing a unit/reading on the chart rewrites the alert but keeps its threshold, on every coin | `01ed39a0c` | beta | M1782 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-2-F3` | Cumulative CVD (and OBV, PVT, ADL, NVI, PVI) is counted from wherever the published window starts, and jumps when it moves (next: 1 January 2027) | `01ed39a0c` | beta | M1769 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-2-F4` | Alerts whose line or baseline never exists on that coin/timeframe are accepted and stay silent for ever | `01ed39a0c` | beta | M1769 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-2-F5` | 15m and longer alerts are judged on the previous 5 minutes' open interest when the last reading is over 120 s late, and never again | `01ed39a0c` | beta | M1765 | 0 |
@@ -4304,9 +4305,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 182 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 308 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 309 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2930** |
+| **Total** | | **2931** |
 
 Dari 182 baris `open`, 115 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
