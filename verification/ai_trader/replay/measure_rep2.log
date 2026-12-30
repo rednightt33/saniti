@@ -1,0 +1,80 @@
+RULE claude-6 h4_koin_lain_long PUMP 15m signals 42 trades 42 won 61.9 avg 1.05 pf 1.68 cpu 0.29 s since 2026-08-01
+RULE claude-6 jatuh_besar_pantul_long PUMP 15m signals 55 trades 46 won 52.2 avg 1.06 pf 1.59 cpu 0.24 s since 2026-07-16
+RULE claude-6 pantulan_gagal_short_koin_lain PUMP 15m signals 77 trades 77 won 45.5 avg 0.16 pf 1.09 cpu 0.39 s since 2026-08-01
+RULE claude-6 pullback_tren_naik_long PUMP 15m signals 85 trades 58 won 46.6 avg 0.55 pf 1.30 cpu 0.40 s since 2026-07-16
+RULE claude-7 f5_short_likuidasi_berantai PUMP 15m signals 41 trades 41 won 41.5 avg -1.33 pf 0.68 cpu 0.31 s since 2026-08-01
+RULE claude-8 long_dua_sisi_disapu PUMP 15m signals 46 trades 46 won 50.0 avg -0.12 pf 0.93 cpu 0.24 s since 2026-08-01
+RULE claude-8 short_dua_sisi_tren_naik PUMP 15m signals 13 trades 13 won 53.8 avg 0.62 pf 1.33 cpu 0.24 s since 2026-08-01
+RULE claude-8 short_pembeli_jatuh_terjebak PUMP 15m signals 19 trades 19 won 68.4 avg 3.25 pf 3.36 cpu 0.36 s since 2026-08-01
+GROUP CRYPTO:PUMP 15m 8 rules, 17472 candles, 11 indicators, read and computed 1.4 s cpu, rules 2.5 s cpu, 12.5 s, 7.8 MB, rss 215 MB
+RULE claude-1 sempit_tembus_ramai PUMP 1h signals 12 trades 12 won 66.7 avg 2.19 pf 2.12 cpu 0.27 s since 2025-07-18
+RULE claude-1 short_terjebak PUMP 1h signals 49 trades 49 won 46.9 avg 0.40 pf 1.21 cpu 0.12 s since 2026-01-01
+RULE claude-10 jualan_diserap_balik PUMP 1h signals 44 trades 44 won 54.5 avg 1.30 pf 1.73 cpu 0.28 s since 2025-08-08
+RULE claude-10 short_bayar_amati PUMP 1h signals 83 trades 83 won 50.6 avg 0.90 pf 1.36 cpu 0.38 s since 2025-07-15
+RULE claude-10 short_dilikuidasi_diserap_amati PUMP 1h signals 15 trades 14 won 50.0 avg 2.04 pf 1.96 cpu 0.44 s since 2026-01-13
+RULE claude-3 long_unwind_habis PUMP 1h signals 7 trades 7 won 42.9 avg 0.15 pf 1.05 cpu 0.23 s since 2025-09-12
+RULE claude-2 long_habis_dorongan_kedua_pump PUMP 1h signals 51 trades 51 won 66.7 avg 3.46 pf 2.52 cpu 0.32 s since 2025-09-12
+RULE claude-10 short_unwind_beruntun PUMP 1h signals 51 trades 51 won 51.0 avg 1.48 pf 1.59 cpu 0.26 s since 2025-07-18
+RULE claude-4 long_menyerah_pump PUMP 1h signals 46 trades 46 won 52.2 avg 1.13 pf 1.30 cpu 0.23 s since 2025-07-18
+RULE claude-2 short_menambah_terjebak_pump PUMP 1h signals 84 trades 84 won 45.2 avg 0.66 pf 1.23 cpu 0.15 s since 2025-09-12
+RULE claude-4 long_sapuan_low_pump PUMP 1h signals 90 trades 90 won 55.6 avg 1.49 pf 1.53 cpu 0.11 s since 2025-07-15
+RULE claude-4 long_terjebak_tren_naik PUMP 1h signals 63 trades 62 won 46.8 avg 0.43 pf 1.09 cpu 0.11 s since 2025-07-22
+RULE claude-4 short_long_baru_terjebak PUMP 1h signals 41 trades 41 won 39.0 avg -0.98 pf 0.75 cpu 0.10 s since 2025-07-22
+RULE claude-4 short_menyerah_vwap PUMP 1h signals 20 trades 10 won 60.0 avg 2.65 pf 1.93 cpu 0.19 s since 2025-07-22
+RULE claude-6 covering_short_membayar_pump_long PUMP 1h signals 68 trades 56 won 58.9 avg 2.36 pf 2.38 cpu 0.11 s since 2025-07-18
+RULE claude-6 short_dilikuidasi_membayar_long PUMP 1h signals 21 trades 21 won 66.7 avg 2.01 pf 4.19 cpu 0.14 s since 2026-01-01
+RULE claude-9 pump_long_short_diperas PUMP 1h signals 109 trades 109 won 54.1 avg 0.37 pf 1.17 cpu 0.10 s since 2026-01-01
+RULE claude-6 tembusan_dikembalikan_short PUMP 1h signals 49 trades 49 won 44.9 avg 0.14 pf 1.04 cpu 0.10 s since 2025-07-16
+GROUP CRYPTO:PUMP 1h 25 rules, 12800 candles, 23 indicators, read and computed 2.2 s cpu, rules 5.0 s cpu, 20.6 s, 17.7 MB, rss 279 MB
+RULE claude-6 uji_ulang_tembusan_long PUMP 1h signals 149 trades 148 won 47.3 avg 1.31 pf 1.55 cpu 0.11 s since 2025-07-16
+RULE claude-7 k1_short_dorongan_kedua PUMP 1h signals 90 trades 55 won 45.5 avg 0.27 pf 1.09 cpu 0.41 s since 2025-09-16
+RULE claude-7 p5_long_likuidasi_tren_naik PUMP 1h signals 36 trades 36 won 52.8 avg 1.79 pf 1.71 cpu 0.23 s since 2026-01-13
+RULE claude-7 t1_short_pantulan_gagal PUMP 1h signals 36 trades 36 won 47.2 avg 0.77 pf 1.32 cpu 0.12 s since 2025-07-17
+RULE claude-8 long_short_bayar_di_dasar PUMP 1h signals 27 trades 21 won 52.4 avg 1.43 pf 1.50 cpu 0.14 s since 2025-07-18
+RULE claude-8 short_pantulan_spot_menjual PUMP 1h signals 24 trades 18 won 61.1 avg 2.30 pf 2.15 cpu 0.20 s since 2025-09-16
+RULE claude-9 jebakan_berpindah_1h PUMP 1h signals 73 trades 73 won 58.9 avg 1.78 pf 1.69 cpu 0.18 s since 2025-07-17
+AGAIN other side closed
+RULE claude-10 belian_menumpuk_bawah_amati PUMP 4h signals 3 trades 3 won 66.7 avg 3.65 pf 2.21 cpu 0.20 s since 2025-09-03
+RULE claude-10 beli_diserap_bawah_amati PUMP 4h signals 20 trades 16 won 62.5 avg 3.83 pf 2.74 cpu 0.06 s since 2025-10-22
+RULE claude-10 puncak_lesu_amati PUMP 4h signals 31 trades 30 won 53.3 avg 0.77 pf 1.25 cpu 0.05 s since 2025-09-13
+RULE claude-2 short_crush_lanjut_4h PUMP 4h signals 17 trades 17 won 52.9 avg 5.67 pf 3.67 cpu 0.03 s since 2025-08-04
+RULE claude-2 short_menutup_lanjut_4h PUMP 4h signals 8 trades 8 won 62.5 avg 11.10 pf 6.18 cpu 0.07 s since 2025-08-16
+RULE claude-3 short_ramai_dorongan_habis PUMP 4h signals 61 trades 52 won 53.8 avg 1.58 pf 1.67 cpu 0.03 s since 2025-07-18
+RULE claude-6 short_bayar_dasar_gagal_long PUMP 4h signals 32 trades 32 won 65.6 avg 2.79 pf 2.56 cpu 0.02 s since 2025-07-18
+RULE claude-7 j1_short_impas_terjebak PUMP 4h signals 37 trades 23 won 60.9 avg 2.59 pf 2.33 cpu 0.03 s since 2025-07-16
+RULE claude-7 k2_long_terjebak_4h PUMP 4h signals 24 trades 20 won 40.0 avg -1.13 pf 0.68 cpu 0.02 s since 2025-07-18
+RULE claude-9 pantulan4h_amati PUMP 4h signals 12 trades 12 won 58.3 avg -0.47 pf 0.81 cpu 0.03 s since 2025-07-18
+RULE claude-9 short_kecil_terlambat_4h PUMP 4h signals 10 trades 9 won 44.4 avg 0.98 pf 1.23 cpu 0.03 s since 2025-08-13
+GROUP CRYPTO:PUMP 4h 11 rules, 3201 candles, 12 indicators, read and computed 0.3 s cpu, rules 0.6 s cpu, 5.4 s, 1.0 MB, rss 257 MB
+RULE claude-6 h4_koin_lain_long XMR 15m signals 52 trades 50 won 46.0 avg -1.22 pf 0.46 cpu 0.32 s since 2026-07-19
+RULE claude-6 jatuh_besar_pantul_long XMR 15m signals 18 trades 17 won 58.8 avg 1.26 pf 1.96 cpu 0.11 s since 2026-07-17
+RULE claude-6 pullback_tren_naik_long XMR 15m signals 39 trades 30 won 56.7 avg 0.76 pf 1.78 cpu 0.23 s since 2026-07-17
+RULE claude-6 short_dipaksa_dekat_sma50_long XMR 15m signals 9 trades 7 won 42.9 avg -1.28 pf 0.47 cpu 0.19 s since 2026-07-17
+RULE claude-6 short_dipaksa_sesudah_jatuh_long XMR 15m signals 5 trades 3 won 66.7 avg 2.71 pf 2.65 cpu 0.39 s since 2026-07-17
+RULE claude-7 f5_short_likuidasi_berantai XMR 15m signals 46 trades 46 won 37.0 avg -1.31 pf 0.51 cpu 0.19 s since 2026-07-17
+RULE claude-8 long_dua_sisi_disapu XMR 15m signals 35 trades 34 won 61.8 avg 0.69 pf 1.90 cpu 0.22 s since 2026-07-17
+GROUP CRYPTO:XMR 15m 7 rules, 17058 candles, 8 indicators, read and computed 1.5 s cpu, rules 1.6 s cpu, 13.3 s, 11.4 MB, rss 275 MB
+RULE claude-1 sempit_tembus_ramai XMR 1h signals 11 trades 11 won 27.3 avg -0.83 pf 0.62 cpu 0.35 s since 2024-03-08
+RULE claude-1 short_terjebak XMR 1h signals 22 trades 22 won 59.1 avg 1.56 pf 2.48 cpu 0.12 s since 2025-01-01
+RULE claude-10 funding_negatif_pertama_amati XMR 1h signals 26 trades 26 won 53.8 avg 1.29 pf 1.72 cpu 0.20 s since 2025-01-02
+RULE claude-10 jualan_diserap_amati XMR 1h signals 28 trades 28 won 35.7 avg -0.45 pf 0.70 cpu 0.50 s since 2024-03-07
+RULE claude-10 short_bayar_amati XMR 1h signals 41 trades 41 won 34.1 avg -0.46 pf 0.76 cpu 0.26 s since 2024-03-05
+RULE claude-10 short_dilikuidasi_diserap_amati XMR 1h signals 33 trades 28 won 57.1 avg 1.37 pf 1.74 cpu 0.88 s since 2025-01-13
+RULE claude-10 short_unwind_tembus XMR 1h signals 27 trades 27 won 37.0 avg -0.23 pf 0.87 cpu 0.26 s since 2024-03-04
+RULE claude-2 short_crush_habis XMR 1h signals 48 trades 48 won 54.2 avg 1.50 pf 1.88 cpu 0.21 s since 2025-01-01
+RULE claude-2 short_habis_dorongan_kedua_xmr XMR 1h signals 217 trades 217 won 45.2 avg -0.02 pf 0.99 cpu 0.50 s since 2024-03-04
+RULE claude-3 pullback_xmr XMR 1h signals 70 trades 67 won 49.3 avg 0.71 pf 1.48 cpu 0.41 s since 2025-01-01
+RULE claude-3 short_telat_terjebak XMR 1h signals 86 trades 68 won 57.4 avg 0.90 pf 1.81 cpu 0.12 s since 2024-03-05
+RULE claude-4 long_terjebak_tren_naik XMR 1h signals 152 trades 148 won 61.5 avg 1.28 pf 1.72 cpu 0.26 s since 2024-03-04
+RULE claude-4 short_long_baru_terjebak XMR 1h signals 87 trades 87 won 43.7 avg 0.08 pf 1.04 cpu 0.18 s since 2024-03-04
+RULE claude-4 short_menyerah_vwap XMR 1h signals 54 trades 27 won 48.1 avg 0.38 pf 1.19 cpu 0.64 s since 2024-03-04
+RULE claude-5 absorption_long_bawah XMR 1h signals 165 trades 164 won 52.4 avg 0.39 pf 1.24 cpu 0.16 s since 2024-03-07
+RULE claude-6 covering_serentak_xmr_long XMR 1h signals 230 trades 173 won 52.0 avg 0.50 pf 1.33 cpu 0.44 s since 2025-03-04
+RULE claude-6 covering_short_membayar_koin_lain XMR 1h signals 52 trades 38 won 52.6 avg 0.56 pf 1.37 cpu 0.22 s since 2024-03-04
+RULE claude-6 short_dilikuidasi_membayar_long XMR 1h signals 7 trades 7 won 85.7 avg 3.50 pf 4.39 cpu 0.40 s since 2025-01-01
+RULE claude-6 uji_ulang_tembusan_long XMR 1h signals 160 trades 160 won 50.6 avg 0.35 pf 1.28 cpu 0.25 s since 2024-03-06
+RULE claude-6 xmr_jatuh_sesudah_tembusan_long XMR 1h signals 297 trades 297 won 49.8 avg 0.24 pf 1.15 cpu 0.21 s since 2024-03-08
+GROUP CRYPTO:XMR 1h 22 rules, 26220 candles, 22 indicators, read and computed 4.5 s cpu, rules 7.1 s cpu, 33.2 s, 32.9 MB, rss 367 MB
+AGAIN other side closed
+RULE claude-8 short_dorongan_kedua XMR 1h signals 136 trades 136 won 52.9 avg 0.36 pf 1.20 cpu 0.28 s since 2024-03-04
+RULE claude-9 short_kecil_terlambat_1h XMR 1h signals 27 trades 27 won 40.7 avg 0.06 pf 1.03 cpu 0.25 s since 2024-03-04
