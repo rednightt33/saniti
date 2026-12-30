@@ -114,7 +114,7 @@ async function drawn(S: Screener, t: string, ask: TableAsk, vs: (number | null)[
 const unsure = (t: string, o: { ex: string; name: string }, now: string): string => `${t}: no average price. Its ${o.name} of ${dayT(o.ex, false, now)} lies in these days, and the broker data is not yet on the new number of shares.`;
 
 /** the types of brokers in a sentence of each language */
-const TYPE: Record<string, [string, string]> = { Institutions: ['institusi', 'institutional'], Retail: ['ritel', 'retail'], Mixed: ['campuran', 'mixed'], Niche: ['niche', 'niche'] };
+export const TYPE: Record<string, [string, string]> = { Institutions: ['institusi', 'institutional'], Retail: ['ritel', 'retail'], Mixed: ['campuran', 'mixed'], Niche: ['niche', 'niche'] };
 /** the brokers of one stock that bought and sold it most on balance, each with its average prices */
 async function brokers(S: Screener, a: Ask, y: Average, now: string): Promise<Sheet> {
   const t = a.uni.only[0], r = rangeOf(y, S), x = oneOf(S, t), f = await one(S).brokers(t, reach(r, S)), type = TYPE[y.who], o = openIn(f.open, r, now), all = everyBroker(f.rows, r, y.clients, type ? { who: y.who, classes: S.classes() } : undefined).map(b => o ? { ...b, p: { ...b.p, buy: null, sell: null } } : b), names = new Map<string, string>(((S.table.file.meta as any).brokers ?? []).map((b: any) => [b.code, String(b.name ?? '').replace(/(?: and)? Sekuritas(?: Indonesia$)?/i, '')])), net = (b: (typeof all)[number]) => b.p.bought - b.p.sold;

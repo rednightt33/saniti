@@ -306,6 +306,8 @@ export class Screener {
   private sums(i: Ind, f: Filter, p: Record<string, number>) { return sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[p[q.k]].s))) }
   /** whether a condition is read from the broker sums and not from the table: between two days, by whose clients, of several brokers as one, or over a length of its own */
   private bySums(c: Partial<Cond>): boolean { return !!c.dates || !c.as && (!!this.on || !!c.x) && !!c.i && !!c.f && !!c.p && !!this.sums(this.inds.get(c.i)!, this.inds.get(c.i)!.f.find(x => x.k === c.f)!, c.p) || !!c.br?.includes('+') || !!c.i && !!c.p && this.inds.get(c.i)!.p.some(q => summed(q) && c.p![q.k]) }
+  /** whether a setting is chosen that the sums alone know (whose clients, the market of a figure the table has for all of them): the series of the table is of everybody, and would be told or drawn under the name of a part of them */
+  parted(c: Pick<Cond, 'i' | 'p'>): boolean { return this.inds.get(c.i)!.p.some(q => summed(q) && c.p?.[q.k]) }
   /** whether a past day has the figure */
   private knows(c: Cond, i: Ind, f: Filter): boolean { return !isPattern(i.id) && (c.past ? !!this.made?.sums(pastKey(this.key(c, i, f), c.past)) : this.bySums(c) ? c.i === CHANGED || !!this.flows : this.wide(this.key(c, i, f)) > 0) }
   /** the newest candle of each week or month read: from when to when, and how many days it holds. One that has just begun is small in all that adds up */
