@@ -39,6 +39,7 @@ def test_terminal_api_and_the_tables_it_and_edge_bff_write_take_both_rules():
     check = f"CHECK (ticker ~ '{idx}' OR ticker ~ '{asset}') NOT VALID;"
     assert (ROOT / 'database/migrations/20261225_030_terminal_access_log_instrument_code.sql').read_text().count(check) == 1
     assert (ROOT / 'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text().count(check) == 2
+    assert (ROOT / 'database/migrations/20261230_010_edge_bff_alerts_instrument_code.sql').read_text().count(check) == 2
     # edge-bff: the relay's paths, the drawings and a grid chart of a layout read the same rule
     access = (ROOT / 'apps/edge-bff/app/terminal_access.py').read_text()
     assert f"ASSET = re.compile(r'{asset[1:-1]}')" in access and "INSTRUMENT = rf'(?:[A-Z0-9]{{1,12}}|{ASSET.pattern})'" in access

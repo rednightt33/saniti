@@ -23,12 +23,14 @@ import FLOW_REG from '../data/flowRegistry.json';
 import { FOCUS_KEY } from '../../../shared/alert-open';
 
 const ALARM = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11" r="5.5"/><path d="M10 8.2V11l1.8 1.4M3.6 5.2l2.2-1.8M16.4 5.2l-2.2-1.8"/></svg>';
+import { isAssetCode } from '../../../shared/instrument-code';
 const FLOW_UNIT: Record<string, string> = Object.fromEntries(((FLOW_REG as any).indicators as any[]).filter(x => x && x.id).map(x => [x.id, String(x.unit)]));
 const PRICE: [Source & { kind: 'price' }, string][] = [[{ kind: 'price', field: 'close' }, 'Close'], [{ kind: 'price', field: 'high' }, 'High'],
   [{ kind: 'price', field: 'low' }, 'Low'], [{ kind: 'price', field: 'open' }, 'Open'], [{ kind: 'price', field: 'volume' }, 'Volume']];
 
 /** The Terminal's timeframe as an alert's: D, W, M are 1D, 1W, 1M; an intraday one as it is when the alerts read it. */
-export function alertTimeframe(tf: string | undefined): AlertTimeframe {
+export function alertTimeframe(tf: string | undefined, asset = false): AlertTimeframe {
+  if (asset && tf === '30m') return '30m';                    // a coin's chart alone has it (the worker's coins.ts ASSET_TIMEFRAMES)
   if (tf === 'W') return '1W';
   if (tf === 'M') return '1M';
   return (['5m', '15m', '1h', '4h'] as string[]).includes(String(tf)) ? tf as AlertTimeframe : '1D';
@@ -100,19 +102,8 @@ function alertButton(): void {
   ev.after(b);
 }
 
-/** EXEC-CRYPTO-PAGES T2 (the mock-up of 2026-12-25): on an instrument no alert reads yet (an instrument of the asset door:
-    the alert worker reads the exchange's files) the toolbar's Alert button keeps its place, muted, takes no click and says
-    why; nothing else on the page offers an alert (main.ts does not make the alerts' surface, as in the fixture) */
-export function alertsNotYet(market: string): void {
-  alertButton();
-  const b = document.getElementById('alertBtn'); if (!b) return;
-  b.classList.add('mk-na'); b.setAttribute('aria-disabled', 'true'); b.removeAttribute('aria-keyshortcuts'); b.removeAttribute('aria-haspopup');
-  b.title = `Alerts are not available for ${market} yet`;
-  b.onclick = e => { e.preventDefault(); e.stopPropagation() };
-}
-
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
-  const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
+  const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf, isAssetCode(ctx.SYMBOL)), coin = ctx.M.market ? { currency:ctx.M.market.quote, label:ctx.M.market.label, price:(v: number) => ctx.priceText ? ctx.priceText(v) : String(v) } : {};
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
   let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];
@@ -135,13 +126,13 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       group: 'price', groupLabel: 'Price', outLabel: label, pid: null }));
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       const params = alertParams(x.flowId, x.params);
-      const source: Source = x.flowId ? { kind: 'flow', metric: x.flowId, output: x.output, params } : { kind: 'indicator', indicator: x.reg.id, output: x.output, params };
+      const source: Source = x.flowId ? { kind: 'flow', metric: x.flowId, output: x.output, params } : { kind: x.unit ? 'contract' : 'indicator', indicator: x.reg.id, output: x.output, params };
       const kind = kindOf(source);
       if (kind === 'none') continue;
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
-      const own = x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
+      const own = x.unit ?? (x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null), unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
       out.push({ id: x.key, label, source, kind, unit, flow: !!x.flowId, ...(x.bands ? { bands: x.bands } : {}),
         group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
@@ -158,7 +149,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
+    openAlertDialog({ ticker, timeframe, ...coin, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
         // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
@@ -199,7 +190,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      which edge-bff and the worker check again); the line and its level stay. A pane that is gone, or no longer draws the
      series the alert reads, leaves the alert as it is. */
   let followTimer: ReturnType<typeof setTimeout> | undefined;
-  const sameSeries = (a: Source, b: Record<string, unknown>) => a.kind === b.kind && (a.kind === 'indicator' ? a.indicator === b.indicator
+  const sameSeries = (a: Source, b: Record<string, unknown>) => a.kind === b.kind && (a.kind === 'indicator' || a.kind === 'contract' ? a.indicator === b.indicator
     : a.kind === 'flow' ? a.metric === b.metric : false) && (a as { output?: string }).output === b.output;
   async function followPanes() {
     const now = sources();
@@ -239,7 +230,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const params = staying(alertParams(x.flowId, x.params), x.moves);
       const e: Live = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       if (x.bands) e.bands = x.bands;
-      e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
+      e.outs.set(`${x.flowId ? 'flow' : x.unit ? 'contract' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
     }
     return out;
@@ -278,7 +269,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
   holdView(refresh());                                       // the marks of the drawings with an alert (ERRORS M1080)
-  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
+  const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, ...coin, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
      is already open (a storage event of the tab's frames). Taken only on the alert's own ticker: when the page also
