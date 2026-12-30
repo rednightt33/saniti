@@ -327,9 +327,9 @@ class World:
         for tf, s in P.TIMEFRAMES.items():
             self.candles(key, vkey, tf, T0, days * DAY // s, price)
 
-    def run(self, mode='daily', only=None, older=None):
+    def run(self, mode='daily', only=None, older=None, deep=None):
         self.store.puts.clear()
-        p = P.Publisher(self.db, self.store, n=4, clock=lambda: getattr(self, 'now', NOW), sleep=self.sleeps.append, get=self.logo, older=older)
+        p = P.Publisher(self.db, self.store, n=4, clock=lambda: getattr(self, 'now', NOW), sleep=self.sleeps.append, get=self.logo, older=older, deep=deep)
         if not getattr(self, 'real_cache', False):
             p.drop_cache = lambda: None                         # it waits for the scratch server's autovacuum: a test of its own
         return p.run(mode, only), p
@@ -1205,6 +1205,8 @@ def test_a_new_month_moves_the_derivatives_parts_too(world):
 def test_the_derivatives_before_what_a_chart_opens_with_are_published_with_the_older_candles(world):
     a, va = world.asset(1, 'AAA')
     world.history(a, va)
+    b, vb = world.asset(2, 'BBB')
+    world.history(b, vb)                                        # a coin without a contract
     begin, today = ts(2026, 9, 10) + 3600, ts(2026, 12, 24)
     perpetual(world, a, begin, today, spot=False)
     known = ts(2026, 10, 5) + 600                               # open interest begins later than the contract
@@ -1214,20 +1216,22 @@ def test_the_derivatives_before_what_a_chart_opens_with_are_published_with_the_o
     assert m['older'] == {} and m['begins']['5m']['f'] == ts(2026, 11, 1) and m['begins']['1h']['f'] == begin and 's' not in m['begins']['1h']
     assert m['begins']['1h']['oi'] == known // 3600 * 3600
     opened = m['files']
-    world.run(older='1h,5m')
+    world.run(older='1h', deep='5m')
     m = world.manifest('CRYPTO:AAA')['derivatives']
     assert m['files'] == opened and [e['part'] for e in m['older']['5m']] == ['2026-09', '2026-10'] and '15m' not in m['older']
     five = [t for e in P.derivatives.entries_of(m, '5m') for t in world.doc(e)['t']]
     assert five == list(range(begin, today, 300)) and m['begins']['5m']['f'] == begin and m['begins']['5m']['oi'] == known
+    price = lambda code: [e['part'] for e in world.manifest(code)['intraday']['5m']['older']]  # noqa: E731
+    assert price('CRYPTO:AAA') == ['2026-09', '2026-10'] and price('CRYPTO:BBB') == [], 'its candles go back as far, and those of no other coin'
     assert P.verify(world.db, world.store) == [] and {e['key'].split('/', 2)[2] for e in m['older']['5m']} <= P.named_keys(world.manifest('CRYPTO:AAA')), 'the cleanup keeps them'
     # a closed part is not read again on another day, and a correction in one of them writes that one
     perpetual(world, a, today, today + DAY, spot=False, logged=False)
     world.now = NOW + dt.timedelta(days=1)
-    _, p = world.run(older='1h,5m')
+    _, p = world.run(older='1h', deep='5m')
     after = world.manifest('CRYPTO:AAA')['derivatives']
     assert after['older'] == m['older'] and p.read_rows < 60_000
     perpetual(world, a, ts(2026, 10, 3), ts(2026, 10, 4), spot=False, factor=1.5)
-    world.run(older='1h,5m')
+    world.run(older='1h', deep='5m')
     third = world.manifest('CRYPTO:AAA')['derivatives']
     assert [x == y for x, y in zip(third['older']['5m'], m['older']['5m'])] == [True, False] and P.verify(world.db, world.store) == []
 

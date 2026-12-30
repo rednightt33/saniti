@@ -2,7 +2,7 @@
 
 The Terminal's derivatives indicators read them beside the candles: one file per timeframe and part, the parts a chart opens with (publisher.py
 "Parts": the newest block and the one before), and one file of every UTC day. All are summed from the 5-minute tables, so every timeframe agrees.
-The parts before those stand in the manifest as `older`, oldest first, for the timeframes whose older candles are published too (ASSET_OLDER_TIMEFRAMES):
+The parts before those stand in the manifest as `older`, oldest first, for the timeframes whose older candles are published too (ASSET_OLDER_TIMEFRAMES, ASSET_CONTRACT_OLDER_TIMEFRAMES):
 a test on the past reads price and contract over the same years (EXEC-AI-TRADER). `begins`: per timeframe the first candle each column is known of.
 
   deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns COLUMNS, one row per candle, and `paid`: the settled funding rates of the part, `h` the hours each covers
@@ -159,11 +159,11 @@ def end_of(conn, contract, now):
     return None if newest is None else min((newest + 300) // DAY * DAY, int(now) // DAY * DAY)
 
 
-def due(conn, contract, held, now):
+def due(conn, contract, held, now, older):
     """Whether the files of a contract are to be written: none yet, another form or contract, newly loaded rows, or a day more."""
     if not contract:
         return bool(held)                                       # no longer active: its files go
-    if not held or held.get('format') != FORMAT or held.get('contract') != contract['contract'] or held.get('load') != contract['load'] or 'begins' not in held:
+    if not held or held.get('format') != FORMAT or held.get('contract') != contract['contract'] or held.get('load') != contract['load'] or held.get('depth') != sorted(older):
         return True
     if held.get('board') != board.FORMAT:                       # the short file of the Indicators tab: not there yet, or of another form
         return True
@@ -252,7 +252,7 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
             files.setdefault(tf, {})[name] = entry
         else:
             older.setdefault(tf, []).append(entry)
-    for tf, name, pid, step, lo, hi in parts(contract, end, timeframes, pub.months, parts_between, pub.older):
+    for tf, name, pid, step, lo, hi in parts(contract, end, timeframes, pub.months, parts_between, pub.older_of(a['key'])):
         old = next((e for e in entries_of(held, tf) if e['part'] == pid), None) if tf in (held.get('begins') or {}) else None
         if old and again >= hi and hi <= held['through']:       # a closed part nothing touched
             take(tf, name, old)
@@ -280,7 +280,7 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
     files['board'] = {'all': board.write(pub, a, (held.get('files', {}).get('board') or {}).get('all'),
                                          board.doc_of(a['code'], every, end, board.candles(pub, a['key'], end), contract_rows, paid_of(settled)), encode)}
     m['derivatives'] = {'format': FORMAT, 'board': board.FORMAT, 'contract': contract['contract'], 'venue': contract['venue'], 'spot': contract['spot'], 'load': contract['load'],
-                        'since': contract['since'], 'through': end, 'files': files, 'older': older, 'begins': begins}
+                        'since': contract['since'], 'through': end, 'files': files, 'depth': sorted(pub.older_of(a['key'])), 'older': older, 'begins': begins}
 
 
 def differences(conn, store, a, m, contract):
