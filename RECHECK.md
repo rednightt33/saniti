@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 304 item
+## Fitur baru menunggu cek pertama: 305 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -329,6 +329,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-lists` | The Terminal's chat lists stocks with the settings of the charts, and the stocks like marked days | `be2f8fcf7`, `ceb9c782a`, `43dd9b8be` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-net` | Lists of stocks by net buying with any setting of the chart, on any day | `48f3c3dfa`, `49091a1fb`, `1a8f9c0a0`, `79d973ff7`, `b97011f1f` | beta |
 | The AI chat in the Terminal's right panel (a lab module) | `feature/terminal-chat-drawings` | The eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's own page | `b94ac9630`, `966d56a7b`, `d83111ea9` | branch |
+| Alerts on coins (the Terminal, the Alerts page, alert-worker) | `feature/coin-alerts` | Alerts on coins, 15 of the futures indicators among them | `c1ee5f8c2` | beta |
 
 ## Menunggu uji ulang: 1644 item
 
@@ -4172,9 +4173,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 171 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 304 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 305 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 124 |
-| **Total** | | **2799** |
+| **Total** | | **2800** |
 
 Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
