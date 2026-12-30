@@ -34,7 +34,7 @@ from ..checks import MOST_SAID
 from ..pool import pool
 from ..reading import seconds_of
 from ..worker import Unavailable, Worker
-from . import state, talk
+from . import desk, state, talk
 from .caller import Caller
 from .desk import SHIFT_TF, WIB, Desk, next_due
 from .replay import Replay, entered, shown as replay_shown
@@ -117,7 +117,9 @@ class Engine:
         return mine
 
     async def shifted(self):
-        """what became very unusual at the newest close of the coins that are held, asked once a close: the one before stands until its contract is there"""
+        """what became very unusual at the newest close of the coins that are held, asked once a close: the one before stands until its contract is there. Nothing while it is off (desk.py SHIFT_ON)"""
+        if not desk.SHIFT_ON:
+            return
         try:
             async with self.pool.connection() as c:
                 held = [r['ticker'] for r in await (await c.execute("SELECT DISTINCT ticker::text AS ticker FROM ai_trader.trade WHERE status = 'open'")).fetchall()]

@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC-AI-TRADER, no least number of cases to move a stop or a target; `ai-gateway` `41223a47`
+
+- **The user's go (2026-12-31 WIB):** "Hapus batas minimal 30 kejadian untuk menggeser stop dan target." The live site is untouched.
+- **`ai-gateway` `41223a47`** (it was `1d7766b5`) SUCCESS, `/health` ok; the same sentence in the texts of the ten scheduled tasks.
+- **Rollback:** `1d7766b5` and the texts of before.
+
+## 2026-12-30 — EXEC-AI-TRADER, EDGE calls no AI for an unusual change by itself; `ai-trader-engine` `64da34b0`, `ai-gateway` `1d7766b5`
+
+- **The user's go (2026-12-31 WIB):** "Agree. Panggilan otomatis Edge. Dinonaktifkan dulu saja." The live site is untouched.
+- **1. `ai-trader-engine` `64da34b0`** (it was `49a2cc72`) SUCCESS 19:30 UTC. **2. `ai-gateway` `1d7766b5`** (it was `cf4bd723`). **3.** The texts of the ten scheduled tasks: the sentence about the call replaced by who decides when an AI is called.
+- **Rollback:** the two deployments named, or `SHIFT_ON = True` with the sentences of before.
+
+## 2026-12-30 — EXEC-AI-TRADER, the figures of a test by a file and a page without dollars; `ai-gateway` `cf4bd723`, `edge-bff` `01d164cd` on `a9f6ebfaa`
+
+- **The user's go (2026-12-31 WIB):** "Oke, pasang ke Claude 2 dengan tambahan kalimat itu dan kerjakan keluhan AI."; "saya tidak mau melihat angka dolar dimanapun ... hanya berlaku untuk di page AI trader". The live site is untouched.
+- **Sync:** `origin/main` merged before; nothing WAITING or BUILDING of these services.
+- **1.** `20261230_170_ai_trader_claude_2_short_term.sql` (DATABASE_CHANGELOG). **2. `ai-gateway` `cf4bd723`** (it was `da43075e`) SUCCESS 18:56 UTC, `/health` ok. **3. `main` to `a9f6ebfaa`: `edge-bff` `01d164cd`** (it was `cd6b4133`) SUCCESS 19:04 UTC, `/version` read back.
+- **Records check:** five failures about the live site's commit (M381 to M384 and others) stood on `main` before this push, the same ones without it.
+- **Rollback:** the two deployments named; hold_hours by a new migration.
+
 ## 2026-12-30 — EXEC-EXHAUSTION on the beta: Exhaustion for coins (DV20); `edge-bff` `06c26020` on `2f1459dd4`, `alert-worker` `a65ca823` on `428e3a608`
 
 - **The user's go (2026-12-30):** "Pasang ke beta", to "Boleh saya pasang ke beta dan ke mesin alert yang dipakai situs live juga?".
