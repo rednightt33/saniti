@@ -77447,6 +77447,60 @@
     "41dd99fcc"
    ],
    "from": "fix"
+  },
+  {
+   "key": "agent_20261230-indicator-board/M1800",
+   "finding_id": "M1800",
+   "title": "After a tap that also chose something the crosshair was gone",
+   "errors": [
+    "M1800"
+   ],
+   "finding": "Sector's Cumulative return window: gone after 6 of 9 taps; the Terminal's Institutional vs Retail window: always.",
+   "fix_note": "ERRORS M1800, Fixed",
+   "author_test": "By its author only: 9 of 9 taps in Sector's window, and every chart of the module tapped by verification/charts/finger_check.mjs and terminal_look/finger_check.mjs.",
+   "recheck_action": "On a real iPhone: tap a line, a dot and a day on Sector, Leaderboard and the Terminal's windows and read the crosshair.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1800",
+   "run": "agent_20261230-indicator-board",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Strategy Monitor: the Indicators tab",
+   "fix_commits": [
+    "4275e5612",
+    "2c8bbd7e1"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/charts-by-finger",
+   "finding_id": "Charts by finger",
+   "title": "A finger moves, zooms and reads every chart of the shared module on a phone",
+   "errors": [],
+   "finding": "To check, on a real iPhone and a real Android phone: a slide sideways moves each chart and never the page, up and down scrolls the page and never the chart, two fingers zoom what is between them, a finger that rests a moment reads, a tap keeps its crosshair; the held menus of Pattern Scan and the Indicators tab still open; a mouse does what it did.",
+   "fix_note": "apps/edge-bff/shared/chart-zoom.ts (fingers), CHART_INTERACTIONS.md C12",
+   "author_test": "36 charts with the browser's own touch input at 390 px, 2026-12-30; the pages' own pointer checks unchanged. No WebKit.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-INDICATOR-BOARD, \"Chart digeser dengan jari di HP\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-INDICATOR-BOARD",
+   "area": "Charts",
+   "fix_commits": [
+    "4275e5612",
+    "2c8bbd7e1"
+   ],
+   "from": "feature"
   }
  ]
 }
