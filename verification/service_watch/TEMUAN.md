@@ -5,6 +5,9 @@ Pemeriksaan terakhir: 2026-12-30T23:50:48+07:00
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
 
+Jadwal sejak 31/12/2026 (user: "Setiap 3 jam saja deh."): 01:50, 04:50, 07:50, 10:50, 13:50, 16:50, 19:50, 22:50 WIB. Kata "setiap jam" dan "jam ini" di teks tugas dan di sini berarti
+"setiap pemeriksaan" dan "sejak pemeriksaan terakhir": tiga pertanyaan uji C2 per pemeriksaan, dan semua yang terjadi dalam tiga jam itu dibaca.
+
 ## 1. Temuan
 
 Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, WAJAR.
