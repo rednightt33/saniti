@@ -8,7 +8,7 @@
 import KINDS from '../../../shared/alert-output-kinds.json' with { type: 'json' };
 import { numberFormat } from '../data/intlCache';
 import { derivHooks } from './derivHooks';
-import { LINE_GROUPS, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, bandWords, outputKind, refLineWords, refTestOf, refTestWords, sdWords, type BandSide, type GapUnit, type LineOp } from '../../../shared/alert-words';
+import { LINE_GROUPS, MEANING, OP_LABEL, DRAWING_NAMES, GAP_OPS, GAP_UNITS, GAP_N, bandWords, levelWords, outputKind, refLineWords, refTestOf, refTestWords, sdWords, type BandSide, type GapUnit, type LineOp } from '../../../shared/alert-words';
 
 export type PriceField = 'close' | 'high' | 'low' | 'open' | 'volume';
 export type Source =
@@ -71,9 +71,9 @@ export function valueWords(v: number, unit: string | null | undefined): string {
   if (!Number.isFinite(v)) return '';
   const u = String(unit ?? '');
   if (u === 'price' || u.startsWith('price_difference')) return numberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(v));
-  const d = Math.abs(v) < 1 && v !== 0 ? 4 : 2;
+  const a = Math.abs(v), d = a >= 1 || !a ? 2 : Math.max(4, 3 - Math.floor(Math.log10(a)));
   const t = numberFormat('en-US', { maximumFractionDigits: d }).format(Math.abs(v));
-  return `${v < 0 ? '\u2212' : ''}${t}${u === '%' || u.startsWith('percent') ? '%' : ''}`;
+  return `${v < 0 ? '\u2212' : ''}${t}${u.startsWith('%') ? u : u.startsWith('percent') ? '%' : ''}`;
 }
 
 /** An output's alert kind (decision 2A); a price field is a value; a Flow value's test against its own Reference line
@@ -84,6 +84,8 @@ export function kindOf(s: Source): OutputKind {
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
   return (outputKind(table, s.output) as OutputKind | undefined) ?? 'none';
 }
+/** A sum since the first candle that is loaded (a coin's cumulative CVD): an alert reads its line and its moves, never a height (ERRORS M1769) */
+export const running = (s: Source | undefined): boolean => s?.kind === 'contract' && !!derivHooks.alerts?.output(s.indicator, s.output)?.running;
 /** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
 export function positive(s: Source, unit: string | null | undefined): boolean {
   if (s.kind === 'price') return true;
@@ -95,13 +97,15 @@ export function positive(s: Source, unit: string | null | undefined): boolean {
     on the price chart; the reason they are off on any other series, or on a chart with no such line. */
 export const GAP_OFF = 'Above By, Below By and Above or Below By read a price against a line drawn on the price chart.';
 export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
+/** why a running sum is asked for its moves alone (ERRORS M1769) */
+export const RUNNING_OFF = 'A running total has no fixed height: it is counted from the first candle loaded. Ask how far it moves, or turn on its reference line.';
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
     tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
 export function lineOps(s: Source, unit: string | null | undefined, lines: boolean | string = true): { op: LineOp; label: string; off: string | null }[] {
   const pos = positive(s, unit);
   return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
-    off: (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
+    off: running(s) && o.op !== 'moving_up' && o.op !== 'moving_down' ? RUNNING_OFF : (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
       : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : typeof lines === 'string' ? lines : !lines ? GAP_NO_LINE : null) : null }));
 }
 
@@ -256,7 +260,7 @@ export function signalCondition(c: SignalChoice): TestCondition {
    alert the new ones (alerts.ts followIndicators). */
 /** `bands` (UD548): the condition's Std dev amount and its bars are the indicator's Deviation bands (its source the line of a
     `gap` in Std dev), so they follow the bands' settings as well; absent: the person's own numbers */
-export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true }
+export interface SrcRef { at: string; iid: string; layout_id?: string; bands?: true; /** a futures figure in words and its kind: the Alerts page's build does not hold the indicator (M1775) */ says?: string; out?: string }
 export const IID = /^[0-9a-f]{16}$/;
 const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** the places of the indicator and Flow sources in a condition ("test.signal.lhs", "subject"), in their order; `src` not read */
@@ -277,11 +281,11 @@ export function replacedAt<T>(x: T, at: string, v: unknown): T {
 }
 /** a condition with the indicator of each of its sources named (`used`: the sources the dialog chose, each with the id of
     the chart's indicator it was read from; a price field or an option without an id names none) */
-export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null; bands?: boolean }[], layoutId?: string | null): C {
+export function withSrc<C extends object>(cond: C, used: readonly { source: Source; iid?: string | null; bands?: boolean; says?: string; out?: string }[], layoutId?: string | null): C {
   const refs: SrcRef[] = [];
   for (const at of sourcePaths(cond)) {
     const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
-    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && sdGapAt(cond, at) ? { bands: true as const } : {}) });
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && sdGapAt(cond, at) ? { bands: true as const } : {}), ...(u.source.kind === 'contract' && u.says ? { says: u.says.slice(0, 200), out: u.out } : {}) });
   }
   const { src: _old, ...rest } = cond as C & { src?: unknown };
   return (refs.length ? { ...rest, src: refs } : rest) as C;
@@ -353,11 +357,23 @@ export const retitled = (text: string, was: string, now: string) => !was || was 
 /** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
     title under other settings. */
 export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string; bands?: Bands | null }
+/** whether a condition holds a number in its source's own unit (a level, a move in points); a percent has none, and a drawn line stands where the chart shows it */
+const holdsLevel = (c: unknown): boolean => { const see = (x: unknown): boolean => isRec(x) && !(isRec(x.metric) && x.metric.fn === 'change_pct') && Object.entries(x).some(([k, v]) => (k === 'value' || k === 'value2') && typeof v === 'number' || k !== 'args' && k !== 'params' && see(v));
+  return isRec(c) && c.kind === 'test' && see(c.test) };
+/** the numbers the conditions compare with, in their order (a signal's 0.5 is none) */
+export function levelsOf(conditions: readonly unknown[]): number[] {
+  const out: number[] = [], signal = (s: unknown) => isRec(s) && (s.kind === 'event' || ['event', 'state', 'category'].includes(kindOf(s as Source)));
+  const see = (x: unknown): void => { if (!isRec(x)) return; if (typeof x.value === 'number' && Object.keys(x).length === 1) { out.push(x.value); return }
+    if (isRec(x.lhs) && signal(x.lhs) || isRec(x.metric) && x.metric.fn === 'category_change') return;
+    for (const [k, v] of Object.entries(x)) if (k !== 'params' && k !== 'args') { if ((k === 'value' || k === 'value2') && typeof v === 'number') out.push(Math.abs(v)); else see(v) } };
+  for (const c of conditions) if (isRec(c) && c.kind === 'test') see(c.test);
+  return out;
+}
 /** EXEC-ALERT-LAYOUTS L1: an alert after the indicators of `changed` (by iid) took new settings on this page (layout `layout`):
     each source naming one of them in scope takes the settings it holds from the indicator now, and the name and message
     the new title; null when nothing of the alert changes (no reference, another layout, an output no longer drawn, the
     same settings). */
-export function followed<A extends { conditions: readonly unknown[]; name: string; message: string }>(a: A, changed: ReadonlyMap<string, LiveIndicator>, layout: string | null):
+export function followed<A extends { conditions: readonly unknown[]; name: string; message: string }>(a: A, changed: ReadonlyMap<string, LiveIndicator>, layout: string | null, kept?: (a: A) => void):
     { conditions: A['conditions']; name: string; message: string } | null {
   let conditions = [...a.conditions], name = a.name, message = a.message, moved = false;
   a.conditions.forEach((c, k) => {
@@ -380,7 +396,10 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       if (!now) continue;
       const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);
       if (!params) continue;
-      conditions = conditions.map((x, j) => j === k ? replacedAt(x, r.at, { ...was, params }) : x);
+      // what its number counts would change under it: the alert stays as it was made, and the person is told (ERRORS M1770)
+      if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && Object.keys(params).some(q => MEANING.test(q) && JSON.stringify(params[q]) !== JSON.stringify(was.params![q]))) { kept?.(a); continue }
+      conditions = conditions.map((x, j) => { if (j !== k) return x; const y = replacedAt(x, r.at, { ...was, params }) as Record<string, unknown>, t0 = live.titleOf(was.params!), t1 = live.titleOf(params);
+        return y.src ? { ...y, src: (y.src as SrcRef[]).map(q => q.at === r.at && q.says ? { ...q, says: retitled(q.says, t0, t1).slice(0, 200) } : q) } : y });
       // the title before and after, each under the settings the alert holds (a start date it keeps while the chart's follows the view)
       const pairs: [string, string][] = [[live.titleOf(was.params), live.titleOf(params)]];
       if (test) pairs.push([refTestWords(was.output, was.params), refTestWords(was.output, params)], [refTestWords(was.output, was.params, '|').slice(1), refTestWords(was.output, params, '|').slice(1)]);
@@ -409,7 +428,7 @@ export function drawingCondition(subject: Source, op: string, setId: string, dra
 
 /* ---- names and messages ------------------------------------------------------------------------------------------ */
 
-const fmtNum = (v: number) => numberFormat('en-US', { maximumFractionDigits: 6 }).format(v);
+const fmtNum = levelWords;
 /** A source's words: "Close", "RSI (14, close) RSI", "FL34 value"; `label` names an indicator with its parameters (7A). */
 export function sourceWords(s: Source, label?: (s: Source) => string): string {
   if (s.kind === 'price') return s.field[0].toUpperCase() + s.field.slice(1);
@@ -439,7 +458,7 @@ export type Placeholder = typeof PLACEHOLDERS[number];
 /** ERRORS M850 (the user 2026-12-17: "di alert box masih ada tulisan {{}}?"; ALERTS_MOCKUP box 7): each placeholder as the
     person reads it; the template keeps the server's {{name}} (app/alerts.py message_of fills it when the alert fires) */
 export const PLACEHOLDER_WORDS: Record<Placeholder, string> = { ticker: 'Ticker', interval: 'Interval', close: 'Close', value: 'Source value',
-  target: 'Target value', time: 'Bar time (WIB)', name: 'Alert name' };
+  target: 'Target value', time: 'Bar time', name: 'Alert name' };
 export type MessagePart = { text: string } | { p: Placeholder };
 const PH = new RegExp(`\\{\\{\\s*(${PLACEHOLDERS.join('|')})\\s*\\}\\}`, 'g');
 /** a message template as its parts: the text between the placeholders, and the placeholders (as the server reads them) */

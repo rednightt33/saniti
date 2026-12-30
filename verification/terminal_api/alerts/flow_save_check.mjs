@@ -51,7 +51,7 @@ async function one(def, params) {
     const item = page.locator('.ind-menu:not([hidden]) .dr-mi', { hasText: 'alert' }).first();
     if (!await item.count()) { out[id] = { note: 'no alert item' }; await page.close(); return }
     await item.click(); await page.waitForTimeout(300);
-    const nums = page.locator('.al-dlg .al-stack input[type=number]'); for (let i = 0; i < await nums.count(); i++) await nums.nth(i).fill('1');
+    const nums = page.locator('.al-dlg .al-stack input:is(.al-num,[type=number])'); for (let i = 0; i < await nums.count(); i++) await nums.nth(i).fill('1');
     await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(400);
     out[id] = body ? { conditions: body.conditions, name: body.name } : { note: 'nothing sent: ' + await page.locator('.al-err').first().textContent() };
   } catch (e) { out[id] = { note: String(e.message).split('\n')[0] } }

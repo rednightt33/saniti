@@ -110,7 +110,7 @@ test('where a condition reads the contract and another the price, the contract i
 });
 test('the alarms\' questions over the wire: the key, the answers, and what is wrong', async () => {
   const a = { id: '7', tickers: null, timeframe: '1h', match: 'all', conditions: [cond('dv_cvd_futures', 'delta', 'sd', 'above', 1)] }; assert.equal((await fetch(base + '/v1/check', { method: 'POST', body: '{}' })).status, 401);
-  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'each', 'now', 'beside', 'by', 'was']);
+  const j = await (await post('/v1/check', { alarms: [a] })).json(); assert.equal(j.alarms[0].id, '7'); assert.deepEqual(Object.keys(j.alarms[0].coins[0]), ['ticker', 'waits', 'closes']); assert.deepEqual(Object.keys(j.alarms[0].coins[0].closes[0]), ['at', 'met', 'known', 'each', 'now', 'beside', 'by', 'ago', 'then', 'was']);
   const two = await (await post('/v1/check', { alarms: [{ ...a, timeframe: '2h' }, a] })).json(); assert.match(two.alarms[0].error, /not a timeframe/); assert.deepEqual(two.alarms[1], j.alarms[0], 'one that cannot be read holds up no other');
   // the contract of this coin is held for 5 days by the hour and for 35 by 5 minutes: too little to judge an alarm on, and enough
   assert.deepEqual(await (await post('/v1/rehearse', { alarm: a, quiet_seconds: 0 })).json(), { days: 0, calls: 0, per_day: null, coins: [], without: [A], now: [] }); const five5 = { ...a, timeframe: '5m' };

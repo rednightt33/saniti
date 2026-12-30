@@ -106,8 +106,8 @@ class Engine:
         try:
             self.desk.checked = await self.worker.check(asked) if asked else {}
             words = '; '.join(f'{n}: {k["error"]}' for n, k in self.desk.checked.items() if k.get('error'))[:300] or None
-        except Unavailable as e:
-            self.desk.checked, words = {}, str(e)
+        except (Unavailable, LookupError, TypeError, ValueError) as e:
+            self.desk.checked, words = {}, str(e)[:300] or type(e).__name__
         if self.said.get('alarms') != words:
             self.said['alarms'] = words
             log('alarms_not_read' if words else 'alarms_read', why=words)
@@ -139,8 +139,12 @@ class Engine:
                 self.desk.coins, coins = tuple(c['ticker'] for c in every_coin), [c for c in every_coin if 'price' in c]
                 self.coins = [{'ticker': c['ticker'], 'price': c['price'], 'change': c['change']['24h'], 'trend': c.get('trend', [])} for c in coins]
                 self.desk.newest.update({c['ticker']: f['closed_at'] for c in coins for f in c['frames'] if f['tf'] == '5m'})
-                self.heard.update({c['ticker']: max(self.desk.newest.get(c['ticker'], 0), c.get('heard_at') or 0) for c in coins})
-            except Unavailable:
+                # what comes of its contract stands for a price only while the indicator service says that nobody trades the coin (room.ts heard): a price feed that stood still beside a contract that went on was told to nobody for hours
+                # while the stop of an open trade was not followed (audit 2026-12-30)
+                for c in coins:
+                    comes = next((f['fresh'] for f in c['frames'] if f['tf'] == '5m'), False)
+                    self.heard[c['ticker']] = max(self.heard.get(c['ticker'], 0), self.desk.newest.get(c['ticker'], 0), comes and c.get('heard_at') or 0)
+            except (Unavailable, LookupError, TypeError, ValueError):
                 pass                                        # the ones before stand, with their time
         return self.coins
 

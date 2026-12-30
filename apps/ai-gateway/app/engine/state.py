@@ -151,7 +151,7 @@ async def of(c, trader, desk, late, catalog=None):
     due, free = await desk.next_check(c, acc, latest), desk.free(acc, eng, day)
     silent, _ = await desk.silent(c, trader)
     trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
-    behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]
+    behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]          # its candles are there and it is not followed; candles that stop coming: `late`
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
     why = await reasons(c, trader, now, catalog, [t['trade_id'] for t in closed[:WHY_SHOWN]])
     live = [trade_out(t, names, why) for t in alive]

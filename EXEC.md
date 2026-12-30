@@ -32354,6 +32354,17 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 
 - Teks pemilik, kata demi kata, menjadi bagian 4 "Capital Utilization" di `apps/ai-gateway/task/thinking.md` (judulnya dari pemasang), dan dipasang ke sembilan scheduled task Claude 2 sampai 10. Claude 1 tidak berubah. Ini saran: batas 3%, posisi minimal 1x kecuali berisiko lebih dari 3%, dan syarat lain tetap.
 
+### Audit keandalan oleh tujuh sub-agent (user 2026-12-30: "Pengecekan akan dilakukan oleh 5 agent. Sonnet 5,6 high", "Pakai agent Opus 5.6 High / kritisi bagaimana AI memilih strategi")
+
+- **Yang diminta:** "as if ketika kita connect ke API Exchange, meskipun rugi, tidak ada karena rugi yang karena kesalahan sistem"; tiap temuan diperiksa ulang oleh pemasang, dan dipasang tanpa bertanya kecuali yang perlu konfirmasi.
+- **Lima bidang:** kebenaran data, setiap sinyal dan trade, mesin seolah bursa, kata-kata yang dibaca AI, uji para AI. **Dua Opus:** cara AI memilih, dan strategi bagus yang diabaikan. Salinan bukunya hanya di sesi, tidak di repo.
+- **Hasil pokok:** dari 16 trade tidak ada yang masuk melawan aturannya; harga masuk, ukuran, stop, target, dan hasil 8 trade yang selesai cocok dengan hitungan ulang.
+- **Diperbaiki (kesalahan sistem):** ERRORS M1744 (aturan dinilai dari angka lama), M1745 (stop bisa tertahan pekerjaan lain; harga berhenti tidak diberitahukan), M1746 (jurnal yang tidak sesuai buku).
+- **Diperiksa dan bukan kesalahan:** posisi 5 (XMR) dan 7 (BTC) tanpa batas 48 jam: user sudah diberi tahu 2026-12-29 bahwa posisi yang sudah terbuka tidak terkena.
+- **Cara AI memilih, dihitung dua kali dengan kode terpisah:** strategi 1 jam yang diluncurkan sebelum data lama bisa dibaca: +1,36% per trade di tanggal yang dipakai memilih (1.949 trade, 56% menang), -0,26% di tanggal yang belum pernah dilihat (1.622 trade, 42% menang; 95% -0,57 sampai +0,04). Yang tidak diluncurkan: +0,73% lalu -0,02%. AI sendiri sudah menarik 10 dari 15 dalam sehari.
+- **Menunggu keputusan user:** umur sinyal yang masih boleh dimasuki sesudah gangguan; RR 1,2 dan stop 0,2% diperiksa lagi di harga masuk sebenarnya atau cukup diberitahukan (sekarang diberitahukan); 48 jam untuk dua posisi lama; hasil di tanggal yang belum dilihat ditampilkan di samping hitungan penuh; tumpang tindih antar AI ditampilkan; batas peluncuran buatan AI sendiri; posisi minimal 1x yang menaikkan risiko pilihan AI.
+- **Belum bisa disimulasikan, harus ada sebelum bursa sungguhan:** stop dan target yang tersimpan di bursa, harga kontrak perpetual (sekarang harga spot), order yang tidak bisa terkirim dua kali, pencocokan posisi, ukuran order minimal, likuidasi, posisi berlawanan di satu akun.
+
 ### Statistik strategi dihitung EDGE, di samping hitungan AI (user 2026-12-30: "Gas" untuk rekap enam pekerjaan)
 
 - **Keputusan user:** kedua hitungan berjalan beriringan beberapa hari, "dengan menggunakan hitungan AI sebagai prioritas utama"; AI melihat hitungan EDGE dan menulis kejanggalan di serah terimanya; "setiap error yang terjadi karena mesin edge tidak mampu menghitung statistik ... tidak boleh menghalangi trade". Mockup yang disetujui: `verification/ai_trader/replay/mockup_1_posisi.png`, `mockup_2_jendela.png`.

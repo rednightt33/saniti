@@ -75,7 +75,7 @@ try {
   /* ---- L1: an alert from the SMA's legend menu names the SMA; its iid is saved with the chart's indicators ---- */
   await page.locator('.ind-more[aria-label*="Simple Moving"]').first().evaluate(b => b.click()); await page.waitForTimeout(400);
   await page.locator('.ind-menu:not([hidden]) .dr-mi').first().click(); await page.waitForTimeout(500);
-  const num = page.locator('.al-dlg .al-stack input[type=number]'); if (await num.count()) await num.first().fill('4300');
+  const num = page.locator('.al-dlg .al-stack input:is(.al-num,[type=number])'); if (await num.count()) await num.first().fill('4300');
   await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(900);
   const made = created.at(-1), src = made?.conditions?.[0]?.src ?? [];
   const savedInd = await page.evaluate(() => JSON.parse(localStorage.getItem('ml.ind.v1') || '[]'));

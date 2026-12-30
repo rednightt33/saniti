@@ -61,12 +61,29 @@ export function resolveContract(given: unknown, field: string): ResolvedSeries {
 }
 installSeriesKind('contract', resolveContract);
 
+/** the futures indicators in a condition, anywhere in it */
+const refsIn = (x: unknown): ContractRef[] => Array.isArray(x) ? x.flatMap(refsIn) : !isObj(x) ? [] : x.kind === 'contract' ? [x as unknown as ContractRef] : Object.values(x).flatMap(refsIn);
+/** what alerts wait for before a candle is read (coins.ts WAITS): `reading` open interest or the accounts, which come after the candle; `flow` the candle's own figures */
+export type ContractNeed = 'reading' | 'flow';
+/** the columns made from a reading, by the name the formulas give them (derivativeRows.ts) */
+const READINGS = new Set(['oi', 'ls', 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']), NEEDS = new Map<string, ContractNeed>(), UP = [1, 2, 4, 3];
+/** seen from the formula itself: it is run once on a few made-up candles, and what it asks for is noted, so a new indicator needs no line here */
+function needOf(ref: ContractRef): ContractNeed {
+  const row = BY_ID.get(ref.indicator)!, k = canonicalJson([row.key, ref.params]); let need = NEEDS.get(k); if (need) return need;
+  const asked = new Set<string>(), D = new Proxy({}, { get: (_t, name) => { if (typeof name === 'string') asked.add(name); return name === 'step' ? 300 : name === 'quiet' ? { futures: false, spot: false } : name === 'lsBefore' ? [] : name === 'held' ? undefined : UP } });
+  F[row.key]({ T: UP.map((_, i) => `2026-01-0${i + 1}`), O: UP, H: UP, L: UP, C: UP, V: UP, D } as never, ref.params as never);
+  NEEDS.set(k, need = [...asked].some(x => READINGS.has(x)) ? 'reading' : 'flow'); return need;
+}
+/** what an alert's conditions need of the contract; null: they read no futures indicator */
+export function contractNeed(conditions: unknown): ContractNeed | null { const refs = refsIn(conditions); return !refs.length ? null : refs.some(r => needOf(r) === 'reading') ? 'reading' : 'flow' }
 /** whether a condition reads a futures indicator anywhere in it */
-export const readsContract = (x: unknown): boolean => Array.isArray(x) ? x.some(readsContract) : isObj(x) && (x.kind === 'contract' || Object.values(x).some(readsContract));
+export const readsContract = (x: unknown): boolean => refsIn(x).length > 0;
 /** what a firing's value is, in the words of a short message: "Liquidated · Longs liquidated"; null for a state or an event (0 and 1) */
 export function contractLabel(x: unknown): string | null {
   if (!isObj(x) || x.kind !== 'contract') return null; const row = BY_ID.get(String(x.indicator)), out = row && ALERT_OUTPUTS[row.key]?.find(o => o.k === x.output);
   return out?.kind === 'value' ? `${row!.name}: ${out.label}` : null;
 }
+/** an output that is a sum since the first candle loaded */
+export const contractRunning = (x: unknown): boolean => isObj(x) && x.kind === 'contract' && !!ALERT_OUTPUTS[BY_ID.get(String(x.indicator))?.key ?? '']?.find(o => o.k === x.output)?.running;
 /** an output that is 1 on the candle it happens */
 export const contractEvent = (x: unknown): boolean => { if (!isObj(x) || x.kind !== 'contract') return false; const row = BY_ID.get(String(x.indicator)); return !!row && ALERT_OUTPUTS[row.key]?.find(o => o.k === x.output)?.kind === 'event' };

@@ -193,7 +193,7 @@ def test_the_webhook_takes_only_telegram_and_only_private_chats(app, store):
 
 def test_one_alert_is_sent_with_its_own_text_and_a_button(app, store):
     link(app)
-    fire(app, store, 'f1', name='Close Crossing 4,300', message='')
+    a = fire(app, store, 'f1', name='Close Crossing 4,300', message='')
     assert log(app)['Close Crossing 4,300'] == {'telegram': 'sent'}
     assert go(app, app.tg.step) is False                                       # it waits SETTLE_SECONDS for the round's others
     due(store)
@@ -202,15 +202,15 @@ def test_one_alert_is_sent_with_its_own_text_and_a_button(app, store):
     m = app.bot.sent[-1]
     assert m['chat_id'] == 501 and m['parse_mode'] == 'HTML'
     assert m['text'] == ('<b>BBRI · Close Crossing 4,300</b>\nBBRI, 1D Close Crossing 4,300\nClose 4,310 · 1D bar of Thu 17 Dec · ~10 min delayed')
-    assert m['reply_markup'] == {'inline_keyboard': [[{'text': 'Open chart', 'url': 'https://edge.test/terminal?s=BBRI'}]]}
+    assert m['reply_markup'] == {'inline_keyboard': [[{'text': 'Open chart', 'url': f'https://edge.test/terminal?s=BBRI&alert={a["alert_id"]}'}]]}
     [row] = outbox(store)
     assert row['status'] == 'sent' and row['payload'] is None
 
 
 def test_alerts_of_one_round_go_as_one_message(app, store):
     link(app)
-    fire(app, store, 'f1', name='Close Crossing 4,300')
-    fire(app, store, 'f2', name='RSI <b> Less Than 30', ticker='ASII', values={'close': 5000, 'value': 28.6123, 'label': 'RSI'})
+    fire(app, store, 'f1', name='Close Crossing 4,300', message='')
+    fire(app, store, 'f2', name='RSI <b> Less Than 30', message='', ticker='ASII', values={'close': 5000, 'value': 28.6123, 'label': 'RSI'})
     due(store)
     assert go(app, app.tg.step) is True and len(app.bot.sent) == 1             # the phone sounds once
     assert app.bot.sent[0]['text'] == ('<b>2 alerts</b>\n\n<b>BBRI</b> Close Crossing 4,300\nClose 4,310\n\n<b>ASII</b> RSI &lt;b&gt; Less Than 30\nRSI 28.6'
@@ -383,3 +383,33 @@ def test_housekeeping_deletes_what_is_finished_and_old(app, store):
         c.execute("UPDATE edge_bff.telegram_outbox SET created_at=now() - interval '31 days'")
         assert T.purge_telegram(c, 100) == 1
     assert [r['firing_id'] for r in outbox(store)] == ['f2']
+
+
+def test_m1772_a_cheap_coin_reads_its_price_and_no_zero():
+    at = lambda close, **v: T.reading({'values': {'close': close, **v}})                                # noqa: E731
+    assert [at(x) for x in (0.0000071, 0.4567, 187.3421, 97123.456, 4310)] == ['Close 0.0000071', 'Close 0.4567', 'Close 187.3421', 'Close 97,123.46', 'Close 4,310']
+    assert at(1, label='Funding', value=0.000012) == 'Funding 0.000012' and at(1, label='RSI', value=28.6123) == 'RSI 28.6'
+
+
+def test_a_bundle_keeps_the_words_the_person_wrote(app, store):
+    link(app)
+    fire(app, store, 'f1', name='A', message='Cut the position at {{close}}')
+    fire(app, store, 'f2', name='B', message='{{ticker}}, {{interval}} B')                               # the window's own words: the reading says it
+    due(store)
+    assert go(app, app.tg.step) is True
+    text = app.bot.sent[0]['text']
+    assert '<b>BBRI</b> A\nCut the position at 4,310\nClose 4,310' in text and 'BBRI, 1D B' not in text
+    items = [{'ticker': 'T', 'name': 'n', 'text': 'y' * 1500, 'own': True, 'values': {'close': 1}, 'data': 'd', 'delayed': False}] * 4
+    assert 'y' not in T.compose(items, 'https://e')[0]                                                   # no room for all of them: what happened stays
+
+
+def test_m1774_a_once_alert_telegram_could_not_take_reads_again(app, store):
+    link(app)
+    a = fire(app, store, 'f1', trigger='once')
+    with store.connect() as c:
+        assert c.execute('SELECT status FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()['status'] == 'triggered'
+        c.execute("UPDATE edge_bff.telegram_outbox SET expires_at=now() - interval '1 second'")
+    assert go(app, app.tg.step) is False
+    with store.connect() as c:
+        got = c.execute('SELECT status, state FROM edge_bff.alerts WHERE alert_id=%s', (a['alert_id'],)).fetchone()
+    assert got['status'] == 'active' and got['state']['arm'] and log(app)[a['name']] == {'telegram': 'telegram_expired'}

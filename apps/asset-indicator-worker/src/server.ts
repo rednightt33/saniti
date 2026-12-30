@@ -28,7 +28,7 @@ function keysOf(q: URLSearchParams, most = MOST_KEYS): string[] {
   const keys = [...new Set((q.get('keys') ?? '').split(',').filter(Boolean))], wrong = keys.filter(k => !itemOf(k)); if (wrong.length) throw new Refusal(422, 'INVALID_INPUT', `Not an indicator of the catalog (/v1/catalog): ${wrong.join(', ')}.`);
   if (keys.length > most) throw new Refusal(422, 'INVALID_INPUT', `At most ${most} indicators at once.`); return keys;
 }
-const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.last.at(-1) }]))])) })) });
+const plain = (s: any) => ({ ...s, frames: s.frames?.map((f: any) => ({ ...f, readings: Object.fromEntries([...f.readings].map(([k, v]: [string, any[]]) => [k, Object.fromEntries(v.map(x => [x.k, { kind: x.kind, ...x.r, ...(x.cross ? { cross: x.cross } : {}), beside: x.beside, ...(x.missing ? { missing: true } : {}) }]))])) })) });
 /** why there is nothing of a coin. One that is read, but not yet since the service started, is told apart from one that is not: "has no sheet. Held: …" once named the coin itself among those held */
 function nothing(room: Room, ticker: string): Refusal {
   const c = room.coins.get(ticker), soon = 'Nothing is wrong with it: ask again in a minute.'; if (!room.coins.size) return new Refusal(404, 'STARTING', `The service has just started and is reading its coins. ${soon}`);

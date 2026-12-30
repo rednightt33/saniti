@@ -29,6 +29,7 @@ class Market:
         self.longer, self.now, self.bars, self.readings, self.down, self.gone, self.rate = {}, T0, {}, {}, False, set(), None
         self.behind = {}                                   # {coin: seconds its newest close comes later}
         self.quiet = {}                                    # {coin nobody trades: when something of its contract came last, None: it comes with the candles of the others}
+        self.stuck = set()                                 # coins whose price feed stands still while their contract goes on
         self.rate_late, self.unlisted = 0, set()           # seconds a candle's funding rate comes after its price; coins that left the list
         for t in (A, B):
             self.bars[t] = [(T0 - 300 * i, 100., 100., 100., 100.) for i in range(3, 0, -1)]
@@ -98,7 +99,7 @@ class Market:
     async def map(self):
         self.ok(None)
         return [{'ticker': t, 'error': 'not read yet'} if t in self.gone else
-                {'ticker': t, 'price': b[-1][4], 'heard_at': (self.quiet[t] or max(x[-1][0] for x in self.bars.values()) + 300) if t in self.quiet else b[-1][0] + 300, 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300}, {'tf': '1h', 'closed_at': 0}]} for t, b in self.bars.items() if t not in self.unlisted]
+                {'ticker': t, 'price': b[-1][4], 'heard_at': (self.quiet[t] or max(x[-1][0] for x in self.bars.values()) + 300) if t in self.quiet else b[-1][0] + 300, 'change': {'24h': 1.5}, 'trend': [x[4] for x in b[-25:]], 'frames': [{'tf': '5m', 'closed_at': b[-1][0] + 300, 'fresh': t not in self.stuck}, {'tf': '1h', 'closed_at': 0, 'fresh': False}]} for t, b in self.bars.items() if t not in self.unlisted]
 
     async def close(self):
         pass
@@ -419,7 +420,7 @@ def test_an_alarm_across_a_restart_and_a_look_that_failed(stand, monkeypatch):
     async def broken(*_):
         raise RuntimeError('the database went away')
     with monkeypatch.context() as m:
-        m.setattr(stand.e.desk, 'worth', broken)
+        m.setattr(stand.e.desk, 'trades', broken)
         with pytest.raises(RuntimeError):
             stand.look()
     assert stand.rows('SELECT 1 AS x FROM ai_trader.alarm_ring WHERE trader = %s', stand.trader) == []
@@ -1671,7 +1672,7 @@ def test_the_engine_goes_in_by_itself_when_the_entry_rule_comes_true(stand):
     called = stand.step(108, 109, 107, 108)
     t = stand.trade
     assert (t['status'], t['entry'], t['stop'], t['first_stop'], t['target'], t['hold_hours']) == ('open', 108, 104, 104, 114, 1)
-    assert len(called) == 1 and called[0].startswith(f'EDGE WENT IN FOR YOU, trade {t["trade_id"]}: long CRYPTO:BTC at 108, stop 104, target 114, 3.0% at risk, 0.8x, by push v1 (its rule came true at the 5m close of ')
+    assert len(called) == 1 and called[0].startswith(f'EDGE WENT IN FOR YOU, trade {t["trade_id"]}: long CRYPTO:BTC at 108, stop 104, target 114, 3.0% at risk, 0.8x, Risk Reward 1.50 from there, the stop 3.70% away, by push v1 (its rule came true at the 5m close of ')
     with stand.page() as page:
         told = page('/v1/state')[1]['traders'][0]
     assert [d for d in told['decisions'] if d['by_edge']][0]['woke'] is None and told['open'][0]['why']['opened'].startswith('EDGE went in by itself')
@@ -2000,7 +2001,7 @@ def test_edge_counts_every_strategy_beside_its_ai_on_the_same_dates(stand):
     assert got['timeframe'] == '5m' and got['counted_at'] and got['wrong'] is None
     f = got['figures']
     assert f['coins'][A]['own'] == [50, 60, .8] and f['coins'][A]['match'] == {'edge': 50, 'own': 50, 'differ': False}
-    assert f['coins'][B]['match'] == {'edge': 7, 'own': 31, 'differ': True} and f['match'] == {'edge': 57, 'own': 81, 'differ': True}
+    assert f['coins'][B]['match'] == {'edge': 7, 'own': 31, 'differ': True} and {k: f['match'][k] for k in ('edge', 'own', 'differ', 'apart')} == {'edge': 57, 'own': 81, 'differ': True, 'apart': [B]}
     assert f['own'][0] == 81 and round(f['own'][2], 3) == round((50 * .8 + 31 * .5) / 81, 3)
 
 
@@ -2129,3 +2130,157 @@ def test_a_count_that_fails_holds_up_no_trade(stand, how):
     t = stand.trade
     assert (t['status'], t['ended_by'], t['entry'], t['exit']) == ('closed', 'target', 106, 112), 'it went in, was followed, and came to its target'
     assert [g['answer'] for g in signals(stand)] == ['taken']
+
+
+# ---- as if the orders went to an exchange (the audit of 2026-12-30)
+
+def test_what_an_adjust_does_not_name_is_laid_where_the_trade_goes_in(stand):
+    """stop 4 and target 6 from the entry; before the candle its AI only asks to be called near the stop: the row said a stop that the engine did not keep"""
+    stand.decide('open', side='long', stop=96., target=106., check=10_000)
+    stand.sql('UPDATE ai_trader.decision SET stop_distance = 4, target_distance = 6 WHERE trader = %s', stand.trader)
+    stand.look()
+    stand.decide('adjust', near=(1.0, None))
+    stand.step(100, 100, 100, 100)
+    stand.step(103, 103, 103, 103)
+    t = stand.trade
+    assert (t['entry'], t['stop'], t['first_stop'], t['target']) == (103, 99, 99, 109) and t['risk_usd'] == pytest.approx(300), 'its size is reckoned with that stop'
+    stand.decide('adjust', target=112.)
+    stand.step(103, 103, 103, 103)
+    stand.step(103, 103, 103, 103)
+    assert (stand.trade['stop'], stand.trade['target']) == (99, 112), 'the target alone was moved'
+    stand.step(103, 103, 98, 100)
+    assert (stand.trade['ended_by'], stand.trade['exit']) == ('stop', 99)
+
+
+@pytest.mark.parametrize('what', ['sheet', 'check', 'map'])
+def test_an_answer_that_cannot_be_read_holds_up_no_stop(stand, what):
+    stand.alarm()
+    stand.decide('open', side='long', stop=98., target=130., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+
+    async def rubbish(*a, **k):
+        raise ValueError('a 200 that is not JSON') if what != 'map' else KeyError('price')
+    setattr(stand.m, what, rubbish)
+    stand.m.now += 3600                                     # a new hour: the row of the account is due too
+    stand.step(100, 100, 90, 91)
+    assert (stand.trade['status'], stand.trade['ended_by']) == ('closed', 'stop')
+
+
+@pytest.mark.parametrize('opens, said', [(101.8, 'Risk Reward 0.32 from there, the stop 3.73% away'), (98.1, 'Risk Reward 49.00 from there, the stop 0.10% away'), (100.1, None)])
+def test_a_trade_that_went_in_far_from_where_it_was_decided_says_what_is_left_of_it(stand, opens, said):
+    """a stop and a target given as prices stay where they are when the price moves before the candle"""
+    stand.decide('open', side='long', stop=98., target=103., check=10_000)
+    stand.taken()
+    told = stand.step(opens, opens, opens, opens) or []
+    told += stand.step(opens, opens, opens, opens) or []
+    assert stand.trade['status'] == 'open' and (any(said in x and 'not at the 100 it was decided at' in x for x in told) if said else not told), told
+
+
+def test_a_price_feed_that_stands_still_beside_its_contract_is_told(stand):
+    stand.decide('open', side='long', stop=98., target=130., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    stand.m.quiet, stand.m.stuck = {A: None}, {A}
+    stand.step(100, 100, 100, 100, ticker=B, n=5)
+    assert stand.e.late({A})['tickers'] == [A]
+    stand.m.stuck = set()                                   # nobody trades it, and the indicator service says so
+    stand.step(100, 100, 100, 100, ticker=B)
+    assert stand.e.late({A}) is None
+
+
+def test_a_close_at_which_a_figure_is_missing_is_no_end_of_a_rule(stand):
+    """one close without its open interest, and a rule that had stayed true rang again and opened a second position"""
+    armed(stand, hold=48)
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    judged, gone = stand.m.judged, set()
+
+    def with_a_hole(a, ticker):
+        k = judged(a, ticker)
+        return {**k, 'closes': [{**x, 'met': False, 'known': False} if x['at'] in gone else {**x, 'known': True} for x in k['closes']]}
+    stand.m.judged = with_a_hole
+    gone.add(stand.m.now // 300 * 300 + 300)
+    for _ in range(4):
+        stand.step(106, 106, 106, 106)
+    assert len(signals(stand)) == 1 and len(stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader)) == 1
+    stand.step(106, 106, 100, 100)                          # it ended, and comes back: another signal
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    assert len(signals(stand)) == 2
+
+
+def test_a_close_whose_figures_come_late_is_judged_when_they_are_there(stand):
+    """open interest that came later than the two minutes it is waited for: the close was judged on what was not there, and never again"""
+    judged, gone = stand.m.judged, set()
+
+    def with_a_hole(a, ticker):
+        k = judged(a, ticker)
+        return {**k, 'closes': [{**x, 'met': False, 'known': False} if x['at'] in gone else {**x, 'known': True} for x in k['closes']]}
+    stand.m.judged = with_a_hole
+    armed(stand, hold=48)
+    stand.step(100, 100, 100, 100)
+    close = stand.m.now // 300 * 300 + 300
+    gone.add(close)
+    stand.step(100, 106, 100, 106)
+    for _ in range(3):
+        stand.m.now += 10
+        stand.look()
+    assert signals(stand) == []
+    gone.clear()
+    stand.m.now += 10
+    stand.look()
+    [g] = signals(stand)
+    assert g['at'].timestamp() == close and g['answer'] == 'taken'
+    # nothing was ever known of a rule at its first close: no state is made up for it
+    stand.sql("DELETE FROM ai_trader.alarm_state WHERE alarm_id IN (SELECT alarm_id FROM ai_trader.alarm WHERE trader = %s)", stand.trader)
+    gone.add(stand.m.now // 300 * 300 + 300)
+    stand.step(106, 106, 106, 106)
+    assert stand.rows('SELECT 1 FROM ai_trader.alarm_state s JOIN ai_trader.alarm a USING (alarm_id) WHERE a.trader = %s AND s.ticker = %s', stand.trader, A) == []
+
+
+def test_the_reasons_of_an_entry_say_where_a_condition_was_true(stand):
+    """"ROC below -4 at one of the last 16 candles (0.11)": the figure of the close beside a condition that was true seven candles before"""
+    judged = stand.m.judged
+    stand.m.judged = lambda a, ticker: {**(k := judged(a, ticker)), 'closes': [{**x, 'ago': [7] * len(x['each']), 'then': [[-4.52, None]] * len(x['each'])} for x in k['closes']]}
+    armed(stand, hold=48)
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    told = [*(stand.step(106, 106, 106, 106) or []), *(stand.step(106, 106, 106, 106) or [])]
+    [d] = stand.rows('SELECT reasons, candle_closed_at FROM ai_trader.decision WHERE trader = %s AND by_edge', stand.trader)
+    assert '(-4.52, 7 candles before)' in d['reasons'] and f'close of {d["candle_closed_at"]:%d %b %H:%M} UTC = ' in d['reasons'] and ' WIB. ' in d['reasons']
+    assert any('UTC, 5 minutes before)' in x for x in told), told
+
+
+def test_a_decision_written_after_a_later_number_was_read_is_carried_out(stand):
+    stand.decide('open', side='long', stop=98., target=130., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    with psycopg.connect(stand.db['owner']) as slow:
+        slow.execute("INSERT INTO ai_trader.decision (trader, created_at, action, ticker, price, candle_closed_at, reasons, by_rule) VALUES (%s, to_timestamp(%s), 'close', %s, 100, now(), 'reasons of twenty letters', false)", (stand.trader, stand.m.now, A))
+        stand.sql("INSERT INTO ai_trader.decision (trader, created_at, action, reasons) VALUES (%s, to_timestamp(%s), 'wait', 'reasons of twenty letters')", stand.trader, stand.m.now)
+        stand.look()
+        slow.commit()
+    stand.step(n=2)
+    assert (stand.trade['status'], stand.trade['ended_by']) == ('closed', 'ai')
+    assert not stand.rows('SELECT 1 FROM ai_trader.decision d WHERE trader = %s AND NOT EXISTS (SELECT 1 FROM ai_trader.handled h WHERE h.decision_id = d.decision_id)', stand.trader)
+
+
+def test_an_ai_that_wants_out_is_not_kept_waiting_while_candles_are_asked_for(stand):
+    stand.decide('open', side='long', stop=90., target=130., check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    tid, whole, got = stand.trade['trade_id'], stand.m.history, []
+
+    def gateway():
+        with psycopg.connect(stand.db['owner'], autocommit=True, options='-c lock_timeout=500') as c:
+            c.execute("INSERT INTO ai_trader.decision (trade_id, trader, action, ticker, price, candle_closed_at, reasons, by_rule) VALUES (%s, %s, 'close', %s, 100, now(), 'get out of it now please', false)", (tid, stand.trader, A))
+        got.append('written')
+
+    async def slow(*a, **k):
+        if not got:
+            await asyncio.to_thread(gateway)
+        return await whole(*a, **k)
+    stand.m.history = slow
+    stand.step(100, 100, 100, 100)
+    assert got == ['written']
