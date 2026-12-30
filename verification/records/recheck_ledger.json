@@ -47,7 +47,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -97,7 +97,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -124,7 +125,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -151,7 +152,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -178,7 +179,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -205,7 +206,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -232,7 +233,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -282,7 +284,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -332,7 +335,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -359,7 +362,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -386,7 +389,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -413,7 +416,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -440,7 +443,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -467,7 +471,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -494,7 +499,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -521,7 +526,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -548,7 +554,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -598,7 +605,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -625,7 +633,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -652,7 +660,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -679,7 +688,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -706,7 +715,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -733,7 +743,9 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263",
+    "905a4dd82"
    ],
    "from": "fix"
   },
@@ -760,7 +772,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -787,7 +799,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -814,7 +827,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -841,7 +854,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -868,7 +881,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -895,7 +908,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -945,7 +958,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -972,7 +985,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -999,7 +1012,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "b1c1d4263",
+    "f0d52032e"
    ],
    "from": "fix"
   },
@@ -1026,7 +1040,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -1053,7 +1067,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -1080,7 +1094,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1107,7 +1121,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1134,7 +1149,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369"
    ],
    "from": "fix"
   },
@@ -1161,7 +1176,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1188,7 +1203,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1215,7 +1231,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1242,7 +1259,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1292,7 +1310,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1319,7 +1338,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1346,7 +1366,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -1373,7 +1393,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -1423,7 +1443,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393"
    ],
    "from": "fix"
   },
@@ -1450,7 +1470,9 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263",
+    "905a4dd82"
    ],
    "from": "fix"
   },
@@ -1477,7 +1499,9 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263",
+    "905a4dd82"
    ],
    "from": "fix"
   },
@@ -1504,7 +1528,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f17ea9393",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1531,7 +1556,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "bae447369",
+    "b1c1d4263"
    ],
    "from": "fix"
   },
@@ -1581,7 +1607,7 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "f6655047a"
    ],
    "from": "fix"
   },
@@ -1608,7 +1634,8 @@
    "execution": "EXEC-COIN-ALERTS",
    "area": "Alert: audit 30 Desember (koin dan saham)",
    "fix_commits": [
-    "@FIX@"
+    "b1c1d4263",
+    "f0d52032e"
    ],
    "from": "fix"
   },
