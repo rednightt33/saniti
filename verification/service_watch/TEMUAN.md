@@ -23,6 +23,7 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 - WSKT, BUAT, ANDA tidak punya angka indikator di Screener: riwayatnya terlalu pendek atau terputus (UD670). Di database WSKT punya RSI; bedanya disengaja.
 - "Left out ... no trade on ...": saham yang tidak diperdagangkan hari itu tidak masuk hasil Screener, walau angkanya memenuhi.
 - pattern-worker menjawab 503 selama beberapa detik saat baru bangun.
+- Sengaja dihentikan user 30/12 23:36 WIB, bukan gangguan: market-ai-orc, market-web-governor, market-sql-governor, market-audit-store, Postgres-E8GM, DB2, market-brief-staging-poc (sekitar 471 MB). Kalau salah satunya menyala lagi, sebut: push ke `main` yang menyentuh foldernya menyalakannya sendiri.
 - terminal-publisher juga berjalan di luar jamnya: dipicu harga baru (sekitar 17:04) dan intraday baru (sekitar 17:42).
 
 ## 3. Memori: proses yang sudah dinilai (sekali saja)
