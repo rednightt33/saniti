@@ -1,0 +1,14 @@
+Starting Container
+NODE v22.24.0
+JOB_DECLARED db_long_job
+OUT {"health":{"ok":true,"live":true,"live_source":{"ok_at":"2026-12-30T12:20:50.686Z","failed_at":null,"failing":false,"down_until":null,"newest_bar_at":"2026-12-30T02:00:00.000Z"},"files_source":{"ok_at":"2026-12-30T12:17:21.729Z","failed_at":null,"failing":false,"down_until":null},"coins":{"files":{"ok_at":null,"failed_at":null,"failing":false},"live":{"ok_at":null,"failed_at":null,"failing":false},"gaps":[]},"blind":{},"started_at":"2026-12-30T12:16:50.637Z","sites":{"beta":{"alerts":1,"unreadable":0,"pending":0},"live":{"alerts":0,"unreadable":0,"pending":0}},"last_cycle":{"alerts":1,"pairs":1,"read":0,"firings":0,"failed":0,"ms":14},"last_cycle_at":"2026-12-30T12:20:50.687Z","cycle_running_ms":null,"cycle_budget_ms":5000,"slow_cycles":0,"slow_since":null,"pending_dropped":0}}
+OUT {"price 30m":"ok"}
+OUT {"liquidations 5m":"ok"}
+OUT {"average 1h":"ok"}
+OUT {"a stock, 1D":"ok"}
+OUT {"refused: never rings":"NEVER_RINGS: HYPE has 108 candles on 1W, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's "}
+OUT {"refused: the height of a running total":"INVALID_CONDITION: conditions[0].test: this is a sum since the first candle that is loaded, so its height changes when an old month goes; compare it with its ow"}
+OUT {"refused: top traders":"INVALID_CONDITION: conditions[0].test.lhs: Futures & Spot Loaders has no figure per candle an alert can read in time."}
+OUT {"refused: a share, 30m":"INVALID_INPUT: timeframe is one of 5m, 15m, 1h, 4h, 1D, 1W, 1M."}
+OUT {"refused: a share, futures":"INVALID_CONDITION: conditions[0]: a futures indicator belongs to a coin; a stock has none (right on a stock: {\"kind\": \"indicator\", \"indicator\": \"I13\", \"output\":"}
+OUT {"a share":"ok"}

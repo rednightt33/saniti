@@ -704,7 +704,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 52 | 7 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 59 | 0 | 59 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4241,10 +4241,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/words-7` | "Tandai saat kena ARB" marks 410 ordinary days, rises included | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-8` | "All time high" is a one-year high, and nothing says so but the chip | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-9` | A word of kind "none" is not held: written twice, its stand-in is given as the answer | `50fa62d12` | beta | M1748 | 0 |
-| `agents_20261230-screener-audit3/words-10` | Parts of a question that can be dropped or turned with no check: "selain/kecuali", days other than "minggu lalu", lower-case codes, "salah satu/ato", P/E and dividend | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-10` | Parts of a question that can be dropped or turned with no check: "selain/kecuali", days other than "minggu lalu", lower-case codes, "salah satu/ato", P/E and dividend | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/words-11` | "Kenapa turun dalam banget di sini?" over 12-23 Oct is answered with 30 December | `163968f4c`, `f70fb0623` | beta | M1752 | 0 |
-| `agents_20261230-screener-audit3/words-12` | "Berapa persen saham LQ45 di atas MA200?" gets no percent, and a note that says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
-| `agents_20261230-screener-audit3/words-13` | A length written in words is dropped: "dalam tujuh hari" is tested over 20 days | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-12` | "Berapa persen saham LQ45 di atas MA200?" gets no percent, and a note that says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
+| `agents_20261230-screener-audit3/words-13` | A length written in words is dropped: "dalam tujuh hari" is tested over 20 days | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/words-14` | "CVD divergence", "OBV divergence", "hidden divergence", "basis" are marked by something that is none of them | `50fa62d12` | beta | M1748 | 0 |
 | `agents_20261230-screener-audit3/words-15` | Dates and messages that mislead: a period over the turn of a year, and "try 1D" on a 1D chart | `f70fb0623` | beta | M1753 | 0 |
 | `agents_20261230-screener-audit3/abuse-1` | The settings of the chart's indicators have no limit of length: a question of 10 characters can carry 100,000 more to the paid model | `f70fb0623` | beta | M1755 | 0 |
@@ -4252,15 +4252,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-screener-audit3/abuse-4` | A sentence the model writes stands as EDGE's own, unchecked: a wrong number of stocks, a price target, 'beli sekarang', an address | `f70fb0623` | beta | M1755 | 0 |
 | `agents_20261230-screener-audit3/abuse-5` | Work that no choice of the table has is charged as if it were read from it, and two kinds of question are under no limit at all | `f70fb0623` | beta | M1755 | 0 |
 | `agents_20261230-screener-audit3/figures-1` | "harganya belum naik" gives the stocks that fell MORE than IHSG, not those that have not risen | `50fa62d12` | beta | M1748 | 0 |
-| `agents_20261230-screener-audit3/figures-2` | "berapa persen ...?" is never answered: the percent is not in the answer, while the sentence says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | branch | M1749 | 0 |
+| `agents_20261230-screener-audit3/figures-2` | "berapa persen ...?" is never answered: the percent is not in the answer, while the sentence says it was worked out | `4f11bf7a3`, `50fa62d12`, `d44346b5b` | beta | M1749 | 0 |
 | `agents_20261230-screener-audit3/figures-3` | "Mengikuti chart Anda" is written while the list uses another ranking or unit than the chart has | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
-| `agents_20261230-screener-audit3/figures-4` | Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-4` | Beside a chart the program throws the model's note away as soon as it has one of its own: what was assumed or left out is lost | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-5` | A setting the question itself names is ignored for indicators without choices (MACD, ATR, Stochastic, Supertrend, CCI, PPO, Keltner): the chart's is taken and claimed | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-6` | Net Flow / Turnover or Persistence of the "Top gross buyers" becomes the net buying of FOREIGNERS, not the nearest choice | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/figures-7` | Broker Buy Breadth as "Number of brokers" is listed with a % sign | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
-| `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-8` | Two averages of one's own (EMA 34 and 89) cannot be used in a list, though both stand on the chart, and the chart's are not mentioned | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-11` | "kenapa turun dalam banget di sini?" over 12 to 23 October is answered with why INDY fell on 30 December | `163968f4c`, `f70fb0623` | beta | M1752 | 0 |
-| `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | branch | M1750 | 0 |
+| `agents_20261230-screener-audit3/figures-12` | No check of the program notices that a number of the question was replaced: it rests on the model's goodwill alone | `50fa62d12`, `bcda7ddfe`, `d44346b5b` | beta | M1750 | 0 |
 | `agents_20261230-screener-audit3/figures-13` | Names and chips that contradict or hide the setting used | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/marks-1` | A number of days said for something else (how long after, or in an earlier question) silently replaces the length the indicator has on the chart | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
 | `agents_20261230-screener-audit3/marks-2` | The chip names another length than the one that was worked out: "Net 20D above 10%" over figures of 5, 7 or 10 days | `43b48cf61`, `50fa62d12`, `163968f4c` | beta | M1747 | 0 |
