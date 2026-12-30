@@ -18,10 +18,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrokerDay } from '../../screener-worker/src/broker.ts';
-import { ALL, MARKETS, SIDES, rowOf, sideOf, type Market } from './sums.ts';
+import { ALL, BOARDS_KEPT, MARKETS, SIDES, buyOf, rowOf, sideOf, type Board, type Market } from './sums.ts';
 
-/** 2: a class of brokers by whose clients (UD988); a file of another form is made again, whole */
-const FORM = 2;
+/** 3: each market apart, and what foreigners and the others bought in it (UD1052 step 3); 2: a class of brokers by whose clients (UD988). A file of another form is made again, whole */
+const FORM = 3;
 export interface DayRef { date: string; sha256: string }
 interface Kept { form: number; file: string; room: { rows: number; stocks: number }; classes: string; rows: string[]; stocks: string[]; days: (DayRef & { slot: number })[] }
 export interface Updated { days: number; from: string | null; to: string | null; /** the first day that was written, and how many */ since: string | null; written: number; whole: boolean; mb: number }
@@ -38,9 +38,9 @@ class Sums {
   get block(): Float64Array { return this.x }
   private place(of: Map<string, number>, name: string, most: number): number { let k = of.get(name); if (k === undefined) { if (of.size >= most) throw new NoRoom(); of.set(name, k = of.size) } return k }
   add(d: BrokerDay): void {
-    const { rows, stocks } = this.room, market = Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) }));
+    const { rows, stocks } = this.room, market = [...Object.entries(MARKETS).map(([m, boards]) => ({ m: m as Market | Board, holds: [0, 1, 2].map(b => (boards as readonly number[]).includes(b)) })), ...[1, 2].map(b => ({ m: BOARDS_KEPT[b] as Market | Board, holds: [0, 1, 2].map(x => x === b) }))];
     for (let t = 0; t < d.tickers.length; t++) { const s = this.place(this.stock, d.tickers[t], stocks), put = (name: string, v: number) => { if (v) this.x[this.place(this.row, name, rows) * stocks + s] += v };
-      for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net);
+      for (let r = d.starts[t]; r < d.starts[t + 1]; r++) { const code = d.brokers[d.b[r]], side = SIDES[d.i[r]], net = d.bv[r] - d.sv[r], cls = this.classes[code]; if (d.m[r] === 0) put(sideOf(code, side), net); put(buyOf(BOARDS_KEPT[d.m[r]], side), d.bv[r]);
         for (const { m, holds } of market) if (holds[d.m[r]]) { put(rowOf(m, side), net); put(rowOf(m, ALL), d.bv[r]); if (cls) put(rowOf(m, sideOf(cls, side)), net) } } }
   }
 }
@@ -76,7 +76,7 @@ async function write(dir: string, want: readonly DayRef[], classes: Record<strin
   return { days: days.length, from: days[0]?.date ?? null, to: days.at(-1)?.date ?? null, since: todo[0]?.date ?? null, written: todo.length, whole: !held, mb: Math.round(fs.statSync(path.join(dir, file)).size / 1e6) };
 }
 /** room for the brokers and stocks of a day, or of the file before where that had more, with some to spare */
-const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 2 * (3 + 2 * new Set(Object.values(classes)).size), old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
+const sized = (d: BrokerDay, classes: Record<string, string>, old: Kept | null, more: number): Kept['room'] => ({ rows: more * roomFor(Math.max(2 * Math.max(d.brokers.length, Object.keys(classes).length) + 4 * (3 + 2 * new Set(Object.values(classes)).size) + 6, old?.rows.length ?? 0) + 1), stocks: more * roomFor(Math.max(d.tickers.length, old?.stocks.length ?? 0) + 1) });
 
 /** by the place of a stock in the sums: 1 for each broker day it was traded on */
 export type OwnDays = Map<number, Uint8Array>;
@@ -121,6 +121,15 @@ export class Flows {
     const D = this.k.days, S = this.k.stocks.length, cum = new Float64Array(D.length * S), v = new Float64Array(D.length * S).fill(NaN); for (const name of rows) { const k = this.row.get(name); if (k !== undefined) for (let d = 0; d < D.length; d++) { const x = this.at(d, k); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] } }
     for (let d = n - 1; d < D.length; d++) for (let s = 0; s < S; s++) v[d * S + s] = cum[d * S + s] - (d >= n ? cum[(d - n) * S + s] : 0);
     for (const [s, on] of own ?? []) { const run: number[] = [0]; for (let d = 0; d < D.length; d++) { v[d * S + s] = NaN; if (!on[d]) continue; run.push(run.at(-1)! + cum[d * S + s] - (d ? cum[(d - 1) * S + s] : 0)); if (run.length > n) v[d * S + s] = run.at(-1)! - run[run.length - 1 - n] } } const days = D.map(d => d.date); return { days, at: new Map(days.map((d, k) => [d, k])), v };
+  }
+  /** how many broker days there are, whether there is such a row, and the brokers by name with rows of their own */
+  get sessions(): number { return this.k.days.length }
+  has(row: string): boolean { return this.row.has(row) }
+  codes(): string[] { return [...new Set([...this.row.keys()].flatMap(r => /^\w{2} [DF]$/.test(r) ? [r.slice(0, 2)] : []))] }
+  /** the rupiah of each of these rows on each of the newest `days` days by itself, the oldest first, for some stocks (their places, the lowest first): [day][row][stock], written into `out`, whose last two days' room is what it works with. An array of the caller's, for it reads many stretches one after the other */
+  byDay(rows: readonly string[], days: number, stocks: readonly number[], out: Float64Array): void {
+    const W = stocks.length, lo = stocks[0], D = this.k.days.length, one = rows.length * W, ks = rows.map(r => this.row.get(r)!), line = new Float64Array(stocks[W - 1] + 1 - lo), read = (d: number, into: Float64Array) => { if (d < 0) into.fill(0); else ks.forEach((k, r) => { readAll(this.fd, line, this.k.days[d].slot * this.size + (k * this.k.room.stocks + lo) * 8); for (let j = 0, o = r * W; j < W; j++) into[o + j] = line[stocks[j] - lo] }) };
+    let was = out.subarray(days * one, (days + 1) * one), now = out.subarray((days + 1) * one, (days + 2) * one); read(D - days - 1, was); for (let d = 0; d < days; d++) { read(D - days + d, now); const o = d * one; for (let j = 0; j < one; j++) out[o + j] = now[j] - was[j]; [was, now] = [now, was] }
   }
   private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
   private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); readAll(this.fd, x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }

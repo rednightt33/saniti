@@ -4,8 +4,12 @@ export const SIDES = ['D', 'F'] as const; export type Side = (typeof SIDES)[numb
 /** the two markets a figure is of, as the catalog's settings write them, and which boards (broker.ts BOARDS) they hold */
 export const MARKETS = { Regular: [0], 'Regular,Nego,Cash': [0, 1, 2] } as const;
 export type Market = keyof typeof MARKETS;
+/** the three markets apart, for a figure of one of them or of two (net.ts); a broker by its name is kept of the regular market alone */
+export const BOARDS_KEPT = ['Regular', 'Nego', 'Cash'] as const; export type Board = (typeof BOARDS_KEPT)[number];
 /** a row: a broker's own clients ("YP D"), or a group of a market ("Regular|F", "Regular|Retail-heavy D"); ALL is everything bought there, what a percent is of */
-export const ALL = 'all', rowOf = (m: Market, group: string): string => `${m}|${group}`, /** of a broker by its code, or of a class of brokers by its name */ sideOf = (whose: string, s: Side): string => `${whose} ${s}`;
+export const ALL = 'all', rowOf = (m: Market | Board, group: string): string => `${m}|${group}`, /** of a broker by its code, or of a class of brokers by its name */ sideOf = (whose: string, s: Side): string => `${whose} ${s}`;
+/** what one kind of clients bought in a market: what a percent of theirs is of */
+export const buyOf = (m: Board, s: Side): string => `${m}|buy ${s}`;
 /** the shortest stretch one named broker is told of across the market: day by day for many stocks is the broker summary itself, which is not given out (the user 2026-12-28; CONTRACT.md "Broker data given out") */
 export const LEAST_DAYS = 5;
 /** the change of a price over days: between two of them it is counted from the close before the first */
@@ -26,6 +30,8 @@ export function sumsOf(id: string, f: string, s: Record<string, unknown>): SumOf
   if (id === 'FL11') return s.investors ? all(s.investors === 'Foreign' ? 'F' : 'D', true) : typeof s.class === 'string' ? cls(s.class, true) : s.scope === 'selected' ? one(true) : null;
   return null;
 }
+/** the settings of a condition by the names the figures have them under, with a number of its own in place of the choice it is nearest to */
+export const settingsIn = (i: { p: readonly { k: string; o: readonly { s: Record<string, unknown> }[] }[] }, c: { p: Record<string, number>; x?: Record<string, number> }): Record<string, unknown> => Object.assign({}, ...i.p.map(q => { const s = q.o[c.p[q.k]].s, n = c.x?.[q.k]; return n === undefined ? s : Object.fromEntries(Object.keys(s).map(k => [k, n])) }));
 /** over how many broker days a figure is */
 export const lengthOf = (s: Record<string, unknown>): number => Number(s.window ?? s.lookback ?? 0);
 type Setting = { k: string; l: string; d: number; o: { t: string; s: Record<string, unknown>; b?: 1 }[]; /** read from the sums, not from the table */ sum?: 1; /** for which filters it can be set, and beside which choices of the other settings, each way they can stand */ with?: { f: string[]; p: Record<string, number>[] } };

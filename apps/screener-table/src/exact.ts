@@ -23,6 +23,8 @@ export function withNumbers<C extends { p?: Record<string, number>; x?: Exact; a
   if (!c.as || !c.p) return c; const x = Object.fromEntries((i.p as Setting[]).flatMap(q => { const o = q.o[c.p![q.k]], ks = o ? Object.keys(o.s) : [], v = c.as![ks[0]]; return ks.length === 1 && typeof v === 'number' && numbers(q) && numberOf(o) !== v ? [[q.k, v]] : [] })); return Object.keys(x).length ? { ...c, x: { ...c.x, ...x } } : c;
 }
 /** its choice nearest to a number, by how many times one is the other */
+/** a number of a chart in the words of the catalog: the choice it is, or the nearest one with the number beside it. Null where the setting is no number */
+export function settingOf(q: Ind['p'][number], v: unknown): { p: number; x?: number } | null { const xs = numbers(q as Setting); if (!xs || typeof v !== 'number' || !(v > 0)) return null; const k = xs.indexOf(v); return k >= 0 ? { p: k } : { p: nearestOf(q, v), x: v } }
 export const nearestOf = (q: Ind['p'][number], v: number): number => numbers(q as Setting)!.reduce((b, x, k, xs) => Math.abs(Math.log(x / v)) < Math.abs(Math.log(xs[b] / v)) ? k : b, 0);
 /** the number in the words of its choices: "10", "7 days", "Top 4" */
 export function wordOf(q0: Ind['p'][number], v: number): string { const q = q0 as Setting, n = v % 1 ? String(v) : v.toFixed(0), like = q.o.find(o => new RegExp(`(?<![\\d.])${numberOf(o)}(?![\\d.])`).test(o.t)); return like ? like.t.replace(new RegExp(`(?<![\\d.])${numberOf(like)}(?![\\d.])`), n).replace(/^1 (day|candle)s$/, '1 $1').replace(/^([2-9]|\d\d+) (day|candle)$/, '$1 $2s') : `${n} days` }
