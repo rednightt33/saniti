@@ -32711,16 +32711,16 @@ Di branch `claude/indicator-board`, **belum dipasang di mana pun**; pemasangan k
 
 | No | Yang diminta | Sekarang | ERRORS |
 |---|---|---|---|
-| 1 | Trap dari 5 menit | Tepat sampai 3 hari untuk saat ini dan 24 jam terakhir, angka yang sama di semua timeframe (HYPE: meleset 0,00). Lebih dari 3 hari: bagian lamanya masih dari baris per jam | M1744 |
-| 2 | Urutan terbalik | Angka satu sisi diurutkan dan diperingkat menurut besarnya, untuk semua indikator yang satu sisi | M1745 |
-| 3 | "Live" yang jujur | Label menyebut keadaan sebenarnya; angka dari berkas tampil abu-abu tanpa warna sampai data live masuk; koin yang berhenti diberi cincin kecil; stream diam dan berkas gagal dicoba terus | M1749 |
-| 4 | Setting panjang yang berat | Dicoba dulu apakah berkas pendek sudah cukup: RSI 15 dan EMA 50 tidak lagi meminta berkas penuh; EMA 200 menyimpan 1.200 dari 8.712 candle; yang tidak dipakai dilepas | M1750 |
-| 5 | Short Accounts kosong | Memakai angka terakhir yang diketahui, paling lama 15 menit (aturan Terminal yang sudah ada) | M1747 |
-| 6 | "Only if also" | Candle yang lebih panjang dibaca seperti keadaannya saat itu | M1746 |
-| 7 | HAKA/HAKI | Angka, warna, garis dan kalimat dari satu market yang sama; kalimat menyebut titik tengahnya | M1748 |
-| 8 | HP | Tekan lama membuka menu, chart muncul sesudah sel ditekan, Add indicator tidak bertumpuk, huruf kolom isian 16 px | M1751 |
-| 9 | Pesan yang keliru | "Loading" saat memuat; timeframe kolom disebut; angka di luar batas ditolak dengan keterangan; koma diterima | M1752 |
-| + | Ditemukan saat menguji | Satu dari enam tekanan pada sel yang angkanya bergerak hilang; sekarang tidak ada | M1753 |
+| 1 | Trap dari 5 menit | Tepat sampai 3 hari untuk saat ini dan 24 jam terakhir, angka yang sama di semua timeframe (HYPE: meleset 0,00). Lebih dari 3 hari: bagian lamanya masih dari baris per jam | M1790 |
+| 2 | Urutan terbalik | Angka satu sisi diurutkan dan diperingkat menurut besarnya, untuk semua indikator yang satu sisi | M1791 |
+| 3 | "Live" yang jujur | Label menyebut keadaan sebenarnya; angka dari berkas tampil abu-abu tanpa warna sampai data live masuk; koin yang berhenti diberi cincin kecil; stream diam dan berkas gagal dicoba terus | M1795 |
+| 4 | Setting panjang yang berat | Dicoba dulu apakah berkas pendek sudah cukup: RSI 15 dan EMA 50 tidak lagi meminta berkas penuh; EMA 200 menyimpan 1.200 dari 8.712 candle; yang tidak dipakai dilepas | M1796 |
+| 5 | Short Accounts kosong | Memakai angka terakhir yang diketahui, paling lama 15 menit (aturan Terminal yang sudah ada) | M1793 |
+| 6 | "Only if also" | Candle yang lebih panjang dibaca seperti keadaannya saat itu | M1792 |
+| 7 | HAKA/HAKI | Angka, warna, garis dan kalimat dari satu market yang sama; kalimat menyebut titik tengahnya | M1794 |
+| 8 | HP | Tekan lama membuka menu, chart muncul sesudah sel ditekan, Add indicator tidak bertumpuk, huruf kolom isian 16 px | M1797 |
+| 9 | Pesan yang keliru | "Loading" saat memuat; timeframe kolom disebut; angka di luar batas ditolak dengan keterangan; koma diterima | M1798 |
+| + | Ditemukan saat menguji | Satu dari enam tekanan pada sel yang angkanya bergerak hilang; sekarang tidak ada | M1799 |
 
 **Batasan, asalnya, dan apakah sudah disetujui:** tidak ada batas baru untuk hitungan atau warna. Yang dipakai adalah yang sudah ada: 7 menit untuk harga yang terlambat dan 3 menit untuk layanan futures (tahap 3), 50 detik untuk stream yang diam dan 15 menit untuk rasio akun (Terminal). Yang baru hanya cara kerja, bukan penolakan: tekan lama 550 milidetik (sama dengan Pattern Scan), coba lagi setiap 60 detik,
 paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angka memakai batas Terminal yang sama; dulu diganti diam-diam, sekarang diberi tahu.

@@ -4172,16 +4172,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agent_20261230-indicator-board/M1724` | A cell of the Indicators tab could miss a signal of some candles ago | `2e799b904` | beta | M1724 | 0 |
-| `agent_20261230-indicator-board/M1744` | Long/Short Trap of another number of days than 3 said a different figure in every timeframe | `41dd99fcc` | branch | M1744 | 0 |
-| `agent_20261230-indicator-board/M1745` | The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down | `41dd99fcc` | branch | M1745 | 0 |
-| `agent_20261230-indicator-board/M1746` | "Only if also" on longer candles read what nobody knew yet | `41dd99fcc` | branch | M1746 | 0 |
-| `agent_20261230-indicator-board/M1747` | Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle | `41dd99fcc` | branch | M1747 | 0 |
-| `agent_20261230-indicator-board/M1748` | HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them | `41dd99fcc` | branch | M1748 | 0 |
-| `agent_20261230-indicator-board/M1749` | The Indicators tab said "Live" of figures that were not | `41dd99fcc` | branch | M1749 | 0 |
-| `agent_20261230-indicator-board/M1750` | One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times | `41dd99fcc` | branch | M1750 | 0 |
-| `agent_20261230-indicator-board/M1751` | On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window | `41dd99fcc`, `f77b71e5b` | branch | M1751 | 0 |
-| `agent_20261230-indicator-board/M1752` | The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced | `41dd99fcc` | branch | M1752 | 0 |
-| `agent_20261230-indicator-board/M1753` | One press in six on a cell of the Indicators tab did nothing | `41dd99fcc` | branch | M1753 | 0 |
+| `agent_20261230-indicator-board/M1790` | Long/Short Trap of another number of days than 3 said a different figure in every timeframe | `41dd99fcc` | branch | M1790 | 0 |
+| `agent_20261230-indicator-board/M1791` | The largest "Longs liquidated" came last: figures drawn under zero were ranked upside down | `41dd99fcc` | branch | M1791 | 0 |
+| `agent_20261230-indicator-board/M1792` | "Only if also" on longer candles read what nobody knew yet | `41dd99fcc` | branch | M1792 | 0 |
+| `agent_20261230-indicator-board/M1793` | Short Accounts, Long Accounts and the Z-Score said "–" in the first minutes of every candle | `41dd99fcc` | branch | M1793 | 0 |
+| `agent_20261230-indicator-board/M1794` | HAKA/HAKI was coloured by futures and spot together, while its title, its figure and its sentence are of one of them | `41dd99fcc` | branch | M1794 | 0 |
+| `agent_20261230-indicator-board/M1795` | The Indicators tab said "Live" of figures that were not | `41dd99fcc` | branch | M1795 | 0 |
+| `agent_20261230-indicator-board/M1796` | One step above an indicator's first setting made the tab ask for whole charts, and opening it asked for the same day eight times | `41dd99fcc` | branch | M1796 | 0 |
+| `agent_20261230-indicator-board/M1797` | On a phone the Indicators tab hid its menus, its chart and part of its Add indicator window | `41dd99fcc`, `f77b71e5b` | branch | M1797 | 0 |
+| `agent_20261230-indicator-board/M1798` | The Indicators tab said things that were not so: nothing extreme while it loaded, a figure of other candles, a number quietly replaced | `41dd99fcc` | branch | M1798 | 0 |
+| `agent_20261230-indicator-board/M1799` | One press in six on a cell of the Indicators tab did nothing | `41dd99fcc` | branch | M1799 | 0 |
 
 ## Hitungan per status
 
