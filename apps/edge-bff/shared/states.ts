@@ -16,7 +16,8 @@ const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinit
 export function sideOf(x: Told, l: Limits): (number | null)[] {
   const N = x.v.length, at = (c: Col, k: number) => { const y = c[k]; return num(y) ? y : null }, all = Array.from({ length: N }, (_, k) => at(x.v, k));
   if (x.side) return all.map((v, k) => v === null ? null : at(x.side!, k)); if (l.beside) { const own = x.own ?? x.v; return all.map((_, k) => { const y = at(own, k), a = x.lo ? at(x.lo, k) : null, b = x.hi ? at(x.hi, k) : null; return y === null || a === null && b === null ? null : b !== null && y > b ? 1 : a !== null && y < a ? -1 : 0 }) }
-  if (l.ref) { const r = refRead(all, l.ref), two = l.ref.kind === 'sd'; return all.map((_, k) => r.above[k] === null || r.above[k] === undefined ? null : r.above[k] ? 1 : two && r.below[k] ? -1 : 0) }
+  // a percentile line stands over a figure alone: its low side is under the same line's mirror, the percentile from below ("ekstrem" marked the high side alone under two chips, ERRORS M1748)
+  if (l.ref) { const p = l.ref.kind === 'pctl', q = Math.max(l.ref.q, 100 - l.ref.q), r = refRead(all, p ? { ...l.ref, q } : l.ref), low = p ? refRead(all, { ...l.ref, q: 100 - q }) : r; return all.map((_, k) => r.above[k] === null || r.above[k] === undefined ? null : r.above[k] ? 1 : low.below[k] ? -1 : 0) }
   return all.map(v => v === null ? null : l.hi !== undefined && v > l.hi ? 1 : l.lo !== undefined && v < l.lo ? -1 : 0);
 }
 /** Its middle on each candle: the number it has; nothing where it goes below nothing; else its average of the LONGEST candles before */
@@ -30,9 +31,7 @@ export function stateOn(x: Told, s: State, l: Limits): (number | null)[] {
   if (s === 'positive' || s === 'negative' || s === 'turns' || s === 'turns_up' || s === 'turns_down') { const m = middleOf(v, l), side = (k: number): number | null => { const y = at(k), c = k >= 0 ? m[k] : null; return y === null || c === null ? null : Math.sign(y - c) }, up = s === 'positive' || s === 'turns_up' ? 1 : -1;
     return each(k => { const a = side(k); if (a === null) return null; if (s === 'positive' || s === 'negative') return a === up ? up : 0; const b = side(k - 1); return b === null ? null : s === 'turns' ? a && a !== b ? a : 0 : a === up && b !== up ? up : 0 }) }
   if (s === 'rising' || s === 'falling') { const up = s === 'rising' ? 1 : -1; return each((k, y) => { const b = at(k - BACK); return b === null ? null : Math.sign(y - b) === up ? up : 0 }) }
-  if (s === 'highest' || s === 'lowest') { const up = s === 'highest' ? 1 : -1; return each((k, y) => { if (k < LONGEST - 1) return null; for (let j = k - LONGEST + 1; j < k; j++) { const b = at(j); if (b === null) return null; if ((b - y) * up >= 0) return 0 } return up }) }
-  // a line that stands over a figure alone has no low side: what is low is then under the same line's mirror, the percentile from below or the average itself
-  const low = l.ref && l.ref.kind !== 'sd' && s === 'extreme_low' ? refRead(Array.from({ length: N }, (_, k) => at(k)), l.ref.kind === 'pctl' ? { ...l.ref, q: 100 - l.ref.q } : l.ref).below : null; if (low) return each(k => low[k] === null || low[k] === undefined ? null : low[k] ? -1 : 0);
+  if (s === 'highest' || s === 'lowest') { const up = s === 'highest' ? 1 : -1; return each((k, y) => { if (k < LONGEST - 1) return null; for (let j = k - LONGEST + 1; j < k; j++) { const b = at(j); if (b === null) return null; if ((b - y) * up >= -1e-9 * Math.max(1, Math.abs(y))) return 0 /* a day whose figure did not move is not the highest by a rounding rest */ } return up }) }
   const o = sideOf(x, l); if (s === 'normal') return o.map(y => y === null ? null : y === 0 ? 2 : 0); if (s === 'back_to_normal') return o.map((y, k) => { const b = k ? o[k - 1] : null; return y === null || b === null ? null : y === 0 && b !== 0 ? -b : 0 });
   return o.map(y => y === null ? null : s === 'extreme' ? y : s === 'extreme_high' ? y > 0 ? 1 : 0 : y < 0 ? -1 : 0);
 }

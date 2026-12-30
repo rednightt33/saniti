@@ -14,6 +14,8 @@ type Params = Record<string, unknown>; type Reg = { id: string; unit?: string; g
 const list = (x: unknown): Reg[] => (Array.isArray(x) ? x : (x as { indicators: Reg[] }).indicators) as Reg[]; export const REG: ReadonlyMap<string, Reg> = new Map([...list(IND), ...list(FLOW)].map(r => [r.id, r]));
 /** what the Terminal opens an indicator with */
 export const defaultsOf = (id: string): Params => Object.fromEntries((REG.get(id)?.params ?? []).flatMap(q => { const v = q.def ?? q.default; return v === undefined || v === null ? [] : [[q.k ?? q.key!, v]] }));
+/** what the Terminal calls a choice of a setting ("Top gross buyers"), by its registry */
+export const choiceOf = (id: string, key: string, v: unknown): string | undefined => (REG.get(id)?.params.find(q => (q.k ?? q.key) === key) as { options?: [unknown, string][] } | undefined)?.options?.find(o => Array.isArray(o) && o[0] === v)?.[1];
 /** the usual band where an indicator has nothing of its own */
 export const USUAL = { kind: 'sd' as const, n: 120, q: 0, k: 1 };
 /** levels traders read that no line of the chart shows: ADX, Aroon, Chande Momentum */
@@ -30,7 +32,7 @@ export interface Row extends Limits { /** where the limits come from: a line the
 export function limitsOf(i: Ind, params: Params, at: (f: string) => SeriesDef | undefined): Row {
   const r = REG.get(i.id), p = { ...defaultsOf(i.id), ...params }, own = i.f.filter(f => f.kind !== 'signal'); if (MARKED[i.id]) return { from: 'signal', sign: MARKED[i.id] }; if (!own.length && !MAIN[i.id]) return { from: 'signal' };
   const lined = refOf(p), levels = String(p.levels ?? '').split(',').map(x => x.trim()).filter(Boolean).map(Number).filter(Number.isFinite), one = levels.length === 1 ? levels[0] : undefined, g = r?.guides ?? [], mid = one === 0 || one === 1 ? { mid: one } : g.length === 1 ? { mid: g[0] } : {};
-  if (lined) return { from: 'chart', ref: lined, ...mid }; if (KNOWN[i.id]) return { from: 'own', ...KNOWN[i.id] };
+  if (lined && lined.kind !== 'avg') return { from: 'chart', ref: lined, ...mid }; /* an average is a middle and no limit: over or under it is every day */ if (KNOWN[i.id]) return { from: 'own', ...KNOWN[i.id] };
   if (n(p.ob_level) !== undefined && n(p.os_level) !== undefined) return { from: 'own', lo: n(p.os_level), hi: n(p.ob_level), mid: 0 }; if (n(p.upper_band) !== undefined && n(p.lower_band) !== undefined) return { from: 'own', lo: n(p.lower_band), hi: n(p.upper_band), mid: 50 };
   const unit = unitIn(i.id, p) ?? r?.unit; if (unit === '0-100') return { from: 'own', lo: 10, hi: 90, mid: 50 }; if (n(p.level) !== undefined && unit === 'sd') return { from: 'own', lo: -n(p.level)!, hi: n(p.level), mid: 0 };
   if (levels.length > 1) { const lo = Math.min(...levels), hi = Math.max(...levels), at0 = levels.includes(1) ? 1 : 0; return { from: 'own', lo, hi, mid: at0 } } if (one !== undefined && one !== 0 && one !== 1) return { from: 'own', hi: one, mid: 1 };
@@ -59,7 +61,10 @@ export function drawnAs(def: SeriesDef, id: string, params: Params, not: Readonl
   const own = Object.fromEntries(Object.entries(known(id, params)).filter(([k]) => !not.has(k))); if (!Object.keys(own).length) return def; const out = structuredClone(def) as any, outs = (REG.get(id)?.outputs ?? []) as string[];
   const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || x.kind === 'flow' && x.metric === id) { x.params = { ...x.params, ...own }; if (outs.includes(own.side as string) && outs.includes(x.output)) x.output = own.side /* the selling of a figure that has both is another line of it */ } Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
 }
+const UNITS: Record<string, string> = { IDR: 'Rp B', lot: 'lots', '%': '%', brokers: 'brokers', sd: 'SD', x: '×' };
+/** the same of a figure in a list, by the settings it has beside its choices: 47 brokers stood there as "47%" (ERRORS M1744) */
+export function unitAs(id: string, f: object, p: Params, as: Params, unit: string): string { const out = /^flow\|(\w+)\|/.exec((f as { o?: { val?: string } }).o?.val ?? '')?.[1], a = out && unitIn(id, { ...p, ...as }, out), b = out && unitIn(id, p, out); return !a || !b || a === b ? unit : UNITS[a] ?? '' }
 /** the unit of a figure read with the settings of the chart, where these give it another than the catalog's: lots in place of rupiah */
 export function unitDrawn(def: SeriesDef, was: SeriesDef | undefined, unit: string): string {
-  const at = (d: SeriesDef | undefined) => { const r = (d as any)?.ref; return r?.kind === 'flow' ? unitIn(r.metric, r.params ?? {}, r.output) : null }, a = at(def), b = at(was); return !a || a === b || b === null ? unit : ({ IDR: 'Rp B', lot: 'lots', '%': '%', brokers: 'brokers', sd: 'SD', x: '×' } as Record<string, string>)[a] ?? '';
+  const at = (d: SeriesDef | undefined) => { const r = (d as any)?.ref; return r?.kind === 'flow' ? unitIn(r.metric, r.params ?? {}, r.output) : null }, a = at(def), b = at(was); return !a || a === b || b === null ? unit : UNITS[a] ?? '';
 }

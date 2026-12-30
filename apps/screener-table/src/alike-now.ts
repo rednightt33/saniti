@@ -12,9 +12,11 @@ import { CLIENTS, LONG } from './sums.ts';
 /** an indicator of the Terminal's chart, with its settings there */
 export interface Shown { id: string; params: Record<string, unknown> }
 const list = (v: unknown): string => (Array.isArray(v) ? [...v].map(String).sort().join(',') : String(v ?? '').split(',').map(x => x.trim()).sort().join(','));
+/** by what the same people's trades are ranked, or counted in: a choice with another one is further, and still the nearest. "Top gross buyers" became the foreigners' net buying (ERRORS M1744) */
+const HOW = /^(?:rank|unit|measure|ranking)$/;
 /** how far a choice of the catalog is from the settings on the chart: 0 the same, by how many times a length differs, or null where it is another thing (other people, another market) */
 function away(set: Record<string, unknown>, p: Record<string, unknown>): number | null {
-  let s = 0; for (const [k, v] of Object.entries(set)) { const have = p[k]; if (have === undefined) continue; if (typeof v === 'number' && typeof have === 'number') s += v > 0 && have > 0 ? Math.abs(Math.log(have / v)) : v === have ? 0 : 1; else if (list(v) !== list(have)) return null } return s;
+  let s = 0; for (const [k, v] of Object.entries(set)) { const have = p[k]; if (have === undefined) continue; if (typeof v === 'number' && typeof have === 'number') s += v > 0 && have > 0 ? Math.abs(Math.log(have / v)) : v === have ? 0 : 1; else if (list(v) !== list(have)) { if (!HOW.test(k)) return null; s += 3 } } return s;
 }
 /** the choices of an indicator of the catalog nearest to its settings on the chart; `off`: one of them is another there; `many`: a line for each of several brokers, which is no one figure */
 export function settingsOf(i: any, params: Shown['params']): { p: Record<string, number>; br: string; off: boolean; many: boolean } {
