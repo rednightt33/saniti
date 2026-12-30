@@ -249,3 +249,6 @@ Before stage 1 of the calculator of parts goes to the beta (EXEC UD1087): the ru
 | Time and cost | the middle one 13.3 s, 9 of 10 within 24 s; US$ 0.11 together; all of them at one provider (Together), 2,379 words written the middle one |
 
 `parts.mjs` holds the two questions the user showed unanswered (M1806, M1808), the sequence (M1809) and two of the mockups: five of five right. Of the thousand few are of a figure through time, so the calculator took five of the hundred.
+
+`taken-off.mjs` (params `"set": "taken-off"`; 30 December 2026, DeepSeek V4.1 Flash 1214 Low, under US$ 0.01): what goes on from an answer by what stands in it, the user's own conversations (ERRORS M1813, M1815). Four of five read as meant with one call, 2.0 to 4.8 s. The fifth, an average price
+added to a ranking, was written rightly and refused here alone, for the trial holds no figures to rank by; `tests/figures.test.ts` holds that road.
