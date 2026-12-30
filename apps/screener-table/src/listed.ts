@@ -7,10 +7,11 @@ import { chartOwn, settingsOf } from './alike-now.ts';
 import type { Said, SaidCond, SaidFigure } from './chat.ts';
 import type { Exact } from './exact.ts';
 import { DAY, type Ind } from './keys.ts';
-import { WhichOne, nameOf, namedKeys, onOne, paramsOf, plainState, type OnChart } from './marks.ts';
+import { WhichOne, nameOf, namedKeys, onOne, paramsOf, plainState, type OnChart, type Words } from './marks.ts';
 import { numbered, type On } from './on-chart.ts';
 import type { Cond, Screener } from './screen.ts';
 import { defaultsOf } from './states.ts';
+import { ownNumbers } from './numbers-asked.ts';
 import { LONG } from './sums.ts';
 
 type Params = Record<string, unknown>;
@@ -22,7 +23,7 @@ const placed = (i: Ind, set: readonly string[]): Record<string, number> => Objec
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The chart an indicator's settings are taken from: the one in front, else the one other that has it; several others that differ are asked about. Null where none has it */
-export function chartOf(i: Ind, c: Pick<Cond, 'f' | 'p' | 'x' | 'br'>, set: readonly string[], on: On, q: string, words: string): { as: Params; all: Params; from?: string } | null {
+export function chartOf(i: Ind, c: Pick<Cond, 'f' | 'p' | 'x' | 'br'>, set: readonly string[], on: On, q: string, words: Words): { as: Params; all: Params; from?: string } | null {
   const here = onOne(i as never, c as Cond, set, on.shown ?? [], q, words); if (here) return here; if (on.shown?.some(x => x.id === i.id)) return null /* the question names settings none of them has */;
   const far = (on.others ?? []).flatMap(o => o.shown.filter(x => x.id === i.id).map(x => ({ ...x, t: o.t }))), kinds = far.filter((x, k) => far.findIndex(y => same(y.params, x.params)) === k); if (!kinds.length) return null;
   const called = (x: OnChart) => nameOf(i as never, { ...defaultsOf(i.id), ...x.params }), plain = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `, one = kinds.length === 1 ? kinds[0] : kinds.find(x => plain(q).includes(plain(called(x)))); if (!one) { const xs = kinds.filter((x, k) => kinds.findIndex(y => called(y) === called(x)) === k); throw new WhichOne(xs.map(called), xs.map(x => x.t)) }
@@ -30,15 +31,15 @@ export function chartOf(i: Ind, c: Pick<Cond, 'f' | 'p' | 'x' | 'br'>, set: read
 }
 
 /** An answer that asks for stocks, a table or a test of the market, with the settings of the charts in place: what was taken from where stands in its note */
-export function listedOn(said: Said, on: On, q: string, words: string, S: Screener): void {
+export function listedOn(said: Said, on: On, q: string, words: Words, S: Screener): void {
   const id = said.language !== 'en', notes: string[] = [], here: string[] = [], tell = (t: string) => { if (!notes.includes(t)) notes.push(t) };
   const of = <T extends SaidFigure>(y0: T, at: string): T => {
     let i: any; try { i = S.ind(y0.i) } catch { return y0 } if (!i || !Array.isArray(y0.set)) return y0; let y = { ...y0 } as T & Partial<SaidCond>; for (const k of ['minus', 'per'] as const) if (y[k]) (y as any)[k] = of({ tf: y.tf, ...y[k]! } as SaidFigure, `${at}${k}.`);
-    const tf = y.tf || DAY, base = (c: { set: string[] }, x?: Exact) => ({ f: y.f, p: placed(i, c.set), ...(x ? { x } : {}), br: String(y.broker ?? ''), v: y.v ?? null, v2: y.v2 ?? null, ...(y.within ? { w: y.within } : {}), ...(y.times ? { times: y.times } : {}), sh: Number(y.change) || 0 }), n0 = numbered([y], S), src = y.second ? null : chartOf(i, base(n0.of[0], n0.x[0]), y.set, on, q, words);
+    const tf = y.tf || DAY, base = (c: { set: string[] }, x?: Exact) => ({ f: y.f, p: placed(i, c.set), ...(x ? { x } : {}), br: String(y.broker ?? ''), v: y.v ?? null, v2: y.v2 ?? null, ...(y.within ? { w: y.within } : {}), ...(y.times ? { times: y.times } : {}), sh: Number(y.change) || 0 }), n0 = numbered([y], S), num = y.second ? null : ownNumbers(i, q), src0 = y.second ? null : chartOf(i, base(n0.of[0], n0.x[0]), y.set, on, q, words), src = num ? { ...src0, as: { ...src0?.as, ...num }, all: { ...defaultsOf(i.id), ...src0?.all, ...num } } : src0;
     // a state in numbers, by the levels and the line of the chart it is taken from
     if (isState(y.op) && !((y.op === 'highest' || y.op === 'lowest') && y.v)) y = { ...y, ...plainState(i, y as SaidCond, at, { priced: S.priced(i.id, y.f), range: S.range(i.id, y.f), ...(src ? { params: src.all } : {}) }) };
     const n = numbered([y], S), x = n.x[0], b = base(n.of[0], x), free = S.priced(i.id, y.f) && (tf === DAY || tf in LONG), usual = paramsOf(i, b as Cond), as = src && Object.fromEntries(Object.entries(src.as).filter(([k, v]) => !same(usual[k], v))), whole = nameOf(i, { ...usual, ...as });
-    if (free) { if (x) for (const s of i.p) if (x[s.k] !== undefined && as && Object.keys(s.o[0].s).every(k => as[k] === x[s.k])) delete x[s.k]; const own: Own = { ...(x && Object.keys(x).length ? { x } : {}), ...(as && Object.keys(as).length ? { as } : {}) }; y = { ...n.of[0], [OWN]: own } as typeof y; if (own.as) src!.from ? tell(id ? `${whole} mengikuti chart ${src!.from} Anda.` : `${whole} is as on your ${src!.from} chart.`) : here.push(whole); return y }
+    if (free) { if (x) for (const s of i.p) if (x[s.k] !== undefined && as && Object.keys(s.o[0].s).every(k => as[k] === x[s.k])) delete x[s.k]; const own: Own = { ...(x && Object.keys(x).length ? { x } : {}), ...(as && Object.keys(as).length ? { as } : {}) }; y = { ...n.of[0], [OWN]: own } as typeof y; if (own.as) num ? tell(id ? `${whole} seperti yang Anda tulis.` : `${whole}, as you wrote it.`) : src!.from ? tell(id ? `${whole} mengikuti chart ${src!.from} Anda.` : `${whole} is as on your ${src!.from} chart.`) : here.push(whole); return y }
     // else the choices of the catalog nearest to the chart's, but for what the question names; and beside them what the chart has other than those, where the broker sums give it (screen.ts takes)
     y = n.of[0] as typeof y; if (src) { const near = settingsOf(i, src.all), not = namedKeys(i, b as Cond, y0.set, src.all, words), p = { ...b.p }; let moved = false;
       for (const s of i.p) { const k = near.p[s.k]; if (k === undefined || k === p[s.k] || s.o[k].b || s.o.some((o: any) => Object.keys(o.s).some(z => not.has(z)))) continue; p[s.k] = k; moved = true; y = { ...y, set: [...(y.set ?? []).filter(z => ![s.k, s.l].some(w => String(w).toLowerCase() === String(z).split('=')[0].trim().toLowerCase())), `${s.k}=${s.o[k].t}`] } }
@@ -50,5 +51,7 @@ export function listedOn(said: Said, on: On, q: string, words: string, S: Screen
   };
   if (said.conditions?.length) said.conditions = said.conditions.map((c, k) => of(c, `conditions[${k}].`)); if (said.rank) said.rank = of(said.rank, 'rank.'); if (said.columns) said.columns = said.columns.map((c, k) => of(c as never, `columns[${k}].`)); if (said.like?.figures?.length) said.like = { ...said.like, figures: said.like.figures.map((c, k) => of(c, `like.figures[${k}].`)) };
   if (said.table?.figures?.length) said.table = { ...said.table, figures: said.table.figures.map((c, k) => of(c, `table.figures[${k}].`)) };
-  if (here.length) { const xs = [...new Set(here)]; notes.unshift(id ? `Mengikuti chart Anda: ${xs.join(', ')}.` : `As on your chart: ${xs.join(', ')}.`) } if (notes.length) said.note = notes.join(' ');
+  if (here.length) { const xs = [...new Set(here)]; notes.unshift(id ? `Mengikuti chart Anda: ${xs.join(', ')}.` : `As on your chart: ${xs.join(', ')}.`) } 
+  // what the model says of the settings the program has just told of goes, the rest of its note stays: what "likuid" was read as, and what is not in the data, were lost with it (ERRORS M1747)
+  if (notes.length) { const own = String(said.note ?? '').split(/(?<=[.!?])\s+/).filter(t => t && !/\b(?:chart|grafik|setelan|pengaturan|settings?|jendela|window)\b/i.test(t) && !here.some(h => t.toLowerCase().includes(h.toLowerCase().replace(/ \(.*$/, '')))); said.note = [...own, ...notes].join(' ') }
 }

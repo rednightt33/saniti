@@ -37,9 +37,12 @@ export function toldHeard(xs: readonly Word[]): string {
   if (!xs.length) return ''; const say = (x: Word) => `"${x.said}": ${JSON.stringify(x.xs[0].c)}${x.t.s || x.xs[0].c.op ? '' : ', the side and the number as the question says'}`;
   return `[Traders' words in the question, where it screens by them: ${xs.slice(0, 6).map(say).join('; ')}. A side, a number, days or an indicator the question itself says goes before these.]\n`;
 }
-/** What the person is told of a word that has several readings, and what else could be asked: which one was taken, and the others by name */
+/** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1745: "belum naik" was read as behind the IHSG, and only the other word was told) */
 export function readings(xs: readonly Word[], a: Ask, language: 'id' | 'en', named: (i: string) => string): { note: string; next?: { id: string[]; en: string[] } } | null {
-  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), w = xs.find(x => x.t.k !== 'clear' && x.xs.some(y => used.has(y.i))); if (!w) return null; const own = w.xs.find(y => used.has(y.i))!, rest = w.xs.filter(y => y.i !== own.i && !used.has(y.i)).slice(0, 3).map(y => name(y.i)), or = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} ${id ? 'atau' : 'or'} ${rest.at(-1)}` : rest[0];
-  const note = id ? `"${w.said}" dibaca sebagai ${name(own.i)}` : `"${w.said}" is read as ${name(own.i)}`;
-  return { note: `${note}${or ? id ? `; bisa juga ${or}` : `; it can also be ${or}` : ''}.`, ...(rest.length ? { next: { id: rest.slice(0, 2).map(n => `Pakai ${n} saja`), en: rest.slice(0, 2).map(n => `Use ${n} instead`) } } : {}) };
+  const id = language === 'id', name = (i: string) => named(i).replace(/, (?:%|Rp)$/, ''), used = new Set(a.conds.map(c => c.i)), ws = xs.filter(x => x.xs.some(y => used.has(y.i))), out: string[] = [], next: string[] = [];
+  for (const w of ws.slice(0, 3)) {
+    const own = w.xs.find(y => used.has(y.i))!; if (w.t.say) { out.push(w.t.say[language].replace('{w}', w.said)); continue } const n = name(own.i), rest = w.t.k === 'clear' ? [] : w.xs.filter(y => y.i !== own.i && !used.has(y.i)).slice(0, 3).map(y => name(y.i)), or = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} ${id ? 'atau' : 'or'} ${rest.at(-1)}` : rest[0];
+    if (!or && (plainWords(n).includes(` ${w.said} `) || plainWords(w.said).includes(plainWords(n)))) continue; out.push(`${id ? `"${w.said}" dibaca sebagai ${n}` : `"${w.said}" is read as ${n}`}${or ? id ? `; bisa juga ${or}` : `; it can also be ${or}` : ''}.`); if (!next.length) next.push(...rest.slice(0, 2));
+  }
+  return out.length ? { note: out.join(' '), ...(next.length ? { next: { id: next.map(n => `Pakai ${n} saja`), en: next.map(n => `Use ${n} instead`) } } : {}) } : null;
 }

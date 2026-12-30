@@ -3,6 +3,7 @@
    where the model leaves the stock out, and says it to the model in a line before the question, so the text it always reads stays the same for both pages (and is paid for once).
 
    The days on which something held are told by the page over its whole chart, from the candles it has already ("yang cepat dan efisien"): `readOf` gives it the series and the numbers to read them by, the same the figures of the service come from. */
+import { inDigits } from './said-in.ts';
 import { heldIn, onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { CANDLES } from './facts.ts';
@@ -12,7 +13,7 @@ import type { SaidTest } from './chat.ts';
 import { askedFor, nearestOf, numberOf, wordOf, type Exact } from './exact.ts';
 import { DAY, unitOf, type Filter } from './keys.ts';
 import { framed, seriesOf } from './panes.ts';
-import { STATE_RULE, howOf, nameOf, readState, sayState, type Marked, type Read1 } from './marks.ts';
+import { STATE_RULE, howOf, nameOf, paramsOf, readState, sayState, wordsOf, type Marked, type Read1, type Words } from './marks.ts';
 import { Refused, scaleOf, type Ask, type Cond, type Screener } from './screen.ts';
 import { defaultsOf, drawnAs, unitDrawn } from './states.ts';
 import { partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
@@ -73,8 +74,8 @@ export function readOf(S: Screener, a: Ask, tf: string): DaysRead | null {
 
 /** A length the person does not name is the one of the chart: "net ratio di atas 10%" over a pane that says "Net Ratio (1D)" is of one day, where a screen takes the catalog's usual five (ERRORS M1704). The model writes only what differs from the usual, so a
     usual length whose number stands in the conversation was named and stays; so does an indicator that stands on the chart more than once, and a pair of lines */
-export function asShown<T extends { i: string; set?: string[]; second?: string | null }>(x: T, shown: readonly Shown[], S: Screener, words: string): T {
-  const own = shown.filter(y => y.id === x?.i); if (own.length !== 1 || x.second) return x; const i = S.ind(x.i), { p } = settingsOf(i, own[0].params), set = x.set ?? [], n = (t: string) => /\d+/.exec(t)?.[0] ?? '';
+export function asShown<T extends { i: string; set?: string[]; second?: string | null }>(x: T, shown: readonly Shown[], S: Screener, words0: Words): T {
+  const own = shown.filter(y => y.id === x?.i); if (own.length !== 1 || x.second) return x; const i = S.ind(x.i), words = wordsOf(words0, i as never), { p } = settingsOf(i, own[0].params), set = x.set ?? [], n = (t: string) => /\d+/.exec(t)?.[0] ?? '';
   const more = i.p.filter((q: any) => p[q.k] !== undefined && p[q.k] !== q.d && q.o.every((o: any) => n(o.t) && Object.values(o.s).every(v => typeof v === 'number')) && !set.some(y => String(y).split('=')[0].trim() === q.k) && !new RegExp(`(?<![\\d.,])${n(q.o[q.d].t)}(?![\\d.,]*\\d|\\s*(?:%|persen|percent))`).test(words)).map((q: any) => { const s = Object.keys(q.o[0].s), v = s.length === 1 ? own[0].params[s[0]] : undefined; return `${q.k}=${typeof v === 'number' && v !== numberOf(q.o[p[q.k]]) && askedFor(q, String(v)) !== null ? wordOf(q, v) /* the number it has there, also one no choice has */ : q.o[p[q.k]].t}` });
   return more.length ? { ...x, set: [...set, ...more] } : x;
 }
@@ -106,7 +107,7 @@ export function testHere(t: SaidTest): SaidTest {
   return { held: [days ? days[0] : h.most], ...(t.least ? { least: t.least } : {}), ...(h.target !== null ? { target: h.target, stop: h.stop } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}) };
 }
 /** the question itself says how long: "5 hari", "two weeks", "sebulan" */
-export const lasts = (q: string): boolean => /(?:\b(?:\d+|satu|dua|tiga|empat|lima|sepuluh|one|two|three|four|five|ten|a|an)\s*(?:hari|minggu|pekan|bulan|days?|weeks?|months?|candles?|bars?)|\bse(?:minggu|pekan|bulan))\b/i.test(q);
+export const lasts = (q: string): boolean => /(?:\b(?:\d+|a|an)\s*(?:hari|hr|minggu|pekan|bulan|bln|tahun|thn|days?|weeks?|months?|years?|candles?|bars?)|\bse(?:minggu|pekan|bulan|tahun))\b/i.test(inDigits(q));
 /** Conditions whose settings are numbers no choice has: each with the nearest choice in its place, and beside it the number as it was asked for. `said`: the figure with both, for the words of an answer that has to take the nearest */
 export function numbered<T extends { i: string; set?: string[] }>(xs: readonly T[] | undefined, S: Screener): { of: T[]; x: (Exact | undefined)[]; said: { name: string; asked: string; near: string }[] } {
   const said: { name: string; asked: string; near: string }[] = [], x: (Exact | undefined)[] = [], of = (xs ?? []).map((c, k): T => {
@@ -116,6 +117,6 @@ export function numbered<T extends { i: string; set?: string[] }>(xs: readonly T
 /** The words of a condition as a chart reads it: a state in its own words, a number with the settings its indicator has there */
 export function wordsHere<T extends { text: string; head: string; unit: string; kind: string; say?: string }>(S: Screener, c0: Cond, w: T, tf: string, shown?: readonly Shown[]): T & { sides?: [string, string]; flat?: string; note?: string } {
   const c = S.asChange(c0), i = S.ind(c.i); if (c.st) { const r = stateRead(S, c, tf); if (!r) return w; const x = sayState(i, c, r, tf, shown ? shown.some(y => y.id === c.i) : undefined); return { ...w, text: x.text, say: undefined, head: x.name, unit: r.unit, kind: r.f ? 'number' : 'signal', ...(x.sides ? { sides: x.sides } : {}), ...(x.flat ? { flat: x.flat } : {}), ...(x.note ? { note: x.note } : {}) } }
-  const own = calledHere({ ...w, text: saidOver(w.text) }, i); if (!c.as) return own; const f = i.f.find((y: Filter) => y.k === c.f)!, name = nameOf(i, { ...defaultsOf(i.id), ...c.as }), base = nameOf(i, {}), op = / (above|below|crosses above|crosses below|between|outside|not )/.exec(own.text), one = i.f.length === 1 || f.k === 'n1' && f.kind === 'number' && !/^Distance/.test((f as { l?: string }).l ?? '');
+  const own = calledHere({ ...w, text: saidOver(w.text) }, i); if (!c.as) return own; const f = i.f.find((y: Filter) => y.k === c.f)!, name = nameOf(i, paramsOf(i, c)), base = nameOf(i, {}), op = / (above|below|crosses above|crosses below|between|outside|not )/.exec(own.text), one = i.f.length === 1 || f.k === 'n1' && f.kind === 'number' && !/^Distance/.test((f as { l?: string }).l ?? '');
   const d = drawn(S, c, tf), u = f.kind === 'number' && d ? unitDrawn(d, drawn(S, { ...c, as: undefined }, tf), unitOf(i, f, c.p)) : own.unit; return one && op ? { ...own, text: `${name}${own.text.slice(op.index)}`, say: undefined, head: name, unit: u } : { ...own, text: name === base ? own.text : own.text.toLowerCase().startsWith(base.toLowerCase()) ? `${name}${own.text.slice(base.length)}` : `${own.text}, ${name}`, say: undefined, unit: u };
 }

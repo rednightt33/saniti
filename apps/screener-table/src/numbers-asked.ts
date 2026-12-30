@@ -1,0 +1,33 @@
+/* The numbers a question writes behind an indicator's name, "MACD 5 35 5", "ATR 21", "RSI 10", and what became of them (ERRORS M1747). The form has a place for a length that is a choice of the catalog alone, so those of a MACD went without a word, and the
+   chart's stood in their place under "Mengikuti chart Anda". Beside a chart they are read as they were asked; where a list has them not, the program says which were taken, whatever the model wrote of it. */
+import type { Ind } from './keys.ts';
+import { nameOf, paramsOf } from './marks.ts';
+import { inDigits } from './said-in.ts';
+import type { Ask, Cond } from './screen.ts';
+import { defaultsOf, REG } from './states.ts';
+
+type Entry = Ind & { h: string; n: string; s?: string; y?: string[]; g: string };
+const esc = (t: string) => t.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'), NOT = String.raw`(?![\d.,]*\d|\s*(?:%|persen\b|hari|hr\b|jam|menit|minggu|pekan|bulan|tahun|candles?|bars?|x\b|kali|saham|days?|hours?|weeks?|months?|miliar|juta|triliun|sd\b))`, NUM = String.raw`\d+(?:[.,]\d+)?`;
+/** the settings that are written behind its name, in the order they stand in the Terminal */
+const keysOf = (i: Entry): string[] => (REG.get(i.id)?.params ?? []).map(p => p.k ?? p.key!).filter(k => typeof defaultsOf(i.id)[k] === 'number' && /length|multiplier$|^factor$|std_dev|^smooth|smoothing|^lookback$/.test(k) && !/^(?:ma_length|bb_mult|slow_window|weight_)/.test(k));
+const namesOf = (i: Entry): string[] => { const r = REG.get(i.id) as { short?: string; name?: string } | undefined; return [...new Set([r?.short, r?.name, i.s, i.n.replace(/ \(.*$/, ''), ...(i.y ?? [])].flatMap(x => x && x.length > 1 ? [x.toLowerCase()] : []))].sort((a, b) => b.length - a.length) };
+/** "5,35,5" are three numbers, and the comma of "20 2,5" is that of a decimal */
+const rowOf = (t: string): number[] => (/^[\d.]+(?:,[\d.]+){2,}$/.test(t) ? t.split(',') : t.replace(/,\s+/g, ' ').split(/[\s/]+/)).map(x => Number(x.replace(',', '.'))).filter(x => x > 0);
+/** every row of numbers behind the name of an indicator */
+export function behind(i: Entry, q: string): number[][] { const ns = namesOf(i); if (!ns.length) return []; const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${ns.map(esc).join('|')})(?:nya)?\\s*\\(?\\s*(${NUM}(?:\\s*[,/ ]\\s*${NUM}){0,3})${NOT}`, 'giu'); return [...inDigits(q).matchAll(re)].map(m => rowOf(m[1])) }
+/** The settings of its own the question gives an indicator, where no choice of the catalog holds them all; null where it gives none, or one that is a choice's (marks.ts namedKeys reads that) */
+export function ownNumbers(i: Entry, q: string): Record<string, number> | null {
+  const keys = keysOf(i), xs = behind(i, q)[0]; if (!xs || !keys.length || xs.length > keys.length) return null; if (xs.length === 1 && i.p.some(y => y.o.some(o => keys[0] in (o as { s: object }).s))) return null; return Object.fromEntries(xs.map((v, k) => [keys[k], v]));
+}
+/** What the person is told where a list was worked out with other numbers than the question names, and the note does not say it */
+export function replaced(q: string, a: Ask, note: string, ind: (id: string) => Entry | undefined, id: boolean): string {
+  const out: string[] = [], told = (n: number) => new RegExp(`(?<![\\d.,])${String(n).replace('.', '[.,]')}(?![\\d]|[.,]\\d)`).test(note), conds = [...a.conds, ...(a.rank ? [a.rank.c as Cond] : []), ...(a.like?.of ?? []) as unknown as Cond[]], all = new Set<number>(), N = inDigits(q);
+  for (const c of conds) {
+    const i = ind(c.i); if (!i || c.i.startsWith('cp_')) continue; const P = paramsOf(i, c), keys = keysOf(i), two = (i.f.find(f => f.k === c.f) as { two?: 1 } | undefined)?.two ? Object.values((i.p[0].o[c.two] as { s: Record<string, unknown> })?.s ?? {})[0] : undefined, w = P.window ?? P.length; if (typeof w === 'number' && /^(?:FL|fnet|I17|I18|chg)/.test(c.i)) all.add(w); if (c.w) all.add(c.w); if (c.n > 1) all.add(c.n);
+    const rows = behind(i, q), miss = two !== undefined ? [...new Set(rows.flat())].filter(n => n !== P.length && n !== two) : (rows.find(xs => xs.length <= keys.length && !xs.every((v, k) => P[keys[k]] === v)) ?? []); if (!miss.length || rows.some(xs => two === undefined && xs.length <= keys.length && xs.every((v, k) => P[keys[k]] === v)) || miss.every(told)) continue;
+    const nm = i.s ?? i.h ?? i.n, used = two !== undefined ? `${nm} ${P.length} ${id ? 'dan' : 'and'} ${two}` : `${nameOf(i, P).replace(/ \(.*$/, '').replace(/ [\d.]+D?$/, '')} ${keys.slice(0, miss.length).map(k => P[k]).join('/')}`, t = id ? `${nm} ${miss.join(two !== undefined ? ' dan ' : '/')} tidak ada untuk daftar ini, jadi dipakai ${used}.` : `${nm} ${miss.join(two !== undefined ? ' and ' : '/')} is not there for this list, so ${used} is used.`; if (!out.includes(t)) out.push(t);
+  }
+  const days = [...new Set([...N.matchAll(/(?<![\d.,])(\d{1,3})\s*(?:hari|hr|days?)\b(?!\s*(?:yang )?(?:lalu|kemudian|ke depan|lagi|berturut|beruntun|later|ago|in a row))/gi)].map(m => Number(m[1])))];
+  if (all.size && !conds.some(c => c.dates) && days.length === 1 && !all.has(days[0]) && !told(days[0]) && !conds.some(c => c.v === days[0] || c.v2 === days[0] || c.v === days[0] - 1 || Math.abs(c.v ?? 0) === days[0] - 1)) { const xs = [...all].join(', '); out.push(id ? `${days[0]} hari tidak ada untuk daftar ini, jadi dipakai ${xs} hari.` : `${days[0]} days is not there for this list, so ${xs} days is used.`) }
+  return out.join(' ');
+}

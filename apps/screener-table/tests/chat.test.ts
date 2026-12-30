@@ -84,8 +84,8 @@ test('a stock the question names and the screen holds nowhere is asked for once;
   // a stock is called EDGE, and one BULL: an indicator's name after an @, or of what the screen uses, is not that stock (ERRORS M1515); named beside it, it is
   { const X = Object.assign(Object.create(S), { at: (t: string) => ['EDGE', 'BULL'].includes(t) ? 1 : S.at(t) }), dv = { conditions: [C({ i: 'I60', f: 's1', op: 'is', v: null, within: 20, tf: '1h' })] }, of = (q: string, x = dv as Record<string, unknown>) => lost(q, said(x), get(x), X, cat);
     assert.deepEqual([of('@EDGE Divergence 1H'), of('EDGE divergence BULL di 1H'), of('RSI di bawah 40 dan @EDGE Support/Resistance', { conditions: [C({})] })], [[], [], []]); assert.deepEqual([of('RSI saham EDGE', { conditions: [C({})] }), of('@EDGE Divergence, dan net buy EDGE', { conditions: [C({})] })], [['EDGE'], ['EDGE']]) }
-  // capitals throughout, no stock of ours, small letters
-  assert.deepEqual(at('SAHAM AAAA RSI DI BAWAH 30', { conditions: [C({})] }), []); assert.deepEqual(at('MACD dan LQ45, ZZZZ, aaaa', { conditions: [C({})] }), []);
+  // capitals throughout, no stock of ours; one in small letters is asked for like any other (ERRORS M1746)
+  assert.deepEqual(at('SAHAM AAAA RSI DI BAWAH 30', { conditions: [C({})] }), []); assert.deepEqual(at('MACD dan LQ45, ZZZZ', { conditions: [C({})] }), []); assert.deepEqual(at('MACD aaaa', { conditions: [C({})] }), ['AAAA']);
   const sent: any[] = [], answers = [said({ rank }), said({ rank, stocks: { ...none, only: ['BBBB'] } })], ask = (xs: any[]) => question('net buy asing BBBB berapa?', [], cat, S, async m => { sent.push(m); return { text: JSON.stringify(xs[sent.length - 1]), cut: false, ms: 1, tokens: { in: 1, cached: 0, out: 1 }, usd: 0, provider: '' } });
   let r = await ask(answers); assert.equal(r.calls.length, 2); assert.match(r.refused[0], /stocks.only: The question names BBBB, and the screen does not/); assert.deepEqual((r.result as any).ask.uni.only, ['BBBB']);
   sent.length = 0; r = await ask([answers[0], answers[0]]); assert.equal(r.result.kind, 'screen'); assert.equal(r.calls.length, 2);

@@ -15,12 +15,13 @@ export function toldBare(xs: readonly Bare[], nameOf: (id: string) => string | u
   return `[There is no figure of ${quoted(xs)} here. A question that looks for ${coin ? 'candles' : 'stocks or marks days'} by it is "cannot", also where other conditions stand beside it, unless it says itself what it takes the word for: it in missing, and in choices what can be asked without it${near.length ? `, for example by ${near.join(' or ')}` : ''}.]\n`;
 }
 const LISTS = ['screen', 'days', 'test', 'table'];
-/** What the model wrote where the question holds such a word: sent back once, with the way out; written again, "cannot" where the word was only left out or its nearest indicator stands in for it, and as it was written where the word means something else there */
-export function standsIn(said: { answer: string; conditions?: { i?: unknown }[] | null; rank?: { i?: unknown } | null; note?: unknown; missing?: unknown }, xs: readonly Bare[], again: boolean, /** an indicator the question names itself, which then stands in for nothing */ named: (id: string) => boolean, coin = false): Refused | 'cannot' | null {
+/** the question says itself what it takes a word for */
+const DEFINED = /\b(?:maksud(?:nya|ku)?|arti(?:nya)?|yaitu|yakni|alias|definisi(?:nya)?|anggap|i mean|meaning|that is|defined as)\b|[=(]/i;
+/** What the model wrote where the question holds such a word: sent back once, with the way out; written again it is "cannot", but where the question says itself what it takes the word for ("gorengan, maksud saya ATR di atas 5") or names the word's own indicator */
+export function standsIn(q: string, said: { answer: string; conditions?: { i?: unknown }[] | null; rank?: { i?: unknown } | null }, xs: readonly Bare[], again: boolean, /** an indicator the question names itself, which then stands in for nothing */ named: (id: string) => boolean, coin = false): Refused | 'cannot' | null {
   if (!xs.length || !LISTS.includes(said.answer)) return null;
-  if (!again) return new Refused('answer', `There is no figure of ${quoted(xs)} here. Right: "answer":"cannot" with ${quoted(xs)} in missing, and in choices 2 or 3 questions without it that the dictionary answers, the rest of this question first. Wrong: the nearest indicator in its place, or the rest of the question alone. Where the question does not look for anything by it, or says itself what it takes it for, write the same answer again.`);
-  const words = plainWords([said.note, ...(Array.isArray(said.missing) ? said.missing : [])].map(x => String(x ?? '')).join(' ; ')), ids = [...(said.conditions ?? []), said.rank].map(c => String(c?.i ?? ''));
-  return xs.some(x => x.t.as.some(a => words.includes(` ${a} `)) || idsOf(x.t, coin).some(i => ids.includes(i) && !named(i))) ? 'cannot' : null;
+  if (!again) return new Refused('answer', `There is no figure of ${quoted(xs)} here. Right: "answer":"cannot" with ${quoted(xs)} in missing, and in choices 2 or 3 questions without it that the dictionary answers, the rest of this question first. Wrong: the nearest indicator in its place, or the rest of the question alone. Where the question says itself what it takes it for, write the same answer again.`);
+  return DEFINED.test(q) || xs.every(x => idsOf(x.t, coin).some(named)) ? null : 'cannot';
 }
 /** The answer "cannot" as the page takes it: its words are the page's own, one sentence for every case; what goes with it is what was missing, which the next question is told, and the questions that can be asked instead */
 export function cannot(missing: readonly string[], choices: unknown, text: (x: unknown, n: number) => string, isStock: (t: string) => boolean, q = ''): { kind: 'cannot'; missing: string[]; note: string; next?: { id: string[]; en: string[] } } {
