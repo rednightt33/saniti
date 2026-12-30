@@ -52,6 +52,8 @@ def chat():
             SENT.append(body)
             if 'lama' in body['q']:
                 return slow.append(r)
+            if 'gagal' in body['q'] and p.fail:
+                return r.fulfill(status=424, json={'error': {'code': 'MODEL_BUSY', 'message': 'The AI is busy. Ask again in a minute.'}})
             if body.get('on', {}).get('t') == 'CRYPTO:BTC' and 'saham' not in body['q']:
                 return r.fulfill(json=coin(body['q']))
             if 'hari besar' in body['q'] or 'jejak' in body['q'] or 'uji' in body['q']:
@@ -70,7 +72,7 @@ def chat():
         browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True)
         try:
             p = browser.new_page(viewport={'width': 1000, 'height': 840})
-            p.errors, p.asked, p.last = [], [], {}
+            p.errors, p.asked, p.last, p.fail, p.slow = [], [], {}, True, slow
             p.on('pageerror', lambda e: p.errors.append(str(e)))
             p.route('**/*', route)
             p.goto('http://edge.test/host')
@@ -396,6 +398,91 @@ def test_a_question_under_way_is_stopped(chat):
     f.click('.cp .stop')
     assert 'Stopped.' in f.inner_text('.no0') and f.locator('.cp .stop').count() == 0
     ask(f, 'support')
+
+
+def late(p, body):
+    """the answer of a question that waits ("lama ...") comes now"""
+    for _ in range(50):
+        if p.slow:
+            return p.slow.pop().fulfill(json=body)
+        p.wait_for_timeout(20)
+    raise AssertionError('no question waits')
+
+
+def test_ask_again_asks_again_after_a_failure_and_after_stop(chat):
+    """The button of the page carried the chat's own attribute, and the chat took the press for one of its own (ERRORS M1751)."""
+    p, f = chat
+    f.fill('.cp textarea', 'gagal dulu')
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_selector('.no0 button')
+    p.fail, n = False, len(SENT)
+    f.click('.no0 button')
+    f.wait_for_selector('.an .by')
+    assert len(SENT) == n + 1 and SENT[-1]['q'] == 'gagal dulu' and not p.errors
+
+
+def test_a_reading_that_the_chart_no_longer_gives_ends_and_begins_again_when_it_does(chat):
+    """The timeframe was changed while the answer was on its way: "Reading the chart..." stayed for good, the buttons twice; back on 1D it said "Coba di 1D" for ever (ERRORS M1751)."""
+    p, f = chat
+    f.fill('.cp textarea', 'lama tandai')
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_selector('.cp .stop')
+    p.evaluate("window.move({ tf: '1h', tfName: '1H' })")
+    late(p, {**DAYS, 'ask': {**ASK, 'conds': [{**ASK['conds'][0], 'id': 'c1', 'st': 'negative'}]}, 'read': {**READ, 'conds': [{**READ['conds'][0], 'st': {'s': 'negative', 'l': {'mid': 0}}}]}})
+    f.wait_for_function("() => /Coba di 1D/.test(document.querySelector('.an p')?.innerText ?? '')")
+    f.wait_for_timeout(300)
+    assert f.locator('.an .wt').count() == 0 and f.locator('.an .kp').count() <= 1
+    p.evaluate("window.move({ tf: 'daily', tfName: '1D' })")
+    f.wait_for_function("() => /sejak Okt/.test(document.querySelector('.an p')?.innerText ?? '') && !/Coba di 1D/.test(document.querySelector('.an p').innerText)")
+
+
+def test_what_does_not_load_is_not_called_a_wrong_timeframe_and_can_be_tried_again(chat):
+    p, f = chat
+    p.evaluate("() => { const h = window.edgeChatHost; window.was = h.data; h.data = async () => { throw new Error('gone') } }")
+    ask(f, 'uji turun')
+    assert 'gagal dimuat' in f.locator('.an p').last.inner_text() and '1D' not in f.locator('.an p').last.inner_text()
+    p.evaluate('() => { window.edgeChatHost.data = window.was }')
+    f.click('.an [data-c="retry"]')
+    f.wait_for_function("() => !/gagal dimuat/.test(document.querySelector('.an p').innerText) && !document.querySelector('.an .wt')")
+    p.errors.clear()
+
+
+def test_marked_days_opened_again_stand_in_one_table(chat):
+    """A chart and a table of the last 21 days stood under those of the whole chart (ERRORS M1751)."""
+    p, f = chat
+    ask(f, 'tandai hari turun')
+    f.evaluate("""() => { const own = document.querySelector('.an .own'); own.insertAdjacentHTML('beforebegin', '<div class="kx">chart</div>'); own.insertAdjacentHTML('afterend', '<div class="rt"><table><tbody><tr><td>21 days</td></tr></tbody></table></div>') }""")
+    p.evaluate("window.move({ tf: '4h', tfName: '4H' })")
+    f.wait_for_timeout(100)
+    assert f.locator('.an table').count() == 1 and f.locator('.an .kx').count() == 0
+
+
+def test_an_answer_of_the_chart_that_was_left_does_not_take_the_field(chat):
+    """What was typed for BBCA went to INDY, whose answer arrived meanwhile (UD1057, ERRORS M1751)."""
+    p, f = chat
+    f.fill('.cp textarea', 'lama tandai')
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_selector('.cp .stop')
+    p.evaluate("window.move({ t: 'ABXX', name: 'ABXX' })")
+    f.fill('.cp textarea', 'support di mana')
+    late(p, DAYS)
+    f.wait_for_selector('.an .by')
+    assert f.locator('.cxr .far').count() == 0 and f.inner_text('.cxr b') == 'ABXX'
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_function('() => document.querySelectorAll(".an .by").length > 1')
+    assert asked_over()['t'] == 'ABXX'
+
+
+def test_why_over_the_days_picked_tells_those_days(chat):
+    """"Kenapa turun di sini?" over some days was answered with the newest one (ERRORS M1749)."""
+    p, f = chat
+    p.evaluate("window.move({ days: { from: '2026-11-20', to: '2026-12-10' } })")
+    f.fill('.cp textarea', 'lama kenapa turun')
+    f.press('.cp textarea', 'Enter')
+    f.wait_for_selector('.cp .stop')
+    late(p, {**past('hari besar'), 'seek': {'big': 4, 'any': 1}})
+    f.wait_for_function('() => document.querySelectorAll(".an .by").length > 0 && !document.querySelector(".an .wt")')
+    assert re.match(r'AAXX (naik|turun) [\d,]+% pada 20 Nov – 10 Des\. ', f.locator('.an p').last.inner_text())
 
 
 LOOK = """() => { const sizes = new Set(), cut = []; for (const e of document.querySelectorAll('body *')) { const t = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()), r = e.getBoundingClientRect(); if (!t || !r.width || getComputedStyle(e).visibility === 'hidden') continue;

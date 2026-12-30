@@ -11,7 +11,7 @@ const num = (t: string) => Number(/^\d{1,3}(?:\.\d{3})+$/.test(t) ? t.replace(/\
 const RESULT = /(?<![\d.,-])(\d+(?:[.,]\d+)*)\s*(?:saham|stocks?|emiten|%|persen|percent|kali lipat|x lipat|poin|points?)(?!\w)|\b(?:rp|idr|us\$)\s*(\d+(?:[.,]\d+)*)/gi;
 /** a note, of which the sentences that may not stand are gone. `known`: what was asked and what was written for it */
 export function cleared(note: string, known: string): string {
-  if (!note) return note; const has = new Set(numbersOf(known).flatMap(x => [x, Math.abs(x)])), near = (n: number) => [1, 1e3, 1e6, 1e9, 1e12, 1e-3, 1e-6, 1e-9, .1, 10, 100, .01].some(f => has.has(Number((n * f).toPrecision(12))));
+  if (!note) return note; const has = new Set(numbersOf(known.replace(/\d{4}-\d\d-\d\d/g, ' ') /* a day of a month is no count */).flatMap(x => [x, Math.abs(x)])), near = (n: number) => [1, 1e3, 1e6, 1e9, 1e12, 1e-3, 1e-6, 1e-9, .1, 10, 100, .01].some(f => has.has(Number((n * f).toPrecision(12))));
   return note.split(/(?<=[.!?])\s+(?=\S)/).filter(t => !notOurs(t) && ![...t.matchAll(RESULT)].some(m => { const n = num(m[1] ?? m[2]); return n > 1 && !near(n) && !near(n + 1) && !near(n - 1) && !near(100 - n) })).join(' ');
 }
 /** an answer of the model whose free sentences are held to that; `known`: the question, those before it, and what was written beside them */
