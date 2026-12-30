@@ -17,7 +17,7 @@ import { DAY, type Ind } from './keys.ts';
 import type { Message, Reply } from './model.ts';
 import { calledHere, saidOver } from './on-chart.ts';
 import { bareIn, cannot as cannotOf, isBare, standsIn, toldBare } from './no-figure.ts';
-import { COIN_STATE_RULE, WhichOne, asOn, asOpened, itemOf, kept, meantBy, meantOf, nameOf, namesIt, nextStates, optionsOf, readState, refitted, sayState, saidState, shortName, stateOf, termOf, termsIn, toldTerms, READS, howOf as howState, type Marked, type Meant, type Read1, type Term } from './marks.ts';
+import { COIN_STATE_RULE, WhichOne, asOn, asOpened, itemOf, kept, meantBy, meantOf, nameOf, namesIt, namesPair, nextStates, optionsOf, readState, refitted, sayState, saidState, shortName, stateOf, termOf, termsIn, toldTerms, READS, howOf as howState, type Marked, type Meant, type Read1, type Term } from './marks.ts';
 import { defaultsOf, drawnAs, type Row } from './states.ts';
 import { isState, type Lim, type State } from '../../edge-bff/shared/state-names.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
@@ -164,7 +164,7 @@ function here(b: Book, c: CoinCond, set: readonly string[], q: string, words: st
 /** a trader's word in the question and the coin's indicators it may mean */
 const options = (b: Book, S: Screener, t: Term, said: State | null, base: CoinCond, q?: string) => optionsOf(t, said, base as never, id => b.inds.get(id) as never, (b.coin.shown ?? []).filter(x => !x.id.startsWith('DV')), true, c => { try { return !!readCoin(b, S, { logic: 'all', need: 1, conds: [c as unknown as CoinCond], uni: { only: [] }, tf: b.coin.tf }).conds[0] } catch (e) { if (e instanceof Refused) return false; throw e } }, q).map(x => ({ ...x, c: here(b, x.c as unknown as CoinCond, [], '', ''), on: (b.coin.shown ?? []).some(y => y.id === x.i.id.split('.')[0]) }));
 function meant(b: Book, S: Screener, ts: readonly Term[], conds: CoinCond[], q: string, turns: readonly CoinTurn[]): { conds: CoinCond[]; term: Meant } | null {
-  for (const [at, c] of conds.entries()) { const t = meantBy(ts, c.i, true), said = saidState(c as never); if (!t || !said || c.lim || c.past || namesIt(q, b.inds.get(c.i) as never)) continue; const xs = options(b, S, t, c.st || c.op !== 'in' ? said : null, c, q), put = (x: CoinCond) => conds.map((y, k) => k === at ? { ...x, ...(c.g ? { g: c.g } : {}), ...(c.back ? { back: c.back } : {}) } : y); if (!xs.length) continue;
+  for (const [at, c] of conds.entries()) { const t = meantBy(ts, c.i, true), said = saidState(c as never); if (!t || !said || c.lim || c.past || namesIt(q, b.inds.get(c.i) as never) || namesPair(b.inds.get(c.i) as never, c as never, q)) continue; const xs = options(b, S, t, c.st || c.op !== 'in' ? said : null, c, q), put = (x: CoinCond) => conds.map((y, k) => k === at ? { ...x, ...(c.g ? { g: c.g } : {}), ...(c.back ? { back: c.back } : {}) } : y); if (!xs.length) continue;
     const was = turns.findLast(y => y.term?.w === t.w && y.term.i)?.term?.i, pick = xs.find(x => x.i.id === was) ?? (xs.length === 1 ? xs[0] : t.k === 'clear' ? xs.find(x => x.on) ?? xs.find(x => x.i.id === c.i) ?? xs[0] : null); return { conds: put((pick ?? xs[0]).c), term: { w: t.w, at, ...(pick ? { i: pick.i.id } : {}), ...(t.k === 'near' ? { near: 1 as const } : {}), st: said } } }
   return null;
 }

@@ -13,7 +13,7 @@ import { OWN as SETTINGS, listedOn, ownOf } from './listed.ts';
 import { asShown, asksMany, everTime, lasts, likened, numbered, overChart, readOf, soughtIn, stateRead, testHere, toldOn, type On, type Seek } from './on-chart.ts';
 import { heardIn, readings, toldHeard } from './heard.ts';
 import { bareIn, cannot, isBare, standsIn, toldBare } from './no-figure.ts';
-import { WhichOne, asOn, asOpened, itemOf, meantBy, namesIt, optionsOf, paramsOf, plainState, saidState, stateOf, termOf, termsIn, toldTerms, type Meant, type Term } from './marks.ts';
+import { WhichOne, asOn, asOpened, itemOf, meantBy, namedLength, namesIt, namesPair, optionsOf, paramsOf, plainState, saidState, stateOf, termOf, termsIn, toldTerms, type Meant, type Term } from './marks.ts';
 import { STATES, isState } from '../../edge-bff/shared/state-names.ts';
 import { AVERAGE, EACH as EVERY, averageOf, type Average } from './average.ts';
 import { INDEX } from './prices.ts';
@@ -531,9 +531,9 @@ function hereOn(said0: Said, on: On, S: Screener, cat: Cat, heard: string, q = '
 /** A trader's word in the question that stands for the indicator the model wrote (marks.ts): the condition with the indicator the word means here, or with none taken yet, where the person picks. Null where the question names the indicator, or a number of its own */
 function meant(ts: readonly Term[], a: Ask, q: string, turns: readonly Turn[], on: On, S: Screener): { ask: Ask; term: Meant } | null {
   for (const [at, c] of a.conds.entries()) {
-    const i = S.ind(c.i) as any, t = meantBy(ts, c.i, false), said = saidState(c); if (!t || !said || c.lim || c.with || namesIt(q, i)) continue; const one = (x: Cond) => ({ ...a, conds: a.conds.map((y, k) => k === at ? x : y) }), xs = optionsOf(t, c.st || c.op !== 'in' ? said : null, c, id => { try { return S.ind(id) as any } catch { return undefined } }, on.shown ?? [], false, x => { try { return !!readOf(S, S.ask(one(x)), on.tf) } catch (e) { if (e instanceof Refused) return false; throw e } }, q); if (!xs.length) continue;
+    const i = S.ind(c.i) as any, t = meantBy(ts, c.i, false), said = saidState(c); if (!t || !said || c.lim || c.with || namesIt(q, i) || namesPair(i, c, q)) continue; const long = namedLength(i, c, q), one = (x: Cond) => ({ ...a, conds: a.conds.map((y, k) => k === at ? x : y) }), xs = optionsOf(t, c.st || c.op !== 'in' ? said : null, c, id => { try { return S.ind(id) as any } catch { return undefined } }, on.shown ?? [], false, x => { try { return !!readOf(S, S.ask(one(x)), on.tf) } catch (e) { if (e instanceof Refused) return false; throw e } }, q, long); if (!xs.length) continue;
     const was = turns.findLast(y => y.term?.w === t.w && y.term.i)?.term?.i, shown = xs.filter(x => x.on), pick = xs.find(x => x.i.id === was) ?? (xs.length === 1 ? xs[0] : t.k === 'clear' ? shown[0] ?? xs.find(x => x.i.id === c.i) ?? xs[0] : null);
-    return { ask: S.ask(one((pick ?? xs[0]).c)), term: { w: t.w, at, ...(pick ? { i: pick.i.id } : {}), ...(t.k === 'near' ? { near: 1 as const } : {}), st: said } };
+    return { ask: S.ask(one((pick ?? xs[0]).c)), term: { w: t.w, at, ...(pick ? { i: pick.i.id } : {}), ...(t.k === 'near' ? { near: 1 as const } : {}), st: said, ...(long === null ? {} : { n: long }) } };
   }
   return null;
 }

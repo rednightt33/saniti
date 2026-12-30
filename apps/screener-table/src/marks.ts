@@ -104,6 +104,10 @@ export function namedKeys(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'> & Partial<Pick
     const n = numberOf(o as never), said = wrote.has(q.k.toLowerCase()) || wrote.has(String(q.l ?? '').toLowerCase()) || n !== null && named(n) || NAMED.some(([a, b]) => a.test(o.t) && b.test(words)); if (said) for (const k of Object.keys(own)) out.add(k) }
   return out;
 }
+/** The length the question itself names for a condition ("smart money 10 hari"), or null: another indicator that the word may mean takes it too, so that it is never the chart's own in its place without a word (ERRORS M1744) */
+export function namedLength(i: Ind, c: Pick<Cond, 'p' | 'x' | 'br'> & Partial<Cond>, q: string): number | null { const N0 = { window: -1, length: -1 }, ks = namedKeys(i, c, [], N0, q); for (const y of i.p) { const o = y.o[c.p[y.k]] as { s: Params }, k = Object.keys(o.s ?? {})[0] ?? y.k, n = c.x?.[y.k] ?? o.s?.[k]; if (k in N0 && ks.has(k) && typeof n === 'number') return n } return null }
+/** a pair the question names in numbers ("MA20 sama MA50"): it says which indicator is meant, and no other stands in for it */
+export const namesPair = (i: Ind, c: Pick<Cond, 'p'>, q: string): boolean => i.p.some(y => { const t = (y.o[c.p[y.k]] as { t: string }).t, ns = t.match(/\d+/g); return !!ns && ns.length > 1 && saysChoice(t, q) });
 /** Two of one indicator stand on the chart and the question does not say which: the person says it */
 export class WhichOne extends Error { readonly names: string[]; /** the chart each stands on, where it is not the one in front */ readonly on: string[]; constructor(names: string[], on: string[] = []) { super('Which one?'); this.names = names; this.on = on } }
 /** of an indicator that is not on the chart: the lengths the Terminal opens it with, but for those the question names. Whose trades and which market stay as they were written */
@@ -151,19 +155,19 @@ export const saidState = (c: Pick<Cond, 'op' | 'v' | 'st'>): State | null => c.s
 
 /* ---- the indicators a word may mean ---- */
 /** a word of the question, and which of its indicators was taken: none yet, where the person picks. `at`: the condition it stands in */
-export interface Meant { w: string; at: number; i?: string; near?: 1; /** what the question said of it */ st?: State }
+export interface Meant { w: string; at: number; i?: string; near?: 1; /** what the question said of it */ st?: State; /** the length the question names, which each of its indicators takes */ n?: number }
 export const termOf = (w: unknown): Term | undefined => TERMS_ALL.find(t => t.w === w);
 /** whether a question names a choice itself: its numbers ("MA20 sama MA50"), or whose it is */
 const saysChoice = (t: string, q: string): boolean => { const ns = t.match(/\d+/g); return ns ? ns.every(n => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(q)) : NAMED.some(([a, b]) => a.test(t) && b.test(q)) };
 /** a condition with the settings its word names, in place of what the catalog or the chart has there; one the question names itself (`q`) stays, and so does another than the usual one that was written */
 const withSet = <C extends Cond>(c: C, i: Entry, x: Item, q0 = ''): C => (x.set ?? []).reduce((c, [k, t]) => { const y = i.p.find(y => y.k === k); if (y && q0 && (c.p[k] !== y.d || saysChoice(y.o[c.p[k]].t, q0))) return c; const q = i.p.find(y => y.k === k), n = q ? q.o.findIndex(o => o.t === t) : -1; if (!q || n < 0) return c; const { [k]: _, ...x0 } = c.x ?? {}, own = new Set(q.o.flatMap(o => Object.keys(o.s))), as = c.as && Object.fromEntries(Object.entries(c.as).filter(([y]) => !own.has(y))), { as: _a, x: _x, ...rest } = c; return { ...rest, p: { ...c.p, [k]: n }, ...(Object.keys(x0).length ? { x: x0 } : {}), ...(as && Object.keys(as).length ? { as } : {}) } as C }, c);
 /** The conditions a word can stand for, each with the settings its indicator has on the chart. `read`: whether this chart can tell it */
-export function optionsOf<C extends Cond>(t: Term, said: State | null, base: C, get: (id: string) => Entry | undefined, shown: readonly OnChart[], coin: boolean, read: (c: C) => boolean, /** the question */ q = ' '): { x: Item; i: Entry; c: C; on: boolean }[] {
+export function optionsOf<C extends Cond>(t: Term, said: State | null, base: C, get: (id: string) => Entry | undefined, shown: readonly OnChart[], coin: boolean, read: (c: C) => boolean, /** the question */ q = ' ', /** the length it names (namedLength) */ long: number | null = null): { x: Item; i: Entry; c: C; on: boolean }[] {
   const out: { x: Item; i: Entry; c: C; on: boolean }[] = [], here = (id: string) => shown.some(x => x.id === id.split('.')[0]); for (const x of ((coin ? t.c : t.i) ?? []).map(itemOf)) {
     const i = get(x.id), st = stateFor(t, x, said); if (!i || !st) continue; const f = i.f.find(y => y.k === (x.f ?? (st === 'on' ? i.f.find(y => y.kind === 'signal')?.k : (i.f.find(y => y.kind === 'number') ?? i.f[0]).k))); if (!f) continue;
     const c0 = { id: base.id, i: i.id, f: f.k, op: f.kind === 'signal' ? 'in' : f.kind === 'line' ? 'ab' : 'gt', v: f.kind === 'number' ? 0 : null, v2: null, n: 1, p: Object.fromEntries(i.p.map(q => [q.k, q.d])), sh: 0, br: '', two: 0, pick: x.pick ?? (f as { pick?: { v: string }[] }).pick?.[0].v ?? '', tf: DAY, ...(base.w ? { w: base.w } : {}), ...(base.times ? { times: base.times } : {}), ...(st === 'on' ? {} : { st }) } as unknown as C;
     if (base.i === i.id && base.f === f.k) { const c = withSet({ ...base, ...(st === 'on' ? {} : { st }) }, i, x, q) /* the one written, with what the question named of it */; if (read(c)) out.push({ x, i, c, on: here(i.id) }); continue }
-    const own = shown.find(y => y.id === i.id), as = own ? kept(i.id, own.params) : coin ? undefined : asOpened(i, c0, [], ''), c = withSet(as && Object.keys(as).length ? { ...c0, as } : c0, i, x); if (read(c)) out.push({ x, i, c, on: here(i.id) }) }
+    const own = shown.find(y => y.id === i.id), as0 = own ? kept(i.id, own.params) : coin ? undefined : asOpened(i, c0, [], ''), key = long !== null && (['window', 'length'] as const).find(k => typeof (defaultsOf(i.id) as Params)[k] === 'number'), as = key ? { ...as0, [key]: long } as Params : as0, c = withSet(as && Object.keys(as).length ? { ...c0, as } : c0, i, x); if (read(c)) out.push({ x, i, c, on: here(i.id) }) }
   return t.k !== 'shown' ? out : out.some(o => o.on) ? out.filter(o => o.on) : out.slice(0, 5);
 }
 /** The word that stands for the indicator the model wrote: a name in the question itself goes before it, and a word that has one plain meaning before one that has several */
@@ -196,7 +200,7 @@ export function plainState(i: Entry, c: SaidCond, at: string, /** the settings o
     case 'positive': return out0(1); case 'negative': return out0(-1); case 'rising': return f.ch ? out('above', 0, null, { change: 5 }) : none(); case 'falling': return f.ch ? out('below', 0, null, { change: 5 }) : none(); case 'turns_up': return out('crosses_above', mid); case 'turns_down': return out('crosses_below', mid); default: return none() }
 }
 /** a word as an earlier answer has it, held to what it can be */
-export function meantOf(x: any): Meant | undefined { const t = x && typeof x === 'object' && termOf(x.w); return !t ? undefined : { w: t.w, at: Number.isInteger(x.at) && x.at >= 0 && x.at < 20 ? x.at : 0, ...(typeof x.i === 'string' && x.i.length <= 20 ? { i: x.i } : {}), ...(x.near ? { near: 1 as const } : {}), ...(isState(x.st) ? { st: x.st } : {}) } }
+export function meantOf(x: any): Meant | undefined { const t = x && typeof x === 'object' && termOf(x.w); return !t ? undefined : { w: t.w, at: Number.isInteger(x.at) && x.at >= 0 && x.at < 20 ? x.at : 0, ...(typeof x.i === 'string' && x.i.length <= 20 ? { i: x.i } : {}), ...(x.near ? { near: 1 as const } : {}), ...(isState(x.st) ? { st: x.st } : {}), ...(Number.isInteger(x.n) && x.n >= 1 && x.n <= 500 ? { n: x.n } : {}) } }
 /** the settings of a marked condition as the chart has them now, but for those that were its question's own (the button Update) */
 export function refitted(i: Entry, c: Cond, shown: readonly OnChart[]): Cond {
   if (!shown.some(x => x.id === i.id)) return c; const { as: was, ...bare } = c, mine = new Set<string>(); let now: Params | undefined; try { now = asOn(i, bare as Cond, [], shown, '', '') } catch (e) { if (e instanceof WhichOne) return c; throw e } if (!now) return c;

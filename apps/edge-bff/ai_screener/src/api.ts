@@ -75,7 +75,7 @@ export interface Start { on: boolean; models: Model[]; prices_at: string | null;
 /** a stock left out of an answer: it did not trade on the newest day (last on `day`), or a split or rights issue of `day` is not in its price */
 export interface Aside { t: string; why: 'trade' | 'price'; day: string | null }
 /** a word and the indicator it was taken for; `at`: the condition it stands in */
-export interface Meant { w: string; at: number; i?: string; near?: 1; st?: string }
+export interface Meant { w: string; at: number; i?: string; near?: 1; st?: string; n?: number }
 export interface MeantItem { i: string; /** its name, and what it reads in a word or two */ n: string; r: string; on?: 1; ask: Ask; words: Told; read: unknown }
 export interface Act { id: string; en: string; ask?: Ask; term?: Meant; tells?: string; /** the other days of the stock that were like these */ alike?: AlikeAsk & { t: string } }
 export interface Turn { term?: Meant; alike?: AlikeAsk; seek?: SeekAsk; /** the first stocks of the answer as they stood on the page */ top?: string[]; q: string; ask?: Ask; table?: Tabled['table']; /** an answer without stocks, its words in `said` */ kind?: 'cannot' | 'explain'; part?: Facts['part']; over?: string; test?: Asked; said?: string; gone?: string[]; stock?: string }
