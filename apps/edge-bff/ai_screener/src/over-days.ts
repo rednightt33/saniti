@@ -7,6 +7,9 @@ import { holds } from '../../shared/screen-parts.ts';
 import { BOARDS, INVESTORS, type FlowRows } from '../../terminal/src/calc/flow.ts';
 import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 
+/** the same of a coin's chart, in one file with the formulas (over-coin.ts) */
+export { bigCoin, levelsOf, nowOf, overCoin } from './over-coin.ts';
+
 export interface ReadCond { id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; with?: { def: SeriesDef; br: string } }
 /** what the service gives to read them by (apps/screener-table src/on-chart.ts) */
 export interface DaysRead { tf: string; conds: ReadCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][]; classes: Record<string, string>; /** of a test: the days of a split the prices are not adjusted for, and how far back the conditions look */ torn?: string[]; look?: number }

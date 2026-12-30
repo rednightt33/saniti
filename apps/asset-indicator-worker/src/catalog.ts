@@ -17,6 +17,7 @@ import { readParams } from '../../edge-bff/terminal/src/data/unreadParams.ts';
 import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
 import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import { TF_S } from './bars.ts';
+import { CONTRACT, DRAWING, LATE } from './contract.ts';
 import { MEANS } from './means.ts';
 import type { Means } from './means.ts';
 import type { Window } from './relative.ts';
@@ -48,31 +49,6 @@ const FIGURES = new Set(['alpha_block_money.vol_z', 'alpha_block_money.fa_ratio'
 const NOTES: Record<string, string> = { 'supertrend.direction': '1 up trend, -1 down trend', 'psar.direction': '1 up trend, -1 down trend', 'alpha_volatile.direction': '1 inside the Z band, -1 outside' };
 const LINES = new Set(['alpha_price_structure_v2.developing_price']);
 
-/** a contract's outputs in words; null: it only drives the drawing, or repeats another output */
-type Said = Record<string, [string, Kind] | null>;
-const DRAWING: Said = { up: null, lo: null, bar: null, hit: null, tone: null, st: null, px: null };
-const CONTRACT: Record<string, Said> = {
-  dv_cvd_futures: { cvd: ['CVD, futures (coins)', 'running'], delta: ['Taker buy minus sell, futures (coins)', 'figure'] },
-  dv_cvd_spot: { cvd: ['CVD, spot (coins)', 'running'], delta: ['Taker buy minus sell, spot (coins)', 'figure'] },
-  dv_open_interest: { oi: ['Open interest (coins)', 'figure'], change: ['Open interest, change over 12 candles (%)', 'figure'] },
-  dv_funding: { rate: ['Running funding rate (% a year)', 'figure'], paid: ['Last paid funding rate (% a year)', 'figure'] },
-  dv_liquidations: { short: ['Shorts liquidated (USDT)', 'figure'], long: ['Longs liquidated (USDT, written below zero)', 'figure'], bar_s: ['Unusually many shorts liquidated', 'flag'], bar_l: ['Unusually many longs liquidated', 'flag'] },
-  dv_long_short: { ls: ['Accounts that are long (%)', 'figure'] },
-  dv_short_interest: { short: ['Accounts that are short (%)', 'figure'] },
-  dv_ls_zscore: { z: ['Long/short ratio, distance from its 30-day mean (standard deviations)', 'figure'], ls: ['Long accounts per short account', 'figure'], mean: null },
-  dv_ls_top: { all: null, top: ['Top traders\' positions, long (%), a day late', 'figure'] },
-  dv_oi_flow: { xl: ['Longs opened (% of open interest)', 'figure'], xs: ['Shorts opened (% of open interest)', 'figure'], yl: ['Longs closed (% of open interest, written below zero)', 'figure'], ys: ['Shorts closed (% of open interest, written below zero)', 'figure'], open_l: null, open_s: null, close_l: null, close_s: null },
-  dv_trap: { trap_l: ['Longs of 3 days now at a loss (USDT, written below zero)', 'figure'], trap_s: ['Shorts of 3 days now at a loss (USDT)', 'figure'], big_l: ['Unusually many longs at a loss', 'flag'], big_s: ['Unusually many shorts at a loss', 'flag'], in_l: ['Average entry of the longs of 3 days', 'line'], in_s: ['Average entry of the shorts of 3 days', 'line'], share: ['Longs\' part of all that is at a loss, points from half', 'figure'], ratio: null },      // the two sides against each other: said by trap_l and trap_s already
-  dv_inventory: {}, dv_inventory_price: {},                  // a running count from a candle the chart chooses
-  dv_entry: {},                                              // counted over a period, not per candle: sheet.ts `entries`
-  dv_taker_futures: { pct: ['Buyers\' part of the taker volume, futures (%)', 'figure'], big_b: ['Buyers unusually strong, futures', 'flag'], big_s: ['Sellers unusually strong, futures', 'flag'], share: null, buy: null, sell: null },
-  dv_taker_spot: { pct: ['Buyers\' part of the taker volume, spot (%)', 'figure'], big_b: ['Buyers unusually strong, spot', 'flag'], big_s: ['Sellers unusually strong, spot', 'flag'], share: null, buy: null, sell: null },
-  dv_strength: { fut: ['How lopsided the takers are, futures (times the usual, above zero: buyers)', 'figure'], spot: ['How lopsided the takers are, spot (times the usual, above zero: buyers)', 'figure'], up_s: null, up_f: null, dn_s: null, dn_f: null, pf: null, ps: null },
-  dv_absorption: { took_l: ['Selling absorbed (USDT)', 'figure'], took_s: ['Buying absorbed (USDT, written below zero)', 'figure'], big: ['A large flow the price did not follow', 'flag'], net: ['Net taker flow, futures (USDT)', 'figure'], ret: null, usual: null },
-  dv_bubbles: {},                                            // the large ones of dv_absorption, drawn on the price
-};
-/** outputs of a file that comes a day later (terminal/src/data/derivativeRows.ts FROM_FILE: what the live candles do not give either) */
-const LATE = new Set(['dv_ls_top.top']);
 export const said = (key: string, k: string): [string, Kind] | null | undefined => k in FORMS || k in DRAWING ? null : CONTRACT[key] ? CONTRACT[key][k] : undefined;
 /** the windows and the line of an indicator come from its own settings in the registry (ref, ref_avg, ref_len, ref_sd, ref_pct); one without them is read like the Taker's (20 and 100). */
 const USUAL: Window = { avg: 20, len: 100 };

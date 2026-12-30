@@ -13,7 +13,7 @@
    panel opened from the rail in Full screen stayed open after leaving while its choice said folded (a reload folded it); the
    next life in Full screen read the rail's opening as "open before" and folded it, and leaving then opened a panel that had
    been folded before Full screen; the maximised pane hid the rail with the whole right column. */
-import { store } from '../app/context';
+import { rightFold, store } from '../app/context';
 import { onEveryDispose } from '../app/life';
 
 export type PanelName = 'stats' | 'right' | 'flow';
@@ -31,7 +31,7 @@ const ws = () => byId('workspace'), mainCol = () => document.querySelector('.mai
 const PANELS: Record<PanelName, Panel> = {
   stats:{ get:() => store.get('ml.stats.collapsed'), put:v => v === null ? store.remove('ml.stats.collapsed') : store.set('ml.stats.collapsed', v),
     folded:() => !!ws()?.classList.contains('left-collapsed'), fold:() => byId('statsCollapse')?.click(), open:() => byId('statsExpand')?.click() },
-  right:{ get:() => store.get('ml.broker.collapsed'), put:v => v === null ? store.remove('ml.broker.collapsed') : store.set('ml.broker.collapsed', v),
+  right:{ ...rightFold,
     folded:() => !!ws()?.classList.contains('right-collapsed'), fold:() => byId('rpCollapse')?.click(), open:() => byId('rpExpand')?.click() },
   flow:{ get:() => store.get('ml.flow.collapsed'), put:v => v === null ? store.remove('ml.flow.collapsed') : store.set('ml.flow.collapsed', v),
     folded:() => !!mainCol()?.classList.contains('flow-collapsed'), fold:() => byId('flowCollapse')?.click(), open:() => byId('flowCollapse')?.click() }

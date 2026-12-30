@@ -25897,7 +25897,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the branch; tested by its author only)
+### M1712 — Beside a coin's chart the change of the open interest, and the positions opened and closed, were counted in dollars though told in percent (found 2026-12-30 by the agent, on the first questions to the real model, before any page asked them; fixed the same day in `5f8b4c68d`, on the beta; tested by its author only)
+
+- **Symptom:** "kalau open interest turun lebih dari 3% tapi harganya naik, 24 jam kemudian biasanya gimana?" on BTC's real candles of an hour gave 164 cases; a count made apart from it, from the contract's own rows, gave 111. No reader saw it: the engine with it ran on `screener-table-beta` for less than an hour, and no page asked it of a coin.
+- **Verified root cause (code):** `apps/screener-table/src/coin.ts` set the indicators' unit to `USDT` for every output that has the setting. The change of the open interest was then that of its worth, which falls with the price while nobody closes a thing; the longs and shorts opened and closed (DV10) were dollars under the words "% of open interest".
+- **Why no test saw it:** `tests/coin.test.ts` held the page's figures against the same formula with the same settings, so both were wrong together.
+- **General class:** a setting of an indicator taken over for all its outputs, where it changes what some of them mean; and a test whose expected value comes by the way it tests.
+- **Solution:** the unit is dollars only for an output told in dollars; every other one keeps the chart's own. A new test holds all 40 figures of the contract against the Terminal's indicators **as they stand on the chart**: a percentage the same number, an amount the same coins times the price (red with the old line). The case itself: 111, 49 up and 62 down, mean −0.14%, profit factor 0.85, the same both ways.
+- **Lesson:** a figure is checked against one that is come by another way.
+
+### M1711 — The Terminal's chat kept the chart's candles until the day changed (found 2026-12-30 by the agent, reading the code for stage 3; reproduced and fixed the same day in `fd5b428b4`, on the beta; tested by its author only)
+
+- **Symptom:** on candles shorter than a day a second question about marked candles, a test or big moves on the same day missed the candles that had closed since the first; on daily candles with live prices the day's candle stayed as it was at the first question. Reproduced beside a made-up coin: a new candle at 48,777.25 came between two questions, and the second still answered from the old ones.
+- **Verified root cause (code and the test):** `apps/edge-bff/ai_screener/src/beside-chart.ts` `mine()` kept what `H.data()` gave by ticker, timeframe and the last **day** (`chart.to`), not by the candles themselves.
+- **General class:** something kept by a key coarser than the thing it holds: here every timeframe under a day, and every price that runs.
+- **Solution (fixed, UD1045):** the chart tells a stamp of the candles it holds (how many, the newest one's time, price and volume: `apps/edge-bff/shared/chart-chat.ts` `stamp`), and what was read is kept by it: for IDX shares on 15 minutes to 4 hours as for coins. The two others that keep something of the chart, the times like the days picked and the drawings, hold no candles of their own.
+- **Test:** `apps/edge-bff/tests/test_ai_screener_beside_chart.py` `test_an_answer_of_a_coin_stands_until_it_is_updated`: red with the old key, green with the new one.
+- **Lesson:** what is kept of a running chart is kept by its newest candle, never by its date.
+
+### M1710 — Ten tests of the Screener page did not start after stage 2 of the Terminal's chat: a light file had begun to load the formulas (found 2026-12-30 by CI, run 52605234032; fixed in `3fb5688b0`, on the beta; tested by its author only)
 
 - **Symptom:** `tests/test_screener2_browser.py`, ten errors at setup, "the invented service did not start"; `Backend tests` red on `dc0d96b96`. No site was touched: the engine and both sites ran and answered.
 - **Verified root cause (code, the stand run by hand):** `verification/screener/new_screener/serve.mjs` packs `apps/screener-table/src/screen.ts` by itself. Since `9897ff32e` that file reads a series by name (`exact.ts`, for "RSI 10") through `build.ts`, which brings the table's builder and the lab's formulas (`@edge-lab`) with it, and those are not there. The agent had not run these tests: they need a PostgreSQL, and the local one stood still.

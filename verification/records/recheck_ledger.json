@@ -75062,7 +75062,7 @@
    "tested_out_by": "none",
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI chat in the Terminal's right panel (a lab module)",
    "recheck_action": "Whether anything else that packs a file of the engine alone (the stands under verification/screener, the pages) brings the formulas in.",
@@ -75451,6 +75451,91 @@
     "322447c9a"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-coins",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1045",
+   "title": "The AI chat over a coin's chart, stage 3a",
+   "finding": "To check: that a question over a coin's chart is of that coin, with another coin's name says to open it, and about shares is read as without a chart; that support, resistance and the averages are those of EDGE Price Structure V2 and of sums of your own on every timeframe, also on longer candles put together from the chart's, and that shorter ones are said not to be there; that every candle marked by a futures' figure is one on which the Terminal's own indicator has that figure, up to the last closed candle and not one later; that a big candle's liquidations and net taker are the contract's; that a test gives the cases, win rate, averages and profit factor of sums of your own, for a stock too; that what a figure is now is of the candle the answer names, and its place among its last hundred is counted right; that an answer stands still while the price moves and Update works it out from the chart as it stands, without a question to the model; that a feed that stands still is not told as of now; that a coin without a contract is told so; that picking candles adds no indicator; that the right side of a coin holds the chat alone, on wide and narrow windows, and the stocks' panel and fold are untouched; that prices and amounts are in US$ with the coin's own decimals; that the public Terminal is as before.",
+   "fix_commits": [
+    "4dddb6745",
+    "fd5b428b4",
+    "26531b7f3",
+    "40ad1f9be",
+    "4b6115eb5",
+    "5f8b4c68d"
+   ],
+   "fix_note": "apps/screener-table/src/coin.ts, ask.ts; apps/edge-bff/ai_screener/src/over-coin.ts, beside-coin.ts, beside-chart.ts, beside-past.ts; apps/edge-bff/terminal/src/app/lab/chat/, app/rail.ts, main.ts, app/context.ts",
+   "author_test": "By its author: apps/screener-table/tests/coin.test.ts, ai_screener/tests/beside-coin.test.ts, chat_frames.test.ts, tests/test_ai_screener_beside_chart.py, chat_check.mjs; BTC's real figures against a count made apart from it (the mock-ups). Five questions to the paid model on 2026-12-30, all read right (one at the second try).",
+   "evidence": "EXEC.md, UD1045"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1711"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Two questions with a candle closed between them, on IDX shares on 15 minutes to 4 hours and on coins; a price that moves within the candle; whether anything else keeps a part of a running chart by its date.",
+   "key": "agent_20261230-terminal-chat/M1711",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1711",
+   "title": "The chat kept the chart's candles until the day changed",
+   "finding": "On candles shorter than a day a second question about marked candles, a test or big moves on the same day missed the candles that had closed since the first; on daily candles with live prices the day's candle stayed as it was at the first question.",
+   "fix_commits": [
+    "4dddb6745",
+    "fd5b428b4"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/beside-chart.ts (mine), apps/edge-bff/shared/chart-chat.ts (stamp)",
+   "author_test": "By its author: tests/test_ai_screener_beside_chart.py, red with the old key and green with the new one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1711"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1712"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Every figure of the contract named in a question, in percent and in dollars, on several coins and timeframes, against the Terminal's own indicator with its settings as they stand.",
+   "key": "agent_20261230-terminal-chat/M1712",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1712",
+   "title": "Percentages of the open interest counted in dollars",
+   "finding": "\"kalau open interest turun lebih dari 3% tapi harganya naik, 24 jam kemudian biasanya gimana?\" on BTC's candles of an hour gave 164 cases, where the contract's own rows give 111; longs and shorts opened and closed were dollars under the words \"% of open interest\".",
+   "fix_commits": [
+    "5f8b4c68d"
+   ],
+   "fix_note": "apps/screener-table/src/coin.ts (ofContract: the unit by the output)",
+   "author_test": "By its author: tests/coin.test.ts, red with the old line; the case counted apart from it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1712"
   }
  ]
 }
