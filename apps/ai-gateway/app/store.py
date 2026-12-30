@@ -15,7 +15,7 @@ READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdi
          'SELECT verdict FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
-         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT s.about, r.waits_at FROM ai_trader.said s, ai_trader.talk t, ai_trader.run r LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
+         'SELECT entry, launched FROM ai_trader.strategy LIMIT 0', 'SELECT figures FROM ai_trader.replay LIMIT 0', 'SELECT words, told_at FROM ai_trader.added LIMIT 0', 'SELECT s.about, r.waits_at FROM ai_trader.said s, ai_trader.talk t, ai_trader.run r LIMIT 0', 'SELECT setup, strategy_id FROM ai_trader.alarm LIMIT 0', 'SELECT signal_id, why_not, stop_distance, by_edge, trade_id, near_stop_pct FROM ai_trader.decision LIMIT 0', 'SELECT answer, result_r FROM ai_trader.signal LIMIT 0')
 # its trades that ended and that it said nothing of: once they are over, and once more when their three days after are known
 TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t.entry, t.exit, t.ended_by, t.by_rule, coalesce(jsonb_object_agg(m.moment, m.figures - 'frames') FILTER (WHERE m.moment IS NOT NULL), '{}') AS moments
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
@@ -110,6 +110,14 @@ class Store:
             out.setdefault(r['strategy_id'], []).append(r)
         return out
 
+    async def replayed(self, trader):
+        """{strategy id: (what EDGE counted of it, what its own test said on the same coins)}"""
+        out = {r['strategy_id']: (r, []) for r in await self._all('SELECT r.*, s.trader FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %s', (trader,))}
+        for x in await self._all('''SELECT r.strategy_id, x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) JOIN ai_trader.experiment_coin x
+                ON x.experiment_id = (r.figures -> 'test' ->> 0)::bigint AND x.rule = r.figures -> 'test' ->> 1 WHERE s.trader = %s AND r.figures -> 'coins' ? x.ticker::text ORDER BY x.ticker''', (trader,)):
+            out[x['strategy_id']][1].append(x)
+        return out
+
     async def traded(self, trader):
         """{strategy id, which is one version of it: what its trades made on each coin}"""
         out = {}
@@ -165,7 +173,7 @@ class Store:
         return await self._all(STRATEGIES, (trader,))
 
     async def versions(self, trader, name):
-        return await self._all('SELECT name, version, status, rules, reason, trades, hold_hours, created_at, entry FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
+        return await self._all('SELECT strategy_id, name, version, status, rules, reason, trades, hold_hours, created_at, entry FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC', (trader, name))
 
     async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None, launched=False):      # experiments: {number: the rule it uses there}
         """the next version of `name`, and with it the alarm that is its entry rule: (that alarm, its state, how often it rang in the past). Two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
@@ -268,7 +276,7 @@ class Store:
                 UNION SELECT a.at, jsonb_build_array(a.words) FROM ai_trader.added a JOIN ai_trader.run USING (run_id) WHERE trader = %(t)s AND NOT run.owner AND a.owner ORDER BY at DESC LIMIT 10''', {'t': trader, 'q': f'%{told}%'}) for x in r['reasons'] if x.startswith(told)],
             'talk': await self._all("SELECT s.at, s.by, s.words, s.talk_id FROM ai_trader.said s JOIN ai_trader.talk t USING (talk_id) WHERE t.trader = %s AND s.at > now() - interval '7 days' ORDER BY s.said_id DESC LIMIT 12", (trader,)),
             'files': await self._all('SELECT file_id, created_at, name, about, size FROM ai_trader.file WHERE trader = %s ORDER BY file_id DESC LIMIT %s', (trader, newest)),
-            'strategies': await self.strategies(trader),
+            'strategies': await self.strategies(trader), 'replayed': await self.replayed(trader),
             'experiments': await self._all(TESTS.format(where='') + ' LIMIT %s', (trader, newest)),
             'counts': await self._one('SELECT count(*) AS all, count(r.experiment_id) AS finished, count(*) FILTER (WHERE r.verdict = \'supported\') AS supported FROM ai_trader.experiment e '
                                       'LEFT JOIN ai_trader.experiment_result r USING (experiment_id) WHERE e.trader = %s', (trader,)),

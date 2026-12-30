@@ -196,6 +196,55 @@ def test_the_past_goes_back_as_far_as_the_owner_of_the_address_asks(gateway, dat
     assert [whose.trader('GET', '/data/history.csv', query + x) for x in ('&from=2020-01-08&experiment=1', '&ticker=CRYPTO:HYPE', '&x=1', '&from=2020-01-08&from=2021-01-08')] == [None] * 4, 'nothing else may be changed'
     assert rows(database, "SELECT asked->>'from', asked->>'to' FROM ai_trader.call WHERE name = 'history.csv' AND ok AND asked ? 'to' ORDER BY call_id DESC LIMIT 1") == [('2021-01-01', '2021-12-31')]
     assert '; from ' not in says(gateway, 'register_experiment', **IDEA), 'where nothing further back is published nothing is said'
+    # from when on it was given the past, for EDGE's own count of the same dates (replayed.py): the usual one, from a day, and from where there is something at all
+    fake.reach = {'from': begin, 'begins': {}}
+    try:
+        for q in ('', '&from=2021-01-01&to=2021-12-31', '&from=2019-01-01'):
+            assert httpx.get(link + q).status_code == 200
+    finally:
+        fake.reach = None
+    assert rows(database, "SELECT (asked->>'begins')::float FROM ai_trader.call WHERE name = 'history.csv' AND ok ORDER BY call_id DESC LIMIT 3") == [(begin,), (1609459200,), (1790600400,)]
+
+
+def test_the_journal_says_what_edge_counted_beside_its_own_test(gateway, database):
+    """the user 2026-12-30: "menggunakan hitungan AI sebagai prioritas utama. Jadi AI juga bisa melihat hasil hitungan edge. Kemudian kalau ada anomali kan dia bisa share di error handoff-nya" """
+    import psycopg
+    from psycopg.types.json import Jsonb
+    from app.replayed import HEAD
+    rule = {'side': 'long', 'timeframe': '1h', 'coins': [BTC], 'stop_atr': 2, 'target_atr': 3, 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 50}]}
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        ids = [c.execute("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry) VALUES ('claude-beside', %s, 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s) RETURNING strategy_id", (n, e and Jsonb(e))).fetchone()[0] for n, e in (('no_rule', None), ('fresh', rule), ('away', rule), ('both', rule))]
+        n = c.execute("INSERT INTO ai_trader.experiment (trader, hypothesis, rules, tickers, timeframe, indicators) VALUES ('claude-beside', 'an idea of twenty letters', 'rules of twenty letters', %s, '1h', '{}') RETURNING experiment_id", ([BTC],)).fetchone()[0]
+        c.execute("INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, note) VALUES (%s, 'claude-beside', 'unclear', 1, 'a note of twenty letters')", (n,))
+        c.execute("INSERT INTO ai_trader.experiment_coin (experiment_id, trader, rule, ticker, verdict, trades, win_rate_pct, average_net_pct) VALUES (%s, 'claude-beside', 'A', %s, 'unclear', 52, 50, .76)", (n, BTC))
+        made = {'test': [n, 'A'], 'since': 1, 'all': [89, 41.57, 7.02, -5.43, -.26, -1.65, 1.18, .92], 'same': [89, 41.57, 7.02, -5.43, -.26, -1.65, 1.18, .92], 'from': 1}
+        c.execute('INSERT INTO ai_trader.replay VALUES (%s, now(), now(), %s, NULL), (%s, now(), NULL, NULL, %s)', (ids[3], Jsonb({**made, 'coins': {BTC: {k: v for k, v in made.items() if k != 'test'}}}), ids[2], 'BTC: no files'))
+    j = says(gateway, 'read_journal', trader='claude-beside')
+    assert f'# Strategies, the newest version of each. {HEAD}' in j and 'Your own count is the main one: no trade is held back because of EDGE' in HEAD
+    assert 'Counted by EDGE: 89 trades, 42% won, -0.26% a trade (95% CI -1.65 to +1.18, profit factor 0.92, average win +7.02%, loss -5.43%). On the dates of your test ' + f'{n} it goes in 89 times, you counted 52. THEY DIFFER.' in j
+    assert j.count('EDGE has not counted it yet.') == 1 and 'EDGE could not count it: BTC: no files' in j, 'of one without an entry rule nothing is said'
+    one_ = says(gateway, 'read_journal', trader='claude-beside', strategy='both')
+    assert f'THEY DIFFER.\n- BTC: 89 trades, 42% won, -0.26% a trade' in one_ and '; on the dates of your test 89 trades, you counted 52' in one_
+    assert HEAD not in says(gateway, 'read_journal', trader='claude-ten')
+
+
+def test_a_count_is_asked_of_the_indicator_service():
+    import asyncio
+    import json as js
+    from app.worker import Unavailable, Worker
+    got = []
+
+    def answer(r):
+        got.append((r.url.path, js.loads(r.content)))
+        return httpx.Response(200, json={'rules': [{'id': '1', 'error': 'x'}]}) if len(got) == 1 else httpx.Response(503, json={'error': {'code': 'NOT_COUNTED', 'message': 'The past of CRYPTO:BTC 1h could not be counted: no files'}})
+
+    async def run():
+        w = Worker('http://w', 'w' * 32, httpx.MockTransport(answer))
+        assert await w.replay(BTC, '1h', [{'id': '1', 'entry': {}, 'hours': 48}], .1, 1.2) == [{'id': '1', 'error': 'x'}]
+        with pytest.raises(Unavailable, match='could not be counted: no files'):
+            await w.replay(BTC, '1h', [], .1, 1.2)
+    asyncio.run(run())
+    assert got[0] == ('/v1/replay', {'ticker': BTC, 'timeframe': '1h', 'rules': [{'id': '1', 'entry': {}, 'hours': 48}], 'cost_pct': .1, 'least_reward': 1.2})
 
 
 def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, database, fake):
@@ -424,7 +473,7 @@ def test_what_is_written_cannot_be_changed(database):
 
 def test_every_use_is_written_down_and_no_key_with_it(gateway, database):
     got = rows(database, "SELECT trader, name, asked::text, ok, refused FROM ai_trader.call WHERE trader LIKE 'claude-%'")
-    assert {r[0] for r in got} == {'claude-1', 'claude-2'} and any(not ok and 'below' in (why or '') for *_, ok, why in got)
+    assert {'claude-1', 'claude-2'} <= {r[0] for r in got} <= set(KEYS) and any(not ok and 'below' in (why or '') for *_, ok, why in got)
     assert not any(k in str(got) for k in KEYS.values())
 
 

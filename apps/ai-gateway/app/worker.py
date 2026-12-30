@@ -54,6 +54,10 @@ class Worker:
         """how often it would have rung in the candles held; it reads weeks of every coin, one after another"""
         return await self._post('/v1/rehearse', {'alarm': alarm, 'quiet_seconds': quiet_seconds}, 90)
 
+    async def replay(self, ticker, timeframe, rules, cost_pct, least_reward):
+        """[{id, since, until, trades: [[when, percent]]} or {id, error}]: what entry rules would have made on every candle there is of a coin. It waits for the pasts asked for before it"""
+        return (await self._post('/v1/replay', {'ticker': ticker, 'timeframe': timeframe, 'rules': rules, 'cost_pct': cost_pct, 'least_reward': least_reward}, PAST_S))['rules']
+
     async def catalog(self):
         if self.held is None or self.clock() - self.held_at > CATALOG_S:
             held = (await self._get('/v1/catalog')).json()
@@ -67,7 +71,7 @@ class Worker:
         return [c['ticker'] for c in (await self._get('/health')).json()['coins']]
 
     async def past(self, tickers, timeframe):
-        """{coin: its frame: past, how many candles a past gives, and reach {from, begins}, from when its price and its contract are both there, with the older files}"""
+        """{coin: its frame: past, how many candles a past gives, first, when the first of them opened, and reach {from, begins}, from when its price and its contract are both there, with the older files}"""
         return {c['ticker']: f for c in (await self._get('/health')).json()['coins'] if c['ticker'] in tickers for f in c.get('frames', []) if f['tf'] == timeframe and 'past' in f}
 
     async def map_text(self):
