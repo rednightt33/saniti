@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-30 — EXEC UD1057 on the beta: the eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's page; `edge-bff` `f0744ba3` on `59682296d`, `screener-table-beta` `a24bdde5` on `d50eb516c`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang keempat bagian ini ke beta?". The live site is untouched: `edge-bff-live` on `4355db7fa`, its engine `screener-table` `b756a2be` locked to `live`.
+- **Sync:** `main` stood on `911e47e5f`, merged and tested before the push; nothing WAITING or BUILDING. Every `generated_file` test on the merged result: 68 and 2 passed.
+- **1. `screener-table-beta` `b9c969b8`** (`59682296d`) SUCCESS 09:29 UTC. **2. `main` `911e47e5f` to `59682296d`: `edge-bff` `f0744ba3`** SUCCESS, `/version` `59682296d`, `/ready` 200. No migration, no variable.
+- **Five paid questions on it (US$ 0.0068):** four read right; "saham gorengan yang lagi sideways" found none (ERRORS M1741). **3. `screener-table-beta` `a24bdde5`** (`d50eb516c`) SUCCESS 09:33 UTC, its table and broker sums as they were, 146 MB at the start.
+- **Its next table is worked out whole, once:** the engine's identity is another since `apps/backtest-worker/src/grammar.ts` changed on `main` (another session's); until then the table of 29 December is read.
+- **Rollback:** `edge-bff` `8c87ee54` (`99bacb777`), `screener-table-beta` `42c0ec83` (`b97011f1f`); a page before it asks for no last chat, and the turns it kept since hold one field more, which it does not read.
+
 ## 2026-12-30 — EXEC-COIN-ALERTS: alerts on coins on the beta; `edge-bff` `a881a36c` and `alert-worker` `f699bf48` on `c1ee5f8c2`
 
 - **The user's go (2026-12-30):** "Ok sure", to "Boleh saya pasang alert koin ke beta, mencakup ketiga langkah di atas?" (the database, the alert engine's lock opened, the beta's pages). The live site's pages are not in it; its alerts are read by the same engine, and it holds none.

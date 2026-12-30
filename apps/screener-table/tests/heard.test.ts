@@ -2,7 +2,7 @@
    mean several things. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';
-import { read, systemPrompt } from '../src/chat.ts';
+import { SCHEMA, read, systemPrompt } from '../src/chat.ts';
 import { loadConfig } from '../src/config.ts';
 import { heardIn } from '../src/heard.ts';
 import { TERMS_ALL } from '../src/marks.ts';
@@ -29,8 +29,8 @@ test('a trader\'s word is told with a filter the table takes, right before the q
   const t = 'T000'; await ask('tandai saat smart money masuk', [C('FL34', 'above', 0)], { on: { t, tf: 'daily' } }); assert.ok(told.includes("[Traders' words in the question: ") && !told.includes('where it screens by them'));
 });
 test('every word of the dictionary that is told has a filter the table takes, and one that is a kind of stock its own', () => {
-  let n = 0; for (const t of TERMS_ALL) for (const w of heard(`saham yang ${t.as[0]}`).filter(x => x.t === t)) { n++; for (const x of w.xs) assert.ok(takes(x.c.op ? x.c : { ...x.c, op: 'above', v: S.ind(x.i).f.find(f => f.k === x.c.f)!.kind === 'number' ? 0 : null }), `${t.w}: ${JSON.stringify(x.c)}`); if (t.l) assert.deepEqual(w.xs[0].c, t.l, t.w) }
-  assert.ok(n > 90, `${n} words`); const first = (q: string) => heard(q)[0].xs[0].c; assert.deepEqual(first('saham gorengan'), { i: 'I31', f: 'n1', op: 'above', v: 90, place_in: 'all' }); assert.deepEqual(first('saham weak hands'), { i: 'FL56', f: 'n1', set: ['group=Retail'], op: 'below', v: 0 }); assert.deepEqual(first('saham yang ATH'), { i: 'new_high', f: 's1', set: ['line=Price', 'period=1 year'], op: 'is' });
+  const form = new Set(Object.keys((SCHEMA as any).properties.conditions.items.properties)); let n = 0; for (const t of TERMS_ALL) for (const w of heard(`saham yang ${t.as[0]}`).filter(x => x.t === t)) { n++; for (const x of w.xs) assert.ok(takes(x.c.op ? x.c : { ...x.c, op: 'above', v: S.ind(x.i).f.find(f => f.k === x.c.f)!.kind === 'number' ? 0 : null }), `${t.w}: ${JSON.stringify(x.c)}`); for (const x of w.xs) assert.deepEqual(Object.keys(x.c).filter(k => !form.has(k)), [], `${t.w}: a field the model's form has not, which it would leave out without a word (ERRORS M1741)`); if (t.l) assert.deepEqual(w.xs[0].c, t.l, t.w) }
+  assert.ok(n > 90, `${n} words`); const first = (q: string) => heard(q)[0].xs[0].c; assert.deepEqual(first('saham gorengan'), { i: 'I31', f: 'n1', op: 'above', average_of: 'all', by: '1.5x' }); assert.deepEqual(first('saham weak hands'), { i: 'FL56', f: 'n1', set: ['group=Retail'], op: 'below', v: 0 }); assert.deepEqual(first('saham yang ATH'), { i: 'new_high', f: 's1', set: ['line=Price', 'period=1 year'], op: 'is' });
   // a figure that never goes below nothing is above its own average, not above nothing, which every stock is
   assert.deepEqual(heard('saham yang ditampung').flatMap(x => x.xs).find(x => x.i === 'FL47')?.c, { i: 'FL47', f: 'n1', op: 'above', past: 'average' }); assert.ok(!heard('saham yang ditampung')[0].xs.some(x => x.i === 'FL23'), 'the table keeps no average of it');
 });
