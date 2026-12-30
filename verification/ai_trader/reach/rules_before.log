@@ -1,0 +1,118 @@
+Starting Container
+JOB_DECLARED db_long_job
+RULE {"id": 195, "days": 276, "rings": {"PEPE": 17, "ETH": 11, "RAY": 8, "HYPE": 6, "LIT": 5, "CVX": 4, "BTC": 3}, "now": [], "error": null}
+RULE {"id": 141, "days": 92, "rings": {"PEPE": 75}, "now": [], "error": null}
+RULE {"id": 188, "days": 44, "rings": {"LIT": 26, "HYPE": 21, "PEPE": 20}, "now": [], "error": null}
+RULE {"id": 273, "days": 88, "rings": {"ETH": 17, "BTC": 11}, "now": [], "error": null}
+RULE {"id": 241, "days": 88, "rings": {"ETH": 4, "PUMP": 4, "LIT": 4, "CVX": 3, "DATA": 3, "GRAM": 2, "RAY": 2, "BTC": 1, "HYPE": 1, "PEPE": 1, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 196, "days": 88, "rings": {"GRAM": 15, "LIT": 9, "DATA": 7}, "now": [], "error": null}
+RULE {"id": 136, "days": 91, "rings": {"CVX": 8, "LIT": 8, "PUMP": 4, "XMR": 4, "BTC": 3, "HYPE": 3, "DATA": 2}, "now": [], "error": null}
+RULE {"id": 140, "days": 88, "rings": {"CVX": 10}, "now": [], "error": null}
+RULE {"id": 134, "days": 44, "rings": {"GRAM": 23, "ETH": 14, "HYPE": 13, "RAY": 12, "LIT": 8}, "now": [], "error": null}
+RULE {"id": 226, "days": 89, "rings": {"PEPE": 4, "CVX": 4}, "now": [], "error": null}
+RULE {"id": 290, "days": 275, "rings": {"CVX": 24, "PEPE": 12}, "now": [], "error": null}
+RULE {"id": 291, "days": 275, "rings": {"XMR": 17, "ETH": 13, "HYPE": 13, "PUMP": 12, "BTC": 6}, "now": [], "error": null}
+RULE {"id": 221, "days": 89, "rings": {"HYPE": 4}, "now": [], "error": null}
+RULE {"id": 223, "days": 277, "rings": {"HYPE": 10, "RAY": 10, "CVX": 8, "LIT": 4}, "now": [], "error": null}
+RULE {"id": 218, "days": 277, "rings": {"ETH": 9, "BTC": 7, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 268, "days": 89, "rings": {"GRAM": 17, "BTC": 13, "LIT": 9, "CVX": 9, "ETH": 7, "PEPE": 7}, "now": [], "error": null}
+RULE {"id": 270, "days": 89, "rings": {"HYPE": 4, "XMR": 2, "LIT": 1, "BTC": 1}, "now": [], "error": null}
+RULE {"id": 227, "days": 89, "rings": {"LIT": 12, "BTC": 6, "HYPE": 4, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 222, "days": 89, "rings": {"PUMP": 4}, "now": [], "error": null}
+RULE {"id": 224, "days": 277, "rings": {"PUMP": 18}, "now": [], "error": null}
+RULE {"id": 219, "days": 277, "rings": {"PEPE": 7}, "now": [], "error": null}
+RULE {"id": 225, "days": 91, "rings": {"PUMP": 7, "LIT": 5, "HYPE": 3, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 220, "days": 91, "rings": {"CVX": 4}, "now": [], "error": null}
+RULE {"id": 269, "days": 91, "rings": {"LIT": 11, "GRAM": 11, "XMR": 11, "CVX": 5, "PUMP": 4}, "now": [], "error": null}
+RULE {"id": 133, "days": 91, "rings": {"PUMP": 5, "PEPE": 5, "LIT": 5}, "now": [], "error": null}
+RULE {"id": 132, "days": 91, "rings": {"BTC": 10, "XMR": 1}, "now": [], "error": null}
+RULE {"id": 261, "days": 46, "rings": {"CVX": 7}, "now": [], "error": null}
+RULE {"id": 198, "days": 91, "rings": {"PUMP": 11}, "now": [], "error": null}
+RULE {"id": 235, "days": 92, "rings": {"RAY": 9, "LIT": 5, "XMR": 4}, "now": [], "error": null}
+RULE {"id": 288, "days": 280, "rings": {"PUMP": 11, "PEPE": 10}, "now": [], "error": null}
+RULE {"id": 260, "days": 45, "rings": {"PEPE": 7, "RAY": 7, "DATA": 4, "GRAM": 1, "HYPE": 0}, "now": [], "error": null}
+RULE {"id": 259, "days": 45, "rings": {"LIT": 7}, "now": [], "error": null}
+RULE {"id": 197, "days": 91, "rings": {"PEPE": 11}, "now": [], "error": null}
+RULE {"id": 200, "days": 91, "rings": {"HYPE": 15, "RAY": 6}, "now": [], "error": null}
+RULE {"id": 118, "days": 91, "rings": {"XMR": 12}, "now": [], "error": null}
+RULE {"id": 202, "days": 92, "rings": {"PUMP": 13}, "now": [], "error": null}
+RULE {"id": 296, "days": 246, "rings": {"RAY": 7, "LIT": 5, "PUMP": 4, "PEPE": 3, "ETH": 1, "HYPE": 1, "BTC": 0}, "now": [], "error": null}
+RULE {"id": 297, "days": 92, "rings": {"RAY": 0}, "now": [], "error": null}
+RULE {"id": 125, "days": 45, "rings": {"PEPE": 38}, "now": [], "error": null}
+RULE {"id": 201, "days": 84, "rings": {"ETH": 8}, "now": [], "error": null}
+RULE {"id": 199, "days": 92, "rings": {"BTC": 25}, "now": [], "error": null}
+RULE {"id": 8, "days": 92, "rings": {"CVX": 1}, "now": [], "error": null}
+RULE {"id": 10, "days": 92, "rings": {"PEPE": 4, "BTC": 3, "RAY": 2, "ETH": 0, "HYPE": 0, "XMR": 0, "GRAM": 0, "PUMP": 0, "LIT": 0, "CVX": 0, "DATA": 0}, "now": [], "error": null}
+RULE {"id": 142, "days": 91, "rings": {"ETH": 18, "RAY": 10}, "now": [], "error": null}
+RULE {"id": 144, "days": 84, "rings": {"XMR": 15}, "now": [], "error": null}
+RULE {"id": 32, "days": 92, "rings": {"RAY": 17}, "now": [], "error": null}
+RULE {"id": 22, "days": 92, "rings": {"RAY": 16}, "now": [], "error": null}
+RULE {"id": 143, "days": 91, "rings": {"CVX": 6, "GRAM": 6, "RAY": 4, "PUMP": 4, "ETH": 1}, "now": [], "error": null}
+RULE {"id": 283, "days": 276, "rings": {"PUMP": 38, "ETH": 33, "RAY": 25, "HYPE": 23, "BTC": 22, "LIT": 20}, "now": [], "error": null}
+RULE {"id": 295, "days": 91, "rings": {"XMR": 6, "ETH": 5, "BTC": 5, "PEPE": 5}, "now": [], "error": null}
+RULE {"id": 13, "days": 280, "rings": {"BTC": 46}, "now": [], "error": null}
+RULE {"id": 30, "days": 77, "rings": {"BTC": 4, "DATA": 2, "PEPE": 1, "ETH": 0, "HYPE": 0, "XMR": 0, "GRAM": 0, "PUMP": 0, "LIT": 0, "RAY": 0, "CVX": 0}, "now": [], "error": null}
+RULE {"id": 20, "days": 127, "rings": {"XMR": 5, "PEPE": 3, "CVX": 3, "DATA": 3, "BTC": 2, "ETH": 2, "HYPE": 1, "PUMP": 1, "LIT": 1, "RAY": 1, "GRAM": 0}, "now": [], "error": null}
+RULE {"id": 37, "days": 160, "rings": {"CVX": 4, "GRAM": 2, "PUMP": 2, "RAY": 2, "ETH": 1, "HYPE": 1, "XMR": 1, "PEPE": 1, "LIT": 1, "DATA": 1, "BTC": 0}, "now": [], "error": null}
+RULE {"id": 157, "days": 91, "rings": {"PUMP": 13}, "now": [], "error": null}
+RULE {"id": 253, "days": 91, "rings": {"PUMP": 8}, "now": [], "error": null}
+RULE {"id": 152, "days": 91, "rings": {"PUMP": 17, "XMR": 10, "RAY": 2, "BTC": 0, "ETH": 0, "LIT": 0}, "now": [], "error": null}
+RULE {"id": 252, "days": 92, "rings": {"BTC": 36, "ETH": 24, "DATA": 16, "HYPE": 10, "PEPE": 9, "PUMP": 8, "CVX": 8, "XMR": 7, "LIT": 7, "GRAM": 6, "RAY": 3}, "now": ["CRYPTO:BTC"], "error": null}
+RULE {"id": 282, "days": 91, "rings": {"LIT": 18, "HYPE": 15, "BTC": 12, "CVX": 10, "RAY": 5, "XMR": 5, "PEPE": 4, "PUMP": 3}, "now": [], "error": null}
+RULE {"id": 254, "days": 91, "rings": {"CVX": 17, "DATA": 16, "LIT": 13}, "now": [], "error": null}
+RULE {"id": 173, "days": 44, "rings": {"LIT": 7, "PEPE": 5}, "now": [], "error": null}
+RULE {"id": 172, "days": 44, "rings": {"DATA": 22}, "now": [], "error": null}
+RULE {"id": 257, "days": 89, "rings": {"XMR": 18}, "now": [], "error": null}
+RULE {"id": 256, "days": 89, "rings": {"PEPE": 5}, "now": [], "error": null}
+RULE {"id": 293, "days": 272, "rings": {"CVX": 26}, "now": [], "error": null}
+RULE {"id": 207, "days": 89, "rings": {"ETH": 9}, "now": [], "error": null}
+RULE {"id": 211, "days": 89, "rings": {"RAY": 7}, "now": [], "error": null}
+RULE {"id": 208, "days": 89, "rings": {"CVX": 7}, "now": [], "error": null}
+RULE {"id": 210, "days": 276, "rings": {"CVX": 14}, "now": [], "error": null}
+RULE {"id": 280, "days": 276, "rings": {"ETH": 11, "RAY": 8, "LIT": 5, "CVX": 4, "BTC": 3}, "now": [], "error": null}
+RULE {"id": 279, "days": 276, "rings": {"ETH": 7}, "now": [], "error": null}
+RULE {"id": 292, "days": 276, "rings": {"RAY": 24, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 281, "days": 89, "rings": {"LIT": 4}, "now": [], "error": null}
+RULE {"id": 294, "days": 92, "rings": {"XMR": 38}, "now": [], "error": null}
+RULE {"id": 213, "days": 44, "rings": {"BTC": 28, "ETH": 27, "LIT": 25, "GRAM": 21, "XMR": 19, "PUMP": 13, "RAY": 11, "CVX": 6, "DATA": 0}, "now": [], "error": null}
+RULE {"id": 265, "days": 45, "rings": {"XMR": 10, "DATA": 7, "PUMP": 4, "LIT": 4, "HYPE": 1, "GRAM": 1, "PEPE": 1, "BTC": 0, "ETH": 0, "RAY": 0, "CVX": 0}, "now": [], "error": null}
+RULE {"id": 184, "days": 91, "rings": {"LIT": 17}, "now": [], "error": null}
+RULE {"id": 217, "days": 44, "rings": {"HYPE": 11, "PEPE": 11}, "now": [], "error": null}
+RULE {"id": 289, "days": 84, "rings": {"HYPE": 7}, "now": [], "error": null}
+RULE {"id": 238, "days": 44, "rings": {"DATA": 24}, "now": [], "error": null}
+RULE {"id": 239, "days": 44, "rings": {"BTC": 39, "GRAM": 27, "PUMP": 27, "RAY": 26, "HYPE": 21, "CVX": 16, "LIT": 13}, "now": [], "error": null}
+RULE {"id": 266, "days": 45, "rings": {"XMR": 15, "DATA": 10, "LIT": 7, "PUMP": 6, "HYPE": 3, "RAY": 1}, "now": [], "error": null}
+RULE {"id": 234, "days": 276, "rings": {"PEPE": 4, "RAY": 3, "HYPE": 2, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 232, "days": 276, "rings": {"PUMP": 19, "BTC": 11, "CVX": 4}, "now": [], "error": null}
+RULE {"id": 233, "days": 276, "rings": {"ETH": 7}, "now": [], "error": null}
+RULE {"id": 240, "days": 90, "rings": {"PEPE": 21, "GRAM": 17, "ETH": 10, "RAY": 10, "LIT": 7, "CVX": 7, "BTC": 4, "PUMP": 4, "HYPE": 1, "DATA": 1, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 275, "days": 45, "rings": {"HYPE": 6, "LIT": 6, "XMR": 5, "ETH": 3, "DATA": 3, "BTC": 2, "RAY": 2, "GRAM": 1, "PEPE": 1, "CVX": 1}, "now": [], "error": null}
+RULE {"id": 274, "days": 45, "rings": {"LIT": 11, "BTC": 7, "XMR": 4, "GRAM": 3, "DATA": 3, "ETH": 2, "PEPE": 2, "RAY": 2, "HYPE": 1, "CVX": 1}, "now": [], "error": null}
+RULE {"id": 214, "days": 91, "rings": {"PUMP": 7, "HYPE": 5, "CVX": 4}, "now": [], "error": null}
+RULE {"id": 215, "days": 90, "rings": {"RAY": 35, "LIT": 28, "PUMP": 16, "XMR": 1}, "now": [], "error": null}
+RULE {"id": 175, "days": 88, "rings": {"XMR": 25}, "now": [], "error": null}
+RULE {"id": 242, "days": 45, "rings": {"ETH": 25, "BTC": 23, "GRAM": 19, "PUMP": 15, "XMR": 10, "LIT": 10, "PEPE": 7, "HYPE": 5, "RAY": 4, "CVX": 1, "DATA": 0}, "now": [], "error": null}
+RULE {"id": 278, "days": 278, "rings": {"HYPE": 31, "PUMP": 31, "RAY": 25, "LIT": 14}, "now": [], "error": null}
+RULE {"id": 248, "days": 91, "rings": {"BTC": 16, "CVX": 16, "PEPE": 15, "RAY": 14, "PUMP": 13}, "now": [], "error": null}
+RULE {"id": 267, "days": 176, "rings": {"HYPE": 9, "LIT": 8, "CVX": 6, "GRAM": 4, "PEPE": 4, "PUMP": 4, "DATA": 4, "ETH": 3, "RAY": 3, "BTC": 2, "XMR": 2}, "now": [], "error": null}
+RULE {"id": 250, "days": 84, "rings": {"RAY": 6, "HYPE": 4, "PUMP": 3, "BTC": 2}, "now": [], "error": null}
+RULE {"id": 249, "days": 89, "rings": {"BTC": 15, "DATA": 11, "RAY": 9, "PUMP": 4, "PEPE": 3, "LIT": 3}, "now": [], "error": null}
+RULE {"id": 107, "days": 276, "rings": {"PEPE": 17, "ETH": 11, "RAY": 8, "HYPE": 6, "LIT": 5, "BTC": 3}, "now": [], "error": null}
+RULE {"id": 231, "days": 45, "rings": {"BTC": 28, "LIT": 25, "ETH": 25, "PUMP": 20, "HYPE": 18, "PEPE": 16, "XMR": 15, "RAY": 11, "CVX": 7}, "now": [], "error": null}
+RULE {"id": 272, "days": 88, "rings": {"PEPE": 21, "GRAM": 13, "RAY": 10, "HYPE": 4, "ETH": 4, "PUMP": 2, "BTC": 1, "LIT": 0}, "now": [], "error": null}
+RULE {"id": 106, "days": 91, "rings": {"LIT": 14, "XMR": 11, "HYPE": 8, "PEPE": 7}, "now": [], "error": null}
+RULE {"id": 194, "days": 45, "rings": {"LIT": 2, "PUMP": 2, "RAY": 0, "GRAM": 0}, "now": [], "error": null}
+RULE {"id": 271, "days": 91, "rings": {"BTC": 9, "HYPE": 9, "CVX": 8, "PUMP": 7, "ETH": 6, "RAY": 6, "GRAM": 5, "PEPE": 5}, "now": [], "error": null}
+RULE {"id": 116, "days": 45, "rings": {"BTC": 18, "HYPE": 13, "PUMP": 12, "CVX": 9, "ETH": 3, "LIT": 3, "PEPE": 1}, "now": [], "error": null}
+RULE {"id": 247, "days": 91, "rings": {"CVX": 17}, "now": [], "error": null}
+RULE {"id": 124, "days": 89, "rings": {"LIT": 17, "PUMP": 10}, "now": [], "error": null}
+RULE {"id": 123, "days": 90, "rings": {"GRAM": 19, "LIT": 5, "HYPE": 4}, "now": [], "error": null}
+RULE {"id": 277, "days": 179, "rings": {"GRAM": 12, "PEPE": 10, "DATA": 7, "PUMP": 5, "XMR": 0}, "now": [], "error": null}
+RULE {"id": 244, "days": 276, "rings": {"ETH": 11, "RAY": 8, "HYPE": 6, "LIT": 5, "CVX": 4, "BTC": 3}, "now": [], "error": null}
+RULE {"id": 114, "days": 92, "rings": {"PUMP": 24, "HYPE": 17}, "now": [], "error": null}
+RULE {"id": 243, "days": 92, "rings": {"LIT": 8, "XMR": 7, "GRAM": 7, "RAY": 6, "CVX": 6, "DATA": 4, "ETH": 4, "HYPE": 0}, "now": [], "error": null}
+RULE {"id": 276, "days": 147, "rings": {"PUMP": 5, "LIT": 5, "BTC": 4, "GRAM": 3, "PEPE": 3, "RAY": 3, "ETH": 2, "HYPE": 2, "CVX": 2, "DATA": 2, "XMR": 1}, "now": [], "error": null}
+RULE {"id": 245, "days": 92, "rings": {"CVX": 30}, "now": [], "error": null}
+RULE {"id": 246, "days": 92, "rings": {"GRAM": 22, "RAY": 18}, "now": [], "error": null}
+SUM 114 rules 48.6 s 213 MB
+JOB_EXIT 0
