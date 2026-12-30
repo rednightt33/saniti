@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-30 — EXEC-AI-TRADER: the talks of the owner with an AI
+
+- **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.
+- **`20261230_100_ai_trader_talk.sql`** (sha256 `bfacde5a…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back, 08:04 UTC), then applied (@@APPLIED@@ UTC), before the services. New tables `ai_trader.talk` and `ai_trader.said`, a new column `ai_trader.run.waits_at`: `ai_trader_engine` begins talks and writes the owner's words, `ai_trader_runtime` writes those of the AI; both mark words as given, nobody changes or deletes them. No row changed; the services of before ran on it.
+- **Read back:** no talk, no word, no run that waits; `ai_trader_runtime` may not begin a talk. A second run refuses. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). Rollback: the block at the end of the file.
+
+## 2026-12-30 — ERRORS M1732: two days whose liquidations nobody wrote down are not known
+
+- **The user's go (2026-12-30):** "boleh", to the reload of the data of 8 November 2022 and 1 November 2021 with the install of the futures audit's fixes.
+- **`asset_derivative_long`** (no migration): the step `derivatives_long` run again for BTC, ETH and XMR with the rule `thin_days` (`asset-price-loader` `81f74cf1`, 07:09 to 07:10 UTC): 133,522 rows, 3 log rows SUCCESS (`LONG_CANDLES`, cutoff 2026-12-30T00:00Z).
+- **Read back:** the publisher wrote the three coins again (07:39 to 07:41 UTC, `why={"derivatives":3}`). The three new daily files against the ones before, every column of 9,364 rows: 12 figures differ, the liquidations of both sides on 1 November 2021 and 8 November 2022, a number before and null now; nothing else.
+
 ## 2026-12-30 — EXEC-AI-TRADER: what comes while an AI works goes to the session at work
 
 - **The user's go (2026-12-30):** "Beresin aja di 1 sesi", then "Kerjakan juga: satu sesi per AI, perbaikan nomor 1 sampai 6, dan pilihan "atau", termasuk label uji di halaman beta". The live site is not in it.

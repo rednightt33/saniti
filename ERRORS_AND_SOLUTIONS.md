@@ -25855,6 +25855,104 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1737 — A list by a figure of every broker blocks the engine for 18 seconds and leaves it 114 MB larger (found 2026-12-30 by the agent in its five questions on the beta, minutes after step 3 of EXEC UD1052 went there; fixed the same hour in `1a8f9c0a0`, `79d973ff7` and `b97011f1f`, on the beta; tested by its author only)
+
+- **Symptom:** on `screener-table-beta` `2013c725` a list by the top 4 brokers over 17 days took 21.9 s, of which the model 3.8 s; three other questions waited with it. The service went from 135 to 249 MB. In the agent's container the same figure took 0.9 s.
+- **Verified root cause (counted in the code's reads, and the server's log):** the figure read the running sums stock by stock and row by row, 134,577 reads of a few hundred bytes. In the container the file was still in memory; on the server it was not, and the reads hold the one thread that answers. The memory was arrays let go and not yet cleared away (live data: 1 to 30 MB), which glibc kept.
+- **General class:** work measured on a warm disk and one at a time; any reader of the large files on the volume (the sums, the prices, the stocks' own files).
+- **Solution (in the reader of the sums):** a day is read once and in one piece, others have their turn between two days, and only what is not nothing is held; arrays are handed back when done with (`flows.ts` `moved`), and the image returns arrays of 32 KB or more to the system at once. On the beta after it: 0.5 to 3.6 s a list, 126 to 218 MB over nine different lists in a row, then level.
+- **Lesson:** a figure read from the volume is measured on the server, cold, before it is called fast.
+
+### M1736 — A number of the question that says something else is taken for the length of an indicator, and the chart's own length is dropped without a word (found 2026-12-30 by the agent while testing EXEC UD1052 step 3; fixed the same day in `48f3c3dfa`, on the beta; tested by its author only)
+
+- **Symptom:** over INDY with Institutional vs Retail Net of 13 days on the chart, "saham yang insti flownya di atas 10 dalam 5 hari terakhir" and "... pada 5 Oktober" were answered with the net of 5 days, no note.
+- **Verified root cause (code, and the engine on this disk's files):** `namedKeys` (`apps/screener-table/src/marks.ts`) finds which settings a question names by looking for the number of the choice written in the condition anywhere in its words. The usual choice of the catalog (5 days) stands in every condition the model leaves open, so any 5 of the question named it: a count of days, a day of a month, a threshold, a number of stocks.
+- **General class:** a number is read by its value, not by what stands beside it; every indicator with a numbered setting, over a share's and a coin's chart, for marks and for lists.
+- **Solution (at the reading of the words, for all of them):** a number is a setting's only where it occurs more often than the condition itself uses it (its threshold, its days back, its change), and not before a share, a count of stocks or a month's name, nor after "tanggal". `tests/net.test.ts` holds four such questions and one that does name the length.
+- **Lesson:** a default choice is not something the person said.
+
+### M1734 — Names, titles and explanations of the futures indicators that said less, or another thing, than the figure (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F3, A3-1-F6, A3-1-F7, A3-1-F8, B3-5, A3-7, A3-8, A3-9, A3-12, A3-13, A3-14, A3-15, A3-17 (all three checkers); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** "price up" on a red candle (the contract's price, the chart shows spot); two readings of Open Interest Flow under one title; an explanation of Long/Short Trap that was false since the new reading; orange for two things in one pane; "price 0.0%, usually −0.0%"; "1000.00K"; a candle that holds the ten minutes before it, or misses a part of the change of open interest, without a word; the base of a percent after a hole; bars and line of long ÷ short both ending at 10×.
+- **Verified root cause:** words written for the first form of an indicator and not read again when it changed.
+- **General class:** an explanation that no test ties to what it explains (KS-21, KS-24).
+- **Solution (permanent):** each says it: "futures price up", "by price" or "by aggressor" in the title, the minutes a candle holds more, the part that is not known; two decimals under one percent; the line past 10× is not drawn.
+- **Checked:** `derivatives_view.test.ts`, `derivatives.test.ts`, `derivatives_reference.test.ts`.
+- **Does not cover:** The reading of the AI traders and of the chat over a coin stays by the aggressive side (A3-1-F9, open in UD1051).
+
+### M1733 — The button that folds a pane stood over its newest figure and hid the unit (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1 (checker 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** HYPE, 1H, 1440 × 900: "−56.5" for −56.52K, "5.32" with half an M.
+- **Verified root cause:** the button stands over the axis where that is 62 px or wider, and the badge needs all of it; whether the axis was already as wide when the row was placed decided it, so panes of one page differed.
+- **General class:** a control laid over an area whose content moves (KS-08).
+- **Solution (permanent):** the button goes to the plot's edge, where a narrow axis has it already, while the badge would reach under it; placed again when the axis grows or the figure moves.
+- **Checked:** the browser path "no figure under a button": what is written under the button on six panes at 1152, 1440 and 1920 px (red before on all three).
+
+### M1732 — The day FTX fell read as one of the calmest days for liquidations (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F5 (checker 1); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** BTC, 8 November 2022: 0.42M USDT liquidated on 39.3 billion of volume and −9.9%; 1 November 2021: 0.024M. XMR near zero the same days.
+- **Verified root cause:** the source (TradingView) wrote down a few hours of those days only; the rule of ERRORS M1525 takes a day as known when it has any.
+- **General class:** a sum over what was recorded, told as the whole (KS-14, KS-21).
+- **Solution (permanent):** a day on which Binance's busiest contract has under 5% of its usual share of the volume, against the 30 days on either side, is not known for any coin (`asset-price-loader/derivatives.py` `thin_days`). Derived, no date in it: 2 of 2,344 days, at 0.2% and 2.3%; the next lowest is over 5%.
+- **Checked:** `test_derivatives.py`; the rule on the real daily rows of six coins. The stored rows of BTC, ETH and XMR were loaded again the same day (DATABASE_CHANGELOG).
+
+### M1731 — One file Binance left out held back a coin's official figures for four days, and nobody was told (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-2 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** XMR, 28 December: the candles' file is missing, the readings' file is out since 29 Dec 14:46 WIB and was not read either; 29 and 30 December waited behind it. No top traders, and longs and shorts by the aggressive side up to 8% off.
+- **Verified root cause:** the two files of a day were one step, the days one queue, and a day was given up after three days (`GONE_S`), without a line in the log.
+- **General class:** a queue that one missing piece holds (KS-24, KS-14).
+- **Solution (permanent):** a day is waited for one day longer than usual, then what there is of it is read and the days after it go on; the day is asked for again for 30 days and read when it comes (kept in the log table, so after a restart too); each wait is written in the log.
+- **Checked:** `test_worker.py` `test_a_day_binance_never_published_is_not_waited_for_for_ever`, with the readings there and the candles not, a restart, and the file that comes after all.
+
+### M1730 — The funding rate of a year was half or twice as high around a change of the payment interval (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-3 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** RAY, 12 Dec 2024, from every 8 hours to every 4: "Running rate" 5.475% for 10.95% in the four hours before; recorded live, the paid one would have read 21.9% until the month's file.
+- **Verified root cause:** the page read the running rate over the hours of the last payment and not of the one to come; the live service wrote with a payment the hours until the next one.
+- **General class:** a rate divided by the length of another period than its own (KS-16, KS-23).
+- **Solution (permanent):** `Rows.on` gives `due`, the hours of the payment to come; `asset-derivative-feed` writes the hours since the payment before, where it heard it.
+- **Checked:** `derivatives.test.ts`, `test_worker.py` `test_a_settlement_is_for_the_hours_before_it_and_not_for_those_after` (both red before).
+
+### M1729 — Late live figures were told only when something else had the page written again (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-2, A3-10, A3-11, B3-6 (checkers 2 and 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** The futures service silent for 20 minutes: Loaders said "Latest futures price: 88,010" at 90,410, Inventory nothing until the chart was dragged, and with the connection lost no pane said "late" until the pointer moved. "Could not be loaded: trying again" stayed for good after the fourth try. Yesterday's top traders reached an open page up to 12 hours late.
+- **Verified root cause:** `late` was a question of the page's, answered while drawing; a silent service sends nothing, so nothing was drawn. The files were read once a page.
+- **General class:** the absence of an event as news that nobody tells (KS-14, KS-24).
+- **Solution (permanent):** The contract tells its panes once when `late` begins and once when it ends (`data/derivatives.ts` poll); Loaders says it; files that failed are asked for once a minute while the page is seen, and once an hour while yesterday's top traders are not in them.
+- **Checked:** `derivatives.test.ts` (two cases, red before), the browser path "a service that falls silent": four boxes and panes, nobody touching the page.
+
+### M1728 — A candle that was never measured was called "wajar", and an orange bar "luar biasa" without saying to which side (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-1-F1, A3-1-F2, A3-1-F4, A3-4, A3-5, A3-6, A3-16 (checkers 1 and 3); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** The largest liquidation of HYPE's life (10 Oct 2025) read "Long, wajar": its reference line needs 300 candles and had 150; all of HYPE's and RAY's weeks and months. With the contrast on, a funding rate unusually low and buying unusually weak were orange under "luar biasa (atas long bayar short …)". Accounts said "As usual" beside a bar the chosen line had marked. Absorption said for 174 days that the price had not followed the flow, where there was too little history.
+- **Verified root cause:** the marks are 0 both within the line and before there is one, and the words read the mark alone; the legend named the side of zero for a band that is left on either side; `usual` was always measured by a line of its own; the candles needed were counted from the chart's first candle and not the contract's.
+- **General class:** a default (0) that means two things, read by words that know one (KS-21, KS-15).
+- **Solution (permanent):** The legend says "belum terukur" where nothing in view has a line and "wajar atau belum terukur" where some have none, written again as the chart moves; the candle says how many it needs. The contrast's legend says "luar biasa tinggi atau rendah", the candle "unusually weak". Accounts follow the line that is drawn. History is counted from the first candle of the figure.
+- **Checked:** `derivatives_view.test.ts` (red before), the browser path "what is not measured yet, and a reading that stopped".
+
+### M1727 — A reading that had stopped coming stood as the current one on 4h, D, W and M (found 2026-12-30 by the futures audit of 2026-12-30, three agents: B3-1, B3-4 (checker 2); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** HYPE, 29 Dec, open interest silent since 10:00: today's candle kept the open interest of 10:00 and Open Interest Flow said "Long unwinding 1.23%" where the truth was "Short buildup 8.69%". After a hole of three hours Long/Short Trap showed 3.88M USDT for 14.55M, where the published files say nothing.
+- **Verified root cause:** `sumRows` keeps the last reading of a candle however old it is; `trapped` of the page counted as unknown only what has no buyers, not what open interest moved while nobody read it (the publisher does).
+- **General class:** a state carried forward with no age; one rule written twice, one of the two without a case (KS-14, KS-24).
+- **Solution (permanent):** A live candle whose last reading is over 15 minutes behind its newest 5 minutes has none, nor what is made of it, and the pane says since when; a week whose last day has none, too. What moved over a hole is unknown to both rules, held together by `apps/asset-publisher/trap_rule.json`, read by the tests of both sides.
+- **Checked:** the auditor's own reproductions with the real rows of BTC, HYPE, CVX, XMR and RAY; `derivatives.test.ts` (red before), the browser path "what is not measured yet, and a reading that stopped".
+
+### M1726 — Several charts with Crosshair sync: the line stood on one day in the other chart and its figures were of another (found 2026-12-30 by the futures audit of 2026-12-30, three agents: A3-3 (checker 3, the user's own example: "tanggal 12 tapi di displaynya angka tanggal 13"); fixed in `f8003f2de`, on the beta since 2026-12-30; tested by its author only)
+
+- **Symptom:** Two charts, 1H and D, sync on: the line and the date chip of chart 2 on 19 Dec, its legends the figures of 24 Dec; in 25 places 229 of 400 legends of another candle. Every indicator of the Terminal, not the futures alone.
+- **Verified root cause:** `grid/coordinator.ts` put the line with `setCrosshairPosition`, which tells nobody; the chart that follows never wrote its legends.
+- **General class:** a mark moved by code while the figures beside it wait for an event of the user (KS-23, KS-14).
+- **Solution (permanent):** `ctx.tipAt` writes the figures of the candle with the line, once a frame, and the newest again when the line goes.
+- **Checked:** `derivatives_check.mjs` "two charts under one line" (red on the page of before): four places, the day and the figure of each.
+
+### M1735 — Asked for older data, an AI trader got less of it (found by claude-1 and claude-8 2026-12-30 07:05 UTC, an hour after the older past was installed; fixed the same day, on `dev`; tested by its author only)
+
+- **Symptom:** with `&from=2019-12-01` behind the address of a past, DATA gave 4,189 candles of 1 hour instead of 15,283, GRAM 4,336 instead of 15,947, HYPE 13,886 instead of 15,972; PEPE and XMR began two months after the day that was said.
+- **Verified root cause (`apps/asset-indicator-worker/src/past.ts`, `room.ts`):** (1) a past with a first day was cut at the first candle that price and contract both have, one without at the first candle of the price; where the contract began late the first is later. (2) The day that was said was that overlap; the 1,500 candles a formula settles in are left out after it where the coin is older than its files, and were not counted.
+- **General class:** two ways to ask for the same thing, each with its own rule for where it begins, and a third place that says it. Every coin whose contract is younger than its price, a new one too.
+- **Fixed (permanent):** one definition, `reachOf`: where price and contract are both there and a formula has settled, and never later than the past without a day. What is given (`server.ts`, `past.ts`) and what is said (`/health`, `register_experiment`) are both it. A coin whose contract began later than what is given anyway is told of with that day.
+- **Covers:** all timeframes and coins, 15 and 5 minutes when they come. **Not:** figures inside the contract that begin later still (liquidations, running funding): they are named with their day, their columns are empty before it.
+- **Verified:** a test with three kinds of coin (late contract, late price, young); the real pasts of DATA, GRAM and HYPE with and without a day: the same number of candles. PEPE and XMR with a day were not read back on the real service.
+
 ### M1723 — A new setting of the publisher for eleven coins made it write all 486 again (found 2026-12-30 in its first run, stopped after two minutes; fixed the same hour, on `dev`; tested by its author only)
 
 - **Symptom:** `event="planning" todo=486 why={"all":486}` where 11 were meant.
@@ -25944,22 +26042,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** Binance's own broken readings of May 2021, which make 23,000 BTC of longs and shorts that never were (told as an amount now; UD1042). How much of the split rests on 5 minutes in which buyers and sellers were nearly even (about a quarter of what moved) is said in words, not as a figure.
 - **Lesson:** each word beside a figure is read in every unit, period and state of it before it ships.
 
-### M1722 — "Which stocks look like these days" leaves an indicator of the chart out without a word where the picked days are older than the server's broker data, and answers of today when a past day is asked for (found 2026-12-30 by the agent, on the user's question about a mark of 5 January; open, on the beta alone; to be fixed with EXEC UD1052)
+### M1722 — "Which stocks look like these days" leaves an indicator of the chart out without a word where the picked days are older than the server's broker data, and answers of today when a past day is asked for (found 2026-12-30 by the agent, on the user's question about a mark of 5 January; fixed the same day in `ceb9c782a` (EXEC UD1052 step 2), on the beta; tested by its author only)
 
 - **Symptom:** over INDY with RSI 14 and Institutional vs Retail Net on the chart and 5 January 2026 picked, the answer compares by RSI 14 alone: 42 stocks, no note, though the net flow stands on the chart (+9.1% that day, above its band). The same question with the day as `as_of` gives the same 42 of today, no note.
 - **Verified root cause (code, and the engine on this disk's files of 23 December):** `wasOf` (`apps/screener-table/src/alike-now.ts`) reads the picked days from the server's own files, which hold 160 broker days (from 4 May 2026), and passes over a figure without a value there; what is left out is told only for an indicator the Screener has no number of. The chart in the reader's browser has the value. `like` over a chart takes no `as_of` and does not say so. The page's sentence names the day it is read to, so the second is told in part.
 - **General class:** a part of the question that cannot be read is dropped instead of told (ERRORS M1721 is the same for settings).
-- **Solution (planned):** the values of the picked days come from the chart, with its settings; the same settings are made for the other stocks; what cannot be compared is named. "On that day too" is a question of its own: prices since 2018, broker data since 4 May 2026, told where it ends.
+- **Solution:** what the service has not of the days looked for is asked of the page (`need`, `apps/screener-table/src/stocks-like.ts`), which reads the same series on the chart's own candles (`beside-need.ts`) and sends the numbers; until they are there, and where the chart has them not either, the answer names what is not compared. Any day a question names is the day looked for, the marks above say on which side, and "on that day too" is a reading of its own, as a button and in words; what a past day has not is named. INDY's 5 January: institutional net +9.1%, 17 stocks beyond their own band and near it now, where the net flow was dropped before. `tests/listed.test.ts` holds each of these.
+- **The rest, in step 3:** institutional net and other figures by the type of broker were kept for the newest day alone in the table, so a period of several days was compared on its last one (told), and "on that day too" had them not. They are made from the running broker sums since `48f3c3dfa` (`apps/screener-table/src/net.ts`).
 - **Lesson:** every part of a question ends in the answer or in its note.
 
-### M1721 — The Terminal's chat marks the days of an indicator by settings that are not the chart's: only a changed length is followed (found 2026-12-30 by the agent, on the user's question "bagimana kalau user buat speisifikasi sendiri"; fixed the same day in `41b7f6d46` (EXEC UD1052 step 1), on the branch; tested by its author only)
+### M1721 — The Terminal's chat marks the days of an indicator by settings that are not the chart's: only a changed length is followed (found 2026-12-30 by the agent, on the user's question "bagimana kalau user buat speisifikasi sendiri"; fixed the same day in `41b7f6d46` (EXEC UD1052 step 1), on the beta; tested by its author only)
 
 - **Symptom:** over INDY with Institutional vs Retail Net on the chart, "below −10%" gives the same 22 periods (112 days, the last 19 Nov) whether its market board is Regular or Nego and its investors all or Foreign alone. Counted apart from it: Nego 5 periods (42 days, the last 27 Nov), Foreign 28 (204 days, the last 6 Nov). RSI 14 of the highs gives the periods of the closes. With RSI 7 and RSI 21 both on the chart the answer is of RSI 14, which is not on it. The answer names its length alone, so nothing tells the reader. A changed length is right (RSI 21: 18 periods; the net of 10 days: 30).
 - **The same in a list of stocks asked for over the chart:** a length the Screener has is taken from the chart (RSI 21: 41 stocks, RSI 14: 104), one it has not is told ("RSI 10 tidak ada untuk daftar saham, jadi dipakai 9"), and the board, the investors and the price source are dropped in silence (157 stocks whatever they are).
 - **Verified root cause (code, and the built page on INDY's real rows):** `asShown` (`apps/screener-table/src/on-chart.ts`) carries over from the chart only the settings whose every choice is a number, and only where the indicator stands there once; the page then works the figure out anew from the dictionary's settings instead of reading the one the chart has.
 - **General class:** a figure told as the chart's own, worked out a second time from a list of settings that is shorter than the chart's. It holds for every indicator with a setting beside its length (board, investors, brokers, source, kind of average, band), for the test of the past over the same reading, and for coins.
 - **Solution (marked days, tests and coins):** a condition carries `as`, the settings its indicator has on the chart by the Terminal's own names, and the page works the series out with the very formula and settings of the pane (`drawnAs`, `apps/screener-table/src/states.ts`; `kept`, `marks.ts`); what the question names wins; two of one indicator on the chart are asked about; the answer and its table name the settings; a setting changed later is told with Update. `tests/marks.test.ts` lays every indicator with every setting changed beside the Terminal's own calculation, candle by candle: writing it found two more of the kind, the side of a flow ("sell" read as buying) and a choice the question names that the chart overwrote, both fixed before anything was deployed. INDY below −10%: Regular 22 periods, Nego 5, Foreign 28, as counted apart.
-- **Still open:** a list of stocks asked for over the chart takes the lengths alone, as before: EXEC UD1052 step 2.
+- **Lists of stocks (step 2):** the settings go with the condition there too (`src/listed.ts`), and an indicator of prices with any of them is worked out for every stock (`history.ts` `ownSeries`), equal to the Terminal's own figure for each of 81 changed settings on five stocks (`tests/listed.test.ts`). Net buying and aggressive trades take the nearest choice and name both; any length, investor and brokers of them are step 3.
 - **Lesson:** a figure that stands on the screen is read, not made again.
 
 ### M1712 — Beside a coin's chart the change of the open interest, and the positions opened and closed, were counted in dollars though told in percent (found 2026-12-30 by the agent, on the first questions to the real model, before any page asked them; fixed the same day in `5f8b4c68d`, on the beta; tested by its author only)

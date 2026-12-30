@@ -8,4 +8,4 @@ import type { Cond } from './screen.ts';
 export const readSeries = (): { day: Record<string, string>; same: Record<string, string>; series: SeriesDef[] } => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'series.json'), 'utf8'));
 let defs: Map<string, SeriesDef> | null = null;
 export const defOf = (k: string): SeriesDef | undefined => (defs ??= new Map(readSeries().series.map(s => [s.key, s]))).get(k);
-export const seriesAt = (c: Pick<Cond, 'i' | 'f' | 'p' | 'two' | 'pick'>, S: { baseKey(c: Cond): string }): SeriesDef | undefined => defOf(S.baseKey({ ...c, x: undefined } as Cond));
+export const seriesAt = (c: Pick<Cond, 'i' | 'f' | 'p' | 'two' | 'pick'>, S: { baseKey(c: Cond): string }): SeriesDef | undefined => defOf(S.baseKey({ ...c, x: undefined, as: undefined } as Cond));

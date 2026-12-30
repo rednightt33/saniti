@@ -1,5 +1,48 @@
 # Railway changelog
 
+## 2026-12-30 — UD1052 steps 2 and 3: lists of stocks with the charts' own settings, prices and net buying; `edge-bff` `1e2fb649` on `8d59c6dba`, `screener-table-beta` `42c0ec83`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.
+- **Step 2.** Sync: `origin/main` `f8003f2de` (the futures audit's page) merged; the look checks (`look_check11.mjs`, `chat_check.mjs` 46), 68 tests of generated files and the page's browser tests on the merged build. **1. `screener-table-beta` `3c57f63c`, `3d9b7efe`** (it was `56ac0374`) and **`a4e1e5b1`** 07:19 UTC, SUCCESS: the same fingerprint, the table in use at once. Five paid questions (US$ 0.0027), all read right. **2. `main` `f8003f2de` to `8d59c6dba`** (fast-forward): **`edge-bff` `1e2fb649`** SUCCESS, `/version` `8d59c6dba`, `/ready` 200.
+- **Step 3** has no page of its own. **3. `screener-table-beta` `2013c725`** (`49091a1fb`) SUCCESS 07:53 UTC; the broker sums made again whole in their third form, 472 days, 1,160 MB (1,044 before), 27 s. Five paid questions (US$ 0.0066), all read right with the chart's settings, but slow (3.6 to 32 s) and 135 to 249 MB: ERRORS M1737. **4. `bf2365a5`** (`1a8f9c0a0`) 08:03, **`8513dc90`** (`79d973ff7`) 08:10, **`42c0ec83`** (`b97011f1f`) 08:13, SUCCESS: the same lists again without a model, 0.5 to 3.6 s each, 126 to 218 MB over nine in a row.
+- **5. `main` to `195d25793`**: **`edge-bff` `cc4321e7`**, one parameter renamed (`key`, which the guard of the shell's keys, `tests/test_shell_keys.py`, took for the keyboard's; red on `main` since stage 3a of the coins' chat, `4dddb6745`): no other behaviour.
+- **CI:** `8d59c6dba` on `main`: four workflows green, two cancelled by newer commits (the generated files' tests were run in the agent's container on it, 68 green); the Backend tests of `cf5331453`: that one test red. The runs of `195d25793` were still waiting when this was written.
+- **Migration, variable, new service, schedule:** none; two `MALLOC_` settings stand in the image. **Cost:** 116 MB more on the beta's volume, about US$ 0.02 a month. **What the live site sees:** nothing (`/version` `4355db7fa`).
+- **Rollback:** `screener-table-beta` to `56ac0374` (it makes the sums again in the older form), a revert of `be2f8fcf7`, `ceb9c782a` and `43dd9b8be` on `main`.
+
+## 2026-12-30 — EXEC-AI-TRADER: the owner talks with an AI on the page; `ai-gateway` `@@GW@@`, `ai-trader-engine` `@@EN@@` on `@@SHA@@`, `edge-bff` `@@EB@@` on `@@MAIN@@`
+
+- **The user's go (2026-12-30):** "E2 ok", then "Ok" to the mock-up and its four points. The live site is not in it.
+- **1. Migration `20261230_100`** (`DATABASE_CHANGELOG.md`), @@APPLIED@@ UTC. **2. `ai-gateway` `@@GW@@`** (it was `fa9d17ed`) and **3. `ai-trader-engine` `@@EN@@`** (it was `8962696a`) SUCCESS. **4. `main` to `@@MAIN@@`** (fast-forward): **`edge-bff` `@@EB@@`**.
+- **Read back:** @@BACK@@
+- **Variable, new service:** none. **Cost:** a talk is text: under a cent a month; a session that waits asks the gateway about once a minute. **Rollback:** `edge-bff` a revert of the page's part, `ai-trader-engine` `8962696a`, `ai-gateway` `fa9d17ed`; the tables may stay.
+
+## 2026-12-30 — EXEC-AI-TRADER: a first day never gives less of the past; `terminal-api` `c2a7a5e2`, `asset-indicator-worker` `7456c413`, `ai-gateway` `fa9d17ed`
+
+- **The user's go (2026-12-30):** "Ok", to the fix of ERRORS M1735 on `dev`. The live site is not in it.
+- **1. `terminal-api` `c2a7a5e2`** (it was `6b5e7a62`) SUCCESS 07:41 UTC, from the join with the Indicators tab's work (branch `claude/older-past-with-indicators-board`, `1bcdabddf`; 276 tests there), the beta's `/ready` 200: `past` of the manifest names the first candle of the price. **2. `asset-indicator-worker` `7456c413`** (it was `7c0cd798`) and **3. `ai-gateway` `fa9d17ed`** (it was `5c7b358f`), 07:41, `/health` ok; from this branch with `origin/main` merged.
+- **Read back** (`verification/ai_trader/reach/past_job.py`): DATA 15,283, GRAM 15,947 and HYPE 15,972 candles, the same with `since=2019-12-01` as without.
+- **Migration, variable, cost:** none. **Rollback:** `ai-gateway` `5c7b358f`, `asset-indicator-worker` `7c0cd798`, `terminal-api` `6b5e7a62`.
+
+## 2026-12-30 — The futures audit's fixes (ERRORS M1726 to M1734); `edge-bff` `b354843f` on `f8003f2de`, `asset-derivative-feed` `15cbe178`, `asset-price-loader` `81f74cf1` (one run)
+
+- **The user's go (2026-12-30):** "boleh", to "Boleh saya pasang ketiganya?" (the beta's page, the futures data service with a short restart, one reload of the data of two days). The live site is not in it.
+- **Sync:** `origin/main` `cf5331453` was in the tested tree and had not moved; nothing WAITING or BUILDING. No migration, no new service. The alerts for coins, on the session branch, are not in it.
+- **1. `main` `cf5331453` to `f8003f2de`: `edge-bff` `b354843f`** (it was `327d1faa`) SUCCESS, `/version` `f8003f2de`. **2. `asset-derivative-feed` `15cbe178`** (it was `33fcab85`), uploaded 07:08:13 UTC between two candle closes, SUCCESS; the first log lines: 11 contracts, 8 spot, no line lost, XMR's file of 28 December waited for (`file_waited`).
+- **3. `asset-price-loader` `81f74cf1`** with `LOADER_STEPS` `migrate,derivatives_long`, `LOADER_ONLY` BTC, ETH and XMR (the only coins with a figure on the two days), `LOADER_CUTOFF` 2026-12-30T00:00Z: three SUCCESS, 57 s, the cache dropped (DATABASE_CHANGELOG this date). `LOADER_STEPS` `migrate` and `LOADER_ONLY` `*` again since, without a deploy.
+- **Not installed:** `asset-indicator-worker` (the AI traders' engine) reads the contract by the same rules with its next upload: of 6,247,605 figures compared 12 differ, all in CVX's five minutes and under 0.1 % of themselves.
+- **Cost:** none. **Rollback:** `edge-bff` `327d1faa`, `asset-derivative-feed` `33fcab85`; the loader's rows are made again by the loader before it.
+
+## 2026-12-30 — UD1052 step 1: the Terminal's chat marks a state of any indicator; `screener-table-beta` `56ac0374`, `edge-bff` `327d1faa` on `cf5331453`
+
+- **The user's go (2026-12-30):** "ok", to "Boleh saya mulai langkah 1 sekarang, lalu memasang tiap langkah ke beta setelah tesnya lolos?". The live site is not in it.
+- **Sync (06:24 and 06:35 UTC):** `origin/main` `b508f169d` merged (the past of the coins, another session's: `asset-publisher`, `terminal-api`, the AI traders' worker and gateway, installed by it before); nothing WAITING or BUILDING. No migration, no variable, no new service, volume or schedule.
+- **1. `screener-table-beta` `849ec610`** SUCCESS 06:28 UTC (a CLI upload of `c0eefdbcd`; it was `8db5e8d3`): the same fingerprint, the table `2026-12-29-7ca274977156` in use at once, 143 MB at the start, 156 MB after the questions.
+- **Five paid questions there** (orc-test-runner `4b041ad0`, US$ 0.0061, 2.1 to 8.6 s, about 26,500 tokens each of which the provider keeps up to 26,368): the two the user had been refused ("remark kondisi ketika trade flow extreme", "remark kondisi ketika insti flow sangat negatif"), smart money coming in heavily, an RSI far too cheap with foreigners selling hard, takers buying aggressively in BTC. All read right at the first try, with the chart's settings.
+- **2. `screener-table-beta` `56ac0374`** SUCCESS 06:33 UTC (`cf5331453`): "Kalau di bawah 25?" for an indicator with levels of its own, as in the mockup.
+- **3. `main` `b508f169d` to `cf5331453`** (fast-forward): **`edge-bff` `327d1faa`** SUCCESS, `/version` `cf5331453`, `/ready` 200. The page is handed to the signed-in admin alone, so it was seen on the built page with INDY's and BTC's real rows, not on the signed-in beta.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Cost:** none expected; a pressed button asks no model. **Rollback:** `screener-table-beta` to `8db5e8d3`, a revert of `55adccd2e`, `41b7f6d46` and `cf5331453` on `main`.
+
 ## 2026-12-30 — EXEC-AI-TRADER: the past of price and contract as far back as both are stored, 1 and 4 hours; `terminal-api` `6b5e7a62`, `asset-publisher` `2b98dbaf`, `asset-indicator-worker` `7c0cd798`, `ai-gateway` `5c7b358f`
 
 - **The user's go (2026-12-30):** "Ya pokoknya yang ada di database harus ada juga di AI / Selama data deriv dan pricenya beririsan", "Ok, boleh. Rekap sekali lagi dan jalankan". The live site is not in it: it has its own `terminal-api-live`.

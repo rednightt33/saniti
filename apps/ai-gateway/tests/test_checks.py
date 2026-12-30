@@ -183,7 +183,7 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
     e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
     h = {'created_at': t, 'saw': 's' * 4000, 'positions': 'p' * 2500, 'waiting_for': 'w' * 2000, 'ruled_out': 'o' * 2000, 'watch': [{'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 1., 'pct': 2}] * 12}
-    more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
+    more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'talk': [{'at': t, 'by': 'owner', 'words': 'w' * 4000, 'talk_id': 1}] * 12, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'note_id': 1, 'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]

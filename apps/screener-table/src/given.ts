@@ -9,14 +9,14 @@
 
    They are kept where the connector's form is read (said.ts readForm) and where its list is made (server.ts POST /v1/said/screen), not in what it is told to do. The AI Screener, which is EDGE's own page, is not under them. */
 import { Refused, type Cond, type Screener } from './screen.ts';
-import { LEAST_DAYS, codesOf, lengthOf } from './sums.ts';
+import { LEAST_DAYS, codesOf, lengthOf, settingsIn } from './sums.ts';
 import { unitOf } from './keys.ts';
 
 export const NAMES = 10, BROKERS = 3;
 type Asked = { conds: Cond[]; rank?: { c: Cond }; like?: { of: Cond[] }; uni: { only: string[] } };
 /** over how many trading days a named broker's figure is; Infinity where no broker is named, or where it is a count of days (in a row) and not of what was traded. A figure that says no length is of its newest day */
 export function daysTold(S: Screener, c: Cond): number {
-  const one = (x: { i: string; f: string; p: Record<string, number>; br: string; dates?: { sessions: number } }): number => { if (!x.br) return Infinity; if (x.dates) return x.dates.sessions; const i = S.ind(x.i), s = Object.assign({}, ...i.p.map(q => q.o[x.p[q.k]].s)) as Record<string, unknown>, n = lengthOf(s) || Number(s.anchor_sessions ?? 0); return n || ('period' in s || i.p.some(q => q.k === 'period') || unitOf(i, i.f.find(f => f.k === x.f)!, x.p) === 'days' ? Infinity : 1) };
+  const one = (x: { i: string; f: string; p: Record<string, number>; x?: Record<string, number>; br: string; dates?: { sessions: number } }): number => { if (!x.br) return Infinity; if (x.dates) return x.dates.sessions; const i = S.ind(x.i), s = settingsIn(i, x), n = lengthOf(s) || Number(s.anchor_sessions ?? 0); return n || ('period' in s || i.p.some(q => q.k === 'period') || unitOf(i, i.f.find(f => f.k === x.f)!, x.p) === 'days' ? Infinity : 1) };
   return Math.min(one(c), c.with ? one({ ...c.with.c, br: c.with.c.br ?? '' }) : Infinity);
 }
 const short = (S: Screener, c: Cond): boolean => daysTold(S, c) < LEAST_DAYS;

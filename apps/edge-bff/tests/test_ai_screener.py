@@ -241,6 +241,7 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     # a coin's answer (UD1045): what it is of is kept, never a figure; the chart works it out again
     coin = {'kind': 'days', 'stock': 'CRYPTO:BTC', 'coin': {'name': 'BTC'}, 'ask': {'conds': [], 'tf': '1h'}, 'read': {'conds': []}, 'figures': [{'id': 'c1'}]}
     assert [ai_screener_history.turn_of('x', {**coin, 'seek': s})['seek'] for s in ({'levels': 1}, {'now': 1}, {'big': 6, 'named': 1, 'x': 2})] == [{'levels': 1}, {'now': 1}, {'big': 6, 'named': 1}] and 'figures' not in ai_screener_history.turn_of('x', coin)
+    assert ai_screener_history.turn_of('x', {'kind': 'screen', 'ask': ASK, 'need': {'n': 1}}) is None      # its page asks once more with what its chart has (UD1052)
     assert ai_screener_history.turn_of('x', {'kind': 'days', 'note': 'n' * 400, 'ask': ASK, 'stock': 'BBCA'})['note'] == 'n' * 300 and 'note' not in turn
     # the next question of the conversation; the stock the others are like is not one of those found
     service.answers['/v1/ask'] = screen(2, ('BBCA', 99), ('EEEE', 1), like={'t': 'BBCA'})

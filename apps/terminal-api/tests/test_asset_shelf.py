@@ -293,4 +293,4 @@ def test_a_test_on_the_past_gets_the_older_parts_of_the_span_it_names_and_a_char
     assert client.post(f'{API}/bundle', headers=ADMIN, json={'ticker': 'CRYPTO:BTC', 'derivatives': '1h', 'since': 'yesterday'}).status_code in (400, 422)
     # and the manifest says where the past of a timeframe begins: price and contract both there
     said = client.get(f'{API}/manifest/CRYPTO:BTC', headers=ADMIN).json()
-    assert said['past'] == {'1h': {'from': 1672531200, 'begins': {'c': 1650000000, 'oi': 1700000000}}}
+    assert said['past'] == {'1h': {'from': 1672531200, 'price': 1672531200, 'begins': {'c': 1650000000, 'oi': 1700000000}}}
