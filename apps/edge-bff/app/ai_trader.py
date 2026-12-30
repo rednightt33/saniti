@@ -9,6 +9,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/pause   {trader, paused}: it is not called and opens nothing; open trades keep their stop and target
   POST /api/strategy/v1/ai/limit   {trader, calls_per_day}: the most calls in a day (WIB) for its own reasons
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
+  GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest)
+  POST /api/strategy/v1/ai/say     {trader, message, talk?}: the owner's words in a talk, in a new one without its number
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
   POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away
 Errors as /api/strategy/v1: 503 AI_TRADER_NOT_READY while the engine does not answer (or is not set up on this server)."""
@@ -31,7 +33,7 @@ from .strategy import BASE, TAB, VIEW, money, signed
 
 logger = logging.getLogger('edge_bff.ai_trader')
 KEY_HEADER = 'x-ai-engine-key'
-CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',), 'theme': ('name', 'words', 'retire')}
+CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',), 'theme': ('name', 'words', 'retire'), 'say': ('message', 'talk')}
 BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody who asks this long; so many are kept
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
@@ -238,6 +240,19 @@ class AiTrader:
             if accepts_gzip(request):
                 return Response(gz, media_type='application/json', headers={**headers, 'Content-Encoding': 'gzip'})
             return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
+
+        @app.get(BASE + '/ai/talk')
+        async def ai_talk(trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), talk: int | None = Query(None, ge=0, le=10**12), p: Principal = Depends(reader)):
+            if not self.ready:
+                raise not_ready('The AI Trader is not set up on this server yet.')
+            try:
+                r = await asyncio.to_thread(self.ask, 'GET', f'/v1/talk?trader={trader}' + ('' if talk is None else f'&talk={talk}'))
+                said = r.json()
+            except (httpx.HTTPError, ValueError) as e:
+                raise not_ready() from e
+            if r.status_code != 200:
+                raise invalid('trader', 'There is no such AI trader.') if r.status_code == 422 else not_ready()
+            return Response(json.dumps(said, ensure_ascii=False), media_type='application/json', headers={'Cache-Control': 'private, no-store'})
 
         def change(name, fields):
             """one thing the owner does to one AI: the engine judges it, its refusal is shown as it says it"""
