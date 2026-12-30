@@ -6,9 +6,10 @@ import { DAY } from './keys.ts';
 import type { Range } from './flows.ts';
 import { FIELDS, HOW, ownOf, type GroupAsk } from './groups.ts';
 import { LEAST_DAYS, LONG } from './sums.ts';
-import { BROKERS, NAMES, mayAsk } from './given.ts';
+import { BROKERS, NAMES, mayAsk, mayName } from './given.ts';
+import { amountT, saidTop, spanOfTop, topOf } from './top-brokers.ts';
 import { MARKET } from './context.ts';
-import { SCHEMA, TOGETHER, WhichStock, between, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said } from './chat.ts';
+import { SCHEMA, TOGETHER, WhichStock, between, lineOf, listsOf, read, ruleOf, stockOf, tell, type Said, type TableAsk } from './chat.ts';
 import { presetAsk } from './about.ts';
 import { topicsAre } from './topics.ts';
 import { meaning, thingsOf, type Thing } from './explain.ts';
@@ -146,6 +147,14 @@ export function figures(b: any, cat: any, S: Screener, /** for the connector: wh
     // a stock that did not trade on a day has no figure of it, and the next one is not moved up into its place
     const on = stocks.map(t => { const k = S.at(t); return new Map(vs.map((v, d) => [S.dayOf(k, c, d), v[k]] as const)) }), days = [...new Set(on.flatMap(m => [...m.keys()]))].filter((d): d is string => d !== null).sort().reverse().slice(0, n), row = new Map(stocks.map((t, k) => [S.at(t), on[k]])); return { days, at: (k: number) => days.map(d => short(row.get(k)!.get(d) ?? NaN)) } });
   const longer = S.candles(of); return { ...(Object.keys(longer).length ? { candles: longer } : {}), ...(of.some(c => S.ofBrokers(c)) ? { flow: 1 as const } : {}), of: of.map((c, j) => { const i = by.get(c.i)!; return { text: `${titleOf(lasts[j] > 1 || S.on ? { ...c, back: 1 } : c, i, undefined, by)}${c.sh ? `, change over ${c.sh} ${c.tf === DAY ? 'days' : 'candles'}` : ''}`, unit: unitIn(i, i.f.find((f: any) => f.k === c.f), c), ...(parts[j] ? { every: b.of[j].every, last: lasts[j], days: cols[j].days, ...(stocks.length > 1 && parts[j]!.some(r => few(c, r)) ? { few: 1 as const } : {}) } : lasts[j] > 1 ? { last: lasts[j], days: cols[j].days } : {}) } }), rows: Object.fromEntries(stocks.map(t => { const k = S.at(t); return [t, cols.map(x => x.at(k))] })) };
+}
+/** The brokers that bought or sold each stock most, by name, for this caller (given.ts mayName): the sentence and the table of the AI Screener, as texts. A ranking or a likeness is told of the stocks it finds, in their order */
+export async function topBrokersTold(S: Screener, b: any, tabled: (a: Ask, t: TableAsk) => Promise<any>, rows: number) {
+  const o = isObject(b?.top) ? b.top : {}, odd = Object.keys(o).find(k => !['count', 'side', 'clients', 'type', 'days', 'dates'].includes(k)); if (odd) throw new Refused(odd, `There is no ${JSON.stringify(odd.slice(0, 40))} here. It takes count, side, clients, type, days, dates.`); if (o.side != null && !/^(buyers|sellers)$/i.test(String(o.side))) throw new Refused('side', 'side is "buyers" or "sellers".');
+  const words: [string, unknown][] = [['count', o.count], ['side', o.side], ['clients', o.clients], ['who', o.type], ['window', o.dates == null ? o.days : null]], t = topOf(saidTop({ set: words.filter(x => x[1] != null).map(([k, v]) => `${k}=${v}`), dates: o.dates ?? null }, ''), S, ''); mayName(t.n, spanOfTop(t, S).sessions);
+  let a = S.ask(b?.ask, 'ask.'); if (a.rank || a.like) { const only = S.screen(a).rows.filter(r => !r.near).map(r => r.t).slice(0, 100); if (!only.length) throw new Refused('conditions', 'No stock meets this.'); a = S.ask({ conds: [], uni: { only }, aside: 1 }) }
+  const x = await tabled(a, { shape: 'figures', figures: [], tops: [t] }), d = x.data, own = d.rows.slice(0, rows), money = (v: number | null) => v === null ? '' : amountT(v);
+  return { says: x.says.en.replace(/<[^>]+>/g, ''), heads: ['stock', ...d.cols.map((c: any) => c.h.toLowerCase())], over: d.cols[0].g, rows: own.map((r: any) => [r.t, ...r.v.map((v: number | null, k: number) => r.k[k] ? `${r.k[k]} ${money(v)}` : money(v))]), of: d.of, who: Object.fromEntries([...new Set<string>(own.flatMap((r: any) => r.k.filter(Boolean)))].sort().map(c => [c, d.who[c]])), notes: d.notes, dates: x.dates };
 }
 /** The calculator's answer for this caller: its sentence and its table as texts. Of a broker by name as many lines as a figure has days here (`last`), and no more */
 export function overTimeTold(S: Screener, x: MeasureTold & { ask: Ask; measure: MeasureAsk; dates: unknown }, rows: number) {

@@ -352,6 +352,18 @@ def test_a_figure_over_time_is_a_sentence_and_its_table_and_its_indicator_goes_b
     assert 'measure is missing' in call(site, 'measure_over_time', conditions=[{'i': 'I13'}])[1] and "no 'stocks' here" in call(site, 'measure_over_time', measure={'of': ['BBTN']}, stocks={})[1]
 
 
+def test_the_brokers_that_bought_each_stock_most_are_told_by_name(site, engine):
+    """EXEC UD1089, the user 2026-12-30 of that table: "Konektor oke juga sih"."""
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    engine.answers['/v1/said/brokers'] = (200, {'says': 'Over the 5 days to 23 Dec, the largest domestic buyers of CARE: FS (Rp 350 million).', 'heads': ['stock', '1st', '2nd', 'top 2'], 'over': 'Domestic buyers, 5 days', 'rows': [['CARE', 'FS Rp 349.6M', 'AT Rp 26.5M', 'Rp 376.1M']],
+                                                'of': 3, 'who': {'AT': 'Phintraco Sekuritas', 'FS': 'Yuanta Sekuritas Indonesia'}, 'notes': ['A broker trades for its clients.'], 'dates': DATES}, {})
+    bad, text = call(site, 'top_brokers', stocks={'only': ['CARE']}, clients='Domestic', count=2, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'stocks': {'only': ['CARE']}} and asked(engine, '/v1/said/brokers')[0]['body'] == {'ask': ASK, 'top': {'clients': 'Domestic', 'count': 2}, 'rows': 1}
+    assert 'stock | 1st | 2nd | top 2\nCARE | FS Rp 349.6M | AT Rp 26.5M | Rp 376.1M\n2 more stocks are not shown here.\n\nBrokers: AT Phintraco Sekuritas; FS Yuanta Sekuritas Indonesia.\nA broker trades' in text and 'Domestic buyers, 5 days. Each broker' in text
+    assert call(site, 'top_brokers')[1].startswith('Of which stocks?') and 'It takes side, clients' in call(site, 'top_brokers', stocks={'only': ['CARE']}, like={})[1]
+    assert 'top_brokers' in call(site, 'look_at_stock', stock='CARE', side='brokers')[1]
+
+
 def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine):
     """UD1011: the same test as the AI Screener's, and package 3, which is this caller's alone."""
     engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
@@ -511,7 +523,7 @@ def test_one_side_of_a_stock_and_never_who_bought_most(site, engine):
         assert bad and 'It is one of daily, 4h, 1h, 15m, weekly, monthly, and goes with side levels alone' in text
     for side in ('brokers', 'gossip', ['levels']):
         bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
-        assert bad and 'Which brokers bought or sold a stock is not told here' in text
+        assert bad and 'is the tool top_brokers' in text
     assert len(asked(engine, '/v1/ask/again')) == n
 
 

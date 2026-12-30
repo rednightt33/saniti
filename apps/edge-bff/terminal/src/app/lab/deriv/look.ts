@@ -2,6 +2,7 @@
    it and what its colours mean. It asks nothing and draws nothing: index.ts gives it the contract's figures on a chart, and the Strategy Monitor's Indicators tab reads the same words
    without the Terminal around them (app/lab/board/words.ts). */
 import { FORMS, RATIO_TOP, byPrice, isLit, rolling, trapDays } from './formulas';
+import { asked, markOf, SIGNS } from './exhaustion';
 import { DAY, rowSeconds } from '../../../data/derivativeRows';
 import { numberFormat } from '../../../data/intlCache';
 import { CONTRAST, CONTRAST_GREY } from '../../../data/refLine';
@@ -23,11 +24,12 @@ export const LINES: Record<string, Record<string, string[]>> = {
   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
   dv_trap:{ USDT:['trap_l', 'trap_s'], 'Long %':['share'], 'Long ÷ short':['ratio'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_inventory:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_inventory_price:{ '':['inv_oi', 'inv_l', 'inv_s', 'inv_b'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
   dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
+  dv_exhaustion:{ Score:['buy', 'sell'], Signs:['r0', 'r1', 'r2', 'r3', 'r4'] },
 };
 interface Range { minValue: number; maxValue: number }
 /** the figures of one candle alone: their bars stand on zero and take their colour from the sign. The others are levels */
 const FLOW = new Set(['delta', 'change', 'rate', 'paid', 'long', 'z']), figureOf = (o: any): string => FORMS[o.k] ?? o.k;
-const STACKS = new Set(['dv_liquidations', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption']);
+const STACKS = new Set(['dv_liquidations', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption', 'dv_exhaustion']);
 const onZero = (key: string, o: any) => FLOW.has(figureOf(o)) || STACKS.has(key);
 /** the four parts of Open Interest Flow in the legend: a bar that stands on the shorts is drawn to the end of both, its figure is its own; the pale ones are read in a darker ink */
 const OWN:Record<string, string> = { open_l:'xl', open_s:'xs', close_l:'yl', close_s:'ys' }, INKS:Record<string, string> = { xl:'var(--green)', xs:'var(--red)', yl:'#4fa396', ys:'#d9717c' };
@@ -88,6 +90,8 @@ const words = (coin: string, tf: string): Record<string, any> => {
     dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
     dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Absorption (${inUsdt(p)}, futures, Binance)` },
+    /* its sentence says how many signs and which; the axis counts them, on either side of zero */
+    dv_exhaustion:{ noteOnly:true, format:(v: number) => String(Math.abs(v)), minMove:1, words:(p: any, v: number) => `${Math.abs(v)} of ${asked(p)}`, axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
     dv_bubbles:{ format:(v: number) => amount(Math.abs(v)), title:(p: any) => `Absorption Bubbles (${['USDT', total(p), 'futures', 'Binance'].filter(Boolean).join(', ')})` },
   };
 };
@@ -95,6 +99,7 @@ const words = (coin: string, tf: string): Record<string, any> => {
 const NORMAL = 10.95;
 /** the settings only the chosen measure reads */
 const WHEN: Record<string, (p: any) => boolean> = { ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average', ref_avg:p => p.ref === 'Average', roll:p => p.show !== 'Cumulative', ref_of:p => p.ref !== 'Off', ref_color:p => (p.ref ?? 'Off') !== 'Off',
+  /* a limit of Exhaustion is asked while its sign is counted */ fade_left:p => p.on_fade !== false, held_pct:p => p.on_held !== false, held_moved:p => p.on_held !== false, close_pct:p => p.on_close !== false, liq_pct:p => p.on_liq !== false, crowd_pct:p => p.on_crowd !== false,
   /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', moved:p => (p.ref ?? 'Off') === 'Off' };
 /** the line of these is of both parts together, which their line form does not draw: no reference line there */
 const TOGETHER = new Set(['dv_oi_flow', 'dv_strength']), lineless = (key: string, p: any) => TOGETHER.has(key) && p.plot === 'Line';
@@ -130,6 +135,12 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
   dv_strength:(raw, i, p) => [['Futures', raw.fut[i], raw.pf[i]], ['Spot', raw.spot[i], raw.ps[i]]].map(([name, v, b]) => v === null ? `${name} –` : `${name} ${ink(v >= 0, `${v >= 0 ? 'HAKA' : 'HAKI'} ${times(v)}`)} (${b.toFixed(0)}% buy)`).concat(lineless('dv_strength', p) ? [] : bothFar(raw, i, p, 'HAKA', 'HAKI') || []).join(' · '),
   dv_absorption:(raw, i, p) => took(raw, i, raw.big[i] === 1, p), dv_bubbles:(raw, i, p) => raw.shown[i] === 1 ? took(raw, i, true, p) : '',
 };
+/** Exhaustion: which of its two views, what each sign is called for a buyer and for a seller, and what it is counted from */
+const signsOf = (p: any) => p.show === 'Signs';
+const SIGN_SAID = [['HAKA fading', 'buying held back', 'short covering', 'shorts liquidated', 'longs crowded'], ['HAKI fading', 'selling held back', 'long unwinding', 'longs liquidated', 'shorts crowded']], SIGN_FROM = ['HAKA/HAKI', 'flow held back', 'open interest', 'liquidations', 'funding and accounts'];
+const inBits = (bits: number, names: string[]) => Array.from({ length:SIGNS }, (_, k) => k).filter(k => bits >> k & 1).map(k => names[k]).join(', ');
+SAYS.dv_exhaustion = (raw, i, p) => { const side = raw.far[i]; if (!side) return 'Price is near its average'; const up = side > 0, bits = up ? raw.signs_b[i] : raw.signs_s[i], names = inBits(bits, SIGN_SAID[up ? 0 : 1]), many = Math.abs((up ? raw.buy : raw.sell)[i]);
+  return [bits ? `${ink(!up, `${up ? 'Buyer' : 'Seller'} exhaustion ${many} of ${asked(p)}`)} · ${names}` : `Price is far ${up ? 'above' : 'below'} its average, no sign yet`, raw.miss[i] ? `not known here: ${inBits(raw.miss[i], SIGN_FROM)}` : ''].filter(Boolean).join(' · ') };
 SAYS.dv_short_interest = (raw, i, p) => SAYS.dv_long_short(raw, i, { ...p, show:'Short %' });
 SAYS.dv_cvd_futures = SAYS.dv_cvd_spot = (raw, i, p) => { const b = raw.buyers[i], up = b >= 50, far = p.show === 'Per candle' ? (p.ref === 'Average' ? '' : raw.st[i] === (up ? 1 : -1) ? ', unusual' : isLit(p) && raw.st[i] === (up ? -1 : 1) ? ', unusually weak' : '') : '';
   return [b === null ? '' : ink(up, `${up ? 'Buyers' : 'Sellers'} ${(up ? b : 100 - b).toFixed(0)}% of volume${far}`), p.show === 'Per candle' && p.ref !== 'Average' ? '' : odd(raw, i, p)].filter(Boolean).join(' · ') };
@@ -148,7 +159,7 @@ const odd = (raw: any, i: number, p: any) => p.ref === 'Off' ? '' : versus(raw, 
 /** the candles a figure is measured against before it can say anything, by the formula (formulas.ts) */
 const window = (p: any, n: number) => Math.max(5, Math.floor(+p.big_len || n)), absorbing = (p: any) => window(p, 300) + 2 * rolling(p);
 export const NEEDS: Record<string, (p: any) => number> = { dv_cvd_futures:p => p.show === 'Per candle' ? rolling(p) : 0, dv_cvd_spot:p => p.show === 'Per candle' ? rolling(p) : 0, dv_liquidations:rolling, dv_oi_flow:p => rolling(p) + +byPrice(p), dv_taker_futures:rolling, dv_taker_spot:rolling,
-  dv_strength:p => window(p, 100) + rolling(p), dv_absorption:absorbing, dv_bubbles:absorbing, dv_open_interest:p => p.show === 'Change %' ? +p.change_len + 1 : 0 };
+  dv_strength:p => window(p, 100) + rolling(p), dv_absorption:absorbing, dv_bubbles:absorbing, dv_exhaustion:p => Math.max(2, Math.floor(+p.avg_len || 50)), dv_open_interest:p => p.show === 'Change %' ? +p.change_len + 1 : 0 };
 /** by the price a candle is one of the four, and what made it so is said beside it (the contract's own price, from close to close: the candle drawn is the spot's, and can have the other colour, A3-1-F3); the total of several candles can hold all four */
 const oneState = (p: any) => byPrice(p) && rolling(p) === 1, WAYS: [string, string][] = [['xl', 'futures price up, open interest up'], ['xs', 'futures price down, open interest up'], ['yl', 'futures price down, open interest down'], ['ys', 'futures price up, open interest down']];
 /** a candle with its data and yet no figure: another one of the rolling ones is not known, or the price went against the flow over all the candles it is compared with */
@@ -178,6 +189,8 @@ const KEYS: Record<string, (p: any) => Key[]> = {
   dv_trap:p => trapView(p) ? p.plot === 'Line' ? LINE([`${trapView(p)}_l`, trapView(p) === 'share' ? 'Porsi long yang terjebak' : 'Long dibagi short']) : middle(p, trapView(p)!, 'Lebih banyak long terjebak', 'Lebih banyak short terjebak') : p.plot === 'Line' ? LINE(['trap_l_l', 'Long terjebak'], ['trap_s_l', 'Short terjebak']) : sides(p, ['trap_l', 'Long terjebak'], ['trap_s', 'Short terjebak']),
   dv_taker_futures:p => takerKeys(p), dv_taker_spot:p => takerKeys(p),
   dv_strength:p => p.plot === 'Line' ? LINE(['fut', 'Futures'], ['spot', 'Spot']) : LINE(['up_f', 'Futures HAKA'], ['up_s', 'Spot HAKA'], ['dn_f', 'Futures HAKI'], ['dn_s', 'Spot HAKI']),
+  dv_exhaustion:p => signsOf(p) ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat: harga belum jauh, tidak dihitung']]
+    : [['buy', 1, `Pembeli mulai habis, ${markOf(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${markOf(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']],
   dv_absorption:p => p.plot === 'Line' ? LINE(['took_l_l', 'Jual ditahan pembeli'], ['took_s_l', 'Beli ditahan penjual']) : p.ref && p.ref !== 'Off' ? sides(p, ['took_l', 'Jual ditahan pembeli', 'Jual ditahan'], ['took_s', 'Beli ditahan penjual', 'Beli ditahan']) : [['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan'], ['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan']],
 };
 /** what the pale colour says: within the line, and also a candle that has none yet, for the line needs its candles first (check round 2026-12-30, A3-1-F1: the largest liquidation of HYPE's
@@ -243,7 +256,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () => 
     /* the eye of the legend on the pane itself: kept with the settings, never a row among them */
     inputs:[...withSwitch(r.key, base.inputs).map((q: any) => TOGETHER.has(r.key) && /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
-    outsOf:(p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
+    outsOf:(p: any) => r.key === 'dv_exhaustion' ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
       .map((o: any) => o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : litOn(r.key, p) && hitOf(r.key, p, o) ? { ...o, lit:true, contrast:true, ...(paler(r.key, o.k) ? { alpha:.42 } : {}), paletteFrom:hitOf(r.key, p, o), palette:[CONTRAST_GREY, CONTRAST], paletteLabels:banded(r.key, p) ? ['Inside the band', 'Outside the band'] : ['Below the line', 'Above the line'] }
         : r.key === 'dv_ls_top' && o.k === 'top' && litOn(r.key, p) && p.ref_of === 'All accounts' ? { ...o, palette:[OTHER], paletteFrom:'other', paletteFixed:true }      // the line not measured: no second orange beside the contrast's (A3-9)
         : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o)
@@ -252,7 +265,8 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () => 
       return gauge === 'none' ? now.filter(([k, i]) => !(i === 1 || i === 3) || !now.some(([x, j]) => x === k && j === i - 1)) : now } } : {}),      // nothing in view has a line: nothing is beyond one
     /* the band never flattens the figure: the pane follows the figure, with a little room to see the band's edge; a level's bars start at
        the lowest in view (117,000 and 116,000 coins from zero are the same bar), the others stand on zero */
-    scaleOf:(pt: any, whole: Range, seen?: () => Range | null) => { if (pt.o.mute) return r.key === 'dv_ls_zscore' ? whole : null;      // its two lines are what it is read against
+    scaleOf:(pt: any, whole: Range, seen?: () => Range | null) => { if (r.key === 'dv_exhaustion') return pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:0, maxValue:SIGNS + .6 };      // always out of five: a pane of one sign is not as tall as one of four
+      if (pt.o.mute) return r.key === 'dv_ls_zscore' ? whole : null;      // its two lines are what it is read against
       const at = pt.kind === 'hist' && !onZero(r.key, pt.o) ? seen?.() ?? whole : whole;
       if (pt.kind === 'hist' && onZero(r.key, pt.o)) return { minValue:Math.min(0, at.minValue), maxValue:Math.max(0, at.maxValue) };
       const pad = (at.maxValue - at.minValue) * (pt.kind === 'hist' ? .18 : .06); return { minValue:at.minValue - pad, maxValue:at.maxValue + pad } },

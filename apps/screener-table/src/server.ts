@@ -23,7 +23,7 @@ import { Flows } from './flows.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, dropCache, filesUnder, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
-import { explained, figures, formOf, list, lists, lookUp, overTimeTold, readForm } from './said.ts';
+import { explained, figures, formOf, list, lists, lookUp, overTimeTold, readForm, topBrokersTold } from './said.ts';
 import { inForm } from './form.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
@@ -136,6 +136,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
     if (at === 'POST /v1/said') { const b = await body(req) as any, s = await dayOf(b?.as_of, S); spend(owner, 1); return ready(s, () => readForm(b, catalog, s)) }
     if (at === 'POST /v1/said/measure') { const b = await body(req) as any; spend(owner, 6); const a = S.ask(b?.ask, 'ask.'); return overTimeTold(S, await questions.measure(S, a, measureOf(b?.measure, a, S)) as any, Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) }
+    if (at === 'POST /v1/said/brokers') { const b = await body(req) as any; spend(owner, 8); return topBrokersTold(S, b, (a, t) => questions.table(S!, a, t), Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 40) : 25) }
     if (at === 'POST /v1/said/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0)); return ready(s, () => cutOut(s, questions.screen(s, s.ask(b)) as any)) }
     if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s, true)) }
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }

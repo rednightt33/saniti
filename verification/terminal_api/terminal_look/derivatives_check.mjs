@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV17) on the built lab Terminal, over the stand-in of serve.mjs. The
+/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV20) on the built lab Terminal, over the stand-in of serve.mjs. The
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
@@ -44,7 +44,7 @@ const gz = doc => gzipSync(Buffer.from(JSON.stringify(doc))), sha = b => createH
 const CONTRACT = { 'CRYPTO:BTC':true, 'CRYPTO:PEPE':true, 'CRYPTO:TRX':false };      // TRX: a contract without a Binance spot pair; every other coin has none
 const asks = { files:0, live:0, since:[] }, state = { fail:false, extra:[], silent:null };
 
-const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_zscore', 'dv_ls_top', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption'], PRICE = ['dv_entry', 'dv_bubbles'], COUNTS = ['dv_inventory', 'dv_inventory_price'];
+const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_zscore', 'dv_ls_top', 'dv_oi_flow', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption', 'dv_exhaustion'], PRICE = ['dv_entry', 'dv_bubbles'], COUNTS = ['dv_inventory', 'dv_inventory_price'];
 async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1, touch = false, now = null, keep = {} }) {
   const context = await browser.newContext({ viewport:{ width, height }, deviceScaleFactor:dpr, hasTouch:touch, isMobile:touch }), page = await context.newPage(), errors = [], bodies = new Map();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) });
@@ -404,6 +404,28 @@ const paths = {
     await page.getByText('Change %', { exact:true }).first().click(); await page.waitForTimeout(400); check('a choice is drawn at once', /change over 12 candles/.test((await legends(page)).dv_open_interest), await legends(page)); await context.close();
     for (const [width, height] of [[390, 844], [1152, 800], [1440, 1000]]) { const w = await open({ width, height, dpr:2 }); await shoot(w.page, `w${width}`);
       check(`${width} px: no sideways scroll`, await w.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !w.errors.length, w.errors); await w.context.close() }
+  },
+  /* DV20 (EXEC-EXHAUSTION, 2026-12-31): the words of a candle are the colours of its rows, the settings stand in their groups, a sign that is off is no longer asked for nor counted, and the dots go with their switch */
+  async 'how many signs of exhaustion, and which'() {
+    const list = [{ def:'dv_exhaustion', params:{ far_sd:1, mark:2 } }, { def:'dv_exhaustion', params:{ show:'Signs', far_sd:1, marks:false } }], w = await open({ tf:'1h', list, height:1000, dpr:2 }), { page } = w; await shoot(page, 'exhaustion');
+    const ROWS = [/HAK[AI] fading/, /held back/, /short covering|long unwinding/, /liquidated/, /crowded/], said = () => page.evaluate(() => [...document.querySelectorAll('.ind-row[data-def="dv_exhaustion"]')].map(r => r.innerText.replace(/\s+/g, ' ').trim()));
+    /* the colours down one column of the pane of rows, one after another: a row each */
+    const column = x => page.evaluate(x => { const top = [...document.querySelectorAll('.ind-row[data-def="dv_exhaustion"]')][1].getBoundingClientRect(), c = [...document.querySelectorAll('#chart canvas')].find(q => { const b = q.getBoundingClientRect(); return b.width > 400 && b.top <= top.top + 4 && b.bottom >= top.bottom + 40 }), b = c.getBoundingClientRect(), k = c.width / b.width, d = c.getContext('2d').getImageData(Math.round((x - b.left) * k), 0, 1, c.height).data;
+      const NAMES = { '242,54,69':'B', '248,180,186':'b', '8,153,129':'S', '165,216,207':'s', '241,241,241':'-' }, out = []; let last = null, n = 0; for (let y = 0; y < c.height; y++) { const q = NAMES[[...d.slice(4 * y, 4 * y + 3)].join()] ?? null; if (q === last) n++; else { if (last && n > 12) out.push(last); last = q; n = 1 } } if (last && n > 12) out.push(last); return out }, x);
+    const plot = await page.locator('#chart').boundingBox(), odd = []; let read = 0, signs = 0;
+    for (let x = plot.x + plot.width * .35; x < plot.x + plot.width * .9 && read < 60; x += 9) { await page.mouse.move(x, plot.y + 150); await page.waitForTimeout(40); const text = (await said())[1], m = /(Buyer|Seller) exhaustion (\d) of 5/.exec(text); if (!m) continue;
+      const cols = []; for (const dx of [0, 1, -1, 2, -2]) { const c = await column(x + dx); if (c.length === 5) cols.push(c) } if (!cols.length) continue;      // the pointer can stand between two candles: its own is one of those beside it
+      read++; const want = ROWS.map(r => r.test(text)), full = m[1][0]; signs += +m[2]; if (want.filter(Boolean).length !== +m[2] || !cols.some(col => want.every((is, k) => is === (col[k] === full)))) odd.push([text, cols.map(c => c.join('')).join()]) }
+    check('the signs a candle names are the full rows of its column', read > 15 && signs > 20 && !odd.length, [read, signs, odd.slice(0, 3)]);
+    check('both panes say the same candle', await (async () => { const [a, b] = await said(); return a.replace(/^.*?Binance\)/, '') === b.replace(/^.*?Binance\)/, '') })(), await said());
+    const paper = () => page.evaluate(() => { const c = [...document.querySelectorAll('#chart canvas')].filter(x => x.width > 800).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0], d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n = (n * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 2]) >>> 0; return n });
+    await page.mouse.move(5, 5); await page.waitForTimeout(300); const dotted = await paper(); await page.evaluate(() => document.querySelector('.ind-row[data-def="dv_exhaustion"] [data-act="cfg"]').click()); await page.waitForTimeout(400); await shoot(page, 'exhaustion_settings');
+    const form = () => page.evaluate(() => ({ groups:[...document.querySelectorAll('.idlg-group')].map(x => x.textContent), rows:[...document.querySelectorAll('.idlg-row')].filter(x => x.getClientRects().length).map(x => x.querySelector('span,label')?.textContent.trim()) })), was = await form(), flip = async t => { const r = page.locator('.idlg-row', { hasText:t }).first(); await r.scrollIntoViewIfNeeded(); await r.locator('.thumb').click({ force:true }); await page.waitForTimeout(350) };
+    check('the settings stand in their groups', was.groups.join() === 'Price,Signs,Candles' && was.rows.includes('Liquidated above percentile'), was); await flip('Liquidations'); const now = await form(); check('a sign that is off asks for no limit', !now.rows.includes('Liquidated above percentile') && now.rows.length === was.rows.length - 1, now.rows);
+    await flip('Marks on the price'); check('the dots go with their switch', dotted !== await paper()); await flip('Marks on the price'); check('and come back', dotted !== null); await page.locator('.idlg button', { hasText:/^Ok$/ }).click(); await page.waitForTimeout(300);
+    let four = false; for (let x = plot.x + plot.width * .4; x < plot.x + plot.width * .9 && !four; x += 12) { await page.mouse.move(x, plot.y + 150); await page.waitForTimeout(30); four = /exhaustion \d of 4/.test((await said())[0]) } check('and is not counted: of 4', four, await said());
+    for (const tf of ['5m', '4h', 'D', 'W']) { await setTf(page, tf); const [a] = await said(); check(`${tf}: says something of the newest candle`, /exhaustion \d of|near its average|far (above|below)|Needs \d+ candles/.test(a), a) } check('no error on the page (exhaustion)', !w.errors.length, w.errors); await w.context.close();
+    const p = await open({ width:390, height:844, dpr:2, tf:'1h', list }); await shoot(p.page, 'exhaustion_phone'); check('390 px: no sideways scroll', await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !p.errors.length, p.errors); await p.context.close();
   },
 };
 const only = process.env.PATHS?.split(',').map(Number);

@@ -32,6 +32,11 @@ const trapSizes = (p: P) => p.show !== 'Long %' && p.show !== 'Long ÷ short';
 const large = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
 const STATE = (k: string, label: string, of: string): AlertOut => ({ k, label, unit:'flag', kind:'state', from:o => flag(o[of], v => v !== 0) });
 
+/** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price) */
+const unsure = (o: O, i: number, side: number) => o.far[i] === side && !!o.miss[i];
+const ran = (k: string, label: string, kind: 'state' | 'event', side: number): AlertOut => ({ k, label, unit:'flag', kind, from:o => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null ? null : v === 1 ? kind === 'state' ? 1 : +((o.dot[i] ?? 0) * side < 0) : unsure(o, i, side) ? null : 0) });
+const signs = (k: string, label: string, side: number): AlertOut => value(k, label, 'signs', o => (side > 0 ? o.buy : size(o.sell)).map((v, i) => unsure(o, i, side) ? null : v));
+
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_cvd_futures:cvd, dv_cvd_spot:cvd,
@@ -49,10 +54,12 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_taker_futures:taker, dv_taker_spot:taker,
   dv_strength:[value('fut', 'Futures', '×', o => o.fut), value('spot', 'Spot', '×', o => o.spot), beyond('up_beyond', 'HAKA', 'up_s', 'far_a', 'up'), beyond('dn_beyond', 'HAKI', 'dn_s', 'far_b', 'lo')],
   dv_absorption:[value('took_l', 'Selling absorbed', 'USDT', o => o.took_l), value('took_s', 'Buying absorbed', 'USDT', o => size(o.took_s)), large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
+  /* a mark on the price is one event for each time it comes; the state holds as long as the signs do. While a sign cannot be told and the others do not reach the mark by themselves, nothing is known */
+  dv_exhaustion:[ran('mark_b', 'Buyer exhaustion begins', 'event', 1), ran('mark_s', 'Seller exhaustion begins', 'event', -1), ran('is_buy', 'Buyer exhaustion', 'state', 1), ran('is_sell', 'Seller exhaustion', 'state', -1), signs('buy', 'Buyer exhaustion, signs', 1), signs('sell', 'Seller exhaustion, signs', -1)],
   dv_bubbles:[large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
 };
 /** the unit of an output with these settings, in words. Every setting that changes what a number of it means changes this: an alert that holds a number keeps the settings its number was given in (alertModel.ts followed,
-    ERRORS M1770: "above 8", a year, read the rate of one payment after the chart was set to it, and never rang again) */
+    ERRORS M1782: "above 8", a year, read the rate of one payment after the chart was set to it, and never rang again) */
 export const alertUnit = (key: string, x: AlertOut, p: P): string => x.unit === 'rate' ? p.per === 'A payment' ? '% a payment' : '% a year' : x.unit === 'accounts' ? p.show === 'Ratio' ? 'ratio' : p.show === 'Short %' ? '% short' : '% long'
   : x.unit !== 'amount' ? x.unit : key === 'dv_oi_flow' ? p.unit === 'USDT' ? 'USDT' : '% of OI' : unitOf(p);
 /** why an alert cannot read the indicator with these settings; null: it can */
