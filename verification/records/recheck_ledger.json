@@ -81313,6 +81313,87 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1813"
   },
   {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1814"
+   ],
+   "key": "agent_20261230-parts/M1814",
+   "finding_id": "M1814",
+   "title": "An average price across a stock split",
+   "finding": "PRDA stood at an average buy of 876 and -39.0% beside a price of 535: it split 1 for 5 on 18 December, inside the 10 days, and the status \"pending\" of its broker lots was not read.",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1814, Solution",
+   "author_test": "By its author only: tests/figures.test.ts.",
+   "recheck_action": "Average prices of PRDA, GIAA, PPGL, VKTR and PKPK over days that hold their action and over days that do not, in the table of stocks and of one stock's brokers; every other stock unchanged; again after a status is decided.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1814"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1815"
+   ],
+   "key": "agent_20261230-parts/M1815",
+   "finding_id": "M1815",
+   "title": "An average price beside a list, and a table in the order of its column",
+   "finding": "\"tammbah average price pricenya, broker domestic\" under a list, and \"yang harga latestnya terjauh dari avg buynya?\" under the table of average prices: both \"EDGE tidak dapat menjawab\".",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1815, Solution",
+   "author_test": "By its author only: tests/figures.test.ts; the conversation asked of the model again.",
+   "recheck_action": "Add an average price to a ranking, a list by conditions, one stock and a table; put a table in the order of each of its columns, both ways, in both languages; the sentence, the rows and the figures say the same.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1815"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1817"
+   ],
+   "key": "agent_20261230-parts/M1817",
+   "finding_id": "M1817",
+   "title": "A ranking by a figure all have the same of",
+   "finding": "A row of the table by sector opened ten of 38 stocks of Healthcare \"with the highest Momentum\", all 102.4, in the order of the alphabet.",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1817, Solution",
+   "author_test": "By its author only: tests/tables.test.ts, ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Press a row of a table by sector and by industry for each figure of \"Sector strength\" and for figures of the stocks; ask for a ranking by a sector's figure in words.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1817"
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
