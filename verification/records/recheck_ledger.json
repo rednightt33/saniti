@@ -81523,6 +81523,87 @@
     "2f1459dd4"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1092",
+   "finding_id": "UD1092",
+   "title": "The one table: any rows and columns, changed one thing at a time",
+   "finding": "What no display holds is a plain table (stocks, sectors, days, months, brokers of one stock; up to 12 columns; sum, average, median and the like), and any answer of rows and columns can be gone on from: a column more or less, another group, another way, another order. The displays there were keep their questions.",
+   "fix_commits": [
+    "42c9fefb5",
+    "7d06cca88",
+    "df9160406"
+   ],
+   "fix_note": "EXEC UD1092",
+   "author_test": "By its author only.",
+   "recheck_action": "Questions of each kind of row and column against the raw data; chains of five changes and more from every kind of answer, in both languages; old questions that were right still answered in their own display with the same figures; 1440, 390 and 360 px and the chat, both themes; the connector: no brokers as rows, no average price, no single day of a named broker.",
+   "evidence": "AI_SCREENER.md section 12, apps/screener-table/tests/free.test.ts"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1819"
+   ],
+   "key": "agent_20261230-parts/M1819",
+   "finding_id": "M1819",
+   "title": "Whose clients are asked about is whose days are told",
+   "finding": "Asked for the days a broker's (or a type of broker's) foreign or domestic clients bought, the calculator told the days of all of its clients, and a chart drew the line of all of them, under the name of the part.",
+   "fix_commits": [
+    "df9160406"
+   ],
+   "fix_note": "ERRORS M1819, Solution",
+   "author_test": "By its author only: tests/measure.test.ts, tests/free.test.ts, and the raw broker files of BBCA.",
+   "recheck_action": "FL11, FL23 and FL56 by foreign and by domestic clients, of one broker and of a type, over time and as a chart, on the page and over a chart, against the raw broker files.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1819"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1820"
+   ],
+   "key": "agent_20261230-parts/M1820",
+   "finding_id": "M1820",
+   "title": "The thousands of an Indonesian sentence",
+   "finding": "\"Rp 2,156 triliun\" in an Indonesian sentence for 2,156 trillion.",
+   "fix_commits": [
+    "42c9fefb5"
+   ],
+   "fix_note": "ERRORS M1820, Solution",
+   "author_test": "By its author only: ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Sentences with figures over 1,000 of each unit, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1820"
   }
  ]
 }

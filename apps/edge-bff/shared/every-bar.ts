@@ -88,7 +88,7 @@ export interface OnDays { kind: string; op: string; v: number | null; v2: number
 export function holdsOn(c: OnDays, N: number, x0: (i: number) => number, y: ((i: number) => number) | null, bars: () => ReturnType<typeof everyBar>): Uint8Array {
   const now = new Uint8Array(N), cross = c.op[0] === 'x'; let last = c.w ?? 1;
   if (c.kind === 'number') { const scale = c.scale; let x = (i: number) => { const v = x0(i); return c.pct && Math.abs(v) < 1e-9 ? 0 : v }, k = scale;
-    if (c.with && y) { const ko = c.with.scale, own = x; x = c.with.how === 'minus' ? j => own(j) / scale - y(j) / ko * (ko / scale) : j => { const z = y(j) / scale; return z > 0 ? own(j) / scale / z * (c.rp ? 100 : 1) : NaN }; k = 1 }
+    if (c.with && y) { const ko = c.with.scale, own = x; const as = c.with.how === 'size' ? Math.abs : (v: number) => v; x = c.with.how !== 'per' ? j => as(own(j) / scale) - as(y(j) / ko * (ko / scale)) : j => { const z = y(j) / scale; return z > 0 ? own(j) / scale / z * (c.rp ? 100 : 1) : NaN }; k = 1 }
     const lo = Math.fround((c.v ?? 0) * k), hi = Math.fround((c.v2 ?? 0) * k), at = c.sh ? (j: number) => x(j) - x(j - c.sh) : x; let was = NaN;
     for (let j = c.sh; j < N; j++) { const y = Math.fround(at(j)); if (cross) { now[j] = +(c.op === 'xu' ? was <= lo && y > lo : was >= lo && y < lo); was = y } else now[j] = +(c.op === 'gt' ? y > lo : c.op === 'lt' ? y < lo : c.op === 'bt' ? y >= lo && y <= hi : y < lo || y > hi) } if (cross) last = c.n;
   } else if (c.kind === 'line') { const b = bars(); for (let j = 0; j < N; j++) now[j] = +(cross ? (c.op === 'xu' ? b.up! : b.down!)(j) : (b.side!(j) & (c.op === 'ab' ? 1 : 2)) !== 0); if (cross) last = c.n }

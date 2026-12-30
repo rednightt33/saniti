@@ -1635,6 +1635,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
 | M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 | M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
+| M1819 | "Asing lewat YP" told and drawn of all of YP's clients: a setting one of two sources does not know | KS-44, KS-24 |
+| M1820 | "Rp 2,156 triliun": one of the two marks of a number turned to Indonesian | KS-21, KS-07 |
 
 ### Checker findings with no ERRORS entry
 

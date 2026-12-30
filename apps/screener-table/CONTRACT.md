@@ -95,6 +95,9 @@ the ones it is added up in included, are the same or 5 days or more apart, for t
 Since 2026-12-30 the connector names brokers too (EXEC UD1089, the user of the table of the top 3 brokers of each stock: "Konektor oke juga sih"): `POST /v1/said/brokers` (`src/top-brokers.ts`; `given.ts` `mayName`), at most 3 of each stock with what they bought or sold on balance, over 5 trading days or more, of one stock too. Its single days,
 its fourth broker and its average prices are not told there.
 
+**The one table** (EXEC UD1092; `src/free.ts`; AI_SCREENER.md section 12): `table.shape` "free" with `free`: {by, cols, sort?, low?, first?, last?, from?, to?, held?, index?, clients?, type?}. Its data has the shape of figures side by side (`shape` "figures"), with `kind` [one, more] where a row is no stock and `stock` where all rows are of one.
+Through the connector: `POST /v1/said` with `measure.by` answers {ask, table}, `POST /v1/said/measure` with that `table` its rows as texts. `mayTable` lets answers over time through alone, by stock or by group: never brokers as rows, an average price, or a plain column of figures (that is `screen` and `compare_groups`).
+
 **One stock drawn, and figures side by side** (UD1013, UD1014, the user 2026-12-29: "maksimal 3 panel deh dalam satu jawaban. Ditambah chart jadi 4", "Maksimal mungkin 12 kolom kali ya", "termasuk 1 jam dan timeframe lainnya."; the AI Screener alone).
 `table.shape` "figures": at most 12 figures of the catalog, each on its own candles (`tf`: 15m, 1h, 4h, daily, weekly, monthly), a row for each stock named or found; `cols` carry `tf`, `rows` the stock's code, whose logo the page puts before it. Of one stock
 they are drawn instead (`panes`, `src/panes.ts`): its candles, on them what the Terminal's registry says stands on the price, and at most 3 panes under them; what has no picture stays in the table under it. One figure of one stock asked alone is drawn as well.

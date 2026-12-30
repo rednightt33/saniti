@@ -72,8 +72,8 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 |---|---|---|---|
 | `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
 | `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
-| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`, `top-brokers.ts` (the brokers of each stock by name); of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
-| `measure` | what a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, how long, how often, when, by week or by day of the week, against last week, how two move together | the calculator of parts (section 11): `measure-said.ts` reads the parts, `measure.ts` works them out | `measure-card.ts` |
+| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`, `top-brokers.ts` (the brokers of each stock by name); of one stock drawn: `panes.ts`; what none of these holds, and what an answer is changed into beyond its display: the one table, `free.ts` (section 12) | `tables.ts`, `panes.ts` of the page |
+| `measure` | what a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, how long, how often, when, by week or by day of the week, against last week, how two move together | the calculator of parts (section 11): `measure-said.ts` reads the parts, `measure.ts` works them out; of each stock of a kind, of sectors or of a stock's brokers (`by`): the one table (section 12) | `measure-card.ts`, `panes.ts` of the page |
 | `days` | on which days one stock met something | the calculator too (`when` of each stretch); a condition only the table keeps: `Screener.days`, its newest 21 days | `measure-card.ts`, `view.ts` |
 | `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
 | `explain` | what a thing means, or what the answer above used | `explain.ts`: the catalog's own text, put into words by a second, short call without reasoning | `view.ts` |
@@ -139,6 +139,8 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `MAX_FIGURES` | `apps/screener-table/src/screen.ts` | 12 | columns beside a list |
 | `DAYS_KEPT` | `apps/screener-table/src/screen.ts` | 21 | days the table holds of a figure |
 | `MAX_TOPICS` | `apps/screener-table/src/topics.ts` | 3 | topics of one question |
+| `MOST_COLS` | `apps/screener-table/src/free.ts` | 12 | columns of the one table |
+| `MOST_FREE` | `apps/screener-table/src/free.ts` | 40 | its rows without a number asked for |
 | `MOST_PANES` | `apps/screener-table/src/panes.ts` | 3 | panes under the candles |
 | `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
 | `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
@@ -366,7 +368,7 @@ history and the same day's money. A change of a question's reading is a change o
 ## 11. The calculator of parts (UD1087)
 
 The user 2026-12-30, of two questions that had no place in any answer: "Tolong di-assess bukan hanya spesifik case seperti ini ya, tapi kita harus melihat dari sisi struktural. Kalau kita hanya mengadres spesifik satu case, mungkin kombinasi bisa ribuan atau jutaan". So a question over time is not a
-kind of its own: it is put together of parts, the model writes the parts, and one calculator answers every way they go together. Stage 1 (the mockups taken on 2026-12-30): one stock, up to ten named, IHSG. Stage 2 is every stock, sectors and brokers, with the Custom switch.
+kind of its own: it is put together of parts, the model writes the parts, and one calculator answers every way they go together. Stage 1 (the mockups taken on 2026-12-30): one stock, up to ten named, IHSG. Every stock, sectors and brokers are section 12; the Custom switch was not built, for the measured load is small (EXEC UD1092).
 
 | Part | In the form | What it may be |
 |---|---|---|
@@ -391,3 +393,32 @@ kind of its own: it is put together of parts, the model writes the parts, and on
 - **Two roads, one answer**: the engine's and the chart's figures of one question are the same to the last day. A figure over 20 days begins on the twentieth day of its data, as its line on the chart does.
 - **A comparison with a made-up file is no finding**: the market's trade file on the agent's disk held copied days before September (found 2026-12-30 when the two roads differed); the stock's own file is what the service reads.
 - **Of a broker by name** single days are told of one stock alone, here too; through the connector (`measure_over_time`) as many lines as a figure has days there.
+
+## 12. The one table (UD1092)
+
+The user 2026-12-30: "Kenapa nggak table biasa aja polosan yang isinya angka atau huruf?"; "Kalau kita buatkan mockup untuk setiap pertanyaan, nggak akan versatile. Nggak bisa tambah kolom, nggak bisa hilangkan kolom, nggak bisa group, nggak bisa agregat."; "Jadi template atau mockup existing tidak ditiadakan
+tapi tetap ada." So: **one plain table for whatever has no display of its own, and for an answer the person goes on to change beyond what its display holds.** The displays there were keep their questions, their figures and their look.
+
+| Part | What it may be |
+|---|---|
+| its rows (`by`) | each stock; all of them as one; sector, industry, index, owner's group, size; day, week, month, year, day of the week, month of the year; the brokers of one stock |
+| its columns, 12 at most | any figure of the catalog; an answer of the calculator over time (longest, how often, lowest, when ...); an average price; a stock's sector; what each broker did (net, average buy and sell, bought, sold, share) |
+| how several stocks are one (`how`) | sum, average, median, weighted by market cap, share, highest, lowest, how many above 0. Left out, the figure's unit decides: rupiah are added up, an RSI is averaged; what is of one stock alone (a price, a date) is left out of a group and a note says so |
+| order and length | by any of its columns, either end, the first so many |
+| of a table of brokers | whose trades (`clients`) and which type of broker (`type`), said once for all its columns |
+
+| File | What stands there |
+|---|---|
+| `apps/screener-table/src/free-parts.ts` | the lists above and the shape of a request; a way to part the days that is new in `shared/measure.ts` is a kind of row here by itself |
+| `apps/screener-table/src/free.ts` | checks a request (`freeOf`), works it out (`freeTable`), writes its sentence, its notes and what may be asked next |
+| `apps/screener-table/src/free-said.ts` | what the model wrote turned into a request: a new question (`manyOf`), or **what changes of the answer above** (`changed`); and back to a display there was, where it holds the result (`asBefore`) |
+| `apps/edge-bff/ai_screener/src/panes.ts` | drawn as "figures side by side" are; `kind` names the first column where a row is no stock |
+
+- **What goes on writes only what changes**: `same` true and that part alone. The model is told the columns of the answer above by number ("#2 Foreign net buying"), so "hapus kolom kedua" and "urutkan dari RSI terendah" need no indicator. Every kind of answer that is rows and columns can be gone on from (`baseOf`).
+- **The same stocks throughout**: a column more takes no stock away; stocks that no longer trade are left out from the start, and over the days without a word on size those that hardly trade (Rp 1 billion a day, Rp 50 a share), as a chip that can be seen says.
+- **"While IHSG falls"** is a condition with `of=IHSG` among its settings; a share is then of those days alone.
+- **A figure of the whole stock is never a broker's**: with brokers as rows a figure needs "One broker" among its settings, else it is asked for again. Whose clients are asked about goes to the table, from the form or from the question's own words.
+- **A month or a week the data begins in** has no total: it would be told as the whole month's.
+- **Load** (862 stocks, 2026-12-30): prices and indicators over a year 0.9 to 1.5 s and about 10 MB for the moment; net buying is read off the sums on the engine's disk, not from a file of each stock (5.3 s and 410 MB that way).
+- **Through the connector** (`measure_over_time` with `measure.by` and `stocks`): answers over time of stocks and groups. No brokers as rows, no average price of a broker, a named broker as everywhere (`mayTable` in `said.ts`, held where a request is read and where it is worked out).
+- **Tests:** `tests/free.test.ts` tries every row with every kind of column, every way against sums by hand, and every kind of answer gone on from.

@@ -1,7 +1,7 @@
 /* What the one table is made of (EXEC UD1092): its rows, its ways to tell several stocks as one, and its columns. Apart from what works it out (free.ts) and from what reads a question for it (free-said.ts), for the form of the model names them too
    (chat.ts SCHEMA) and is there before either. */
 import type { Average } from './average.ts';
-import { tell, type Cat, type Said } from './chat.ts';
+import type { Cat, Said, tell as Tell } from './chat.ts';
 import type { MeasureAsk } from './measure.ts';
 import type { Ask, Cond } from './screen.ts';
 import { PERS, type Per } from '../../edge-bff/shared/measure.ts';
@@ -24,7 +24,7 @@ export const isTimeRow = (by: string): by is TimeBy => (TIME_ROWS as readonly st
 export const condsOf = (t: FreeAsk): Cond[] => [...t.cols.flatMap(x => 'c' in x ? [x.c] : 'over' in x ? [...x.over.conds, ...('own' in x.over.fig ? [] : [x.over.fig])] : []), ...(t.held?.conds ?? [])];
 
 /** the one table in the words of the form, as an earlier answer is told: its rows, and the figures of the catalog in it; an answer over time as the parts it was asked in. What goes on from it is written with "same" true, so this is read and not copied */
-export function tellFree(a: Ask, t: FreeAsk, cat: Cat): Partial<Said> {
+export function tellFree(a: Ask, t: FreeAsk, cat: Cat, /** chat.ts's own, handed over: this file is there before that one */ tell: typeof Tell): Partial<Said> {
   const x = tell(t.held ? { ...a, conds: t.held.conds, logic: t.held.logic, need: t.held.need } : a, cat), fs = t.cols.flatMap(c => 'c' in c ? [{ ...tell({ ...a, conds: [], rank: undefined, like: { t: 'X', d: 0, of: [c.c], n: 1 } }, cat).like!.figures[0], how: c.how ?? null }] : 'own' in c ? [] : []), o = t.cols.find((c): c is Extract<FreeCol, { over: Over }> => 'over' in c && (c.over.conds.length > 0 || c.over.tell !== 'last'))?.over;
   const m = o ? { conditions: tell({ ...a, conds: o.conds }, cat).conditions.map((c, k) => o.whose?.[k] ? { ...c, set: [...c.set ?? [], `of=${o.whose[k]}`] } : t.clients || t.type ? { ...c, set: [...c.set ?? [], ...(t.type ? [`who=${t.type}`] : []), ...(t.clients ? [`clients=${t.clients}`] : [])] } : c), measure: { of: [], figure: 'own' in o.fig ? { i: o.fig.own, f: '', set: [], broker: null } : (({ i, f, set, broker }) => ({ i, f, set, broker }))(tell({ ...a, conds: [], cols: [o.fig as any] }, cat).columns![0]), tell: o.tell, per: o.per, which: o.which ?? null, by: t.by, from: o.from ?? t.from ?? null, to: o.to ?? t.to ?? null, against: null } } : {};
   return { ...x, ...m, answer: o ? 'measure' : 'table', table: { shape: isTimeRow(t.by) ? 'time' : 'groups', by: t.by, figures: fs.map(({ change: _, ...y }) => ({ ...y, dates: (y as any).dates ?? null, last: null, every: null })) as any, first: t.first ?? null, order: t.low ? 'lowest' : 'highest', sort: null, month: null, above: null, below: null } };

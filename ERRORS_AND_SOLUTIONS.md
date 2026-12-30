@@ -26301,6 +26301,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every table by group. **Not:** nothing known.
 - **Lesson:** a sentence made of parts is tested with every part it can have, together.
 
+### M1820 — "Rp 2,156 triliun" for two thousand trillion: the thousands of an Indonesian sentence kept the English comma (found 2026-12-30 by the agent while building EXEC UD1092; fixed the same day in `42c9fefb5`, on the branch; tested by its author only)
+
+- **Symptom:** the sentence over a table by sector read "Rp 2,156 triliun", which in Indonesian is 2.156 trillion, a thousandth of the figure. The table itself was right.
+- **Verified root cause:** `spoken` (`apps/edge-bff/ai_screener/src/table-words.ts`) turned the decimal point into a comma and left the comma of the thousands as it was. It shows from 1,000 trillion on, and for counts of 1,000 and more.
+- **General class:** a number format changed in one of its two marks.
+- **Solution (permanent):** both marks change places in one step. Every sentence of a table and of the calculator is written by this one function.
+- **Covers:** tables by group, the one table, average prices. **Not:** the table's own figures, English on every page by the design system.
+- **Lesson:** a format is tried on a figure with both marks (1,234.5).
+
+### M1819 — "Asing lewat YP": the days and the chart were those of all of YP's clients (found 2026-12-30 by the agent, figures held against the raw broker files while building EXEC UD1092; fixed the same day in `df9160406`, on the branch; the beta has it still; tested by its author only)
+
+- **Symptom:** on how many days since 23 September YP bought BBCA on balance: 27 for all clients (right), and 27 for its foreign clients too, who bought on 31. Institutions with foreign clients: 31, by hand 32. No word on it; the button above the answer said "foreign clients". The same condition drawn as a pane showed the line of everybody.
+- **Verified root cause:** whose clients (`clients`) is a setting the sums on the engine's disk know and the table's own series do not (`sum` in the catalog). `seriesOf` and `drawable` (`apps/screener-table/src/panes.ts`) look a condition's series up without such settings (`Screener.own1`), so the calculator found one, of all clients, and never asked the sums.
+- **General class:** a setting that only one of two sources knows, dropped where the other is asked first.
+- **Solution (permanent):** `Screener.parted` says whether such a setting is chosen, from the catalog's own mark and not from a name; there is then no series to read or to draw. The calculator goes on to the sums, which have it by the day; a chart is not drawn, and the table tells the figures.
+- **Covers:** FL11, FL23 and FL56 by clients, FL56 in one market alone, and any setting marked so later; the calculator, its card, the panes, the chat over a chart, the one table. Held against the raw files: 222 of 222 counts of BBCA's brokers (all, foreign, domestic).
+- **Not covered:** a picture of the days of a broker's foreign clients: the figures are told, the line is not drawn.
+- **Found beside it, before it was on any site:** with brokers as rows "net beli asing" stood beside every broker with the stock's own 38 days, and "asing" in "asing lewat broker mana" was not heard. Both are refused or read now (AI_SCREENER.md section 12).
+- **Lesson:** a setting is tried with a figure whose answer differs with it, and held against the raw data, not against another road of the same code.
+
 ### M1818 — "Top 3 foreign buyers by broker ... this week?" was "cannot": the broker data stood at last week's days (found 2026-12-30 by the agent in the trial of M1816; fixed the same day in `21bfc1f28`, on the beta since 2026-12-30 (`428e3a608`); tested by its author only)
 
 - **Symptom:** the prices are of 30 December, the broker data of 23 December. "This week" of brokers was answered with "Broker data for this week is not available yet", after 19 s; other questions of the same kind had taken the newest days with a word on it.

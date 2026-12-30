@@ -4,7 +4,7 @@
    The displays there were before keep their questions: a changed table that one of them can hold is handed back to it (`asBefore`), and only what none can hold becomes the one table. */
 import { AVERAGE, averageOf } from './average.ts';
 import { asksMany } from './on-chart.ts';
-import { asNumber, clientsIn, read, same, saidAverage, type Cat, type Said, type SaidFigure, type SaidStocks, type TableAsk, type Turn } from './chat.ts';
+import { asNumber, bySize, clientsIn, read, same, saidAverage, withColumns, type Cat, type Said, type SaidFigure, type SaidStocks, type TableAsk, type Turn } from './chat.ts';
 import { MOST_COLS, colNames, freeOf } from './free.ts';
 import { FREE_ROWS, GROUP_ROWS, WAYS, isTimeRow, TYPES, type FreeAsk, type FreeBy, type FreeCol, type Over, type Way } from './free-parts.ts';
 import { readMeasure } from './measure-said.ts';
@@ -17,7 +17,7 @@ import { TOPS } from './top-brokers.ts';
 import { OWN_FIGS, type OwnFig } from '../../edge-bff/shared/measure.ts';
 
 export interface Base { ask: Ask; free: FreeAsk }
-export interface Freed { ask: Ask; table: TableAsk; note: string }
+export interface Freed { ask: Ask; /** none: the answer above was a list and stays one */ table: TableAsk | null; note: string }
 const blank = (x: unknown) => x === null || x === undefined || x === '', given = (st: SaidStocks | undefined): [string, unknown][] => Object.entries(st ?? {}).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)), all = (S: Screener, only: string[] = []): Ask => S.ask({ conds: [], uni: { only }, ...(only.length ? { aside: 1 } : {}) } as any);
 const NUM = /^\s*#\s*(\d{1,2})\s*$/, EVERY = /^\s*(?:#?\s*all|every|semua)\s*$/i, OLD_HOW = ['sum', 'average', 'median', 'weighted', 'share'];
 const lastOver = (fig: Over['fig']): FreeCol => ({ over: { fig, per: null, tell: 'last', which: null, conds: [], logic: 'all', need: 1 } });
@@ -79,6 +79,21 @@ function ofEach(f: FreeAsk, q: string, S: Screener): FreeAsk {
 const TYPE_Q: [(typeof TYPES)[number], RegExp][] = [['Institutions', /\b(?:institusi(?:onal)?|institution(?:s|al)?)\b/i], ['Retail', /\b(?:ritel|retail)\b/i], ['Mixed', /\bbroker\s+campuran\b|\bmixed\s+brokers?\b/i], ['Niche', /\bniche\b/i]];
 const done = (ask: Ask, free: FreeAsk, S: Screener, q = '', old = true): Freed => { const t = freeOf(ofEach(free, q, S), S); return { ask, note: '', table: old ? asBefore(ask, t) ?? { shape: 'free', figures: [], free: t } : { shape: 'free', figures: [], free: t } } };
 
+/** The conditions of an answer and those a question adds to it, all of them asked for: what was "one of these" stays that among itself, and does not let the added one make the answer wider. Null: they cannot stand in one request */
+function joined(a: Pick<Ask, 'conds' | 'logic' | 'need'>, b: Pick<Ask, 'conds' | 'logic' | 'need'>): Pick<Ask, 'conds' | 'logic' | 'need'> | null {
+  const out: Cond[] = []; for (const [k, x] of [a, b].entries()) {
+    const any = x.logic === 'any' && x.conds.length > 1, at = out.length, gs = [...new Set(x.conds.map(c => c.g))]; if (x.logic === 'some' && x.conds.length > 1 || any && x.conds.some(c => c.g)) return null;
+    for (const [j, c] of x.conds.entries()) out.push({ ...c, id: `c${at + j + 1}`, ...(c.after !== undefined ? { after: `c${at + x.conds.findIndex(y => y.id === c.after) + 1}` } : {}), ...(any ? { g: `g${k}` } : c.g ? { g: `g${k}x${gs.indexOf(c.g)}` } : {}) });
+  }
+  return { conds: bySize(out), logic: 'all', need: 1 };
+}
+/** what of an added condition stands in the answer above already, as it is: left out. One that is the same figure on the same side with another number or other settings may be meant in its place ("ganti 10 hari", "kalau 20?"): the program does not guess, and the whole screen is asked for, unless the question says that it comes on top */
+const TOP = /\b(?:dan|juga|tambah\w*|saja|aja|tapi|sekaligus|and|also|only|just|but|plus)\b/i, SWAP = /\b(?:ganti\w*|ubah|rubah|jadi\w*|kalau|kalo|bukan|longgar\w*|naikkan|turunkan|change|instead|make it|what if|how about|what about|loosen|raise|lower)\b/i;
+function added(was: readonly Cond[], now: readonly Cond[], q: string): Cond[] {
+  const same1 = (c: Cond) => JSON.stringify([c.i, c.f, c.op, c.v, c.v2, c.p, c.br || '', c.tf, c.sh || 0, c.dates ?? null, c.with ?? null, c.n, c.pick]), had = new Set(was.map(same1)), xs = now.filter(c => !had.has(same1(c))), near = xs.some(c => was.some(y => y.i === c.i && y.f === c.f && y.op === c.op && !c.with === !y.with));
+  if (near && (SWAP.test(q) || !TOP.test(q))) throw new Refused('same', 'The answer above has this figure already, with another number or other settings. Where the question puts this in its place write same false and the whole screen, with this one instead of that; where it asks for both, the whole screen with both.'); return xs;
+}
+const NOT_JOINED = 'The answer above asks for some of its conditions, and one more cannot be put beside them. Write same false and the whole screen.';
 /** The answer above with what the question changes of it. Null: it is not for the one table */
 async function changed(said: Said, q: string, last: Turn, S: Screener, cat: Cat, heard: string, day?: (d: string) => Promise<Screener>, over?: (s: Said) => { ask: Ask; measure: MeasureAsk }): Promise<Freed | null> {
   const t = said.table ?? null, by0 = blank(t?.by) ? said.measure?.by ?? null : t!.by, figures = t?.figures ?? [], columns = said.columns ?? [], narrows = given(said.stocks), conds = said.conditions ?? [], calc = said.answer === 'measure' && !!said.measure, first = t?.first ?? null, more = !!by0 || figures.length > 0 || !!said.rank || narrows.length > 0 || conds.length > 0 || calc || first !== null;
@@ -95,7 +110,10 @@ async function changed(said: Said, q: string, last: Turn, S: Screener, cat: Cat,
   if (calc && over) { const x = over(said), { of: _, against: _1, ...m } = x.measure; put([{ over: { ...m, conds: x.ask.conds, logic: x.ask.logic, need: x.ask.need } }]) }
   if (said.rank) { const at = placeOf(cols, said.rank, S).find(j => !gone.has(cols[j]) && (NUM.test(String(said.rank!.i)) || !said.rank!.set?.length || 'c' in cols[j])); if (at === undefined) { const xs = colsOf([said.rank as unknown as SaidFigure], S, cat, heard, 'rank'); put(xs); sort = cols.find(y => keyOf(y) === keyOf(xs[0])) } else sort = cols[at]; f.low = said.rank.order === 'lowest' ? 1 : undefined; const n = manyIn(q) ?? said.rank.count; if (n && n > 0 && n < 100 && /\d|top|teratas|terbawah|saja|only|first/i.test(q)) { if (f.by === 'day' && !f.held) f.last = n; else f.first = n } else delete f.first }
   if (first) { if (f.by === 'day' && !f.held) f.last = first; else f.first = first } if (t && !said.rank && /terendah|terkecil|lowest|smallest|paling (?:kecil|rendah|jarang|sedikit)/i.test(q)) f.low = 1; else if (t && !said.rank && t.order === 'highest' && /tertinggi|terbesar|highest|largest|paling (?:besar|tinggi|sering|banyak)/i.test(q)) delete f.low;
-  if (narrows.length || conds.length && !calc) { const x = read({ ...said, answer: 'screen', conditions: calc ? [] : conds, rank: null, like: null, topics: [], columns: [], same: false, table: null, as_of: null }, cat, S, heard, true).ask, u: any = { ...ask.uni }; for (const [k, v] of Object.entries(x.uni)) if (Array.isArray(v) ? v.some(y => y !== null) : v && typeof v === 'object' ? Object.keys(v).length : v !== null) u[k] = v; const held = isTimeRow(f.by) && ask.uni.only.length === 1 && x.conds.length; if (held) f.held = { conds: x.conds, logic: x.logic, need: x.need }; ask = S.ask({ ...ask, uni: u, ...(held ? {} : { conds: [...ask.conds, ...x.conds].map((c, k) => ({ ...c, id: `c${k + 1}` })) }) }) }
+  // a condition or a kind of stock more: a list stays the list it was, with its buttons, its columns and its look
+  const list = plain && !last.stock && !by0 && !figures.length && !said.rank && first === null && !calc && (conds.length > 0 || narrows.length > 0);
+  if (narrows.length || conds.length && !calc) { const x = read({ ...said, answer: 'screen', conditions: calc ? [] : conds, rank: null, like: null, topics: [], columns: [], same: false, table: null, as_of: null }, cat, S, heard, true).ask, u: any = { ...ask.uni }; for (const [k, v] of Object.entries(x.uni)) if (Array.isArray(v) ? v.some(y => y !== null) : v && typeof v === 'object' ? Object.keys(v).length : v !== null) u[k] = v; const held = isTimeRow(f.by) && ask.uni.only.length === 1 && x.conds.length; if (held) f.held = { conds: x.conds, logic: x.logic, need: x.need }; const both = held ? {} : joined(ask, { ...x, conds: added(ask.conds, x.conds, q) }) ?? (() => { throw new Refused('same', NOT_JOINED) })(); ask = S.ask({ ...ask, uni: u, ...both }) }
+  if (list) { const was = last.ask!, own = was.rank || was.like || was.as_of ? figuresIn(S, was).flatMap(c => 'c' in c ? [{ ...c.c }] : []) : was.cols; return { ask: S.ask({ ...ask, cols: columns.length ? withColumns(own as any ?? [], columns, cat, S, heard) : own } as any), table: null, note: '' } }
   cols = cols.filter(c => !gone.has(c)); if (!cols.length) throw new Refused('columns', `Without ${namesIn(S, was)} the table has no column left. Leave one, or add another.`); if (cols.length > MOST_COLS) throw new Refused('columns', `A table has at most ${MOST_COLS} columns, and this would have ${cols.length}. Take one away first ("off" true).`);
   const at = sort ? cols.indexOf(sort) : -1; if (at >= 0) f.sort = at; else delete f.sort; if (!f.low) delete f.low; return done(ask, { ...f, cols }, S, q);
 }
