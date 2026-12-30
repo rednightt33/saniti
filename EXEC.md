@@ -32363,6 +32363,9 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dibaca AI** (`read_journal`): satu kalimat di atas daftar strateginya (`replayed.HEAD`) dan satu baris per strategi; per koin bila satu strategi diminta. Teks kesepuluh scheduled task tidak berubah.
 - **Halaman** (`ai-replay.ts`, `/ai/replay`): di posisi, di jendela posisi dan di jendela strategi; ditanya saat dibuka, bukan ikut jawaban utama halaman.
 - **Kotak chat:** jawabannya dikirim ulang hanya bila ada yang baru (ERRORS M1742).
+- **Terpasang 2026-12-30** di `dev` dan beta (RAILWAY_CHANGELOG.md). **Putaran pertama:** 113 strategi, semua terhitung, tidak ada yang gagal; 43 cocok, 49 berbeda, 21 tidak bisa dibandingkan (13 tanpa uji sendiri, 8 yang data ujinya tidak tercatat).
+- **Sebab perbedaan, terbukti** (`one_at_a_time.py`, `one_at_a_time_2026-12-30.log`): 46 dari 49 menjadi cocok bila EDGE dihitung dengan satu posisi per koin. AI menguji satu posisi dalam satu waktu, sedangkan aturan yang disimpannya membolehkan posisi berikutnya selama yang pertama masih terbuka (`one_at_a_time` tidak diisi). Tiga sisanya belum dijelaskan: `f5_short_likuidasi_berantai` v1, `short_ramai_dorongan_habis` v5, `short_crush_oi_naik_lain` v1. Yang diluncurkan sekarang dan menumpuk: `habis_jual_4h`, `sempit_tembus_turun`, `long_divergence_dasar`, `t1_short_pantulan_gagal` (disengaja AI-nya), `pantulan4h_funding_negatif`, `short_spot_terjebak`.
+- **Belum dibangun, diusulkan ke user:** label menyebut sebab itu sendiri ("satu posisi per koin: 291, AI menghitung 286").
 - **Diukur sebelum dibangun** (`verification/ai_trader/replay/`): sekitar 6 detik prosesor per koin dan timeframe, 0,2 sampai 2,5 detik per aturan; perkiraan $1,25 sebulan untuk 120 perubahan strategi sehari dan $0,15 untuk putaran harian.
 
 ### Kotak chat dengan AI di halaman (user 2026-12-30: "E2 ok", lalu "Ok" untuk mockup dan empat halnya)

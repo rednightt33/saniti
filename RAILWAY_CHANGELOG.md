@@ -1,13 +1,14 @@
 # Railway changelog
 
-## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103` (dev)
+## 2026-12-30 — EXEC-AI-TRADER: EDGE counts the statistics of every strategy beside its AI's own; `asset-indicator-worker` `940d1421`, `ai-gateway` `2d5616b6`, `ai-trader-engine` `e1fda103`, `edge-bff` `f6e45736` on `f62416e86`
 
 - **The user's go (2026-12-30):** "Gas", to the recap of six pieces of work, its three figures and its cost of about $1.4 a month. The live site is not in it.
 - **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
 - **1. Migration `20261230_110`** (`DATABASE_CHANGELOG.md`), 10:00 UTC. **2. `asset-indicator-worker` `940d1421`** (it was `7456c413`) SUCCESS 10:01 UTC. **3. `ai-gateway` `c256d97f`, then `2d5616b6`** (it was `62d360e9`) and **4. `ai-trader-engine` `7058fe96`, then `e1fda103`** (it was `9bac672f`) SUCCESS 10:01 and 10:06 UTC. The second upload: a count asked for while the coins are still being read after a start is made at the next look and does not stand as failed for an hour.
-- **Read back:** the gateway's `/health` ok; the first counts at 10:03 UTC, equal to those of their AIs (claude-9 `low_palsu_1h_btc` 42 trades and +1.30% both, claude-2 `squeeze_gagal_short` 93 and +0.71% both).
+  **5. `main` `134cc3403` to `f62416e86`** (fast-forward): **`edge-bff` `f6e45736`** SUCCESS 10:14 UTC.
+- **Read back:** the beta's `/version` `f62416e86`; the gateway's `/health` ok. The first round, 113 strategies in ten minutes with a restart between (94 of them in seven): every one counted, none failed; its first counts at 10:03 UTC, equal to those of their AIs (claude-9 `low_palsu_1h_btc` 42 trades and +1.30% both, claude-2 `squeeze_gagal_short` 93 and +0.71% both).
 - **Variable, new service, schedule:** none. **Cost:** about $1.4 a month of processor and memory (estimated from a measurement, `verification/ai_trader/replay/`); an open talk costs less than before (ERRORS M1742).
-- **Rollback:** `ai-trader-engine` `9bac672f`, `ai-gateway` `62d360e9`, `asset-indicator-worker` `7456c413`; the table may stay.
+- **Rollback:** `edge-bff` `f0744ba3` (`59682296d`), `ai-trader-engine` `9bac672f`, `ai-gateway` `62d360e9`, `asset-indicator-worker` `7456c413`; the table may stay. The page of the beta was not opened with the user's account.
 
 ## 2026-12-30 — EXEC UD1057 on the beta: the eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's page; `edge-bff` `f0744ba3` on `59682296d`, `screener-table-beta` `a24bdde5` on `d50eb516c`
 

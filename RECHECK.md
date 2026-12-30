@@ -695,7 +695,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
-| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 17 | 0 | 16 | 1 | 0 | 0 |
+| The AI chat in the Terminal's right panel (a lab module) | EXEC-SCREENER-SIMPLE | 17 | 0 | 17 | 0 | 0 | 0 |
 | The Screener page | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: harga live di bawah kursor | EXEC-ASSET-LIVE | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -4101,7 +4101,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-terminal-chat/M1738` | "Ritel beli" marked the days on which institutions bought | `b94ac9630`, `d83111ea9` | beta | M1738 | 0 |
 | `agent_20261230-terminal-chat/M1739` | "Positive" of a figure that is never below nothing takes every stock of the market | `b94ac9630` | beta | M1739 | 0 |
 | `agent_20261230-terminal-chat/M1740` | A chat opened again worked its marks out over other days and candles than it was asked on | `966d56a7b` | beta | M1740 | 0 |
-| `agent_20261230-terminal-chat/M1741` | "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have | `d50eb516c` | branch | M1741 | 0 |
+| `agent_20261230-terminal-chat/M1741` | "Saham gorengan yang lagi sideways" found no stock: the model was told of a field its form does not have | `d50eb516c` | beta | M1741 | 0 |
 
 ### The Screener page (1)
 
