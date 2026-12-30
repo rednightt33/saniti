@@ -7,6 +7,7 @@ export interface Alert {
   alert_id: string; name: string; message: string; ticker: string; timeframe: string; conditions: Record<string, any>[];
   trigger: Trigger; expires_at: string | null; notify: Notify; status: Status; revision: number;
   created_at: string; updated_at: string; last_fired_at: string | null;
+  not_checked?: { why: string; since: string; message?: string };      // an active alert that is not being checked now (ERRORS M1767)
   drawing_kinds?: Record<string, string>;   // the kind of each drawing it reads, by "<set_id>/<drawing_id>" (UD343)
 }
 export interface AlertEvent {

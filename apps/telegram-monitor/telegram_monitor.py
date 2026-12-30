@@ -1203,9 +1203,9 @@ def build_account_message(notice: AccountNotice) -> str:
     return "\n".join(lines)
 
 
-ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|stalled|down|stale|files|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
-# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05)
-ALERT_HEALTH_EVENTS = ("slow", "live", "stalled", "down", "stale", "files", "normal")
+ALERT_HEALTH_ID = re.compile(r"^alert-worker-(beta|live)-(slow|live|stalled|down|stale|files|blind|restarts|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+# apps/edge-bff/app/alert_health.py EVENTS; stalled, down, stale and files since check round r2 (L-02 to L-05), blind and restarts since the audit of 2026-12-30 (ERRORS M1767)
+ALERT_HEALTH_EVENTS = ("slow", "live", "stalled", "down", "stale", "files", "blind", "restarts", "normal")
 ALERT_HEALTH_MINUTES_MAX = 10_000_000
 ALERT_HEALTH_BUDGET_MS = (100, 300_000)                     # apps/alert-worker/src/config.ts ALERT_CYCLE_BUDGET_MS bounds
 ALERT_HEALTH_COUNT_MAX = 10_000_000
@@ -1265,7 +1265,8 @@ def parse_alert_worker_health(execution_id: str, details: object) -> AlertWorker
     if ((event == "slow" and not (slow >= 1 and budget is not None and last is not None and last > budget
                                   and alerts is not None))
             or (event == "live" and not failing) or (event == "normal" and (failing or slow != 0))
-            or (event in ("stalled", "down", "stale", "files") and not (isinstance(minutes, int) and minutes >= 1))):
+            or (event in ("blind", "restarts") and not (isinstance(alerts, int) and alerts >= 1))
+            or (event in ("stalled", "down", "stale", "files", "blind", "restarts") and not (isinstance(minutes, int) and minutes >= 1))):
         raise ValueError("invalid alert worker health detail")
     return AlertWorkerHealth(execution_id, site, event, when, slow, budget, last, alerts, failing, live_since, minutes)
 
@@ -1316,6 +1317,13 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
         return (f"⚠️ Data terbit (terminal-api) tidak terbaca sejak sekitar {span}\n"
                 "Alert membaca data terakhir yang tersimpan; bar dan data broker baru belum masuk. "
                 f"{where} Lihat log layanan alert-worker (alert_files_unreadable) dan terminal-api di Railway.")
+    if health.event == "blind":
+        return (f"⚠️ {_count_id(health.alerts or 0)} alert tidak sedang dibaca sejak sekitar {span}\n"
+                "Harganya tidak ada, berhenti, atau datanya tidak terbaca (saham atau koin). Alert itu tidak akan berbunyi sampai pulih. "
+                f"{where} Sebab tiap alert ada di /health layanan alert-worker (blind) dan di halaman Alerts.")
+    if health.event == "restarts":
+        return (f"🔴 Alert worker mati dan menyala lagi {_count_id(health.alerts or 0)} kali dalam {span}\n"
+                f"Di antaranya alert hanya terbaca sebentar atau tidak sama sekali. {where} Lihat log dan memori layanan alert-worker di Railway.")
     line = "Sumber harga live tidak bermasalah."
     if health.last_ms is not None:
         inside = ([f"anggaran {_seconds_id(health.budget_ms)} dtk"] if health.budget_ms is not None else []) + (

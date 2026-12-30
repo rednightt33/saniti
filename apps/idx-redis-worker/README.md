@@ -59,6 +59,7 @@ restarts the sockets with the bars in memory kept.
 Writing rules:
 - A bar is written only when a value changes, so the snapshot TradingView sends again after a reconnect writes nothing.
 - `seq` is Unix microseconds, strictly increasing within the process: a reader orders the changes of a bar by it.
+- (Since 2026-12-30, ERRORS M1771: the clock counts only as far as the socket was heard, `known_to`; while the feed is away a bar stays live.)
 - A bar is closed when a later bar of its series arrives (`next_bar`), or when the clock passes its end plus the delay
   the feed reports plus 120 s (`clock`); its end is its open plus its length, cut at the session's end (a D bar ends at
   16:30). With the delay unknown only `next_bar` closes. The first close stands (`closed_at_ms`, `closed_by` are set

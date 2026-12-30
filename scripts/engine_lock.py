@@ -155,6 +155,12 @@ def code_at(engine: str, commit: str) -> dict:
             "absent": [p for p in paths if p not in files and not any(f.startswith(p + "/") for f in files)]}
 
 
+def changed(paths: list[str], runs: str, site: str) -> list[str]:
+    """The files of an engine's image that are not the same at the commit it runs and at the one a site runs. The page of a site and the engine read an alert, a pattern or a
+    P&L by the same shared files: one that moved on without the other judges by another rule than the page shows (the audit of 2026-12-30, ERRORS M1779)."""
+    return [f for f in git("diff", "--name-only", runs, site, "--", *paths).splitlines() if "/tests/" not in f and not f.endswith(".md")]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--commit", default=f"origin/{LIVE}")
@@ -179,7 +185,8 @@ def main() -> int:
         i, trigger = d["serviceInstance"], [e["node"] for e in d["deploymentTriggers"]["edges"]]
         return {"variables": variables(name), "root": i["rootDirectory"], "dockerfile": i["dockerfilePath"], "health": i["healthcheckPath"],
                 "watch": i["watchPatterns"] or [], "repo": trigger[0]["repository"] if trigger else None, "branch": trigger[0]["branch"] if trigger else None,
-                "deployed": ((i["latestDeployment"] or {}).get("meta") or {}).get("branch")}
+                "deployed": ((i["latestDeployment"] or {}).get("meta") or {}).get("branch"),
+                "commit": ((i["latestDeployment"] or {}).get("meta") or {}).get("commitHash")}
 
     engines = backends((ROOT / "apps/edge-bff/app/config.py").read_text())
     sites = {name: variables(name) for name in (SITE_BETA, SITE_LIVE, API_LIVE)}
@@ -211,14 +218,25 @@ def main() -> int:
                                 {"s": ids[args.fill], "e": railway.DEV, "i": fills[args.fill]["settings"]})
                 print(f"  {args.fill}: settings written")
         return 0
-    open_ = 0
+    open_, runs = 0, {name: service(name)["commit"] for name in (SITE_BETA, SITE_LIVE)}
     for engine, prefix in sorted(engines.items()):
         if engine in OWN:
             continue
-        todo = missing(engine, prefix, service(engine), code_at(engine, commit), sites)
+        now, code = service(engine), code_at(engine, commit)
+        todo = missing(engine, prefix, now, code, sites)
         print(f"{engine}: {'LOCKED to `live`' if not todo else f'not locked, {len(todo)} step(s)'}")
         for step in todo:
             print(f"  - {step}")
+        for site, at_ in runs.items():
+            if not now or not now["commit"] or not at_:
+                continue                                                    # an upload names no commit
+            try:
+                apart = changed(code["paths"], now["commit"], at_)
+            except subprocess.CalledProcessError:
+                print(f"  {site} runs {at_[:9]}, which is not here: git fetch origin main live, then again")
+                continue
+            if apart:
+                print(f"  runs {now['commit'][:9]}, {site} {at_[:9]}: {len(apart)} of its files are not the same ({', '.join(apart[:4])}{', ...' if len(apart) > 4 else ''})")
         open_ += len(todo)
     for step in left_over(set(ids), engines, sites):
         print(f"- {step}")

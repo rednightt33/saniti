@@ -10,6 +10,7 @@
      and the Watchlist page).
    - Alerts: the account's alerts (this ticker or all) with their status, Edit, Pause / Resume, Delete; the Log of the last
      30 days with Mark all read; a red dot on the rail's icon while a firing is unread (decision: a dot, not a count). */
+import { notCheckedWords } from '../../../shared/alert-words';
 import { alertsApi, expiredNow } from '../data/alertsApi';
 import type { Alert, AlertEvent, AlertList } from '../data/alertsApi';
 import { watchlistApi, figuresOf } from '../data/watchlistApi';
@@ -419,7 +420,7 @@ export function initRail(ctx: Ctx): void {
           const acts = `<span class="acts"><button type="button" data-act="edit" title="Edit" aria-label="Edit ${esc(a.name)}">${IC.edit}</button>${a.status === 'active' ? `<button type="button" data-act="pause" title="Pause" aria-label="Pause ${esc(a.name)}">${IC.pause}</button>`
             : expiredNow(a) ? `<button type="button" data-act="edit" title="Edit expiry" aria-label="Edit the expiry of ${esc(a.name)}">${IC.cal}</button>` : `<button type="button" data-act="resume" title="${again}" aria-label="${again} ${esc(a.name)}">${a.status === 'paused' ? IC.play : IC.reset}</button>`}<button type="button" data-act="delete" title="Delete" aria-label="Delete ${esc(a.name)}">${IC.trash}</button></span>`;
           return `<div class="al-row${off ? ' off' : ''}" data-id="${a.alert_id}" tabindex="0"><div class="nm">${esc(a.name)}</div><span class="when">${esc(dayOf(a.last_fired_at ?? a.created_at))}</span>
-            <div class="meta">${hasLogos() ? logoHtml(a.ticker, 'tk-sm') : ''}<b>${esc(a.ticker)}</b>${isFlow(a) ? 'Daily' : TF_WORD[a.timeframe] ?? a.timeframe}<span class="sp"></span><span class="st ${ST_CLS[a.status] ?? ''}">${STATUS[a.status] ?? a.status}</span>${kindIcon(a) ? `<span class="sp"></span>${kindIcon(a)}` : ''}</div>${acts}</div>`;
+            <div class="meta">${hasLogos() ? logoHtml(a.ticker, 'tk-sm') : ''}<b>${esc(a.ticker)}</b>${isFlow(a) ? 'Daily' : TF_WORD[a.timeframe] ?? a.timeframe}<span class="sp"></span><span class="st ${a.not_checked ? 'stop' : ST_CLS[a.status] ?? ''}"${a.not_checked ? ` title="${esc(notCheckedWords(a.not_checked))}"` : ''}>${a.not_checked ? 'Not checked' : STATUS[a.status] ?? a.status}</span>${kindIcon(a) ? `<span class="sp"></span>${kindIcon(a)}` : ''}</div>${acts}</div>`;
         }).join('') : `<p class="rl-empty c">${q ? 'No alert matches the search.' : scope === 'ticker' ? `No alert on ${esc(ticker)} yet.` : 'No alert yet.'} Make one with + or the Alert button (Alt + A).</p>`;
         const grid = gridHooks.layoutGrid;
         alBody.querySelectorAll<HTMLElement>('.al-row').forEach(li => { li.onclick = async e => {
