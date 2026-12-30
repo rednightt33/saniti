@@ -75958,6 +75958,119 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1737"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1738",
+    "M1739",
+    "M1740"
+   ],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/terminal-chat-drawings",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1057",
+   "title": "The eye, the bar of drawings, the last chat of a ticker, and the traders' words on the AI Screener's own page",
+   "finding": "To check: that the eye of an answer and of the bar hides and shows exactly its own drawings, several answers at once too; that a kept line is hidden, taken away and brought back (Undo) with its tag on every timeframe and after a reload, and is asked for first where an alert reads it; that the Terminal opens on the last chat of its ticker, a coin's too, with the drawings as they were left and the figures of today; that another ticker while the chat is open leaves it; that a question typed while it loads is not lost; several charts in one window. On the AI Screener's page: that a trader's word no rule holds is read by the filter told, that the side, the number and the indicator the question names go before it, and that the note names the reading taken.",
+   "fix_commits": [
+    "b94ac9630",
+    "966d56a7b",
+    "d83111ea9"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/beside-drawings.ts, beside-chart.ts, terminal/src/app/lab/chat/index.ts, app/ai_screener_history.py, apps/screener-table/src/heard.ts, marks.ts, terms.json",
+   "author_test": "By its author only: tests/heard.test.ts, tests/marks.test.ts, tests/beside-drawings.test.ts, three browser tests beside a made-up chart, chat_check.mjs on the built Terminal, 124 words run on the real table, pictures beside the mockup.",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE UD1057"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1738"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Read each of the 242 words beside what it selects on a chart and in a list, those for people, sides and lengths first.",
+   "key": "agent_20261230-terminal-chat/M1738",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1738",
+   "title": "\"Ritel beli\" marked the days on which institutions bought",
+   "finding": "Twelve traders' words of terms.json read an indicator with its usual setting where the word means another: ritel, ritel beli and weak hands read Broker Strength of institutions, golden cross 20 and 50, ATH a high of the volume line.",
+   "fix_commits": [
+    "b94ac9630",
+    "d83111ea9"
+   ],
+   "fix_note": "ERRORS M1738, Solution",
+   "author_test": "By its author only: tests/marks.test.ts (every setting is one of the catalog's; retail and institutions read their own group), the filters run on the real table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1738"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1739"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Ask lists by a state of every one-sided figure, over a chart and without one.",
+   "key": "agent_20261230-terminal-chat/M1739",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1739",
+   "title": "\"Positive\" of a figure that is never below nothing takes every stock of the market",
+   "finding": "A list by the state of a one-sided figure (the built-up position of the top brokers positive) held 833 of 833 stocks; a turn of a number without kept crossings was refused.",
+   "fix_commits": [
+    "b94ac9630"
+   ],
+   "fix_note": "ERRORS M1739, Solution",
+   "author_test": "By its author only: 124 words run on the real table, tests/heard.test.ts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1739"
+  },
+  {
+   "run": "agent_20261230-terminal-chat",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI chat in the Terminal's right panel (a lab module)",
+   "errors": [
+    "M1740"
+   ],
+   "tested_out_by": "none",
+   "recheck_action": "Mark over picked days and on candles of an hour, 4 hours and a week, of a share and a coin; open the chat again on the same and on other candles.",
+   "key": "agent_20261230-terminal-chat/M1740",
+   "from": "fix",
+   "status": "waiting",
+   "finding_id": "M1740",
+   "title": "A chat opened again worked its marks out over other days and candles than it was asked on",
+   "finding": "Marks asked over days picked on the chart, or on candles of an hour, came back from the history over the whole chart and of days, and nothing said so.",
+   "fix_commits": [
+    "966d56a7b"
+   ],
+   "fix_note": "ERRORS M1740, Solution",
+   "author_test": "By its author only: tests/test_ai_screener.py, chat_check.mjs.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1740"
+  },
+  {
    "key": "agents_20261230-futures-audit/A3-1-F1",
    "finding_id": "A3-1-F1",
    "title": "Candles that were never measured are called \"wajar\" (normal): on every weekly and monthly chart, and in the first 300 days of a daily one",
@@ -76841,6 +76954,31 @@
     "41294d37c"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-COIN-ALERTS",
+   "area": "Alerts on coins (the Terminal, the Alerts page, alert-worker)",
+   "errors": [],
+   "tested_out_by": "",
+   "recheck_action": "",
+   "key": "feature/coin-alerts",
+   "from": "feature",
+   "status": "to_check",
+   "finding_id": "UD1055",
+   "title": "Alerts on coins, 15 of the futures indicators among them",
+   "finding": "To check: that an alert on a coin fires on the candle the chart shows it on, once, on 5m to 1M and 30m, in UTC; that every output offered of a futures indicator is what its pane draws with the settings of the chart; that nothing is judged before open interest and accounts are there or 120 seconds past; that a hole, a source that is away, a coin without a contract and a restart fire nothing false and lose nothing silently; that a coin is called by its pair in the window, the page, the notice, the email and Telegram, and the link opens its chart; that 'Market hours' hold nothing back on a coin; that a stock's alerts fire as before.",
+   "fix_commits": [
+    "c1ee5f8c2"
+   ],
+   "fix_note": "",
+   "author_test": "apps/alert-worker/tests/coins.test.ts, terminal/tests/alertCoin.test.ts, tests/test_alerts.py, derivatives_check.mjs (an alert on a coin), coin_replay (2,014 firings on real candles counted apart), loadtest.ts digests of 2,500 stock alerts, 2026-12-30.",
+   "evidence": "verification/terminal_api/alerts/coin_replay/"
   }
  ]
 }

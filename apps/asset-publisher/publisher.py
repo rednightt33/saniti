@@ -31,7 +31,8 @@ Objects (all under assets/v1/; <sha> is the sha256 of the object's gzip bytes; a
   price/{CLASS}/{CODE}/{year}.<sha>.json.gz      daily candles of one year, columns d,o,h,l,c,v (d: the UTC day)
   pack/{CLASS}/{CODE}/price.<sha>.json.gz        every daily candle in one file (a chart's only download)
   intraday/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns t (bar open, epoch seconds UTC),o,h,l,c,v of one part
-  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz the coin's perpetual contract beside its candles (derivatives.py)
+  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz the coin's perpetual contract beside its candles (derivatives.py); board-all: the newest
+                                                 of both in one short file, for the Indicators tab (board.py)
   manifest/{CLASS}/{CODE}.json                   as a stock's: datasets.price, packs.price, intraday, plus kind "asset" and
                                                  `instrument` (name, exchange, pairs with their switch times, units)
   ref/assets.json.gz, ref/logos.json.gz          the list of assets; their logos (fixed keys, and a content-keyed copy
@@ -68,6 +69,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import board
 import derivatives
 
 HERE = Path(__file__).resolve().parent
@@ -93,7 +95,7 @@ CALENDARS = {'24/7 UTC': {'timezone': 'UTC', 'utc_offset_seconds': 0, 'seconds_p
                           'days_per_week': 7}}
 COLUMNS = ['d', 'o', 'h', 'l', 'c', 'v']
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
-ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals']
+ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals', 'contract']
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
@@ -569,6 +571,8 @@ class Publisher:
             m.pop('intraday', None)
         if full or derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp(), self.older_of(a['key'])):
             derivatives.publish(self, a, m, self.contracts.get(a['key']), TIMEFRAMES, parts_between, encode, iso)
+        elif any(tf in changes for tf in board.STEPS):
+            board.candles_anew(self, a, m, encode)
         m.update({'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'ticker': code, 'kind': 'asset', 'instrument': a['instrument'],
                   'signature': signature(a['instrument'], self.older), 'generated_at': self.clock().isoformat()})
         self.uploads.wait()
@@ -584,14 +588,15 @@ class Publisher:
                 continue                                        # nothing published for it yet (a trial with ONLY)
             rows.append((code, i['name'], i['asset_class'].lower(), i['market']['name'], i['symbol'], i['venue'], i['pair'], i['quote'], i['calendar'],
                          i['categories'], i['rank'], min(f['first'] for f in price['files'].values()), price['data_through'],
-                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})], i['price_decimals']))
+                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})], i['price_decimals'], (m.get('derivatives') or {}).get('contract')))
         rows.sort(key=lambda r: (r[10] is None, r[10] or 0, r[0]))
         doc = {'schema_version': SCHEMA_VERSION, 'columns': ASSET_COLUMNS, **columnar(rows, ASSET_COLUMNS),
                'ticker_means': 'the asset code CLASS:CODE (instrument_codes.json); symbol is the asset\'s own writing',
                'rank_means': 'the rank in the source\'s list when it was read (crypto: CoinMarketCap); null when the class has none',
                'first_means': 'the first and last daily candle (UTC day)',
                'pair_means': 'the pair the candles come from, as its exchange names it',
-               'price_decimals_means': 'the decimals the source writes the pair\'s price with; null when it gives none'}
+               'price_decimals_means': 'the decimals the source writes the pair\'s price with; null when it gives none',
+               'contract_means': 'the perpetual contract whose figures are published beside the candles (derivatives.py); null when the coin has none'}
         body, _ = encode(doc)
         self.store.put(ref_key('assets'), body, 'application/gzip')
         self.ref_written['assets'] = body

@@ -95,6 +95,9 @@ itself: it is refused there until it is locked, or gets its reason in the script
 
 Back to before: the source off (the user), then an upload of the engine as its README says; the variables as they were.
 
+**Open now: `alert-worker`** (since 2026-12-30, the user's "A" to UD1055 and "Ok sure" to UD1058, EXEC-COIN-ALERTS: one engine and no copy, since no alert is held on the live site). It is pinned to one commit of `main` and reads `terminal-api`; `engine_lock.py` names it until it is locked again, which
+is part of the promotion that brings the alerts of coins to `live` (step 4 above, before accounts are open to the public). Whoever moves `live` before that leaves it as it is and tells the user.
+
 **Changing an engine from then on.** The beta runs the engine of `live`, so a change of one is tried on a copy of the beta's own:
 
 1. **Make the copy** `<engine>-beta` (a new service; the user's word, it costs what the engine costs): the engine's settings and variables, except that it reads `terminal-api` with that API's
@@ -228,7 +231,10 @@ What is built:
   every file that names items (a preview list entry marked `release: 'preview'`). An unlisted id is lab, a missing release file or a part of a registry that is missing stops the
   build.
   - `npm run build` of the Terminal and the Backtest page also makes a lab build (`static/terminal-app-lab`,
-    `backtest/dist-lab`), which keeps every entry and the lab formulas. The other pages have no lab build.
+    `backtest/dist-lab`), which keeps every entry and the lab formulas. The Alerts page has one too (ERRORS M841), and the
+    Strategy Monitor, itself a lab tab (`static/strategy_monitor-app-lab`, EXEC-INDICATOR-BOARD): its Indicators tab computes with
+    the lab's indicators and EDGE Volatile's formula (UD666), so `@edge-lab-board` is an empty module in its public build. The
+    other pages have no lab build.
   - edge-bff serves the lab build from the same address to the admin on the beta (`auth.lab_admin`: with the switch on,
     admin.access and the second factor passed; on today's beta, with the switch off, the owner's signed-in session) who
     holds every item of every kind (`catalog.holds_every_item`: the build carries them all). Its files answer under

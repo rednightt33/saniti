@@ -245,8 +245,9 @@ class BundleRequest(Strict):
     algo: bool = Field(default=False, strict=True)
     # EXEC-ASSET-DERIVATIVES: a coin's perpetual contract beside its candles (manifest `derivatives`, apps/asset-publisher/
     # derivatives.py): the parts of the timeframe it names (1D: the daily file), answered beside `datasets` as `derivatives`,
-    # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it
-    derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D)$')
+    # also alone; lab (the beta's admin only, DERIVATIVES_LOCK) until the user releases it. `board` (EXEC-INDICATOR-BOARD):
+    # the coin's one short file for the Indicators tab, the newest candles and rows of five timeframes (asset-publisher board.py)
+    derivatives: str | None = Field(default=None, pattern=r'^(?:[0-9]{1,3}[mh]|1D|board)$')
     # EXEC-AI-TRADER (user 2026-12-30: "Ya pokoknya yang ada di database harus ada juga di AI"): a test on the past reads an asset's
     # older parts too (manifest `older`, which no chart asks for): of the timeframe's candles and of its contract every part that holds
     # a moment from `since` up to `until` (days, UTC; `until` alone means nothing). Without `since` the answer is what it was

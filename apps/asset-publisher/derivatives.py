@@ -17,6 +17,8 @@ import datetime as dt
 import math
 from collections import deque
 
+import board
+
 UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
@@ -163,6 +165,8 @@ def due(conn, contract, held, now, older):
         return bool(held)                                       # no longer active: its files go
     if not held or held.get('format') != FORMAT or held.get('contract') != contract['contract'] or held.get('load') != contract['load'] or held.get('depth') != sorted(older):
         return True
+    if held.get('board') != board.FORMAT:                       # the short file of the Indicators tab: not there yet, or of another form
+        return True
     end = end_of(conn, contract, now)
     return end is not None and end > held['through']
 
@@ -204,7 +208,11 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
 
 def doc_of(code, timeframe, part, rows, paid, every):
     return {'schema_version': 1, 'every': every, 'dataset': 'derivatives', 'ticker': code, 'timeframe': timeframe, 'part': part, 'columns': COLUMNS,
-            **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': {'t': [t for t, _, _ in paid], 'rate': [r for _, r, _ in paid], 'h': [h for _, _, h in paid]}}
+            **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': paid_of(paid)}
+
+
+def paid_of(paid):
+    return {'t': [t for t, _, _ in paid], 'rate': [r for _, r, _ in paid], 'h': [h for _, _, h in paid]}
 
 
 def parts(contract, end, timeframes, months, parts_between, older):
@@ -235,7 +243,9 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
     again = min(changed if changed is not None else end, held['through'] - AGAIN_S) // DAY * DAY if held else None
     # the page lays live candles over the files and asks the same of them: is one that is missing a hole, or a moment nobody traded in
     every = {'futures': wants_all(pub.conn, contract, 'asset_derivative_5m') is not None, 'spot': bool(contract['spot']) and wants_all(pub.conn, contract, 'asset_taker_5m') is not None}
-    files, older, begins = {}, {}, dict(held.get('begins') or {})
+    files, older, begins, short = {}, {}, dict(held.get('begins') or {}), {tf: [] for tf in board.STEPS}      # short: {timeframe: [its parts' rows, the newest first]}, for board.py
+    keep = lambda tf, rows: short[tf].insert(0, rows) if tf in short else None   # noqa: E731
+    of_file = lambda e: lambda: list(zip(*((pub.store.get_json(e['key'].split('/', 2)[2]) or {}).get(c, []) for c in COLUMNS)))   # noqa: E731
 
     def take(tf, name, entry):
         if name:
@@ -246,6 +256,7 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
         old = next((e for e in entries_of(held, tf) if e['part'] == pid), None) if tf in (held.get('begins') or {}) else None
         if old and again >= hi and hi <= held['through']:       # a closed part nothing touched
             take(tf, name, old)
+            keep(tf, of_file(old))
             continue
         start, kept = lo, []
         if old and again > lo:
@@ -263,7 +274,12 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
         body, sha = encode(doc_of(a['code'], tf, pid, rows, paid, every))
         key = pub.store_file(old, f"deriv/{a['code'].replace(':', '/')}/{tf}-{pid}.{sha}.json.gz", body, sha)
         take(tf, name, {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': len(rows), 'part': pid, 'from': iso(lo), 'to': iso(hi)})
-    m['derivatives'] = {'format': FORMAT, 'contract': contract['contract'], 'venue': contract['venue'], 'spot': contract['spot'], 'load': contract['load'],
+        keep(tf, lambda last=rows[-board.length(step):]: last)   # its last rows alone: a coin's every part at once would be 60 MB
+    contract_rows = {tf: board.columns_of(COLUMNS, board.newest(tf, end, short[tf])) for tf in board.STEPS}
+    settled = pub.conn.execute(PAID_SQL, (contract['key'], min(board.since(tf, end) for tf in board.STEPS) - DAY, end)).fetchall()
+    files['board'] = {'all': board.write(pub, a, (held.get('files', {}).get('board') or {}).get('all'),
+                                         board.doc_of(a['code'], every, end, board.candles(pub, a['key'], end), contract_rows, paid_of(settled)), encode)}
+    m['derivatives'] = {'format': FORMAT, 'board': board.FORMAT, 'contract': contract['contract'], 'venue': contract['venue'], 'spot': contract['spot'], 'load': contract['load'],
                         'since': contract['since'], 'through': end, 'files': files, 'depth': sorted(pub.older_of(a['key'])), 'older': older, 'begins': begins}
 
 
@@ -277,9 +293,25 @@ def differences(conn, store, a, m, contract):
     for tf in held['files']:
         for e in entries_of(held, tf):
             doc = store.get_json(e['key'].split('/', 2)[2])
+            if tf == 'board':
+                out += board_differences(conn, a, contract, doc)
+                continue
             lo, hi = (int(dt.datetime.fromisoformat(e[k]).timestamp()) for k in ('from', 'to'))
             want = rows_of(conn, a['key'], contract, steps[tf], lo, hi)
             got = [tuple(r) for r in zip(*(doc[c] for c in COLUMNS))] if doc else None
             if got != want:
                 out.append(f"{code} derivatives {tf} {e['part']}: " + ('the file is not in the bucket' if got is None else f'{len(got)} candles published, {len(want)} in the database, not the same'))
+    return out
+
+
+def board_differences(conn, a, contract, doc):
+    """The short file (board.py) against the database: the contract's rows and the coin's own candles of every timeframe."""
+    if not doc:
+        return [f"{a['code']} board: the file is not in the bucket"]
+    out, end = [], doc['through']
+    for tf, step in board.STEPS.items():
+        lo = max(board.since(tf, end), contract['since'] // step * step)
+        got = {'contract': [tuple(r) for r in zip(*(doc['contract'][tf][c] for c in COLUMNS))], 'candles': [tuple(r) for r in zip(*(doc['candles'][tf][c] for c in board.CANDLES))]}
+        want = {'contract': rows_of(conn, a['key'], contract, step, lo, end), 'candles': conn.execute(board.CANDLES_SQL, (a['key'], tf, board.since(tf, end))).fetchall()}
+        out += [f"{a['code']} board {tf} {k}: {len(got[k])} rows published, {len(want[k])} in the database, not the same" for k in got if got[k] != [tuple(r) for r in want[k]]]
     return out

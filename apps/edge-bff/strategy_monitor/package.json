@@ -5,7 +5,7 @@
   "type": "module",
   "description": "EDGE's Strategy Monitor (EXEC-STRATEGY-ENGINE S2, the user 2026-12-27: \"Go, pakai usulan Anda\"): how near each coin is to each trading setup, and the paper trades. The strategy-worker computes every figure (through edge-bff); the page draws.",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --mode lab",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

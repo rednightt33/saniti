@@ -386,3 +386,57 @@ def test_a_coins_contract_is_the_beta_owners_while_its_indicators_are_lab(on, se
     live = dataclasses.replace(live_of(settings), live_redis_url=URL, asset_redis_url=URL, prelaunch_enabled=False)
     with TestClient(create_app(live, store, FakeOrc())) as c:
         assert c.get('/api/v1/live/derivatives?ticker=CRYPTO:BTC').status_code in (401, 404)
+
+
+def test_the_indicators_table_reads_every_coins_contract_in_one_answer_and_one_round_trip(settings, store, contract, monkeypatch):
+    """EXEC-INDICATOR-BOARD (the user 2026-12-29): `tickers` in place of `ticker`; each coin's rows are those it gets alone."""
+    assets, now = contract
+    for market in ('derivatives:5m', 'spot_taker:5m', 'funding'):
+        assets.hashes[f'asset:{market}:CRYPTO:ETH'] = dict(assets.hashes[f'asset:{market}:CRYPTO:BTC'])
+    assets.hashes['asset:derivatives:5m:CRYPTO:ETH'].pop(str(now - 420))
+    trips, pipeline = [], assets.pipeline
+    monkeypatch.setattr(assets, 'pipeline', lambda *a, **k: (trips.append(1), pipeline(*a, **k))[1])
+    ask = lambda c, query: c.get(f'/api/v1/live/derivatives?{query}')
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        names = ['CRYPTO:BTC', 'CRYPTO:ETH', 'CRYPTO:XMR']
+        alone = {t: ask(c, f'ticker={t}').json() for t in names}
+        trips.clear()
+        body = ask(c, f'tickers={",".join(names)}').json()
+        assert len(trips) == 1 and list(body['coins']) == names and body['at'] == now - 3 and body['poll_s'] == 10 and body['columns'] == alone[names[0]]['columns']
+        assert body['coins'] == {t: {k: a[k] for k in ('rows', 'paid')} for t, a in alone.items()}
+        assert [len(x['rows']) for x in body['coins'].values()] == [3, 2, 0]
+        assert [[row[0] for row in x['rows']] for x in ask(c, f'tickers={",".join(names)}&since={now - 200}').json()['coins'].values()] == [[now - 420, now - 120], [now - 120], []]
+        many = [f'CRYPTO:C{n}' for n in range(51)]
+        assert ask(c, f'tickers={",".join(many[:50])}').status_code == 200                 # as many as a list has
+        for query in (f'tickers={",".join(many)}', 'tickers=CRYPTO:BTC,BBCA', 'tickers=,', 'ticker=CRYPTO:BTC&tickers=CRYPTO:ETH'):
+            r = ask(c, query)
+            assert (r.status_code, r.json()['error']['details']['fields']) == (422, ['tickers']), query
+
+
+def test_the_indicators_table_holds_one_stream_of_every_ticker_and_takes_no_charts_place(settings, store, two_redis, monkeypatch):
+    """EXEC-INDICATOR-BOARD: `for=board`, the 5-minute bars of up to a list's tickers; counted apart from the charts' streams, by the same number."""
+    _, assets = two_redis
+    names = ['CRYPTO:BTC'] + [f'CRYPTO:C{n}' for n in range(10)]
+    for name in names[1:]:
+        assets.bars('5m', name, [D0, D0 + 300])
+    monkeypatch.setattr(live_prices, 'MAX_STREAMS_PER_OWNER', 1)
+    made, real = [], live_prices.routes
+    monkeypatch.setattr(live_prices, 'routes', lambda app, auth, hub, *more: (made.append((hub, *more)), real(app, auth, hub, *more))[1])
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        snap = snapshot_of(get_live(c, f'tf=5m&for=board&tickers={",".join(names)}'))
+        assert {b['t'] for b in snap['bars']} == set(names) and {b['tf'] for b in snap['bars']} == {'5m'} and len(snap['bars']) == 21
+        hub, seen = made[0][1], []
+        register = hub.register
+        monkeypatch.setattr(hub, 'register', lambda stream, tickers=None: (seen.append(stream), register(stream, tickers))[1])
+        get_live(c, 'tf=5m&tickers=CRYPTO:BTC')
+        for use, chart, board in ((live_prices.CHART, 429, 200), (live_prices.BOARD, 200, 429)):
+            held = live_prices.Stream(seen[0].owner, '5m', ['CRYPTO:BTC'], 0, use)
+            hub.streams.add(held)
+            assert (get_live(c, 'tf=5m&tickers=CRYPTO:BTC').status_code, get_live(c, 'tf=5m&for=board&tickers=CRYPTO:BTC').status_code) == (chart, board), use
+            hub.streams.discard(held)
+        for query, field in ((f'tf=5m&tickers={",".join(names)}', 'tickers'), ('tf=1h&for=board&tickers=CRYPTO:BTC', 'for'),
+                             (f'tf=5m&for=board&tickers={",".join(f"CRYPTO:C{n}" for n in range(51))}', 'tickers')):
+            r = c.get(f'/api/v1/live/bars?{query}')
+            assert (r.status_code, r.json()['error']['details']['fields']) == (422, [field]), query

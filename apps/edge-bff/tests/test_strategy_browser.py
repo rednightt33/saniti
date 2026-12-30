@@ -4,6 +4,8 @@ loop and database, and the real strategy-worker on made-up candles. A signal app
 Needs Playwright with EDGE_TEST_CHROMIUM, node and the built page (cd apps/edge-bff/strategy_monitor && npm run build)."""
 from pathlib import Path
 import dataclasses
+import json
+import time
 
 import httpx
 import pytest
@@ -19,7 +21,7 @@ STATIC = Path(__file__).resolve().parents[1] / 'static'
 def test_the_admin_opens_the_tab_and_a_signal_becomes_a_trade_before_their_eyes(settings, store, monkeypatch):
     from e2e_people import CHROMIUM
     from test_screener import serve
-    if not (STATIC / 'strategy_monitor-app/index.html').is_file():
+    if not all((STATIC / f'strategy_monitor-app{x}/index.html').is_file() for x in ('', '-lab')):
         pytest.skip('the page is not built (cd apps/edge-bff/strategy_monitor && npm run build)')
     now = {}
     monkeypatch.setattr(S, 'EXCHANGE_SECONDS', .3)
@@ -66,8 +68,73 @@ def test_the_admin_opens_the_tab_and_a_signal_becomes_a_trade_before_their_eyes(
                     kept = db(store, 'SELECT settings, paused FROM edge_bff.strategy_settings')[0]
                     assert (kept['settings']['sides'], kept['settings']['setups']['merah_a']['mode'], kept['paused']) == ({'long': False, 'short': True}, 'signals', False)
                     assert db(store, 'SELECT status FROM edge_bff.strategy_trades')[0]['status'] == 'open'
+                    # EXEC-INDICATOR-BOARD stage 3: the admin's build has the Indicators tab, and its Web Worker starts under the page's real rules (CSP) and asks through the page's
+                    # session: here no terminal-api answers, so what it says is that the history could not be read
+                    f.locator('#tabs [data-t=ind]').click()
+                    f.locator('#indT tbody tr').nth(10).wait_for()
+                    f.locator('#indW', has_text='could not be read').wait_for(timeout=15000)
+                    assert f.locator('#indT thead th.ic_').count() == 17 and f.locator('#indP').inner_text() == 'Loading'
                     assert not errors, errors
                 finally:
                     browser.close()
         finally:
             stop()
+
+
+def test_the_table_of_the_indicators_tab_is_the_account_s_on_every_device(settings, store):
+    """EXEC-INDICATOR-BOARD stage 4: two devices of one account through the real shell, server and database. What one changes the other opens with; what both change while they are open stays from both
+    (shared/edge-session.ts mergeById): the later write meets the newer version and puts the two together."""
+    from e2e_people import CHROMIUM
+    from test_screener import serve
+    if not all((STATIC / f'strategy_monitor-app{x}/index.html').is_file() for x in ('', '-lab')):
+        pytest.skip('the page is not built (cd apps/edge-bff/strategy_monitor && npm run build)')
+    local, stop = serve(settings, store)
+
+    def kept():
+        rows = db(store, "SELECT value #>> '{}' AS value, version FROM edge_bff.user_preferences WHERE pref_key = 'edge.board'")
+        return ([i['id'] for i in json.loads(rows[0]['value'])], rows[0]['version']) if rows else ([], 0)
+
+    def until(check):
+        end = time.time() + 15
+        while not check():
+            assert time.time() < end, kept()
+            time.sleep(.2)
+
+    def device(browser):
+        page = browser.new_context(viewport={'width': 1440, 'height': 900}).new_page()
+        page.goto(local.origin + '/monitor')
+        page.locator('#auth-login').fill('owner')
+        page.locator('#auth-password').fill('local-test-password')
+        page.get_by_role('button', name='Sign In', exact=True).click()
+        page.locator('.side-nav button.nav-strategy_monitor').click()
+        f = page.frame_locator('iframe.terminal-frame[src*="/strategy_monitor-app/"]')
+        f.locator('#tabs [data-t=ind]').click()
+        f.locator('#indT tbody tr').first.wait_for()
+        return f
+
+    def remove(f, where, act='del'):
+        where.click(button='right')
+        f.locator(f'.ind-menu [data-a="{act}"]').click()
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+            try:
+                a = device(browser)
+                assert a.locator('#indT th.ic_').count() == 17 and kept() == ([], 0)
+                remove(a, a.locator('#indT th.ic_').nth(0))
+                until(lambda: kept()[1] == 1 and 'f1' not in kept()[0])
+                b = device(browser)
+                assert b.locator('#indT th.ic_').count() == 16 and b.locator('#indT tbody tr').count() == 11
+                remove(b, b.locator('#indT tr[data-t="CRYPTO:CVX"] td.s1'))
+                until(lambda: kept()[1] == 2 and 't:CRYPTO:CVX' not in kept()[0])
+                # the first device still stands on version 1: its own change and the other's both stay
+                remove(a, a.locator('#indT th.ic_').nth(15))
+                until(lambda: kept()[1] == 3)
+                ids, _ = kept()
+                assert 'f17' not in ids and 't:CRYPTO:CVX' not in ids and len(ids) == 1 + 10 + 15, ids
+                a.locator('#indT tr[data-t="CRYPTO:CVX"]').wait_for(state='detached')
+                assert a.locator('#indT th.ic_').count() == 15
+            finally:
+                browser.close()
+    finally:
+        stop()

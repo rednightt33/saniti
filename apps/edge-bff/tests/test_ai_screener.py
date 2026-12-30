@@ -258,6 +258,30 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     assert [(t['q'], t['n'], t['answer']['kind'], t['answer']['language']) for t in again['turns']] == [('RSI di bawah 30', 4, 'screen', 'id'), ('yang mirip BBCA', 2, 'gone', 'id')]
 
 
+def test_the_last_conversation_beside_a_chart_is_found_by_its_ticker(app, service, store):        # noqa: F811
+    """UD1057: the Terminal opens on the last chat of its ticker. The chart is the history's word alone: the service is not told of it."""
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    on = {'t': 'INDY', 'tf': 'daily', 'shown': []}
+    call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT, 'on': {**on, 'over': {'t': 'INDY', 'tf': '1h', 'from': '2026-12-01', 'to': '2026-12-17', 'x': 1}}}, app.h)
+    assert service.calls[-1]['body']['on'] == on
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'lagi', 'chat': CHAT, 'on': {**on, 't': 'ADRO', 'over': {'t': 'CRYPTO:BTC', 'tf': '1h', 'from': 'x', 'to': '2026-12-17'}}}, app.h)
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'lain', 'chat': OTHER}, app.h)                    # the AI Screener's own page: beside no chart
+    assert [[t.get('on') for t in r['turns']] for r in sorted(rows(store), key=lambda r: r['history_id'] != CHAT)] == [[{'t': 'INDY', 'tf': '1h', 'from': '2026-12-01', 'to': '2026-12-17'}, {'t': 'CRYPTO:BTC', 'tf': '1h'}], [None]]
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': ASK}] * 2}, {})
+    last = lambda t: app.get(f'{ai_screener.BASE}/history/last', params={'on': t})                 # noqa: E731
+    for t in ('INDY', 'CRYPTO:BTC'):                                                              # any question of it, the last one or not
+        x = last(t).json()
+        assert (x['id'], [y['q'] for y in x['turns']], x['turns'][0]['on']['tf']) == (CHAT, [QUESTION['q'], 'lagi'], '1h')
+    assert service.calls[-1]['body']['turns'][0]['on']['tf'] == '1h'                               # its candles go with it: days of an hour are read on hours again
+    assert last('ADRO').json() == {'id': None, 'earlier': 0, 'turns': []} and last('a b').status_code == 422
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'baru', 'chat': OTHER, 'on': {'over': {'t': 'INDY', 'tf': 'daily'}}}, app.h)
+    assert 'on' not in service.calls[-1]['body'] and last('INDY').json()['id'] == OTHER           # the one asked in last
+    db(store, "UPDATE edge_bff.ai_screener_history SET owner_key = 'someone' WHERE history_id = %s", OTHER)
+    assert last('INDY').json()['id'] == CHAT                                                      # one's own alone
+    app.delete(f'{ai_screener.BASE}/history/{CHAT}', headers=app.h)
+    assert last('INDY').json()['id'] is None
+
+
 def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, store):            # noqa: F811
     """UD989 phase 2: the request of a table and the stocks it names first, never its figures."""
     table = {'shape': 'time', 'figures': [{'i': 'fnet', 'f': 'n1', 'last': 5}], 'count': {'op': 'above', 'v': 0}}

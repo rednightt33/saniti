@@ -12,6 +12,8 @@ import { checkConditions } from './conditions.ts';
 import type { AlertCondition, DrawingCondition } from './conditions.ts';
 import { TRIGGERS, stateOf } from './engine.ts';
 import type { AlertState, Firing, Trigger } from './engine.ts';
+import { ASSET_TIMEFRAMES, isAsset } from './coins.ts';
+import { readsContract } from './contract.ts';
 import { ALERT_TIMEFRAMES } from './market.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 
@@ -29,6 +31,8 @@ export interface HeldAlert {
   conditions: AlertCondition[];        // checked and normalized, each drawing condition with its geometry
   reads_flow: boolean;
   reads_bars: boolean;                  // with reads_flow: read on the live bar too (conditions.ts Checked)
+  /** a coin's: a condition reads a futures indicator, so the alert is read on whole candles (coins.ts) */
+  reads_contract: boolean;
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
   look: string;                         // def plus the geometry: an evaluation is kept while it stays
   state: AlertState | null;
@@ -41,12 +45,15 @@ interface SiteHeld { version: string; alerts: Map<string, HeldAlert> }
 
 const TICKER = /^[A-Z0-9]{1,12}$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** the timeframes an alert of a ticker can have: those of its chart */
+export const timeframesOf = (ticker: string): readonly string[] => isAsset(ticker) ? ASSET_TIMEFRAMES : ALERT_TIMEFRAMES;
+export const isTicker = (x: unknown): x is string => typeof x === 'string' && (TICKER.test(x) || isAsset(x));
 
 /** One feed entry as the worker holds it (an entry it cannot read is held with its error and never fires). */
 export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: GrammarLimits): HeldAlert | null {
   if (!isObj(a) || typeof a.alert_id !== 'string' || !/^a_[0-9a-f]{20}$/.test(a.alert_id)) return null;
-  const ticker = typeof a.ticker === 'string' && TICKER.test(a.ticker) ? a.ticker : '';
-  const timeframe = (ALERT_TIMEFRAMES as readonly string[]).includes(a.timeframe as string) ? a.timeframe as string : '';
+  const ticker = isTicker(a.ticker) ? a.ticker : '';
+  const timeframe = (timeframesOf(ticker) as readonly string[]).includes(a.timeframe as string) ? a.timeframe as string : '';
   const trigger = (TRIGGERS as readonly string[]).includes(a.trigger as string) ? a.trigger as Trigger : 'bar';
   const raw = Array.isArray(a.conditions) ? a.conditions : [];
   const def = JSON.stringify([raw.map(c => isObj(c) ? Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'geometry')) : c), timeframe, trigger]);
@@ -54,14 +61,14 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const state = before && before.def === def ? before.state : stateOf(a.state);
   const rev = typeof a.revision === 'number' && Number.isInteger(a.revision) ? a.revision : null;
   const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state, rev };
-  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
+  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: false, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
-    const checked = checkConditions(raw, limits);
+    const checked = checkConditions(raw, limits, isAsset(ticker));
     const conditions = checked.conditions.map((c, k): AlertCondition => c.kind === 'drawing' ? { ...c, geometry: (raw[k] as DrawingCondition).geometry ?? null } : c);
-    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars };
+    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars, reads_contract: readsContract(checked.conditions) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string };
-    return { ...base, conditions: [], reads_flow: false, reads_bars: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
+    return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: false, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
   }
 }
 

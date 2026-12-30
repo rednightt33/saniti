@@ -8,6 +8,14 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
   it('reads edge-bff alone and leaves the indicators\' formulas and settings to the engine', () => { const t = js(); expect(t).toContain('/api/strategy/v1'); expect(t).not.toMatch(/alpha_volatile|ma_length|lookback|z_multiplier|pullback_tuner/) });
   it('served under its base, one classic script at the end of the body', () => { const h = readFileSync(new URL('../index.html', dir), 'utf8'); expect(h).toMatch(/<script src="\/strategy_monitor-app\/assets\/[^"]+\.js"><\/script>\s*<\/body>/); expect(h).not.toMatch(/type="module"|mockbar/) });
 });
+/* EXEC-INDICATOR-BOARD stage 3 */
+const lab = new URL('../../static/strategy_monitor-app-lab/assets/', import.meta.url);
+describe.skipIf(!existsSync(dir) || !existsSync(lab))('the Indicators tab', () => {
+  const read = (d, ends) => readdirSync(d).filter(n => n.endsWith(ends)).map(f => readFileSync(new URL(f, d), 'utf8')).join('\n');
+  it('is in the admin\'s build alone, with a worker of its own', () => { expect(read(dir, '.js')).not.toMatch(/data-t="ind"|dv_trap|Add indicator/); expect(read(dir, '.css')).not.toContain('tabInd'); expect(readdirSync(dir).some(n => /worker/.test(n))).toBe(false); expect(read(lab, '.js')).toContain('data-t="ind"'); expect(readdirSync(lab).filter(n => /^worker-.*\.js$/.test(n))).toHaveLength(1) });
+  it('is served under its own base, without an outside host', () => { expect(readFileSync(new URL('../index.html', lab), 'utf8')).toMatch(/<script src="\/strategy_monitor-app\/lab\/assets\/[^"]+\.js"><\/script>\s*<\/body>/); expect(read(lab, '.js')).not.toMatch(/https?:\/\/(?!www\.w3\.org)/); expect(read(lab, '.js')).not.toMatch(/tests\/look|made-up/) });
+  it('styles itself alone', () => { const css = readFileSync(new URL('../src/board/board.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{]+\{/g, ''), own = /^(:root\.dark )?(#tabInd|#actInd|#toast button|:is\(#tabInd|:is\(\.ind-|\.dialog\.ind-|\.dr-menu\.ctx\.ind-|\.ind-)/; let n = 0; for (const [, sel] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const q of sel.split(/,(?![^(]*\))/)) { n++; expect(q.trim(), q).toMatch(own) } expect(n).toBeGreaterThan(120) });
+});
 describe('the page\'s sheet', () => {
   const css = f => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
   it('comes after Pattern Scan\'s and the shared parts', () => expect([...css('strategy_monitor.css').matchAll(/@import '([^']+)'/g)].map(m => m[1])).toEqual(['../../../pattern_scan/src/styles/pattern_scan.css', '../../../shared/legend.css', '../../../shared/even-gaps.css', '../../../shared/telegram-link.css', './page.css', './ai.css']));

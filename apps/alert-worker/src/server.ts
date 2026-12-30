@@ -24,12 +24,15 @@ import type { Config } from './config.ts';
 import { readLive } from './live.ts';
 import { Evaluator } from './loop.ts';
 import type { CycleReport } from './loop.ts';
-import { ALERT_TIMEFRAMES, TerminalHistory } from './market.ts';
+import { TerminalHistory } from './market.ts';
+import { CoinSource } from './coins.ts';
+import { AssetFiles } from '../../asset-indicator-worker/src/files.ts';
 import type { LiveSource } from './market.ts';
 import { SourceGate } from './gate.ts';
 import type { LiveSource } from './market.ts';
 import { Redis } from './redis.ts';
-import { SITES, Sites } from './sites.ts';
+import { isTicker, SITES, Sites, timeframesOf } from './sites.ts';
+import { isAsset } from './coins.ts';
 import type { Site } from './sites.ts';
 
 export const KEY_HEADER = 'x-alert-worker-key';
@@ -69,10 +72,11 @@ const keyOk = (got: unknown, key: Buffer) => { if (typeof got !== 'string') retu
 /** POST /v1/validate: the conditions as the worker reads them, or the refusal naming the field. */
 export function validateBody(b: unknown): unknown {
   if (!isObj(b)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'body', message: 'The body is {ticker, timeframe, conditions}.' } };
-  if (typeof b.ticker !== 'string' || !/^[A-Z0-9]{1,12}$/.test(b.ticker)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'ticker', message: 'ticker is 1 to 12 capital letters or digits.' } };
-  if (!(ALERT_TIMEFRAMES as readonly string[]).includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${ALERT_TIMEFRAMES.join(', ')}.` } };
+  if (!isTicker(b.ticker)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'ticker', message: 'ticker is 1 to 12 capital letters or digits, or a coin with its class (right: "BBRI", "CRYPTO:BTC").' } };
+  const frames = timeframesOf(b.ticker);
+  if (!frames.includes(b.timeframe as string)) return { ok: false, error: { code: 'INVALID_INPUT', field: 'timeframe', message: `timeframe is one of ${frames.join(', ')}.` } };
   try {
-    const c = checkConditions(b.conditions);
+    const c = checkConditions(b.conditions, undefined, isAsset(b.ticker));
     return { ok: true, reads_flow: c.reads_flow, reads_bars: c.reads_bars, line_gap: c.line_gap, conditions: c.conditions.map(x => x.kind === 'drawing' ? { kind: x.kind, subject: x.subject, op: x.op, drawing: x.drawing } as Omit<DrawingCondition, 'geometry'> : x) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string; details?: unknown };
@@ -117,7 +121,7 @@ export class CycleBudget {
 }
 
 export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, sites: Sites, ev: Evaluator | null, live: boolean, budget: CycleBudget | null = null,
-  sources: { live?: LiveSource | null; files?: SourceGate | null } = {}): http.Server {
+  sources: { live?: LiveSource | null; files?: SourceGate | null; coins?: CoinSource | null } = {}): http.Server {
   const none = new SourceGate('none'), liveGate = sources.live?.gate ?? none, filesGate = sources.files ?? none, newest = sources.live?.newest ?? { at: 0 };
   const key = Buffer.from(cfg.workerKey);
   const iso = (ms: number | null) => ms ? new Date(ms).toISOString() : null;
@@ -135,6 +139,8 @@ export function makeServer(cfg: Pick<Config, 'workerKey' | 'maxRequestBytes'>, s
           // r2 L-05: the published files (terminal-api)
           files_source: { ok_at: iso(filesGate.ok_at), failed_at: iso(filesGate.failed_at), failing: filesGate.failing,
             down_until: iso(filesGate.down_until > t ? filesGate.down_until : 0) },
+          // EXEC-COIN-ALERTS: the coins' two sources, and the coins whose live candles do not lead back to the published ones
+          ...(sources.coins ? { coins: Object.fromEntries([...[['files', sources.coins.filesGate], ['live', sources.coins.liveGate]].map(([k, g]) => [k, { ok_at: iso((g as SourceGate).ok_at), failed_at: iso((g as SourceGate).failed_at), failing: (g as SourceGate).failing }]), ['gaps', [...sources.coins.gaps]]]) } : {}),
           sites: sites.counts(), last_cycle: ev?.last ?? null, last_cycle_at: iso(ev?.lastAt ?? null),
           // r2 L-02: a reading still running and for how long (a hang is seen while it lasts, not only when it ends)
           cycle_running_ms: ev?.startedAt != null ? t - ev.startedAt : null,
@@ -167,9 +173,11 @@ export async function main(env = process.env): Promise<void> {
   const live: LiveSource | null = redis ? { read: (tf, ticker, since) => readLive(redis, tf, ticker, since), gate: new SourceGate('live'), newest: { at: 0 } } : null;
   const sites = new Sites();
   const history = new TerminalHistory(client, cfg.refreshSeconds * 1000);
-  const ev = new Evaluator(sites, history, live, { log });
+  const assetRedis = cfg.assetRedisUrl ? new Redis(cfg.assetRedisUrl) : null, t = cfg.terminal;
+  const coins = new CoinSource(new AssetFiles({ url: t.url, proxyKey: t.proxyKey, fileOrigin: t.fileOrigin!, timeoutMs: t.timeoutMs }), assetRedis, cfg.refreshSeconds * 1000);
+  const ev = new Evaluator(sites, history, live, { log, coins });
   const budget = new CycleBudget(cfg.cycleBudgetMs);
-  const server = makeServer(cfg, sites, ev, !!redis, budget, { live, files: history.gate });
+  const server = makeServer(cfg, sites, ev, !!redis, budget, { live, files: history.gate, coins });
   server.listen(cfg.port, () => log('info', 'alert_worker_started', describeConfig(cfg)));
   const tick = async () => {
     try { const r = await ev.cycle(); if (r && (r.firings || r.failed)) log('info', 'alert_cycle', { ...r }) }
@@ -194,7 +202,7 @@ export async function main(env = process.env): Promise<void> {
     }
   }, 15_000);
   watchdog.unref?.();
-  const stop = () => { clearInterval(timer); server.close(); redis?.close(); setTimeout(() => process.exit(0), 2000).unref() };
+  const stop = () => { clearInterval(timer); server.close(); redis?.close(); assetRedis?.close(); setTimeout(() => process.exit(0), 2000).unref() };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
 

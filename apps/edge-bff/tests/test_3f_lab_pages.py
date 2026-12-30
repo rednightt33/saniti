@@ -276,6 +276,30 @@ def test_a_lab_tab_with_a_lab_build_needs_the_tab_and_every_item(settings, store
         assert served(c, prefix) == ('lab', 200)
 
 
+def test_the_strategy_monitor_s_indicators_are_in_the_lab_build_alone_and_go_to_the_admin_holding_every_item(settings, store, monkeypatch):
+    """EXEC-INDICATOR-BOARD stage 3: a lab tab with a lab build of its own. With the repository's builds: a visitor is served neither; the owner gets the lab build, every file it names and
+    its Web Worker among them; an admin of the tab who lacks one item gets the page without its Indicators tab."""
+    for folder in (main.STRATEGY_MONITOR_APP, main.STRATEGY_MONITOR_LAB_APP):
+        if not (folder / 'index.html').is_file():
+            missing(f'{folder}: not built (cd apps/edge-bff/strategy_monitor && npm run build)')
+    prefix, lab, public = 'strategy_monitor-app', main.STRATEGY_MONITOR_LAB_APP, main.STRATEGY_MONITOR_APP
+    files = [f'/{prefix}/lab/assets/{p.name}' for p in (lab / 'assets').iterdir()]
+    code = lambda folder: ''.join(p.read_text(encoding='utf-8') for p in sorted((folder / 'assets').glob('*.js')))
+    assert 'z_multiplier' in code(lab) and 'dv_trap' in code(lab)
+    assert not re.search(r'z_multiplier|dv_trap|Add indicator', code(public)) and not (public / 'assets' / LAB_PROBE).exists()
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        assert c.get(f'/{prefix}/').status_code == 404 and all(c.get(f).status_code == 404 for f in files)
+        login(c)
+        page = c.get(f'/{prefix}/')
+        mine = named(c, prefix, page.text)
+        assert any('worker' in f for f in mine) and all(f.startswith(f'/{prefix}/lab/assets/') and c.get(f).status_code == 200 for f in mine), mine
+        assert c.get(mine[0]).headers['cache-control'] == 'private, max-age=31536000, immutable'
+    with TestClient(create_app(beta_on(settings), store, FakeOrc())) as c:
+        admin_access_account(c, store, 'opsboard', (('strategy_monitor.view', 'true'),))
+        page = c.get(f'/{prefix}/')
+        assert page.status_code == 200 and '/lab/' not in page.text and all(c.get(f).status_code == 404 for f in files)
+
+
 def test_on_the_live_site_even_a_principal_holding_admin_access_gets_no_lab_code(settings, store, built, monkeypatch):
     """3f round 2 (TRC2-7): on the live site no principal holds admin.access, and none holds a lab tab's own keys
     (principal.live_view, beta_only), so the test above cannot tell which guard holds. Here the principal is let hold
