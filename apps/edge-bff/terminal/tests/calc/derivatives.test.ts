@@ -17,7 +17,7 @@ describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
     expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19']);
     for (const r of rows) {
-      expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
+      expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
       for (const o of r.outs) { expect(out[o.k], `${r.id} ${o.k}`).toHaveLength(N); expect(none[o.k].every((v: any) => v === null), `${r.id} ${o.k}`).toBe(true) }
     }
@@ -31,7 +31,7 @@ describe('the indicators', () => {
   }, 30_000);                                                 // 0.8 s alone; over the default 5 s beside three other parts of the suite
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
-      const base = { ...DEFAULTS[r.key], ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      const base = { ...Object.fromEntries(r.params.map((x: any) => [x.k, x.def])), ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
       if (q.k !== 'plot' && q.k !== 'legend' && !(q.k === 'show' && /taker|trap/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
@@ -120,7 +120,7 @@ describe('the indicators', () => {
     for (let i = 0; i < N; i++) { const w = name(i), k4 = ['xl', 'xs', 'yl', 'ys'] as const; if (w === null) { expect(k4.map(x => by[x][i]), String(i)).toEqual([null, null, null, null]); continue }
       seen.add(w); for (const x of k4) { const size = x === w ? Math.abs(D.oi[i] - D.oi[i - 1]) : 0, s = x[0] === 'x' ? 1 : -1; expect(by[x][i], `${i} ${x}`).toBeCloseTo(s * 100 * size / D.oi[i - 1], 9); expect(usd[x][i]).toBeCloseTo(s * size * D.c[i], 6) }
       const back = [i - 3, i - 2, i - 1, i]; if (back.every(q => name(q) !== null)) expect(four.xl[i], String(i)).toBeCloseTo(100 * back.reduce((sum, q) => sum + (name(q) === 'xl' ? D.oi[q] - D.oi[q - 1] : 0), 0) / D.oi[i - 4], 9) }
-    expect([...seen].filter(x => x !== 'none').sort()).toEqual(['xl', 'xs', 'yl', 'ys']); expect(DEFAULTS.dv_oi_flow.by).toBe('Price direction');
+    expect([...seen].filter(x => x !== 'none').sort()).toEqual(['xl', 'xs', 'yl', 'ys']); expect((F.dv_oi_flow(B, {}) as any).xl).toEqual(flow.xl); expect((REG as any[]).find(r => r.key === 'dv_oi_flow').params.find((q: any) => q.k === 'by').def).toBe('Price direction');      // named by nobody it is the reading of before; the Terminal names it
     expect((F.dv_short_interest(B, {}) as any).short).toEqual(ls.ls);                                           // the short side of the same accounts
   });
 });

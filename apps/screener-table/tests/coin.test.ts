@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'; import fs from 'node:fs'; import os fro
 import { bigCoin, levelsOf, nowOf, overCoin, type CoinData, type CoinRead } from '../../edge-bff/ai_screener/src/over-coin.ts';
 import '../../edge-bff/terminal/src/app/lab/deriv/formulas.ts';
 import { F } from '../../edge-bff/terminal/src/calc/indicators.ts';
+import { READ_AS } from '../../asset-indicator-worker/src/means.ts';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { bookOf, coinOf, framed, isCoin, ofShares, spanIn, TFS, toldCoin } from '../src/coin.ts';
 import { loadConfig } from '../src/config.ts';
@@ -66,11 +67,15 @@ test('every figure, line and event of the dictionary is read by the page, over t
 });
 test('a figure of the contract is what the Terminal\'s indicator shows as it stands: a percentage the same number, an amount the same coins in dollars', () => {
   const DERIV = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../edge-bff/terminal/src/app/lab/deriv/registry.json'), 'utf8')), R = new Map<string, any>((DERIV.indicators ?? DERIV).map((r: any) => [r.key, r])), B = { T: X.dates, O: o, H: X.h, L: X.l, C: c, V: X.v, D }, near = (a: number | null, z: number | null) => a === z || a !== null && z !== null && Math.abs(a - z) <= 1e-9 * Math.max(1, Math.abs(z)); let same = 0, dollars = 0;
-  for (const i of book().inds.values()) { if (!i.of || i.id === 'price') continue; const r = R.get(i.of.key), own = (F as any)[i.of.key](B, i.of.params)[i.of.out], as = Object.fromEntries(r.params.map((q: any) => [q.k, q.def])), there = (F as any)[i.of.key](B, { ...as, ...(i.of.params.show ? { show: i.of.params.show } : {}) })[i.of.out], coins = i.f[0].u === 'US$ M' && as.unit === 'Coins';
+  for (const i of book().inds.values()) { if (!i.of || i.id === 'price') continue; const r = R.get(i.of.key), own = (F as any)[i.of.key](B, i.of.params)[i.of.out], as = Object.fromEntries(r.params.map((q: any) => [q.k, q.def])), there = (F as any)[i.of.key](B, { ...as, ...READ_AS[i.of.key] /* told by its own words' reading */, ...(i.of.params.show ? { show: i.of.params.show } : {}) })[i.of.out], coins = i.f[0].u === 'US$ M' && as.unit === 'Coins';
     // a running total adds each candle's own dollars, so it is held against their sum
     if (coins && i.of.out === 'cvd') { const flow = i.of.key === 'dv_cvd_spot' ? D.su : D.fu; assert.ok(near(own[500] - own[400], flow.slice(401, 501).reduce((s: number, y) => s + y!, 0)), i.id); dollars++; continue }
     for (let k = 0; k < N; k++) assert.ok(near(own[k], coins && there[k] !== null ? there[k] * px[k] : there[k]), `${i.id} at ${k}: ${own[k]}, the indicator has ${there[k]}`); if (coins) dollars++; else same++ }
   assert.ok(same > 30 && dollars >= 5, `${same} the same, ${dollars} in dollars`);
+});
+test('Open Interest Flow is told by who was aggressive, as its words say, whatever reading the Terminal opens with, and is no setting to ask for (UD1051)', () => {
+  const own = [...book().inds.values()].filter(i => i.of?.key === 'dv_oi_flow'); assert.ok(own.length === 4);
+  for (const i of own) { assert.equal(i.of!.params.by, 'Aggressive side'); assert.ok(!i.p.some((q: any) => q.k === 'by')); assert.match(i.desc!, /aggressive/) }
 });
 test('against its own past, over the last candles alone, and what a figure is now', async () => {
   const told = (await ask('tandai yang luar biasa', [{ answer: 'days', conditions: [C({ v: 2, past: 'sd' })] }])).words.conds[0]; assert.deepEqual([told.text, told.head, told.unit], ['Longs liquidated more than 2 SD above the average of its last 100 candles', 'Longs liquidated', 'US$ M']);

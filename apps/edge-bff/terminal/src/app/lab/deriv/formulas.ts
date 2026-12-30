@@ -158,7 +158,8 @@ add('dv_ls_top', { plot:'Line', ...SD, ref:'Off', ref_of:'Top traders' }, ['all'
    cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle, or the first of the rolling ones, began with (what is open at its end less what
    was added), or in USDT at each candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
 /** the usual names, by the way of the price over the candle (UD1051, the user 2026-12-30: "maybe diganti namanya dengan istilah umum"): open interest up with the price a long buildup, against it
-    a short buildup; open interest down with the price a long unwinding, against it a short covering. One of the four for each candle; none where the price stands still */
+    a short buildup; open interest down with the price a long unwinding, against it a short covering. One of the four for each candle; none where the price stands still. The Terminal opens with it (registry.json); a reader that names no reading gets the one by who was aggressive, as before:
+    the AI traders and the AI chat, whose words say so */
 export const byPrice = (p: Params) => p.by === 'Price direction';
 function buildups(D: ContractBars, n: number): Col[] {
   const out = [empty(n), empty(n), empty(n), empty(n)];
@@ -166,7 +167,7 @@ function buildups(D: ContractBars, n: number): Col[] {
     const move = b - a, up = d > c; for (const o of out) o[i] = 0; if (move && d !== c) out[move > 0 ? up ? 0 : 1 : up ? 3 : 2][i] = Math.abs(move) }
   return out;
 }
-add('dv_oi_flow', { by:'Price direction', plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
+add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys', 'up', 'lo'], (D, p, n) => {
   const value = p.unit === 'USDT', parts = (byPrice(p) ? buildups(D, n) : [D.xl, D.xs, D.yl, D.ys]).map(v => rolled(!v ? empty(n) : value ? v.map((x, i) => times(x, D.c[i])) : v, rolling(p))), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
   const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (value) return 1; const began = byPrice(p) ? D.oi[i - rolling(p)] ?? 0 : D.oi[i] === null ? 0 : D.oi[i]! - net(i);      // by the price a candle that stood still counts for nothing, so the parts do not add up to the way there
     return began > 0 ? 100 / began : null });
