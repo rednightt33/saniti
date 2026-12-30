@@ -94,6 +94,8 @@ def named(data):
     rows = data.get('rows') or []
     if data.get('shape') == 'groups':
         return [x[0] for x in (rows[0].get('first') or [] if rows else [])][:3]
+    if data.get('kind'):                                        # rows of days, of sectors or of brokers (EXEC UD1092): no stock is named by them
+        return []
     return (data.get('names') or [r['t'] for r in rows or data.get('stocks') or []])[:3]
 
 

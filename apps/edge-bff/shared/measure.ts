@@ -6,7 +6,7 @@ export type Per = (typeof PERS)[number]; export type Tell = (typeof TELLS)[numbe
 /** what is told of days, whatever the figure is: how long, how often, on which days, and the price after them */
 export const OF_DAYS: ReadonlySet<Tell> = new Set(['length', 'times', 'share', 'when', 'later']);
 /** One name's days, the oldest first: its close, the figure, and whether what is asked held (null: every day counts). `from`, `to`: the first and the last day on which all of it is known; `torn`: days on which its price was split and is not adjusted */
-export interface Column { d: readonly string[]; c: ArrayLike<number | null>; v: ArrayLike<number | null> | null; on: ArrayLike<number> | null; from: number; to: number; torn?: readonly string[] }
+export interface Column { d: readonly string[]; c: ArrayLike<number | null>; v: ArrayLike<number | null> | null; on: ArrayLike<number> | null; from: number; to: number; torn?: readonly string[]; /** the days that are asked about, where another name's days say so: "how often is it up while IHSG falls" is of the days IHSG fell */ base?: ArrayLike<number> }
 export interface Parts { per: Per | null; tell: Tell; which: Which | null; /** days, where the question names them */ from?: string; to?: string; /** how many candles "later" is */ h?: number }
 /** `n`: the days in it that count, `of`: all its days that are known; `v`: what is told of it, `at` the day of that; `chg`: the price over it, in % from the close before it; `later`: the price so many candles after it, `day`: a total by the day, `prev`: against the one before, in % */
 export interface Group { k: string; from: string; to: string; n: number; of: number; v: number | null; at?: string; avg: number | null; /** its lowest and highest figure, and how far the days lie from their average */ lo: number | null; hi: number | null; sd: number | null; chg: number | null; later: number | null; day?: number | null; prev?: number | null; prevDay?: number | null; /** it still goes on */ open?: 1 }
@@ -14,7 +14,8 @@ export interface Measured { groups: Group[]; /** the places of the groups that a
 const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x), sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 /** the Monday of a day's week */
 export const mondayOf = (d: string): string => { const t = Date.parse(d.slice(0, 10)); return new Date(t - (new Date(t).getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10) };
-const keyOf = (d: string, per: Per): string => per === 'week' ? mondayOf(d) : per === 'month' ? d.slice(0, 7) : per === 'year' ? d.slice(0, 4) : per === 'weekday' ? String((new Date(Date.parse(d.slice(0, 10))).getUTCDay() + 6) % 7) : d.slice(5, 7);
+/** which part of the days a day is in */
+export const keyOf = (d: string, per: Per): string => per === 'week' ? mondayOf(d) : per === 'month' ? d.slice(0, 7) : per === 'year' ? d.slice(0, 4) : per === 'weekday' ? String((new Date(Date.parse(d.slice(0, 10))).getUTCDay() + 6) % 7) : d.slice(5, 7);
 /** whether groups by it stand one after the other, so that one has another before it */
 export const inTurn = (per: Per | null): boolean => per === 'week' || per === 'month' || per === 'year';
 /** what stands behind "the most" where nothing is said: the deepest of the lowest, the longest, the most often; of weeks and months in turn the newest */
@@ -43,7 +44,7 @@ export function measure(x: Column, p: Parts): Measured {
   const h = p.h ?? 5, held = (i: number) => !x.on || !!x.on[i], torn = (x.torn ?? []).map(d => x.d.findIndex(y => y.slice(0, 10) >= d)).filter(k => k > 0), whole = (i: number, j: number) => !torn.some(k => k > i && k <= j), c = x.c;
   /* the price from one candle's close to another's; none over a split that is not adjusted for */
   const move = (i: number, j: number): number | null => i < 0 || j >= x.d.length || !ok(c[i]) || !ok(c[j]) || !c[i] || !whole(i, j) ? null : (c[j]! / c[i]! - 1) * 100;
-  const days: number[] = [], all: number[] = []; for (let i = a; i <= z; i++) { all.push(i); if (held(i)) days.push(i) }
+  const days: number[] = [], all: number[] = []; for (let i = a; i <= z; i++) { if (x.base && !x.base[i] && p.per !== 'period') continue; all.push(i); if (held(i)) days.push(i) }
   const parts: { k: string; is: number[]; of: number[] }[] = [];
   if (p.per === 'period') for (const i of days) { const l = parts.at(-1); if (l && l.is.at(-1) === i - 1) { l.is.push(i); l.of.push(i) } else parts.push({ k: x.d[i], is: [i], of: [i] }) }
   else if (p.per) { const at = new Map<string, (typeof parts)[number]>(); for (const i of all) { const k = keyOf(x.d[i], p.per); let g = at.get(k); if (!g) { at.set(k, g = { k, is: [], of: [] }); parts.push(g) } g.of.push(i); if (held(i)) g.is.push(i) } if (!inTurn(p.per)) parts.sort((s, t) => s.k < t.k ? -1 : 1) }

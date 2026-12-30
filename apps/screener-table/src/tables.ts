@@ -6,6 +6,7 @@ import { TRADED } from './after.ts';
 import { AVERAGE, SORTS, averageOf } from './average.ts';
 import { byBroker } from './by-broker.ts';
 import { averageT, sheetOf, type Sheet } from './figures.ts';
+import { freeOf, freeTable } from './free.ts';
 import { MOST_TOPS, TOPS, topOf, topT } from './top-brokers.ts';
 import { plainOf } from './panes.ts';
 import { DAY, unitOf } from './keys.ts';
@@ -30,7 +31,8 @@ export type Tabled = { figures: Figure[]; ask: Ask } & (({ shape: 'groups'; /** 
 
 /** a table's request as a page or a history sends it back, checked as when it was made */
 export function tableOf(x: any, S: Screener): TableAsk {
-  const no = (f: string, m: string): never => { throw new Refused(`table.${f}`, m) }; if (!x || typeof x !== 'object' || !SHAPES.includes(x.shape)) return no('shape', `shape is ${JSON.stringify(x?.shape)?.slice(0, 40)}. Send ${SHAPES.map(s => `"${s}"`).join(', ')}.`);
+  const no = (f: string, m: string): never => { throw new Refused(`table.${f}`, m) }; if (!x || typeof x !== 'object' || !SHAPES.includes(x.shape) && x.shape !== 'free') return no('shape', `shape is ${JSON.stringify(x?.shape)?.slice(0, 40)}. Send ${SHAPES.map(s => `"${s}"`).join(', ')}.`);
+  if (x.shape === 'free') return { shape: 'free', figures: [], free: freeOf(x.free, S, 'table.free.') };
   const fs: any[] = Array.isArray(x.figures) ? x.figures : no('figures', 'figures must be a list.'), of = fs.length ? S.ask({ conds: [], uni: {}, like: { t: S.stocks()[0][0], d: 0, of: fs, n: 1, ...(x.shape === 'figures' ? { lines: 1 } : {}) } as any }).like!.of : [];
   const averages = x.shape === 'figures' && Array.isArray(x.averages) ? x.averages.slice(0, 3).map((y: any, k: number) => averageOf(y, S, `table.averages[${k}].`, x.by === 'broker')) : []; const tops = x.shape === 'figures' && !x.by && Array.isArray(x.tops) ? x.tops.slice(0, MOST_TOPS).map((y: any, k: number) => topOf(y, S, `table.tops[${k}].`)) : []; if (x.shape === 'figures' && (!of.length && !averages.length && !tops.length || x.by != null && x.by !== 'broker')) no('figures', 'Send the figures of the table.');
   if (x.shape === 'time' && of.length !== 1) no('figures', 'A table through time is of one figure.'); const c = x.count; if (c != null && (c.op !== 'above' && c.op !== 'below' || typeof c.v !== 'number' || !Number.isFinite(c.v))) no('count', 'count is {"op": "above" or "below", "v": a number}.');
@@ -66,6 +68,7 @@ function grid(S: Screener, cat: any, a: Ask, t: TableAsk): Grid {
 
 /** A table worked out. What it refuses names a field of `t`, or of the conditions and stocks. */
 export async function tabled(S: Screener, cat: any, a: Ask, t: TableAsk, now = ''): Promise<Tabled> {
+  if (t.free) return { shape: 'figures', ...await freeTable(S, a, t.free) };
   const inds = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), called = S.called(), names = new Map(called.map(l => [l.code, l.name])), figs = t.figures.map((c): Figure => { const i = inds.get(c.i), f = i.f.find((x: any) => x.k === c.f); return { i: c.i, text: brieflyOf(titleOf(c.last || c.every ? { ...c, back: 1 } : c, i, names, inds), c, now), unit: unitIn(i, f, c), ...(c.with ? { head: 'Difference', sub: '' } : headOf(c, i, now)) } }).map(f => t.by === 'investor' || t.by === 'broker' ? { ...f, text: `Net buying${t.clients ? `, ${t.clients.toLowerCase()} clients` : ''} (${f.sub})`, head: 'Net buying' } /* everybody's, whoever the figure is named after */ : f);
   if (t.shape === 'figures') { const { notes, ...x } = await sheetOf(S, a, t); return { shape: 'figures', figures: [...t.figures.map((c, k): Figure => ({ ...figs[k], tf: c.tf, text: 'chart' in x && x.chart ? (n => n[0].toUpperCase() + n.slice(1))(plainOf(c, inds.get(c.i), true)) : figs[k].text.replace(/ on (?:15m|1h|4h|weekly|monthly)$/, '') })), ...(t.averages ?? []).map((y): Figure => ({ i: AVERAGE, text: averageT(y, S, t.by === 'broker'), unit: 'Rp', head: 'Average price', sub: '' })), ...(t.tops ?? []).map((y): Figure => ({ i: TOPS, text: topT(y, S), unit: 'Rp B', head: 'Top brokers', sub: '' }))], ask: a, ...x, notes } }
   if (t.shape === 'months') { if (!S.bars) throw new Refused('shape', 'The prices since 2018 are being prepared here. Ask again in a few minutes.'); const { ask, ...x } = await seasons(S, a, t.index ? undefined : t.month, t.order === 'lowest', t.index === 1), order = x.names ? a.uni.only.filter(n => x.names!.includes(n)) : []; if (x.names) { const at = order.map(n => x.names!.indexOf(n)); x.names = order; x.months = x.months!.map(m => ({ ...m, each: at.map(k => m.each![k]) })) } return { shape: 'months', figures: [], ask, ...x, ...(x.names ? { stocksOf: x.names.map(n => ({ t: n, name: S.name(n) })) } : {}) } }
