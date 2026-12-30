@@ -57,8 +57,9 @@ Dockerfile copies every module the start command loads (ERRORS M405).
 
 ## Deploy
 
-**Locked to branch `live` since 2026-12-27 (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py`): it serves both sites, reads `terminal-api-live` and deploys when `live` moves, never by `railway up`. A change is tried on a copy,
-`alert-worker-beta`, uploaded as below under that name.**
+**Its lock to branch `live` is open since 2026-12-30, until `live` moves with the alerts of coins (EXEC-COIN-ALERTS, UD1055 "A", UD1058 "Ok sure"; LIVE_PROMOTION.md section 1b).** It still serves both sites, so it does not follow `main` either: it is **pinned to one commit of `main`**
+(Railway: Settings, Source; `connect-service-source` with `commitSha`), and no push of anybody reaches it. A new version of it: the user's go, a commit that is on `main` and runs on the beta, the source connected again to that commit, `/health` and an alert of both sites read back. Never `railway up`.
+It reads `terminal-api` meanwhile (the coins' files with their contract; `terminal-api-live` has none of them). **Locked again** as in section 1b step 4, together with the move of `live`: `TERMINAL_URL` and `TERMINAL_PROXY_KEY` back to `terminal-api-live`, the source to branch `live`; `python3 scripts/engine_lock.py` says when it holds.
 
 Railway service `alert-worker` (`bdc23616-da8f-43ae-97db-1ec52416987b`, created 2026-12-17 in EXEC-TERMINAL-ALERTS
 M1 with the user's "Go M1"), private network only (`http://alert-worker.railway.internal:8080`). Not connected to
