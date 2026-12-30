@@ -234,3 +234,18 @@ The user: "Coba tanya 10 pertanyaan yang menggunakan 8 komponen minimal": a sect
 - **Cost, US$ 0.0296:** the prompt read 0.0056 (19%; 0.0050 of it two questions that found it not kept, at 33 times the price of a kept word), the answers written 0.0085 (29%), the second tries 0.0155 (52%). The last is the program's estimate, as much as the answer taken and US$ 0.001 at least: nobody tells what a call given up is billed, and OpenRouter's documentation says a call that is not streamed is billed whole. The 2,033 words of the context are about 1% of the whole.
 - The second try was the one taken in 4 of the 10; all ten took more than 6 s, so the older limit would have asked them twice as well.
 
+## A hundred of the thousand by chance, 30 December 2026 (`hundred.mjs`, params `"set": "hundred"`; `parts.mjs`, `"set": "parts"`)
+
+Before stage 1 of the calculator of parts goes to the beta (EXEC UD1087): the rules of the branch, DeepSeek V4.1 Flash 1214 High, every answer read by hand with its figures worked out on the market files of 23 December.
+
+| | |
+|---|---|
+| Answered | 61: 29 screens, 9 tests, 9 of one stock, 8 tables, 5 by the calculator, 1 meaning |
+| "Cannot" | 37: about 20 of what EDGE has not, about 17 of what stage 2 is for (every stock, sectors, brokers through time) |
+| Unread | 2, both cut off (ERRORS M1812) |
+| Read otherwise than asked | 3 (ERRORS M1811) |
+| The 11 that were cut off, asked again after M1812 | one still cut off (both calls thought to their limits), ten not; two that were "cannot" have an answer, the two unread are "cannot"; the middle wait 35 s before, 23 s after |
+| The trial's own limits | it holds no figures, so weekly candles are refused here and taken by the service; what the service would try on the figures and ask back is not tried |
+| Time and cost | the middle one 13.3 s, 9 of 10 within 24 s; US$ 0.11 together; all of them at one provider (Together), 2,379 words written the middle one |
+
+`parts.mjs` holds the two questions the user showed unanswered (M1806, M1808), the sequence (M1809) and two of the mockups: five of five right. Of the thousand few are of a figure through time, so the calculator took five of the hundred.

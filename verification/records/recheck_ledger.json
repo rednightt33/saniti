@@ -81149,6 +81149,167 @@
    "author_test": "By its author only: tests/by-broker.test.ts.",
    "recheck_action": "Ask for tables of this month and week while the broker data is behind the prices, in both languages.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1805"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1806"
+   ],
+   "key": "agent_20261230-parts/M1806",
+   "finding_id": "M1806",
+   "title": "A buyer's unusual days answered \"cannot\"",
+   "finding": "\"kapan AK beli unusual?\" over ANTM and \"kapan AK membeli secara tidak wajar\" over INDY answered with the fixed sentence of a question that cannot be answered, though the figure is there for any broker.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1806, Built / Solution",
+   "author_test": "By its author only: tests/measure.test.ts, tests/chat.test.ts; the question asked of the model once.",
+   "recheck_action": "Ask when a named broker, institutions, retail brokers and the big buyers bought or sold unusually, over a chart and on the page; ask for things EDGE has not (P/E, news, a broker's hour) and see them still refused.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1806"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1808"
+   ],
+   "key": "agent_20261230-parts/M1808",
+   "finding_id": "M1808",
+   "title": "How low, how long, how often: no place in any answer",
+   "finding": "\"berapa max bottom trade flow ticket size ratio, ketika dia turun menembus 1X dan naik menembus 1X?\" thought to its limit twice and answered nothing.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1808, Built / Solution",
+   "author_test": "By its author only: tests/measure.test.ts (every part with every other part), ai_screener/tests/measure.test.ts, chat_check.mjs; the question asked of the model once.",
+   "recheck_action": "Ask how low, high, long, often, on average, in total and when of figures of every family, of one stock, several and IHSG; hold each answer against the raw prices and broker rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1808"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1809"
+   ],
+   "key": "agent_20261230-parts/M1809",
+   "finding_id": "M1809",
+   "title": "A sequence without a length read over 5 or 20 days, \"divergence\" as either of two",
+   "finding": "\"saham yang sudah break divergence, kemudian break resistance, dan sekarang stochasticnya di bawah 40\" read over 20 days once and over 5 the other time, with two different divergences.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1809, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts, tests/heard.test.ts; the question asked of the model once.",
+   "recheck_action": "Ask sequences of two and three events in several wordings, in both languages, with and without a length; the note names the days and the reading.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1809"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1811"
+   ],
+   "key": "agent_20261230-parts/M1811",
+   "finding_id": "M1811",
+   "title": "The other side than the one asked for",
+   "finding": "\"which locals are absorbing?\" told the foreign clients; \"harga beli bandar WIRG di 150\" told supports; \"5% saham beredar\" was held against the value traded.",
+   "fix_commits": [
+    "6d7485f67"
+   ],
+   "fix_note": "ERRORS M1811, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask whose side in both languages with both sides named; ask what bandar, foreigners and brokers paid; ask a buying against the shares there are.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1811"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1812"
+   ],
+   "key": "agent_20261230-parts/M1812",
+   "finding_id": "M1812",
+   "title": "A cut-off answer taken because it came first",
+   "finding": "11 of 100 answers cut off at 6,000 words by the light second call while the first was still writing; 5 ended as \"cannot\", 2 unread.",
+   "fix_commits": [
+    "6d7485f67"
+   ],
+   "fix_note": "ERRORS M1812, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts; the 11 questions asked again.",
+   "recheck_action": "Read refused_at in the service's log for \"cut off\" over a day of questions; the share of them, and the longest wait.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1812"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1087",
+   "finding_id": "UD1087",
+   "title": "The calculator of parts, stage 1",
+   "finding": "A question over time of one stock, up to ten named, or IHSG: its sentence, its parts as buttons with menus, its table with the row of the answer marked, the same over the Terminal's chart with the point of the answer, the connector's tool measure_over_time.",
+   "fix_commits": [
+    "b425a1709",
+    "6d7485f67"
+   ],
+   "fix_note": "EXEC UD1087 stage 1",
+   "author_test": "By its author only.",
+   "recheck_action": "Each figure against the raw data, the page and the chart against each other on the same question, every choice of every menu, a phone, both themes, a conversation opened again, the connector's limits on a broker by name.",
+   "evidence": "AI_SCREENER.md section 11"
   }
  ]
 }

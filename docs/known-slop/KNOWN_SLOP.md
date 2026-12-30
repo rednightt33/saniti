@@ -1620,13 +1620,15 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
 | M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
-| M1810 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
 | M1804 | "Industri telekomunikasi" read as one of two telecommunication industries | KS-44 |
 | M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
 | M1806 | "Kapan AK beli unusual?" told as not there: the word was held to an indicator that knows no single broker | KS-44 |
 | M1807 | The declared Railway configuration behind the live one: applying it would delete the beta's engine | KS-23 |
 | M1808 | A question of how low a figure went between two crossings: no kind of answer has a place for it | KS-44 |
 | M1809 | A sequence of events screened over 20 days or over 5, and "divergence" as one of two figures, by the wording alone | KS-44 |
+| M1810 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
+| M1811 | The side a question asks for read as the other side it names | KS-44 |
+| M1812 | An answer that was cut off taken before a whole one still being written, because it came first: the question then told as one that cannot be answered | KS-24 |
 
 ### Checker findings with no ERRORS entry
 
