@@ -172,5 +172,13 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 @media (max-width:760px){.pg6{grid-template-columns:repeat(4,auto)}.addd .fl{grid-template-columns:1fr}.tfl.fw-k #bySet{margin-left:0}}
 .cdl{align-content:start}/* without the score's room: rows of one height or a little more, their heads as they are */
 .nosc .cdl{display:flex;flex-direction:column}.nosc .cdl li:not(.hd){flex:0 1 48px}.nosc .cdl .hd{flex:none}
-.setg .bd .sr{min-height:30px}
+.setg .bd{grid-auto-rows:max-content}/* a row is never lower than what it holds, however little room the window has: with nine strategies the rows gave way (a minimum of 30 px put three lines of a phone in one, ERRORS M1876) */
+/* the two prices of a bar never touch: without their words, then on a longer bar; the direction beside the strategy where its column has no room */
+#ot.bare .trl i{display:none}#ot .trl i{font-style:normal}#ot .trk,#ot .trl{width:var(--trk,176px)}@container (max-width:740px){#ot .trk,#ot .trl{width:var(--trk,156px)}}@media (max-width:760px){#ot .trk,#ot .trl{width:var(--trk,128px)}}
+#ot .wy{display:none;margin-right:4px;font-style:normal;font-size:9px}#ot.nodir .wy{display:inline}.wy.up{color:var(--green-tag)}.wy.dn{color:var(--red-tag)}
+/* a phone: the strategy under its coin, the hour under its day */
+#lt.nar :is(.sn,.tm){display:block;font-size:12px;line-height:15px;color:var(--text-3)}#lt.nar td{padding-top:5px;padding-bottom:5px}
+#ot.two .trk,#ot.two .trl{width:112px}#ot.two .trl{display:grid;white-space:nowrap}#ot.two.bare .trk,#ot.two.bare .trl{width:86px}
+@media (max-width:760px){.hl .ex{flex-wrap:wrap;row-gap:4px}.past .fr{display:block;line-height:18px}.past .fr .lnk{margin-right:10px;vertical-align:bottom}.past .fr>span{white-space:normal}}@media (max-width:380px){.swh .dsw{margin-left:0}}
+@media (min-width:1011px){.kp{grid-template-columns:repeat(5,minmax(max-content,1fr))}}
 #stip .t1 span{white-space:nowrap}#stip{max-width:340px}
