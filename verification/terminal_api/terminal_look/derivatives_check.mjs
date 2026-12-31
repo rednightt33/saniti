@@ -566,6 +566,21 @@ const paths = {
       check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? by.FL901 === 'FL901' && by.FL902 === 'FL902' && by.FL903 === 'FL903' : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
       check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
   },
+  /* the user 2026-12-31 on "HAKA/HAKI ... Retest" (ERRORS M1858): the names were larger than the pane's title and, in a pane of low rows, pushed off them. Read from the drawing: the letters beside the rows, and the rows */
+  async 'the names of the rows stand on their rows'() {
+    const P = { show:'Signs', marks:'Off', level:false, next:false, legend:'Hide' };
+    for (const [of, lower] of [['a pane as high as its rows ask', 0], ['a pane made lower by the reader', 130]]) {
+      const { page, errors, context } = await open({ tf:'1h', list:[{ def:'dv_breakout', params:P }] }), row = page.locator('.ind-row[data-def="dv_breakout"]'), at = await row.boundingBox();
+      if (lower) { await page.mouse.move(at.x + 500, at.y - 6); await page.mouse.down(); await page.mouse.move(at.x + 500, at.y - 6 + lower, { steps:8 }); await page.mouse.up(); await page.waitForTimeout(500) } await page.mouse.move(5, 5); await page.waitForTimeout(300);
+      const seen = await page.evaluate(() => { const top = document.querySelector('.ind-row[data-def="dv_breakout"]').getBoundingClientRect().top - 6, all = [...document.querySelectorAll('#chart canvas')].map(c => ({ c, r:c.getBoundingClientRect() })).filter(x => Math.abs(x.r.top - top) < 3 && x.r.height > 40), wide = Math.max(...all.map(x => x.r.width));
+        const bands = (list, ink) => { const h = Math.round(list[0].r.height), hit = new Array(h).fill(0); for (const { c, r } of list) { const k = c.width / r.width, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let y = 0; y < h; y++) for (let x = 0; x < c.width; x++) { const p = 4 * (Math.floor((y + .5) * k) * c.width + x); if (d[p + 3] > 60 && ink(d[p], d[p + 1], d[p + 2], x / k, c.width / k)) hit[y]++ } }
+          const out = []; for (let y = 0; y < h; y++) if (hit[y]) { const last = out.at(-1); if (last && last[1] === y - 1) last[1] = y; else out.push([y, y]) } return out.filter(b => b[1] - b[0] > 3) };
+        const axis = all.filter(x => x.r.width < 140 && x.r.left > innerWidth / 2), plot = all.filter(x => x.r.width === wide);
+        return { height:Math.round(plot[0].r.height), title:parseFloat(getComputedStyle(document.querySelector('.ind-row[data-def="dv_breakout"] .ind-k')).fontSize), names:bands(axis, (r, g, b, x, w) => r < 190 && x < w - 2), rows:bands(plot, (r, g, b) => (r > 200 && g < 210 || g > 120 && r < 190) && Math.abs(r - g) > 25) } });
+      const mid = b => (b[0] + b[1]) / 2, coloured = seen.rows.filter(b => b[1] - b[0] < 26), off = coloured.map(r => Math.min(...seen.names.map(n => Math.abs(mid(n) - mid(r))))); if (process.env.DEBUG) console.log(JSON.stringify(seen), off);
+      check(`${of} (${seen.height} px): the names are no larger than the title`, seen.names.length >= 3 && seen.names.every(b => b[1] - b[0] + 1 <= seen.title), seen); check(`${of}: each stands on the middle of its row`, coloured.length >= 1 && off.every(x => x <= 2), [off, seen]);
+      await shoot(page, `row_names_${lower}`); check(`${of}: no error on the page`, !errors.length, errors); await context.close(); }
+  },
 };
 const only = process.env.PATHS?.split(',').map(Number);
 const run = Object.entries(paths).filter((_, i) => !only || only.includes(i));
