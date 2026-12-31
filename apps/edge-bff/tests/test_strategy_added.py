@@ -136,7 +136,7 @@ def test_a_short_is_sold_five_minutes_after_the_close_and_ends_at_its_price(engi
     step(worker, engine)
     t, = trades(store)
     assert (t['status'], t['entry'], t['stop'], t['target'], t['emergency'], t['close_tf']) == ('open', 50, 50.5, 47.5, None, 'touch') and t['size_usd'] == 2000 and t['risk_usd'] == 20
-    assert [p['name'] for _, p in told] == ['Long terjebak: sell signal'] and told[0][1]['text'].startswith('Paper sold short at 50.00\nStop 50.50 (+1.0%)\nTarget 47.50 (−5.0%)\nSize $2,000, risk $20\nTime limit ')
+    assert [p['name'] for _, p in told] == ['Long terjebak: sell short signal'] and told[0][1]['text'].startswith('Paper sold short at 50.00, 28 Dec 11:05 WIB\nStop 50.50 (+1.0%)\nTarget 47.50 (−5.0%)\nSize $2,000, risk $20\nTime limit ')
     rules.price = 49.0
     engine.once()
     o, = engine.state()['running']
@@ -144,7 +144,33 @@ def test_a_short_is_sold_five_minutes_after_the_close_and_ends_at_its_price(engi
     rules.ends['ai_336'] = {'t': worker.candle + 300, 'price': 47.5, 'why': 'target'}
     engine.once()
     t, = trades(store)
-    assert (t['status'], t['ended_by'], round(t['result_pct'], 6), round(t['result_r'], 6)) == ('closed', 'target', 4.8, 4.8) and 'sold short at 50.00' in told[-1][1]['text']
+    assert (t['status'], t['ended_by'], round(t['result_pct'], 6), round(t['result_r'], 6)) == ('closed', 'target', 4.8, 4.8) and 'Sold short at 50.00, 28 Dec 11:05 WIB.' in told[-1][1]['text']
+
+
+def test_a_trade_keeps_its_name_and_its_digits_when_its_strategy_leaves_the_table(engine, worker, rules, store, told):
+    """ERRORS M1878: a coin under a cent was 0.00 and the strategy its number once nothing on the table watched them."""
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine)
+    step(worker, engine)
+    db(store, "UPDATE edge_bff.strategy_trades SET close = 0.000008303, entry = 0.000008303 RETURNING trade_id")
+    db(store, "UPDATE edge_bff.strategy_added SET removed_at = now() WHERE setup = 'ai_354' RETURNING setup")
+    engine.once()
+    assert [(o['name'], o['decimals']) for o in engine.state()['running']] == [('Tembus 20 hari', 9)]
+    db(store, "UPDATE edge_bff.strategy_trades SET status = 'closed', ended_at = now(), exit = entry, ended_by = 'time', result_pct = 0, result_r = 0, result_usd = 0 RETURNING trade_id")
+    assert [(o['name'], o['decimals']) for o in map(S.trade_out, engine.trades.over())] == [('Tembus 20 hari', 9)]
+    # the rule of the engine, for a coin no engine tells of
+    assert [S.decimals_of(p) for p in (87600.5, 1000, 999.9, 2.919, .0236, .000008303)] == [2, 2, 3, 3, 5, 9]
+    assert S.digits({'decimals': None}, .000008303) == 9 and S.digits(None, 64.65) == 3 and S.digits({'decimals': 2}, 64.65) == 2
+
+
+def test_setups_that_went_in_at_two_candles_each_say_their_price(told):
+    """ERRORS M1879: Merah and a strategy of an AI trader on one candle of HYPE, both entries read in one answer."""
+    trade = lambda price, minute, tf: {'entry': price, 'entry_at': S.when(1798700000 + 60 * minute), 'stop': price * .99, 'target': price * 1.06, 'side': 'long', 'close_tf': tf, 'size_usd': 1000, 'risk_usd': 20, 'until_at': S.when(1798800000), 'close': 31.46}      # noqa: E731
+    d, two = {'symbol': 'HYPE', 'decimals': 2}, [(trade(31.46, 0, '1h'), 'Merah A', None), (trade(31.47, 5, 'touch'), 'Short bayar', None)]
+    m = S.signal_message(d, HYPE, 1798699700, 'long', two)
+    assert m['text'] == 'Buy signal at 31.46' and [p.split(',')[0] for _, p in m['parts']] == ['Paper bought at 31.46', 'Paper bought at 31.47']
+    assert S.signal_message(d, HYPE, 1798699700, 'long', [two[0], (*two[0][:1], 'Merah E', None)])['text'].startswith('Paper bought at 31.46, ')
 
 
 def test_one_engine_away_leaves_the_other_at_work(engine, worker, rules, store, told):

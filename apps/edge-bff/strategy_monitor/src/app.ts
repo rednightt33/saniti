@@ -43,8 +43,8 @@ export function start(api: Api & AiApi) {
   const st = { tab: 'setups' as Tab, sel: '', trade: '', low: 'closed' as Low, dir: 'all', show: 'all', q: '', set: 'all', fam: '5m', tf: 1, skipped: false, keys: { setups: [{ k: 'score', dir: -1 }], open: [], closed: [], orders: [] } as Record<Sorted_, SortKey[]> };
   let S: State | null = null, past: Past | null = null, pastOf = '', refused = '', misses = 0, signedOut = false;
   /* ---- the engine's answers, by what the page shows ---- */
-  const tick = (t: string): Ticker | undefined => S!.tickers.find(q => q.ticker === t), sym = (t: string) => tick(t)?.symbol ?? t.split(':').pop()!, setupName = (id: string) => S!.setups.find(s => s.id === id)?.name ?? S!.rows.find(r => r.setup === id)?.name ?? id;
-  const decOf = (t: string) => tick(t)?.decimals ?? 2, pr = (v: number | null, t: string) => num(v, decOf(t)), open = () => S!.running.filter(t => t.status === 'open'), over = () => past?.trades ?? [], real = () => over().filter(t => t.status === 'closed');
+  const tick = (t: string): Ticker | undefined => S!.tickers.find(q => q.ticker === t), sym = (t: string) => tick(t)?.symbol ?? t.split(':').pop()!, setupName = (id: string) => S!.setups.find(s => s.id === id)?.name ?? S!.rows.find(r => r.setup === id)?.name ?? allTrades().find(t => t.setup === id && t.name)?.name ?? id;
+  const decOf = (t: string) => tick(t)?.decimals ?? allTrades().find(q => q.ticker === t)?.decimals ?? 2, pr = (v: number | null, t: string) => num(v, decOf(t)), open = () => S!.running.filter(t => t.status === 'open'), over = () => past?.trades ?? [], real = () => over().filter(t => t.status === 'closed');
   const allTrades = () => [...S!.running, ...over()];
   /** the trades that are over, of this state, are read: until then a trade that just ended is in neither list */
   const pastRead = () => past !== null && pastOf === S!.over;

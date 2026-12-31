@@ -50,15 +50,15 @@ export async function withContract(redis: Redis, tickers: readonly string[]): Pr
   return tickers.filter((_, i) => { const r = got[i]; if (r instanceof RedisReplyError) throw r; return Number(r) > 0 });
 }
 
-export interface Joined { bars: Bars; live: number; /** live candles are there and do not lead back to the published ones */ gap: boolean; forming: number | null }
+export interface Joined { bars: Bars; live: number; /** live candles are there and do not lead back to the published ones */ gap: boolean; forming: number | null; /** the candle that runs: when it opened, and at which price */ next: { t: number; o: number } | null }
 export function join(stored: Bars, rows: readonly LiveRow[], keep: number): Joined {
-  const bars = slice(stored, Math.max(0, stored.t.length - keep)); let last = bars.t.at(-1) ?? null, live = 0, gap = false, forming: number | null = null;
+  const bars = slice(stored, Math.max(0, stored.t.length - keep)); let last = bars.t.at(-1) ?? null, live = 0, gap = false, forming: number | null = null, next: Joined['next'] = null;
   for (const x of rows) {
     if (last !== null && x.b <= last) continue;
     if (last === null || x.p !== last) { gap = true; break }
-    if (!x.closed) { forming = x.row[3]; break }
+    if (!x.closed) { forming = x.row[3]; next = { t: x.b, o: x.row[0] }; break }
     bars.t.push(x.b); COLS.slice(1).forEach((k, i) => bars[k].push(x.row[i])); last = x.b; live++;
   }
   if (live) for (const k of COLS) bars[k] = Array.from(Float64Array.from(bars[k]));       // the room a push leaves is given back
-  return { bars, live, gap, forming };
+  return { bars, live, gap, forming, next };
 }
