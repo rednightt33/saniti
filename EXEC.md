@@ -33144,6 +33144,9 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Go user (2026-12-31):** "Ok", atas "Mau saya pasang tahap 1 sampai 5 ke beta sekarang?". Tujuh syarat yang belum disetujui (Reset di Corporate Actions dan Radar, catatan data di balik nama, "Paper" di bar, judul halaman filter Radar, filter di dalam kartu, tepi 16 px) disebutkan
   sebelum pertanyaan itu; user tidak menolaknya dan tidak menyebutnya satu per satu.
 - **Terpasang:** `edge-bff` `77329668` di `e3db4e023` (RAILWAY_CHANGELOG.md). Situs live tidak berubah.
+- **Pemeriksaan GitHub sesudahnya merah di dua tempat; halamannya sendiri tidak ada yang gagal.** Dari pekerjaan ini: enam tes tampilan HP tidak dijalankan di GitHub karena halaman contohnya tidak dibangun di sana, dan satu nomor baris di
+  `SCREENER_ONBOARDING.md` bergeser (M1883); sisa data satu tes menjatuhkan tes lain sesudah pembagian kelompok tes berubah (M1884). Bukan dari pekerjaan ini: sepuluh tes hak akses akun database merah sejak migrasi `20261231_150` (M1885).
+  Ketiganya diperbaiki di branch, belum di `main`: mengirimnya ke `main` memulai ulang beta, jadi menunggu izin user.
 
 ### Menunggu user
 

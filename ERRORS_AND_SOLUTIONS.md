@@ -28700,6 +28700,40 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
 - **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
+### M1883 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+
+- **Symptom:** `Backend tests` red on `39c4e27a9`: `test_phone_bar_browser.py` for Sector Analysis, Broker P&L, Overview, Watchlist and Corporate Actions, "the made-up page is not built". They passed on the author's machine.
+- **Verified root cause (CI log, workflow):** the tests asked for `<page>/dist-fixture`, a build git ignores; the workflow builds each page's real version only. With `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails (M774), as it should.
+- **General class:** a test that needs a file made by hand beforehand: it runs where that file happens to lie, perhaps an old one, and nowhere else. It can meet every browser test on a page's made-up data.
+- **Solution (permanent):** the test builds the page itself, once a run, from the code as it is, into a folder of its own (`fixture_page`). Any page with a `build:fixture` script is had by its name; the workflow holds no list.
+- **Covers:** the five pages and the next one. **Not:** the pages' look checks (`verification/mobile_look/*.mjs`, `tests/look/`), which are run by hand.
+- **With it:** the push moved `IND_REG` in `terminal/src/main.ts` from line 90 to 94 and `SCREENER_ONBOARDING.md` still named 90 (`Backtest look-ahead gate` red, the check of M944); the pointer is corrected.
+- **Verified:** the file's 11 tests pass with every `dist-fixture` taken away and `EDGE_TEST_REQUIRE_NODE=1`.
+- **Status:** fixed on the branch; no page changes.
+- **Lesson:** before a push to `main`, a new test is run as CI runs it (a clean checkout, `EDGE_TEST_REQUIRE_NODE=1`), and a branch's CI, which runs on every push, is read before the deploy is asked for when it has ended.
+
+### M1884 — A test failed on what a test of another file had left in the database (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+
+- **Symptom:** `test_strategy.py::test_the_signals_have_a_bot_of_their_own`: duplicate key in `edge_bff.alert_settings`. Neither the test nor the code had changed.
+- **Verified root cause (reproduced):** `test_alerts_page.py` leaves the owner's row; the `store` fixture empties a list of tables written by hand, and the alerts' tables were never put on it. CI deals the files to two parts by their order; two new files moved the two into one part.
+- **General class:** state shared by tests, emptied by a list: a table of a later migration is missing from it until two files meet. It can meet every table of `edge_bff` that holds a person's rows.
+- **Solution (permanent):** the fixture reads from the schema which tables hold a person's rows (`owner_key` or `user_id`) and empties them with the named ones.
+- **Covers:** every such table, those of later migrations included. **Not:** a table without an owner that is not named, and the plan rows, which M772 guards.
+- **Verified:** `test_alerts_page.py` followed by the test: failed before, passes now.
+- **Status:** fixed on the branch; tests only.
+- **Lesson:** a red test in a file no one touched is first run after its new neighbours.
+
+### M1885 — The check of EDGE's database login refused the tables of migration 20261231_150 (found 2026-12-31 by the agent; red on `main` since the migration came, 11:03 UTC; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+
+- **Symptom:** ten tests `test_provisioned_login_*` red on `main` and on every branch: "EDGE has unexpected reachable relations; provisioning rolled back".
+- **Verified root cause (code, reproduced):** `scripts/provision_edge_bff_login.py` holds the relations the login may reach with their exact rights; EXEC-STRATEGY-ENGINE UD1120 added `strategy_added` and the view `ai_trader_rules` (approved, applied 10:15 UTC) and the script was not told.
+- **General class:** a migration that grants to `edge_bff_runtime` without its line in the script. The list is written by hand on purpose: it says what was meant, and a grant nobody meant must stop it; so it is not read from the database.
+- **Solution (permanent):** the two relations with the rights the migration gives: `strategy_added` read, added and changed, never deleted; `ai_trader_rules` read only.
+- **Effect until then:** the running sites none; a new password for the login could not have been set with the script.
+- **Verified:** the ten tests pass; `test_edge.py` and the Strategy Monitor's tests pass.
+- **Status:** fixed on the branch.
+- **Lesson:** a migration with a GRANT and the script's line are one commit.
+
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; fixed the same day in `2262a75ac` and `dd4068d72`, in the engine `screener-table-beta` `7197355c`; tested by its author only)
 
 - **Symptom:** (1) "industri yang median kenaikan sebulannya di atas 5%" gave the industries whose average is above 5%, and the chip said "average". (2) "sahamnya minimal 10" became "Number of stocks, above 10": a sector of exactly ten is lost (none had ten that day). (3) "tampilkan sahamnya", the table's own chip after a table of kinds, gave the table of kinds once more. All three without a word that anything was left out.

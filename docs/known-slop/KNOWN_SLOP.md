@@ -1681,6 +1681,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
+| M1883 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
+| M1884 | A test failed on what a test of another file had left | KS-29, KS-23 |
+| M1885 | The check of EDGE's login refused a migration's tables | KS-24, KS-23 |
 
 ### Checker findings with no ERRORS entry
 
