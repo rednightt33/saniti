@@ -82307,6 +82307,33 @@
    "author_test": "By its author only.",
    "recheck_action": "Count the signs apart on shares of each kind (large, seldom traded, new, suspended, after a split), D, W, M and intraday; each filter alone and together; the names and Rupiah of an absorption against the broker table; both marks where many stand close, on a phone, in the dark theme and in several charts.",
    "evidence": "verification/exhaustion_mockup/shares/, terminal/tests/lab/shares/"
+  },
+  {
+   "key": "errors/M1831",
+   "finding_id": "M1831",
+   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
+   "errors": [
+    "M1831"
+   ],
+   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
+   "fix_note": "ERRORS M1831, Solution",
+   "author_test": "By its author only: test_run_job_guard.py (38), here; not run on Railway.",
+   "recheck_action": "Run a job of 6,000 lines through run_job.sh: every line and JOB_EXIT are in its log, and the next job starts.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1831",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "c9f2d1f74"
+   ],
+   "from": "fix"
   }
  ]
 }
