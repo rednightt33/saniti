@@ -1750,6 +1750,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1949 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
 | M1950 | A card as wide as its head, its table as wide as its words: the lines of the rows end short of the edge | KS-02 |
 | M1951 | The side said beside a word ("... band bawah", "breakout ke bawah") read by nobody | KS-24 |
+| M1952 | A page test that holds the page to seconds, red on a slow machine | KS-29 |
+| M1953 | A share of money at a loss written with a plus, as if it had risen | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

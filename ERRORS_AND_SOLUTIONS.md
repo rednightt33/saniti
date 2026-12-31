@@ -26021,7 +26021,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
-### M1942 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
+### M1952 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
 
 - **Symptom:** "slow catalog: the page is ready before it" and "reduced motion: the ring keeps its one speed" failed on `main`. The same tree had passed a minute before (`29d0decea`), and the repeat of the run passed.
 - **Root cause (verified: a browser made six times slower, `SMOKE_SLOW=6`, fails both steps, and the first fails already on a busy machine at full speed):** the first asked for the builder within 2 s of opening the page, the load of the page included; the second read the loading ring after the page had loaded, while the prices came 1.5 s after its script began.
@@ -29158,6 +29158,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause, of two kinds:** (1) the test of the past reads prices and sums of net buying alone (`after.ts:33`), and refused the third condition, a figure of trade flow (log 16:21:58 UTC, `conditions[2].i`), though the calculator had just counted that same condition for those four stocks since February 2025. (2) The second was refused by nothing: the model gave up by itself twice, after 24 s (log 16:47, no `refused_at`), though the calculator ranks how often it was above 0 (AYAM 141 days, simulated).
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
+
+### M1953 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1155; fixed on the branch, not deployed, tested by its author only)
+
+- **Symptom:** the column "Trapped" of the new Screener said "+55.9%" for 55.9% of the money at a loss: read as a gain. The same plus stood before every percent of the page: "Brokers at a loss +50.0%", "Net buying days +60.0%", ATR and band widths.
+- **Root cause (verified in the code):** `apps/edge-bff/screener2/src/page.ts` `FMT` writes every percent as a change (`pct_signed`); nothing told the page which percents can be below nothing. The tables of the AI answers already derive it from their figures (`free.ts` `figure`).
+- **Class:** a unit says how a number is written, and "%" stands for two things: a change, which needs its sign, and a share of a whole or a width, which has none.
+- **Solution (permanent):** the answer names the conditions whose percent no stock of the table has below nothing (`screen.ts` `unsigned`, `Answer.flat`), judged on the column itself with the settings the person chose, from 20 stocks with a figure on; the page writes those without a plus. A change over days and a figure less another keep their sign.
+- **Covers:** every percent of the catalog, a new one without a word more. Not covered: an answer of fewer than 20 known figures keeps the plus.
+- **Test:** `apps/screener-table/tests/table.test.ts` ("the Radar, the lists and the notes come from their files"); the page looked at in the browser with a figure that is never below nothing.
 
 ### M1951 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the beta since 2026-12-31 in its commit `1ca4608ac`; tested by its author only)
 

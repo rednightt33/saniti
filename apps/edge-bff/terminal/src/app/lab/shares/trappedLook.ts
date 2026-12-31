@@ -1,4 +1,5 @@
 /* how Trapped Buyers (EXEC UD1155) is drawn and what it says; what it counts stands in trapped.ts. The middle is 50 %: more at a loss is red and up, more in profit green and down */
+import { numberFormat } from '../../../data/intlCache';
 import { registerFlow } from '../../../calc/flow';
 import { flowLab } from '../../flowLab';
 import { narrow, BARS_NEED } from '../deriv/look';
@@ -12,7 +13,7 @@ const PALETTE = ['#a5d8cf', '#089981', '#f8b4ba', '#f23645'], one = { role:'nume
 const OUTS: any[] = [{ ...one, k:'trap', label:'Trapped', r:'histogram', role:'histogram_bars', w:2, colors:PALETTE, palette:PALETTE, paletteFrom:'tone', paletteLabels:['More in profit', 'Nearly all in profit', 'More at a loss', 'Nearly all at a loss'], color:'#f23645' },
   { ...one, k:'foreign', label:'Foreign', r:'line', w:2, colors:['#0070f3'], color:'#0070f3' }, { ...one, k:'domestic', label:'Domestic', r:'line', w:2, colors:['#f5a623'], color:'#f5a623' },
   ...['up', 'lo'].map(k => ({ ...one, k, label:k === 'up' ? 'Upper limit' : 'Lower limit', r:'line', role:'boundary_line', w:1, colors:['#000000'], color:'#000000', lineStyle:'Dashed', mute:true, opacity:55, noBadge:true })), ...['tone', 'pct', 'pct_f', 'pct_d', 'held', 'lost', 'cost'].map(state)];
-const price = (v: number) => Math.round(v).toLocaleString('en-US'), share = (v: number) => `${Math.round(v)}%`, split = (p: any) => p.show === 'split';
+const WHOLE = numberFormat('en-US', { maximumFractionDigits:0 }), price = (v: number) => WHOLE.format(v), share = (v: number) => `${Math.round(v)}%`, split = (p: any) => p.show === 'split';
 function says(i: number, raw: any, p: any, word: string): string {
   const v = raw?.pct?.[i] ?? null; if (v === null) return raw?.held?.[i] === 0 ? narrow() ? 'Nothing held' : `Nothing left of what they bought in ${Math.round(+p.days)} ${word}` : ''; const red = v > 50, small = narrow(), part = (x: number | null) => x === null ? '–' : small ? String(Math.round(50 + x)) : share(50 + x), color = `var(--${red ? 'red' : 'green'})`;
   const head = split(p) ? `<b style="color:#0070f3">${small ? 'F' : 'Foreign'} ${part(raw.foreign[i])}</b> · <b style="color:#c77f0a">${small ? 'D' : 'Domestic'} ${part(raw.domestic[i])}</b>` : `<b style="color:${color}">${share(v)} ${small ? 'losing' : 'at a loss'}</b>`; if (small) return head;

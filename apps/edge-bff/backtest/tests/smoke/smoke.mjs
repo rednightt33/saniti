@@ -685,7 +685,7 @@ await at('intraday: Daily again drops the card\'s own timeframe and the bars', a
    it waits for it and finishes; once it answers the list holds the stocks ---- */
 await page.close(); await openPage();
 await at('slow catalog: the page is ready before it, the lists say they are loading', async () => {
-  // read in the page, the moment the builder stands: the catalog is still out. No clock: a slow machine takes seconds to load the page (ERRORS M1942)
+  // read in the page, the moment the builder stands: the catalog is still out. No clock: a slow machine takes seconds to load the page (ERRORS M1952)
   await page.goto(`${origin}/backtest-app/?slowcat=6000`, { waitUntil:'commit' });
   const opts = await (await page.waitForFunction(() => document.querySelector('#builder .bs.on') && document.querySelector('#xsig [data-xh], #xsig .xs-wait') && [...document.querySelectorAll('#builder [data-k="ticker"] option')].map(o => o.innerText))).jsonValue();
   expect(opts.length === 2 && opts[1] === 'Loading tickers…', `the ticker list before the catalog: ${JSON.stringify(opts)}`);
