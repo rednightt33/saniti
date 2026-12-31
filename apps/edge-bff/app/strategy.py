@@ -666,7 +666,7 @@ class Strategy:
     def state(self):
         if self.got is None or self.kept is None:
             raise not_ready()
-        return state_of(self.got, self.kept, self.clock(), self.reachable)
+        return {**state_of(self.got, self.kept, self.clock(), self.reachable), 'adds': self.rules.ready}
 
     def known(self, ticker, setup=None):
         if self.got is None:
