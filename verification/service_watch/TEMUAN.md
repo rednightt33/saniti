@@ -1,12 +1,12 @@
 # TEMUAN pemeriksaan EDGE tiap jam
 
-Pemeriksaan terakhir: 2026-12-31T07:50:48+07:00
+Pemeriksaan terakhir: 2026-12-31T09:00:09+07:00
 
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
 
 Jadwal sejak 31/12/2026 (user: "Setiap 3 jam saja deh."): 01:50, 04:50, 07:50, 10:50, 13:50, 16:50, 19:50, 22:50 WIB. Kata "setiap jam" dan "jam ini" di teks tugas dan di sini berarti
-"setiap pemeriksaan" dan "sejak pemeriksaan terakhir": tiga pertanyaan uji C2 per pemeriksaan, dan semua yang terjadi dalam tiga jam itu dibaca.
+"setiap pemeriksaan" dan "sejak pemeriksaan terakhir". Sejak 31/12 09:00 laporannya ditulis di chat user sendiri (user: "saya mau laporannya ada di chat ini"), bukan lagi di sesi baru tiap kali: tiga pertanyaan uji C2 per pemeriksaan, dan semua yang terjadi dalam tiga jam itu dibaca.
 
 ## 1. Temuan
 
@@ -75,10 +75,13 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 31/12 07:50 | screen siap pakai | "Oversold in an Uptrend" (harga di atas SMA 200, RSI di bawah 40; bawaannya nilai minimal Rp 1 miliar dan harga minimal Rp 50) | benar: 3 dari 3 (ASGR, SEMA, CSMI). Nyaris masuk TMPO (RSI 40,59), TGUK (40,72), MPXL (nilai Rp 0,92 miliar) memang tidak |
 | 31/12 07:50 | volatilitas | ATR di atas 10%, nilai transaksi di atas Rp 10 miliar | benar: 12 dari 12, urutannya sama. BIKE 11,59, database 11,56 (jarang diperdagangkan; bedanya tidak diselidiki). Nyaris masuk DOOH (Rp 9,88 miliar) dan CSMI (8,90) memang tidak |
 | 31/12 07:50 | timeframe 4h | RSI 14 di 4h di atas 70 | benar: 16 dari 16, angkanya sama; nyaris masuk OBMD (69,91) dan MSTI (69,62) memang tidak |
+| 31/12 09:00 | MACD | MACD menembus ke atas garis sinyalnya hari ini, nilai transaksi minimal Rp 10 miliar sehari | benar: 6 dari 6 (BBCA, BREN, WIFI, EXCL, JSMR, GPRA), histogramnya sama. HUMI (25,1 miliar hari itu) dan ASPI (11,5) memang tidak: batasnya memakai rata-rata 20 hari (2,39 dan 1,62) |
+| 31/12 09:00 | asing, 3 bulan | net buy asing 3 bulan di atas Rp 300 miliar | benar: ASII 1.587,1, MEDC 399,0, INDF 384,1, sama dengan `Feature_09_Broker_Stock`. Jumlah langsung dari `IDX_Broker_Summary` sejak 28/09 beda sampai 0,4% (1.590,8, 397,5, 383,6), sebabnya tidak dirinci |
+| 31/12 09:00 | musiman | Januari, saham LQ45 | benar untuk 4 saham yang dicocokkan (MEDC, BMRI, ELSA, EXCL): tahun naik dan turun, rata-rata, terbaik, terburuk. ELSA 5 naik dan 1 turun dari 8: dua tahun sisanya tidak berubah |
 
 Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
-Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), untung-rugi broker, musiman, perbandingan sektor (`compare_groups`), screen siap pakai selain "Oversold in an Uptrend".
+Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), untung-rugi broker, perbandingan sektor (`compare_groups`), screen siap pakai selain "Oversold in an Uptrend".
 
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
@@ -121,3 +124,7 @@ intraday 19,1 dan 19,9, pukul 19:00 3,4 dan 16,6, pukul 06:03 12,9; asset-price-
 
 Pemeriksaan 31/12 07:50: tidak ada tanda bahaya P1 sampai P4. P1: tujuh layanan tetap berhenti. P2: cache dibuang 05:20 dan 06:20 (sekitar 1.980 ke 280 MB); terminal-publisher 06:00 12,8 menit
 (sebelumnya 12,9). P3: belum pernah dibuang oleh pembersih (memorinya selalu di bawah 0,5 GB atau di dalam jendela B6); asset-price-cron 9,2 menit, asset-publisher pagi masih berjalan saat diperiksa.
+
+Pemeriksaan 31/12 09:00 (dipicu sekali di chat user): 0 pertanyaan orang sejak 07:50. Tidak ada tanda bahaya P1 sampai P4. P2: 08:15 dilewati (jendela B6), 08:50 dibuang (1.275 ke 279 MB). P3: dua giliran, dilewati karena
+memorinya di bawah 0,5 GB. asset-publisher pagi selesai 48,0 menit (biasanya 49,5), 486 koin. Lonjakan 08:27 sampai 08:56 (alert-worker, edge-bff, screener-table-beta) bersamaan dengan pemasangan sesi lain.
+Tiga `/v1/said 400` di screener-table-beta 08:40 sampai 08:41 terjadi 2 sampai 3 menit sesudah unggahan 08:38, tanpa pertanyaan orang; kemungkinan besar uji sesi lain lewat konektor.
