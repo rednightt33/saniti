@@ -6,18 +6,21 @@ of its data, and the theme.
 - a page that says nothing stands in the bar by its name and keeps its own head;
 - the pages open from the left; the account, Contact support and Sign out stand under them; Escape, the x, a tap beside and a finger's push close it;
 - a visitor finds the way in (it was hidden at every width of a phone);
-- Sector Analysis itself, on its made-up data (cd apps/edge-bff/sector && npm run build:fixture), with the bar of its tabs under their words.
+- Sector Analysis itself, on its made-up data, with the bar of its tabs under their words.
 - Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
 - the Terminal on made-up rows: the chart from edge to edge under the bar, its tools at the foot (verification/mobile_look/terminal_check.mjs has the rest).
 - the AI Screener on invented answers: New question a button of the bar, its history behind its name (test_ai_screener_phone_browser.py has the rest).
 - the Overview, the Watchlist and Corporate Actions on their made-up data: their own pills in the bar (verification/mobile_look/pages_check.mjs has the rest).
-Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
+Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the pages' packages (npm ci): a page on made-up data is built here, from the code as it is (`fixture_page`)."""
+import atexit
 import dataclasses
 import datetime
+import functools
 import json
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -30,8 +33,6 @@ from test_sector import KEY, URL, chromium_or_skip, launch, owner_signs_in
 from test_terminal_access import api  # noqa: F401 - the fixture
 
 ROOT = Path(__file__).resolve().parents[1]
-SECTOR = ROOT / 'sector/dist-fixture'
-PNL = ROOT / 'broker_pnl/dist-fixture'
 SHOTS = os.environ.get('PHONE_BAR_SHOTS')
 STAND_IN = ROOT.parents[1] / 'verification/terminal_api/terminal_look/serve.mjs'     # the Terminal's data service and bucket, on made-up rows
 PROBE = """<!doctype html><title>Probe</title><body data-ready="1"><h1 data-page-head>Own head</h1><script src="/sector-app/assets/probe.js"></script>"""
@@ -41,6 +42,20 @@ parent.postMessage({ type: 'edge-head', head: { about: 'What <b>it</b> is', date
   acts: [{ id: 'date', label: 'Choose the date', icon: 'date', value: '30 Dec', options: [{ id: 'd2', label: '30 Dec', on: true }, { id: 'd1', label: '29 Dec' }] }, { id: 'terminal', label: 'Open in Terminal', icon: 'terminal' }] } }, location.origin);
 addEventListener('message', e => { if (e.data?.type === 'head-act') document.body.dataset.act = e.data.id + ':' + (e.data.value ?? ''); });
 """
+
+
+@functools.cache
+def fixture_page(app):
+    """The page on its made-up data (`npm run build:fixture`, a second or two), built once a run into a folder of its own: never an older build, and any page
+    that has the script is had by its name, with nothing to add where the tests run (ERRORS M1883)."""
+    folder = ROOT / app
+    if not shutil.which('npm') or not (folder / 'node_modules/vite').is_dir():
+        pytest.skip(f"the page's packages are not installed (cd apps/edge-bff/{app} && npm ci)")
+    out = Path(tempfile.mkdtemp(prefix=f'made-up-{app}-'))
+    atexit.register(shutil.rmtree, out, True)
+    run = subprocess.run(['npm', 'run', 'build:fixture', '--', '--outDir', str(out), '--emptyOutDir'], cwd=folder, capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0 and (out / 'index.html').is_file(), run.stdout[-1500:] + run.stderr[-1500:]
+    return out
 
 
 def shot(page, name):
@@ -182,10 +197,8 @@ def test_a_visitor_finds_the_way_in_on_a_phone(guests, store, monkeypatch, tmp_p
 
 @pytest.mark.parametrize('width', [360, 390])
 def test_sector_analysis_stands_under_the_bar(site, width):
-    if not (SECTOR / 'index.html').is_file():
-        pytest.skip('the made-up page is not built (cd apps/edge-bff/sector && npm run build:fixture)')
     browser, origin, monkeypatch = site
-    monkeypatch.setattr(main, 'SECTOR_APP', SECTOR)
+    monkeypatch.setattr(main, 'SECTOR_APP', fixture_page('sector'))
     page = phone(browser, width)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -216,10 +229,8 @@ def test_sector_analysis_stands_under_the_bar(site, width):
 
 
 def test_broker_pnl_stands_under_the_bar_with_its_filters_in_one_row(site):
-    if not (PNL / 'index.html').is_file():
-        pytest.skip('the made-up page is not built (cd apps/edge-bff/broker_pnl && npm run build:fixture)')
     browser, origin, monkeypatch = site
-    monkeypatch.setattr(main, 'BROKER_PNL_APP', PNL)
+    monkeypatch.setattr(main, 'BROKER_PNL_APP', fixture_page('broker_pnl'))
     page = phone(browser)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -342,11 +353,8 @@ def test_the_ai_screener_has_new_question_in_the_bar_and_its_history_behind_its_
 
 @pytest.mark.parametrize('tab, app, dates', [('overview', 'OVERVIEW_APP', ['Prices 27 Nov', 'Broker 27 Nov']), ('watchlist', 'WATCHLIST_APP', ['Prices 13 Nov', 'Broker 9 Nov']), ('corp_actions', 'CORP_ACTIONS_APP', None)])
 def test_a_page_says_its_own_pills_in_the_bar(site, tab, app, dates):
-    built = ROOT / tab / 'dist-fixture'
-    if not (built / 'index.html').is_file():
-        pytest.skip(f'the made-up page is not built (cd apps/edge-bff/{tab} && npm run build:fixture)')
     browser, origin, monkeypatch = site
-    monkeypatch.setattr(main, app, built)
+    monkeypatch.setattr(main, app, fixture_page(tab))
     page = phone(browser)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
