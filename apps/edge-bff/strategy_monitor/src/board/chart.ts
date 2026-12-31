@@ -33,7 +33,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
 
   /** the prices of the candles in view, and the level a distance is measured to */
   function fit(x0: number, x1: number): [number, number] {
-    let a = Infinity, q = -Infinity; const own = parts[0]; for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(last(), Math.ceil(x1)); i++) { a = Math.min(a, D!.L[i]); q = Math.max(q, D!.H[i]); if (DISTANCES.has(own.c.key)) for (const o of own.pane.over) { const v = read(own.s, own.c, o.k, i); if (v !== null) { a = Math.min(a, v); q = Math.max(q, v) } } }
+    let a = Infinity, q = -Infinity; const own = parts[0]; for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(last(), Math.ceil(x1)); i++) { a = Math.min(a, D!.L[i]); q = Math.max(q, D!.H[i]); if (DISTANCES.has(own.c.key) || own.c.key === 'price_structure_break') for (const o of own.pane.over) { const v = read(own.s, own.c, o.k, i); if (v !== null) { a = Math.min(a, v); q = Math.max(q, v) } } }
     if (!Number.isFinite(a)) return [lo, hi]; const pad = (q - a) * .07 || Math.abs(q) * .01 || 1; return [a - pad, q + pad];
   }
   const tall = () => (G.B - G.T) / Math.max(1, G.pb - G.T), ext = ([a, q]: [number, number]) => ({ r0: q - (q - a) * tall(), r1: q });       // the price is the top of the plot: the module's value axis runs its whole height

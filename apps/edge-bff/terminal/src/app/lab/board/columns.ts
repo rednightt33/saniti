@@ -80,7 +80,7 @@ const FIGURES: Record<string, (p: Params) => Figure[]> = {
   dv_absorption:() => [{ k:'took_l', name:'Selling absorbed', one:true }, { k:'took_s', name:'Buying absorbed', one:true }],
   dv_exhaustion:() => [{ k:'buy', name:'Buyer exhaustion', one:true }, { k:'sell', name:'Seller exhaustion', one:true }],
   alpha_price_structure_v2:p => [{ k:'away', name:p.show === 'Support' ? 'Support distance' : 'Resistance distance' }], ema:p => [{ k:'away', name:`Price vs EMA ${p.length}` }],
-  price_structure_break:p => [{ k:'signal', name:`Break ${p.dir === 'Both' ? 'Swing High/Low' : p.dir}` }], alpha_volatile:() => [{ k:'signal', name:'' }], price_action_buy:() => [{ k:'signal', name:'EDGE Price Action' }], alpha_extract:() => [{ k:'signal', name:'' }],
+  price_structure_break:p => [{ k:'signal', name:`Break ${p.dir === 'Both' ? 'Swing' : p.dir}` }], alpha_volatile:() => [{ k:'signal', name:'' }], price_action_buy:() => [{ k:'signal', name:'EDGE Price Action' }], alpha_extract:() => [{ k:'signal', name:'' }],
   alpha_stochastic:() => [{ k:'wt1', name:'' }], stochastic:() => [{ k:'k', name:'Stochastic' }], rsi:() => [{ k:'rsi', name:'RSI' }],
 };
 /** the figures a cell of this indicator can hold with these settings, the first one unless another is chosen */
