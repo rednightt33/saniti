@@ -4409,8 +4409,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261231-sql/M1859` | CI red: a list of lab items the public-build guard did not know | `ba367cde7` | branch | M1859 | 0 |
-| `agent_20261231-sql/M1858` | A number said of each group read as a condition of the stocks, and a limit lost | `b0f0cbaeb` | branch | M1858 | 0 |
+| `agent_20261231-sql/M1862` | CI red: a list of lab items the public-build guard did not know | `ba367cde7` | branch | M1862 | 0 |
+| `agent_20261231-sql/M1861` | A number said of each group read as a condition of the stocks, and a limit lost | `b0f0cbaeb` | branch | M1861 | 0 |
 | `agent_20261231-sql/M1860` | Two lines of the AI's rules said a thing is not there that another line teaches | `f0116946d` | branch | M1860 | 0 |
 | `agent_20261231-own/M1854` | Three indicators of the Terminal unknown to the Screener, the AI and the connector | `6402a9c66` | beta | M1854 | 0 |
 | `agent_20261231-own/M1855` | A ranking beside its own event; a refusal that named another cause | `ec0bcc5e2` | beta | M1855 | 0 |

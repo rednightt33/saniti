@@ -23,7 +23,7 @@ const NAMES_NO_ITEM = {
   'screener2/src/public.json': 'the filter bar a new screen starts with and the names of two ready-made screens, which the page looks up in the list the server hands it',
 };
 /** JSON files that do name lab items and are read by lab pages alone, each with why: a page of a lab tab is handed to the admin on the beta only (catalog/lab_tabs.json), so none of it is public. Held to it below: the day such a page's
-    tab leaves the lab, or another page reads the file, this fails, and the file goes to REGISTRIES (ERRORS M1859). */
+    tab leaves the lab, or another page reads the file, this fails, and the file goes to REGISTRIES (ERRORS M1862). */
 const OF_LAB_PAGES = {
   'terminal/src/app/lab/shares/registry.json': 'the settings of the Terminal\'s indicators of a share, by which the AI Screener reads them on the candles of the chart it is asked over (shared/own-bar.ts, EXEC UD1105)',
 };

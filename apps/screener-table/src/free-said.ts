@@ -179,12 +179,12 @@ export async function freely(said0: Said, q: string, turns: readonly Turn[], S: 
   const rows1 = o.again ? null : ofEachRow(said, q); if (rows1) throw rows1; const m = said.measure; if (said.answer === 'measure' && m && !cases) return manyOf(said, q, S, cat, heard, over);
   return tableOf(said0, said, cases, S, cat, heard);
 }
-/** A number for the rows written beside the table and not in its figure: of one figure it can only be that one's, and of no figure that of how many stocks there are. It was left out without a word (ERRORS M1858) */
+/** A number for the rows written beside the table and not in its figure: of one figure it can only be that one's, and of no figure that of how many stocks there are. It was left out without a word (ERRORS M1861) */
 function onFigure(t: Said['table']): Said['table'] {
   if (!t || t.shape !== 'groups' || blank(t.above) && blank(t.below)) return t; const fs = t.figures ?? [], own = { above: t.above, below: t.below }, rest = { ...t, above: null, below: null }; if (!fs.length) return { ...rest, figures: [{ i: STOCKS, f: '', set: [], broker: null, last: null, every: null, how: null, ...own }] };
   if (fs.length > 1 || !blank(fs[0].above) || !blank(fs[0].below)) throw new Refused(blank(t.above) ? 'table.below' : 'table.above', `Of which figure? Write the number in it, for example {"i":"I13","how":"average","below":45} in table.figures, and null here.`); return { ...rest, figures: [{ ...fs[0], ...own }] };
 }
-/** "Sektor yang rata-rata RSI-nya di bawah 42" is said of each sector, and a condition is of single stocks: it left the stocks below 42 and counted those (WHERE for HAVING, ERRORS M1858). Asked once, with the way out; the same answer again stands, for a
+/** "Sektor yang rata-rata RSI-nya di bawah 42" is said of each sector, and a condition is of single stocks: it left the stocks below 42 and counted those (WHERE for HAVING, ERRORS M1861). Asked once, with the way out; the same answer again stands, for a
     question may mean the stocks. A sum has to be said of the group itself: "saham dengan total transaksi di atas 10 miliar per sektor" is of the stocks */
 const EACH_ROW = /(\b(?:sektor|industri|indeks|grup|kelompok|sectors?|industr(?:y|ies)|ind(?:ex|ices)|groups?)\b[^,;?]{0,40}?)?\b(rata-?\s?rata|average|mean|median|total|jumlah)\b((?:(?!\b(?:di\s+atas|di\s+bawah|lebih|kurang|above|below|over|under|more|less)\b)[^,;?]){0,60})\b(?:di\s+atas|di\s+bawah|(?:lebih|kurang)(?:\s+(?:besar|kecil))?\s+dari|above|below|over|under|(?:more|less)\s+than)\s+(?:rp\.?\s*)?[-−]?(\d+(?:[.,]\d+)?)/gi;
 export function ofEachRow(said: Said, q: string): Refused | null {

@@ -1669,9 +1669,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
 | M1854 | Three indicators on the Terminal that the Screener, the AI and the connector knew nothing of | KS-24, KS-29 |
 | M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
-| M1858 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
-| M1859 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1860 | Two lines of the AI's rules called a thing not there that another line teaches | KS-23, KS-30 |
+| M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
+| M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

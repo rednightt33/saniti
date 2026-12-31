@@ -83045,19 +83045,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1859"
+    "M1862"
    ],
-   "key": "agent_20261231-sql/M1859",
-   "finding_id": "M1859",
+   "key": "agent_20261231-sql/M1862",
+   "finding_id": "M1862",
    "title": "CI red: a list of lab items the public-build guard did not know",
    "finding": "The AI Screener's file for a chart reads terminal/src/app/lab/shares/registry.json, and terminal/tests/lab/coverage.test.mjs failed on main after the deploy.",
    "fix_commits": [
     "ba367cde7"
    ],
-   "fix_note": "ERRORS M1859, Solution",
+   "fix_note": "ERRORS M1862, Solution",
    "author_test": "By its author only: the suite, 35 tests.",
    "recheck_action": "Put a public page in the place of the lab tab and see the test fail; read what the AI Screener's files hold of lab items and what must go before its release.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1859"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1862"
   },
   {
    "run": "agent_20261231-sql",
@@ -83072,19 +83072,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1858"
+    "M1861"
    ],
-   "key": "agent_20261231-sql/M1858",
-   "finding_id": "M1858",
+   "key": "agent_20261231-sql/M1861",
+   "finding_id": "M1861",
    "title": "A number said of each group read as a condition of the stocks, and a limit lost",
    "finding": "\"Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?\" was answered with how many stocks below 42 each sector has; \"minimal 10\" was left out and nothing said so.",
    "fix_commits": [
     "b0f0cbaeb"
    ],
-   "fix_note": "ERRORS M1858, Solution",
+   "fix_note": "ERRORS M1861, Solution",
    "author_test": "By its author only: the model's own first answer through the service, tests/cases.test.ts.",
    "recheck_action": "Ask limits on the average, the median and the sum of sectors, industries, indices and kinds in other words; beside them questions that do mean the stocks (\"saham dengan RSI di bawah 40, per sektor\"), which must not be asked twice.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1858"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1861"
   },
   {
    "run": "agent_20261231-sql",
