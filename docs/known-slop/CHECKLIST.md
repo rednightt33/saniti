@@ -175,6 +175,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 6. Tests, records and process
 
+- [ ] **[KS-24]** Every row a menu, a picker or a list offers is pressed once, on every kind of instrument (a coin, a coin without a spot pair, a share), and its own thing comes (Terminal: `derivatives_check.mjs` path 25). A thing is found by its id, never by the name it shows: a second one may have that name.
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.

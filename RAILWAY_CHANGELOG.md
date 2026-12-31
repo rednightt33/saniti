@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-BREAKOUT-ALERTS: a coin's three indicators can be added again, the names beside the rows, and thin bars on the days without a breakout (EXEC UD1107; ERRORS M1858, M1859); `edge-bff` `20c31bf2` on `780cb01d0`
+
+- **The user's go:** "Pasang ketiganya" (asked with the three changes, what was tested and by whom, and that the beta alone is reached).
+- **`main` `cd2504007` to `780cb01d0`: `edge-bff` `20c31bf2`** (it was `445a4f76`) SUCCESS 10:03 UTC, `/version` read back, `/ready` 200. No migration, no variable, no other service: `alert-worker` stays on its commit (the new setting is how it is drawn, no part of an alert).
+- **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
+- **Way back:** `445a4f76`.
+
+## 2026-12-31 — EXEC-AI-TRADER, a test is read by its number, whoever ran it; `ai-trader-engine` `2428e4bc`, `ai-gateway` `562b66f5` on `a9580ff68`
+
+- **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)". The live site and the beta's page are untouched.
+- **1. `ai-trader-engine` `2428e4bc`** (it was `3dc17290`) and **`ai-gateway` `562b66f5`** (it was `e69df0e0`), CLI uploads of `a9580ff68`, both SUCCESS 09:41 UTC. **2.** Migration `20261231_140` (DATABASE_CHANGELOG.md). No variable.
+- **Scheduled tasks (claude.ai, not Railway):** the one of Claude 4 is off; the text of Claude 7 holds the new mandate (60,662 of 65,536 bytes), read back letter for letter.
+- **Rollback:** the two deployments named; Continue on the page and the task on again for Claude 4.
+
 ## 2026-12-31 — A test's words mended, CI red on `main` after the breakout alerts (ERRORS M1856); `edge-bff` `445a4f76` on `332c8d00e`
 
 - **The user's go:** "Kirim ke main" (asked with what it reaches: the beta is started again with the same application, the live site is not touched).

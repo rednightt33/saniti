@@ -39,6 +39,15 @@ describe('where a breakout is', () => {
     const cut = 700, s = (v: any) => v?.slice?.(0, cut) ?? v, d = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, s(v)]));
     for (const level_by of both) for (const show of ['Score', 'Signs']) { const p = { level_by, show }, whole = run(p), part = run(p, d, { C:s(C), H:s(H), L:s(L) }); for (const k of Object.keys(whole)) expect(part[k], `${level_by} ${show} ${k}`).toEqual(whole[k].slice(0, cut)) }
   });
+  it('UD1107: a candle without a breakout is empty, or says by thin bars which supports it has, by itself alone, and nothing else moves', () => {
+    for (const level_by of both) { const was = run({ level_by, show:'Signs' }), o = run({ level_by, show:'Signs', quiet:'Thin bars' }), first = o.bar.findIndex(x => x !== null), seen = [0, 0, 0, 0, 0]; let quiet = 0, known = 0;
+      const pct = (v: Col, i: number, q: number) => { const e = edge(v, i, q); return e === null || v[i] === null ? null : e }, oi = D.oi.map((x: number, k: number) => k ? x / D.oi[k - 1] - 1 : null);
+      const side = (v: Col, i: number, q: number) => pct(v, i, q) === null ? null : v[i]! > edge(v, i, q)! ? 1 : v[i]! < edge(v, i, 100 - q)! ? -1 : 0, large = (v: Col, i: number, q: number) => pct(v, i, q) === null ? null : v[i]! > edge(v, i, q)! ? Math.sign(C[i] - C[i - 1]) : 0;
+      for (const k of Object.keys(was)) if (!/^[rc][0-4]$/.test(k)) expect(o[k], k).toEqual(was[k]);
+      for (let i = 0; i < C.length; i++) { if (was.side[i] !== null || i < first) { for (let k = 0; k < 5; k++) expect([o[`r${k}`][i], o[`c${k}`][i]], `${level_by} ${i} ${k}`).toEqual([was[`r${k}`][i], was[`c${k}`][i]]); continue } if (i < 331) continue; quiet++;
+        [side(D.fu, i, 80), large(D.fv, i, 80), 0, large(oi, i, 70), side(D.su, i, 70)].forEach((w, k) => { if (w === null) return; known++; if (w) seen[k]++; expect([o[`r${k}`][i], o[`c${k}`][i]], `${level_by} candle ${i}, row ${k}`).toEqual([4 - k + .34, w > 0 ? 3 : w < 0 ? 1 : 4]) }) }
+      expect(quiet).toBeGreaterThan(100); expect(seen.filter((n, k) => k !== 2 && n > 5)).toHaveLength(4); expect(known).toBeGreaterThan(4 * quiet); expect(run({ level_by, quiet:'Thin bars' })).toEqual(run({ level_by })) }
+  });
   it('every setting that is no drawing changes it, and without a contract there is nothing', () => {
     const was = (p: any) => JSON.stringify(run({ level_by:p.level_by ?? 'V2 Structure', show:'Signs' }));
     for (const q of row.params) { if (['legend', 'mark_style', 'level', 'next'].includes(q.k)) continue; const at = q.k === 'len' ? { level_by:'V1 Range' } : {}, v = q.type === 'boolean' ? !q.def : q.type === 'enum' ? q.opts.find((x: any) => x !== (q.k === 'show' ? 'Signs' : q.def)) : q.k === 'mark' ? 5 : q.k === 'fund_pct' ? 98 : q.k === 'hold' ? 2 : q.k === 'retest_within' ? 2 : q.k === 'clear_atr' || q.k === 'retest_away' ? 1.5 : q.k === 'retest_atr' ? 1 : /pct/.test(q.k) ? 95 : Math.ceil(q.def * 1.7); expect(JSON.stringify(run({ ...at, show:'Signs', [q.k]:v })) !== was(at), `${q.k} ${v}`).toBe(true) }
