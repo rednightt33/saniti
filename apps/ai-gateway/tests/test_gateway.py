@@ -1453,21 +1453,34 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
             c.execute("INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures) SELECT strategy_id, now(), now(), %s FROM ai_trader.strategy WHERE trader = %s AND name = 'must_be_proven' ORDER BY version DESC LIMIT 1 "
                       "ON CONFLICT (strategy_id) DO UPDATE SET figures = excluded.figures, counted_at = now()", (json.dumps(figures), t))
     go = dict(launch=True, weighed=WEIGHED)
-    for figures, said in ((proven_by(BTC=(40, 60), HYPE=(4, 6)), 'NOT MET (the lower end of the expectancy is not above 0'), (proven_by(BTC=(60, 60), HYPE=None), 'have it counted again with count_entry'), (proven_by(BTC=(60, 60), HYPE=(10, 90)), 'NOT MET'), (FIGURES, 'have it counted again')):
+    held = lambda: rows(database, f"SELECT launched, launched_on FROM ai_trader.strategy WHERE trader = '{t}' AND name = 'must_be_proven' ORDER BY version DESC LIMIT 1")[0]      # noqa: E731
+    for figures, said in ((proven_by(BTC=(36, 64), HYPE=(4, 6)), 'BTC (66% of the interval is above 0, not 80%'), (proven_by(BTC=(2, 1), HYPE=None), 'BTC (3 trades, too few'), (FIGURES, 'BTC (not counted there with these sums')):
         count(figures)
-        assert 'Save it with launch false' in refuses(gateway, 'save_strategy', said, **s, **go)
-    count(proven_by(BTC=(60, 60), HYPE=(8, 10)))
+        assert 'launch' in refuses(gateway, 'save_strategy', said, **s, **go) and held() == (False, None)
+    # by itself, whatever they made together: the one that meets them is launched, and of the other its signals are only written down
+    count(proven_by(BTC=(60, 60), HYPE=(10, 90)))
     said = says(gateway, 'save_strategy', **s, **go)
-    assert 'LAUNCHED: EDGE goes in' in said and re.search(r'The least figures of your owner, on BTC, HYPE together: MET: expectancy \+0\.\d\d R after costs, .* strength of the evidence \d\.\d\d \(at least 3\); profit factor \d\.\d\d \(at least 1\.3\); 138 trades', said), said
+    assert 'LAUNCHED on BTC, NOT on HYPE (' in said and 'MET on BTC. NOT MET on HYPE (the expectancy is not above 0' in said and held() == (True, [BTC]), said
+    assert 'must_be_proven v2 (LAUNCHED on BTC, NOT on HYPE (' in says(gateway, 'read_journal', trader=t) and 'launched on BTC, NOT on HYPE (' in says(gateway, 'read_account', trader=t)
     count(proven_by(BTC=(10, 90), HYPE=(1, 10)))
-    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)), 'what is launched goes on'
+    assert 'LAUNCHED on BTC, NOT on HYPE' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)) and held() == (True, [BTC]), 'what is launched goes on'
+    # a coin that is new to a launched rule is judged as a new rule is, and one that has come to meet them joins when its AI saves it again
+    says(gateway, 'save_strategy', **s, entry=dict(tickers=[BTC]))
+    count(proven_by(BTC=(10, 90), HYPE=(30, 70)))
+    says(gateway, 'save_strategy', **s, entry=dict(tickers=[BTC, 'CRYPTO:HYPE']))
+    assert held() == (True, [BTC])
+    count(proven_by(BTC=(10, 90), HYPE=(60, 60)))
+    says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
+    assert held() == (True, [BTC, 'CRYPTO:HYPE'])
+    says(gateway, 'save_strategy', **s, launch=False)
+    assert held() == (False, None)
     # an entry of its own: the coin it is for, whatever the others made
     def own(figures):
         return {**opens(database, t, ticker=BTC, strategy='must_be_proven'), 'point': point(database, t, figures=figures)}
-    bad, good = own(proven_by(BTC=(40, 60), HYPE=(90, 60))), own(proven_by(BTC=(60, 60), HYPE=(1, 60)))
+    bad, good = own(proven_by(BTC=(36, 64), HYPE=(90, 60))), own(proven_by(BTC=(60, 60), HYPE=(1, 60)))
     with psycopg.connect(database['owner'], autocommit=True) as c:
         run = c.execute("INSERT INTO ai_trader.run (trader, called_at, reasons, owner, state) VALUES (%s, now(), '[]', false, 'called') RETURNING run_id", (t,)).fetchone()[0]
-    assert 'on CRYPTO:BTC, as EDGE counted point' in refuses(gateway, 'submit_decision', 'NOT MET (the lower end', **bad, call=run)
+    assert 'on CRYPTO:BTC, as EDGE counted point' in refuses(gateway, 'submit_decision', 'NOT MET (66% of the interval', **bad, call=run)
     refuses(gateway, 'submit_decision', 'have it counted again', **own(FIGURES), call=run)
     says(gateway, 'submit_decision', **good, call=run)
 
@@ -1477,11 +1490,11 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
     with psycopg.connect(database['owner'], autocommit=True) as c:                             # its owner asks for the trade: told, and theirs to decide
         talk = c.execute('INSERT INTO ai_trader.talk (trader, title) VALUES (%s, %s) RETURNING talk_id', (t, 'long')).fetchone()[0]
         c.execute("INSERT INTO ai_trader.said (talk_id, by, words, run_id, read_at) VALUES (%s, 'owner', 'long BTC sekarang', %s, now())", (talk, run))
-    says(gateway, 'submit_decision', **{**bad, 'point': point(database, t, figures=proven_by(BTC=(40, 60)))}, call=run)
+    says(gateway, 'submit_decision', **{**bad, 'point': point(database, t, figures=proven_by(BTC=(36, 64)))}, call=run)
     assert 'NOT MET (' in last() and last().endswith('Opened at the word of its owner.')
     n = point(database, t, figures=proven_by(BTC=(60, 60), HYPE=(10, 90)))
     said = says(gateway, 'count_entry', trader=t, ticker=BTC, point=n, call=run)
-    assert 'For an entry of your own in BTC: MET: expectancy +0.50 R' in said and 'For a rule on all 2 coins: NOT MET' in said
+    assert 'BTC: MET: expectancy +0.50 R' in said and 'Each coin by itself: MET on BTC. NOT MET on HYPE (' in said
     assert 'meet the least figures of your owner' in says(gateway, 'read_account', trader=t) and 'least figures' not in says(gateway, 'read_account', trader='claude-1')
     assert 'LEAST FIGURES' not in says(gateway, 'count_entry', trader='claude-rules', ticker=BTC, point=point(database, 'claude-rules'))
 

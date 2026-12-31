@@ -1871,6 +1871,19 @@ def test_without_room_before_the_line_edge_stays_out_and_follows_what_it_left(st
     assert [(g['why_not'], g['target_distance']) for g in signals(stand)] == [('no_room', 6), (None if launched else 'not_launched', 6)]
 
 
+def test_edge_goes_in_only_on_the_coins_a_strategy_is_launched_on(stand):
+    """the user 2026-12-31: "itulah yg eligible untuk di launch, for that coin"; on the others its signals are followed as those of a draft, and its AI is not called for them"""
+    armed(stand, hold=9)
+    stand.sql("UPDATE ai_trader.strategy SET launched_on = %s WHERE trader = %s AND launched", [B], stand.trader)
+    stand.step(100, 100, 100, 100)
+    stand.claude.calls.clear()
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    assert [(g['ticker'], g['answer'], g['why_not']) for g in signals(stand)] == [(A, 'passed', 'not_launched')] and not stand.claude.calls
+    stand.step(ticker=B, o=107, h=107, l=107, c=107)
+    assert [(g['ticker'], g['answer']) for g in signals(stand)][-1] == (B, 'taken')
+
+
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
     """no quiet between two signals and a second position of the coin; 0.5 % for one coin, 2 % for the others, and a stop nearer than the costs is laid at them"""
     armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1, near_stop_pct=.1)

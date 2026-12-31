@@ -16,7 +16,7 @@ PRICES = ('close', 'open', 'high', 'low', 'volume')
 SIDES = {'above': 'above', 'below': 'below', 'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
 
 # the newest version of each name. strategy_version: an entry rule is the rule of that one; the alarm counts its own versions, and a strategy that stood without a rule at first is ahead of it (claude-1, 2026-12-30: "v2, padahal strateginya v3")
-NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched, (SELECT s.version FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS strategy_version FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
+NEWEST = 'SELECT DISTINCT ON (name) *, tickers::text[] AS coins, (SELECT launched FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched, (SELECT launched_on FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS launched_on, (SELECT s.version FROM ai_trader.strategy s WHERE s.strategy_id = alarm.strategy_id) AS strategy_version FROM ai_trader.alarm WHERE trader = %s ORDER BY name, version DESC'
 # a ring led to a trade when the call it was told in did: the decision came after that call and before the next one
 RECORD = '''WITH led AS (SELECT (SELECT q.run_id FROM ai_trader.run q WHERE q.trader = t.trader AND q.state <> 'refused' AND q.called_at <= d.created_at ORDER BY q.called_at DESC LIMIT 1) AS run_id
     FROM ai_trader.trade t JOIN ai_trader.decision d USING (decision_id) WHERE t.trader = %s AND t.status <> 'not_entered' AND NOT d.by_edge)
@@ -472,6 +472,15 @@ def number(c, v, catalog=None):
 
 def where(a):
     return f'{"every coin" if a["coins"] is None else ", ".join(t.split(":")[1] for t in a["coins"])}, {a["timeframe"]}'
+
+
+def on_said(on, coins):
+    """on which of its coins a launched strategy goes in, and on which its signals are only written down; `on` None: all of them"""
+    short = lambda ts: ', '.join(t.split(':')[1] for t in ts)      # noqa: E731
+    if on is None:
+        return ''
+    left = [t for t in coins or [] if t not in on]
+    return f' on {short(on)}' + (f', NOT on {short(left)} (the least figures are not met: signals only written down)' if left else '' if coins else ' only')
 
 
 def for_worker(a, after=None):

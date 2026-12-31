@@ -111,7 +111,7 @@ async def of(c, trader, desk, late, catalog=None):
         return None
     acc, now = acc[0], desk.now()
     eng = (await rows(c, 'SELECT * FROM ai_trader.engine WHERE trader = %s', trader))[0]
-    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
+    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, launched_on, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
     # what the rule a strategy uses made in its tests, on the coins the strategy runs on: a test tries more coins than that, and its own figures are those of its first rule (ERRORS M1720)
     own = {}
@@ -159,7 +159,7 @@ async def of(c, trader, desk, late, catalog=None):
     newest, went_in = {}, {t['strategy_id'] for t in (*alive, *closed[:CLOSED])}
     for s in strategies:
         newest.setdefault(s['name'], s['strategy_id'])
-    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])}      # noqa: E731
+    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'launched_on', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])}      # noqa: E731
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
