@@ -5,6 +5,7 @@ import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';
 import { readCatalog } from '../src/build.ts';
 import { tabled } from '../src/tables.ts';
+import { heldPeriod, otherPeriod } from '../src/held-period.ts';
 import { topOf } from '../src/top-brokers.ts';
 import { createService } from '../src/server.ts';
 import { BROKERS, market } from './market.ts';
@@ -112,6 +113,13 @@ test('the form of a question for what brokers hold is told before it, as the pro
   // the form is taken where the model says "table" and writes none, whatever it says of an answer before; without a form it is asked once more, and nothing breaks
   for (const same of [false, true]) { const x = await says(`broker mana yang paling untung di ${t}${same ? ' sih' : ' nih'}`, { stocks: { only: [t] }, table: null, same }); assert.deepEqual([x.kind, x.calls, x.table.free.by, x.table.free.cols[0].above], ['table', 1, 'broker', 0]) } const none1 = await says(`tabel ${t}`, [{ stocks: { only: [t] }, table: null }, { answer: 'cannot', missing: ['P/E'] }]); assert.deepEqual([none1.kind, none1.calls], ['cannot', 2]);
   const no = await says(`broker mana yang nyangkut di ${t} menurut P/E`, { answer: 'cannot', missing: ['P/E'] }); assert.deepEqual([no.kind, no.calls], ['cannot', 1]);
+});
+test('the period and the type of broker a question names are held, or it says which was taken: "1 tahun", "2 bulan", "retel", "indi", "asingnya" (ERRORS M1929)', async () => {
+  const t = tickers()[1], plain = { stocks: { only: [t] }, table: T('broker', [F('pnl_held', { f: 'n2' })]) }, last = M.days.at(-1)!, year = heldPeriod('1 year', last), told = () => sent[0].messages.at(-1).content as string;
+  for (const [q, period, note] of [['1 tahun terakhir', year, otherPeriod('1 tahun terakhir', year, last, true) ? /untuk "1 tahun" dipakai (?:6 bulan|sejak awal tahun)/ : /^$/], ['2 bulan terakhir', '3m', /untuk "2 bulan" dipakai 3 bulan/], ['6 bulan terakhir', '6m', /^$/], ['tahun ini', 'ytd', /^$/], ['', '3m', /^$/]] as const) { const r = await says(`broker mana yang paling nyangkut di ${t} ${q}`, plain); assert.deepEqual([r.kind, r.calls, r.table.free.cols[0].period], ['table', 1, period], q); assert.match(r.note, note, q); check(r, hand([t], period), -1) }
+  for (const [w, type, clients] of [['ritel', 'Retail'], ['retel', 'Retail'], ['indi', 'Retail'], ['insti', 'Institutions'], ['institusinya', 'Institutions'], ['asingnya', undefined, 'Foreign'], ['lokalnya', undefined, 'Domestic'], ['', undefined, undefined]] as [string, string?, string?][]) { const r = await says(`broker ${w} mana yang paling untung di ${t} sekarang`, plain); assert.deepEqual([r.calls, r.table.free.type, r.table.free.clients], [1, type, clients], w); assert.ok(told().includes(type ? `the type of broker, ${type}` : 'every type of broker') && told().includes(clients ? `${clients.toLowerCase()} clients:` : 'all clients') || told().includes(`${clients?.toLowerCase()} clients`), w) }
+  // the level that was chosen: Low is asked once, and Max is not raced from the first moment
+  wait = 60; for (const [level, n] of [['low', ['low']], ['high', ['high', 'low']], ['max', ['max']]] as const) { then = [{ ...blank, ...plain, stocks: { ...none, only: [t] } }]; sent = []; await post('/v1/ask', { q: `broker mana yang paling rugi di ${t} tingkat ${level}`, turns: [], level }); assert.deepEqual(sent.map(x => x.reasoning.effort).sort(), [...n]) } wait = 0;
 });
 test('a question that could not be read says what of it was not, and how to ask it, with no word of the form', async () => {
   const bad = { table: T('sector', [F('I13', { set: ['period=foo'] })]) }, r = await says('RSI aneh per sektor', [bad, bad]); assert.deepEqual([r.kind, r.calls], ['unread', 2]); assert.match(r.why, /^Yang belum bisa dibaca seperti itu: RSI\. Coba tanyakan sendiri dulu, misalnya “berapa RSI BBCA\?”\.$/);

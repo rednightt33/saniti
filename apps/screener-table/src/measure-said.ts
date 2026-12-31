@@ -1,5 +1,5 @@
 /* The calculator's parts as the model writes them (EXEC UD1087): the rule it reads, and its form turned into a request (measure.ts). The parts have the names a person would give them; what a part may be is said once, and no question is listed for its own sake. */
-import { hereOn, read, slip, stockOf, theStock, type Cat, type Said, type SaidCond, type SaidFigure, type Turn, type SaidStocks } from './chat.ts';
+import { hereOn, read, stockOf, theStock, type Cat, type Said, type SaidCond, type SaidFigure, type Turn, type SaidStocks } from './chat.ts';
 import { INDEX } from './prices.ts';
 import { isOwnFig, measureOf, type MeasureAsk } from './measure.ts';
 import { readOf, type DaysRead, type On, type ReadCond } from './on-chart.ts';

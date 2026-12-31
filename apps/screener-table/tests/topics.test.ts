@@ -97,7 +97,7 @@ test('the stocks of the answer above keep their place, and what they were found 
   assert.deepEqual(on({ topics: shown }, [{ q: 'T001 di mana', stock: 'T001' }]).uni.only, ['T001']); const like = ask({ like: { stock: 'T001', figures: [{ i: 'I13', f: 'n1', set: [], broker: null, tf: 'daily', change: 0 }], count: 6 } }), near = on({ topics: shown }, [turn('mirip', like)]); assert.deepEqual([near.uni.only!.sort(), near.like], [S.screen(like).rows.map(x => x.t).sort(), undefined]);
   // the last answer with stocks counts, not a question asked back since
   assert.deepEqual(on({ topics: shown }, [turn('RSI', first), { q: 'saham bagus', said: 'Bagus dalam hal apa?' }]).uni.ind, ['Banks']);
-  no({ topics: [] }, 'same', /both are empty/, x => on(x, [turn('RSI', first)])); no({ topics: shown, conditions: [{ i: 'I13' }] }, 'same', /write conditions \[\]/, x => on(x, [turn('RSI', first)])); no({ topics: shown }, 'same', /no answer with stocks above/, x => on(x, [])); no({ topics: shown }, 'same', /table without a list of stocks/, x => on(x, [{ q: 'sektor', ask: first, table: { shape: 'groups' } }]));
+  no({ topics: [] }, 'same', /nothing new is written/, x => on(x, [turn('RSI', first)])); no({ topics: shown }, 'same', /no answer with stocks above/, x => on(x, [])); no({ topics: shown }, 'same', /table without a list of stocks/, x => on(x, [{ q: 'sektor', ask: first, table: { shape: 'groups' } }]));
 });
 test('the connector writes a topic by its name, with or without readings', () => {
   const f = (x: object) => readForm(x, cat, S).ask; assert.deepEqual(f({ topics: [{ name: 'trend', is: ['up'] }] }).topics, [{ t: 'trend', is: ['Up'] }]); assert.deepEqual(f({ topics: [{ name: 'trend' }], stocks: { only: ['T001', 'T002'] } }).topics, [{ t: 'trend' }]);
