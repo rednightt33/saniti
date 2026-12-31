@@ -10,7 +10,8 @@
    - a drag on the date axis zooms the dates, a double-click gives the chart's first view back;
    - the auto-fitted price axes follow a moving view smoothly instead of snapping (each series' range glides, 50 ms both
      ways since the user's "B" of 2026-12-13).
-   Touch stays with the library (a sideways drag, a pinch). The view is a logical range (bar numbers): `tgt` is where it
+   Touch in the plot stays with the library (a sideways drag, a pinch); a finger on an axis is this module's: it stretches the axis as
+   the mouse does, two taps give it back (the user 2026-12-31: "y axis tidak bisa ke kecilin/ besari", ERRORS M1888). The view is a logical range (bar numbers): `tgt` is where it
    goes, `cur` what is drawn; `cur` chases `tgt` with exp(-dt/tau), the same at 60 Hz and 144 Hz, and the frame loop
    runs only while something moves. A range set by other code (a timeframe button, a synced chart) is taken as is.
    The constants are the guide's (taken from Coinglass' chart): FRICTION, ZOOM_TAU, ZOOM_STEP, AXIS_SPEED, Y_TAU_*.
@@ -28,6 +29,7 @@ export const NAV = {
   KEEP_BARS: 5,           // bars that always stay on screen when the view is moved past the data
   BOX_MIN: 8,             // px: a smaller Ctrl box is a click
   THROW_MS: 80,           // a release later than this after the last move does not glide
+  TAPS_MS: 320,           // two taps on an axis within this long give it back
 };
 
 export interface Range { from: number; to: number }
@@ -98,7 +100,7 @@ function cursorSheet() {
 export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): Nav {
   cursorSheet();
   const ts = chart.timeScale();
-  /* the library keeps touch (a sideways drag, a pinch) and draws the crosshair; the mouse is ours */
+  /* the library keeps touch in the plot (a sideways drag, a pinch) and draws the crosshair; the mouse and the axes are ours */
   chart.applyOptions({
     handleScroll: { mouseWheel: false, pressedMouseMove: false, horzTouchDrag: true, vertTouchDrag: false },
     handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: false, axisDoubleClickReset: false },
@@ -344,14 +346,20 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   /* armed in the capture phase, started when the press comes back up to the chart's box: a press the drawing layer takes
      (a drawing or its anchor stops the event) never comes back, so a dragged drawing never moves the chart (ERRORS M422) */
   let armed: Drag | null = null;
+  /** a press at (x, y): of an axis, which it will stretch, or of the plot; null for an axis with nothing on it */
+  function pressed(a: Area, x: number, y: number): Drag | null {
+    sync();
+    const d: Drag = { mode: 'pan', area: a, x, y, t: now(), start: { ...tgt }, moved: false, scales: [] };
+    if (a.kind === 'axis') { const ps = scale(a.pane, a.side!), v = vis(ps); if (!ps || !v || !isNormal(ps)) return null; d.mode = 'axis'; d.ps = ps; d.v = { from: v.from, to: v.to } }
+    else if (a.kind === 'time') d.mode = 'time';
+    return d;
+  }
   function onDownCapture(e: PointerEvent) {
     armed = null;
     if (e.button !== 0 || e.pointerType === 'touch' || opt.blocked?.()) return;
     const a = areaAt(e.clientX, e.clientY); if (!a) return;
-    sync();
-    const d: Drag = { mode: 'pan', area: a, x: e.clientX, y: e.clientY, t: now(), start: { ...tgt }, moved: false, scales: [] };
-    if (a.kind === 'axis') { const ps = scale(a.pane, a.side!), v = vis(ps); if (!ps || !v || !isNormal(ps)) return; d.mode = 'axis'; d.ps = ps; d.v = { from: v.from, to: v.to } }
-    else if (a.kind === 'time') d.mode = 'time';
+    const d = pressed(a, e.clientX, e.clientY); if (!d) return;
+    if (d.mode !== 'pan') { /* an axis */ }
     else if (e.ctrlKey || e.metaKey) d.mode = opt.pickBox ? 'pick' : 'box';
     else if (e.shiftKey && opt.pickBox) d.mode = 'box';
     else d.scales = scalesOf(a.pane).filter(ps => manual(ps) && isNormal(ps)).map(ps => {
@@ -360,16 +368,20 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     });
     armed = d;
   }
+  const take = (d: Drag) => { drag = d; gliding = false; vel = 0; cur.from = tgt.from; cur.to = tgt.to };
   function onDown(e: PointerEvent) {
     if (!armed) return;
-    drag = armed; armed = null;
-    gliding = false; vel = 0; cur.from = tgt.from; cur.to = tgt.to;
+    take(armed); armed = null; if (!drag) return;
     if (drag.mode !== 'pan') e.preventDefault();
     document.documentElement.classList.add(drag.mode === 'axis' ? 'nav-ns' : drag.mode === 'time' ? 'nav-ew' : drag.mode === 'box' || drag.mode === 'pick' ? 'nav-box-on' : 'nav-grab');
   }
   function onMove(e: PointerEvent) {
-    const d = drag; if (!d) return;
+    if (!drag || e.pointerType === 'touch') return;
     if (!(e.buttons & 1)) { onUp(e); return }
+    moveTo(e);
+  }
+  function moveTo(e: { clientX: number; clientY: number }) {
+    const d = drag; if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.moved && Math.hypot(dx, dy) < 2) return;
     d.moved = true;
@@ -398,7 +410,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     }
   }
   function onUp(e: PointerEvent) {
-    const d = drag; if (!d) return;
+    const d = drag; if (!d || e.pointerType === 'touch') return;
     drag = null;
     document.documentElement.classList.remove('nav-grab', 'nav-ns', 'nav-ew', 'nav-box-on');
     if (d.mode === 'pan' && d.moved && now() - d.t < NAV.THROW_MS && Math.abs(vel) > 60) { gliding = true; kick() }
@@ -426,9 +438,39 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   }
   function onDbl(e: MouseEvent) {
     const a = areaAt(e.clientX, e.clientY); if (!a || a.kind === 'plot') return;    // a double-click in the plot is the page's (a pane's maximise)
-    e.preventDefault(); e.stopPropagation();
-    if (a.kind === 'axis') { const ps = scale(a.pane, a.side!); if (ps) leaveManual(ps, a.pane, a.side!) }
+    e.preventDefault(); e.stopPropagation(); giveBack(a);
+  }
+  /** an axis back to its default: a price axis to the auto-fit, the dates to the first view (C5) */
+  function giveBack(a: Area) {
+    if (a.kind === 'axis') { const ps = scale(a.pane, a.side!); if (ps && manual(ps)) leaveManual(ps, a.pane, a.side!) }
     else { const h = opt.home?.(); if (h) nav.goTo(h) }
+  }
+
+  /* ---- a finger on an axis (C4, C5, C12; ERRORS M1888). The library's own axis drag is off for the mouse and with it for a finger, and it calls a finger's
+     drag along a price axis the page's scroll. A price axis takes a finger that goes up or down, the dates' one that goes sideways; the first move says
+     which, and only what is taken is kept from the page. What lies over the chart (a button, a drawing's anchor) keeps its touch: an axis is the chart's own
+     canvas. A second finger ends it: a pinch is the library's. ---- */
+  let finger: Drag | null = null, tap = { t: -Infinity, on: '' };
+  const letGo = () => { if (finger && drag === finger) drag = null; finger = null };
+  /** a price axis set by hand no longer follows the bars: a finger in the plot then moves the prices as well, as the mouse does; where the page or a window
+      around the chart scrolls, up and down stays its scroll */
+  let freeY = false;
+  const scrolls = () => { for (let p: HTMLElement | null = el; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (p.scrollHeight > p.clientHeight + 1 && (o === 'auto' || o === 'scroll' || p === document.documentElement && o !== 'hidden')) return true } return false };
+  function onTouchStart(e: TouchEvent) {
+    letGo(); if (e.touches.length !== 1 || !(e.target instanceof HTMLCanvasElement) || opt.blocked?.()) return;
+    const f = e.touches[0], a = areaAt(f.clientX, f.clientY); if (!a) return;
+    if (a.kind !== 'plot') { finger = pressed(a, f.clientX, f.clientY); return }
+    const free = scalesOf(a.pane).some(manual) && !scrolls(); if (free !== freeY) { freeY = free; chart.applyOptions({ handleScroll: { vertTouchDrag: free } }) }
+  }
+  function onTouchMove(e: TouchEvent) {
+    const d = finger, f = e.touches[0]; if (!d || !f) return;
+    if (drag !== d) { const dx = Math.abs(f.clientX - d.x), dy = Math.abs(f.clientY - d.y); if (d.mode === 'axis' ? dx > dy : dy > dx) { finger = null; return } take(d) }
+    if (e.cancelable) e.preventDefault(); moveTo(f);
+  }
+  function onTouchEnd(e: TouchEvent) {
+    const d = finger; letGo(); if (!d || e.type === 'touchcancel') return;
+    const on = d.area.kind + d.area.pane + (d.area.side ?? ''), t = now(), twice = !d.moved && tap.on === on && t - tap.t < NAV.TAPS_MS;
+    tap = d.moved || twice ? { t: -Infinity, on: '' } : { t, on }; if (twice) { e.preventDefault(); giveBack(d.area) }
   }
 
   el.addEventListener('wheel', onWheel, { passive: false });
@@ -438,6 +480,8 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
   el.addEventListener('dblclick', onDbl, true);
+  el.addEventListener('touchstart', onTouchStart, { capture: true, passive: true }); el.addEventListener('touchmove', onTouchMove, { passive: false });
+  el.addEventListener('touchend', onTouchEnd); el.addEventListener('touchcancel', onTouchEnd);
 
   const nav: Nav = {
     /** glide to a range (a reset, a timeframe) */
@@ -452,6 +496,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
       el.removeEventListener('wheel', onWheel); el.removeEventListener('pointerdown', onDownCapture, true);
       el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl, true);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+      el.removeEventListener('touchstart', onTouchStart, true); el.removeEventListener('touchmove', onTouchMove); el.removeEventListener('touchend', onTouchEnd); el.removeEventListener('touchcancel', onTouchEnd);
       box.remove(); chart.addSeries = addSeries; chart.removeSeries = removeSeries; ts.setVisibleLogicalRange = orderSet;
     },
   };

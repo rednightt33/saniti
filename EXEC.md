@@ -33149,8 +33149,19 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
   `SCREENER_ONBOARDING.md` bergeser (M1885); sisa data satu tes menjatuhkan tes lain sesudah pembagian kelompok tes berubah (M1886). Bukan dari pekerjaan ini: sepuluh tes hak akses akun database merah sejak migrasi `20261231_150` (M1884, diperbaiki sesi lain di `de5b8d1af`).
   Diperbaiki, dan dikirim ke `main` dengan izin user (2026-12-31: "kirim perbaikan ke main").
 
+### Sesudah dicoba user di iPhone (2026-12-31)
+
+- **Sumbu chart (user: "y axis tidak bisa ke kecilin/ besari khusus charr termian, dan chart lainnya juga sptnya yg tradingview"):** jari sekarang bisa meregangkan sumbu harga dan sumbu tanggal di semua chart TradingView, dua ketukan mengembalikannya (M1888,
+  `CHART_INTERACTIONS.md` C12). Kolom harga Terminal di layar tinggi kembali sempit (M1889).
+- **Menu kiri (user: "gimana caranya kita bisa mendisplay panel ini agar tidak terlihat terlalu flat", sepuluh opsi, lalu "1 aja"):** opsi 1, "Grup berjudul": Market, Stocks, Brokers, AI and signals; yang terbuka ditandai garis, tebal dan tinta. Kelompoknya di
+  `static/edge-app.js` `PAGE_GROUPS`; tab lab menyebut kelompoknya di `catalog/lab_tabs.json` (`group`); halaman tanpa kelompok muncul terakhir di bawah "More". Beda dari gambar: tinggi baris 44 px (gambar 40), karena aturan sentuh 44 px (UD72). Panah kecil di atas
+  baris bawah diganti ujung daftar yang memudar. Menu desktop tidak berubah.
+- **Status:** di branch, belum di beta.
+
 ### Menunggu user
 
+- Izin memasang perbaikan sumbu dan menu berkelompok ke beta.
+- Sumbu harga dengan jari di chart buatan EDGE sendiri (Sector Analysis, Pattern Scan, Leaderboard, Overview, Strategy Monitor): sekarang naik-turun di sana adalah gulir halaman.
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
 - Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).

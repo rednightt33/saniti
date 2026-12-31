@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPlaywright } from '../../docs/known-slop/probe/slop_probe.mjs';
+import { axisFinger } from '../charts/axis_finger.mjs';
 import { serve } from '../terminal_api/terminal_look/serve.mjs';
 
 const SHOTS = process.env.SHOTS, BAR = 52; let bad = 0;
@@ -76,13 +77,17 @@ async function phone(w, h) {
   await tap(f, '.ps-x'); say('they are back in the panel after', await f.evaluate(() => !!document.querySelector('#flowHead #flowSummary') && !!document.querySelector('#flowHead #flowFilters') && !!document.querySelector('#flowBody #tglCum')));
   // another timeframe builds the page again in place: the row, the axes and the head with it
   await tap(f, '.ph-tf'); await f.locator('.ps .ph-ops button', { hasText: 'W' }).tap(); await f.waitForFunction(() => document.querySelector('.ph-tf b')?.textContent === 'W' && !document.querySelector('.ps') && document.querySelector('#chart canvas'), null, { timeout: 9000 }); await sleep(1200);
-  const wk = await plot(f); say('a week\'s candles, laid out the same', wk.left < 60 && wk.right === 0 && await f.evaluate(() => document.querySelectorAll('.ph-bar').length === 1 && document.documentElement.dataset.head === 'bar'), JSON.stringify(wk));
+  const wk = await plot(f); say('a week\'s candles, laid out the same', wk.left < 64 && wk.right === 0 && await f.evaluate(() => document.querySelectorAll('.ph-bar').length === 1 && document.documentElement.dataset.head === 'bar'), JSON.stringify(wk));
+  // a finger on the axes (ERRORS M1888), on the chart, a pane of its own and the Flow Timeline where the screen has room for it
+  const flowIn = await f.evaluate(() => document.querySelector('#flowChart').offsetHeight > 60), panes = await f.evaluate(() => { const c = document.querySelector('#chart').__smoothNav.chart; return c.panes().map((_, k) => k).filter(k => k && (() => { try { return !!c.priceScale('left', k).getVisibleRange() } catch { return false } })()) });
+  if (h > 800) say('a tall screen shows the Flow Timeline, its figures without Rp in the same narrow column (ERRORS M1889)', flowIn && (await plot(f)).left < 64);
+  for (const [n, q, o] of [['chart', '#chart', {}], ...panes.slice(0, 1).map(k => ['pane', '#chart', { pane: k }]), ...(flowIn ? [['Flow Timeline', '#flowChart', {}]] : [])]) { const wrong = await axisFinger(p, f, q, o); say(`a finger stretches the axes: ${n}`, !wrong.length, wrong.join('; ')) }
   // the pull
   await tap(f, foot(5)); const g = await f.locator('.ps-h').boundingBox(); await p.mouse.move(w / 2, g.y + 12); await p.mouse.down(); await p.mouse.move(w / 2, g.y + 60, { steps: 4 }); await p.mouse.move(w / 2, g.y + 110, { steps: 4 }); await p.mouse.up(); await sleep(300); say('a pull down closes a sheet', !await f.locator('.ps').count());
   // EDGE's bar away (the phone lying): the Terminal of before
   await p.evaluate(() => document.documentElement.removeAttribute('data-phone-bar')); await sleep(1200); const d = await plot(f);
   say('without EDGE\'s bar it is as before: toolbar, tools, both axes', d.left >= 112 && d.right > 0 && await f.evaluate(() => getComputedStyle(document.querySelector('.tvbar')).visibility === 'visible' && document.querySelector('.dr-bar').offsetWidth === 41 && !document.querySelector('.ph-bar').offsetWidth), JSON.stringify(d));
-  await p.evaluate(() => document.documentElement.setAttribute('data-phone-bar', '')); await sleep(1200); const u = await plot(f); say('and back', u.left < 60 && u.right === 0, JSON.stringify(u));
+  await p.evaluate(() => document.documentElement.setAttribute('data-phone-bar', '')); await sleep(1200); const u = await plot(f); say('and back', u.left < 64 && u.right === 0, JSON.stringify(u));
 }
 /** the prices do not come: the Terminal's own toolbar stays, so another instrument can be picked */
 async function failed() {
@@ -95,5 +100,5 @@ async function desktop() {
   const { f, shot } = await open(1440, 900, false), d = await plot(f); await shot('open');
   ok('1440 a desktop is as it was', d.left >= 112 && await f.evaluate(() => document.documentElement.dataset.head === 'page' && !['.ph-bar', '.ph-hid', '.ph-net', '.ph-flt'].some(q => document.querySelector(q).offsetWidth) && document.querySelector('.tvbar').getBoundingClientRect().top === 0 && document.querySelector('.dr-bar').offsetWidth === 41), JSON.stringify(d));
 }
-for (const r of await Promise.allSettled([phone(390, 716), phone(360, 640), desktop(), failed()])) if (r.status === 'rejected') ok('ran to its end', false, String(r.reason).slice(0, 500));
+for (const r of await Promise.allSettled([phone(390, 844), phone(360, 640), desktop(), failed()])) if (r.status === 'rejected') ok('ran to its end', false, String(r.reason).slice(0, 500));
 await b.close(); S.close(); console.log(bad ? `FAILED: ${bad}` : 'ALL OK'); process.exit(bad ? 1 : 0);

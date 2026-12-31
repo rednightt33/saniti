@@ -386,7 +386,7 @@ const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"
 const LAB_TAB_ID = /^[a-z][a-z0-9_]{0,31}$/, LAB_ICON_D = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{1,400}$/;
 const labTabOk = t => !!t && typeof t === "object" && LAB_TAB_ID.test(t.id) && typeof t.label === "string" && t.label.length > 0 && t.label.length <= 40
     && t.path === `/${t.id}` && t.app === `/${t.id}-app/` && Array.isArray(t.icon) && t.icon.length > 0 && t.icon.length <= 12
-    && t.icon.every(d => typeof d === "string" && LAB_ICON_D.test(d)) && !nav.some(([, r]) => r === t.id) && !TAB_PATHS[t.path];
+    && t.icon.every(d => typeof d === "string" && LAB_ICON_D.test(d)) && (t.group === undefined || typeof t.group === "string") && !nav.some(([, r]) => r === t.id) && !TAB_PATHS[t.path];
 const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(list) ? list.filter(labTabOk) : []; };
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
@@ -395,6 +395,16 @@ const labTab = tab => labTabs().find(t => t.id === tab) || null;
 const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
     : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
 const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];
+/* the phone's menu stands in groups (EXEC-MOBILE-LOOK, the user 2026-12-31: "agar tidak terlihat terlalu flat", then option 1 of ten, "Grup berjudul"): which pages
+   stand together, in which order. "*": where a lab tab stands that names the group in its own data (catalog/lab_tabs.json). A page in no group comes last under its
+   own title, so a new page is never missing */
+const PAGE_GROUPS = [["market", ["overview", "sector", "corp_actions"]], ["stocks", ["terminal", "watchlist", "backtest", "screener", "screener2", "radar", "pattern_scan"]],
+    ["brokers", ["broker_pnl", "leaderboard"]], ["ai", ["monitor", "*", "alerts"]]];
+const menuGroups = pages => {
+    const left = new Map(pages.map(p => [p[1], p])), take = r => { const p = left.get(r); left.delete(r); return p ? [p] : []; };
+    const groups = PAGE_GROUPS.map(([key, ids]) => [key, ids.flatMap(r => r === "*" ? [...left.keys()].filter(x => labTab(x)?.group === key).flatMap(take) : take(r))]);
+    return [...groups, ["more", [...left.values()]]].filter(([, list]) => list.length);
+};
 // the tab of a workspace path: one this file names, else a lab tab's address
 const tabOfPath = path => TAB_PATHS[path] || labTabs().find(t => t.path === path)?.id;
 // the rail icon of a page: its nav<Key> icon, or the lab tab's own (its path data, drawn in the rail's outline)
@@ -1050,8 +1060,8 @@ function dragClose(panel, grip, side, close) {
 /* the phone's pages, from the left under their button; below them the account and Contact support (EXEC-MOBILE-LOOK) */
 function PagesMenu({ route, go, close, foot }) {
  const view = currentView, side = (view.refs.side ??= { current: null }), list = (view.refs.list ??= { current: null });
- // the mark that pages stand below the last one shown
- const more = () => list.current?.toggleAttribute("data-more", list.current.scrollTop + list.current.clientHeight < list.current.scrollHeight - 4);
+ // the marks that pages stand below the last one shown, and above the first
+ const more = () => { const l = list.current; if (!l) return; l.toggleAttribute("data-more", l.scrollTop + l.clientHeight < l.scrollHeight - 4); l.toggleAttribute("data-less", l.scrollTop > 4); };
  onLifecycle(view, "more", () => { more(); }, undefined);
  onLifecycle(view, "panel", () => {
    const key = e => {
@@ -1064,7 +1074,7 @@ function PagesMenu({ route, go, close, foot }) {
    const off = onAllDocuments("keydown", key);                   // ERRORS M611: a page's frame too
    list.current.addEventListener("scroll", more, { passive: true }); addEventListener("resize", more);
    dragClose(side.current, side.current, "left", close);
-   requestAnimationFrame(() => { const now = list.current?.querySelector('[aria-current="page"]') || list.current?.querySelector("button"); now?.focus(); now?.scrollIntoView({ block: "nearest" }); });
+   requestAnimationFrame(() => { const now = list.current?.querySelector('[aria-current="page"]') || list.current?.querySelector("button"); now?.focus({ preventScroll: true }); now?.scrollIntoView({ block: "nearest" }); });
    return () => { off(); removeEventListener("resize", more); };
  }, []);
  return element("div", { className: "pages-back", onMouseDown: e => { if (e.target === e.currentTarget) close(); } },
@@ -1072,10 +1082,12 @@ function PagesMenu({ route, go, close, foot }) {
      element("div", { className: "pages-head" }, element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }), element("strong", null, "EDGE"),
        element(IconButton, { icon: "close", title: "Close", onClick: () => close() })),
      element("div", { ref: list, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
-       railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
+       menuGroups(railNav().filter(navShown)).map(([key, pages]) => element("div", { key, className: "pages-group", role: "group", "aria-label": EdgeLabels.shell.pageGroups[key] },
+         element("div", { className: "pages-title", "aria-hidden": "true" }, EdgeLabels.shell.pageGroups[key]),
+         pages.map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
          return element("button", { key: label, type: "button", role: "menuitem", "aria-current": active ? "page" : undefined,
            className: `pages-${r} ${active ? "active" : ""}`, onClick: () => { close(false); go(r); } },
-           element(Icon, { name: navIcon(r), size: 18 }), element("span", null, label)); })),
+           element(Icon, { name: navIcon(r), size: 18 }), element("span", null, label)); })))),
      foot.length > 0 && element("div", { className: "pages-foot" }, foot.map(([icon, name, text, run]) => element("button", { key: text, type: "button", "aria-label": name, onClick: () => { close(false); run(); } },
        element(Icon, { name: icon, size: 18 }), element("span", null, text))))));
 }
