@@ -356,6 +356,7 @@ names what to measure.
 - **Examples.** M1824 (a count of 0 on a week chart where four of five signs had no 300 candles), M1825 (a percentile of a series that is mostly zero: 8 cents "unusual"; try a limit on the quietest coin), M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
+  M1896 (one trade whose target was under 0 rolled back everything two engines had to write, every five seconds: each item of a batch is written, and refused, by itself), M1894 (settings built from the setups that answered, and written back whole: those of the silent engine were gone).
 
 ### KS-15 Floating point and rounding read as exact
 
@@ -842,6 +843,7 @@ names what to measure.
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
 - **Examples.** M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+  M1895 (which engine reads a coin was learnt from the answers since the start: one that never answered was missed by nobody), M1891 (of two sources of one coin the first was read, alive or not).
 
 ## Index
 
@@ -1681,6 +1683,19 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
+| M1887 | The rows of Trading settings lay over one another on a phone | KS-08 |
+| M1888 | An AI strategy's entry told ten minutes after the close, five after its price | KS-21, KS-23 |
+| M1889 | A strategy judged before every candle it reads had come | KS-23, KS-24 |
+| M1890 | A trade opened hours later at the price of its signal's day | KS-24 |
+| M1891 | A coin two engines read stood still with the first of them | KS-24, KS-45 |
+| M1892 | Trade lists wider than their card, without long or short, and "0.00" and "ai_354" for a strategy taken off | KS-01, KS-14, KS-21, KS-35 |
+| M1893 | A press on a switch lost to a redraw | KS-10 |
+| M1894 | A save lost what was set for the strategies of an engine that was away | KS-14, KS-27 |
+| M1895 | A silent engine not told once EDGE had started anew | KS-45 |
+| M1896 | One row with broken figures stopped every strategy of both engines | KS-14 |
+| M1897 | Four small ones where an engine or the database comes back | KS-20, KS-45 |
+| M1898 | Telegram said less, or other, than EDGE knew of a signal | KS-14, KS-23, KS-45 |
+| M1899 | A newer version of a strategy opened a second trade of it | KS-24 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1698,8 +1713,8 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-10**: `check/C1207/C1207-D04`, `check/C1207/C1207-D05`, `check/C1207/C1207-E03`, `check/C1207/C1207-F05`, `check/C1207/C1207-H07`
 - **KS-11**: `check/C1207/C1207-H02`, `check/C1207/C1207-H06`, `check/C1207/C1207-I02`, `check/C1207/C1207-I04`
 - **KS-12**: `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `a2-3e/wf_0f14e7f0-edd/SHELL-2`, `example-mode/wf_33a88511-3e1/pages-shell-example-no-reread`, `example-mode/wf_33a88511-3e1/pages-shell-backtest-panel-state`, `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`, `round-2026-11-22/round:C3-6`
-- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`, `agents_20261224-all-r1/A1-F4`, `agents_20261230-screener-audit3/process-12`
-- **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`, `agents_20261230-coin-alerts-audit/A5-2-F8`
+- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`, `agents_20261224-all-r1/A1-F4`, `agents_20261230-screener-audit3/process-12`, `agents_20261231-strategy/E5.9`
+- **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`, `agents_20261230-coin-alerts-audit/A5-2-F8`, `agents_20261231-strategy/A1.8`
 - **KS-15**: `check/C1207/C1207-A01`, `check/C1207/C1207-B02`, `check/C1207/C1207-D10`, `check/C1207/C1207-G01`, `check/C1207/C1207-G03`
 - **KS-16**: `check/C1207/C1207-A06`, `check/C1207/C1207-B04`, `check/C1207/C1207-C04`, `check/C1207/C1207-G02`
 - **KS-18**: `example-mode/wf_33a88511-3e1/guest-exposure-4`, `example-mode/wf_33a88511-3e1/capture-publisher-1`, `example-mode/wf_33a88511-3e1/records-promotion-1`
@@ -1707,14 +1722,14 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-20**: `recheck-r1/R1-5`, `3f/TR-10`, `wf_c72ae04c-a73/round:R1-5`
 - **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`, `agents_20261226-cp-consistency-r1/E4-1`, `agents_20261230-screener-audit3/figures-10`
 - **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`, `agents_20261230-coin-alerts-audit/A5-3-F13`, `agents_20261230-coin-alerts-audit/A5-5-F9`, `agents_20261230-screener-audit3/abuse-2`, `agents_20261230-screener-audit3/abuse-6`
-- **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`
-- **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`, `agents_20261230-screener-audit3/process-15`
+- **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`, `agents_20261231-strategy/C3.2`, `agents_20261231-strategy/C3.3`, `agents_20261231-strategy/C3.9`
+- **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`, `agents_20261230-screener-audit3/process-15`, `agents_20261231-strategy/C3.6`
 - **KS-25**: `recheck-r1/R1-16`, `recheck-r2/R2-37`, `live-site/wf_0799ce99-16e/accounts:ACC-5`, `live-site/wf_0799ce99-16e/shared:SH3`, `a2-3e/wf_90d1d0d6-db9/ATK-1`, `a2-3e/wf_90d1d0d6-db9/ATK-2`, `a2-3e/wf_90d1d0d6-db9/ATK-3`, `a2-3e/wf_90d1d0d6-db9/CW-1`, `a2-3e/wf_90d1d0d6-db9/CW-2`, `a2-3e/wf_90d1d0d6-db9/A2C-1`, `phase4/wf_9a01b336-48e/gates-2`, `phase4/wf_9a01b336-48e/actions-1`, `phase4/wf_9a01b336-48e/actions-2`, `phase4/wf_9a01b336-48e/deploy-2`, `wf_c72ae04c-a73/a2-3e:CW-2`, `round-2026-11-22/round:R1-16`
 - **KS-26**: `check-3c/wf_02484734-f40/C3-9`, `a2-3e/wf_0f14e7f0-edd/3E-CW-1`, `3f/CAT-3`, `example-mode/wf_33a88511-3e1/guest-exposure-6`, `example-mode/wf_33a88511-3e1/pages-shell-ended-plan-example`, `wf_c72ae04c-a73/round:L2-CAT-3`, `check/C1207/C1207-C02`
 - **KS-27**: `recheck-r1/R1-2`, `recheck-r2/R2-36`, `live-site/wf_b98c2b6c-166/site:S1`, `live-site/wf_b98c2b6c-166/site:S2`, `live-site/wf_0799ce99-16e/accounts:ACC-4`, `live-site/wf_0799ce99-16e/visitor:F3`, `live-site/wf_0799ce99-16e/shared:SH1`, `live-site/wf_0799ce99-16e/shared:SH2`, `live-site/wf_0799ce99-16e/ops:F2`, `live-site/wf_0799ce99-16e/ops:F3`, `live-site/wf_0799ce99-16e/ops:F6`, `live-site/wf_0799ce99-16e/ops:F7`, `live-site/wf_0799ce99-16e/ops:F8`, `live-site/wf_0799ce99-16e/ops:F11`, `phase4/wf_9a01b336-48e/actions-4`, `wf_c72ae04c-a73/round:SH1`, `wf_c72ae04c-a73/deploy-compat`
 - **KS-28**: `recheck-r2/R2-25`, `live-site/wf_0799ce99-16e/accounts:ACC-6`, `live-site/wf_0799ce99-16e/ops:F10`, `phase4/wf_9a01b336-48e/support-2`
 - **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
-- **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`
+- **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`, `agents_20261231-strategy/D4.7`
 - **KS-44**: `agents_20261228-screener-r1/dialogue-9`, `agents_20261230-futures-audit/A3-1-F9`, `agents_20261230-screener-audit3/figures-9`
-- **KS-45**: `agents_20261230-coin-alerts-audit/A5-1-F9`
+- **KS-45**: `agents_20261230-coin-alerts-audit/A5-1-F9`, `agents_20261231-strategy/A1.4`, `agents_20261231-strategy/B2.7`

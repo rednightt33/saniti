@@ -1656,6 +1656,1354 @@
    "from": "fix"
   },
   {
+   "key": "agents_20261231-strategy/A1.1",
+   "finding_id": "A1.1",
+   "title": "A save or a switch erases what the owner set for the engine that is away",
+   "errors": [
+    "M1894"
+   ],
+   "finding": "1.1 (berat) Saving Trading settings, or turning one row's switch, while one engine has been silent since edge-bff started erases the other engine's settings and switches; rows the owner switched off then open trades (KS-24, KS-14) - Reproduce: `pytest tests/test_a1.py -k \"settings_saved or switch_of_merah\" -s`. ETH row of ai_354 off, ai_336 \"signals only\" (risk 0.5). Restart edge-bff with the asset-indicator-worker not answering. (a) save settings as PUT /settings does, or (b) switch merah_d off as POST /trade does. Engine returns, signals arrive. - Expected: the other engine's settings and `off` rows stay; no trade. - Actual: stored `off` becomes [], ai_354/ai_336 entries are gone; both signals are bought/sold at default 2% risk (\"Paper bought at 50.00 ... risk $20\", \"Paper sold short at 50.00\"). No warning. - Evidence: apps/edge-bff/app/strategy.py:183-187 (`settings_with_defaults` keeps only setups of the answers), 200-202 (`tidy` drops `off` rows of setups not in it), 271-274 (`switch`), 240 (`save` keeps only `sides`/`off` of the stored row), 763 (`checked_settings` over `self.got['setups']`). - Trigger: an edge-bff start while that engine is down, restarting, or slower than the 10 s timeout. The reverse case (strategy-worker silent) erases Merah's risk/mode the same way (same code, only the AI-silent direction run). Also any save drops the settings of a removed strategy.",
+   "fix_note": "ERRORS M1894, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1894 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1894",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.2",
+   "finding_id": "A1.2",
+   "title": "An AI entry told ten minutes after the close",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "1.2 (berat) AI rows: nothing is told at the close; 6 minutes later \"Paper enters at the next candle\" (that candle has already opened); the price comes 10 minutes after the close (conflict with owner rules 2 and 3; KS-21) - Reproduce: `pytest tests/test_a1.py -k timeline -s` (real Keeper) and `follow.ts` (real setups.ts). - Expected: the signal told at the close, the entry when the 08:05 candle opens (C+5 min), as Merah is. - Actual: C+360 s \"Buy signal ... Paper enters at the next candle.\"; C+600 s \"Paper bought at 50.00\". follow(): at 08:05:05 and 08:09:59 \"no entry yet\", at 08:10:05 \"entry at 08:05\". - Evidence: apps/asset-indicator-worker/src/setups.ts:188-195 reads only closed candles (the strategy-worker uses the running one: apps/strategy-worker/src/engine-room.ts `follow`, `w.forming`); apps/edge-bff/app/strategy.py:476 (no note for a signal paper takes), 480 (wait note at close + enters_after + 60 s). STRATEGY_FORMULAS.md line 107 says \"beberapa detik sesudah candle-nya tutup, begitu harga buka candle berikutnya ada\"; not true for AI rows. Merah on the beta: close 08:15:00, message queued 08:15:21, sent 08:15:26. - Same cause, worse on quiet coins: CVX has no 5m candle at C+5 on 89 of 1087 hour closes (25 waits over 5 min, longest 45), so the price message is that much later.",
+   "fix_note": "ERRORS M1888, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de548ee1b",
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.3",
+   "finding_id": "A1.3",
+   "title": "A stop too far, or a signal read late, is stored and never told",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "1.3 (sedang; conflict between a rule and the owner's request) A stop too far at the signal close, and a signal read over 10 minutes late, are stored but never told - Reproduce: `-k \"r_late or r_far_at_signal\"`: row skipped, no message. - Expected (task: \"Alasannya harus tersimpan dan diberitahukan\"): stored and told. Rule: STRATEGY_FORMULAS.md line 109 \"disimpan tanpa pesan\"; strategy.py:466. - Size: 8 of 23 Merah signals in 28 days, 19 of 41 since 11-04. The owner never hears of about a third to a half of Merah's signals. - Same silence covers: edge-bff or an engine down over 10 min, a row the engine \"could not judge\" for a while (only an edge-bff log line, and the row leaves the table), contract data more than 10 min late (last one from code reading, not run).",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.4",
+   "finding_id": "A1.4",
+   "title": "The reason of a declined strategy waits for the entry message of another",
+   "errors": [],
+   "finding": "1.4 (ringan) A declined row's reason travels only with another row's entry message - Reproduce: `-k mixed_batch`: merah_a taken, merah_c off, same candle; strategy-worker silent 70 min. - Actual: the only signal message names Merah A alone (\"Paper enters at the next candle\"); \"Merah C: Signal only\" arrives after the engine returns, inside \"Paper bought at 100.00\". - Evidence: strategy.py:476, 480-486, 443.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.5",
+   "finding_id": "A1.5",
+   "title": "A signal that never gets an entry stays \"entering\"",
+   "errors": [
+    "M1890"
+   ],
+   "finding": "1.5 (ringan, latent) A signal that never gets an entry stays \"entering\" for ever - Reproduce: `-k entry_never` (engine answers `error` for the trade): 3 days later the row's new signal is skipped \"this signal already has an open trade\", though none was ever opened; the slot of 6 stays taken; no message says the first was not bought. - Evidence: strategy.py `follow` only logs `a['error']` once; no expiry for `entering`. No realistic trigger shown (a coin that leaves the engine's list, or a permanent candle hole).",
+   "fix_note": "ERRORS M1890, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1890 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1890",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.6",
+   "finding_id": "A1.6",
+   "title": "Two strategies with one title: the second message is dropped",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "1.6 (ringan) Two strategies with one title: the second message of a candle is dropped - Reproduce: `-k same_title`: two declined signals, firing ids identical. telegram_alerts.py:304-308 inserts ON CONFLICT DO NOTHING and returns \"sent\", so nothing is logged. - Evidence: strategy.py:127-128 (id from names); titles are not checked unique (app/strategy_added.py `add`). claude-4's and claude-7's `short_long_baru_eth_cvx` get the same default title. (KS-20)",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.7",
+   "finding_id": "A1.7",
+   "title": "A new version opens a second trade of one strategy on one coin",
+   "errors": [
+    "M1899"
+   ],
+   "finding": "1.7 (ringan) Adding the AI's new version while the old trade runs gives a second trade of the same strategy on the same coin - Reproduce: `-k new_version`: ai_354 open, removed, version 2 added as ai_355, its signal is bought; both named \"Tembus 20 hari\". - Expected (one trade a strategy and coin): \"already open\". Cause: `skip` keys on (ticker, setup) and the setup id changes with the version.",
+   "fix_note": "ERRORS M1899, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1899 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1899",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/A1.8",
+   "finding_id": "A1.8",
+   "title": "A signal the candles take back before its entry is bought all the same",
+   "errors": [],
+   "finding": "1.8 (ringan) A signal the candles take back before its entry is still bought, and the message does not say so - Reproduce: `-k gone_before`: status open, gone_at set, message \"Paper bought at 50.00\". - Evidence: strategy.py `follow` never reads gone_at. For AI rows the window is 5-10 minutes. STRATEGY_FORMULAS section 8 speaks of following a trade, not of opening one.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (4)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.1",
+   "finding_id": "B2.1",
+   "title": "Every AI entry is told five minutes after its price existed",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "2.1 BERAT: every AI strategy entry is told about 10 minutes after the close, 5 minutes after its price existed; the first message comes at 6 minutes and says something false - Reproduce: test_clock.py -k clock (also -k phases, -k quiet). - Expected (STRATEGY_FORMULAS section 8; UD1003 in EXEC.md): one message, seconds after the entry price exists (about close+5 min), with what Paper did. - Actual (HYPE long 1h, close 30 Dec 22:00): stored +8 s; +363 s \"Buy signal at 65.44. ... stop 63.93, 2.3% away. Paper enters at the next candle.\"; +608 s \"Paper bought at 65.52 ... Stop 64.01\". Same for 1h/4h, long/short (8 closes, 9 entries). At +363 s the entry candle had been open 63 s, and the stop in that message (laid from the signal close) is not the trade's stop. - Quiet coin (CVX, the 5m candle at close+5m has no trade: 90 of 1090 hour closes, 7 of 30 test signals): price message at +908 to +1053 s (15-17.5 min), first message still says \"next candle\". - Cause: apps/asset-indicator-worker/src/setups.ts:189-193 `follow` reads only closed 5m bars; src/live.ts `join` keeps of the running candle only its close (`forming`), not its open. apps/edge-bff/app/strategy.py `signals` (the `late` block, WAIT_SECONDS + enters_after) then sends the fallback message every time. The strategy-worker does use the running candle's open (engine-room.ts `follow`, `w.forming`). - Other places: all 15 AI ro",
+   "fix_note": "ERRORS M1888, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de548ee1b",
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.2",
+   "finding_id": "B2.2",
+   "title": "Paper buys at an old price after a gap",
+   "errors": [
+    "M1890"
+   ],
+   "finding": "2.2 BERAT: the 10-minute rule is checked only when the signal is first stored, not when Paper buys; after a gap it buys at an old price without saying so - Reproduce: -k down, case (a): signal stored at +8 s, edge-bff/engine away from +30 s to +3 h. - Expected: not bought (or told as old). - Actual: at +10803 s the trade is opened at 65.52, the price of 22:05 three hours earlier, message \"Paper bought at 65.52 | Stop ... | Time limit ...\" with no entry time. Its stop/target are then judged over the past 3 h. - Cause: strategy.py `follow` turns any 'entering' row into 'open' with no age check (LATE_SECONDS only in `skip`); `held_words` has no entry time. - Other places: same path for Merah (code). Also applies to a long candle hole of a quiet coin or a live-candle gap; the 'entering' row meanwhile holds one of the 6 slots and blocks its row. - Related, by design (STRATEGY_FORMULAS section 6/8), conflicts with owner point 3: a signal first seen at +598 s is bought at the price of +300 s (AI) or +0 s (Merah) (-k down case b).",
+   "fix_note": "ERRORS M1890, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1890 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1890",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.3",
+   "finding_id": "B2.3",
+   "title": "A rule judged before another coin's or timeframe's candle is there",
+   "errors": [
+    "M1889"
+   ],
+   "finding": "2.3 SEDANG: Setups judges a rule before the other timeframe's / other coin's candle is there, so a signal that does not exist is stored, told and bought - Reproduce: -k other (BTC's candles 90 s behind): HYPE test rule \"EMA cross on HYPE and BTC under its EMA\", close 16 Dec 22:00: signal stored, Paper opened at 62.04, both messages sent, `gone_at` set later; the trade stays open. Judged on complete candles the rule is not true at that close. - interleave.ts: while the worker lays a coin after a 4h close, a question can see that coin's 1h frame new and 4h frame old (observed for PEPE and RAY), or one coin new and another old. - Cause: setups.ts:101-106 `read` calls `rings` with whatever frames exist. The AI traders' live check waits (`there()`, room.ts:176 and 197); Setups has no such wait. KS-23/KS-24. - Other places: ai_457 (1h rule with its own 4h and BTC 4h conditions). The 90 s is forced; real windows are seconds (coin laid one after another, BTC is first in production's list), so it is possible but probably rare. Rate not measured.",
+   "fix_note": "ERRORS M1889, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1889 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1889",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "61a48cab9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.4",
+   "finding_id": "B2.4",
+   "title": "A signal skipped as late sends no Telegram",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "2.4 SEDANG (conflict between a rule and the owner's request): a signal skipped as \"late\" (or stop too far at the signal) sends no Telegram - -k down case (c): first read at +610 s: stored `skipped late`, zero messages. strategy.py `signals`: `if why not in ('late', 'stop_too_far')`. STRATEGY_FORMULAS section 8 says \"disimpan tanpa pesan\"; the owner asks that the reason is stored AND told. - Happens on: engine or beta restart/outage over 10 min, derivative feed late over 10 min for a contract condition (code). - The 10 minutes are measured from the right moment (the close of the signal candle, 1h and 4h alike): 590 s taken, 610 s not.",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.5",
+   "finding_id": "B2.5",
+   "title": "One message names one entry price for two entries",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "2.5 RINGAN: one combined message gives one entry price for two different entries - `signal_message` with two trades (65.00 and 65.52), no skip reason: text \"Paper bought at 65.00\" for both, the parts carry no price. strategy.py `signal_message` (`bought(group[0][0])`). - Reachable only when a Merah and an AI trade of the same coin, side and `signal_at` get their entries in the same exchange (after a gap as in 2.2). Demonstrated by calling the function, not through a whole flow.",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.6",
+   "finding_id": "B2.6",
+   "title": "A slow engine delays the other, and an entry comes a round later",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "2.6 RINGAN (code): the second exchange round and the serial engines - strategy.py `exchanged` reads the running trades BEFORE asking the engines, so a new signal is followed only on the next round (+5 s; visible: Merah stored +8, entry +13). - The two engines are asked one after the other (`got = {name: self.asked(...)}`), each with a 10 s timeout: a slow asset-indicator-worker delays Merah by up to 10 s per round. Not timed.",
+   "fix_note": "ERRORS M1888, Solution. The two are asked side by side; a round still ends when the slower one has answered, 10 seconds at most.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/B2.7",
+   "finding_id": "B2.7",
+   "title": "Stop and target are seen when the 5-minute candle closes",
+   "errors": [],
+   "finding": "2.7 RINGAN (code): stop, target and emergency stop are seen only when the 5m candle closes - setups.ts:198 and strategy-worker trades.ts `end` walk closed bars only. The exit price is right, but it is told up to 5 min after the touch, while STRATEGY_FORMULAS says the stop acts \"begitu harga menyentuhnya\". The page can show an open trade already past its stop.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.1",
+   "finding_id": "C3.1",
+   "title": "An AI entry told ten minutes after the close",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "3.1 BERAT: an AI signal is told 6 minutes after the close, its entry 10 minutes after - Reproduce: tests/test_agent3.py in copy/apps/edge-bff (real candles, real `follow`, real Keeper). - Expected (owner point 3; STRATEGY_FORMULAS.md section 8: one message \"a few seconds after its candle closes\"): signal at once; entry when its candle opens (close+5 min). - Actual: nothing for 6 min. Then \"Sell signal at 1,601.54 ... stop 1,646.09 ... Paper enters at the next candle\" (that candle is already running). At +10.1 min a second message \"Paper sold short at 1,601.89 / Stop 1,646.44\". Same in all 4 runs, so every AI signal gives two messages. - The first message's stop is not the trade's: 1,646.09 vs 1,646.44; CVX 0.8527 vs 0.8487; PEPE 0.000003647 vs 0.000003637. - Cause: the worker's frames hold closed candles only (asset-indicator-worker/src/live.ts:59), so `follow` (setups.ts:192-193) sees the open of the close+5 candle only when it closes. edge-bff/app/strategy.py:480 holds the \"signal alone\" note until close + 300 (`enters_after`) + 60 s; line 516 is its wording. - Also affected: the row in \"entering\" for 10 min shows \"Sold at the next open\" (strategy_monitor/src/app.ts:202); a pause or switch-off during those 10 min does not stop the entry (`follow` in strategy.py:411 checks neither; STRATEGY_FORMULAS section 6 speaks of \"a few seconds\"). The pause part is from code, not run. - ",
+   "fix_note": "ERRORS M1888, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de548ee1b",
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.2",
+   "finding_id": "C3.2",
+   "title": "Paper takes 2% for every strategy, its AI chose 1.5% or 2.5%",
+   "errors": [],
+   "finding": "3.2 SEDANG (conflict rule vs owner point 4): Paper does not use the strategy's risk - entry.risk_pct of ai_457 is 1.5%, ai_163 has 2.5% for BTC and ETH (tables.json `added`). Paper uses 2% for all (strategy_added.py:24, :91; no ai_* key in strategy_settings). - Actual: ai_457 risks $20 instead of $15 (+33%); ai_163 BTC/ETH $20 instead of $25. - Documented: apps/strategy-worker/README.md step 4 (\"opens Paper trades at 2% risk\"). I found no words of the user choosing 2% over the strategy's own figure. Class KS-23.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (1)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.3",
+   "finding_id": "C3.3",
+   "title": "Two different R stand side by side in \"Against the backtest\"",
+   "errors": [],
+   "finding": "3.3 RINGAN-SEDANG: \"Against the backtest\" sets two different R side by side - Paper R = net % / stop distance (strategy.py:421). Counted R of an AI strategy = net % / (stop distance + 0.2) (asset-indicator-worker/src/replay.ts:88), pooled into `backtest.expectancy`. - Same trades: ETH target +4.93R paper vs +4.60R counted; PEPE +2.19 vs +2.01; CVX stop -1.04 vs -1.00. With a 1% stop a stop-out is -1.2R vs -1.0R. - Counted profit factor comes from percentages, paper's from R. Merah is consistent (both net/dist). Class KS-23.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.4",
+   "finding_id": "C3.4",
+   "title": "\"Long terjebak\" has a blank expectancy and profit factor beside the backtest",
+   "errors": [
+    "M1892"
+   ],
+   "finding": "3.4 RINGAN: \"Long terjebak\" has blank Expectancy and Profit factor in \"Against the backtest\" - Reproduce: `pooled(figures, coins)` on tables.json `added`: ai_457 gives expectancy None, profit_factor None. - Cause: figures of CRYPTO:RAY were inserted without `sums` (migration 20261231_150), and `pooled` needs sums of every coin (strategy_added.py:96-105). Other coins without `sums` will do the same if they are added. Re-adding keeps the stored figures (`current` takes `now['figures']`), so it does not repair itself. Class KS-14.",
+   "fix_note": "ERRORS M1892, Solution. Partly: the profit factor is shown; the expectancy waits for figures that were never stored for RAY (UD1150 (7)).",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "b28ad6995"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.5",
+   "finding_id": "C3.5",
+   "title": "An open AI trade never ends if its entry candle leaves the candles",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "3.5 RINGAN: an open AI trade never ends if its entry candle leaves the candle set - Reproduce: stuck.ts. Held trade, one 5m candle (the entry's) missing, price far through the stop and past the time limit. - Expected: closed. Actual: AI `follow` returns \"the candle it went in at is not held any more\" on every exchange (setups.ts:197); Merah `end()` closes it. No time limit, no message; the error is logged once. Class KS-45. - How often a later publication drops a candle was not measured. A temporary live gap after a restart gives the same error and heals.",
+   "fix_note": "ERRORS M1888, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de548ee1b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.6",
+   "finding_id": "C3.6",
+   "title": "Paper's entry on a quiet coin has no latest time of its own",
+   "errors": [],
+   "finding": "3.6 RINGAN: Paper's entry has no latest time - Reproduce: edge.ts \"hole\". With no 5m candle for 3 h after a signal, `follow` enters at 100 to 103 then, 3 h later (setups.ts:192). Merah takes the first candle after the signal the same way (engine-room.ts `follow`). - The count drops a candle more than one rule candle late, and the AI's own engine goes in \"within 5 minutes or not at all\". `LATE_SECONDS` is checked at the signal only. Likelihood low (quiet pair or a permanent hole).",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.7",
+   "finding_id": "C3.7",
+   "title": "The risk of an AI trade is shown without saying that the fee is not in it",
+   "errors": [
+    "M1892"
+   ],
+   "finding": "3.7 RINGAN: \"If all stops hit\" and \"risk\" leave out the fee for AI trades - Size = risk / stop distance; a stop-out also loses 0.2% of size. Real figures: risk $20, loss $20.72 (CVX) and $20.81 (PEPE); ETH case about $21.4; with a 1% stop +20%. - The tooltip (app.ts:145, about stops waiting for a candle's close, \"about 1.75 times\") also stands on AI trades' Risk, where the stop does not wait. The formula is as documented (sections 6, 9).",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.8",
+   "finding_id": "C3.8",
+   "title": "Merah's plan has no time limit on the page",
+   "errors": [
+    "M1892"
+   ],
+   "finding": "3.8 RINGAN: the Merah plan has no time limit on the page - \"If it buys now\" shows Time limit only when `row.hours` exists (app.ts:200). AI rows send it; strategy-worker rows do not (strategy-worker/src/view.ts:70; keys in sw_exchange.json). Missing, not wrong. Class KS-24.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "b28ad6995"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/C3.9",
+   "finding_id": "C3.9",
+   "title": "The counted past of \"Pantulan funding\" holds stacked trades Paper cannot take",
+   "errors": [],
+   "finding": "3.9 RINGAN (conflict): counted figures of \"Pantulan funding\" include trades Paper cannot take - ai_163 has no `one_at_a_time`, so its stored figures stack positions; Paper allows one per coin. ETH 55 trades at +1.98% stored vs 45 at +1.62% one at a time; BTC 29/+1.40 vs 25/+1.08; RAY 15/+2.32 vs 12/+2.82 (aw_replay `|all` vs `|alone`). The other four strategies' figures equal `|alone`.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (5)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.1",
+   "finding_id": "D4.1",
+   "title": "One click after a restart erases the other engine's switches and risk",
+   "errors": [
+    "M1894"
+   ],
+   "finding": "4.1 BERAT: after an edge-bff restart with one engine not answering, one click erases the other engine's switches and risk; trades then open against the owner's setting - Reproduce: AI row set to \"Signals only\" (or a changed risk). edge-bff restarts (a deploy) while the asset-indicator-worker is down or takes over 10 s. Turn any Merah switch, or save Trading settings. Engine returns, AI signal comes. - Expected: AI switches and risk unchanged, no trade. Actual: stored `settings.setups` holds only merah_a..e; ai_354 (was `signals`) and ai_336 risk 0.5% are gone; next ai_354 signal opened a paper trade (size $2,000, risk $20). - Mirror: strategy-worker silent, click an AI switch: `merah_c` (switched off) is erased and was bought. - Cause: `settings_with_defaults` keeps only the setups passed in (`apps/edge-bff/app/strategy.py:183-187`); `switch` passes `self.got['setups']` (271-274), which lacks the silent engine's after a restart (no `last`); the save route does the same (763, `checked_settings` 157-180); `tidy` then drops their `off` entries. The loss is permanent. - Same cause: every writer of settings built from `self.got['setups']`; `/added` put uses `trades.change` (keeps stored settings, not affected). - Probes: `test_p1_*`, `test_p1b_*`.",
+   "fix_note": "ERRORS M1894, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1894 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1894",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.2",
+   "finding_id": "D4.2",
+   "title": "An AI entry is told after its candle has closed",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "4.2 BERAT (overlaps agent 2): AI paper entry is recorded and told only after the entry candle has CLOSED, 5 minutes late - Reproduce: real worker code, made-up market. Signal closes at C; ask at C+20, C+320, C+590, C+620. - Expected (STRATEGY_FORMULAS section 8: told \"once the next candle's open price exists\"; entry candle opens C+300): entry answered just after C+300. Actual: no entry at C+320 and C+590; entry (t=C+300) only at C+620. - Cause: `apps/asset-indicator-worker/src/setups.ts:193` reads only closed 5m candles (`f.bars`); the strategy-worker also reads the forming one (`apps/strategy-worker/src/engine-room.ts` follow, `w.forming`). - Effect: owner first gets \"Paper enters at the next candle\" at about C+6 min, the price at about C+10 min. A strategy taken off between C+5 and C+10 is written \"not_watched\" although its entry candle had opened.",
+   "fix_note": "ERRORS M1888, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de548ee1b",
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.3",
+   "finding_id": "D4.3",
+   "title": "An outage of ten minutes drops signals without a message",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "4.3 SEDANG: an outage of 10 minutes or more drops signals with no Telegram message; an edge-bff outage of any length is never told - edge-bff away 9 min: bought (at the past price, by design). Away 12, 20, 120 min: Merah and AI signals `skipped/late`, ZERO messages (`test_p3_*`). Database unreachable 60 min: same, page keeps `reachable=true` (`test_p15`). - Engines away 30 min with edge-bff up: \"stopped\"/\"runs again\" told per coin, signals still silent. 10 to 15 min: not even \"stopped\" (STOPPED_SECONDS 900 > LATE_SECONDS 600). - STRATEGY_FORMULAS section 8 says the stop is told \"even if EDGE or its engine has just been restarted\". For edge-bff it is not: `engine()` judges by the candle of the NEW answer (`strategy.py:376-382`), never by the gap since the stored `candle_at`. - Conflict between a rule and the owner's request: the rule says a late signal is \"stored without a message\" (`strategy.py:466`); the owner asks that the reason be stored AND told.",
+   "fix_note": "ERRORS M1898, Solution. That EDGE itself was away is not told as such; each signal of that time is.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.4",
+   "finding_id": "D4.4",
+   "title": "After a restart of EDGE a silent strategy-worker is not told",
+   "errors": [
+    "M1895"
+   ],
+   "finding": "4.4 SEDANG: after an edge-bff restart, a silent strategy-worker (Merah) is never told while any AI row reads HYPE - strategy-worker silent 2 h, ai rows include HYPE (production: ai_288 does). Without restart: HYPE \"stopped\" told. With edge-bff restarted: no message, page shows HYPE not stopped, Merah rows and setups absent, only `reachable=false` (`test_p16[True]`). - Cause: \"stopped\" is per ticker, not per engine; `merged` takes the first answer's ticker entry (`strategy.py:593-597`), here the AI engine's fresh one. Same cause: an AI-engine outage is never told for HYPE.",
+   "fix_note": "ERRORS M1895, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1895 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1895",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.5",
+   "finding_id": "D4.5",
+   "title": "One bad row stops both engines",
+   "errors": [
+    "M1896"
+   ],
+   "finding": "4.5 SEDANG (trigger rare): one bad row stops both engines; for a database refusal nothing is told and the page says reachable - a) One AI signal lacking fields: the Merah signal of the same exchange is not stored, `reachable=false`, repeats each tick (`test_p5`; `strategy.py:647`). - b) An entry the table refuses (target below 0, CheckViolation): for 1 h an open Merah trade that hit its target is not closed, a new Merah signal is not stored, zero messages, `reachable=true` (set at `strategy.py:637` before the write; psycopg errors are not caught at 647; the \"stopped\" message is in the same rolled-back transaction) (`test_p19`). After 15 min the page shows \"Stopped\"; Telegram says nothing. - Real trigger not found: (b) needs target_atr x ATR >= price on a short (ai_457: 7.5 x ATR 1h) or an equally extreme value. Signal `facts` sizes seen are far under the 20,000 limit (max 554). - Other place: `follow` in the AI worker is not guarded per trade (`setups.ts:220`), so one throwing trade would fail the whole answer (suspected only).",
+   "fix_note": "ERRORS M1896, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1896 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1896",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.6",
+   "finding_id": "D4.6",
+   "title": "A new version opens a second trade on the coin",
+   "errors": [
+    "M1899"
+   ],
+   "finding": "4.6 SEDANG: a new version of a strategy opens a second trade on the same coin while the old version's trade is open - ai_354 ETH open; take off; add version 2 (`ai_400`); its signal: two open trades of \"Tembus 20 hari\" on ETH (`test_p6`). - Owner's list of legitimate reasons includes \"the same trade is still open\"; \"already_open\" is keyed by (ticker, setup id) and a version has a new id (`strategy.py:495-496`, `strategy_added.py` `setup_of`).",
+   "fix_note": "ERRORS M1899, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1899 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1899",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.7",
+   "finding_id": "D4.7",
+   "title": "20 coins and 60 AI rows can end the worker",
+   "errors": [],
+   "finding": "4.7 SEDANG: with 20 coins and 60 AI rows the worker can run out of heap (see M1872 below)",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.8",
+   "finding_id": "D4.8",
+   "title": "A strategy taken off shows its internal id",
+   "errors": [
+    "M1892"
+   ],
+   "finding": "4.8 RINGAN: a taken-off strategy with a trade open or closed is shown as its internal id (KS-35) - After removal, `state.setups` and `rows` no longer carry `ai_354` while `running` does (`test_p14`, `test_p18`); `strategy_monitor/src/app.ts:44` `setupName` then returns the id: Open trades, Closed trades, Orders, chart head show \"ai_354\". The Record table (iterates `S.setups`) loses its line. Read from state and code, not seen in a browser.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.9",
+   "finding_id": "D4.9",
+   "title": "An end found late is told without its time",
+   "errors": [
+    "M1898"
+   ],
+   "finding": "4.9 RINGAN: an end found late is told without its time - Trade stopped at 04:10, found at 07:10: message \"Ended by stop loss at 47.50, bought at 50.00. Paper result ...\" with no time (`test_p7`; `strategy.py:427`). The stored time and price are right.",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.10",
+   "finding_id": "D4.10",
+   "title": "The rows of an engine that has just started vanish",
+   "errors": [
+    "M1897"
+   ],
+   "finding": "4.10 RINGAN: just-restarted worker answers with no rows, and edge-bff takes it as a good answer - Before its first look the AI worker answers 200 with 0 rows, per-row errors \"is not read right now\" (`res.ts`). The page then has no AI rows and no \"Waiting\" (reachable stays true). STRATEGY_FORMULAS says rows stand with their last figures; that holds only when the engine gives no answer. Duration on production not measured.",
+   "fix_note": "ERRORS M1897, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1897 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1897",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.11",
+   "finding_id": "D4.11",
+   "title": "The message of a signal alone is lost when its transaction fails",
+   "errors": [
+    "M1897"
+   ],
+   "finding": "4.11 RINGAN: the \"signal alone\" message is lost for good if its transaction fails - `waited` is updated before the commit (`strategy.py:483`); after one failed exchange no message is ever sent for it (`test_p12`). The later price message still goes.",
+   "fix_note": "ERRORS M1897, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1897 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1897",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.12",
+   "finding_id": "D4.12",
+   "title": "A slow engine delays the other one",
+   "errors": [
+    "M1888"
+   ],
+   "finding": "4.12 RINGAN: a slow engine delays the other one - Engines are asked one after the other; AI worker hanging: each exchange takes 10.0 s more, the Merah signal is stored only after it (`test_p9`). Mirror by code. - With 20 coins and 60 rows, an answer with newly computed rules took 12 to 23 s on this (loaded) VM, over the 10 s limit: that cycle counts as \"no answer\"; the next is fast (0.06 s, cached). 11 coins: 4 to 6 s.",
+   "fix_note": "ERRORS M1888, Solution. The two are asked side by side; a round still ends when the slower one has answered, 10 seconds at most.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1888 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1888",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.13",
+   "finding_id": "D4.13",
+   "title": "Taken off while its engine is down, still bought when it returns",
+   "errors": [
+    "M1897"
+   ],
+   "finding": "4.13 RINGAN: taken off while the AI engine is down, before the entry candle, it is still bought when the engine returns - (`test_p13`): the worker still computes the entry (it gets the removed rule), `follow` buys because `e` exists (`strategy.py:400`). STRATEGY_FORMULAS: \"taken off before it was bought: setup taken off\".",
+   "fix_note": "ERRORS M1897, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1897 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1897",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/D4.14",
+   "finding_id": "D4.14",
+   "title": "The chart of a row and of its trade share one kept answer",
+   "errors": [
+    "M1897"
+   ],
+   "finding": "4.14 RINGAN (visual, for agent 5): the chart cache key leaves out `trade` (KS-20) - `strategy.py` `candles` key `(path, ticker, setup, to, newest)`: a row chart and a recent trade's chart share one entry; the AI worker omits level lines for `trade` (`setups.ts:250`). Probe `test_p17`: one worker call for both.",
+   "fix_note": "ERRORS M1897, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1897 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1897",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "de428895f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.1",
+   "finding_id": "E5.1",
+   "title": "A strategy taken off reads \"0.00\" and \"ai_354\"",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".1 berat. A strategy taken off: its history shows price \"0.00\" and the internal id \"ai_354\".** (KS-35, KS-14) - Reproduce: `agent5/h/test_takeoff.py` then `agent5/off.mjs`. A PEPE trade of `ai_354` closes, the strategy is removed, PEPE is on no other row. - Expected: PEPE, \"Tembus 20 hari\", 0.000003900 / 0.000003790. - Actual: Closed \"PEPE ai_354 0.00 0.00 Stop loss\"; chart head \"PEPE ▲ Long ai_354\", \"Entry 0.00 Exit 0.00\"; Orders price 0.00. The database holds 3.9e-06 and 3.79e-06. - While the trade is still open the name is already \"ai_354\" in Open trades/chart, while Telegram says \"Tembus 20 hari closed\". - Also: \"Against the backtest\" lists only strategies still on the table, so the removed one's results disappear from it (the balance still counts them). - Cause: `app/strategy.py:564` sends `setups` only if `watched`; `strategy_monitor/src/app.ts:44` falls back to the id; `app.ts:45` `decOf` falls back to 2 decimals when no engine reads the coin. - Same cause: any coin under $1 (GRAM 0.7003 would read 0.70); a coin no longer watched for any reason.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126",
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.2",
+   "finding_id": "E5.2",
+   "title": "Merah's engine silent freezes the AI strategies' HYPE",
+   "errors": [
+    "M1891"
+   ],
+   "finding": ".2 sedang. Merah's engine silent freezes the AI strategies' HYPE figures, although their engine reads HYPE fine.** - Reproduce: `agent5/h/test_hype.py`: open AI long HYPE, then the strategy-worker stops answering; the asset-indicator-worker moves on 5 candles, price 79.0. - Expected: \"Now\" 79.0; no \"stopped\" for the AI HYPE trade. - Actual: \"Now\" 71.68, result −0.21%, ticker `stopped: true` (banner \"The engine stopped\"), Telegram \"Strategy engine stopped ... open paper trades wait too\"; AI HYPE chart cache key stays on the old candle. - Cause: `app/strategy.py:644` puts the silent engine's stale answer first and `merged()` (`:593`) keeps the first ticker. - Same: the two engines also give HYPE different decimals (2 and 3), so after a restart with Merah's engine down HYPE is written with 3.",
+   "fix_note": "ERRORS M1891, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1891 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1891",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.3",
+   "finding_id": "E5.3",
+   "title": "The toast says \"Buy signal\" for a short",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".3 sedang. The toast says \"Buy signal\" for a short.** - Reproduce: `agent5/toast.mjs`: ETH long (Tembus 20 hari) and ETH short (Long terjebak) signal in the same state. - Actual: \"Buy signal: ETH, Tembus 20 hari, Long terjebak\". The short sells. - Cause: `app.ts:246` takes `mine[0].side` for all rows of one ticker.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.4",
+   "finding_id": "E5.4",
+   "title": "The page tells another moment of entry for an AI strategy",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".4 sedang. For an AI strategy the page tells the wrong moment of entry.** (must-not 2) - An AI trade goes in at the first 5m open 5 minutes after the close. The page says \"Buys at the next open\" / \"Sells at the next open\" (`app.ts:200`, seen for PEPE and ETH), \"Bought/Sold at the next open\" (`app.ts:202`), \"Opening at the next candle ... at the open of the next candle\" (`app.ts:151`; for a 1h or 4h rule that reads as hours later). - Orders: an entering AI order stands at the signal's close (18:55) though it goes in at 19:00 (`model.ts:43`, `signal_t + 300`). - Same, by code (not run): the Telegram waiting message \"Paper enters at the next candle.\" (`app/strategy.py:516`).",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.5",
+   "finding_id": "E5.5",
+   "title": "The direction is missing from the trade lists",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".5 sedang. Direction (and on a phone the coin, entry, price, time left) is missing from trade lists.** (must-not 5) - Closed and Orders have no direction column at any width. A short reads \"ETH Long terjebak 1,642.00 1,665.01 Stop loss\"; the strategy's own name says \"Long\". 3 of 5 AI titles name the opposite side (\"Short bayar\", \"Short menyerah\" are long; \"Long terjebak\" is short). - Open trades under 600 px has no Direction; under 430 no Entry, 520 no Now, 640 no Time left: a phone shows Ticker, Result, Stop to target only (`app.ts:149`). - Orders under 480 px has no Ticker: rows read \"31 Dec 17:50 Stop loss 0.7299\" with no coin (`app.ts:163`). See `shots/orders_8612_390.png`.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.6",
+   "finding_id": "E5.6",
+   "title": "Open trades is wider than its card on laptops",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".6 sedang. Open trades is wider than its card: \"Time left\" is out of sight on laptops.** (KS-01/KS-40; UI_TABLES_LAYOUT \"never a sideways scrollbar\"; beta and tree) - Hidden px with the scenario (PEPE, ETH short): 360: 107, 390: 77, 1152: 49, 1280: 109, 1366: 80, 1440: 39, 1536: 14, 1728 and 1920: 0. One PEPE trade alone gives the same; without PEPE: 56 at 360, 26 at 390, 12 at 1280. Merah alone: only 23 at 360. - \"Stop 0.000003990Target 0.000003360\" and \"Stop 1,665.01Target 1,526.14\" stand with 0 px between them at every width (`.trl` fixed width, `page.css:27`; `app.ts:137`). - Closed with skipped shown (57 px at 1152, 72 at 390) and Orders (\"Status\" cut: 63 at 1152, 45 at 1280) scroll sideways too. - `shots/beta_1440_light_trades.png`; measure: `agent5/meas.mjs`, `meas2.mjs`.",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.7",
+   "finding_id": "E5.7",
+   "title": "A press held while a new state comes does nothing",
+   "errors": [
+    "M1893"
+   ],
+   "finding": ".7 sedang. A press held while a new state arrives does nothing.** (KS-10) - Reproduce: `agent5/speed.mjs` (the server changes row scores each poll). Row switch \"Trade\": pressed across a redraw 6 of 6 lost; ordinary 320 ms presses 3 of 60 lost. No toast, no request: the owner may believe trading was switched off. - Cause: `drawSetups` replaces the whole table (`app.ts:71`, from `take`, `app.ts:247`). - How often it happens live depends on how often rows change (see Suspected).",
+   "fix_note": "ERRORS M1893, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1893 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1893",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.8",
+   "finding_id": "E5.8",
+   "title": "The rows of Trading settings lie over one another",
+   "errors": [
+    "M1887"
+   ],
+   "finding": ".8 sedang. Beta: Trading settings rows lie over one another from 360 to 768 px.** (M1871, KS-08) - 9 of 10 rows spill. Controls covered by another row: 8 of 36 at 360, 18 of 36 at 768 (712 inside the shell: \"Signals only\"/\"Paper\" of Merah A are under \"Merah C\"), 0 at 390 although the text still overlaps. `shots/beta_390_light_set.png`, `agent5/hit.mjs`. - Fixed in the frozen tree (0 of 36 at 360, 390, 712; probe 0 failing). Not deployed.",
+   "fix_note": "ERRORS M1887, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1887 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1887",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "8262e2f5e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.9",
+   "finding_id": "E5.9",
+   "title": "64 rows are over the 100 ms budget",
+   "errors": [],
+   "finding": ".9 ringan. At the allowed size (64 rows) the Setups tab is over its 100 ms budget.** (KS-13; PAGE_PERFORMANCE §1) - Full speed: sort 179 ms, filter 115, search 125, row 63; while polling with rows changing, long tasks of 88-138 ms. At 19 rows (today): 23-46 ms, no long task.",
+   "fix_note": "",
+   "author_test": "",
+   "recheck_action": "Waits for the user or its trigger.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "the finding itself, worked out again by the main agent",
+   "run": "agents_20261231-strategy",
+   "open_row": "EXEC.md UD1150 (8)",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [],
+   "from": "scan"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.10",
+   "finding_id": "E5.10",
+   "title": "Page and Telegram name two times for the same last candle",
+   "errors": [
+    "M1898"
+   ],
+   "finding": ".10 ringan. Page and Telegram name different times for the same last candle.** - The pill writes the candle's open (\"candle 17:30 WIB\", `app.ts:224`); the Telegram stop message writes its close (\"closed 17:35 WIB\", `app/strategy.py:381`).",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126",
+    "b28ad6995"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.11",
+   "finding_id": "E5.11",
+   "title": "Money is rounded in two ways",
+   "errors": [
+    "M1898"
+   ],
+   "finding": ".11 ringan. Money rounds differently.** Telegram \"$17.50\", \"$86.96\", \"$2\"; page `usd(x, 0)`: \"$18\", \"$87\". Happens when leverage holds the size back or the balance is small.",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.12",
+   "finding_id": "E5.12",
+   "title": "\"Already open\" is told as if of this signal",
+   "errors": [
+    "M1898"
+   ],
+   "finding": ".12 ringan. \"already open\" is told as \"this signal already has an open trade\"** (Telegram `app/strategy.py:80`, page `model.ts:31`). The real reason: the strategy still has a trade on that coin, from an earlier signal.",
+   "fix_note": "ERRORS M1898, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1898 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1898",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bf0e7a126"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-strategy/E5.13",
+   "finding_id": "E5.13",
+   "title": "Texts cut at some widths",
+   "errors": [
+    "M1892"
+   ],
+   "finding": ".13 ringan. Cut texts** (KS-01, KS-36) - Tree and beta: Trades figures' small lines at 1024 (\"6 open, 2 to open\", \"12.0% of balance\", up to 17 px); foot \"Results are after a 0.20% fee.\" 9 px at 1152. - Beta only (fixed in tree): \"Joined: on one candle\" off screen at 360/390; \"ETH on past candles since ...\" cut on a phone; chosen row's head at 360; page head at 768 in one probe row (KS-36).",
+   "fix_note": "ERRORS M1892, Solution.",
+   "author_test": "By its author only: worked out again on the real code first, then the tests ERRORS M1892 names.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1892",
+   "run": "agents_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "13f3acfda",
+    "b28ad6995"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1875",
    "finding_id": "M1875",
    "title": "A chart looked at just after a candle closed took that candle's signal from the table",
@@ -1671,9 +3019,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1875",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261231-strategy",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-31",
+     "evidence": "two checkers: a chart first, then the table: 326 signals of two runs on made-up markets, none missing; a chart at a new close before the table asks lost none (agents 1 and 4)"
+    }
+   ],
    "tested_out_by": "",
-   "status": "waiting",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -1698,9 +3054,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1874",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261231-strategy",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-31",
+     "evidence": "480 scores of a quarter of an hour the same as those of a worker started later, with the contract 0, 90 and 600 s behind (agent 4); real data and the chart of a past moment not compared"
+    }
+   ],
    "tested_out_by": "",
-   "status": "waiting",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -1725,9 +3089,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1872",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261231-strategy",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-31",
+     "evidence": "11 coins and 60 rows, new rules every hour for a day: 178 MB at most, 61 rows refused; 20 coins and 60 rows: one run of two ended out of memory (agent 4; D4.7)"
+    }
+   ],
    "tested_out_by": "",
-   "status": "waiting",
+   "status": "partly",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -1752,9 +3124,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1871",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261231-strategy",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-31",
+     "evidence": "the rows of Trading settings lay over one another at 360 to 768 px on the beta (agent 5; E5.8, ERRORS M1887, fixed on the branch)"
+    }
+   ],
    "tested_out_by": "",
-   "status": "waiting",
+   "status": "partly",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -83312,9 +84692,17 @@
    "evidence": "verification/strategy_monitor/ai_setups/, apps/asset-indicator-worker/tests/setups.test.ts, apps/edge-bff/tests/test_strategy_added.py, strategy_monitor/tests/look/check.mjs (added, addwin)",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261231-strategy",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-31",
+     "evidence": "five checkers: 24 signals and their trades equal to POST /v1/replay, stops, targets, sizes and times equal to the rule worked out apart; 51 findings, each a row of its own"
+    }
+   ],
    "tested_out_by": "none",
-   "status": "to_check",
+   "status": "checked",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",

@@ -123,6 +123,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-14]** Each new figure with a missing field, an empty window, a view past the last data date and a refused or
   locked file: "no value" (or its reason), never 0, `NaN` or a stopped run.
+- [ ] **[KS-14]** What writes many things in one go (a loop, a transaction): one of them given figures that are not whole, or that the table refuses. Every other one is written, and the page and the log name the one that is not (M1896). What saves a whole from a view: saved while a part of it is out of view, the part is still there (M1894).
 - [ ] **[KS-14]** The source stopped, and one of its readings alone, with nobody touching the page: every pane, box and
   window that shows a figure of it says since when by itself, and no longer candle keeps the old reading as its own (M1727, M1729).
 - [ ] **[KS-15]** A flat price and a price with decimals give no signal from rounding; each printed figure read back gives
@@ -181,6 +182,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
   (`--check`), counts.
 - [ ] **[KS-45]** Each source stopped while the thing runs (its writer, not only its server): what is shown, logged and told says so within a few of its rhythms; no old value is read as the present;
   "sent" stands only beside what arrived.
+- [ ] **[KS-45]** The same with the reader started anew while the source is away: what it never heard since its start is missed as well (M1895).
 - [ ] **[KS-45]** What reads two sources: each one moved while the other stands still, and the figure, the mark and the sentence follow it (M1848). An alert on files that come once a day: the files taken away and given back in
   every order, the engine away over the close, made while a candle runs (M1836 to M1838).
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did

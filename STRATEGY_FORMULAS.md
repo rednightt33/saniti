@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=df60b515290a25cacc65a343ecb468ed, asset-indicator-worker/src/setups.ts=0787bfdf2c574282e49ba8da370f0be0, app/strategy_added.py+counted.py=0b369349d029623a65af818e674e2975 -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fc55d34797e138ff112cc6ea8f7914a3, asset-indicator-worker/src/setups.ts=5197694763aa3e3405ed2d97892cfe6a, app/strategy_added.py+counted.py=bef39b82d315085a169d5e85f3468661 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -105,7 +105,9 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 ## 8. Kalau data berubah atau mesin berhenti
 
 - TradingView kadang memperbaiki candle lama. Sinyal yang sudah tersimpan **tidak ditulis ulang**: barisnya tetap, trade-nya tetap diikuti dari harganya sendiri, dan selisihnya ditandai.
-- Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali. Umur candle dibaca dari database, jadi tetap diberi tahu walau EDGE atau mesinnya baru dinyalakan ulang.
+- Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali. Umur candle dibaca dari database, jadi tetap diberi tahu walau EDGE baru dinyalakan ulang dan mesin itu belum pernah menjawab, juga kalau koinnya masih dibaca mesin yang lain. Yang tidak dikabari sebagai "berhenti" adalah EDGE sendiri: sinyal yang terlewat selama itu dikabari satu per satu saat EDGE kembali, sebagai terbaca terlambat.
+- **Pesan penutupan** menyebut harga dan jam trade itu sebenarnya berakhir, juga kalau baru ketahuan berjam-jam kemudian.
+- Satu trade atau sinyal yang angkanya rusak dilewati sendiri dan dicatat; yang lain jalan terus. Entry yang tetap tidak bisa ditulis dilepas sesudah 10 menit dan dikabari.
 - **Pesan sinyal.** Setiap sinyal jadi satu pesan, dikirim beberapa detik sesudah harga masuknya ada: untuk Merah sesudah candle sinyalnya tutup, untuk strategi AI 5 menit kemudian (bagian 9). Isinya apa yang dilakukan Paper: harga beli dan jamnya, stop, stop darurat (kalau ada), target, ukuran, risiko dan batas waktunya, atau alasan tidak membeli
   (misalnya "Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit."). Strategi yang memberi sinyal di candle yang sama dan masuk pada saat yang sama digabung dalam satu pesan. Kalau satu menit kemudian harganya belum ada, sinyalnya diberitahukan dulu dengan stop perkiraan ("about") dan jam mulainya, dan pesan dengan harganya menyusul.
   Sinyal yang stopnya sudah terlalu jauh saat candle sinyal tutup, atau baru terbaca 10 menit sesudahnya, juga dikabari, dengan alasannya. Sebelum 31 Desember 2026 keduanya disimpan tanpa pesan.
@@ -157,7 +159,7 @@ Angka ini dari masa lalu yang juga dilihat AI saat menyusun strateginya, jadi ha
 **Kalau mesinnya diam.** Merah dan strategi AI dinilai dua mesin yang berbeda. HYPE dibaca keduanya: selama satu mesin diam, harganya diambil dari mesin yang jalan, dan peringatan berhentinya menyebut strategi mana yang menunggu. Kalau salah satu tidak menjawab, baris-barisnya tetap berdiri dengan angka terakhir, halaman menulis "Waiting", dan mesin yang lain jalan terus. Trade yang sedang terbuka ditutup sesudah mesinnya kembali, pada harga dan jam saat stop atau targetnya
 sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa satu pun transaksi; itu tidak dihitung sebagai mesin berhenti selama sumbernya masih mengirim data koin itu.
 
-**Mengeluarkan strategi** dari tabel tidak menutup trade yang sudah terbuka: stop, target dan batas waktunya tetap jalan.
+**Mengeluarkan strategi** dari tabel tidak menutup trade yang sudah terbuka: stop, target dan batas waktunya tetap jalan. Sinyal yang belum sempat dibeli tidak dibeli lagi, dan itu dikabari. Versi baru strategi yang sama menunggu sampai trade versi lamanya di koin itu selesai.
 
 **Paling banyak 60 baris** strategi AI (satu baris per koin), karena mesin penilainya dipakai bersama semua AI Trader. Lebih dari itu ditolak dengan alasannya.
 
@@ -209,8 +211,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `df60b515290a25cacc65a343ecb468ed` |
-| `asset-indicator-worker/src/setups.ts` | `0787bfdf2c574282e49ba8da370f0be0` |
-| `app/strategy_added.py+counted.py` | `0b369349d029623a65af818e674e2975` |
+| `app/strategy.py` | `fc55d34797e138ff112cc6ea8f7914a3` |
+| `asset-indicator-worker/src/setups.ts` | `5197694763aa3e3405ed2d97892cfe6a` |
+| `app/strategy_added.py+counted.py` | `bef39b82d315085a169d5e85f3468661` |
 
 <!-- strategy-live:end -->

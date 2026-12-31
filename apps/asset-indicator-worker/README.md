@@ -83,7 +83,7 @@ The comparisons and the alarms (measured 2026-12-28 in a sandbox, `verification/
 - The contract's rows were two thirds of all that is kept: they are held as columns of numbers and laid out as rows only for a timeframe whose contract changed (`src/room.ts` `pack`, `rowsOf`, `contractMark`).
 - An indicator is read as soon as it is computed and its values let go (`src/compute.ts` `read`): half of the processor went to clearing memory that held all of them at once.
 - The chart patterns are out: 40 % of the time of the formulas.
-- The heap is capped at 256 MB and cleared by one thread (`Dockerfile`). The version before dies under that cap. 77 MB of it is kept with 11 coins, 6.5 MB a coin: room for about 20 (measured 2026-12-28: at 25 a close takes over a minute, at 30 the process dies), so no more than 20 join (`MOST_COINS`); those left out are named in the log and in `/health`.
+- The heap is capped at 256 MB and cleared by one thread (`Dockerfile`). The version before dies under that cap. 77 MB of it is kept with 11 coins, 6.5 MB a coin: room for about 20 (measured 2026-12-28: at 25 a close takes over a minute, at 30 the process dies), so no more than 20 join (`MOST_COINS`); those left out are named in the log and in `/health`. With 20 coins **and** 60 rows of the Setups table one run of two ended out of memory (a checker's copy on made-up coins, 2026-12-31; 11 coins and 60 rows: 178 MB at most): past 15 coins, or 30 rows, the cap is measured again first (EXEC.md UD1150).
 
 Every other piece of the sheets is the same: 13,113 at nine moments of a moving market, none differs.
 

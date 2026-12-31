@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 323 item
+## Fitur baru menunggu cek pertama: 322 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -295,7 +295,6 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -349,7 +348,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | branch |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1141` | What each broker holds, and a row for each broker in each stock | `b3a180b21`, `7078c5d4f`, `b2c151152` | branch |
 
-## Menunggu uji ulang: 1863 item
+## Menunggu uji ulang: 1901 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -358,7 +357,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 12 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 50 | 0 | 8 | 42 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -799,14 +798,52 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
 | `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (12)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (50)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | beta | M1875 | 0 |
-| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | beta | M1874 | 0 |
-| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | beta | M1872 | 0 |
-| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | beta | M1871 | 0 |
+| `agents_20261231-strategy/A1.1` | A save or a switch erases what the owner set for the engine that is away | `13f3acfda` | branch | M1894 | 0 |
+| `agents_20261231-strategy/A1.2` | An AI entry told ten minutes after the close | `de548ee1b`, `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/A1.3` | A stop too far, or a signal read late, is stored and never told | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/A1.5` | A signal that never gets an entry stays "entering" | `13f3acfda` | branch | M1890 | 0 |
+| `agents_20261231-strategy/A1.6` | Two strategies with one title: the second message is dropped | `13f3acfda` | branch | M1898 | 0 |
+| `agents_20261231-strategy/A1.7` | A new version opens a second trade of one strategy on one coin | `13f3acfda` | branch | M1899 | 0 |
+| `agents_20261231-strategy/B2.1` | Every AI entry is told five minutes after its price existed | `de548ee1b`, `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/B2.2` | Paper buys at an old price after a gap | `bf0e7a126` | branch | M1890 | 0 |
+| `agents_20261231-strategy/B2.3` | A rule judged before another coin's or timeframe's candle is there | `61a48cab9` | branch | M1889 | 0 |
+| `agents_20261231-strategy/B2.4` | A signal skipped as late sends no Telegram | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/B2.5` | One message names one entry price for two entries | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/B2.6` | A slow engine delays the other, and an entry comes a round later | `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/C3.1` | An AI entry told ten minutes after the close | `de548ee1b`, `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/C3.4` | "Long terjebak" has a blank expectancy and profit factor beside the backtest | `b28ad6995` | branch | M1892 | 0 |
+| `agents_20261231-strategy/C3.5` | An open AI trade never ends if its entry candle leaves the candles | `de548ee1b` | branch | M1888 | 0 |
+| `agents_20261231-strategy/C3.7` | The risk of an AI trade is shown without saying that the fee is not in it | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/C3.8` | Merah's plan has no time limit on the page | `b28ad6995` | branch | M1892 | 0 |
+| `agents_20261231-strategy/D4.1` | One click after a restart erases the other engine's switches and risk | `13f3acfda` | branch | M1894 | 0 |
+| `agents_20261231-strategy/D4.2` | An AI entry is told after its candle has closed | `de548ee1b`, `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/D4.3` | An outage of ten minutes drops signals without a message | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/D4.4` | After a restart of EDGE a silent strategy-worker is not told | `de428895f` | branch | M1895 | 0 |
+| `agents_20261231-strategy/D4.5` | One bad row stops both engines | `de428895f` | branch | M1896 | 0 |
+| `agents_20261231-strategy/D4.6` | A new version opens a second trade on the coin | `13f3acfda` | branch | M1899 | 0 |
+| `agents_20261231-strategy/D4.8` | A strategy taken off shows its internal id | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/D4.9` | An end found late is told without its time | `de428895f` | branch | M1898 | 0 |
+| `agents_20261231-strategy/D4.10` | The rows of an engine that has just started vanish | `de428895f` | branch | M1897 | 0 |
+| `agents_20261231-strategy/D4.11` | The message of a signal alone is lost when its transaction fails | `de428895f` | branch | M1897 | 0 |
+| `agents_20261231-strategy/D4.12` | A slow engine delays the other one | `bf0e7a126` | branch | M1888 | 0 |
+| `agents_20261231-strategy/D4.13` | Taken off while its engine is down, still bought when it returns | `de428895f` | branch | M1897 | 0 |
+| `agents_20261231-strategy/D4.14` | The chart of a row and of its trade share one kept answer | `de428895f` | branch | M1897 | 0 |
+| `agents_20261231-strategy/E5.1` | A strategy taken off reads "0.00" and "ai_354" | `bf0e7a126`, `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/E5.2` | Merah's engine silent freezes the AI strategies' HYPE | `bf0e7a126` | branch | M1891 | 0 |
+| `agents_20261231-strategy/E5.3` | The toast says "Buy signal" for a short | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/E5.4` | The page tells another moment of entry for an AI strategy | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/E5.5` | The direction is missing from the trade lists | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/E5.6` | Open trades is wider than its card on laptops | `13f3acfda` | branch | M1892 | 0 |
+| `agents_20261231-strategy/E5.7` | A press held while a new state comes does nothing | `13f3acfda` | branch | M1893 | 0 |
+| `agents_20261231-strategy/E5.8` | The rows of Trading settings lie over one another | `8262e2f5e` | branch | M1887 | 0 |
+| `agents_20261231-strategy/E5.10` | Page and Telegram name two times for the same last candle | `bf0e7a126`, `b28ad6995` | branch | M1898 | 0 |
+| `agents_20261231-strategy/E5.11` | Money is rounded in two ways | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/E5.12` | "Already open" is told as if of this signal | `bf0e7a126` | branch | M1898 | 0 |
+| `agents_20261231-strategy/E5.13` | Texts cut at some widths | `13f3acfda`, `b28ad6995` | branch | M1892 | 0 |
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
 | `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
@@ -4444,17 +4481,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1863 |
-| `fixed` | diuji ulang agen lain: beres | 511 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1901 |
+| `fixed` | diuji ulang agen lain: beres | 513 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 22 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 181 |
+| `open` | belum diperbaiki | 190 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 323 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 125 |
-| **Total** | | **3048** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 322 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
+| **Total** | | **3099** |
 
-Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 190 baris `open`, 123 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
