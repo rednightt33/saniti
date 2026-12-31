@@ -5,6 +5,7 @@
 
    "Unusual" (the user: "apakah outside standard deviation band, percentile"): each value against the last n values up to it, a band of k
    standard deviations around their mean, or their percentiles. */
+import { BREAKOUT, BREAK_ON, BREAK_OUTS, breakout } from './breakout';
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 import { entries } from './entries';
 import { exhaustion, EXHAUSTION, EXHAUSTION_OUTS } from './exhaustion';
@@ -77,13 +78,12 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
 export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
   trap_l_l:'trap_l', trap_s_l:'trap_s', ratio_l:'ratio', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
-/** "Contrast colour above the line" (UD1050, the user 2026-12-30: "kenapa tidak ada opsi spt indikator lain terminal khsus stock"): on, and a line to be beyond */
-export const isLit = (p: Params): boolean => !!p.ref_color && (p.ref ?? 'Off') !== 'Off';
-/** `lit`: 1 beyond the line of a figure with one measure (above an average; outside a band or two percentiles, on either side, as the Flow indicators' data/refLine.ts), 0 within and
-    before there is a line. The sizes on two sides have a mark each already */
-const withLit = (o: Record<string, Col>, p: Params) => { if (!isLit(p)) return o;
-  if (o.st) o.lit = o.st.map(x => p.ref === 'Average' ? +(x === 1) : +!!x);
-  if (o.took_l) for (const k of ['took_l', 'took_s']) o[`lit_${k}`] = o.big.map((x, i) => +(x === 1 && !!o[k][i]));      // one mark of both directions: a side without a bar has none
+/** UD1121 (the user 2026-12-31: "Kalau dia di luar band, warnanya jangan orange, tapi warnanya seperti liquidated USDT nih, which is lebih pekat"): what is beyond the line that is drawn is full, the rest
+    pale. `lit`: 1 beyond the line of a figure with one measure (above an average; outside a band or two percentiles, on either side), 0 within and before there is a line. `paint`: the same with the
+    side of zero, as `barTone`: 0 up, 1 up and beyond, 2 down, 3 down and beyond. A small purchase below the band is beyond it too, and is said to be unusually weak. The sizes on two sides have a mark each */
+const withMarks = (o: Record<string, Col>, p: Params) => { if ((p.ref ?? 'Off') === 'Off' || !o.st) return o;
+  o.lit = o.st.map(x => p.ref === 'Average' ? +(x === 1) : +!!x); const tone = o.tone ?? o.bar;
+  if (tone) o.paint = p.ref === 'Average' ? tone : tone.map((x, i) => x === null ? null : (x >= 2 ? 2 : 0) + o.lit[i]!);
   return o };
 const bothForms = (o: Record<string, Col>) => { for (const [k, of] of Object.entries(FORMS)) if (of in o) o[k] = o[of]; return o };
 
@@ -100,15 +100,19 @@ const noTrade = (D: ContractBars, spot: boolean) => spot ? D.quiet?.spot ? () =>
    other indicator. Two sizes that stand on either side of zero (longs and shorts, opened and closed) are each read against their own last ones: the line of the upper one above
    zero, of the lower one below it. `far`: 1 where a bar is beyond its line, and everywhere without a line */
 const beyond = (v: Col, st: Col, p: Params): Col => v.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === 1 && x > 0 ? 1 : 0);
-function sided(above: Col, below: Col, p: Params) { const a = measure(above, p), b = measure(below, p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
+/** a percentile of zero is no line: hardly a candle had any of it, and the smallest amount would lie beyond it (liquidations of a few cents on a quiet coin read "unusual", ERRORS M1825) */
+const aLine = (m: { up: Col; st: Col }, p: Params) => p.ref !== 'Percentile' ? m : { up:m.up.map(x => x === 0 ? null : x), st:m.st.map((x, i) => m.up[i] === 0 ? 0 : x) };
+function sided(above: Col, below: Col, p: Params) { const a = aLine(measure(above, p), p), b = aLine(measure(below, p), p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
 const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0);
 const LARGE = { big_pct:95, big_len:300 }, byPct = (p: Params): Params => ({ ref:'Percentile', ref_pct:p.big_pct, ref_len:p.big_len });
 
+/** the ones that read the candles beside the contract's figures: they follow the running price as well (app/indicators.ts liveIndicators, ERRORS M1848) */
+export const READS_CANDLES = new Set<string>();
 function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number, B: { C: number[]; H?: number[]; L?: number[] }) => Record<string, Col>) {
-  DEFAULTS[key] = defaults;
+  DEFAULTS[key] = defaults; if (calc.length > 3) READS_CANDLES.add(key);
   F[key] = ((B: any, given: Params = {}) => {
     const n = B.C.length, D = B.D as ContractBars | undefined;
-    const p = { ...defaults, ...given }; return bothForms(D ? withLit(calc(D, p, n, B), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
+    const p = { ...defaults, ...given }; return bothForms(D ? withMarks(calc(D, p, n, B), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
   }) as any;
 }
 
@@ -181,9 +185,7 @@ add('dv_oi_flow', { plot:'Histogram', unit:'% of OI', roll:1, ...SD, ref:'Off' }
     return began > 0 ? 100 / began : null });
   const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
   const opened = both(xl, xs), closed = both(yl, ys), { up, lo, far_a, far_b } = sided(opened, closed, p);
-  /* one colour for both sides leaves them told apart by its strength: the shorts are pale then and are drawn to the end of both, over the longs (the same colour, so what lies under them stays full) */
-  const front = isLit(p) ? { open_l:xl, open_s:opened, close_l:under(yl), close_s:under(closed) } : { open_l:opened, open_s:xs, close_l:under(closed), close_s:under(ys) };
-  return { up, lo, far_a, far_b, ...front, xl, xs, yl:under(yl), ys:under(ys) };
+  return { up, lo, far_a, far_b, open_l:opened, open_s:xs, close_l:under(closed), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
 });
 
 /* what is left of the longs and shorts opened in the last days and is at a loss now (the user 2026-12-27: "Long trap, short trap, seberapa besar"), longs below zero, shorts above it;
@@ -258,4 +260,17 @@ add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big'
 add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
 
 /* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */
+/* DV21: how well a breakout is supported; the rule stands in breakout.ts */
+/** what is usual, by the contract's figures: a new price counts the breakouts again, not these */
+const USUAL = new WeakMap<object, Map<string, Col>>();
+add('dv_breakout', BREAKOUT, BREAK_OUTS, (D, p, n, B) => {
+  const N = Math.max(5, Math.floor(+p.usual_len || 300)), /** a support that is off is not counted, nor its figures read: an alert waits for what it reads alone (open interest comes after the candle) */ usual = (on: string, v: () => Col, pct: unknown): Col => { if (p[on] === false) return []; const k = `${on}|${pct}|${N}`; let kept = USUAL.get(D); if (!kept) USUAL.set(D, kept = new Map()); let st = kept.get(k); if (!st) kept.set(k, st = measure(v(), { ref:'Percentile', ref_pct:pct, ref_len:N }).st); return st }, C = B.C, H = B.H ?? C, L = B.L ?? C, clear = +p.clear_atr || 0;
+  const flow = usual('on_flow', () => D.fu, p.flow_pct), vol = usual('on_vol', () => D.fv, p.vol_pct), spot = usual('on_spot', () => D.su, p.spot_pct), oi = usual('on_oi', () => D.oi.map((x, i) => { const a = i ? D.oi[i - 1] : null; return x === null || !a ? null : x / a - 1 }), p.oi_pct), fr = usual('fund', () => D.fr, p.fund_pct);
+  const of = (v: Col, is: (x: number, s: number) => boolean) => (i: number, s: 1 | -1) => v[i] === null || v[i] === undefined ? -1 : +is(v[i]!, s);
+  /** what funding stands at while nobody pays more: the rate seen most often in the candles before, where it stands on a tenth of them or more; zero without one */
+  const resting = (i: number) => { const seen = new Map<number, number>(); let rest = 0, most = 0; for (let j = Math.max(0, i - N + 1); j <= i; j++) { const y = D.fr[j]; if (y === null || y === undefined) continue; const k = (seen.get(y) ?? 0) + 1; seen.set(y, k); if (k > most) { most = k; rest = y } } return most * 10 >= N ? Math.max(rest, 0) : 0 };
+  /** crowded to the side of the breakout: far by funding's own habit, and truly so: longs pay more than at rest, or shorts pay at all */
+  const crowded = (i: number, s: 1 | -1) => { const x = D.fr[i]; return x === null || x === undefined || fr[i] === null ? -1 : +(fr[i] === s && (s > 0 ? x > resting(i) : x < 0)) };
+  return breakout(C, H, L, p, [of(flow, (x, s) => x === s), of(vol, x => x === 1), (_i, _s, far) => Number.isNaN(far) ? -1 : +(far >= clear - 1e-9), of(oi, x => x === 1), of(spot, (x, s) => x === s)], BREAK_ON, crowded);
+});
 add('dv_exhaustion', EXHAUSTION, EXHAUSTION_OUTS, (D, p, n, B) => exhaustion(D, p, n, B, { absorbed, measure, rolled }, noTrade(D, false)));

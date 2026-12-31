@@ -8,7 +8,8 @@ import type * as Press from './press.ts';
 import type * as Beside from './beside-chart.ts';
 import type * as Days from './over-days.ts';
 import type * as Measure from './measure-card.ts';
-declare const __MEASURE__: string, __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string;
+import type * as Phone from './phone.ts';
+declare const __MEASURE__: string, __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string, __PHONE__: string;
 export const { now: cards, load: loadCards } = apart<typeof Cards>(() => __CARDS__, 'aiCards');
 /** the chart of one stock with its indicators (panes.ts) */
 export const { now: panes, load: loadPanes } = apart<typeof Panes>(() => __PANES__, 'aiPanes');
@@ -19,4 +20,6 @@ export const { now: measures, load: loadMeasure } = apart<typeof Measure>(() => 
 /** the page beside a chart of the Terminal, and the days of that chart read by the service's formulas (UD1034) */
 export const { load: loadBeside } = apart<typeof Beside>(() => __BESIDE__, 'aiBeside');
 export const { load: loadDays } = apart<typeof Days>(() => __DAYS__, 'aiDays');
+/** the page on a phone, while EDGE's bar draws its head (EXEC-MOBILE-LOOK stage 4) */
+export const { load: loadPhone } = apart<typeof Phone>(() => __PHONE__, 'aiPhone');
 export const { load: loadTips } = apart<typeof Tips>(() => __TIPS__, 'aiTips');

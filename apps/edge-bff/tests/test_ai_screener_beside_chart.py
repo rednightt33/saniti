@@ -457,6 +457,26 @@ def test_marked_days_opened_again_stand_in_one_table(chat):
     assert f.locator('.an table').count() == 1 and f.locator('.an .kx').count() == 0
 
 
+def test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way(chat):
+    """The first answer read on a chart stood without its sentence, the name of the model on top, until the file of the calculator had come (ERRORS M1829)."""
+    p, f = chat
+    held = []
+    p.route('**/measure-*.js', lambda r: held.append(r))
+    p.reload()
+    f = p.wait_for_selector('#f').content_frame()
+    f.wait_for_selector('body[data-ready]')
+    f.wait_for_selector('.hello')
+    on_coin(p)
+    ask(f, 'level')
+    before, order = f.locator('.an').last.inner_text(), "() => [...document.querySelectorAll('.an')].at(-1).querySelectorAll('p').length + ' ' + [...document.querySelectorAll('.an')].at(-1).lastElementChild.className"
+    assert held and before.startswith('Di candle 1 jam') and f.evaluate(order) == '1 by'
+    for r in held:
+        serve(r)
+    f.wait_for_function('() => window.aiMeasure || document.querySelectorAll("script[src*=measure-]").length')
+    f.wait_for_timeout(300)
+    assert f.locator('.an').last.inner_text() == before and f.evaluate(order) == '1 by'
+
+
 def test_an_answer_of_the_chart_that_was_left_does_not_take_the_field(chat):
     """What was typed for BBCA went to INDY, whose answer arrived meanwhile (UD1057, ERRORS M1754)."""
     p, f = chat

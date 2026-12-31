@@ -2,7 +2,9 @@
    what is said while they are not there. Their words, lines and colours are look.ts, the formulas formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only
    (vite.config.ts). */
 import './deriv.css';
-import { byPrice, PUBLISHED_DAYS, RATIO_TOP, rolling, trapDays } from './formulas';
+import '../shares/index';
+import '../shares/breakoutAbsorption';
+import { byPrice, PUBLISHED_DAYS, RATIO_TOP, READS_CANDLES, rolling, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
 import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
 import ROWS from './registry.json';
@@ -11,15 +13,15 @@ import { codeText } from '../../../../../shared/instrument-code';
 import { derivHooks, type DerivApi } from '../../derivHooks';
 import { entryDef } from './entryDef';
 import { inventoryDef } from './inventoryDef';
-import { ALERT_OUTPUTS, alertRefusal, alertUnit } from './alertOutputs';
+import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS, shareParams } from './alertOutputs';
 export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
 
 /* a list of their own beside data/indRegistry.json (the user's plan, 2026-12-27): the Screener, the Backtest and the alerts read that one,
    and none of them has a coin's contract; an id no list of theirs holds is lab (catalog/releases.json) */
 derivHooks.rows = ROWS;
 /* EXEC-COIN-ALERTS: an alert reads them by the same list as the worker (alertOutputs.ts) */
-const rowOf = (id: string) => (ROWS as any[]).find(r => r.id === id), outsOfId = (id: string) => ALERT_OUTPUTS[rowOf(id)?.key] ?? [];
-derivHooks.alerts = { has:id => outsOfId(id).length > 0, name:id => rowOf(id)?.name ?? null,
+const rowOf = (id: string) => (ROWS as any[]).find(r => r.id === id) ?? SHARE_ROWS.find(r => r.id === id), outsOfId = (id: string) => ALERT_OUTPUTS[rowOf(id)?.key] ?? [];
+derivHooks.alerts = { has:id => outsOfId(id).length > 0, share:id => SHARE_ROWS.some(r => r.id === id), day:(id, k) => !!outsOfId(id).find(o => o.k === k)?.day, params:shareParams, name:id => rowOf(id)?.name ?? null,
   outputs:(id, p) => { const key = rowOf(id)?.key; return !key || alertRefusal(key, p) ? [] : outsOfId(id).filter(o => !o.when || o.when(p)).map(o => ({ k:o.k, label:o.label, kind:o.kind, unit:alertUnit(key, o, p), positive:!!o.pos, running:!!o.running })) },
   output:(id, k) => { const o = outsOfId(id).find(x => x.k === k); return o ? { label:o.label, kind:o.kind, positive:!!o.pos, running:!!o.running } : null } };
 const heard = new Map<string, { c: Contract; end: () => void }>();     // the chart built last listens, by timeframe; the one before it no more
@@ -47,8 +49,8 @@ derivHooks.def = (r, base, api: DerivApi) => {
     memo = { key, out:heldOn([...rows(a, from), ...(from < Infinity ? rows(b, Infinity) : [])], days, starts, ends) }; return memo.out };
   const other = (p: any) => r.key === 'dv_trap' && trapDays(p) !== PUBLISHED_DAYS;
   return {
-    ...lookOf(r, base, codeText(api.symbol), api.tf, () => api.view()), job:undefined,
-    compute:(p: any) => api.live ? api.run(r.key, p, other(p) ? { ...figures().on(api.keys), held } as any : figures().on(api.keys)) : api.run(r.key, p, undefined as any),
+    ...lookOf(r, base, codeText(api.symbol), api.tf, () => api.view()), job:undefined, followsPrice:READS_CANDLES.has(r.key),
+    compute:(given: any) => { const p = r.key === 'dv_breakout' ? { ...given, running:ends[last] * 1000 > Date.now() } : given; return api.live ? api.run(r.key, p, other(p) ? { ...figures().on(api.keys), held } as any : figures().on(api.keys)) : api.run(r.key, p, undefined as any) },
     note:(i: number, raw: any, p: any, shift = 0) => { if (!api.live) return 'Needs live data'; if (i - shift > last) return ''; const c = contractOf(api.symbol, api.tf), k = i - shift, D: any = c.state === 'ready' ? c.on(api.keys) : null;
       const quiet = D && k === last && READS[r.key] ? c.quietSince()[READS[r.key]] : null, stopped = quiet === null ? '' : `${READ_NAMES[READS[r.key]]} stopped coming at ${clock(quiet)}`, before = r.key === 'dv_ls_zscore' && D ? D.lsBefore.filter((x: any) => x !== null).length : 0, have = D ? before + k + 1 - firstOf(D, r.key) : 0, need = r.key === 'dv_ls_zscore' ? zNeeds(p, D?.step ?? DAY) : NEEDS[r.key]?.(p) ?? 0;
       const more = !D || !raw ? [] : [unreadWhy(r.key, raw, p, k), r.key === 'dv_trap' && trapView(p) === 'ratio' && raw.st?.[k] && raw.up?.[k] === null ? `its reference line lies beyond ${RATIO_TOP}×` : '', r.key === 'dv_oi_flow' && !byPrice(p) && (raw.xl?.[k] ?? null) !== null && partly(D, k, rolling(p)) ? 'a part of the change in open interest is not known' : '',

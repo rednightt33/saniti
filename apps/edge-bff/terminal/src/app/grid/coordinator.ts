@@ -35,6 +35,7 @@ import { isTimeframe, tfSeconds, tfText } from '../../data/timeframe';
 import { cssText, labelOf } from '../context';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
 import { askLocked, lockMark, lockWord } from '../locked';
+import { onPhone } from '../phoneMode';
 import { asksFor, cellSpace, droppedTabs, fromOf, hasTab, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
 
 const STATE_KEY = 'ml.grid';
@@ -220,7 +221,7 @@ export function startGrid() {
   /* ---- where everything stands, every frame (panels folded or resized move the chart area) ---- */
   function place() {
     const wrap = $('.chart-wrap'); if (!wrap) return;
-    const r = wrap.getBoundingClientRect(), dr = $('.dr-bar'), dw = dr ? dr.getBoundingClientRect().width : 41, tb = $('header.tvbar')?.getBoundingClientRect();
+    const r = wrap.getBoundingClientRect(), dr = $('.dr-bar'), dw = onPhone() ? 0 : dr ? dr.getBoundingClientRect().width : 41, tb = $('header.tvbar')?.getBoundingClientRect();
     const G = { x:Math.round(r.left + dw), y:Math.round(r.top), w:Math.round(r.width - dw), h:Math.round(r.height), dw:Math.round(dw) };
     const a = arr(), n = count(a), grid = n > 1;
     const sz = S.sizes[a.id], key = JSON.stringify([G, a.id, S.max, S.active, tb && [tb.left, tb.top, tb.width], sz, !!S.main]);

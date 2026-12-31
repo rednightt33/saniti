@@ -1032,7 +1032,7 @@ def test_a_futures_alert_cannot_be_once_per_minute(app, monkeypatch):
     monkeypatch.setattr(A.WorkerClient, 'post', lambda *a, **k: {'ok': True, 'reads_contract': True, 'conditions': []})
     with pytest.raises(A.LayoutError) as e:
         client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'minute', 'conditions': []})
-    assert 'read when their candle has closed' in str(e.value.detail if hasattr(e.value, 'detail') else vars(e.value))
+    assert 'read when its candle has closed' in str(e.value.detail if hasattr(e.value, 'detail') else vars(e.value))
     assert client.validate({'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'trigger': 'bar', 'conditions': []})['ok']
 
 

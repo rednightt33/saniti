@@ -182,6 +182,10 @@ window.EdgeLabels = {
   // EDGE bar lists the same pages
   // EXEC-REFINE-17DEC RF30 (UD486): on the Terminal the left menu hides until the pointer reaches the left edge; its pin
   shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu",
+    // the titles of the phone's menu (edge-app.js PAGE_GROUPS)
+    pageGroups:{ market:"Market", stocks:"Stocks", brokers:"Brokers", ai:"AI and signals", more:"More" },
+    // EXEC-MOBILE-LOOK: the short name under the mailbox in the phone's menu
+    support:"Support",
     pinMenu:"Pin menu", unpinMenu:"Unpin menu",
     // EXEC-REFINE-17DEC RF33 (UD499 A): the menu's right edge on the Terminal, dragged to show the pages' names; the
     // account button's name beside it when the menu is wide (its tooltip's word)

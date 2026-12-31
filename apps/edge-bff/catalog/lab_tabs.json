@@ -2,9 +2,9 @@
   "schema_version": 1,
   "note": "EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: \"membangun dukungan tab lab dulu\"): one entry per tab at the lab stage (releases.json tabs) with what its rail entry needs: its name (label: the rail, the frame and the browser tab) and its icon (the path data of the rail's 24 x 24 outline). Its address /<id> and its page app /<id>-app/ are derived from the id. edge-bff hands an entry only to the principals holding the tab (the session answer's lab_tabs: the admin on the beta; app/lab_tabs.py), so the public shell (static/edge-app.js, edge-labels.js) names no lab tab. Hand-kept; at the release the entry moves into the shell and leaves this file in the same commit (LIVE_PROMOTION.md section 3).",
   "tabs": [
-    {"id": "ai_screener", "label": "AI Screener",
+    {"id": "ai_screener", "label": "AI Screener", "group": "ai",
      "icon": ["M12.5 5H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1.5v3l4-3H18a2 2 0 0 0 2-2v-3", "M17.5 3.2l1.1 2.7 2.7 1.1-2.7 1.1-1.1 2.7-1.1-2.7-2.7-1.1 2.7-1.1z", "M8 11h4.5"]},
-    {"id": "strategy_monitor", "label": "Strategy Monitor",
+    {"id": "strategy_monitor", "label": "Strategy Monitor", "group": "ai",
      "icon": ["M4 17a8.5 8.5 0 1 1 16 0", "M12 17l4-5.5", "M4 20.5h16"]}
   ]
 }

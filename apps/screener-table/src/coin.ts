@@ -11,6 +11,7 @@ import { partsOf } from '../../edge-bff/shared/screen-parts.ts';
 import { onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { ours } from './own-words.ts';
+import { unbracketed } from './free-cases.ts';
 import { NoJson, parse, plainly, testOf, type Asked, type Cat, type Said, type SaidCond, type SaidTest } from './chat.ts';
 import { askedFor, exactly, nearestOf, numberOf, wordOf, type Exact } from './exact.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
@@ -22,7 +23,7 @@ import { COIN_STATE_RULE, WhichOne, agrees, asOn, asOpened, itemOf, kept, meantB
 import { defaultsOf, drawnAs, type Row } from './states.ts';
 import { isState, type Lim, type State } from '../../edge-bff/shared/state-names.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
-import { defOf, readSeries, seriesAt } from './series-at.ts';
+import { allSeries, defOf, readSeries, seriesAt } from './series-at.ts';
 import { tellWords, type Told } from './words.ts';
 
 /** the chart in front, as the page tells it: a coin and its candles. `t` is its code on EDGE (catalog/instrument_codes.json `asset`) */
@@ -51,7 +52,7 @@ type Entry = Omit<Ind, 'f'> & { id: string; h: string; n: string; s?: string; g:
 /** the windows of a figure against its own past, those of the Reference line on the chart */
 const PAST: Record<'sd' | 'pct' | 'avg', [number | null, number]> = { sd: [2, 100], pct: [95, 100], avg: [null, 20] };
 /** what only days, several timeframes at once or other stocks give */
-const NOT_HERE = new Set(Object.keys(readSeries().day)), DATED = /\b(?:weeks?|months?|years?)\b/i, money = (u: string | undefined) => u === undefined ? undefined : u.startsWith('Rp') ? `US$${u.slice(2)}` : u === 'shares' ? 'coins' : u;
+const NOT_HERE = new Set(Object.keys(allSeries().day)), DATED = /\b(?:weeks?|months?|years?)\b/i, money = (u: string | undefined) => u === undefined ? undefined : u.startsWith('Rp') ? `US$${u.slice(2)}` : u === 'shares' ? 'coins' : u;
 const lone = new Map<string, boolean>(); /** its series read prices alone */ const pricesAlone = (id: string): boolean => { if (!lone.size) for (const s of readSeries().series) { const i = s.key.split('.')[0], ok = s.group === 'tech' && !JSON.stringify(s).includes('vs_index'); lone.set(i, (lone.get(i) ?? true) && ok) } return !!lone.get(id) && !NOT_HERE.has(id) };
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** The trap over other days than the published 3 is counted from finer rows, which the chart of that indicator alone has loaded */
@@ -129,7 +130,7 @@ function sayCond(b: Book, c: any): any {
   return { i: c.i, f: c.f, set, op: c.st ?? op, v: c.st ? null : c.v ?? null, v2: c.v2 ?? null, within: c.w ?? c.back ?? null, times: c.times ?? null, second: f?.two ? i.p[0].o[c.two]?.t ?? null : null, pick: c.pick || null, tf: DAY, change: c.sh ?? 0, past: c.past ? { sd: 'sd', pct: 'percentile', avg: 'average' }[c.past as 'sd'] ?? c.past : null, by: c.by ? `${c.by.v}${c.by.u}` : null, group: c.g ? String.fromCharCode(96 + Number(String(c.g).slice(1))) : null };
 }
 function condsOf(b: Book, xs: unknown, at = 'conditions'): CoinCond[] {
-  if (!Array.isArray(xs)) no(at, `${at} must be a list.`); const ys = xs as any[]; if (ys.length > MOST) no(at, `${ys.length} conditions; at most ${MOST}.`); const tied = new Map<string, string>(); return ys.map((c, k) => { const x = condOf(b, c, `${at}[${k}].`, `c${k + 1}`), g = String(c.group ?? '').trim().toLowerCase(); if (g && g !== 'null') { if (!tied.has(g)) tied.set(g, `g${tied.size + 1}`); x.g = tied.get(g)! } return x });
+  if (!Array.isArray(xs)) no(at, `${at} must be a list.`); const ys = xs as any[]; if (ys.length > MOST) no(at, `${ys.length} conditions; at most ${MOST}.`); const tied = new Map<string, string>(); return ys.map((c, k) => { if (c?.case) no(`${at}[${k}].case`, 'A kind with a name of its own parts many stocks, and a coin is one market. Write case null.'); const x = condOf(b, c, `${at}[${k}].`, `c${k + 1}`), g = String(c.group ?? '').trim().toLowerCase(); if (g && g !== 'null') { if (!tied.has(g)) tied.set(g, `g${tied.size + 1}`); x.g = tied.get(g)! } return x });
 }
 /** what a history gives back beside the words of a condition: its band by a number, and the settings the chart had */
 const keptOf = (c: CoinCond, was: any): CoinCond => { const l = was?.lim, a = was?.as, n = (x: unknown) => num(x) && x > 0; return { ...c, ...(c.st && l && ['sd', 'pctl', 'avg'].includes(l.kind) ? { lim: { kind: l.kind, ...(n(l.n) ? { n: l.n } : {}), ...(n(l.q) ? { q: l.q } : {}), ...(n(l.k) ? { k: l.k } : {}) } } : {}), ...(a && typeof a === 'object' && !Array.isArray(a) && JSON.stringify(a).length <= 4000 ? { as: a } : {}) } };
@@ -207,12 +208,12 @@ const names = (c: Coin): string[] => [c.name, c.full, c.pair, c.t, c.t.split(':'
 export async function questionOfCoin(q: string, turns: readonly CoinTurn[], b: Book, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt: string, selected = ''): Promise<CoinAsked> {
   const c = b.coin, messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id'; const last = turns.findLast(t => t.ask?.conds.length)?.ask;
   for (const t of turns.slice(-6)) { const base = { stock: c.name, conditions: t.ask?.conds.map(x => sayCond(b, x)) ?? [] }, was = !t.ask ? { answer: 'cannot', note: t.said ?? '' } : t.alike ? { answer: 'days', stock: c.name, conditions: [], like: { stock: c.name, figures: [], count: 10 } } : t.seek?.levels ? { answer: 'stock', stock: c.name, part: 'levels' } : t.seek?.big ? { answer: 'stock', stock: c.name, part: 'why', over: `${t.seek.big}x` } : t.seek?.test ? { answer: 'test', ...base, test: t.seek.test } : t.seek?.now ? { answer: 'table', stock: c.name, table: { shape: 'figures', figures: base.conditions } } : { answer: 'days', ...base }; messages.push({ role: 'user', content: t.q }, { role: 'assistant', content: JSON.stringify(was) }) }
-  const bare = bareIn(q, () => false), namesOf = (id: string) => { const i = b.inds.get(id); return !!i && namesIt(q, i) }, terms = termsIn(q, () => false).filter(t => !isBare(t)), heard: Words = i => [...turns.map(t => t.q).filter(t => namesIt(t, i)), q].join(' ; '); messages.push({ role: 'user', content: toldCoin(b) + toldTerms(terms, true) + toldBare(bare, i => b.inds.get(i)?.n, true) + (selected ? `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n` : '') + q });
+  const bare = bareIn(q, () => false, true), namesOf = (id: string) => { const i = b.inds.get(id); return !!i && namesIt(q, i) }, terms = termsIn(q, () => false, true).filter(t => !isBare(t)), heard: Words = i => [...turns.map(t => t.q).filter(t => namesIt(t, i)), q].join(' ; '); messages.push({ role: 'user', content: toldCoin(b) + toldTerms(terms, true) + toldBare(bare, i => b.inds.get(i)?.n, true) + (selected ? `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n` : '') + q });
   const named = framed(q), own = TFS[c.tf].s, tf = named && TFS[named].s >= own ? named : c.tf, finer = named && TFS[named].s < own ? { finer: named } : {}, ask = (conds: CoinCond[] = [], said?: Said): CoinAsk => ({ logic: conds.length > 1 && (said?.logic === 'any' || said?.logic === 'some') ? said.logic : 'all', need: said?.logic === 'some' && Number.isInteger(said.need) && said.need >= 1 && said.need <= Math.max(1, conds.length) ? said.need : 1, conds, uni: { only: [c.t] }, tf });
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const said = ours(parse(r.text), [...turns.map(t => t.q), selected, q].join(' ')); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
+      const said = ours(unbracketed(parse(r.text)), [...turns.map(t => t.q), selected, q].join(' ')); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
       const other = [said.stock, ...(said.stocks?.only ?? [])].map(x => String(x ?? '').trim()).find(x => x && !names(c).some(n => same(n, x))); if (other && new RegExp(`(?<![\\p{L}\\d])${other.replace(/[^\p{L}\d]/gu, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(q)) return cannot(id ? `Chat ini menjawab tentang koin di chart. Buka ${other} dulu, lalu tanyakan lagi.` : `This chat answers about the coin on the chart. Open ${other} first and ask again.`);
       if (said.answer === 'cannot' || bareW) return done(cannotOf([...new Set([...(bareW ? bare.map(x => x.said) : []), ...(said.missing ?? []).map(x => text(x, 80)).filter(Boolean)])].slice(0, 6), said.choices, text, () => false, q));
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(x => ({ title: text(x.title, 90), detail: text(x.detail, 160) })).filter(x => x.title).slice(0, 4); if (text(said.question) && choices.length > 1) return done({ kind: 'ask', question: text(said.question), choices }); no('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }

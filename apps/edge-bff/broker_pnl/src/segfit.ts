@@ -53,7 +53,9 @@ function cue(seg: HTMLElement) {
 /** lays out the groups of every filter strip in `root` (the strip itself, or a part of the page that holds strips) */
 export function fitSegs(root: HTMLElement) {
   const strips = [...(root.matches(STRIPS) ? [root] : []), ...root.querySelectorAll<HTMLElement>(STRIPS)];
-  for (const strip of strips) for (const g of strip.querySelectorAll<HTMLElement>('.g')) {
+  // on a phone the page's bar is laid out by shared/phone-filters.ts, one filter a line
+  const phone = document.documentElement.dataset.head === 'bar';
+  for (const strip of strips) for (const g of phone && strip.matches('.tb') ? [] : strip.querySelectorAll<HTMLElement>('.g')) {
     const segs = [...g.querySelectorAll<HTMLElement>(':scope > .seg')];
     if (!segs.length) continue;
     // the natural state first: beside, every control at its own padding and words

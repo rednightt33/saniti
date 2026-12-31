@@ -113,6 +113,13 @@ def panel_has_focus(page, name):
     page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
 
 
+def account_menu(page):
+    """What the account opens: in the left menu, on a phone under the pages (EXEC-MOBILE-LOOK)."""
+    if page.viewport_size['width'] <= 720:
+        page.locator('.topbar .pages-btn').click()
+    page.get_by_role('button', name='Account menu', exact=True).click()
+
+
 def saved(page, count=1):
     page.wait_for_function('(count) => document.querySelectorAll("article.result").length === count && !document.querySelector(".composer-status")', arg=count)
 
@@ -365,13 +372,13 @@ def test_responsive_history_details_preferences_and_keyboard(dummy_orc, browser_
     assert page.locator('.conversation.active').inner_text().startswith('Dummy second answer')
     if width <= 1050:
         page.keyboard.press('Escape')
-    page.get_by_role('button', name='Account menu', exact=True).click()
+    account_menu(page)
     page.get_by_role('menuitem', name='Sign out').wait_for()
     page.keyboard.press('Escape')
     assert not page.get_by_role('menu').count()
     if width <= 720:  # EXEC-UI-1015C: on a phone settings opens from the account menu
         assert not page.get_by_role('button', name='Settings', exact=True).is_visible()
-        page.get_by_role('button', name='Account menu', exact=True).click()
+        account_menu(page)
         page.get_by_role('menuitem', name='Settings', exact=True).click()
     else:
         assert not page.get_by_role('menuitem', name='Settings').count()
@@ -447,7 +454,7 @@ def test_submit_error_keyboard_disabled_controls_and_resizing(dummy_orc, browser
     for label in ('Data scope', 'Attachments are not available yet') + (('Notifications unavailable',) if page.viewport_size['width'] <= 720 else ()):
         assert page.get_by_role('button', name=label, exact=True).is_disabled()
     assert page.get_by_role('button', name='Contact support', exact=True).is_enabled()
-    page.get_by_role('button', name='Account menu', exact=True).click()
+    account_menu(page)
     composer.click()
     assert not page.get_by_role('menu').count()
     assert composer.evaluate('(node) => document.activeElement === node')
@@ -504,7 +511,7 @@ def test_mobile_research_plan_and_clarification(server, browser_page):
     page.get_by_role('button', name='Quick summary', exact=True).click()
     saved(page, 2)
     assert orc.calls[-1][2]['chosen_option'] == 'QUICK_SUMMARY'
-    page.get_by_role('button', name='Account menu', exact=True).click()
+    account_menu(page)
     page.get_by_role('menuitem', name='Sign out', exact=True).click()
     page.get_by_role('button', name='Sign In', exact=True).wait_for()
     capture(page, 'mobile-login')

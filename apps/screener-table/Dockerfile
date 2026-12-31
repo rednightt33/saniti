@@ -26,12 +26,14 @@ COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
 COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json
-COPY apps/edge-bff/terminal/src/app/lab/deriv/registry.json ./apps/edge-bff/terminal/src/app/lab/deriv/registry.json
+COPY apps/edge-bff/terminal/src/app/lab/deriv/registry.json apps/edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts apps/edge-bff/terminal/src/app/lab/deriv/breakout.ts apps/edge-bff/terminal/src/app/lab/deriv/entries.ts apps/edge-bff/terminal/src/app/lab/deriv/exhaustion.ts apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts apps/edge-bff/terminal/src/app/lab/deriv/held.ts apps/edge-bff/terminal/src/app/lab/deriv/inventory.ts ./apps/edge-bff/terminal/src/app/lab/deriv/
+COPY apps/edge-bff/terminal/src/app/lab/shares/registry.json apps/edge-bff/terminal/src/app/lab/shares/absorption.ts apps/edge-bff/terminal/src/app/lab/shares/breakout.ts apps/edge-bff/terminal/src/app/lab/shares/exhaustion.ts ./apps/edge-bff/terminal/src/app/lab/shares/
+COPY apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/derivativeRows.ts
 COPY apps/asset-indicator-worker/src/contract.ts apps/asset-indicator-worker/src/means.ts ./apps/asset-indicator-worker/src/
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/screener2/src/keys.ts apps/edge-bff/screener2/src/line.ts apps/edge-bff/screener2/src/tf.ts ./apps/edge-bff/screener2/src/
 COPY apps/edge-bff/ai_screener/src/measure-words.ts apps/edge-bff/ai_screener/src/names.ts apps/edge-bff/ai_screener/src/table-words.ts apps/edge-bff/ai_screener/src/without.ts ./apps/edge-bff/ai_screener/src/
-COPY apps/edge-bff/shared/after-rule.ts apps/edge-bff/shared/alike.ts apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts apps/edge-bff/shared/measure.ts apps/edge-bff/shared/state-names.ts apps/edge-bff/shared/states.ts ./apps/edge-bff/shared/
+COPY apps/edge-bff/shared/after-rule.ts apps/edge-bff/shared/alike.ts apps/edge-bff/shared/broker-entries.ts apps/edge-bff/shared/every-bar.ts apps/edge-bff/shared/measure.ts apps/edge-bff/shared/own-bar.ts apps/edge-bff/shared/state-names.ts apps/edge-bff/shared/states.ts ./apps/edge-bff/shared/
 COPY apps/edge-bff/broker_pnl/src/model.ts apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/
 COPY apps/edge-bff/leaderboard/src/model.ts apps/edge-bff/leaderboard/src/types.ts apps/edge-bff/leaderboard/src/fmt.ts ./apps/edge-bff/leaderboard/src/
 COPY apps/edge-bff/sector/src/model.ts apps/edge-bff/sector/src/types.ts ./apps/edge-bff/sector/src/

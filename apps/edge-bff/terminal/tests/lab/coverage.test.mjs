@@ -22,6 +22,12 @@ import { EDGE_BFF, REGISTRIES, RELEASES, filtered, labAlias, readStages } from '
 const NAMES_NO_ITEM = {
   'screener2/src/public.json': 'the filter bar a new screen starts with and the names of two ready-made screens, which the page looks up in the list the server hands it',
 };
+/** JSON files that do name lab items and are read by lab pages alone, each with why: a page of a lab tab is handed to the admin on the beta only (catalog/lab_tabs.json), so none of it is public. Held to it below: the day such a page's
+    tab leaves the lab, or another page reads the file, this fails, and the file goes to REGISTRIES (ERRORS M1862). */
+const OF_LAB_PAGES = {
+  'terminal/src/app/lab/shares/registry.json': 'the settings of the Terminal\'s indicators of a share, by which the AI Screener reads them on the candles of the chart it is asked over (shared/own-bar.ts, EXEC UD1105)',
+};
+const LAB_TABS = new Set(JSON.parse(fs.readFileSync(path.join(EDGE_BFF, 'catalog/lab_tabs.json'), 'utf8')).tabs.map(t => t.id));
 const ITEMS = JSON.parse(fs.readFileSync(RELEASES, 'utf8')).items;
 const COVERED = new Set(REGISTRIES.map(r => r.file));
 const entriesOf = edge => pages(edge).flatMap(page => pageEntries(page, { edge, aliases: labAlias({ lab: false }) }));
@@ -86,11 +92,16 @@ describe('3f: the release filter covers every file a public entry reaches that c
   it('each JSON module a public entry reaches is a registry the filter loads, or names no item for a reason written down', () => {
     const reached = reachedJson(ENTRIES);
     expect(reached.length).toBeGreaterThan(0);
-    expect(reached.filter(f => !COVERED.has(f) && !NAMES_NO_ITEM[f]),
+    expect(reached.filter(f => !COVERED.has(f) && !NAMES_NO_ITEM[f] && !OF_LAB_PAGES[f]),
       'add each to shared/release-filter.mjs REGISTRIES, or to NAMES_NO_ITEM here with why it names no item').toEqual([]);
     for (const [f, why] of Object.entries(NAMES_NO_ITEM)) {
       expect(reached, `${f}: no public entry reaches it any more; remove it from NAMES_NO_ITEM`).toContain(f);
       expect(typeof why === 'string' && why.length > 20, f).toBe(true);
+    }
+    for (const f of Object.keys(OF_LAB_PAGES)) {
+      const by = pages(EDGE_BFF).filter(page => reachedJson(ENTRIES.filter(e => e.startsWith(`${page}/`))).includes(f));
+      expect(by.length, `${f}: no public entry reaches it any more; remove it from OF_LAB_PAGES`).toBeGreaterThan(0);
+      expect(by.filter(page => !LAB_TABS.has(page)), `${f} names lab items, and these pages are public: add it to shared/release-filter.mjs REGISTRIES`).toEqual([]);
     }
   });
 

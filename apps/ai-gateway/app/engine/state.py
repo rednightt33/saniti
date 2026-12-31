@@ -1,6 +1,7 @@
 """What the page of the owner shows of every trader (edge-bff asks for it, /v1/state). Read only."""
 from .. import alarms
-from ..checks import HANDED
+from ..checks import HANDED, sought
+from ..replayed import whole
 from .desk import LATEST, midnight
 from .rules import open_value
 
@@ -79,7 +80,7 @@ async def reasons(c, trader, now, catalog, shown=()):
 
 def handed(h, catalog):
     """a handoff as one text, with the figures it named"""
-    out = [f'{title}: {h[k]}' for k, title in HANDED if h[k]]
+    out = [*(f'{title}: {h[k]}' for k, title in HANDED if h[k]), *sought(h)]
     if h['watch']:
         out.append('Figures: ' + '; '.join(figures(h['watch'], catalog)))
     return '\n'.join(out)
@@ -105,13 +106,18 @@ async def known_themes(c):
     return await rows(c, 'SELECT name, words FROM (SELECT DISTINCT ON (name) name, words, min(theme_id) OVER (PARTITION BY name) AS first FROM ai_trader.theme ORDER BY name, theme_id DESC) t ORDER BY first')
 
 
+async def wholes(c, ids):
+    """{strategy: replayed.whole} of what EDGE counted of these strategies (measured 2026-12-31: 6 ms for all 140)"""
+    return {r['strategy_id']: whole(r['sums'] or {}) for r in await rows(c, "SELECT r.strategy_id, (SELECT jsonb_object_agg(k, v -> 'sums') FROM jsonb_each(r.figures -> 'coins') x(k, v)) AS sums FROM ai_trader.replay r WHERE r.strategy_id = ANY(%s) AND r.figures IS NOT NULL", ids)}
+
+
 async def of(c, trader, desk, late, catalog=None):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
         return None
     acc, now = acc[0], desk.now()
     eng = (await rows(c, 'SELECT * FROM ai_trader.engine WHERE trader = %s', trader))[0]
-    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
+    strategies = await rows(c, 'SELECT strategy_id, name, version, status, launched, launched_on, rules, reason, experiments, entry, created_at FROM ai_trader.strategy WHERE trader = %s ORDER BY strategy_id DESC', trader)
     names = {s['strategy_id']: f'{s["name"]} v{s["version"]}' for s in strategies}
     # what the rule a strategy uses made in its tests, on the coins the strategy runs on: a test tries more coins than that, and its own figures are those of its first rule (ERRORS M1720)
     own = {}
@@ -150,6 +156,7 @@ async def of(c, trader, desk, late, catalog=None):
     themes = await rows(c, 'SELECT * FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT %s', trader, THEMES)
     due, free = await desk.next_check(c, acc, latest), desk.free(acc, eng, day)
     silent, _ = await desk.silent(c, trader)
+    shut = None if acc['paused'] else await desk.unopened(c, trader)
     trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
     behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]          # its candles are there and it is not followed; candles that stop coming: `late`
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
@@ -159,9 +166,12 @@ async def of(c, trader, desk, late, catalog=None):
     newest, went_in = {}, {t['strategy_id'] for t in (*alive, *closed[:CLOSED])}
     for s in strategies:
         newest.setdefault(s['name'], s['strategy_id'])
-    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])}      # noqa: E731
+    together = await wholes(c, [s['strategy_id'] for s in strategies if s['status'] == 'active' and s['strategy_id'] in newest.values()])
+    # as it goes in now: the coins it is held back on are not among them, and one that is left with none goes in nowhere
+    on = {s['strategy_id']: alarms.goes_on(s, desk.held_back.get(s['strategy_id']), desk.coins) for s in strategies}
+    as_read = lambda s: {'launched': s['launched'] and on[s['strategy_id']] != [], 'launched_on': on[s['strategy_id']] or None, **{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
     return {
-        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
+        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'unopened': shut and {k: secs(v) for k, v in shut.items()}, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
         'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'least_leverage', 'max_leverage', 'hold_hours', 'calls_per_day', 'rest_minutes')},

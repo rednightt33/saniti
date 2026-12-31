@@ -23,7 +23,7 @@ import { Flows } from './flows.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, dropCache, filesUnder, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
-import { explained, figures, formOf, list, lists, lookUp, overTimeTold, readForm, topBrokersTold } from './said.ts';
+import { explained, figures, formOf, freeTold, list, lists, lookUp, mayTable, overTimeTold, readForm, topBrokersTold } from './said.ts';
 import { inForm } from './form.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
@@ -31,6 +31,7 @@ import { afterwards } from './after.ts';
 import { apart } from './apart.ts';
 import { Busy, Made, onDay, ready } from './history.ts';
 import { measureOf } from './measure.ts';
+import { tableOf } from './tables.ts';
 import { Bars } from './prices.ts';
 import { seasons } from './seasons.ts';
 import { withChart } from './beside.ts';
@@ -135,7 +136,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/said/lists') { spend(owner, 1); return lists(catalog, S) }
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
     if (at === 'POST /v1/said') { const b = await body(req) as any, s = await dayOf(b?.as_of, S); spend(owner, 1); return ready(s, () => readForm(b, catalog, s)) }
-    if (at === 'POST /v1/said/measure') { const b = await body(req) as any; spend(owner, 6); const a = S.ask(b?.ask, 'ask.'); return overTimeTold(S, await questions.measure(S, a, measureOf(b?.measure, a, S)) as any, Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) }
+    if (at === 'POST /v1/said/measure') { const b = await body(req) as any; spend(owner, 6); const a = S.ask(b?.ask, 'ask.'); if (b?.table) { const t = tableOf(b.table, S); mayTable(S, a, t); return freeTold(await questions.table(S, a, t), Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) } return overTimeTold(S, await questions.measure(S, a, measureOf(b?.measure, a, S)) as any, Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) }
     if (at === 'POST /v1/said/brokers') { const b = await body(req) as any; spend(owner, 8); return topBrokersTold(S, b, (a, t) => questions.table(S!, a, t), Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 40) : 25) }
     if (at === 'POST /v1/said/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0)); return ready(s, () => cutOut(s, questions.screen(s, s.ask(b)) as any)) }
     if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s, true)) }

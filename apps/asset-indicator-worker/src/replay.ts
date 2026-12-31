@@ -19,7 +19,7 @@ import { framesFor, pastInput, spanFrom } from './past.ts';
 import { pastOf } from './room.ts';
 
 export const MOST_RULES = 40, MOST_WAIT = 300;
-const ATR = 'atr', KINDS = ['stop', 'target'] as const;
+export const ATR = 'atr'; const KINDS = ['stop', 'target'] as const;
 type Kind = typeof KINDS[number];
 interface Line { indicator: string; output: string | null; timeframe: string; gap: number }
 export interface Rule { id: string; alarm: Alarm; up: 1 | -1; far: Record<Kind, number>; lines: Partial<Record<Kind | 'enter', Line>>; /** it goes in by an order: at its line, or at the close where it has none, and `away` ATR above it (below: negative), good for `within` candles of the rule */ enter?: { away: number; within: number }; /** no second trade on a coin while one is open */ alone: boolean; hours: number }
@@ -47,7 +47,7 @@ export function ruleOf(x: Ask['rules'][number]): Rule | string {
   return { id: x.id, alarm, up: e.side === 'long' ? 1 : -1, far, lines, alone: !!e.one_at_a_time, hours: x.hours, ...(w ? { enter: { away: w.away_atr ?? 0, within: w.within } } : {}) };
 }
 /** where the stop and the target go: [distance, whether it is that of a line] of each, null: a target at its line stands too near */
-function laid(r: Rule, price: number, atr: number, at: Partial<Record<Kind, number | null>>, t: Terms): Record<Kind, [number, boolean]> | null {
+export function laid(r: Rule, price: number, atr: number, at: Partial<Record<Kind, number | null>>, t: Terms): Record<Kind, [number, boolean]> | null {
   const cost = price * 2 * t.cost_pct / 100, wide = Math.max(1, cost / (atr * r.far.stop)), out: Record<Kind, [number, boolean]> = { stop: [atr * r.far.stop * wide, false], target: [atr * r.far.target * wide, false] };
   for (const [k, way] of [['stop', -r.up], ['target', r.up]] as const) {
     const line = at[k], away = line ? way * (line - price) : 0, gap = atr * (r.lines[k]?.gap ?? 0), there = k === 'stop' ? Math.max(cost, away + gap) : away - gap; if (!(away > 0 && there < out[k][0])) continue;

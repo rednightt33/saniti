@@ -197,3 +197,17 @@ test('the audit of 2026-12-30: an arm is a life of its own, an old price is not 
   assert.deepEqual(step('a_0123456789abcdef0123', 'bar_close', bars([0, 1], [T0 - 10 * min, T0 - min]), s, T0, false).firings.map(f => f.bar_time), [bars([0, 1], [0, 0]).keys[1]]);     // what has closed is read all the same
   const left = bars([0, 1, 0], [T0 - 10 * min, null, null]); assert.deepEqual(run('bar_close', left, { v: 1, seen: left.keys[0] }, T0).firings.map(f => f.bar_time), [left.keys[1]]);
 });
+
+test('the audit of 2026-12-31: a log-only firing does not hold back the day\'s own reading of its candle; a day whose data comes late is still read (ERRORS M1837, M1836)', () => {
+  const day = (sig: number[], data: number[], now: number, state: AlertState | null) => { const keys = sig.map((_, i) => `2026-12-${14 + i}`); return step('a', 'bar', { ...bars(sig, sig.map((_, i) => Date.parse(`2026-12-${14 + i}T09:30:00Z`)), data), keys, values: i => ({ close: 1, value: null, target: null, time: keys[i] }), intraday: true }, state, now) };
+  const start: AlertState = { v: 1, seen: '2026-12-15', day: '2026-12-15' }, evening = Date.parse('2026-12-16T14:00:00Z');
+  /* the line of the day before says yes three hours after the close: written down; then the day's own data comes: told */
+  const a = day([0, 0, 1], [1, 1, 0], evening, start); assert.deepEqual(a.firings.map(f => [f.bar_time, !!f.log_only, f.firing_id.endsWith(':late')]), [['2026-12-16', true, true]]); assert.equal(a.state.fired, undefined);
+  const b = day([0, 0, 1], [1, 1, 1], evening + 3600_000, a.state); assert.deepEqual(b.firings.map(f => [f.bar_time, f.data_date, !!f.log_only]), [['2026-12-16', '2026-12-16', false]]); assert.equal(day([0, 0, 1], [1, 1, 1], evening + 7200_000, b.state).firings.length, 0);
+  /* both at once, three hours late: told, not only written down */
+  assert.deepEqual(day([0, 0, 1], [1, 1, 1], evening, start).firings.map(f => [f.data_date, !!f.log_only]), [['2026-12-16', false]]);
+  /* 16 December has no data while 17 has: waited for, read when it comes, once */
+  const c = day([0, 0, 1, 0], [1, 1, 0, 1], Date.parse('2026-12-17T10:00:00Z'), { ...start, seen: '2026-12-17' }); assert.deepEqual([c.firings.length, c.state.day, c.state.open], [0, '2026-12-17', ['2026-12-16']]);
+  const d = day([0, 0, 1, 0], [1, 1, 1, 1], Date.parse('2026-12-17T12:00:00Z'), c.state); assert.deepEqual([d.firings.map(f => f.data_date), d.state.open], [['2026-12-16'], undefined]); assert.equal(day([0, 0, 1, 0], [1, 1, 1, 1], Date.parse('2026-12-17T13:00:00Z'), d.state).firings.length, 0);
+  assert.equal(tailOf(['2026-12-15', '2026-12-16', '2026-12-17'], [1, 2, 3], Uint8Array.from([1, 1, 1]), c.state).from, 1, 'the waited candle is computed too');
+});

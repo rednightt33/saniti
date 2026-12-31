@@ -2,11 +2,17 @@
    Terminal's alert window and the alert worker, so that neither offers what the other refuses. An output is made from the figures the pane draws (formulas.ts): a size that is drawn below zero is told as the
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
 import { trapDays, PUBLISHED_DAYS } from './formulas';
+import { asked, markOf } from './exhaustion';
+import { BREAK_ON } from './breakout';
+import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
+import { BREAK_SHARE_ON } from '../shares/breakout';
+import SHARES from '../shares/registry.json' with { type:'json' };
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
 /** value: a figure; state: 1 while it holds; event: 1 on the candle it happens */
-export interface AlertOut { /** always above zero: a percent move of it has a meaning. A size that is often nothing at all has none: from zero no percent is a number, and 196 of 832 jumps of the liquidations were passed over (the audit of 2026-12-30, ERRORS M1769) */ pos?: true;
+export interface AlertOut { /** the settings it is read with beside its own: what these outputs do not read is not waited for */ light?: P; /** of a share: reads the day's broker files and HAKA/HAKI, published after the close */ day?: true; /** always above zero: a percent move of it has a meaning. A size that is often nothing at all has none: from zero no percent is a number, and 196 of 832 jumps of the liquidations were passed over (the audit of 2026-12-30, ERRORS M1769) */ pos?: true;
   /** a sum since the first candle that is loaded: its height is that of the files read and changes when an old one goes, so no number and no drawing stands beside it, only its own line and how far it moves (ERRORS M1769) */ running?: true;
+  /** why it could never ring with these settings; null: it could */ refusal?: (p: P) => string | null;
   k: string; label: string; unit: string; kind: 'value' | 'state' | 'event'; /** offered with these settings only */ when?: (p: P) => boolean; from: (o: O, p: P) => Col }
 
 const size = (c: Col): Col => c.map(v => v === null ? null : Math.abs(v)), plus = (c: Col, n: number): Col => c.map(v => v === null ? null : v + n), flag = (c: Col, f: (v: number) => boolean): Col => c.map(v => v === null ? null : +f(v));
@@ -18,7 +24,8 @@ const sides = (of: (p: P) => string): AlertOut[] => [
   { k:'above', label:'Above its reference line', unit:'flag', kind:'state', when:lined, from:(o, p) => marked(o[of(p)], o.st, v => v === 1) },
   { k:'below', label:'Below its reference line', unit:'flag', kind:'state', when:lined, from:(o, p) => marked(o[of(p)], o.st, v => v === -1) }];
 /** `line`: which of the pane's two lines the figure is read against, the upper one or the one below zero */
-const beyond = (k: string, label: string, of: string, mark: string, line: 'up' | 'lo', when: (p: P) => boolean = () => true): AlertOut => ({ k, label:`${label} beyond its reference line`, unit:'flag', kind:'state', when:p => lined(p) && when(p), from:o => marked(o[of], o[mark], v => v === 1, o[line]) });
+const beyond = (k: string, label: string, of: string, mark: string, line: 'up' | 'lo', when: (p: P) => boolean = () => true): AlertOut => ({ k, label:`${label} beyond its reference line`, unit:'flag', kind:'state', when:p => lined(p) && when(p), from:(o, p) => { /* no line although there were candles enough: hardly one had any of it, and nothing lies beyond a line that is not there. Before that it is not known */
+    const need = p.ref === 'Average' ? Math.max(2, Math.floor(+p.ref_avg || 20)) : Math.max(5, Math.floor(+p.ref_len || 100)); let have = 0; return o[of].map((v, i) => v === null || ++have < need && (o[line]?.[i] ?? null) === null ? null : +(o[mark]?.[i] === 1)) } });
 /** the figures that are always above zero, by their output's key */
 const ABOVE_ZERO = new Set(['oi', 'buyers', 'ls', 'pct', 'buy', 'sell', 'share', 'accounts']);
 const value = (k: string, label: string, unit: string, from: (o: O, p: P) => Col, when?: (p: P) => boolean): AlertOut => ({ k, label, unit, kind:'value', from, ...(when ? { when } : {}), ...(ABOVE_ZERO.has(k) ? { pos:true as const } : {}) });
@@ -32,10 +39,29 @@ const trapSizes = (p: P) => p.show !== 'Long %' && p.show !== 'Long ÷ short';
 const large = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
 const STATE = (k: string, label: string, of: string): AlertOut => ({ k, label, unit:'flag', kind:'state', from:o => flag(o[of], v => v !== 0) });
 
-/** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price) */
-const unsure = (o: O, i: number, side: number) => o.far[i] === side && !!o.miss[i];
-const ran = (k: string, label: string, kind: 'state' | 'event', side: number): AlertOut => ({ k, label, unit:'flag', kind, from:o => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null ? null : v === 1 ? kind === 'state' ? 1 : +((o.dot[i] ?? 0) * side < 0) : unsure(o, i, side) ? null : 0) });
-const signs = (k: string, label: string, side: number): AlertOut => value(k, label, 'signs', o => (side > 0 ? o.buy : size(o.sell)).map((v, i) => unsure(o, i, side) ? null : v));
+/** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price). An alert reads what the pane draws: a sign that cannot be told is not
+    counted there either. Read as "nothing is known", such a candle just before the mark kept a "starts" silent (none, not known, reached: no crossing; ERRORS M1827) */
+const ran = (k: string, label: string, kind: 'state' | 'event', side: number, can: (p: P) => number = asked): AlertOut => ({ k, label, unit:'flag', kind, refusal:p => can(p) >= markOf(p) ? null : `has ${can(p)} of its signs switched on and its mark is ${markOf(p)}, so this could never ring: switch more signs on, or lower the mark`,
+  from:o => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null ? null : kind === 'state' ? v : +((o.dot[i] ?? 0) * side < 0)) });
+const signs = (k: string, label: string, side: number): AlertOut => value(k, label, 'signs', o => side > 0 ? o.buy : size(o.sell));
+const tired = (can?: (p: P) => number): AlertOut[] => [ran('mark_b', 'New buyer exhaustion', 'event', 1, can), ran('mark_s', 'New seller exhaustion', 'event', -1, can), ran('is_buy', 'Buyer exhaustion', 'state', 1, can), ran('is_sell', 'Seller exhaustion', 'state', -1, can), signs('buy', 'Buyer exhaustion, signs', 1), signs('sell', 'Seller exhaustion, signs', -1)];
+
+/** Breakout Quality: what happens to a breakout, each an event of the candle on which it is known (the pane says it on that very candle). A strong one is counted on the breakout's own candle; the others are
+    told by the prices alone, so they are read without the supports (`light`) and wait for no figure of the contract. `can`: how many supports can be counted with these settings */
+const ALONE: P = { ...Object.fromEntries(BREAK_ON.map(k => [k, false])), fund:false };
+const breaks = (can: (p: P) => number): AlertOut[] => [[1, 'up'], [-1, 'dn']].flatMap(([side, k]) => { const way = side === 1 ? 'up' : 'down', on = (label: string, name: string, at: (o: O, i: number, p: P) => boolean, more: Partial<AlertOut> = { light:ALONE }): AlertOut => ({ k:`${name}_${k}`, label, unit:'flag', kind:'event', from:(o, p) => o.bar.map((v, i) => v === null ? null : +at(o, i, p)), ...more });
+  const mine = (o: O, i: number) => o.side[i] === side, ended = (o: O, i: number, how: number) => o.state[i] === how && mine(o, i) || o.was[i] === how && o.was_s[i] === side;
+  return [on(`New breakout ${way}`, 'new', (o, i) => o.dot[i] !== null && mine(o, i)),
+    on(`New strong breakout ${way}`, 'strong', (o, i, p) => o.dot[i] !== null && mine(o, i) && Math.abs(o.bar[i]!) >= markOf(p), { refusal:p => can(p) >= markOf(p) ? null : `can count ${can(p)} of its supports with these settings and is strong from ${markOf(p)}, so this could never ring: switch more supports on, or lower the number` }),
+    on(`Breakout ${way} held`, 'held', (o, i) => ended(o, i, 1)), on(`Breakout ${way} failed`, 'failed', (o, i) => ended(o, i, -1)),
+    on(`Retest held after a breakout ${way}`, 'retest', (o, i) => o.re[i] === 1 && o.re_s[i] === side && !(o.re[i - 1] === 1 && o.re_i[i - 1] === o.re_i[i]), { light:ALONE, when:p => p.retest !== false })] });
+/* the indicators of a share's flow that are on the beta alone (lab/shares). What reads the day's broker files and HAKA/HAKI (`day`) is told once those are published, for their day; the rest at the close */
+const nobody = (p: P): boolean => p.scope === 'selected' ? !p.brokers?.length : p.scope === 'all' && (p.investors ?? ['', '']).length > 1;
+/** how many of a share's signs or supports can be counted: the brokers' own is never known of no broker, nor of all of them (every purchase is a sale) */
+const counted = (on: readonly string[]) => (p: P): number => asked(p, on) - +(p.on_brok !== false && nobody(p));
+const ofDay = (list: AlertOut[]): AlertOut[] => list.map(o => ({ ...o, day:true }));
+/** a marked day of Absorption, by the side that took it in; with brokers chosen, only what they took in is marked */
+const took = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', refusal:p => p.scope === 'selected' && nobody(p) ? 'reads the chosen brokers and none is chosen, so this could never ring: choose one, or read the largest' : null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
 
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
@@ -54,13 +80,23 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_taker_futures:taker, dv_taker_spot:taker,
   dv_strength:[value('fut', 'Futures', '×', o => o.fut), value('spot', 'Spot', '×', o => o.spot), beyond('up_beyond', 'HAKA', 'up_s', 'far_a', 'up'), beyond('dn_beyond', 'HAKI', 'dn_s', 'far_b', 'lo')],
   dv_absorption:[value('took_l', 'Selling absorbed', 'USDT', o => o.took_l), value('took_s', 'Buying absorbed', 'USDT', o => size(o.took_s)), large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
-  /* a mark on the price is one event for each time it comes; the state holds as long as the signs do. While a sign cannot be told and the others do not reach the mark by themselves, nothing is known */
-  dv_exhaustion:[ran('mark_b', 'Buyer exhaustion begins', 'event', 1), ran('mark_s', 'Seller exhaustion begins', 'event', -1), ran('is_buy', 'Buyer exhaustion', 'state', 1), ran('is_sell', 'Seller exhaustion', 'state', -1), signs('buy', 'Buyer exhaustion, signs', 1), signs('sell', 'Seller exhaustion, signs', -1)],
+  /* a mark on the price is one event for each time it comes; the state holds as long as the signs do */
+  dv_exhaustion:tired(),
   dv_bubbles:[large('large_l', 'Large selling absorbed', 1), large('large_s', 'Large buying absorbed', -1)],
+  dv_breakout:breaks(p => asked(p, BREAK_ON)),
+  FL901:ofDay(tired(counted(SIGN_SHARE_ON))),
+  FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
+  FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
 };
+/** the shares' indicators in the form of the futures indicators' registry; how one is drawn (`drawn`) is no part of an alert */
+const TYPES: Record<string, string> = { select:'enum', int:'integer', num:'number', bool:'boolean', multi:'multi', brokers:'brokers' };
+export const SHARE_ROWS = (SHARES as any[]).filter(r => ALERT_OUTPUTS[r.id]).map(r => ({ id:r.id as string, key:r.id as string, name:r.name as string,
+  params:(r.params as any[]).map(q => ({ k:q.key as string, label:q.label as string, type:TYPES[q.kind], def:q.default, ...(q.drawn ? { drawn:true } : {}), ...(q.options ? { opts:q.options.map((o: any) => String(Array.isArray(o) ? o[0] : o)) } : {}), ...(q.min !== undefined ? { min:q.min as number } : {}), ...(q.max !== undefined ? { max:q.max as number } : {}) })) }));
+/** the settings of a share's indicator that an alert keeps */
+export const shareParams = (id: string, p: P): P => { const row = SHARE_ROWS.find(r => r.id === id); return row ? Object.fromEntries(row.params.filter(q => !q.drawn).map(q => [q.k, p[q.k] ?? q.def])) : p };
 /** the unit of an output with these settings, in words. Every setting that changes what a number of it means changes this: an alert that holds a number keeps the settings its number was given in (alertModel.ts followed,
     ERRORS M1782: "above 8", a year, read the rate of one payment after the chart was set to it, and never rang again) */
 export const alertUnit = (key: string, x: AlertOut, p: P): string => x.unit === 'rate' ? p.per === 'A payment' ? '% a payment' : '% a year' : x.unit === 'accounts' ? p.show === 'Ratio' ? 'ratio' : p.show === 'Short %' ? '% short' : '% long'
   : x.unit !== 'amount' ? x.unit : key === 'dv_oi_flow' ? p.unit === 'USDT' ? 'USDT' : '% of OI' : unitOf(p);
-/** why an alert cannot read the indicator with these settings; null: it can */
-export const alertRefusal = (key: string, p: P): string | null => !ALERT_OUTPUTS[key] ? 'has no figure per candle an alert can read in time' : key === 'dv_trap' && trapDays(p) !== PUBLISHED_DAYS ? `is read over ${PUBLISHED_DAYS} rolling days in an alert (Rolling days ${PUBLISHED_DAYS})` : null;
+/** why an alert cannot read the indicator with these settings, or this output of it; null: it can */
+export const alertRefusal = (key: string, p: P, k?: string): string | null => k ? ALERT_OUTPUTS[key]?.find(o => o.k === k)?.refusal?.(p) ?? null : !ALERT_OUTPUTS[key] ? 'has no figure per candle an alert can read in time' : key === 'dv_trap' && trapDays(p) !== PUBLISHED_DAYS ? `is read over ${PUBLISHED_DAYS} rolling days in an alert (Rolling days ${PUBLISHED_DAYS})` : null;

@@ -354,7 +354,7 @@ Before testing a new idea, review your own experiments and relevant shared lesso
 - Use `save_strategy` with `launch=false` to record and follow signals without opening positions while confidence is insufficient.
 - Have the actual entry rule, stop, target, and holding limit counted with `count_entry`, and submit the required statistical assessment before entering manually or launching.
 - Use `save_strategy` with `launch=true` only when support for the rule is judged sufficient and the owner's applicable requirements are met.
-- Evaluate the owner's research criteria: positive expectancy after costs, performance above the comparable no-signal baseline, and the lower bound of the 90% expectancy confidence interval above zero. Determine the appropriate sample size from the data rather than inventing a universal minimum.
+- Evaluate the owner's research criteria: positive expectancy after costs, performance above the comparable no-signal baseline, and at least 80% of the 90% expectancy confidence interval above zero. Determine the appropriate sample size from the data rather than inventing a universal minimum.
 - Compare outcomes by coin, by direction, and by momentum driver. Record failures, late entries, and premature exits, not only profitable trades.
 - Evaluate trade duration, time to favorable movement, MAE, MFE, profit factor, and expectancy. Do not assume the longest allowed holding period is optimal.
 - Match EDGE's actual paper execution and costs. Its common instructions specify the next 5-minute candle's open and a 0.2% combined entry/exit cost; verify current execution settings when researching rules.

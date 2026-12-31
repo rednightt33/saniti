@@ -23,11 +23,11 @@ const limits = (v: Col, p: any) => { const w: number[] = [], n = p.ref_len; retu
 describe('a cell of a futures or spot indicator', () => {
   const keys = COLUMNS.filter(isContract);
   it('is coloured on the candles the Terminal\'s own sentence calls unusual, with every choice of every setting', () => {
-    /* three sentences say something else than the bar beside them, as the Terminal has it today: Global Long/Short and Short Accounts always judge by percentile 95 of 300, Funding's says "unusually low" of a pale bar.
+    /* three sentences say something else than the bar beside them, as the Terminal has it today: Global Long/Short and Short Accounts always judge by percentile 95 of 300, Funding's says "unusually low" of a figure on the other side of zero, which a cell does not colour (nor what is unusually weak).
        Two figures in one pane share a sentence. Those are held by the plain computation below */
     const own = new Set(['dv_long_short', 'dv_short_interest', 'dv_funding']); let candles = 0, coloured = 0;
     for (const key of keys.filter(k => !own.has(k))) for (const p of settings(key)) { const f = figuresOf(key, p); if (f.length > 1) continue; const s = seriesOf(key, p, f[0].k, B);
-      for (let i = N - 150; i < N; i++) if (s.v[i] !== null) { const w = said(key, i, s.raw, p, N - 1, 'ready', false); candles++; coloured += +!!s.side[i]; if (/unusual|than usual<|(above|below) the band/.test(w) !== !!s.side[i]) throw new Error(`${key} ${JSON.stringify(p)} candle ${i}: ${s.v[i]} is ${s.side[i]}, the Terminal says "${w}"`) } }
+      for (let i = N - 150; i < N; i++) if (s.v[i] !== null) { const w = said(key, i, s.raw, p, N - 1, 'ready', false); candles++; coloured += +!!s.side[i]; if (/unusual(?!ly (weak|few))|than usual<|(above|below) the band/.test(w) !== !!s.side[i]) throw new Error(`${key} ${JSON.stringify(p)} candle ${i}: ${s.v[i]} is ${s.side[i]}, the Terminal says "${w}"`) } }
     expect(candles).toBeGreaterThan(10_000); expect(coloured).toBeGreaterThan(300);
   }, 60_000);
   it('Absorption: a large flow the price did not follow', () => {
@@ -43,7 +43,7 @@ describe('a cell of a futures or spot indicator', () => {
       if (key === 'dv_absorption') { if (p.ref === 'Average') expect(s.side.every(x => x === 0), `${key} average`).toBe(true); continue }     // the test above
       if (p.ref !== 'Percentile' && p.ref !== 'Standard deviation' || key === 'dv_ls_top' && (f.k === 'all') !== (p.ref_of === 'All accounts')) { expect(s.side.some(x => x !== 0), `${key} ${p.ref}`).toBe(false); continue }
       const v = f.one ? s.v.map(x => x === null ? null : Math.abs(x)) : f.k === 'ratio' ? seriesOf(key, { ...p, show:'Long %' }, 'share', B).v : s.v, at = limits(v, p);
-      for (let i = N - 200; i < N; i++) { const x = v[i], l = at[i], near = l && x !== null && l.some(y => Math.abs(y! - x) < 1e-9 * Math.max(1, Math.abs(x))); if (near) continue; const want = x === null || !l ? 0 : x > l[0] ? 1 : x < l[1] ? -1 : 0, ownSide = f.one ? want === 1 && x !== 0 : !signed.has(f.k) && f.k !== 'share' && f.k !== 'ratio' || (want > 0) === (x! >= 0);
+      for (let i = N - 200; i < N; i++) { const x = v[i], l = f.one && at[i]?.[0] === 0 && p.ref === 'Percentile' ? null : at[i], near = l && x !== null && l.some(y => Math.abs(y! - x) < 1e-9 * Math.max(1, Math.abs(x))); if (near) continue; const want = x === null || !l ? 0 : x > l[0] ? 1 : x < l[1] ? -1 : 0, ownSide = f.one ? want === 1 && x !== 0 : !signed.has(f.k) && f.k !== 'share' && f.k !== 'ratio' || (want > 0) === (x! >= 0);
         if (s.side[i] !== (ownSide ? want : 0) && !(f.one && want < 1 && !s.side[i])) throw new Error(`${key} ${f.k} ${JSON.stringify(p)} candle ${i}: ${x} between ${l} is ${s.side[i]}`); if (s.side[i]) seenBoth.add(key) } }
     expect([...seenBoth].sort()).toEqual(keys.filter(k => !['dv_ls_zscore', 'dv_absorption'].includes(k)).sort());
   }, 60_000);

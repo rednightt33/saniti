@@ -35,6 +35,7 @@ COPY apps/edge-bff/shared/instruments.ts ./apps/edge-bff/shared/instruments.ts
 COPY apps/edge-bff/shared/instrument-code.ts ./apps/edge-bff/shared/instrument-code.ts
 COPY apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/derivativeRows.ts
 COPY apps/edge-bff/terminal/src/app/lab/deriv ./apps/edge-bff/terminal/src/app/lab/deriv
+COPY apps/edge-bff/terminal/src/app/lab/shares ./apps/edge-bff/terminal/src/app/lab/shares
 COPY apps/asset-indicator-worker/src ./apps/asset-indicator-worker/src
 COPY apps/backtest-worker/package.json ./apps/backtest-worker/package.json
 COPY apps/backtest-worker/src ./apps/backtest-worker/src

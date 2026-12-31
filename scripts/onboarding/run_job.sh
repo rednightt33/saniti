@@ -37,7 +37,8 @@ for extra in "$@"; do
 done
 cp "$DOCKERFILE" "$STAGE/Dockerfile"
 EXTRA=${RUN_JOB_EXTRA_VARS:-}
-NAMES="DATABASE_URL"; for pair in $EXTRA; do NAMES="$NAMES ${pair%%=*}"; done
+# DATABASE_URL last: while it is there the guard holds the next job back (runner_guard.sh held). Taken off first, a job that started then lost its other variables to the rest of this clean-up (ERRORS M1873)
+NAMES=""; for pair in $EXTRA; do NAMES="$NAMES ${pair%%=*}"; done; NAMES="$NAMES DATABASE_URL"
 cleanup() {
   for _ in 1 2 3; do
     for name in $NAMES; do timeout 60 railway variable delete "$name" -p $P -e $E -s $S >/dev/null 2>&1; done
@@ -66,6 +67,7 @@ for _ in $(seq 1 "${RUN_JOB_POLL_ROUNDS:-90}"); do
   sleep 20
   fetch
   ended "$LOG" && break
+  stopped $P $E $S "$id" && break
   replaced $P $E $S "$id" || continue
   fetch; ended "$LOG" && break
   echo "JOB_REPLACED $id: another deployment took the runner before this job ended; its log says how far it came, start it again when the runner is free (ERRORS M1501)"; exit 6
@@ -74,6 +76,7 @@ done
 # lines, JOB_DONE included); the log is read again until two reads 15 s apart hold the same lines
 prev=-1
 for _ in 1 2 3 4 5 6; do n=$(grep -c "" "$LOG"); [ "$n" = "$prev" ] && break; prev=$n; sleep 15; fetch; done
+ended "$LOG" || echo "JOB_END_LOST $id: no end line in its log. Where its container has stopped, Railway dropped lines (over 500 a second): read what the job wrote, not this log, and print less (ERRORS M1718)"
 grep -c "^OUT \|\"OUT " "$LOG"; grep "ERR \|VERDICT\|Traceback\|JOB_DONE\|JOB_EXIT\|MIG \|READBACK" "$LOG" | cut -c1-400
 # EXEC-PG-EVICT (user go 2026-12-12; was EXEC-PG-MEMORY's restart): a job whose params.json says "large_write": true
 # asks postgres-memory-cron to drop the page cache now (Run Now; no restart, so no running job is cut, M443; the cron's

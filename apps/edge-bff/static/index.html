@@ -9825,17 +9825,6 @@ html:not(.dark) .monitor-layout .user-message .message-attachments span {color:#
 .edge-pins-resizer:hover:after,.edge-pins-resizer:focus-visible:after,.edge-pins-resizer.dragging:after {background:var(--muted-foreground);}
 .edge-details-upper {overscroll-behavior:contain;}
 
-.market-search-anchor {position:relative;display:inline-flex;}
-.market-search-inactive {font:inherit;text-align:left;cursor:pointer;}
-.market-search-placeholder {flex:1;min-width:0;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.market-search-inactive:is(.active,:focus,:focus-visible) {outline:none;border-color:transparent;background:var(--card);color:var(--foreground);box-shadow:0 3px 13px #17203325;}
-.market-search-inactive:is(.active,:focus) .market-search-placeholder {color:inherit;}
-.market-search-ribbon {position:absolute;top:calc(100% + 11px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:6px;background:#20242c;color:#fff;box-shadow:0 5px 20px #17203312;font:500 12px/1.4 Inter,"Segoe UI",sans-serif;white-space:nowrap;z-index:120;}
-.market-search-ribbon:before {content:"";position:absolute;top:-4px;left:calc(50% - 4px);width:8px;height:8px;background:#20242c;transform:rotate(45deg);}
-.market-search-ribbon-close {display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:4px;background:transparent;color:#c3c7ce;cursor:pointer;}
-.market-search-ribbon-close:hover {background:#ffffff18;color:white;}
-.market-search-ribbon-close:focus-visible {outline:1px solid var(--focus-ring);outline-offset:2px;}
-.market-search-ribbon-close>.icon {width:13px;height:13px;}
 
 /* Approved conversation alignment option 5: aligned surfaces and dedicated ribbon gutter. */
 .monitor-layout .research-workspace {--conversation-left:24px;--conversation-right:24px;--conversation-inset:18px;position:relative;}
@@ -9923,7 +9912,7 @@ html.dark .edge-flow-done{background:#1e9a59;}
  .edge-rail-actions {display:none;}
  .monitor-layout {grid-template-columns:0 minmax(0,1fr) !important;}
  .monitor-layout>.research-workspace {grid-column:2;grid-row:1;}
- .monitor-layout:not(.mobile-history-open) .conversation-panel {position:fixed;top:calc((var(--topbar) - 36px) / 2);left:108px;z-index:125;
+ .monitor-layout:not(.mobile-history-open) .conversation-panel {position:fixed;top:calc((var(--topbar) - 36px) / 2);right:50px;z-index:125;
    flex-direction:row;align-items:center;gap:6px;width:auto;height:36px;padding:0;border:0;background:transparent;overflow:visible;}
  .monitor-layout:not(.mobile-history-open) .conversation-panel .panel-head {padding:0;margin:0;border:0;}
  .monitor-layout:not(.mobile-history-open) .conversation-panel>.btn {width:36px;height:36px;margin:0;}
@@ -10014,14 +10003,64 @@ html.dark .side-nav>button:hover,html.dark .side-nav .side-actions>button:hover,
 .app>main{margin-left:56px}
 /* option 1: the Terminal page without the EDGE bar; the menu runs the full height with the logo and the account */
 .app.slim-top .side-nav{top:0}
-/* EXEC-OVERVIEW QA (user 2026-11-15: "1B"): the phone's pages menu (the header exists on a phone only) */
-html .app .topbar .pages-btn{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;margin-right:-4px;padding:0;border:0;border-radius:var(--r-md,8px);background:none;color:var(--text,var(--foreground));box-shadow:none}
-html .app .topbar .pages-btn:hover,html .app .topbar .pages-btn.open{background:var(--hover,var(--secondary))}
-html .app .topbar .pages-btn:focus-visible,.pages-menu>button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-.pages-menu{position:fixed;z-index:130;top:calc(var(--topbar) + 4px);left:8px;min-width:220px;max-width:calc(100vw - 16px);max-height:calc(100dvh - var(--topbar) - 16px);overflow-y:auto;padding:6px;border:1px solid var(--border);border-radius:var(--r-lg,10px);background:var(--surface,var(--background));box-shadow:var(--shadow-lg,0 16px 48px -12px rgb(0 0 0 / .25))}
-.pages-menu>button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text,var(--foreground));font:400 14px/1.2 var(--sans,inherit);text-align:left;cursor:pointer}
-.pages-menu>button:hover{background:var(--hover,var(--secondary))}
-.pages-menu>button.active{background:var(--sel,var(--secondary));font-weight:600}
+/* EXEC-MOBILE-LOOK (the user 2026-12-31, mockup "final versi 2"): the phone's bar (it exists on a phone only), its menu from the
+   left and the sheets from below */
+html .app .topbar .pages-btn{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:var(--r-md,8px);background:none;color:var(--text,var(--foreground));box-shadow:none}
+html .app .topbar .pages-btn:is(:hover,.open){background:var(--hover,var(--secondary))}
+html .app .topbar .pages-btn:focus-visible,.pages-side button:focus-visible,.page-name>button:focus-visible,.sheet-row:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+html .app .topbar .brand{flex:none;gap:8px}
+html .app .topbar .page-name{flex:1;min-width:0;margin:0;font:inherit;padding-left:2px;background:linear-gradient(var(--border),var(--border)) left center/1px 24px no-repeat}
+.page-name>button{all:unset;box-sizing:border-box;position:relative;max-width:100%;height:44px;padding:0 8px;border-radius:var(--r-md,8px);cursor:pointer}
+.page-name>button,div.page-name{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+html .app .topbar div.page-name{height:24px;padding-left:10px}
+.page-name>button:active{background:var(--sel)}
+.page-name span{display:flex;align-items:center;gap:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:19px;font-weight:600;color:var(--text)}
+.page-name span .icon{flex:none;color:var(--text-3)}
+.page-name small{display:flex;flex-wrap:wrap;gap:0 7px;max-width:100%;height:16px;overflow:hidden;font-size:11px;line-height:16px;font-weight:600;color:var(--text-3);white-space:nowrap}
+.page-name small i{flex:none;max-width:100%;font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.page-name small i::before,.sheet-date::before{content:"";display:inline-block;flex:none;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:var(--text-3)}
+.page-name small i.pos::before,.sheet-date.pos::before{background:var(--up,#089981)}
+.page-name small i.warn::before,.sheet-date.warn::before{background:#f5a623}
+.pages-back{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35)}
+.pages-side{position:absolute;inset:0 auto 0 0;width:min(284px,82vw);display:flex;flex-direction:column;background:var(--surface,var(--background));color:var(--text);touch-action:pan-y;user-select:none;-webkit-user-select:none;animation:pages-in .2s cubic-bezier(0,0,.2,1);transition:transform .15s ease-in}
+@keyframes pages-in{from{transform:translateX(-100%)}}
+.pages-head{flex:none;display:flex;align-items:center;gap:8px;height:52px;padding:0 4px 0 12px}
+.pages-head strong{flex:1;font-size:13px;font-weight:700;letter-spacing:.14em}
+.pages-head .icon-btn{width:44px;height:44px;border:0;background:none;box-shadow:none;color:var(--text-2)}
+.pages-menu{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 16px;scroll-padding:40px 0;scrollbar-width:none;--fade-t:0px;--fade-b:0px;-webkit-mask:linear-gradient(transparent,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent);mask:linear-gradient(transparent,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent)}
+/* pages stand past the last one shown, or before the first: the list fades there */
+.pages-menu[data-more]{--fade-b:40px}.pages-menu[data-less]{--fade-t:40px}
+/* option 1 of ten (the user 2026-12-31, "1 aja"): titled groups; the pages are quiet and the open one stands out by its ink, its weight and a bar */
+.pages-title{padding:14px 12px 4px;font-size:11.5px;line-height:16px;font-weight:600;color:var(--text-3)}
+.pages-group>button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text-2);font:500 14px/1.2 var(--sans,inherit);text-align:left;cursor:pointer}
+.pages-group>button .icon{color:var(--text-3)}
+@media(hover:hover){.pages-group>button:hover{background:var(--hover,var(--secondary))}}
+.pages-group>button.active{background:var(--sel,var(--secondary));font-weight:650}
+.pages-group>button.active,.pages-group>button.active .icon{color:var(--text)}
+.pages-group>button.active::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.pages-foot{flex:none;position:relative;display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface,var(--background))}
+.pages-foot>button{flex:1;min-width:0;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text);font:400 12px/16px var(--sans,inherit);cursor:pointer}
+.pages-foot>button:active{background:var(--sel)}
+.dialog-backdrop:has(.phone-sheet){z-index:200;place-items:end stretch;padding:0}
+html .app .dialog.phone-sheet{position:relative;width:100%;max-height:86dvh;border-radius:16px 16px 0 0;outline:0;animation:sheet-in .2s cubic-bezier(0,0,.2,1);transition:transform .15s ease-in}
+@keyframes sheet-in{from{transform:translateY(100%)}}
+html .app .phone-sheet .dialog-head{position:relative;align-items:flex-start;padding:18px 6px 8px 16px;border-bottom:0;touch-action:none;user-select:none;-webkit-user-select:none}
+html .app .phone-sheet .dialog-head strong{font-size:15px}
+html .app .phone-sheet .dialog-head small{margin-top:4px;font-size:13px;line-height:19px;color:var(--text-2)}
+html .app .phone-sheet .dialog-head small:empty{display:none}
+html .app .phone-sheet .dialog-head .icon-btn{width:44px;height:44px;margin:-10px 0}
+.sheet-grip{position:absolute;left:calc(50% - 18px);top:7px;width:36px;height:4px;border-radius:4px;background:var(--border-2);pointer-events:none}
+.sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(12px + env(safe-area-inset-bottom))}
+.sheet-date{display:flex;align-items:center;gap:4px;min-height:36px;font-size:14px;color:var(--text)}
+.sheet-date small{margin-left:auto;font-size:13px;color:var(--text-3)}
+.sheet-note{margin:0 0 8px;padding-left:10px;border-left:2px solid var(--border-2);font-size:13px;line-height:19px;color:var(--text-2)}
+.sheet-row,html .app .phone-sheet .sheet-body>[role=menuitem]{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 4px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text);font:400 14px/1.3 var(--sans,inherit);text-align:left;cursor:pointer}
+.sheet-row:active,.sheet-body>[role=menuitem]:active{background:var(--sel)}
+.sheet-row:disabled{opacity:.45;cursor:default}
+.sheet-row.on{font-weight:600}
+.sheet-row>small{margin-left:auto;font-size:13px;color:var(--text-3)}
+.sheet-row>span+.icon{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.pages-side,html .app .dialog.phone-sheet{animation:none;transition:none}}
 /* every page starts at the top: the bar's height is 0 for the pages' own heights (calc(100vh - var(--topbar))) */
 .app.slim-top,.app.slim-top:not(.dark):has(.monitor-layout){--topbar:0px;--h-top:0px}
 .app.slim-top .edge-side-chat{top:0}
@@ -10071,9 +10110,7 @@ html.dark .side-tip{background:#f4f4f5;color:#111}
  .topbar {gap:8px;padding:0 10px;}
  .topbar nav,.top-actions>.icon-btn[aria-label="Notifications unavailable"] {display:none;}
  .top-actions {gap:5px;min-width:0;}
- .top-actions .search {width:36px;min-width:36px;justify-content:center;padding:0;}
- .market-search-placeholder,.market-search-inactive kbd {display:none;}
- .monitor-layout .user-message {max-width:94%;}
+  .monitor-layout .user-message {max-width:94%;}
  .monitor-layout .research-workspace {--conversation-left:12px;--conversation-right:12px;--conversation-inset:12px;}
  .workspace-tools>div:first-child {font-size:11px;gap:5px;}
  .composer-status {flex-wrap:wrap;}
@@ -10605,14 +10642,6 @@ html .app .topbar nav button.active,html .app .topbar nav button.nav-monitor.act
 html .app .topbar nav button.nav-monitor:not(.active){font-weight:500;color:var(--text-2);}
 html .app .topbar nav button.active:after{left:var(--s-6);right:var(--s-6);bottom:-1px;height:2px;background:var(--text);}
 html .app .topbar .top-actions{gap:var(--s-6);}
-html .app .topbar .top-actions .market-search-inactive{display:flex;align-items:center;gap:var(--s-4);height:36px;width:210px;padding:0 var(--s-6);border:1px solid transparent;border-radius:var(--r-sm);background:var(--hover);color:var(--text-3);font-size:var(--t-section);line-height:normal;}
-html .app .topbar .market-search-placeholder{color:var(--text-3);}
-html .app .topbar .market-search-inactive kbd{margin-left:auto;padding:1px 5px;border:1px solid var(--border);border-radius:var(--r-xs);background:transparent;color:var(--text-3);font:500 var(--t-ctl)/normal var(--sans);}
-html .app .topbar .market-search-inactive:is(.active,:focus-visible){background:var(--surface);color:var(--text);box-shadow:0 3px 13px rgba(23,32,51,.15);}
-html .app .topbar .market-search-ribbon{padding:var(--s-4) var(--s-5);border-radius:var(--r-sm);background:var(--text);color:var(--surface);font-weight:500;font-size:var(--t-body);box-shadow:0 5px 20px rgba(23,32,51,.07);}
-html .app .topbar .market-search-ribbon:before{background:var(--text);}
-html .app .topbar .market-search-ribbon-close{color:var(--surface);opacity:.7;}
-html .app .topbar .market-search-ribbon-close:hover{background:color-mix(in srgb,var(--surface) 15%,transparent);color:var(--surface);opacity:1;}
 html .app .topbar .top-actions>.icon-btn{width:var(--h-md);height:var(--h-md);padding:0;border:0;border-radius:var(--r-md);background:none;color:var(--text-2);box-shadow:none;}
 html .app .topbar .top-actions>.icon-btn:hover:not(:disabled){background:var(--hover);color:var(--text);}
 html .app .topbar .top-actions>.icon-btn.selected{background:var(--sel);color:var(--text);}
@@ -11128,16 +11157,16 @@ html .app .monitor-layout .edge-side-head .icon-btn:hover{background:var(--hover
   html .app .topbar nav button.active:after{left:8px;right:8px;}
   html .app .topbar .top-actions{gap:5px;}
   html .app .topbar nav{margin-left:0;}
-  html .app .topbar .top-actions .market-search-inactive{width:170px;}
 }
 /* ---- 10. phone (max-width 720px): the existing arrangement (menu and "+" in the top bar, a round message box) keeps its
    sizes; it takes the colours and type above ---- */
 @media (max-width:720px){
-  html .app .topbar{gap:8px;padding:0 10px;}
-  html .app .topbar .top-actions{gap:5px;min-width:0;}
-  html .app .topbar .top-actions .market-search-inactive{width:36px;min-width:36px;justify-content:center;padding:0;}
-  html .app .topbar .top-actions>.icon-btn{width:36px;height:36px;}
-  html .app .topbar .avatar{flex:none;width:32px;height:32px;}
+  html .app .topbar{gap:4px;padding:0 4px;}
+  html .app .topbar .top-actions{gap:4px;min-width:0;}
+  /* a visitor's way in stands in the bar; the word EDGE gives it its room */
+  html .app .topbar .top-actions>.btn.primary{display:inline-flex;height:32px;min-height:0;padding:0 10px;font-size:13px;}
+  html .app .topbar:has(.top-actions>.btn) .brand strong{display:none;}
+  html .app .topbar .top-actions>.icon-btn{width:44px;height:44px;}
   html .app .monitor-layout:not(.mobile-history-open) .conversation-panel{padding:0;border:0;background:transparent;}
   html .app .monitor-layout:not(.mobile-history-open) .conversation-panel>.btn.primary{width:36px;height:36px;padding:0;}
   html .app .monitor-layout:not(.mobile-history-open) .conversation-panel .icon-btn{width:36px;height:36px;}

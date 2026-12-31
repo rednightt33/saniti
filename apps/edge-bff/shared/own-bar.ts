@@ -1,0 +1,48 @@
+/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption; EXEC UD1105), read on every bar as every other figure is (every-bar.ts). No formula is written
+   here: the figures are the Terminal's functions, and what is read off them are the readings its alerts have (lab/deriv/alertOutputs.ts), so a chart, an alert and a list of stocks say the same. The Screener's service, its calculator and the chat over a chart
+   bind their series here.
+
+   A module of its own, on purpose: every figure the Screener keeps bears the name of the code it was worked out with (apps/screener-table src/engine.ts), and a line of this in every-bar.ts would have all of them worked out again for nothing.
+
+   A new indicator of that list: its function in `OF`; the rest comes from the list and the readings. tests/own.test.ts (apps/screener-table) fails for one without. */
+import { bindAll as bindPlain, widthOf, type Bound, type SeriesDef } from './every-bar.ts';
+import type { ResolvedSeries, TickerCalc } from '../screener/src/core/metrics.ts';
+import type { BindContext } from '../screener/src/core/condition.ts';
+import { brokerFlowRows, tradeOnCandles } from '../screener/src/core/flowmetrics.ts';
+import { ALERT_OUTPUTS } from '../terminal/src/app/lab/deriv/alertOutputs.ts';
+import { shareAbsorption } from '../terminal/src/app/lab/shares/absorption.ts';
+import { shareBreaks, shareBreakout } from '../terminal/src/app/lab/shares/breakout.ts';
+import { shareExhaustion, type Days } from '../terminal/src/app/lab/shares/exhaustion.ts';
+
+type Outs = Record<string, (number | null)[]>; type Params = Record<string, unknown>;
+/** what a series of that list reads: `reading`, by its name among the alerts' readings, or an output of the function where they have none of that name; `price`: from the prices alone, known at the close and as far back as they go */
+export interface OwnRef { kind: 'own'; metric: string; reading: string; price?: 1; params: Params }
+export const ownRef = (d: { ref?: unknown } | null | undefined): OwnRef | null => { const r = d?.ref as OwnRef | undefined; return r?.kind === 'own' ? r : null };
+/** the function of each, and the one that needs its prices alone. `late`: settings that a reading applies and the function does not, so one run serves every choice of them */
+export const OF: Record<string, { all: (c: Days, p: never) => Outs; price?: (c: Pick<Days, 'close' | 'high' | 'low'>, p: never) => Outs; late?: string[] }> = {
+  FL901: { all: shareExhaustion as never }, FL902: { all: shareBreakout as never, price: shareBreaks as never, late: ['mark'] }, FL903: { all: shareAbsorption as never } };
+
+const nums = (x: ArrayLike<unknown>): (number | null)[] => Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? v : null), EMPTY = { rows: 0, dates: [], brokers: [], investor_types: ['Domestic', 'Foreign'], boards: ['Regular', 'Nego', 'Tunai'], D: [], B: [], I: [], M: [], BV: [], SV: [], BL: [], SL: [], BF: [], SF: [] };
+const PRICES = new WeakMap<object, Pick<Days, 'close' | 'high' | 'low' | 'volume'>>(), DAYS = new WeakMap<object, Days>(), RUNS = new WeakMap<object, Map<string, Outs>>();
+const held = <T>(m: WeakMap<object, T>, t: object, make: () => T): T => { let x = m.get(t); if (x === undefined) m.set(t, x = make()); return x };
+const pricesOf = (t: TickerCalc) => held(PRICES, t, () => { const B = t.bars as unknown as Record<'H' | 'L' | 'C' | 'V', ArrayLike<unknown>>; return { close: nums(B.C), high: nums(B.H), low: nums(B.L), volume: nums(B.V) } });
+/** a share's days as the Terminal's page gives them to these functions: its candles, the broker rows and its aggressive buys and sells laid on them */
+const daysOf = (t: TickerCalc) => held(DAYS, t, () => { const f = (t as { flow?: { rows(): unknown; trade?(): unknown; classification: Record<string, string> } }).flow, dates = t.dates as string[], T = f?.trade?.(); return { rows: brokerFlowRows((f?.rows() ?? EMPTY) as never, dates), ...pricesOf(t), trade: T ? tradeOnCandles(T as never, dates) : null, classification: { ...f?.classification } } as Days });
+/** how many days with the brokers' trades and HAKA/HAKI a reading looks back over. Before so many a support or a sign cannot be told, and the functions leave it out of their count: "no" where it is not known (tests/own.test.ts holds this against a longer history) */
+export const ownNeed = (r: OwnRef): number => { const n = (k: string) => Number(r.params[k]) || 0; return r.price ? 0 : n('usual_len') + Math.max(1, n('window'), n('roll'), n('held_days')) };
+/** the first bar a reading is whole on; past the last one where the days there are do not reach */
+export function knownFrom(r: OwnRef, t: TickerCalc): number { const need = ownNeed(r); if (!need) return 0; const { rows, trade } = daysOf(t); let n = 0; for (let i = 0; i < rows.N; i++) if (rows.has[i] && trade?.has[i] && ++n >= need) return i; return Infinity }
+/** the reading of one series on every bar */
+export function ownValues(r: OwnRef, t: TickerCalc): (number | null)[] {
+  const f = OF[r.metric], x = ALERT_OUTPUTS[r.metric]?.find(o => o.k === r.reading), price = !!r.price && !!f.price, given = Object.fromEntries(Object.entries(r.params).filter(([k]) => !f.late?.includes(k))), with1 = price ? { ...given, ...x?.light } : given, runs = held(RUNS, t, () => new Map<string, Outs>()), key = `${r.metric} ${price} ${JSON.stringify(with1)}`;
+  let o = runs.get(key); if (!o) runs.set(key, o = price ? f.price!(pricesOf(t), with1 as never) : f.all(daysOf(t), with1 as never)); const v = x ? x.from(o, r.params as never) : o[r.reading], a = price ? 0 : knownFrom(r, t); return a ? v.map((y, i) => i < a ? null : y) : v;
+}
+/** The series of a share's own indicators bound as the others are: `full` gives their figures, so every reader of a bound series reads them without knowing where they come from */
+export function bindOwn(d: SeriesDef): Bound {
+  const series = (r: OwnRef): ResolvedSeries => ({ kind: 'own' as never, key: JSON.stringify(r), ref: r as never, label: `${r.metric}.${r.reading}`, unit: null, historyClass: null, full: (t: TickerCalc) => ownValues(r, t) }) as never, on = (r: OwnRef) => ({ id: d.key, test: { kind: 'value', op: 'gt', value: .5 }, series: [series(r)], xsection: null, universeAttr: null }) as never;
+  return { def: d, width: widthOf(d), ...(d.kind === 'num' ? { num: series(ownRef(d)!) } : { ...(d.now ? { now: on(d.now as OwnRef) } : {}), ...(d.ev ? { ev: on(d.ev as OwnRef) } : {}) }) };
+}
+/** every-bar.ts `bindAll`, for series of either kind, in the order they were given */
+export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: Bound[]; refused: Record<string, string> } {
+  if (!defs.some(ownRef)) return bindPlain(defs, ctx); const x = bindPlain(defs.filter(d => !ownRef(d)), ctx), at = new Map([...x.bound, ...defs.filter(ownRef).map(bindOwn)].map(b => [b.def.key, b])); return { bound: defs.flatMap(d => at.get(d.key) ?? []), refused: x.refused };
+}

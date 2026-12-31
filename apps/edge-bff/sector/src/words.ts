@@ -47,6 +47,8 @@ export const W = {
     prices: (d: string) => `Prices to ${d}`, pricesTip: 'Daily closes and every price figure',
     breadth: (d: string) => `Breadth to ${d}`, breadthTip: 'The shares of stocks above their EMA50 and EMA200',
     close: 'Close', latest: 'Latest', asOf: 'Data as of', none: 'No data',
+    // the head as EDGE's bar shows it on a phone (shared/phone-head.ts)
+    barPrices: 'Prices', barBreadth: 'Breadth', to: (d: string) => `to ${d}`, date: 'Choose the date', terminal: 'Open in Terminal',
     meta: (n: number) => `${n} IDX-IC sectors · benchmark`,
   },
   term: {

@@ -123,13 +123,19 @@ const host: ChatHost = {
   logos:allLogos, price:v => front()?.priceText(v) ?? String(v),
   now:() => { const m = (front()?.M as any)?.market; return new Date(Date.now() + (m ? m.utcOffsetSeconds ?? 0 : 7 * 3600) * 1000).toISOString().slice(0, 16) },
   data:async want => {
-    const c = front(); if (!c) return null; if (coinOf(c)) return ofCoin(c, want); const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
+    const c = front(); if (!c) return null; if (coinOf(c)) return ofCoin(c, want); if (want && (DATA_TF[want] ?? want) !== tf(c)) return ofOther(c, DATA_TF[want] ?? want as Timeframe); const M = c.M as any, w = c.container.ownerDocument.defaultView as any, col = (f: (k: any) => number) => c.ohlc.map(f), daily = tf(c) === 'D'; if (daily && !c.brokerFailed && c.M.mode === 'live') for (let n = 0; n < 75 && !w.__flowAll && !c.brokerFailed; n++) await new Promise(r => setTimeout(r, 200)) /* the whole broker history comes after the recent years */;
     const [trade, ihsg] = daily ? await Promise.all([M.loadTradeFlow ? M.loadTradeFlow().catch(() => null) : null, M.loadIhsg ? M.loadIhsg().catch(() => null) : null]) : [null, null], x = (ihsg as { time: string; value: number }[] | null)?.map(p => p.value);
     return { dates:c.dates, o:col(k => k.open), h:col(k => k.high), l:col(k => k.low), c:col(k => k.close), v:c.volume.map((v: any) => v.none ? null : v.value ?? null), ...(daily && c.flowRows ? { rows:c.flowRows } : {}), ...(trade?.length ? { trade } : {}), ...(x?.length ? { index:{ dates:(ihsg as any[]).map(p => p.time), o:x, h:x, l:x, c:x, v:x.map(() => null) } } : {}) } },
 };
 /** A coin's candles as they stand, or longer ones put together from them, and its contract on them: what the chart has loaded, or loads for its own indicators, and no more (the user 2026-12-30: "pakai saja yang uda ada di DB kita"). Nothing is waited
     for beyond the first reading of the contract's file, and the newest live figures, which come in a tenth of a second and are asked for as the question goes out; without them it is answered from what is there */
 const DATA_TF: Record<string, Timeframe> = { daily:'D', weekly:'W', monthly:'M' }, FIRST_MS = 6000, FRESH_MS = 1500;
+/** A stock's candles of another length than the chart's (EXEC UD1141): days, weeks and months of the daily sessions the page holds for every chart, shorter ones of the ticker's own file, read when a question names them. Prices alone: what brokers did is of whole days */
+async function ofOther(c: Ctx, to: Timeframe) {
+  const M = c.M as any, of = (xs: readonly { d: string; o: number; h: number; l: number; c: number; v: number | null }[]) => ({ dates:xs.map(x => x.d), o:xs.map(x => x.o), h:xs.map(x => x.h), l:xs.map(x => x.l), c:xs.map(x => x.c), v:xs.map(x => x.v ?? null) });
+  if (isIntraday(to)) { const xs = M.loadBars && (M.timeframes ?? []).includes(to) ? await M.loadBars(to).catch(() => null) : null; return xs?.length ? of(xs) : null }
+  const D = M.dailyClose as { d: string[]; o: number[]; h: number[]; l: number[]; c: number[] } | undefined, rows = M.intraday?.daily ?? M.live?.daily, days = rows ? of(rows) : D ? { dates:D.d, o:D.o, h:D.h, l:D.l, c:D.c, v:D.d.map(() => null) } : null; return !days?.dates.length ? null : to === 'D' ? days : longer(days, 'D', to);
+}
 async function ofCoin(c: Ctx, want?: string) {
   const own = tf(c), to = want ? DATA_TF[want] ?? want as Timeframe : own, v = c.volume.map((x: any) => x.none ? null : x.value ?? null) as (number | null)[], raw = { dates:c.dates, o:c.ohlc.map(k => k.open), h:c.ohlc.map(k => k.high), l:c.ohlc.map(k => k.low), c:c.ohlc.map(k => k.close), v };
   const x = to === own ? raw : longer(raw, own, to); if (!x || !x.dates.length) return null; const M = c.M as any;

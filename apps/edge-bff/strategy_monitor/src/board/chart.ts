@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 3: the chart of the picked cell: the ticker's candles and, under them, the indicator's own pane as the Terminal draws it (its lines, bars, colours and words:
    terminal/src/app/lab/board/words.ts); an indicator that belongs on the price is drawn on the candles. The candles the column was extreme on are tinted. The view moves as on every chart of
    EDGE (CHART_INTERACTIONS C1 to C5, C15: shared/chart-zoom.ts). x is a candle's number, 0 the first one held; r the price, on the right. */
-import { atRest, axHover, type AxLayer, type Chip, dateZoom, type DWin, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync } from '../../../shared/chart-zoom.ts';
+import { atRest, axHover, type AxLayer, type Chip, dateZoom, type DWin, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomShift, zoomSync } from '../../../shared/chart-zoom.ts';
 import { num } from '../../../shared/fmt.ts';
 import { codeText } from '../../../shared/instrument-code.ts';
 import { DISTANCES } from '../../../terminal/src/app/lab/board/columns.ts';
@@ -80,13 +80,13 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   }
   const F = (): DWin => ({ x0: LEFT, x1: last() + RIGHT, y0: 0, y1: 1, r0: -1e12, r1: 1e12 }), atHome = () => { const h = newest(); return auto && Math.abs(z.x0 - h.x0) < .01 && Math.abs(z.x1 - h.x1) < .01 };
   /* once: bound again with a live price, a drag or a box that is under way would lose its beginning */
-  let bound = false; const bind = () => { if (bound) { zoomSync(host); return } bound = true; dateZoom(host as any, { view: () => (D ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return last() }, keep: 3 }, autoY: () => auto, home: () => ({ y0: 0, y1: 1, ...newest(), ...ext(fit(z.x0, z.x1)) }), atDefault: atHome, toDefault: () => { auto = true; return { ...z, ...newest() } }, paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host) };
+  let bound = false; const bind = () => { if (bound) { zoomSync(host); return } bound = true; dateZoom(host as any, { view: () => (D ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return last() }, keep: 3 }, autoY: () => auto, home: () => ({ y0: 0, y1: 1, ...newest(), ...ext(fit(z.x0, z.x1)) }), atDefault: atHome, toDefault: () => { auto = true; return { ...z, ...newest() } }, byHand: () => { if (auto) Object.assign(z, ext([lo, hi])); auto = false }, paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host) };
 
   /** a picture of the worker. The view stays where it was put; one that stood at the newest candle goes with it */
   function draw(d: Drawn | null): void {
     if (!d) { D = null; art.innerHTML = ''; legend.hidden = true; return } const id = `${d.ticker}|${d.tf}`, stays = D !== null && id === of && ago === null, followed = stays && atHome(), moved = stays && first !== d.t[0] ? (first > d.t[0] ? 1 : -1) * Math.abs(placeOf(d.t, first) - placeOf(D!.t, d.t[0])) : 0;
     D = d; of = id; first = d.t[0]; parts = d.parts.map(q => ({ ...q, pane: paneOf(q.c.key, codeText(d.ticker), q.c.tf, q.c.p, q.c.k) })); const keys = parts[0].pane.legend; legend.hidden = !keys.length; legend.innerHTML = keys.map(k => `<span><i style="background:${ink(k.color)}"></i>${esc(k.words)}</span>`).join('');
-    if (!stays) { viewStop(host); z = { ...z, ...home() }; auto = true; fy = null; ago = null } else if (moved) { z.x0 += moved; z.x1 += moved } if (followed) Object.assign(z, newest()); if (viewMoving(host)) return; paint(); bind();
+    if (!stays) { viewStop(host); z = { ...z, ...home() }; auto = true; fy = null; ago = null } else if (moved) { z.x0 += moved; z.x1 += moved; zoomShift(host, moved) } if (followed) Object.assign(z, newest()); if (viewMoving(host)) return; paint(); bind();
   }
   /* the module's gestures begin from the range drawn; a stretch of the price axis, or a box, ends the automatic one */
   let press: { x: number; y: number; axis: boolean } | null = null;

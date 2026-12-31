@@ -84,6 +84,16 @@ export function kindOf(s: Source): OutputKind {
   const table = s.kind === 'indicator' ? K.indicators[s.indicator] : K.flows[s.metric];
   return (outputKind(table, s.output) as OutputKind | undefined) ?? 'none';
 }
+/** Whether a series, or any in a stored alert's conditions, comes once a day with the broker data: a Flow indicator, or an output of a share's lab indicator that reads the day's files (EXEC-BREAKOUT-ALERTS) */
+export function ofTheDay(x: unknown): boolean {
+  if (Array.isArray(x)) return x.some(ofTheDay); if (!x || typeof x !== 'object') return false; const o = x as Record<string, unknown>;
+  return o.kind === 'flow' || o.kind === 'contract' && !!derivHooks.alerts?.day(String(o.indicator), String(o.output)) || Object.values(o).some(ofTheDay);
+}
+/** Whether one of them is a figure that is whole when its candle has closed: a coin's futures indicator, or what a share's lab indicator tells by the prices alone (`share`: only these) */
+export function atTheClose(x: unknown, share = false): boolean {
+  if (Array.isArray(x)) return x.some(y => atTheClose(y, share)); if (!x || typeof x !== 'object') return false; const o = x as Record<string, unknown>;
+  return o.kind === 'contract' && !ofTheDay({ ...o }) && (!share || !!derivHooks.alerts?.share(String(o.indicator))) || Object.values(o).some(y => atTheClose(y, share));
+}
 /** A sum since the first candle that is loaded (a coin's cumulative CVD): an alert reads its line and its moves, never a height (ERRORS M1769) */
 export const running = (s: Source | undefined): boolean => s?.kind === 'contract' && !!derivHooks.alerts?.output(s.indicator, s.output)?.running;
 /** Whether a series never goes below zero, from its unit's class (6A); `unit` is the registry's. */
@@ -178,11 +188,15 @@ export function alertParams(flowId: string | null | undefined, params: Record<st
   const keys = flowId ? (KINDS as any).flow_params?.[flowId] as string[] | undefined : undefined;
   return Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== undefined && (!keys || keys.includes(k))));
 }
+/** an indicator's settings without those its registry marks as drawing alone (`drawn`): how a thing looks is no part of an alert. The alert engine is installed apart from this page and refuses a
+    setting it does not know, so a new way to draw would stop every new alert of that indicator until the engine is installed again */
+export const undrawn = (reg: { params?: { k: string; drawn?: boolean }[] } | null | undefined, params: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(params).filter(([k]) => !reg?.params?.some(q => q.k === k && q.drawn)));
 
 /** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
     other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */
 export function hasAlertKind(id: string, flow: boolean): boolean {
-  if (!flow && derivHooks.alerts?.has(id)) return true;
+  if (derivHooks.alerts?.has(id)) return true;
   const k = (flow ? (KINDS as any).flows : (KINDS as any).indicators)?.[id] as Record<string, string> | undefined;
   return !!k && Object.values(k).some(x => x !== 'none');
 }

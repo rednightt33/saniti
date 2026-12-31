@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import '../../src/app/lab/deriv/formulas';
-import { ALERT_OUTPUTS } from '../../src/app/lab/deriv/alertOutputs';
-import { lookOf, said } from '../../src/app/lab/deriv/look';
+import { alertRefusal, ALERT_OUTPUTS } from '../../src/app/lab/deriv/alertOutputs';
+import { lacking, lookOf, said } from '../../src/app/lab/deriv/look';
+import { undrawn } from '../../src/app/alertModel';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 type Col = (number | null)[];
@@ -55,16 +56,37 @@ describe('the signs', () => {
 describe('what cannot be told', () => {
   it('is not "no": a sign without its reading or without enough candles is named, and the others are counted', () => {
     const hole = 700, gone = (v: Col) => v.map((x, i) => i >= hole - 40 ? null : x), o = run(), x = run({}, { ...D, oi:gone(D.oi) });
-    for (let i = hole; i < N; i++) { expect(x.signs_b[i]).toBe(o.signs_b[i]! & ~4); expect(x.miss[i]).toBe(o.far[i] ? 4 : 0) }
+    for (let i = hole; i < N; i++) { expect(x.signs_b[i]).toBe(o.signs_b[i]! & ~4); expect(x.miss[i]).toBe(4) }
     expect(o.miss.slice(320).every(m => m === 0)).toBe(true); expect(o.miss.slice(60, 290).some(m => m! & 8), 'liquidations before 300 candles').toBe(true);
   });
-  it('is said, and an alert neither rings nor takes it for no', () => {
+  it('is said, and an alert reads the count the pane shows, so it is not silent when the mark comes', () => {
     const o = run({}, { ...D, oi:D.oi.map(() => null) }), i = o.far.findIndex((f, k) => k > 330 && f === 1 && o.buy[k]! < 3), A = Object.fromEntries(ALERT_OUTPUTS.dv_exhaustion.map(x => [x.k, x.from(o, P)]));
-    expect(i).toBeGreaterThan(0); expect(said('dv_exhaustion', i, o, P, N - 1, 'ready', false)).toContain('not known here: open interest'); expect([A.is_buy[i], A.mark_b[i], A.buy[i], A.is_sell[i], A.sell[i]]).toEqual([null, null, null, 0, 0]);
+    expect(i).toBeGreaterThan(0); expect(said('dv_exhaustion', i, o, P, N - 1, 'ready', false)).toContain('not known here: open interest'); expect([A.is_buy[i], A.mark_b[i], A.buy[i], A.is_sell[i], A.sell[i]]).toEqual([0, 0, o.buy[i], 0, 0]); expect(said('dv_exhaustion', o.far.findIndex((f, k) => k > 330 && f === 1 && o.buy[k]! > 0), o, P, N - 1, 'ready', false)).toMatch(/exhaustion \d of 4<.*not known here: open interest/);
   });
   it('before the contract and before the average there is nothing at all', () => {
-    const o = run({}, Object.fromEntries(Object.entries(D).map(([k, v]: any) => [k, v?.map ? v.map((x: any, i: number) => i < 500 ? null : x) : v]))); expect(o.buy.findIndex(x => x !== null)).toBe(500); expect(run().buy.findIndex(x => x !== null)).toBe(49);
+    const o = run({}, Object.fromEntries(Object.entries(D).map(([k, v]: any) => [k, v?.map ? v.map((x: any, i: number) => i < 500 ? null : x) : v]))); expect(o.far.findIndex(x => x !== null)).toBe(500); expect(run().far.findIndex(x => x !== null)).toBe(49);
     expect(Object.values((F as any).dv_exhaustion({ C, H, L }, {})).every((v: any) => v.every((x: any) => x === null))).toBe(true); expect(run({}, { ...D }, { C:C.map(() => 5), H:C.map(() => 5), L:C.map(() => 5) }).far.every(x => !x)).toBe(true);      // a price that stands still is not far
+  });
+});
+
+describe('too few signs that can be told (a week or a month chart, a young coin; ERRORS M1824)', () => {
+  const cut = 108, s = (v: any) => v?.slice?.(0, cut) ?? v, d = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, s(v)])), b = { C:s(C), H:s(H), L:s(L) }, week = (p: any = {}) => run(p, d, b), A = (p: any) => { const o = week(p); return Object.fromEntries(ALERT_OUTPUTS.dv_exhaustion.map(x => [x.k, x.from(o, { ...P, ...p })])) };
+  it('is no number, on no side, near the average or far from it: never a 0 that reads as "none"', () => {
+    const o = week(); for (const k of ['buy', 'sell', 'big_b', 'big_s', 'dot']) expect(o[k].every(v => v === null), k).toBe(true); expect(o.miss.slice(60).every(m => m! & 0b11110)).toBe(true); expect(o.far.slice(49).every(f => f !== null)).toBe(true);
+    for (const v of Object.values(A({}))) expect(v.every(x => x === null)).toBe(true);
+  });
+  it('is a number again where the signs asked for can be told: a mark of one, or a shorter "usual"', () => {
+    expect(week({ mark:1 }).buy.slice(60).every(v => v !== null)).toBe(true); expect(week({ usual_len:30 }).buy.slice(90).every(v => v !== null)).toBe(true); expect(week({ on_held:false, on_close:false, on_liq:false, on_crowd:false }).buy.slice(60).every(v => v !== null)).toBe(true);
+  });
+  it('is said on the candle, and the Signs view leaves those rows empty instead of drawing "not there"', () => {
+    const o = week({ show:'Signs' }), i = 100, words = (p: any) => said('dv_exhaustion', i, week(p), { ...P, ...p }, cut - 1, 'ready', false, lacking('dv_exhaustion', i, week(p), { ...P, ...p })).replace(/<[^>]*>/g, '');
+    for (const p of [{}, { show:'Signs' }]) expect(words(p)).toBe('Only 1 of 5 signs can be told on this candle, too few to count · not known: flow held back, open interest, liquidations, funding and accounts');
+    expect([0, 1, 2, 3, 4].map(k => o[`r${k}`].slice(60).filter(v => v !== null).length > 0)).toEqual([true, false, false, false, false]);
+  });
+  it('an alert on a mark of more signs than are switched on is refused with that reason, and the pane says so too', () => {
+    const p = { ...P, mark:3, on_held:false, on_close:false, on_liq:false }, o = run(p); for (const k of ['mark_b', 'mark_s', 'is_buy', 'is_sell']) expect(alertRefusal('dv_exhaustion', p, k), k).toBe('has 2 of its signs switched on and its mark is 3, so this could never ring: switch more signs on, or lower the mark');
+    expect([alertRefusal('dv_exhaustion', p, 'buy'), alertRefusal('dv_exhaustion', P, 'mark_b'), alertRefusal('dv_exhaustion', p)]).toEqual([null, null, null]); expect(said('dv_exhaustion', o.far.findIndex((f, k) => k > 330 && f === 1), o, p, N - 1, 'ready', false)).toContain('the mark of 3 cannot be reached with 2 switched on');
+    const none = { ...P, on_fade:false, on_held:false, on_close:false, on_liq:false, on_crowd:false }; expect(said('dv_exhaustion', N - 1, run(none), none, N - 1, 'ready', false)).toBe('No sign is switched on');
   });
 });
 
@@ -74,9 +96,54 @@ describe('the marks and the alerts', () => {
     for (const [k, s] of [['buy', -1], ['sell', 1]] as const) { let last = -Infinity, n = 0; o[k].forEach((v, i) => { const big = v !== null && Math.abs(v) >= 2, first = big && i - last > 5; if (big) last = i; n += +first; if (first) expect(o.dot[i]).toBe(s * Math.abs(v!)); else if (big) expect((o.dot[i] ?? 0) * s <= 0).toBe(true) }); expect(n, k).toBeGreaterThan(2) }
     expect(o.dotted.map((x, i) => x === 1 === (o.dot[i] !== null)).every(Boolean)).toBe(true);
   });
+  it('what only draws is no part of an alert: the engine, installed apart from the page, refuses a setting it does not know', () => {
+    const kept = undrawn(row as any, { ...P, legendShut:true }); expect(Object.keys(P).filter(k => !(k in kept))).toEqual(['show', 'marks', 'mark_style']); expect(kept.far_sd).toBe(P.far_sd); expect(undrawn(null, { a:1 })).toEqual({ a:1 });
+  });
   it('an alert begins on the candle of the dot, holds with the signs, and counts them above zero on both sides, whether the dots are drawn or not', () => {
     o.buy.forEach((v, i) => { if (v === null || o.miss[i]) return; expect([A.is_buy[i], A.mark_b[i], A.buy[i], A.is_sell[i], A.sell[i], A.mark_s[i]]).toEqual([+(v >= 2), +((o.dot[i] ?? 0) < 0), v, +(o.sell[i]! <= -2), -o.sell[i]! || 0, +((o.dot[i] ?? 0) > 0)]) });
     expect(run({ mark:2, marks:false })).toEqual(o); expect(run({ mark:2, show:'Signs' }).dot).toEqual(o.dot);
+  });
+});
+
+/* the check of 2026-12-31 (two sub-agents), each finding as they reproduced it */
+describe('what the check found', () => {
+  const bit = (o: any, side: 'b' | 's', i: number, k: number) => o[`signs_${side}`][i] >> k & 1, gone = (o: any, i: number, k: number) => o.miss[i] >> k & 1;
+  it('A-F1: where hardly a candle had a liquidation an amount cannot be told unusual, and a candle without one simply has none (ERRORS M1825)', () => {
+    const few = line(i => i === 600 ? .001 : i % 60 ? 0 : 40), o = run({}, { ...D, sh:few, lo:few }), liq = (F as any).dv_liquidations({ ...B, D:{ ...D, sh:few, lo:few } }, {}); for (const s of ['b', 's'] as const) for (let i = 330; i < N; i++) expect(bit(o, s, i, 3)).toBe(0);
+    expect([gone(o, 599, 3), gone(o, 600, 3), gone(o, 604, 3), gone(o, 605, 3)]).toEqual([0, 1, 1, 0]);
+    /* the same rule in Liquidations: no line of zero, no mark beyond it; its alert says "not beyond", and "not known" only before there are candles enough */
+    expect([liq.up[600], liq.bar_s[600], liq.up.slice(330).some((x: any) => x === 0)]).toEqual([null, 0, false]); const beyond = ALERT_OUTPUTS.dv_liquidations.find(x => x.k === 'short_beyond')!, a = beyond.from(liq, DEFAULTS.dv_liquidations as any); expect([a[600], a[50]]).toEqual([0, null]);
+    const many = (F as any).dv_liquidations({ ...B }, {}), b = beyond.from(many, DEFAULTS.dv_liquidations as any); expect(b.some(x => x === 1)).toBe(true); many.short.forEach((x: any, i: number) => { if (many.up[i] !== null) expect(b[i]).toBe(+(x > many.up[i])) });
+  });
+  it('A-F4: a candle that cannot be told is "not known" for as long as its sign would have counted, unless another one is known to have it', () => {
+    const at = 640, o = run(), hole = run({}, { ...D, lo:D.lo.map((x: any, i: number) => i === at ? null : x), sh:D.sh.map((x: any, i: number) => i === at ? null : x) }); let said = 0;
+    for (let i = at; i < at + 5; i++) for (const s of ['b', 's'] as const) if ((o.far[i]! > 0) === (s === 'b') || !o.far[i]) { if (bit(hole, s, i, 3)) expect(bit(o, s, i, 3)).toBe(1); else if (o.far[i]) { expect(gone(hole, i, 3)).toBe(1); said++ } } expect(gone(hole, at + 5, 3)).toBe(gone(o, at + 5, 3)); expect(said + +(o.far[at] === 0)).toBeGreaterThan(0);
+  });
+  it('A-F5: exactly two deviations is far, wherever the history begins', () => {
+    const flat = Array.from({ length:49 }, (_, i) => i % 2 ? 100 : 101), px = [...Array(60).fill(100.5), ...flat, 0], m = flat.reduce((a, x) => a + x, 0), at = px.length - 1;     // the last price solved so that it stands at two deviations of its own 50 candles
+    let lo = 100, hi = 200; for (let k = 0; k < 200; k++) { const x = (lo + hi) / 2, w = [...flat, x], a = (m + x) / 50, sd = Math.sqrt(w.reduce((t, y) => t + (y - a) ** 2, 0) / 50); if ((x - a) / sd < 2) lo = x; else hi = x } px[at] = lo - 1e-10;
+    const n = px.length, d = Object.fromEntries(Object.entries(D).map(([k, v]: any) => [k, v?.slice ? v.slice(0, n) : v])), far = (from: number) => { const c = px.slice(from), x = Object.fromEntries(Object.entries(d).map(([k, v]: any) => [k, v?.slice ? v.slice(from) : v])); return run({ mark:1 }, x, { C:c, H:c, L:c }).far.at(-1) }; expect([far(0), far(7), far(30)]).toEqual([1, 1, 1]);
+  });
+  it('B-F1, B-F3: says whether the price is far now or was, and which signs are of a candle before', () => {
+    const o = run(), P1 = { ...P }, words = (i: number) => said('dv_exhaustion', i, o, P1, N - 1, 'ready', false).replace(/<[^>]*>/g, ''); let was = 0, is = 0, before = 0;
+    for (let i = 330; i < N; i++) { const f = o.far[i]!; if (!f) { expect(words(i)).toBe('Price is near its average'); continue } const now = f * o.dist[i]! >= 2 - 1e-6, w = words(i), n = Math.abs((f > 0 ? o.buy : o.sell)[i]!), past = (f > 0 ? o.past_b : o.past_s)[i]!;
+      if (now) { is++; expect(w).not.toContain('no longer far') } else { was++; expect(w.toLowerCase()).toContain('price is no longer far') } if (n) expect(w.includes('earlier: ')).toBe(past > 0); if (n && past) before++ } expect(Math.min(was, is, before)).toBeGreaterThan(5);
+  });
+  it('B-F2, A-F2, A-F3: says what was read: more or less long than usual, positions closing; never that a side is crowded or whose positions they are', () => {
+    const o = run(), all = Array.from({ length:N }, (_, i) => said('dv_exhaustion', i, o, P, N - 1, 'ready', false)).join('\n'); for (const t of ['more long than usual', 'less long than usual', 'positions closing']) expect(all).toContain(t); expect(all).not.toMatch(/crowded|covering|unwinding/);
+  });
+  it('B-F7: far both ways within the candles that count, both sides are said and drawn full', () => {
+    const o = run({ far_sd:1, seen:10, show:'Signs' }), both = o.far.map((f, i) => i > 330 && o.buy[i]! > 0 && o.sell[i]! < 0 ? i : -1).filter(i => i > 0); expect(both.length).toBeGreaterThan(2);
+    for (const i of both) { const w = said('dv_exhaustion', i, o, { ...P, far_sd:1, seen:10, show:'Signs' }, N - 1, 'ready', false); expect(w).toContain('Buyer exhaustion'); expect(w).toContain('Seller exhaustion'); for (let k = 0; k < 5; k++) if (bit(o, 'b', i, k) || bit(o, 's', i, k)) expect([1, 3]).toContain(o[`c${k}`][i]) }
+  });
+  it('B-F9: a dot only where it is known that the mark came: not again after a hole within one run, nor where the numbers begin with the mark reached', () => {
+    const o = run({ mark:1 }), runs: number[] = []; let len = 0; o.buy.forEach((b, i) => { if (b !== null && b >= 1) len++; else { if (len > 6) runs.push(i - len); len = 0 } }); const at = runs.find(i => i > 340)!; expect(at).toBeGreaterThan(0);
+    const cut = (from: number, to: number) => run({ mark:1 }, Object.fromEntries(Object.entries(D).map(([k, v]: any) => [k, v?.map ? v.map((x: any, i: number) => i >= from && i < to ? null : x) : v]))), h = cut(at + 2, at + 4); for (let i = at + 1; i < at + 7; i++) if (h.buy[i] !== null) expect(h.dot[i] === null || h.dot[i]! > 0, `candle ${i}`).toBe(true);
+    const late = cut(0, at + 2), k = late.buy.findIndex(x => x !== null); expect(k).toBeGreaterThanOrEqual(at + 2); expect(late.dot[k] === null || late.dot[k]! > 0).toBe(true); for (let i = k; i < N && late.buy[i]! >= 1; i++) expect(late.dot[i] === null || late.dot[i]! > 0, `candle ${i}`).toBe(true);
+  });
+  it('B-F10: a setting that does nothing with the signs that are on is not asked for', () => {
+    const def: any = lookOf(row, { inputs:row.params.map((q: any) => ({ key:q.k })) }, 'BTC', '1h'), asks = (k: string, p: any) => def.inputs.find((q: any) => q.key === k).when?.({ ...P, ...p }) ?? true, fade = { on_held:false, on_close:false, on_liq:false, on_crowd:false };
+    expect([asks('roll', {}), asks('roll', { on_fade:false }), asks('trend', { on_fade:false }), asks('trend', { on_fade:false, on_close:false }), asks('usual_len', fade), asks('usual_len', { ...fade, on_liq:true })]).toEqual([true, false, true, false, false, true]);
   });
 });
 
@@ -88,10 +155,10 @@ describe('the pane', () => {
     for (const k of five) { const r = row.outs.find((x: any) => x.k === `r${k}`); expect([r.base, r.palette.length]).toEqual([4 - k + .1, 5]) } expect(row.outs.find((x: any) => x.k === 'r0').axisNames).toHaveLength(5);
   });
   it('says how many signs and which, of those that are counted', () => {
-    const o: any = { buy:[3], sell:[0], far:[1], signs_b:[0b01101], signs_s:[0b10000], miss:[0] }, say = (x: any, p: any = {}) => said('dv_exhaustion', 0, { ...o, ...x }, { ...P, ...p }, 1, 'ready', false).replace(/<[^>]*>/g, '');
-    expect([say({}), say({}, { on_crowd:false }), say({ buy:[0], sell:[-1], far:[-1] }), say({ far:[0] }), say({ signs_b:[0] }), say({ signs_b:[0], miss:[0b11000] })]).toEqual(['Buyer exhaustion 3 of 5 · HAKA fading, short covering, shorts liquidated', 'Buyer exhaustion 3 of 4 · HAKA fading, short covering, shorts liquidated', 'Seller exhaustion 1 of 5 · shorts crowded',
+    const o: any = { buy:[3], sell:[0], far:[1], signs_b:[0b01101], signs_s:[0b10000], past_b:[0], past_s:[0], dist:[2.4], miss:[0] }, say = (x: any, p: any = {}) => said('dv_exhaustion', 0, { ...o, ...x }, { ...P, ...p }, 1, 'ready', false).replace(/<[^>]*>/g, '');
+    expect([say({}), say({}, { on_crowd:false }), say({ buy:[0], sell:[-1], far:[-1], dist:[-2.4] }), say({ far:[0] }), say({ buy:[0] }), say({ buy:[0], miss:[0b11000] })]).toEqual(['Buyer exhaustion 3 of 5 · HAKA fading, positions closing, shorts liquidated', 'Buyer exhaustion 3 of 4 · HAKA fading, positions closing, shorts liquidated', 'Seller exhaustion 1 of 5 · less long than usual',
       'Price is near its average', 'Price is far above its average, no sign yet', 'Price is far above its average, no sign yet · not known here: liquidations, funding and accounts']);
-    expect([def.title(P), def.title({ ...P, show:'Signs' }), def.words(P, -3), def.axisFmt(P, -5), def.axisFmt(P, 2.5), def.axisFmt(P, 6), def.axisFmt({ ...P, show:'Signs' }, 3)]).toEqual(['Exhaustion (number of signs, Binance)', 'Exhaustion (signs, Binance)', '3 of 5', '5', '', '', '']);
+    expect([def.title(P), def.title({ ...P, show:'Signs' }), def.words(P, -3), def.words(P, 1), def.words(P, 0), def.axisFmt(P, -5), def.axisFmt(P, 2.5), def.axisFmt(P, 6), def.axisFmt({ ...P, show:'Signs' }, 3)]).toEqual(['Exhaustion (number of signs, Binance)', 'Exhaustion (signs, Binance)', '3 signs', '1 sign', '0', '5', '', '', '']);
     const asks = (k: string, p: any) => def.inputs.find((q: any) => q.key === k).when(p); expect([asks('liq_pct', P), asks('liq_pct', { ...P, on_liq:false }), asks('held_moved', { ...P, on_held:false })]).toEqual([true, false, false]);
     expect(def.keys({ ...P, mark:2 }).map((x: any) => x[2])).toEqual(['Pembeli mulai habis, 2 tanda atau lebih', 'Kurang dari itu', 'Penjual mulai habis, 2 tanda atau lebih', 'Kurang dari itu']); expect(def.scaleOf({ o:{ k:'buy' }, kind:'hist' }, { minValue:0, maxValue:1 })).toEqual({ minValue:-5, maxValue:5 });
   });

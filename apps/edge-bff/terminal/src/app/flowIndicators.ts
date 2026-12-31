@@ -18,6 +18,7 @@ import { FD_QUADRANTS, netGroup, netGroups, netShown, splitEntries, splitName, s
 import { fdPct } from './fdMap';
 import { sideWord } from '../data/sideWord';
 import REG from '../data/flowRegistry.json';
+import { flowLab } from './flowLab';
 import type { Ctx } from './context';
 import { nfCompact, rupiah, visibleBars } from './context';
 import { longDay } from '../ui/calendar';
@@ -37,6 +38,8 @@ import FLOW_LOOK from '../data/flowLook.json';
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
 export interface FlowRegIndicator { id: string; name: string; family: string; place: 'pane' | 'price' | 'marker'; unit: string; needs_frequency: boolean; outputs: string[]; tip: string; params: FlowRegParam[] }
 export const FLOW_REG = REG as unknown as { families: string[]; indicators: FlowRegIndicator[] };
+/** with those of the lab build (app/flowLab.ts) */
+export const flowRegWithLab = () => flowLab.entries ? { ...FLOW_REG, indicators:[...FLOW_REG.indicators, ...flowLab.entries as FlowRegIndicator[]] } : FLOW_REG;
 /* EXEC-IHSG-FLOW (user go 2026-11-03: "Sembunyikan. FL28 tetap hitung"): the Flow indicators that read one security's
    lots or its Rupiah-per-share average price. On an index (the market aggregate of every stock) they are hidden
    (data/inputs.ts 'single'): lots of different stocks do not add up (2 Nov: GOTO 43.1 M lots = Rp104 bn, BUMI 38.2 M lots
@@ -493,10 +496,14 @@ export function initFlowIndicators(ctx: Ctx) {
     return pre;
   };
   let cached: { rows: FlowRows; ins: InsiderRow[]; cls: Record<string, string>; trd: TradeFlow | null; c: FlowContext } | null = null;
+  /* the candles' highs and lows, for a formula that asks where the price has been (not a field of calc/flow.ts: no released one does) */
+  const highLow = (): any => { const c: any[] = DAY ? DAY.daily : ctx.ohlc || []; return { high:c.map(x => x.high ?? x.h ?? null), low:c.map(x => x.low ?? x.l ?? null) } };
+  /* the running candle's price moved (indicators.ts liveIndicators): the next one that asks reads its high, low and volume as they are now; its close is the chart's own array */
+  (ctx as any).flowPricesMoved = () => { cached = null; const v = (ctx as any).volume?.[dates.length - 1]; if (!DAY && v) volume[dates.length - 1] = v.none ? null : v.value ?? null };
   const context = (): FlowContext => {
     const rows = ctx.flowRows || EMPTY(dates.length);
     if (!cached || cached.rows !== rows || cached.ins !== insider || cached.cls !== classification || cached.trd !== trade)
-      cached = { rows, ins:insider, cls:classification, trd:trade, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index, trade } };
+      cached = { rows, ins:insider, cls:classification, trd:trade, c:{ rows, dates, close:closes, ...highLow(), volume, insider, classification, index:!!ctx.M.index, trade } };
     return cached.c;
   };
   /* The check of 2026-12-23 (D19): a picked period counts its own days on every timeframe. A weekly or monthly candle holds
@@ -786,7 +793,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const oneYear = String(dates[s]).slice(0, 4) === String(dates[Math.min(T.e, dates.length - 1)]).slice(0, 4);   // a day of another year says it (M1474)
     return { shape, s, e:T.e, ents, zones, names:!!p.names, show:true, unit:word[0].toUpperCase() + word.slice(1), costWord:p.cost === 'model' ? 'Cost held' : 'Avg buy', candles:t => of ? of.get(t) ?? null : [t, t], day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, y => oneYear ? '' : y) };
   };
-  return FLOW_REG.indicators.map(r => {
+  return flowRegWithLab().indicators.map(r => { const def: any = (() => {
     const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
     const levels = String(byKey.levels?.default ?? '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite);
     /* EXEC-TRADE-FLOW-IND, from the registry entry (no id here): `needs: 'trade_flow'` the indicator reads the stock's trade
@@ -918,7 +925,7 @@ export function initFlowIndicators(ctx: Ctx) {
       const when = (q as any).when as Record<string, string[]> | undefined;
       /* ERRORS M1413 (C2-F5): what a window counts */
       const counts = q.kind === 'int' && /\b(sessions|days)\b/i.test(q.label) || q.key === 'window' ? `Counted in this stock's candles: a ${one} without a trade has none.` : '';
-      const base: any = { key:q.key, label:relabel(q.label), hint:[q.status === 'PROPOSED' ? 'Proposed default.' : '', counts, rule ?? ''].filter(Boolean).join(' ') || undefined,
+      const base: any = { key:q.key, label:relabel(q.label), ...((q as any).group ? { group:(q as any).group } : {}), hint:[q.status === 'PROPOSED' ? 'Proposed default.' : '', (q as any).hint ? relabel((q as any).hint) : counts, rule ?? ''].filter(Boolean).join(' ') || undefined,
         ...(when ? { when:(p: any) => Object.entries(when).every(([k, vs]) => vs.includes(String(p[k] ?? byKey[k]?.default))) } : {}),
         ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}), ...((q as any).replaces ? { replaces:(q as any).replaces } : {}),
         /* EXEC-FL-SD-REF: a field named after another field's choice (registry `label_by`: the contrast switch reads "outside the
@@ -927,7 +934,7 @@ export function initFlowIndicators(ctx: Ctx) {
           const w = m[String(p[k] ?? byKey[k]?.default)]; if (w) return relabel(w) } return relabel(q.label) } } : {}) };
       switch (q.kind) {
         case 'select': { const os = optionsOf(q), def = os.some(o => o[0] === q.default) ? q.default : os[0]?.[0];
-          return { ...base, kind:'select', options:os.map(o => o[0]), allOptions:(q.options || []).map(o => o[0]), labels:Object.fromEntries(os.map(o => [o[0], o[1]])), def } }
+          return { ...base, kind:'select', options:os.map(o => o[0]), allOptions:(q.options || []).map(o => o[0]), labels:Object.fromEntries(os.map(o => [o[0], o[1]])), def, ...((q as any).segment ? { segment:true } : {}) } }
         case 'multi': {
           const isBoard = q.key.endsWith('boards'), all = isBoard ? ctx.BOARDS : ctx.INVESTORS;
           /* EXEC-FL-UPDATE (UD267 = A): while a Selected scope's list (FL57: its chosen list) is in use, each broker carries
@@ -1127,7 +1134,7 @@ export function initFlowIndicators(ctx: Ctx) {
         /* re-test R2-04: a windowed reading over a window without any trade of the chosen board and investor is no reading
            (FL25 "Rp 0", FL29 "0.0%", FL26 "0" read as a balance); empty with the "No trades" note instead. Not for a running
            position (Broker Inventory) or a marker */
-        if (byKey.window && !zeroLabel && r.place !== 'marker' && !DAY && (p.boards || p.investors)) {
+        if (byKey.window && !zeroLabel && r.place !== 'marker' && !DAY && !(r as any).own_gaps && (p.boards || p.investors)) {      // `own_gaps`: the formula says itself what a day without such a trade leaves unknown
           const pre = filterPrefix(p), w = Math.max(1, Number(p.window) || 1);
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
@@ -1365,6 +1372,7 @@ export function initFlowIndicators(ctx: Ctx) {
         if (r.unit === 'lot/tx') parts.push('lot per trade');
         return spec.titled(parts[0], parts.slice(1));
       },
-    };
+    }; })();
+    return flowLab.entries?.includes(r) ? flowLab.def?.(r, def) ?? def : def;
   });
 }

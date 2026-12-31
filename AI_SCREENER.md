@@ -72,13 +72,13 @@ What the model may write in `answer` (`chat.ts` `SCHEMA`), and what then happens
 |---|---|---|---|
 | `screen` | which stocks | conditions, lists, a ranking, `like`, topics, columns -> `screen.ts` | `view.ts`, `list.ts` |
 | `test` | what prices did after something happened | `after.ts` over every stock and day since 2018; `tested.ts` writes the sentence | `cards.ts` |
-| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`, `top-brokers.ts` (the brokers of each stock by name); of one stock drawn: `panes.ts` | `tables.ts`, `panes.ts` of the page |
-| `measure` | what a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, how long, how often, when, by week or by day of the week, against last week, how two move together | the calculator of parts (section 11): `measure-said.ts` reads the parts, `measure.ts` works them out | `measure-card.ts` |
+| `table` | figures by sector, investor or broker, through time, by month, what is unusual, or figures side by side | `tables.ts`, `groups.ts`, `by-broker.ts`, `seasons.ts`, `unusual.ts`, `figures.ts`, `average.ts`, `top-brokers.ts` (the brokers of each stock by name); of one stock drawn: `panes.ts`; what none of these holds, and what an answer is changed into beyond its display: the one table, `free.ts` (section 12) | `tables.ts`, `panes.ts` of the page |
+| `measure` | what a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, how long, how often, when, by week or by day of the week, against last week, how two move together | the calculator of parts (section 11): `measure-said.ts` reads the parts, `measure.ts` works them out; of each stock of a kind, of sectors or of a stock's brokers (`by`): the one table (section 12) | `measure-card.ts`, `panes.ts` of the page |
 | `days` | on which days one stock met something | the calculator too (`when` of each stretch); a condition only the table keeps: `Screener.days`, its newest 21 days | `measure-card.ts`, `view.ts` |
 | `stock` | one stock itself; `part` names the side: levels, why, sides, brokers, or all its filters | `facts.ts`, `about.ts` | `cards.ts` |
 | `explain` | what a thing means, or what the answer above used | `explain.ts`: the catalog's own text, put into words by a second, short call without reasoning | `view.ts` |
 | `ask` | the words have several readings | a question back with 2 to 4 choices | `view.ts` |
-| `cannot` | what stocks are looked for by is not in the data, beside other conditions too, or what is asked is not (UD1060) | one fixed sentence for every case, and up to three questions that can be asked instead (`no-figure.ts`); a reason only the program knows takes the place of its second line | `page.ts` |
+| `cannot` | what stocks are looked for by is not in the data, beside other conditions too, or what is asked is not (UD1060) | one fixed sentence for every case, and up to three questions that can be asked instead (`no-figure.ts`); a reason only the program knows takes the place of its second line; where the answer was refused and nothing is named as missing, what could not be read and how to ask it (`why-not.ts`, UD1141) | `page.ts` |
 
 The program itself adds one more outcome, `unread`: both tries were refused. It is a defect of ours, not of the person's words: read why (section 6).
 
@@ -86,7 +86,7 @@ The program itself adds one more outcome, `unread`: both tries were refused. It 
 of broker, what somebody did, who, when, several readings, what is not there. The numbers are counted from the data. **What a thing IS goes there; how it is WRITTEN in the form goes into the rules; neither is said in both.** It names no field and no indicator (`tests/chat.test.ts` holds that). The connector reads its second part too, in `how_to_ask`. What the program works out from the
 model's text (`heard.ts`, `shownIn`: which words the text knows already) reads it without this part (`withoutContext`): a word explained there still gets its hint. A change of it is held against `verification/screener/ask_trial/blind.mjs`, before and after.
 
-**What the model is sent.** That context, the rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 180 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
+**What the model is sent.** That context, the rules (`RULES` in `chat.ts`), then the dictionary: one line for each of the 183 indicators of `catalog.json` with its filters, settings and where most stocks are today, the names of sectors, indices, groups, brokers,
 the ready-made screens, the topics, what is not in the data. Then the last 4 turns (of a longer conversation its first and the newest three, and how many are left out, M1754), each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
 by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
 
@@ -96,6 +96,7 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 |---|---|
 | `lost` | a stock the question names and the form has not |
 | `slip` | an amount in the wrong unit, by thousands |
+| `untold` | a part of the model's note that says otherwise than the table the program made (ERRORS M1883): it is left out |
 | `unset` | a ranking that forgot the settings of its condition |
 | `either` | "atau" in the question and no choice in the form |
 | `timeless` | days the question names and the form has not |
@@ -139,6 +140,8 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `MAX_FIGURES` | `apps/screener-table/src/screen.ts` | 12 | columns beside a list |
 | `DAYS_KEPT` | `apps/screener-table/src/screen.ts` | 21 | days the table holds of a figure |
 | `MAX_TOPICS` | `apps/screener-table/src/topics.ts` | 3 | topics of one question |
+| `MOST_COLS` | `apps/screener-table/src/free.ts` | 12 | columns of the one table |
+| `MOST_FREE` | `apps/screener-table/src/free.ts` | 40 | its rows without a number asked for |
 | `MOST_PANES` | `apps/screener-table/src/panes.ts` | 3 | panes under the candles |
 | `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
 | `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
@@ -164,7 +167,9 @@ Before any of it: is it there already under another name? `GET /v1/said/find?q=`
 |---|---|---|
 | **A word people use** that is read wrong or refused | first: is it what the thing means (`context.ts`, a principle that settles its whole class) or how it is written; then the rule "What the words usually mean" in `chat.ts`; of an indicator its `desc` in `catalog.json` | say it by class, not for the one word; a right and a wrong example; the length test; the same questions before and after (section 6) |
 | **An indicator, a filter, a setting** | `catalog.json`; a new choice goes at the **end** of its list, for saved screens name it by its place (`tests/places.json`) | `node scripts/build-series.mjs`; its phrase in `say.json`; `tests/table.test.ts` holds it to the Terminal's formula. No formula is written here. **The next round works everything out again** (9 to 15 minutes, 3 to 4 GB): tell the user first |
+| **An indicator the Terminal has already** | `INDICATOR_BETA_TO_LIVE.md` Part D, whole: which door, the entry, the words, the prompt, the tests, the deploy | one of `lab/shares` is an entry with `from: "terminal"` (`src/own.ts`, read by `shared/own-bar.ts`): only its own figures are worked out, about 20 seconds; `scripts/tests/test_terminal_indicators_decided.py` fails for one that is forgotten |
 | **A figure another EDGE page shows** | a file like `page-pnl.ts`, an entry in `pages.ts` | the page's own functions, never a copy; a comparison over the whole published file |
+| **A button under a table** | `chips.ts`: its words in both languages and its form in one line | `tests/chips.test.ts` presses it by itself |
 | **A topic** | `topics.json` | its readings by hand in `tests/topics.test.ts` |
 | **A column of the menu** | `apps/edge-bff/shared/screen-columns.ts` and `columnMenu` | both Screeners get it; the table moves sideways, logos stay |
 | **A word of traders**, for the chat beside a chart and for the page itself (UD1057) | `apps/screener-table/terms.json`: the word, how it is written, its indicators, `clear` or `pick`; a new indicator needs its word in `reads`. A setting the word means stands in braces (`FL56{group=Retail}+`, M1738); a word that is a kind of stock and no state of a day has the filter for a list in `l`. Run the filter on the whole market before it goes in (M1739) | `tests/marks.test.ts` fails for a word written twice, an indicator that is not there, one without a word for what it reads |
@@ -274,7 +279,7 @@ Where Railway no longer keeps a deployment, the same is made from its commit.
 
 - **It may not go to the live site as it is** (UD1022): its answers pass no check of a plan or of the number of stocks a plan shows (M1665); one person can use the whole day's money in 28 minutes at the worst, in 4.4 hours with usual questions (UD1027); the page's own route hands out a day's trades of every broker in six requests, which the connector does not (UD1022); the live engine's volume of 5 GB is too small for the newer
   engine; a kept question needs the shape of the catalog it was asked with (M1614).
-- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/alike.ts`, `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
+- **Before the engine goes to the live site**, the live service's watch paths get what its image copies and they lack: `apps/edge-bff/shared/alike.ts`, `apps/edge-bff/shared/every-bar.ts`, `apps/edge-bff/shared/screen-columns.ts`, `apps/edge-bff/shared/measure.ts`, `apps/edge-bff/ai_screener/src/measure-words.ts` (`.railway/railway.ts`, `screener-table`); without them a change of one of the two alone would not deploy it (M1543). The beta's
   copy is uploaded by hand and has no such paths.
 - **The connector:** two allowed answers that differ by one day still tell that day of a named broker, when somebody subtracts them outside EDGE (UD1006); left so while the key is the user's alone. A named broker's average price stays open by the user's word (UD1025). The three brokers that bought each stock most over 5 days or more are told by name since 2026-12-30 (`top_brokers`, UD1089).
 - **Speed and cost hang on the provider** OpenRouter draws (UD973, UD945).
@@ -296,9 +301,9 @@ history and the same day's money. A change of a question's reading is a change o
 
 | Place | What |
 |---|---|
-| `apps/screener-table/src/on-chart.ts` | what the question was asked over (`on`: the stock, its candles, the days picked), told to the model in one bracket line **before the question** and never in the rules, so the text the provider keeps stays one text for both pages; `overChart`; `readOf`: the series and the numbers the page reads the days of a chart by |
+| `apps/screener-table/src/on-chart.ts` | what the question was asked over (`on`: the stock, its candles, the days picked), told to the model in one bracket line **before the question** and never in the rules, so the text the provider keeps stays one text for both pages; `overChart`; `readOf`: the series and the numbers the page reads the days of a chart by, each condition with candles of its own (UD1141, ERRORS M1879: "RSI weekly di bawah 40 dan RSI harian di bawah 30") |
 | `apps/edge-bff/ai_screener/src/beside-chart.ts`, `apps/edge-bff/ai_screener/src/beside-look.ts` | the field (the stock, the days, ×), the tables of levels, days and brokers in the Terminal's measures, Keep and Clear. A file of its own: the AI Screener's page does not load it |
-| `apps/edge-bff/ai_screener/src/over-days.ts` | the days on which something held over the whole chart, worked out in the reader's browser by the engine's own formulas (`apps/edge-bff/shared/every-bar.ts`, which the engine's round reads too); loaded with the first such answer |
+| `apps/edge-bff/ai_screener/src/over-days.ts` | the days on which something held over the whole chart, worked out in the reader's browser by the engine's own formulas (`apps/edge-bff/shared/every-bar.ts`, which the engine's round reads too); loaded with the first such answer. A condition of other candles than the chart's is worked out on those (`onto`): a longer candle counts from its close until the next one closes, what happens on it (a crossing) on the day it closed; shorter ones where it held on one of them. The candles come from the page of the Terminal (`data` in `terminal/src/app/lab/chat/index.ts`): weeks and months of its days, shorter ones of the ticker's own file, read when a question names them. Prices alone: what brokers did is of whole days |
 | `apps/edge-bff/shared/alike.ts` | the one rule of "like this", for the chart and the engine: the average of each indicator over the days and where it went, each no further off than 0.7 of its usual spread. `apps/screener-table/src/alike-now.ts`: the engine's figures nearest to the indicators shown, for the stocks that look so now; `apps/edge-bff/ai_screener/src/beside-alike.ts`: both answers in words and tables |
 | `apps/edge-bff/ai_screener/src/past.ts`, `apps/edge-bff/ai_screener/src/beside-past.ts` | what the chart itself tells of the past, worked out in the browser from its candles and broker rows (stage 2): the big days, one party's trail, a test, days in a row; the first holds the figures, the second their words, tables and drawings. `apps/edge-bff/shared/after-rule.ts`: what a signal would have made, one rule for the engine's test and for the boxes on the chart |
 | `apps/screener-table/src/exact.ts` | a setting asked for by a number that is none of the list's ("RSI 10"): `Cond.x`, read over a chart alone. Which numbers of a series a setting stands for is read off the catalog, by laying the series of two of its choices side by side; no indicator is named there |
@@ -366,7 +371,7 @@ history and the same day's money. A change of a question's reading is a change o
 ## 11. The calculator of parts (UD1087)
 
 The user 2026-12-30, of two questions that had no place in any answer: "Tolong di-assess bukan hanya spesifik case seperti ini ya, tapi kita harus melihat dari sisi struktural. Kalau kita hanya mengadres spesifik satu case, mungkin kombinasi bisa ribuan atau jutaan". So a question over time is not a
-kind of its own: it is put together of parts, the model writes the parts, and one calculator answers every way they go together. Stage 1 (the mockups taken on 2026-12-30): one stock, up to ten named, IHSG. Stage 2 is every stock, sectors and brokers, with the Custom switch.
+kind of its own: it is put together of parts, the model writes the parts, and one calculator answers every way they go together. Stage 1 (the mockups taken on 2026-12-30): one stock, up to ten named, IHSG. Every stock, sectors and brokers are section 12; the Custom switch was not built, for the measured load is small (EXEC UD1092).
 
 | Part | In the form | What it may be |
 |---|---|---|
@@ -391,3 +396,66 @@ kind of its own: it is put together of parts, the model writes the parts, and on
 - **Two roads, one answer**: the engine's and the chart's figures of one question are the same to the last day. A figure over 20 days begins on the twentieth day of its data, as its line on the chart does.
 - **A comparison with a made-up file is no finding**: the market's trade file on the agent's disk held copied days before September (found 2026-12-30 when the two roads differed); the stock's own file is what the service reads.
 - **Of a broker by name** single days are told of one stock alone, here too; through the connector (`measure_over_time`) as many lines as a figure has days there.
+
+## 12. The one table (UD1092)
+
+The user 2026-12-30: "Kenapa nggak table biasa aja polosan yang isinya angka atau huruf?"; "Kalau kita buatkan mockup untuk setiap pertanyaan, nggak akan versatile. Nggak bisa tambah kolom, nggak bisa hilangkan kolom, nggak bisa group, nggak bisa agregat."; "Jadi template atau mockup existing tidak ditiadakan
+tapi tetap ada." So: **one plain table for whatever has no display of its own, and for an answer the person goes on to change beyond what its display holds.** The displays there were keep their questions, their figures and their look.
+
+| Part | What it may be |
+|---|---|
+| its rows (`by`) | each stock; all of them as one; sector, industry, index, owner's group, size; day, week, month, year, day of the week, month of the year; the brokers of one stock; the kinds the question itself names (`case`) |
+| a second grouping (`and`) | one figure: its values are the columns ("per sektor dan ukuran"), of days too ("per bulan per sektor"); more figures, a limit or a number of rows: each pair is a row |
+| its columns, 12 at most | any figure of the catalog; an answer of the calculator over time (longest, how often, lowest, when ...); an average price; a stock's sector; what each broker did (net, average buy and sell, bought, sold, share) |
+| how several stocks are one (`how`) | sum, average, median, weighted by market cap, share, highest, lowest, how many above 0. Left out, the figure's unit decides: rupiah are added up, an RSI is averaged; what is of one stock alone (a price, a date) is left out of a group and a note says so |
+| order and length | by any of its columns, either end, the first so many |
+| which rows (`above`, `below` of a column) | only those whose figure is past a number, as HAVING does; where none is, the sentence says which is the nearest |
+| of a table of brokers | whose trades (`clients`) and which type of broker (`type`), said once for all its columns |
+
+| File | What stands there |
+|---|---|
+| `apps/screener-table/src/free-parts.ts` | the lists above and the shape of a request; a way to part the days that is new in `shared/measure.ts` is a kind of row here by itself |
+| `apps/screener-table/src/free.ts` | checks a request (`freeOf`), works it out (`freeTable`), writes its sentence, its notes and what may be asked next |
+| `apps/screener-table/src/free-said.ts` | what the model wrote turned into a request: a new question (`manyOf`), or **what changes of the answer above** (`changed`); and back to a display there was, where it holds the result (`asBefore`) |
+| `apps/screener-table/src/chips.ts` | the questions offered under a table, each with the form it means: pressed, or typed word for word, it is answered without a model (below) |
+| `apps/screener-table/src/free-cases.ts` | kinds with names of the person's own, the limit on a row, and brackets inside brackets (below) |
+| `apps/edge-bff/ai_screener/src/panes.ts` | drawn as "figures side by side" are; `kind` names the first column where a row is no stock |
+
+- **What goes on writes only what changes**: `same` true and that part alone. The model is told the columns of the answer above by number ("#2 Foreign net buying"), so "hapus kolom kedua" and "urutkan dari RSI terendah" need no indicator. Every kind of answer that is rows and columns can be gone on from (`baseOf`).
+- **A list stays a list** (ERRORS M1821): one condition or kind of stock more ("dan asing beli", "yang RSI di atas 50 saja") is written alone with `same` true, and the program puts it beside the others. "A or B" above stays that among itself, a ranking above is of the stocks that stood in it. The same figure with other days or another number is read as added only where the question says so ("dan 10 hari juga");
+  "ganti 10 hari" asks for the whole screen.
+- **The same stocks throughout**: a column more takes no stock away; stocks that no longer trade are left out from the start, and over the days without a word on size those that hardly trade (Rp 1 billion a day, Rp 50 a share), as a chip that can be seen says.
+- **Two figures by their size**: "net buy 5D lebih besar dari net sell 20D" is written as one less the other, with the sign of each beside it. Where the two signs are opposite the program holds how large they are against each other (`with.how` "size", `bySize` in `chat.ts`), for the difference is then above 0 for all of them.
+- **"While IHSG falls"** is a condition with `of=IHSG` among its settings; a share is then of those days alone.
+- **A figure of the whole stock is never a broker's**: with brokers as rows a figure needs "One broker" among its settings, else it is asked for again. Whose clients are asked about goes to the table, from the form or from the question's own words.
+- **A month or a week the data begins in** has no total: it would be told as the whole month's.
+- **Load** (862 stocks, 2026-12-30): prices and indicators over a year 0.9 to 1.5 s and about 10 MB for the moment; net buying is read off the sums on the engine's disk, not from a file of each stock (5.3 s and 410 MB that way).
+- **Through the connector** (`measure_over_time` with `measure.by` and `stocks`): answers over time of stocks and groups. No brokers as rows, no average price of a broker, a named broker as everywhere (`mayTable` in `said.ts`, held where a request is read and where it is worked out).
+- **Asked like a query** (UD1106, the user 2026-12-31: "pertanyaana agregasi juga bisa? denan filter in, or, not, and, case dan lain2 mirip SQl query"). No SQL is written by the model: it names parts of the form, and every figure stays one the program works out.
+
+| In SQL | In the form |
+|---|---|
+| WHERE, AND, OR | conditions, `logic`, `group` |
+| brackets inside brackets, NOT of a bracket | `where`, the conditions by number: "((1 and 2) or 3) and not (4 and 5)". `unfolded` writes it out into `logic` and `group` before anything reads it, by whichever of the two forms takes fewer conditions, so the chips, the Screener's page and the engine know of no brackets. NOT turns a condition to its other side; one that has none (a ranking, so many days of many) is asked for again |
+| IN, NOT IN, BETWEEN | `stocks` and `without`; op between, outside |
+| GROUP BY one or two | `by`, `and` |
+| CASE WHEN | `case` of a condition: it picks no stock, it says what is of that kind. `by` "case": a row of each, with "Others" and, where a stock has no figure to be judged by, "No figure"; `by` "stock": the kind of each; else each kind is counted in a column. One that fits two stands under the first, and a note says so |
+| COUNT, SUM of CASE WHEN | a figure with `case`: of that kind's stocks alone; i "stocks" is how many, with how "share" in % |
+| HAVING | `above`, `below` of a figure |
+
+  What a kind means here stands as a chip beside its name, and a name the model wrote is escaped wherever it is shown. A kind is told of the newest day: over past days it is a question of how often (`measure`). The connector has the same in `compare_groups` (`ofKinds` in `said.ts`), answered by the one table; without a kind or a limit that tool is as it was. What the question says in so many words is held whatever the model wrote (`asSaid` in `free-said.ts`, ERRORS M1863): a median is a median, "minimal 10" has ten in it, and a table that goes on from another and changes nothing is no answer: "tampilkan sahamnya" shows the stocks of the rows that stood there, whether the model goes on from the table or writes it anew; anything else that goes on and changes nothing is asked once more. `tests/cases.test.ts` holds it: 600 brackets against the truth of every case there is, counts and sums by hand.
+- **What each broker holds** (UD1141, ERRORS M1878: "broker mana yang nyangkut"): rows of brokers also take the figures of the Broker P&L page for each of them: floating P&L in rupiah and in %, the average cost of what they still hold, profit taken, net buying of the period, and the stocks it is mostly in; of one stock, several, a sector or
+  the market, for one kind of clients and one type of broker. The model writes the ids it knows (`pnl_held`, `pnl_taken`, `pnl_net`) with by "broker"; `apps/screener-table/src/held-said.ts` reads them, and holds what the question says in as many words (the side, whose clients, which type). `top_brokers` takes side "losing" or
+  "winning" for three names beside each stock. The rows are those of the page's own file, kept with the table by period and broker (`beside` in `page-pnl.ts`, about 8 MB); `apps/screener-table/src/holders.ts` adds them up, and `apps/screener-table/src/held-period.ts` reads the period (three months without a word). A stock with a split the broker data is
+  not yet counted anew for is left out, and said. The connector has none of it: `tests/holders.test.ts` holds that.
+- **The form handed over** (ERRORS M1889): a question for what brokers hold ("broker institusi mana yang paling rugi di saham bank") is sent with the form of its answer before it, as the program reads the question (`toldHolders`), and to High and Low at once, for little is left to think over. It is told, not imposed: what else the question says goes before it, and the stocks are the model's to
+  name. Add a way of asking there and in `tests/holders.test.ts`, where every form told is also answered as it stands.
+- **Each broker in each stock** (UD1141, the user 2026-12-31: "KZ isat 2000 1.2x / KZ bbri 1000 3x / BB Bnga 600 1.2x [...] jadi repeat all item namanya kalau di excel"): by "broker" and "stock" is a row for each pair, the broker's name on every one of them, the stock with its logo beside it. A column is what the broker holds of that
+  stock (its average price too, for a row is of one company), what it did there over some days (net buying of any stocks, from the sums; the prices it paid of at most 10, from their files), or a figure of the stock ("RSI", "ticket size ratio"). A broker's rows stand together and the brokers go by the first row of each, so the pair that is most
+  of all is at the top and is the one told; at most 40 rows, and at least 4 stocks of a broker. Prices of several companies put nothing in order: there the rows go by what was won, or by net buying, and the sentence says so. The program hears "di saham apa saja", "per saham", "beserta sahamnya" where the model wrote the brokers alone
+  (`EACH_STOCK` in `held-said.ts`), and the button "Di saham apa saja?" stands under every table of brokers of several stocks: it keeps the brokers that stood there (`codes`, `above`), says so, and lets them go when the other side is asked for. Brokers named ("KZ dan BB") are `codes` too, and stand as rows whatever the model wrote (`namedRows`, ERRORS M1883); "modal" without days is what they paid for what they still hold. `ofPairs` in `free.ts`. Not in the connector.
+- **What the question asks for leads** (UD1141, ERRORS M1880): a figure asked for beside a table that stands comes first, and the sentence tells it (`say` of a request where the rows keep their order, `lead` of a table of figures beside a list). A column asked for as one ("tambah kolom RSI") stands last.
+- **The buttons under a table** (UD1140, the user 2026-12-31: "Bangun tombolnya") are answered by the program that offers them: no cost, some milliseconds, the same each time. Each stands in `chips.ts` with its words in both languages and the form the model would have had to write (`go`); `Questions.offered` in `ask.ts` sends that
+  form the way of every answer (`question`), so all checks hold, and the page says "No AI was asked, no cost". It is known by its words, so typing them does the same; where the form is refused the model is asked after all, and the log says `chip`. It holds for the last table of the conversation (an explanation in between counts for nothing), in the
+  page and beside a chart, also where no model key is set or the day's money is spent. The buttons under other answers (a list, a card, the calculator, a test) are questions to the model as before. **A new button:** one line in `chips.ts`; `tests/chips.test.ts` presses every one of them under every kind of table and under the tables they lead to.
+- **Tests:** `tests/free.test.ts` tries every row with every kind of column, every way against sums by hand, and every kind of answer gone on from.

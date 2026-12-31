@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M1927 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px
@@ -222,7 +222,7 @@ names what to measure.
   a dot over 11 sectors at four widths, M578). A list over a plot (M1143, the Terminal's indicator legend): look_check11 "legend" reads each row's height and
   pitch, its words' size, its veil's colour, shown and hidden, and whether a row under the pointer moves another; "pane title" (M1149)
   reads that a pane's title row has no veil of its own and its words have.
-- **Examples.** M1149 (the veil of a pane's title row, as wide as the pane, over the bars that rose into it), M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
+- **Examples.** M1834 (a level's name under another level's line; mended first by moving it away from what it names), M1149 (the veil of a pane's title row, as wide as the pane, over the bars that rose into it), M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -353,7 +353,7 @@ names what to measure.
   0; a locked or refused file read as an empty one; a guard around the fetch but not the parsing.
 - **Detect (measured).** A poison probe (a field of some bars set to missing: the Screener generator's), an empty view, a
   view past the last data date, a refused file, in the unit tests and the page check.
-- **Examples.** M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
+- **Examples.** M1824 (a count of 0 on a week chart where four of five signs had no 300 candles), M1825 (a percentile of a series that is mostly zero: 8 cents "unusual"; try a limit on the quietest coin), M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
 
@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -466,7 +466,7 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
+- **Examples.** M1858 (a share's indicator came with the name of a coin's, and the menu, which found one by its name, refused the coin's), M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it), M1500 (candle keys turned into numbers on one of the chart library's two ways to make a series: `apps/edge-bff/terminal/src/data/chartTime.ts`, check `strip_intraday_check.mjs`).
@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+- **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1928 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1635,6 +1635,111 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
 | M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 | M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
+| M1819 | "Asing lewat YP" told and drawn of all of YP's clients: a setting one of two sources does not know | KS-44, KS-24 |
+| M1820 | "Rp 2,156 triliun": one of the two marks of a number turned to Indonesian | KS-21, KS-07 |
+| M1821 | Two figures of opposite signs held against each other: no answer after 51 s, for "minus" is true of all of them; a condition added to a list refused by its form | KS-44, KS-26 |
+| M1822 | The day's money looked at in one step and booked in a later one: 30 questions at once found it unspent | KS-22 |
+| M1823 | "Paling sering beli" answered with who bought most, without a word | KS-44, KS-21 |
+| M1824 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
+| M1825 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
+| M1826 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
+| M1827 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
+| M1829 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
+| M1830 | Two checks of main red for most of a day: a commit made on live alone, a key left in a list | KS-29, KS-31 |
+| M1833 | A breakout that ended on the very candle another began was not told, nor counted | KS-24, KS-14 |
+| M1834 | The name of the next resistance stood under a broken level's line and tick, or under a badge | KS-08 |
+| M1835 | On a phone the sentence of a share's three panes was cut in the middle of a figure | KS-01 |
+| M1836 | A day whose second file came after the next day's was never read | KS-45, KS-14 |
+| M1837 | An alert only written down held back the real one | KS-45 |
+| M1838 | A coin's alert made while a candle ran rang at once for the candle before | KS-45, KS-21 |
+| M1839 | An alert of a price and a day's figure was taken for one on a line | KS-24, KS-21 |
+| M1840 | An alert's email told "Value: 1, Compared with: 0.5" | KS-35 |
+| M1841 | "Weak ones before it" counted breakouts whose strength could not be known | KS-14, KS-21 |
+| M1842 | "0.19 ATR above resistance" of a price that was below it | KS-21 |
+| M1843 | A resistance below the price (V2) | KS-21 |
+| M1844 | "No usual move to compare with yet" after years of data | KS-21, KS-14 |
+| M1845 | Exactly half an ATR was away or not by the rounding of a sum | KS-15 |
+| M1846 | "Retest failed" of a price that never left its level | KS-21 |
+| M1847 | A day without broker rows counted as a day without trades | KS-14 |
+| M1848 | The breakout of a running candle followed the futures figures, not the price | KS-45, KS-24 |
+| M1849 | A retest still waited for had the colour of "this support is not there" | KS-21 |
+| M1850 | "So is the price beside it." in an alert window without a price beside it | KS-21 |
+| M1851 | The colour legend's close button stood alone on a second line | KS-36 |
+| M1852 | A share's count drawn in 15 px when three panes stand together | KS-02 |
+| M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
+| M1854 | Three indicators on the Terminal that the Screener, the AI and the connector knew nothing of | KS-24, KS-29 |
+| M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
+| M1858 | Three indicators of a coin that could not be added: the window found an indicator by its name, and a share's has the same one | KS-24, KS-29 |
+| M1859 | Names beside rows larger than the title, and pushed onto the row of another | KS-02, KS-21 |
+| M1860 | Two lines of the AI's rules called a thing not there that another line teaches | KS-23, KS-30 |
+| M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
+| M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
+| M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
+| M1871 | One class name for a row of a window and for words only a screen reader hears: the rows 1 by 1 pixel | KS-24, KS-29 |
+| M1872 | Every value of the past held for every rule: the process out of memory at some fifty | KS-13 |
+| M1874 | The score of an hour ago made with a candle that still ran then | KS-18 |
+| M1875 | A chart asked first took the signals from the table's answer | KS-20 |
+| M1877 | On a touch screen the mark of the open tab stood over its word | KS-08 |
+| M1878 | Brokers can be ranked by net buying alone, though the loss of each is kept | KS-24 |
+| M1879 | One timeframe for all conditions of a mark; daily read on the chart's own candles without a word | KS-24, KS-44 |
+| M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
+| M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
+| M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
+| M1883 | A note written before the program put the answer right, shown against its own table; brokers named beside one another as columns with the same heads | KS-21, KS-24 |
+| M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
+| M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
+| M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
+| M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
+| M1890 | No axis of a lightweight-charts chart could be stretched by a finger | KS-24, KS-29 |
+| M1891 | On a tall phone the Terminal's price column was wide again | KS-05, KS-29 |
+| M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |
+| M1893 | One entry price in a message for two strategies that went in at two; no message with a time | KS-21, KS-24 |
+| M1894 | An order filled at its own price where the price had jumped over it | KS-23 |
+| M1895 | The conditions of a row over each other on a low laptop window | KS-08, KS-36 |
+| M1896 | A close judged on a figure whose feed still asked for it | KS-27 |
+| M1897 | Futures figures that stopped, shown as today's beside candles that go on | KS-45 |
+| M1898 | Two reasons for a signal without a trade that nobody was told | KS-24, KS-45 |
+| M1899 | "Runs again" said of a dead engine because another one reads the same coin | KS-27, KS-45 |
+| M1900 | A switch turned while one engine was silent erased the settings of its setups | KS-20, KS-24 |
+| M1901 | An entry read hours late taken as a trade | KS-24 |
+| M1902 | A signal's message given up after two and a half minutes, beside "linked" | KS-45 |
+| M1903 | Two versions of one strategy with a trade each on one coin | KS-24 |
+| M1904 | An answer that took longer than the wait thrown away and asked for again; a slow engine holding the other up | KS-13 |
+| M1905 | A migration's grants missing from the list of what the login may reach | KS-24 |
+| M1906 | A past counted with trades that overlap, beside an account that never holds two | KS-23 |
+| M1907 | A trade no longer followed where its entry candle is missing from the data | KS-19 |
+| M1908 | A pause between a signal and its entry that did not stop the purchase | KS-24 |
+| M1909 | A close judged on another coin's candle of before | KS-24, KS-45 |
+| M1910 | A rule's "one trade a coin" that Paper never read | KS-24 |
+| M1911 | A signal gone before its entry, bought all the same | KS-24 |
+| M1912 | A declined signal that waited for another's price | KS-24 |
+| M1913 | An entry hours after its signal on a quiet coin | KS-23 |
+| M1914 | One broken row that stopped every strategy | KS-14 |
+| M1915 | Rows gone, a message lost and a taken-off strategy bought when something came back | KS-20, KS-45 |
+| M1916 | A message id made of names | KS-20 |
+| M1917 | A coin two engines read, shown as the stopped one has it | KS-27, KS-45 |
+| M1918 | A stop told when its candle closed | KS-45 |
+| M1919 | Two measures of R side by side | KS-23 |
+| M1920 | The risk an AI chose, read by nobody | KS-24 |
+| M1921 | EDGE's own absence, told by nobody | KS-45 |
+| M1922 | A press lost to a redraw | KS-10 |
+| M1923 | A table measured anew for every letter typed | KS-13 |
+| M1924 | A limit of coins measured on an older build | KS-39 |
+| M1925 | A limit checked in another transaction than the write | KS-22 |
+| M1926 | Words made for one strategy told of all | KS-21, KS-35 |
+| M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
+| M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
+| M1930 | One engine asked for what two know | KS-27 |
+| M1931 | No candle at all, left out of the search for the engine behind | KS-45 |
+| M1932 | A signal judged by the other engine | KS-27 |
+| M1933 | A feed that stopped, told as a market that did | KS-45 |
+| M1934 | Remembered before it was written, the third of three | KS-24, KS-45 |
+| M1935 | One moment for all figures of a contract | KS-21 |
+| M1936 | None left, told as back | KS-45 |
+| M1937 | A stand-in without an end | KS-45 |
+| M1938 | A message key without its moment | KS-20 |
+| M1939 | A share sent after its limit | KS-23 |
+| M1940 | A drag cut by a redraw | KS-10 |
 
 ### Checker findings with no ERRORS entry
 

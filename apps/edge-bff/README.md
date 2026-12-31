@@ -658,6 +658,15 @@ python -m venv /tmp/edge-venv
 EDGE_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:55432/postgres /tmp/edge-venv/bin/python -m pytest -q
 ```
 
+Without that address every test that needs the database is "skipped", which says nothing about the change (ERRORS M1856). A cloud session holds Postgres 16 and needs no download:
+
+```bash
+PB=/usr/lib/postgresql/16/bin; D=$(mktemp -d); chown postgres $D
+su postgres -s /bin/bash -c "$PB/initdb -D $D/data -A trust -U postgres && $PB/pg_ctl -D $D/data -o '-p 55432 -k $D -c listen_addresses=127.0.0.1' -l $D/log -w start"
+```
+
+To check a change, add `EDGE_TEST_REQUIRE_NODE=1` too: a test that leaves itself out then fails with its reason. A changed text is looked for in `tests/` before the commit.
+
 Browser tests use installed Chromium `/usr/bin/chromium` (set `EDGE_TEST_CHROMIUM` for another path); install
 Chromium locally or use Playwright's verified browser installer. They launch a local BFF/worker with real local
 Postgres and a deterministic Orc substitute. The separate contract test obtains JSON from actual Orc HTTP/storage
@@ -1101,6 +1110,9 @@ only, like every loop switch), `EDGE_EMAIL_FROM`, `RESEND_API_KEY`, `RESEND_WEBH
 channel. Each site has its own bot; never the operations bot's token (its webhook would be taken over).
 `TELEGRAM_STRATEGY_BOT_TOKEN` (EXEC-STRATEGY-ENGINE UD970): the strategy signals' own bot, only on the site that runs the
 strategy engine; empty = the alert bot carries the signals. Never the alert bot's token: edge-bff refuses to start with it.
+`INDICATOR_WORKER_URL` and `INDICATOR_WORKER_KEY` (EXEC-STRATEGY-ENGINE UD1120): the asset-indicator-worker, which judges the AI traders'
+strategies on the Setups table (`app/strategy_added.py`); set together or not at all. Empty = it asks nothing of it;
+the strategy-worker's own setups go on.
 
 Preferences (`app/preferences.py`, contract 4b, user 2026-11-16): an account's preferences and saved items that the
 pages kept only in the browser come back on any device. `GET /api/v1/preferences` gives every key of the principal's

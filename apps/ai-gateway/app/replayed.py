@@ -1,8 +1,9 @@
-"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. The AI's own count is the main one and no trade is held back because of these (the user 2026-12-30): what opens, follows or closes
-a trade reads none of it.
+"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. The AI's own count is the main one and no trade waits for these (the user 2026-12-30). What goes in by itself goes by one thing
+of them alone: a launched coin whose newest count no longer meets the least figures of the owner is held back until it does (the user 2026-12-31: "buat dan pasang pemeriksaan 20/80 harian"; `short`, alarms.HELD_BACK).
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
 import bisect
+import math
 from datetime import date, datetime, timezone
 
 LEAST_GRID = 30                                             # trades below which stops and targets are not compared
@@ -13,7 +14,7 @@ ANOTHER_PCT = .25                                           # as often, but a tr
 Z, Z90 = 1.959964, 1.644854                                 # of a 95% and of a 90% interval
 # the ways out every strategy is counted with beside its own, on the same entries: stops in ATR, targets in times the stop (the user 2026-12-30: a table EDGE counts for each strategy, so that an AI need not guess)
 GRID = {'stops': [1, 1.5, 2, 3, 4], 'times': [1.2, 2, 3, 5]}
-HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one for what you decide. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def student(n, z=Z):
@@ -39,37 +40,75 @@ def sums(rows, net):
     return [len(r), *(round(v, 4) for v in (sum(r), sum(x * x for x in r), sum(v for v in net if v > 0), -sum(v for v in net if v < 0)))]
 
 
-# the least figures of its owner for what is new (the user 2026-12-31: "yang kita tambahkan adalah 1, 2, 3. Empat."; the fourth, better than without the signal, stands on the AI's own tests: EDGE does not count it)
-LEAST_STRENGTH, LEAST_FACTOR = 3, 1.3
+# the least figures of its owner for what is new, asked of each coin by itself (the user 2026-12-31: "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "20 80"): an average above 0 with at least
+# LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3, and a profit factor. The last, better than without the signal, stands on the AI's own tests: EDGE does not count it
+LEAST_ABOVE, LEAST_FACTOR = 80, 1.3
+# the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
+# A verdict is stored with its test: whoever changes these judges the tests again (verification/ai_trader/judged/again.py)
+LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades; a profit factor of at least {LEAST_FACTOR}'
 
 
-def proof(parts):
-    """{trades, mean, low, strength, factor} of the sums of some coins together, in R after costs; None: one of them has none, for it was counted before there were any"""
-    if not parts or any(p is None for p in parts):
+def above_zero(mean, low):
+    """the percent of an interval around `mean`, from `low` on, that is above 0"""
+    high = 2 * mean - low
+    return 100 if low > 0 else 0 if high <= 0 else 100 * high / (high - low)
+
+
+def proof(sums):
+    """{trades, mean, low, high, above, factor} of the sums of one coin, in R after costs; above: the percent of the 90% interval that is above 0. None: it has none, for it was counted before there were any, or not at all"""
+    if not sums:
         return None
-    n, s, q, won, lost = (sum(v) for v in zip(*parts))
+    n, s, q, won, lost = sums
     mean = s / n if n else None
-    wide = (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
-    return {'trades': n, 'mean': mean, 'low': None if wide is None else mean - student(n - 1, Z90) * wide, 'strength': mean / wide if wide and wide > 1e-6 else None, 'factor': won / lost if lost else None}
+    wide = student(n - 1, Z90) * (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
+    low, high = (None, None) if wide is None else (mean - wide, mean + wide)
+    return {'trades': n, 'mean': mean, 'low': low, 'high': high, 'above': None if wide is None else above_zero(mean, low), 'factor': won / lost if lost else None}
+
+
+def cut(v):
+    """two decimals, never rounded up: a figure short of what is asked does not read as if it were there ("3.0, not 3", claude-8 2026-12-31)"""
+    return math.floor(round(100 * v, 6)) / 100
+
+
+def lacking(x):
+    """what of a proof is short of the least figures: [(which of its figures, in words)]"""
+    if x is None:
+        return [('trades', 'not counted there with these sums: have it counted again with count_entry')]
+    if x['low'] is None:
+        out = [('trades', f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known')]
+    elif x['mean'] <= 0:
+        out = [('mean', 'the expectancy is not above 0')]
+    else:
+        out = [('above', f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%')] if x['above'] < LEAST_ABOVE else []
+    return out + ([('factor', f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}')] if x['low'] is not None and x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
 
 
 def unproven(x):
     """what of a proof is short of the least figures, in words"""
-    if x['low'] is None:
-        return [f'{x["trades"]} trades, too few to tell how sure the expectancy is']
-    return (['the expectancy is not above 0'] if x['mean'] <= 0 else ['the lower end of the expectancy is not above 0'] if x['low'] <= 0 else []) \
-        + (['the strength of the evidence cannot be told: every trade made the same'] if x['strength'] is None else [f'the strength of the evidence is {x["strength"]:.1f}, not {LEAST_STRENGTH}'] if x['strength'] < LEAST_STRENGTH else []) \
-        + ([f'the profit factor is {x["factor"]:.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+    return [words for _, words in lacking(x)]
+
+
+def whole(sums):
+    """a strategy with all its coins counted together, and the coins that meet the least figures by themselves, as the page shows it. `sums`: {coin: its sums}; None: none is counted. What it is launched on is judged coin by coin and not by this"""
+    parts = {t: v for t, v in sums.items() if v}
+    if not parts:
+        return None
+    x, two = proof([sum(v) for v in zip(*parts.values())]), lambda v: None if v is None else round(v, 4)      # noqa: E731
+    return {'trades': x['trades'], **{k: two(x[k]) for k in ('mean', 'above', 'factor')}, 'coins': len(parts), 'short': [k for k, _ in lacking(x)], 'lacks': unproven(x), 'met': [t for t, v in parts.items() if not unproven(proof(v))]}
 
 
 def proof_said(x):
-    if x is None:
-        return 'not told: it was counted before these were asked for, so have it counted again with count_entry'
-    if x['low'] is None:
-        return f'NOT MET: {unproven(x)[0]}'
     lacks = unproven(x)
-    figures = f'expectancy {x["mean"]:+.2f} R after costs, {x["low"]:+.2f} R at its lower end (90%); strength of the evidence {"-" if x["strength"] is None else format(x["strength"], ".1f")} (at least {LEAST_STRENGTH}); profit factor {"-" if x["factor"] is None else format(x["factor"], ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
+    if x is None or x['low'] is None:
+        return f'NOT MET: {lacks[0]}'
+    figures = f'expectancy {cut(x["mean"]):+.2f} R after costs, its 90% interval {cut(x["low"]):+.2f} to {cut(x["high"]):+.2f} R, {math.floor(x["above"])}% of it above 0 (at least {LEAST_ABOVE}%); profit factor {"-" if x["factor"] is None else format(cut(x["factor"]), ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
     return f'NOT MET ({"; ".join(lacks)}): {figures}' if lacks else f'MET: {figures}'
+
+
+def coins_said(proofs):
+    """which coins meet the least figures and what the others lack. `proofs`: {coin: its proof}"""
+    met, short = [t for t, x in proofs.items() if not unproven(x)], {t: unproven(x) for t, x in proofs.items() if unproven(x)}
+    return f'MET on {", ".join(t.split(":")[1] for t in met) or "none"}.' + (f' NOT MET on {"; ".join(f"{t.split(":")[1]} ({', '.join(w)})" for t, w in short.items())}.' if short else '')
 
 
 def grid_of(rows):
@@ -107,15 +146,17 @@ def usual(tickers, frames, until):
     return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
 
 
-def figures(told, test, given, first=None, picked=None):
+def figures(told, test, given, first=None, picked=None, before=None):
     """what ai_trader.replay and ai_trader.point keep. `picked`: when it was chosen (seconds): what came since is told apart, for only that proves anything.
-    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
+    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()
+    short: {coin: what it lacks of the least figures}. A coin that could not be counted this time stays as it was, `before`: a count that fails changes nothing"""
     good, coins = {t: x for t, x in told.items() if 'error' not in x}, {}
     same = {t: [v for at, v in x['trades'] if given[t][0] <= at < given[t][1]] for t, x in good.items() if t in given}
     own_r = lambda rows: count([r[-1] for r in rows if r[-1] is not None], Z90)[4:7]          # noqa: E731
     late = lambda x: [v for at, v in x['trades'] if picked is not None and at >= picked]      # noqa: E731
     for t, x in told.items():
         coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'sums': sums(x.get('grid') or (), [v for _, v in x['trades']]), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
+    short = {t: lacks for t, c in coins.items() if (lacks := unproven(proof(c['sums'])) if 'grid' in told[t] else (before or {}).get(t))}
     began = [x['since'] for x in good.values() if x['since']]
     # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
     seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
@@ -128,7 +169,7 @@ def figures(told, test, given, first=None, picked=None):
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
     # fine: from when on a trade was followed on 5-minute candles, as live
     return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
-            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), 'sums': [sum(v) for v in zip(*(c['sums'] for c in coins.values() if 'sums' in c))], **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
+            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), 'sums': [sum(v) for v in zip(*(c['sums'] for c in coins.values() if 'sums' in c))], 'short': short, **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
             'grid': grid_of([r for x in good.values() for r in x.get('grid') or ()]), **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 

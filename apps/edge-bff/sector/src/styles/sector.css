@@ -8,6 +8,7 @@
 /* the shared parts of every EDGE page (EXEC-UI-CONSISTENCY decisions 4 and 10): the expand window's frame, the legend */
 @import '../../../shared/expand-window.css';
 @import '../../../shared/legend.css';
+@import '../../../shared/phone-head.css';
 
 /* ---------- the frame (the Overview's: the page scrolls inside the shell's frame) ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
@@ -568,9 +569,10 @@ g.dt{cursor:pointer}
    target, half of it when that target has an area too; a side may take what the other side cannot, up to 44 px in all)
    and are 0 until measured, so no two areas overlap.
    The page's own controls take .hit there (touch.ts OWN); a control with a scrolled or clipped name keeps the clip on an
-   inner span, so its area is not clipped with it */
+   inner span, so its area is not clipped with it. A tab draws its 2 px bar with ::after: its area is its ::before, or the bar takes
+   the area's top and stands over the word */
 @media (pointer:coarse){
-  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after{content:"";position:absolute;
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit:not(.tabs button))::after,.tabs .hit::before{content:"";position:absolute;
     top:max(calc(-1 * var(--hit-t,0px)),min(0px,calc(100% - 44px)));bottom:max(calc(-1 * var(--hit-b,0px)),min(0px,calc(100% - 44px)));
     left:max(calc(-1 * var(--hit-l,0px)),min(0px,calc(100% - 44px)));right:max(calc(-1 * var(--hit-r,0px)),min(0px,calc(100% - 44px)))}
   /* a field keeps its own taps over its wrapper's area (a select opens natively; the area around it opens it too) */
@@ -728,3 +730,14 @@ g.dt{cursor:pointer}
 .xv-lb[data-foot].xs-b:not(.xs-r):not(.xs-l),.xv-tw[data-foot].xs-b:not(.xs-r):not(.xs-l){-webkit-mask-image:none;mask-image:none}
 .xv-lb[data-foot].xs-b.xs-r,.xv-tw[data-foot].xs-b.xs-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .xvw .xv-big[hidden]{display:none}
+
+/* EXEC-MOBILE-LOOK (the user 2026-12-31): on a phone EDGE's bar draws the head (shared/phone-head.ts), so the tabs stand right under
+   it, from edge to edge; the figures of two tiles beside each other stand on one line; a legend is one row that is pushed sideways
+   (it took four rows over the Cumulative return) */
+html[data-head=bar] .page{padding-top:0}
+html[data-head=bar] .bar1{top:0;margin:0 calc(-1 * var(--s-8)) var(--s-8);padding:0 var(--s-8)}
+@media (max-width:720px){
+  .ktile{justify-content:flex-start;gap:4px}.ktile .ksub{min-height:32px}
+  .xlg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.xlg::-webkit-scrollbar{display:none}
+  .xlg-i{flex:none}
+}

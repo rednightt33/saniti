@@ -137,6 +137,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   other instruments handled at the loader.
 - [ ] **[KS-20]** Each input of a cache key, a stamp or a change detector changed alone changes the key.
 - [ ] **[KS-21]** For each choice of each control: the title, legend, unit, date and empty state say what the figure is.
+- [ ] **[KS-21] [KS-14]** Each word of an indicator beside the inequality it stands for: a candle where the inequality holds and the word is false is looked for in the real data (M1826); each limit made of the data tried on the quietest
+  coin or share, where most candles have none of it (M1825); each alert with a gap on the candle before it (M1827).
 - [ ] **[KS-21]** A figure with too little history to be judged (the first candles, a weekly and a monthly chart, a new
   coin) says so, never "usual"; a mark beyond a band says to which side (M1728).
 - [ ] **[KS-22]** Each input checked where it enters (a comma, a nesting, a wrong type, out of range) and refused with
@@ -173,11 +175,14 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 6. Tests, records and process
 
+- [ ] **[KS-24]** Every row a menu, a picker or a list offers is pressed once, on every kind of instrument (a coin, a coin without a spot pair, a share), and its own thing comes (Terminal: `derivatives_check.mjs` path 25). A thing is found by its id, never by the name it shows: a second one may have that name.
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
 - [ ] **[KS-45]** Each source stopped while the thing runs (its writer, not only its server): what is shown, logged and told says so within a few of its rhythms; no old value is read as the present;
   "sent" stands only beside what arrived.
+- [ ] **[KS-45]** What reads two sources: each one moved while the other stands still, and the figure, the mark and the sentence follow it (M1848). An alert on files that come once a day: the files taken away and given back in
+  every order, the engine away over the close, made while a candle runs (M1836 to M1838).
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did
   not decide.
 

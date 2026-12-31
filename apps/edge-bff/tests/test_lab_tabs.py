@@ -61,6 +61,7 @@ def test_the_declaration_file_refuses_a_malformed_entry():
                       ({'schema_version': 1, 'tabs': {}}, 'tabs must be a list'),
                       ({'schema_version': 1, 'tabs': [{'id': 'x', 'label': 'X'}]}, 'exactly id, label and icon'),
                       ({'schema_version': 1, 'tabs': [{**good, 'path': '/x'}]}, 'exactly id, label and icon'),
+                      ({'schema_version': 1, 'tabs': [{**good, 'group': 'AI and signals'}]}, 'needs a group'),
                       ({'schema_version': 1, 'tabs': [{**good, 'id': 'Bad Tab'}]}, 'tab name'),
                       ({'schema_version': 1, 'tabs': [{**good, 'id': '../x'}]}, 'tab name'),
                       ({'schema_version': 1, 'tabs': [good, good]}, 'repeats'),
@@ -227,6 +228,7 @@ def test_the_shell_draws_routes_and_titles_a_lab_tab_it_is_handed(settings, stor
                 phone.get_by_role('button', name='Open the pages menu').click()
                 item = phone.locator('.pages-menu button.pages-newpage')
                 assert item.inner_text().strip() == 'New Page' and item.locator('svg path').count() == 2
+                assert item.evaluate("e => e.closest('.pages-group').getAttribute('aria-label')") == 'More'      # it names no group: last, under its own title
                 item.click()
                 phone.wait_for_url(local.origin + '/newpage')
                 phone.locator('main.terminal-page iframe.terminal-frame[src$="/newpage-app/"][title="New Page"]').wait_for()
