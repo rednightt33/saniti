@@ -263,7 +263,7 @@ cd apps/screener-table && npm ci && npm test            # the engine; one file: 
 cd apps/edge-bff/ai_screener && npm ci && npx tsc --noEmit && npm run build && npx vitest run
 ```
 ```bash
-cd apps/edge-bff && EDGE_TEST_CHROMIUM=/opt/pw-browsers/chromium python -m pytest tests/test_ai_screener_browser.py tests/test_page_image_files.py
+cd apps/edge-bff && EDGE_TEST_CHROMIUM=/opt/pw-browsers/chromium python -m pytest tests/test_ai_screener_browser.py tests/test_ai_screener_beside_chart.py tests/test_ai_screener_phone_browser.py tests/test_page_image_files.py   # every browser file of the page, before each deploy of it (ERRORS M1956)
 ```
 ```bash
 cd apps/edge-bff && python -m pytest tests/test_ai_screener.py tests/test_screener_connector.py tests/test_screener2_rights.py
@@ -481,8 +481,8 @@ komennya sama seperti opsi 10." So there is one chart (candles, and one panel of
   its band and no number.
 - **Which days:** those of the answer itself, in the order of its table (`marksOf` in `apps/screener-table/src/remarks.ts`): the 3 largest, up to 5 stretches; the table under the chart carries the same numbers. The chart grows back to hold them, to 250 candles at most (`reachOf` in `beside.ts`). An answer with no days of its own ("detail net asing
   AMRT") has marks only where the question asks for them: the days the figure changed sides and stayed there for three candles, or passed a limit of its indicator, and how far it went since (`notable`).
-- **What the question says and the form has not, the program puts in** (`readMeasure` in `measure-said.ts`): one stretch counted back ("3 bulan terakhir") is the `from` of the answer, back from the newest day its data has, unless a figure or condition is itself about as long (`stretchOf`); "the largest days" with a figure above nothing as the only condition are its three
-  highest days. The model's note of the other reading goes (M1952, M1955).
+- **What the question says and the form has not, the program puts in** (`readMeasure` in `measure-said.ts`): one stretch counted back ("3 bulan terakhir") is the `from` of the answer, back from the newest day its data has, unless a figure or condition is itself about as long or the question compares two (`stretchOf`); "the largest days", said of the figure or of "hari", with that figure above nothing as the only condition, are
+  the three highest of the days it was (`largestOf`). The part of the model's note on the other reading goes. Of a table of many stocks the program puts in neither: the words may be another column's (M1952, M1955).
 - **The panel is read where the answer is counted:** a figure by whose clients, or of several brokers as one, from the sums of net buying by the day (`Read.sums` in `panes.ts`), every other one from the stock's own files (M1953).
 - **A remark** is a line under the chart for each number, only where it is asked for ("kasih remark", "menurutmu gimana", "analisa"). The program writes it from the figures of that chart: no second call, no cost, no figure that is not there, nothing about why, no advice. "Kasih remark dong" under a chart, and the button of that name, ask no model
   (`onlyRemark`, `Questions.offered`). Where no chart can carry one the answer says so (`NO_CHART`). A free comment written by the model is another thing and is not built (EXEC UD1153).

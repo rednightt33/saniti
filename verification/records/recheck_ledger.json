@@ -84979,7 +84979,8 @@
    "title": "A stretch counted back that the form left out",
    "finding": "\"tandai hari asing beli paling besar di BBCA 3 bulan terakhir\" was counted since 2025 and noted as 20 days; \"sebulan terakhir\" of BMRI since July 2025.",
    "fix_commits": [
-    "241da741e"
+    "241da741e",
+    "418c07d54"
    ],
    "fix_note": "ERRORS M1952",
    "author_test": "By its author only: tests/remarks.test.ts.",
@@ -85060,12 +85061,40 @@
    "title": "The largest days of a figure",
    "finding": "\"tandai hari-hari asing beli paling besar di BBCA 3 bulan terakhir\": the newest five stretches of net buying were marked.",
    "fix_commits": [
-    "731d501f0"
+    "731d501f0",
+    "418c07d54"
    ],
    "fix_note": "ERRORS M1955",
    "author_test": "By its author only: tests/remarks.test.ts.",
    "recheck_action": "Ten questions for the largest or smallest days of net buying, volume and price change of one stock, with and without a stretch: the three days marked are the three largest by the raw rows.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1955"
+  },
+  {
+   "run": "ci_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1956"
+   ],
+   "key": "ci_20261231/M1956",
+   "finding_id": "M1956",
+   "title": "A conversation waits for the calculator's file",
+   "finding": "With the file of the calculator held back, the chat beside a chart shows none of its earlier answers (CI red on 1ca4608ac).",
+   "fix_commits": [
+    "418c07d54"
+   ],
+   "fix_note": "ERRORS M1956",
+   "author_test": "By its author only: tests/test_ai_screener_beside_chart.py.",
+   "recheck_action": "On a slow line (or with measure-*.js held back) open a conversation of each kind of answer on the page and in the chat beside a chart: every answer that needs no calculator stands at once.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1956"
   },
   {
    "key": "handed_20261231-strategy/M1910",

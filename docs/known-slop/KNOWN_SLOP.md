@@ -1754,6 +1754,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1953 | The panel that was asked for missing under its candles, and nothing said | KS-24 |
 | M1954 | A figure under the name of four, without which of them it is | KS-24 |
 | M1955 | "The largest days": the newest were marked | KS-24 |
+| M1956 | A conversation that waits for a file only one kind of its answers needs | KS-09, KS-24 |
 
 ### Checker findings with no ERRORS entry
 
