@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 import shutil
 import subprocess
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 import httpx
@@ -207,7 +208,8 @@ def test_taken_off_the_table_its_open_trade_is_followed_to_its_end(engine, worke
     assert path == '/v1/setups/chart' and body['ticker'] == ETH and body['rule']['id'] == 'ai_354' and body['trade'] is True and gz
 
 
-def test_the_window_adds_changes_and_takes_off(settings, store, worker, rules, journal):
+def test_the_window_adds_changes_and_takes_off(settings, store, worker, rules, journal, monkeypatch):
+    monkeypatch.setattr(A, 'WINDOW', True)
     s = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, indicator_worker_url='http://rules', indicator_worker_key=KEY)
     with TestClient(create_app(s, store, FakeOrc())) as c:
         e, at = c.app.state.strategy, lambda: worker.now + 20      # noqa: E731
@@ -252,6 +254,45 @@ def test_the_window_adds_changes_and_takes_off(settings, store, worker, rules, j
         db(store, "UPDATE ai_trader.strategy SET status = 'retired' WHERE strategy_id = 400")
         assert c.get(f'{base}/offer?{q}').status_code == 404
         db(store, 'DELETE FROM ai_trader.strategy WHERE strategy_id = 400')
+
+
+def test_the_window_is_shut_until_its_phase_and_the_rows_go_on(settings, store, worker, rules, journal, engine):
+    s = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, indicator_worker_url='http://rules', indicator_worker_key=KEY)
+    with TestClient(create_app(s, store, FakeOrc())) as c:
+        e, at = c.app.state.strategy, lambda: worker.now + 20      # noqa: E731
+        e.client.transport, e.rules.transport, e.clock, e.keeper.clock, e.rules.clock = httpx.MockTransport(worker.handler), httpx.MockTransport(rules.handler), at, at, at
+        h = login(c)
+        e.once()
+        st, before = c.get('/api/strategy/v1/state').json(), db(store, 'SELECT * FROM edge_bff.strategy_added ORDER BY setup')
+        assert st['adds'] is False and len(st['rows']) == 4 and all(r['ai'] for r in st['rows'])
+        base, q = '/api/strategy/v1/added', 'trader=claude-1&name=tembus_20hari_ramai'
+        said = [c.get(f'{base}/offer?{q}'), c.get(f'{base}/count?{q}&ticker={ETH}'), c.post(base, json={}, headers=h), c.request('DELETE', f'{base}?setup=ai_354', headers=h)]
+        assert [r.status_code for r in said] == [503] * 4 and db(store, 'SELECT * FROM edge_bff.strategy_added ORDER BY setup') == before
+
+
+def test_an_agent_adds_changes_and_takes_off_by_the_same_rules(store, worker, rules, journal, capsys):
+    """scripts/strategy/ai_strategy_job.py, the way in while the window is shut"""
+    spec = importlib.util.spec_from_file_location('ai_strategy_job', ROOT / 'scripts/strategy/ai_strategy_job.py')
+    job = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(job)
+    R = A.Rules(SimpleNamespace(indicator_worker_url='http://rules', indicator_worker_key=KEY), store, httpx.MockTransport(rules.handler), lambda: worker.now + 20)
+    on = lambda: [(r['setup'], r['title'], r['coins']) for r in R.store.watched()]      # noqa: E731
+    who = {'trader': 'claude-1', 'name': 'tembus_20hari_ramai'}
+    job.run({'mode': 'SHOW', **who}, R)
+    shown = capsys.readouterr().out
+    assert 'ETH    Strong' in shown and 'CVX    Too few' in shown and 'HYPE   Enough' in shown and on() == []
+    new = {'mode': 'ADD', **who, 'version': 1, 'coins': ['ETH', 'HYPE'], 'title': 'Tembus 20 hari'}
+    for change in ({'coins': ['CVX']}, {'version': 9}, {'title': ''}, {'name': 'none'}):
+        with pytest.raises(A.LayoutError):
+            job.run({**new, **change}, R)
+    assert on() == []
+    job.run(new, R)
+    assert on() == [('ai_354', 'Tembus 20 hari', [ETH, HYPE])] and '2 rows judged' in capsys.readouterr().out
+    job.run({**new, 'coins': ['ETH']}, R)
+    job.run({'mode': 'LIST'}, R)
+    assert on() == [('ai_354', 'Tembus 20 hari', [ETH])] and 'claude-1 tembus_20hari_ramai version 1 on ETH' in capsys.readouterr().out
+    job.run({'mode': 'REMOVE', 'setup': 'ai_354'}, R)
+    assert on() == []
 
 
 def test_without_that_engine_the_setups_go_on_and_none_can_be_added(settings, store, worker):

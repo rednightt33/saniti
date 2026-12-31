@@ -45,7 +45,7 @@ mistakes that come back, and what is open. Update it in the same commit (user 20
 `scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
 
 Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
-`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles; "A strategy of an AI trader": how one the user asks for is put on the Setups table, UD1120) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
 setup's version, and no order goes to an exchange without the user's go for it.
 
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the

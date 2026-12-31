@@ -23,6 +23,9 @@ logger = logging.getLogger('edge_bff.strategy')
 KEY_HEADER = 'x-indicator-worker-key'
 PAPER = {'risk_pct': 2, 'max_leverage': 3}      # of one just added; the owner's to change
 COST_PCT, LEAST_REWARD = 0.1, 1.2               # as EDGE counts every strategy (apps/ai-gateway app/engine/replay.py)
+# the window that adds one ("+ Setups" on the AI Trader tab, mockup v13) is built and stays shut until its phase comes (the user 2026-12-31: "Untuk menambah strategi otomatis, I think itu fase selanjutnya"). Until then an agent adds one the
+# owner asked for: scripts/strategy/ai_strategy.sh, apps/strategy-worker/README.md "A strategy of an AI trader"
+WINDOW = False
 TITLE_MOST, COINS_MOST = 18, 20
 MOST_ROWS = 60                                  # a row a coin of each strategy: what the engine holds of them is of a memory every coin and every AI trader shares (apps/asset-indicator-worker/src/setups.ts, the same number)
 ENTERS_AFTER = 300                              # seconds after a close: the first candle a trade may go in at opens 5 minutes later, as in the count of its past
@@ -99,6 +102,11 @@ class Rules:
     @property
     def ready(self):
         return bool(self.url)
+
+    @property
+    def adds(self):
+        """whether the page may add one"""
+        return self.ready and WINDOW
 
     def post(self, path, body, timeout=10):
         with httpx.Client(transport=self.transport, timeout=timeout) as h:

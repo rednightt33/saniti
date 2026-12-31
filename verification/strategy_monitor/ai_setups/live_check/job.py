@@ -3,7 +3,8 @@ here on the published candles and Redis-Assets, the database is read, and the mi
 
 1. MIGRATION   20261231_140 applied in a transaction that is rolled back: its five strategies are there, nothing is left of it.
 2. SIGNALS     every signal the AI traders' engine wrote of a rule (ai_trader.signal, since the version was saved) beside the new engine's of the same rule and coin: MATCH, ONLY_AI, ONLY_NEW.
-3. ROWS        the 15 rows as the page will read them, how long an exchange takes, and the memory of the process.
+3. PAST        the 15 rows' signals of the last 26 days beside the trades POST /v1/replay counts of the same rules.
+4. ROWS        the 15 rows as the page will read them, how long an exchange takes, and the memory of the process.
 """
 import datetime as dt, json, os, re, subprocess, threading, time, urllib.error, urllib.request
 from pathlib import Path
@@ -108,6 +109,15 @@ try:
             if theirs != ours:
                 say('DIFF', k, v['trader'], v['name'], v['version'], v['status'], v['entry']['timeframe'], 'saved', at(v['since']), 'both', len(theirs & ours), 'only AI', [(t[7:], at(a)) for t, a in sorted(theirs - ours)][:12], 'only new', [(t[7:], at(a)) for t, a in sorted(ours - theirs)][:12])
     say('SIGNALS', 'both', both, 'only AI', only_ai, 'only new', only_new, 'rules that cannot stand on Setups', cannot, '; RSS', memory(worker.pid), 'MB')
+    # the 15 rows beside the count of the past, without "one trade at a time": with it the count leaves out a signal while a trade is open, as edge-bff does for the paper trades
+    now = int(time.time()); got = exchange(rules, now - 26 * 86400)
+    for q in rules:
+        for coin in q['coins']:
+            e = {k: v for k, v in q['entry'].items() if k not in ('risks', 'risk_pct', 'coins', 'one_at_a_time')}
+            x = ask(MINE, '/v1/replay', {'ticker': coin, 'timeframe': e['timeframe'], 'cost_pct': .1, 'least_reward': 0, 'rules': [{'id': 'x', 'entry': e, 'hours': q['hours']}]})['rules'][0]
+            # a trade that has not ended yet is not among those of the replay, whose candles end with the last published day
+            z = x['until'] - (q['hours'] + 1) * 3600; then = {t for t, _ in x['trades'] if now - 26 * 86400 < t < z}; new = {s['t'] + 300 for s in got['signals'] if s['setup'] == q['id'] and s['ticker'] == coin}
+            say('PAST', q['id'], coin[7:], 'both', len(then & new), 'only replay', [at(t) for t in sorted(then - new)], 'only new', [at(t) for t in sorted(new - then) if t < z], '; later, not to be compared yet', len([t for t in new if t >= z]))
     for q in missed:
         say('MISSED', *q)
     say('HEARD', [x for x in heard if '"level":"error"' in x or '"level":"warn"' in x][:5])

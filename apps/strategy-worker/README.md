@@ -31,6 +31,18 @@ candle that met the one before it only with `same_candle`, and before its turn o
 3. `npm test`; `python3 scripts/strategy_formulas_doc.py --write` and its explanation. The page needs nothing: its row is one bar of the setup's own steps, whatever their number and kind (`strategy_monitor/src/steps.ts`; look check part `kinds`).
 4. A new kind is one function in `KINDS` with its words (the indicator's name, three letters for a narrow bar, what it waits for; `reads`, the key of the indicator it computes, gives the page its whole name from the Terminal's list; a name that could be read as another indicator of that list, as "Stochastic" for Stochastic RSI, fails `tests/engine.test.ts`, ERRORS M1569), its distance, `holds` when it can be the first trigger, the candles it needs (`history`), and its tests, in both directions.
 
+**A strategy of an AI trader** (UD1120; the user 2026-12-31: "Untuk sekarang kalau mau nambah strategi, lewat AI kamu secara manual OK, nnt buat saja prosedurnya"). The user names it, or asks which; an agent adds it, with the user's go for that strategy and its coins. It is data: no deploy.
+Each step is `scripts/strategy/ai_strategy.sh '<params>' <log>` from the repository root (a job on orc-test-runner that uses edge-bff's own rules, `app/strategy_added.py`):
+1. `{"mode": "SHOW", "trader": "claude-1", "name": "tembus_20hari_ramai"}`: what EDGE counted of the newest version on every coin, one nobody counted yet included. The name is the one its AI gave it (`ai_trader.strategy.name`; the page writes it with spaces).
+2. Show the user the coins with trades, won, average win, average loss, a trade, its 95% range and the profit factor, and which are Strong or Enough (`STRATEGY_FORMULAS.md` section 9); say so when the average win is under twice the average loss. The user picks the coins and the name on the table (18 letters at most).
+3. `{"mode": "ADD", "trader": ..., "name": ..., "version": <the one shown>, "coins": ["ETH"], "title": "..."}`. It is refused, with the reason, on a coin with fewer than 5 trades, past 60 rows on the table, for a rule that goes in by a waiting order or whose stop or target follows a line, or when its AI has written another version since.
+   The last lines say what the engine makes of it: every coin judged, none that "cannot be judged".
+4. Look at the page: its rows stand within a minute. It opens Paper trades at 2% risk; the user changes that, or makes it signals only, in Trading settings.
+5. Record it: EXEC.md EXEC-STRATEGY-ENGINE (the user's words, coins, figures) and DATABASE_CHANGELOG.md (a row of `edge_bff.strategy_added`).
+
+Other coins or another name: ADD again with the version that stands there. The AI's newer version: `{"mode": "REMOVE", "setup": "ai_354"}` (open trades keep their stop and target), then ADD. What stands there: `{"mode": "LIST"}`.
+The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and shut (`strategy_added.WINDOW`) until its phase comes (FUTURE_PLAN.md).
+
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 
 ## Routes

@@ -100,6 +100,10 @@ test('what it holds: of each coin and timeframe the outputs the table reads, com
     // the same answer whoever asks beside it, and two that ask at once are answered in turn
     const one = await Q.exchange({ rules: [FIVE[0]].map(r => ({ ...r, coins: [A] })), trades: [], since: now - 20 * DAY }), [two, three] = await Promise.all([0, 1].map(() => Q.exchange({ rules: all_.map(r => ({ ...r, coins: [A] })), trades: [], since: now - 20 * DAY }))); assert.deepEqual(two, three); assert.deepEqual(two.rows.find((r: any) => r.setup === FIVE[0].id), one.rows[0]);
   } finally { (s.room as any).pastFor = real }
+  // a chart that is looked at before the table asks, on the same candles, takes no signal from it (ERRORS M1875)
+  const C = new Setups(s.room); for (const r of OFTEN) C.chart(r, A, null, false); const after_ = await C.exchange({ rules: OFTEN, trades: [], since: now - 20 * DAY }), alone = await new Setups(s.room).exchange({ rules: OFTEN, trades: [], since: now - 20 * DAY }); assert.ok(alone.signals.length > 10); assert.deepEqual(after_.signals, alone.signals);
+  // asked for older signals than the time before: they are there
+  const R = new Setups(s.room), days_ = async (n: number) => (await R.exchange({ rules: OFTEN, trades: [], since: now - n * DAY })).signals.length, [few, many] = [await days_(1), await days_(20)]; assert.ok(many > few + 5, `${few} ${many}`); assert.equal(await days_(1), few);
   const full = Array.from({ length: MOST_ROWS / 2 }, (_, i) => ({ ...OFTEN[0], id: `r${i}`, coins: [A, BTC] })); assert.equal((await new Setups(s.room).exchange({ rules: full, trades: [], since: now })).rows.length, MOST_ROWS); await assert.rejects(new Setups(s.room).exchange({ rules: [...full, { ...OFTEN[0], coins: [A] }], trades: [], since: now }), /at most 60 rows/);
 });
 test('the door: a rule that cannot be followed says so and costs no other, a wrong question is refused', async () => {

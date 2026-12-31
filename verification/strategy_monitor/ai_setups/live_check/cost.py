@@ -1,9 +1,7 @@
 """What the Setups table's strategies cost the asset-indicator-worker (UD1120), on the real market: a copy of the worker of this commit runs here and, once its counts of the day are done (POST /v1/setups waits behind them in the first
 minutes: `Room.recount`), it is left alone for five minutes, then asked every 5 seconds as edge-bff asks it, for ten. Processor seconds of the process, how long an answer takes, its memory, the size of what a page reads.
-
-Then the past: every signal of the last 26 days on the 15 rows beside the trades POST /v1/replay counts of the same rule, without "one trade at a time" on either side (with it the replay leaves out a signal while a trade is open; edge-bff does the
-same for the paper trades, not this engine). Reads only."""
-import datetime as dt, gzip
+Reads only."""
+import gzip
 import json, os, re, subprocess, threading, time, urllib.error, urllib.request
 from pathlib import Path
 KEY, MINE = os.environ['INDICATOR_WORKER_KEY'], 'http://127.0.0.1:8099'
@@ -13,7 +11,7 @@ ON = {'ai_366': 'ETH BTC', 'ai_163': 'ETH BTC RAY', 'ai_354': 'ETH PEPE GRAM', '
 rules = [{**r, 'coins': ['CRYPTO:' + c for c in ON[r['id']].split()]} for r in RULES]
 
 
-size, at = {}, lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%m-%d %H:%M')      # noqa: E731
+size = {}
 
 
 def ask(path, body=None):
@@ -52,14 +50,6 @@ try:
             rss.append(memory(w.pid)); time.sleep(max(0, 5 - (time.time() - z)))
         s = sorted(took); say('MEASURED', name, 'processor', round((used(w.pid) - a) / (time.time() - t0), 4), 'of one; RSS mean', round(sum(rss) / len(rss)), 'most', max(rss), 'MB', *(['; an answer: median', round(s[len(s) // 2]), 'ms, 95%', round(s[int(len(s) * .95)]), 'ms, most', round(s[-1]), 'ms, slow ones', [round(v) for v in s if v > 500][-12:]] if s else []))
     ask('/v1/setups/bars', {'ticker': 'CRYPTO:ETH', 'to': None}); ask('/v1/setups/chart', {'ticker': 'CRYPTO:ETH', 'rule': rules[1], 'to': None, 'trade': False}); say('SIZES bytes, gzip', json.dumps(size))
-    now = int(time.time()); got = ask('/v1/setups', {'rules': rules, 'trades': [], 'since': now - 26 * 86400})
-    for q in rules:
-        for coin in q['coins']:
-            e = {k: v for k, v in q['entry'].items() if k not in ('risks', 'risk_pct', 'coins', 'one_at_a_time')}
-            x = ask('/v1/replay', {'ticker': coin, 'timeframe': e['timeframe'], 'cost_pct': .1, 'least_reward': 0, 'rules': [{'id': 'x', 'entry': e, 'hours': q['hours']}]})['rules'][0]
-            # a trade that has not ended yet is not among those of the replay, whose candles end with the last published day
-            z = x['until'] - (q['hours'] + 1) * 3600; then = {t for t, _ in x['trades'] if now - 26 * 86400 < t < z}; new = {s['t'] + 300 for s in got['signals'] if s['setup'] == q['id'] and s['ticker'] == coin}
-            say('PAST', q['id'], coin[7:], 'both', len(then & new), 'only replay', [at(t) for t in sorted(then - new)], 'only new', [at(t) for t in sorted(new - then) if t < z], '; later, not to be compared yet', len([t for t in new if t >= z]))
 finally:
     w.terminate()
 say('JOB_DONE')

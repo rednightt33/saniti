@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=6eac6f6d3e044a690a7bc7b4adace9b2, asset-indicator-worker/src/setups.ts=e02075ead7b92d83a8217630bff1378e, app/strategy_added.py+counted.py=fa70542015d7b79905ce146de3ba09b5 -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=df60b515290a25cacc65a343ecb468ed, asset-indicator-worker/src/setups.ts=0787bfdf2c574282e49ba8da370f0be0, app/strategy_added.py+counted.py=fb2af0e67c81bd4bc33aa9f635e5148e -->
 
 ## 1. Dari mana angkanya datang
 
@@ -118,7 +118,7 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 
 ## 9. Strategi dari AI Trader
 
-Keputusan user 2026-12-31 (UD1120): strategi yang dibuat para AI Trader bisa ditaruh di tabel Setups, satu per satu, dipilih oleh user. Tombolnya "+ Setups" di tab AI Trader. Sesudah masuk tabel, strategi itu diperlakukan seperti Merah:
+Keputusan user 2026-12-31 (UD1120): strategi yang dibuat para AI Trader bisa ditaruh di tabel Setups, satu per satu, dipilih oleh user dan dimasukkan oleh agen AI atas permintaan user (prosedurnya di `apps/strategy-worker/README.md`). Tombol "+ Setups" di halaman sudah dibuat tetapi belum dibuka: itu fase berikutnya (keputusan user 2026-12-31). Sesudah masuk tabel, strategi itu diperlakukan seperti Merah:
 sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Akun AI Trader-nya sendiri tidak disentuh.
 
 **Yang berbeda dari Merah**
@@ -132,7 +132,7 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 | Jarak stop dan target | dari titik terendah, 1% sampai 2% | kelipatan ATR (rata-rata lebar gerak satu candle), dihitung dari harga masuk |
 | Ukuran | risk / (jarak stop x 1,75) | risk / jarak stop, karena stopnya tidak menunggu |
 
-**Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: keluarkan, lalu tambahkan lagi.
+**Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: minta strateginya dikeluarkan, lalu ditambahkan lagi.
 
 **Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6".
 Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar.
@@ -157,7 +157,7 @@ sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa sa
 
 **Paling banyak 60 baris** strategi AI (satu baris per koin), karena mesin penilainya dipakai bersama semua AI Trader. Lebih dari itu ditolak dengan alasannya.
 
-Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan targetnya mengikuti garis di chart, belum bisa ditaruh di Setups. Halaman mengatakannya kalau dicoba.
+Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan targetnya mengikuti garis di chart, belum bisa ditaruh di Setups. Alat penambahnya menolak dengan alasannya.
 
 ## 10. Nilai yang berlaku sekarang
 
@@ -205,8 +205,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `6eac6f6d3e044a690a7bc7b4adace9b2` |
-| `asset-indicator-worker/src/setups.ts` | `e02075ead7b92d83a8217630bff1378e` |
-| `app/strategy_added.py+counted.py` | `fa70542015d7b79905ce146de3ba09b5` |
+| `app/strategy.py` | `df60b515290a25cacc65a343ecb468ed` |
+| `asset-indicator-worker/src/setups.ts` | `0787bfdf2c574282e49ba8da370f0be0` |
+| `app/strategy_added.py+counted.py` | `fb2af0e67c81bd4bc33aa9f635e5148e` |
 
 <!-- strategy-live:end -->

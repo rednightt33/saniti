@@ -666,7 +666,7 @@ class Strategy:
     def state(self):
         if self.got is None or self.kept is None:
             raise not_ready()
-        return {**state_of(self.got, self.kept, self.clock(), self.reachable), 'adds': self.rules.ready}
+        return {**state_of(self.got, self.kept, self.clock(), self.reachable), 'adds': self.rules.adds}
 
     def known(self, ticker, setup=None):
         if self.got is None:
@@ -793,8 +793,8 @@ class Strategy:
         # -- the strategies of the AI traders --
 
         def there_are():
-            if not self.rules.ready:
-                raise not_ready('The strategies of the AI traders cannot be added on this server yet.')
+            if not self.rules.adds:
+                raise not_ready('The strategies of the AI traders cannot be added on this page yet.')
             return self.rules
 
         def settled(edit):
