@@ -32,7 +32,9 @@ function chosen(c: Days, p: Params, investors: readonly string[]): (k: number) =
 }
 /** each broker's net of the last W candles, candle by candle: `at` is called with the sums of the window that ends there */
 function windows(R: FlowRows, W: number, keep: (k: number) => boolean, at: (t: number, net: Float64Array) => void) {
-  const first = new Int32Array(R.N + 1), order = Array.from({ length:R.n }, (_, k) => k).filter(keep).sort((a, b) => R.t[a] - R.t[b]); for (const k of order) first[R.t[k] + 1]++; for (let t = 0; t < R.N; t++) first[t + 1] += first[t];
+  /* the kept rows, day by day: counted and then put in their places, for a large share has 80,000 of them and sorting takes most of the time */
+  const first = new Int32Array(R.N + 1), kept = new Uint8Array(R.n); let many = 0; for (let k = 0; k < R.n; k++) if (keep(k)) { kept[k] = 1; first[R.t[k] + 1]++; many++ } for (let t = 0; t < R.N; t++) first[t + 1] += first[t];
+  const order = new Int32Array(many), next = first.slice(); for (let k = 0; k < R.n; k++) if (kept[k]) order[next[R.t[k]]++] = k;
   const net = new Float64Array(R.brokers.length), add = (t: number, s: number) => { for (let q = first[t]; q < first[t + 1]; q++) { const k = order[q]; net[R.b[k]] += s * (R.bv[k] - R.sv[k]) } };
   for (let t = 0; t < R.N; t++) { add(t, 1); if (t >= W) add(t - W, -1); at(t, net) }
 }
@@ -59,7 +61,7 @@ export function shareExhaustion(c: Days, p: Params): Record<string, Col> & { _to
     if (many) sign[2] = Int8Array.from(many.up, (x, i) => x === null ? -1 : +(many.st[i] === 1 && way(i)));
     return sideOf(z, s, p, sign, [false, true, true, false, false], M);
   }) as [Side, Side];
-  tally(out, sides, z, p, Math.max(0, net.findIndex(x => x !== null)), ON); 
+  tally(out, sides, z, p, Math.max(0, net.findIndex(x => x !== null)), ON);
   /* no figure of the absorption alone before the distance is known: the first value of any output is what a short history is told by ("Needs 50 days") */
   if (held) for (const k of ['net', 'ret', 'usual'] as const) out[k] = held[k].map((x, i) => out.far[i] === null ? null : x);
 

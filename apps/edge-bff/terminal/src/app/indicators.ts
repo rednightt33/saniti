@@ -9,7 +9,7 @@ import { DATE_LABEL } from '../data/axisPills';
 import { floatAt } from '../ui/floatPlace';
 import { closeBrokerAdd, openBrokerAdd, refreshBrokerAdd } from '../ui/brokerAdd';
 import { confirmBox } from '../ui/dialogs';
-import { hasAlertKind } from './alertModel';
+import { hasAlertKind, undrawn } from './alertModel';
 /* ERRORS E2-03 (the re-check of 2026-12-18): "Add alert on …" only on an indicator with an output an alert can read (its kinds
    in shared/alert-output-kinds.json): Loaders (FL51, FL52) and the lab Chart Patterns (I68) have none */
 const alertable = (inst: any) => !inst.def.noAlert && !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow) && !inst.def.served?.(inst.params);   // UD664: a served display has no output an alert reads
@@ -3164,7 +3164,7 @@ export function initIndicators(ctx: Ctx) {
     const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
     const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
-    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:{ ...i.params }, moves:[] };
+    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
     return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
