@@ -83007,6 +83007,33 @@
    "from": "feature"
   },
   {
+   "key": "feature/UD1120",
+   "finding_id": "UD1120",
+   "title": "The AI traders' strategies on the Setups table, and the button that adds one",
+   "errors": [],
+   "finding": "Fifteen rows of five strategies of the AI traders beside Merah: how near each condition is, the score, the signal, its Paper trade (long and short, stop and target at touch), Telegram; the figures of the past; the window that adds, changes and removes one, and counts a coin nobody counted; at most 6 open trades; two engines behind one table.",
+   "fix_note": "EXEC EXEC-STRATEGY-ENGINE",
+   "author_test": "By its author only.",
+   "recheck_action": "Hold signals and trades of the table against ai_trader.signal and POST /v1/replay for the same rules and days; each condition's now, needs and nearness against the coin's own figures; one engine silent, then the other, with a trade open; add, change and remove a strategy while a trade is open, and one whose AI wrote a new version; a short to its stop, its target and its time; the limit of 6; every width from 360 to 1920 in both themes.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/strategy_monitor/ai_setups/, apps/asset-indicator-worker/tests/setups.test.ts, apps/edge-bff/tests/test_strategy_added.py, strategy_monitor/tests/look/check.mjs (added, addwin)",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "431e95a67",
+    "2dbc988d5",
+    "6475528a4"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M1870",
    "finding_id": "M1870",
    "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
