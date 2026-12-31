@@ -118,8 +118,8 @@ export class Setups {
 
   /* ---- how near ---- */
   /** how far a condition was from being true at each of its own candles: 0 or less where it was. A condition beside the setup's candle is held against the same figure as many candles back */
-  private gap(r: Read, j: ReturnType<typeof judge>, x: Spot, q: number, k: number, setup: number): number {
-    const c = x.c, flag = FLAG_OF[`${c.indicator}.${c.output}`]; if (flag && out(c)!.kind === 'flag') { const at = this.standing(r, x, k), edge = flagEdge(c.indicator); if (at === null) return Infinity; const g = flag[1] === 'high' ? 100 - edge - at : at - edge; return upward(c) ? g : -g }
+  private gap(r: Read, j: ReturnType<typeof judge>, x: Spot, q: number, k: number, setup: number, known = k): number {
+    const c = x.c, flag = FLAG_OF[`${c.indicator}.${c.output}`]; if (flag && out(c)!.kind === 'flag') { const at = this.standing(r, x, known), edge = flagEdge(c.indicator); if (at === null) return Infinity; const g = flag[1] === 'high' ? 100 - edge - at : at - edge; return upward(c) ? g : -g }
     const [v, y] = j.said(q, k, setup); if (v === null || y === null) return Infinity; const g = upward(c) ? y - v : v - y; return c.indicator === PRICE && c.compare === 'value' && !c.over?.how.startsWith('change') && c.over?.how !== 'place' && v ? 100 * g / Math.abs(v) : g;
   }
   /** of a flag of the contract: where the figure it is of stands in its own past, 0 the lowest to 100 the highest */
@@ -129,12 +129,14 @@ export class Setups {
   }
   /** the candle of the condition's own timeframe that candle `p` of the rule reads */
   private spot(r: Read, m: Moment, x: Spot): number { return ownOf(r.a, x.c, r.coin) ? m.p : m.closed ? r.tracks[x.q].spot(m.p) : closedBy(r.pasts[x.q].bars.t, TF_S[r.pasts[x.q].tf], m.T) }
+  /** the last candle of the condition's own that had closed at the moment: of one that still ran nothing is known but its prices so far, also when the moment is past and the candle is there whole (ERRORS M1874) */
+  private known(r: Read, m: Moment, x: Spot): number { return this.spot(r, m, x) - (!m.closed && ownOf(r.a, x.c, r.coin) ? 1 : 0) }
   /** 1: it holds. Else the share of its last 30 days on which it was farther than now; of a crossing that is over already, half of how near it is to going back, for it has two steps to go */
   private near(r: Read, m: Moment, x: Spot, met: boolean, setup: number): number {
-    if (met) return 1; const base = steps(r.a).slice(0, x.d).reduce((n, s) => n + s.conditions.flatMap(either).length, 0), j = m.judges[x.d], q = x.q - base, k = this.spot(r, m, x), one = this.gap(r, j, x, q, k, setup), lag = x.c.than?.setup ? m.p - setup : 0;
+    if (met) return 1; const base = steps(r.a).slice(0, x.d).reduce((n, s) => n + s.conditions.flatMap(either).length, 0), j = m.judges[x.d], q = x.q - base, k = this.spot(r, m, x), known = this.known(r, m, x), one = this.gap(r, j, x, q, k, setup, known), lag = x.c.than?.setup ? m.p - setup : 0;
     if (!Number.isFinite(one)) return 0; const id = `${x.q}|${lag}`; let all_ = r.gaps.get(id), n = r.pasts[x.q].bars.t.length;
-    if (!all_) { const own = judge(from(r.a, x.d), r.tracks.slice(base)), i0 = Math.max(1, n - windowOf(r.pasts[x.q].tf) - 30 - lag); all_ = { from: i0, of: Float64Array.from({ length: Math.max(0, n - i0) }, (_, i) => this.gap(r, own, x, q, i0 + i, i0 + i - lag)) }; r.gaps.set(id, all_) }
-    const last = Math.min(k, n - 1), W = windowOf(r.pasts[x.q].tf), over = one <= 0; let far = 0, seen = 0; for (let i = Math.max(all_.from, last - W + 1); i <= last; i++) { const g = all_.of[i - all_.from]; if (Number.isNaN(g)) continue; seen++; if (over ? g <= one : g > one) far++ }
+    if (!all_) { const own = judge(from(r.a, x.d), r.tracks.slice(base)), tf = r.pasts[x.q].tf, i0 = Math.max(1, n - windowOf(tf) - SCORE_SPAN / TF_S[tf] - 2 - lag); all_ = { from: i0, of: Float64Array.from({ length: Math.max(0, n - i0) }, (_, i) => this.gap(r, own, x, q, i0 + i, i0 + i - lag)) }; r.gaps.set(id, all_) }
+    const last = Math.min(known, n - 1), W = windowOf(r.pasts[x.q].tf), over = one <= 0; let far = 0, seen = 0; for (let i = Math.max(all_.from, last - W + 1); i <= last; i++) { const g = all_.of[i - all_.from]; if (Number.isNaN(g)) continue; seen++; if (over ? g <= one : g > one) far++ }
     const share = seen ? far / seen : 0; return Math.min(.99, over ? crosses(x.c) ? .5 * (1 - share) : .99 : share);
   }
 
@@ -157,7 +159,7 @@ export class Setups {
     const conditions = r.spots.map((x): CondRow => {
       const tf = x.c.timeframe ?? r.a.timeframe, w = named(x.c, r.coin), rule = sentence(x.c, tf, r.coin), before = x.d > at.d, k0 = S[x.d].conditions.indexOf(x.c), grp = x.d ? { grp: `On one candle, in the last ${(S[x.d] as Setup).within}` } : {}, o = { decimals: r.decimals, place: null as Nn, ago: 0 };
       const p = before ? stood[x.d] : m.p, one = before ? null : seen[x.d], holds = before || !!one!.each[k0], met = before || holds && (x.d === 0 && (x.active || m.closed)), k = before ? r.tracks[x.q].spot(p) : this.spot(r, m, x), setup = x.d === at.d ? at.j : stood[x.d + 1] ?? -1;
-      const alt = one?.by[k0] ?? 0, shownBy = either(x.c)[alt] ?? x.c, [v, y] = m.judges[x.d].said(x.q - base[x.d] + alt, k, setup), f = figures(shownBy, v, y, { ...o, met: before || holds, place: out(shownBy)?.kind === 'flag' ? this.standing(r, { ...x, c: shownBy, q: x.q + alt }, k) : null, ago: one?.ago[k0] ?? 0, price: ownOf(r.a, shownBy, r.coin) && !(one?.ago[k0]) ? before ? r.b.c[p] : m.price : null });
+      const alt = one?.by[k0] ?? 0, shownBy = either(x.c)[alt] ?? x.c, [v, y] = m.judges[x.d].said(x.q - base[x.d] + alt, k, setup), f = figures(shownBy, v, y, { ...o, met: before || holds, place: out(shownBy)?.kind === 'flag' ? this.standing(r, { ...x, c: shownBy, q: x.q + alt }, before ? k : this.known(r, m, x)) : null, ago: one?.ago[k0] ?? 0, price: ownOf(r.a, shownBy, r.coin) && !(one?.ago[k0]) ? before ? r.b.c[p] : m.price : null });
       if (x.active && x.c.within && holds && !m.closed) { windows++; end = Math.min(end, r.b.t[m.p - 1] + r.s * (1 + x.c.within - one!.ago[k0])) }
       const turn = !met && x.d === at.d, near = met ? 1 : Math.round(1000 * (holds ? .99 : this.near(r, m, x, false, setup))) / 1000;
       return { n: x.n, name: `${f.ev} ${tf}`, rule, met, turn: x.active ? !met : turn, near, now: !met && holds ? `${f.now} ✓` : f.now, needs: f.needs, val: f.val, short: met ? '✓' : f.now, at: before ? r.b.t[p] + r.s : null, ...w, ev: f.ev, tf, holds, ...(x.active ? { active: true as const } : {}), ...grp };

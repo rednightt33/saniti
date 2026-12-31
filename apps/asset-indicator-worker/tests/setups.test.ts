@@ -77,6 +77,11 @@ test('between two closes a row is read on the candle that runs: its price is the
     const [first, then] = told.conditions; assert.ok(first.met && first.grp === 'On one candle, in the last 6' && first.at === x.b.t[low] + 3600); assert.equal(then.met, false); assert.equal(then.needs, `over ${x.b.h[low].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   }
 });
+test('the score of an hour ago is the same now as it was then: nothing of a candle that still ran is known before it closed (ERRORS M1874)', async () => {
+  const rules = [...FIVE.map(r => ({ ...r, coins: [A, BTC] })), ...OFTEN], [then, later] = await Promise.all([0, 7 * 3600].map(async more => { const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now + more); await q.look(); return await new Setups(q.room).exchange({ rules, trades: [], since: now + more }) as any })); let seen = 0;
+  for (const r of then.rows) { const x = later.rows.find((q: any) => q.setup === r.setup && q.ticker === r.ticker), at = new Map(x.scores.map((p: any) => [p.t, p.v])); for (const p of r.scores.slice(0, -1)) if (at.has(p.t)) { seen++; assert.equal(at.get(p.t), p.v, `${r.setup} ${r.ticker} ${p.t}`) } assert.ok(at.size >= 90) }
+  assert.ok(seen > 1000, String(seen));
+});
 test('a signal is on the page until the next five minutes, with what was there when it came', async () => {
   const [r, close] = OFTEN.filter(x => !x.entry.setup).flatMap(x => counted(x, end + 2 * 3600).at.map(t => [x, t] as const))[0], q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], close + 20); await q.look(); const Q = new Setups(q.room), one = async () => (await Q.exchange({ rules: [r], trades: [], since: close - DAY }) as any);
   const a = await one(); assert.equal(a.rows[0].signal, true); assert.equal(a.rows[0].score, 100); assert.ok(a.rows[0].conditions.every((c: any) => c.met)); const sig = a.signals.at(-1); assert.equal(sig.t, close - STEP); assert.equal(sig.facts.active.length, r.entry.conditions.length);

@@ -25987,6 +25987,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
 
+### M1874 — The score of the last 24 hours of an AI strategy knew how a candle would end before it had (found 2026-12-31 by its author on real data, before it was deployed; fixed in `FIXCOMMIT`, on the branch)
+
+- **Symptom:** a condition of the kind "top 5%" (L/S Trap) told "top 2%" at a moment its flag was not up. In the comparison of 102 rules 17% of the points of the score's history were another number, by up to 43, than the one shown at that hour. The signals, the trades, and the row of this moment were right.
+- **Root cause (verified: `tests/setups.test.ts`, the score of each quarter of an hour computed then and seven hours later):** a moment in the past was read from candles that have ended since. The prices of the candle that ran were cut at the moment, but the place of a contract's figure in its own past, and the 30 days a condition's nearness is held against, took that candle whole. Live there is no such candle, so only the history computed after a start had it.
+- **Class:** look-ahead in what is computed again later: every value of a past moment must be read by the last candle that had closed then.
+- **Solution (permanent):** one function (`Setups.known`) gives that candle to both; the 30 days reach back far enough for the oldest point of the history. **Verified:** the test above on 14 rules; 930,766 values of 102 rules before and after: only the scores' history and the "now" of a chart of the past differ.
+- **Lesson:** compute a moment twice, when it is new and when it is old, and hold the two together.
+
 ### M1873 — A job on the shared runner starts without its extra variables, because the job before was still taking its own off (found 2026-12-31 by its author, on a job of its own; fixed in `6450317c8`, on the branch)
 
 - **Symptom:** `KeyError: 'INDICATOR_WORKER_KEY'` in a job whose variables had just been set; the same command had run well twice.
