@@ -12,7 +12,8 @@ import type { Locks } from '../data/types';
 import { $, store } from './context';
 import { draggable, fitInView, shiftOf } from './draggable';
 import { readParams } from '../data/unreadParams';
-import { FLOW_REG, oneSecurity } from './flowIndicators';
+import { flowRegWithLab, oneSecurity } from './flowIndicators';
+import { flowLab } from './flowLab';
 import { ALL_INPUTS, fits, inputsOf, needsOf, type Input } from '../data/inputs';
 import { askLocked, lockMark } from './locked';
 import { rankSearch, searchCache } from '../../../shared/indicator-search';
@@ -150,7 +151,7 @@ const CHECK = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentC
    All indicators, then Technical and Flow; a click on a row or Add always adds and shows "<name> added" */
 export function initIndMenu(ctx: Ctx) {
   const { IND_REG, Ind, volCtl } = ctx;
-  const items = menuRows(IND_REG as any[], FLOW_REG as any, inputsOf(ctx.M), ctx.M.locks);
+  const items = menuRows(IND_REG as any[], flowRegWithLab() as any, inputsOf(ctx.M), ctx.M.locks);
   const groupsOf = (kind: 'Technical' | 'Flow') => [...new Set(items.filter(i => kind === 'Flow' ? i.kind === 'Flow' : i.kind !== 'Flow').map(i => i.group))];
   let favs = new Set<string>();
   try { favs = new Set(JSON.parse(store.get(FAV_KEY) || '[]')) } catch { /* none saved */ }
@@ -269,7 +270,7 @@ export function initIndMenu(ctx: Ctx) {
          2026-12-15, the red boxes: the line cut with "..."): a Flow indicator's line is its own sentence, the definition's
          first (at most 95 characters), shown whole (class whole: on a narrow window it wraps, never cut); the tooltip
          keeps the full definition */
-      const n = onChart(i), fav = favs.has(i.id), line = i.kind === 'Flow' ? FLOW_TEXTS[i.id]?.list || '' : '', d = line || i.tip || '', lock = locked(i);
+      const n = onChart(i), fav = favs.has(i.id), line = i.kind === 'Flow' ? FLOW_TEXTS[i.id]?.list || flowLab.line?.(i.id) || '' : '', d = line || i.tip || '', lock = locked(i);
       /* not available on this instrument: the row is read, not used (no tab stop, no star, no Add); why is in its heading,
          its tooltip and the button's title */
       if (i.na) return `<div class="im-row na" role="listitem" aria-disabled="true" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" disabled aria-label="Favorites: ${esc(i.na)}">${STAR}</button>`
