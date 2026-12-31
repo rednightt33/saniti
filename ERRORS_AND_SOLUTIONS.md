@@ -25988,6 +25988,62 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
 
+### M1884 — A save of the Trading settings, or one switch, lost what the owner had set for the strategies of an engine that was away (found 2026-12-31 by a checker, run `agents_20261231-strategy` A1.1, confirmed by the author; fixed in `13f3acff`, on the branch; tested by its author only)
+
+- **Symptom:** rows switched off, and strategies set to "Signals only", open trades again at 2% risk after EDGE started while their engine did not answer and the owner saved anything meanwhile. No message says so. Not seen on the beta: reproduced on the real Keeper.
+- **Root cause (verified: `tests/test_strategy_added.py` `test_what_an_engine_that_is_away_has_set_is_not_lost_by_a_save`, red without the fix for either engine):** `settings_with_defaults` built the settings from the setups of the last answers alone, and `save`, `switch` and `tidy` wrote that back whole.
+- **Class:** a stored whole rewritten from a view that holds a part of it. The same for a strategy that was taken off the table.
+- **Solution (permanent):** what a view does not show stays as it is stored: the settings of a setup that is not in the answers are carried through, and `off` drops a row only when its setup is known to be off as a whole.
+
+### M1883 — A press on a switch of the Setups table did nothing when a new state came while it was held (found 2026-12-31 by a checker, run `agents_20261231-strategy` E5.7; fixed in `13f3acff`, on the branch; tested by its author only)
+
+- **Symptom:** 6 of 6 presses held across a redraw and 3 of 60 presses of 320 ms were lost, without a word: the owner may believe that trading was switched off.
+- **Root cause (verified: `strategy_monitor/tests/look/check.mjs` `held`):** the state that comes every 5 seconds draws the whole table anew, and the control under the finger is another element when it is let go. ERRORS M1799 is the same on the Indicators tab.
+- **Class:** KS-10. With the price of the AI strategies moving at every look (M1878) it would have come at every poll.
+- **Solution (permanent):** a state that comes while a list is pressed waits until it is let go, 8 seconds at most.
+
+### M1882 — The trade lists of the Strategy Monitor: wider than their card on laptops and phones, without long or short, and "0.00" and "ai_354" for a strategy taken off (found 2026-12-31 by a checker, run `agents_20261231-strategy` E5.1, E5.3 to E5.6; fixed in `13f3acff`, on the branch; tested by its author only)
+
+- **Symptom:** "Time left" out of sight at 1152 to 1440 px once a coin with nine decimals or a short was open; Closed and Orders without the direction, while three of the five AI titles name the other side ("Long terjebak" is a short); a toast "Buy signal" for a short; "Buys at the next open" for a trade that goes in five minutes later; after a strategy left the table its trades read "PEPE ai_354 0.00 0.00".
+- **Root cause (verified in the browser at nine widths, and by the real Keeper's answers):** columns were left out at fixed widths that Merah's figures of HYPE had been measured for; the words were written for a table whose every row was long and Merah's; names and digits were looked up among the setups and coins that are watched now.
+- **Class:** what was right for the first kind of thing on a page is not tried with the second (KS-01, KS-21, KS-35, KS-14).
+- **Solution (permanent):** a table lets its columns go one by one until it stands whole, whatever its figures (`tables.ts` `drops`), and a cell says what its lost column said; every trade carries its own name, digits and the moment it goes in (`trade_out`); the arrow of its direction stands beside each coin.
+
+### M1881 — With Merah's engine silent the AI strategies' HYPE stood still, and was said to have stopped, though their own engine read it (found 2026-12-31 by a checker, run `agents_20261231-strategy` E5.2; fixed in `strategy.py` `merged`, on the branch; tested by its author only)
+
+- **Symptom:** price, result and chart of an AI trade of HYPE frozen, the banner "The engine stopped", a Telegram message that all open trades wait.
+- **Root cause (verified: `test_a_coin_two_engines_read_follows_the_one_that_goes_on`):** of a ticker two engines read, the first in the list was taken, its last answer too when it was silent.
+- **Class:** two sources of one thing, joined by their order and not by which of them is alive (KS-45, KS-24).
+- **Solution (permanent):** the one that answers, or is more than a candle ahead, tells of the coin; its digits stay the same; the stop is judged engine by engine and names whose strategies wait.
+
+### M1880 — A trade could be opened hours later at the price of its signal's day (found 2026-12-31 by a checker, run `agents_20261231-strategy` B2.2; fixed in `strategy.py` `follow`, on the branch; tested by its author only)
+
+- **Symptom:** a signal stored, then EDGE or the engine away for three hours: "Paper bought at 65.52", a price three hours old. A trade the engine could not follow stayed "entering" for good and held one of the six places (A1.5).
+- **Root cause (verified: `test_one_engine_away_leaves_the_other_at_work`, `test_a_signal_the_engine_cannot_follow_gives_its_place_back`):** the ten minutes after which a signal is too old were held against the signal alone, not against its entry.
+- **Class:** a limit checked at one step of two (KS-24).
+- **Solution (permanent):** an entry read more than ten minutes after its candle opened, or that cannot be read by then, is not bought; it is stored as `late` and told with the moment it was for.
+
+### M1879 — A strategy on the Setups table was judged before every candle it reads had come (found 2026-12-31 by a checker, run `agents_20261231-strategy` B2.3 and A3; fixed in `room.ts` `come`, on the branch; tested by its author only)
+
+- **Symptom:** with BTC's candles 90 seconds behind, a rule with a condition on BTC gave a signal that is none on the whole candles; it was told and bought. `ai_457` ("Long terjebak") reads its own 4 hours and those of BTC. Not seen on the beta.
+- **Root cause (verified: `tests/setups.test.ts`, red without the fix):** the coins and timeframes of a close are laid one after another over some seconds; the AI traders' own check waits for all of them (`room.ts` `there`), the Setups table's reading did not.
+- **Class:** KS-23, KS-24: one rule of judging, held on one of two roads.
+- **Solution (permanent):** one function says whether a candle has come, for both; a signal of the newest closes stands only once all that its rule reads is there, a coin nobody trades being waited for two minutes.
+
+### M1878 — The entry of an AI strategy's paper trade was told ten minutes after the close, five after its price (found 2026-12-31 by three checkers, run `agents_20261231-strategy` A1.2, B2.1, C3.1, and by the author; fixed in `de548ee6`, on the branch; tested by its author only)
+
+- **Symptom:** six minutes after a close "Paper enters at the next candle", when that candle had been open for a minute, with a stop that is not the trade's; ten minutes after it "Paper bought at 65.52". No real AI signal had come yet: measured on the real code and real candles. The price of the coins of these strategies stood still between two candles.
+- **Root cause (verified: `tests/setups.test.ts`):** `follow` read closed candles only, so the opening price of the entry candle was known when that candle was over. The coin was read from Redis when a candle closed and not between. The strategy-worker reads the running candle.
+- **Class:** two engines with one contract, one of them reading later than the other; no test held the moment.
+- **Solution (permanent):** every look brings the running 5 minutes of each coin (`live.ts` `glance`), at the cost of one field a coin; the trade goes in at its opening price at once, and EDGE asks every second while a price is due. A trade whose entry candle is missing from a later publication is followed on (C3.5).
+
+### M1877 — On a phone and up to 768 px the rows of Trading settings lay over one another (found 2026-12-31 by the author with the slop probe before the check round, and by a checker, run `agents_20261231-strategy` E5.8; fixed in `8262e2fa`, on the branch; tested by its author only)
+
+- **Symptom:** nine rows of setups drawn into one another, up to half of their buttons under another row. The fix of M1871 had been tried on a wide screen only.
+- **Root cause (verified: `strategy_monitor/tests/look/check.mjs` `added`):** `min-height:30px` on a row of the window's grid took the place of its content's height once the window was full, and a phone's row is three lines high.
+- **Class:** KS-08; a fix looked at in one width.
+- **Solution (permanent):** the rows of the window are as high as what they hold. The same run of the probe found and fixed three texts cut or apart at 360, 390 and 1096 px.
+
 ### M1875 — A chart looked at just after a candle closed took that candle's signal from the table (found 2026-12-31 by its author on real data, before it was deployed; fixed in `173d32388`, on the beta)
 
 - **Symptom:** seven signals of the past that `POST /v1/replay` counts were not in the answer of `POST /v1/setups` asked for the same days.

@@ -80,6 +80,8 @@ function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
 }
 
 interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+/** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1886) */
+const ruled = (ask: AskRule): Rule | string => { try { return ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }) } catch (e) { return `It cannot be read: ${(e as Error).message}` } };
 export class Setups {
   private readonly room: Room; private readonly reads = new Map<string, { sides: (object | null)[]; /** its signals are read from here on */ back: number; read: Read }>();
   private readonly pasts = new Map<string, { sides: readonly [object, object | null]; of: Map<string, Set<string>>; past: Past }>();
@@ -99,7 +101,7 @@ export class Setups {
   }
   /** the rule on the coin, or the words of why it cannot be read. `back`: signals are read from this moment on */
   read(ask: AskRule, coin: string, back: number): Read | string {
-    const rule = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
+    const rule = ruled(ask); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
     const a = rule.alarm, need = readsOf(a, coin);
     const five = this.room.coins.get(coin)?.frames.get('5m'); if (!five?.bars.t.length) return `${coin.split(':').pop()} is not read right now.`;
     const sides = [...need].flatMap(([k]) => { const [t, tf] = k.split('|'); return this.room.sides(t, tf) ?? [null, null] }), id = `${ask.id}|${ask.version}|${coin}`, had = this.reads.get(id);
@@ -192,7 +194,7 @@ export class Setups {
   private follow(t: AskTrade, ask: AskRule | undefined): { id: string; entry?: object; end?: object; error?: string } {
     const five = this.room.coins.get(t.ticker)?.frames.get('5m'), f = five?.bars, run = five?.running; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
     if (!h) {
-      const rule = ask && ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
+      const rule = ask && ruled(ask); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
       // the first candle that opens 5 minutes after the close or later: its price is there once it has opened, not when it is over (ERRORS M1878)
       const go = t.signal_t + 2 * STEP, i = closedBy(f.t, 1, go) + 1, open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : run && run.t >= go ? { t: run.t, price: run.o } : null; if (!open) return { id: t.id };
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
@@ -219,10 +221,10 @@ export class Setups {
     const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins))) throw new Wrong('rules is a list, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.');
     const many = rules.reduce((n, r) => n + r.coins.length, 0); if (many > MOST_ROWS) throw new Wrong(`The rules stand on ${many} coins together; the table holds at most ${MOST_ROWS} rows.`);
     const rows: unknown[] = [], signals: unknown[] = [], errors: Record<string, string> = {}, coins = new Set([...rules.flatMap(r => r.coins), ...trades.map(t => t.ticker)]), live = new Set<string>();
-    this.wanted = new Map(); for (const ask of rules) { const r = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
+    this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => this.follow(t, rules.find(r => r.id === t.setup))), errors, coins: [...this.room.coins.keys()] };
+    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {
@@ -263,4 +265,4 @@ export class Setups {
 /** the lowest or highest of `n` candles up to candle k: [its candle, the price] */
 function priceBound(b: Bars, output: string | null, o: { how: string; n: number }, k: number): [number, number] | null { let at = -1; for (let i = Math.max(0, k - o.n + 1); i <= k; i++) { const v = priceOf(b, output, i); if (v !== null && (at < 0 || (o.how === 'min' ? v < priceOf(b, output, at)! : v > priceOf(b, output, at)!))) at = i } return at < 0 ? null : [at, priceOf(b, output, at)!] }
 /** every coin a rule reads beside its own */
-export const alsoReads = (ask: AskRule): string[] => { const r = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); return typeof r === 'string' ? [] : others(r.alarm) };
+export const alsoReads = (ask: AskRule): string[] => { const r = ruled(ask); return typeof r === 'string' ? [] : others(r.alarm) };

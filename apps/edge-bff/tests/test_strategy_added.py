@@ -482,3 +482,128 @@ def test_a_signal_the_engine_cannot_follow_gives_its_place_back(engine, worker, 
     step(worker, engine, 2)
     t, = trades(store)
     assert (t['status'], t['skipped_for']) == ('skipped', 'late') and told[-1][1]['text'] == 'Paper did not buy: no price of its entry at 28 Dec 11:05 WIB could be read.' and engine.state()['totals']['open'] == 0
+
+
+# ---- the check of 2026-12-31, agent 4 (ERRORS M1885 to M1887) ----
+
+def answers(engine, rules, edit):
+    """The asset-indicator-worker's answer as `edit` leaves it."""
+    def handler(request):
+        r = rules.handler(request)
+        if request.url.path != '/v1/setups':
+            return r
+        got = json.loads(r.content)
+        edit(got)
+        return httpx.Response(200, json=got)
+    engine.rules.transport = httpx.MockTransport(handler)
+
+
+def statuses(store):
+    return {t['setup']: (t['status'], t['skipped_for']) for t in trades(store)}
+
+
+def test_figures_the_table_refuses_cost_no_other_trade_no_signal_and_no_message(engine, worker, rules, store, told):
+    def under_zero(got):
+        for a in got['trades']:
+            if a.get('entry'):
+                a['entry']['target'] = -1.0
+    worker.signal('merah_a')
+    engine.once()
+    step(worker, engine)
+    rules.signal('ai_336', CVX, 'short')
+    engine.once()
+    answers(engine, rules, under_zero)
+    worker.step(2)
+    worker.ends['merah_a'] = {'t': worker.candle, 'price': 106.0, 'why': 'target'}
+    worker.signal('merah_c')
+    engine.once()
+    assert statuses(store) == {'merah_a': ('closed', None), 'ai_336': ('entering', None), 'merah_c': ('entering', None)}
+    assert 'Merah A closed' in ' '.join(p['name'] for _, p in told)
+    step(worker, engine, 3)                                     # it holds no place among the open trades for ever, and it is said
+    assert statuses(store)['ai_336'] == ('skipped', 'late') and any(p['ticker'] == 'CVX' and 'Paper did not sell' in p['text'] for _, p in told)
+
+
+def test_a_signal_that_is_not_whole_costs_only_itself(engine, worker, rules, store):
+    rules.signal('ai_354', BTC)
+    engine.once()
+    worker.step()
+    worker.signal('merah_a')
+    rules.signals[:] = [{'ticker': BTC, 'setup': 'ai_354', 'version': 1, 't': worker.candle}]
+    engine.once()
+    assert statuses(store) == {'merah_a': ('entering', None), 'ai_354': ('entering', None)} and engine.reachable
+    assert all(t['gone_at'] is None for t in trades(store))     # nor is the one that was stored whole taken for withdrawn
+
+
+def test_the_engine_of_a_coin_another_goes_on_reading_is_told_to_have_stopped_after_edge_started_anew(engine, worker, rules, store, told):
+    engine.rules.store.put(engine.rules.store.one('ai_354'), [ETH, HYPE], 'Tembus 20 hari', {})        # HYPE is read by both
+    engine.once()
+    new = S.Strategy(engine.settings, engine.keeper.store, transport=engine.client.transport, rules_transport=engine.rules.transport, clock=engine.clock)
+    new.keeper.enqueue, new.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
+    worker.down = True
+    told.clear()
+    step(worker, new, 2)
+    assert not told and not next(t for t in new.state()['tickers'] if t['ticker'] == HYPE)['stopped']
+    step(worker, new, 3)
+    hype = next(t for t in new.state()['tickers'] if t['ticker'] == HYPE)
+    assert [p['name'] for _, p in told if p['ticker'] == 'HYPE'] == ['Strategy engine stopped'] and hype['stopped'] and hype['waits']
+    worker.down = False
+    step(worker, new)
+    assert [p['name'] for _, p in told if p['ticker'] == 'HYPE'][-1] == 'Strategy engine runs again' and 'waits' not in next(t for t in new.state()['tickers'] if t['ticker'] == HYPE)
+
+
+def test_a_strategy_taken_off_before_it_was_bought_is_not_bought_by_an_engine_that_comes_back(engine, worker, rules, store, told):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    rules.down = True
+    step(worker, engine)
+    engine.rules.store.remove('ai_354')
+    worker.step()
+    rules.down = False
+    engine.once()
+    assert statuses(store)['ai_354'] == ('skipped', 'not_watched')
+
+
+def test_a_message_rolled_back_is_sent_by_the_next_exchange(engine, worker, rules, store, told):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    rules.errors = {}
+    answers(engine, rules, lambda got: [a.pop('entry', None) for a in got['trades']])
+    worker.step()
+    worker.now += 60 + 300
+    totals, engine.keeper.totals = engine.keeper.totals, lambda *a: (_ for _ in ()).throw(psycopg.OperationalError('gone'))
+    told.clear()
+    with pytest.raises(psycopg.OperationalError):
+        engine.once()
+    assert not engine.reachable                                 # a database that is away: the page does not say that all is well
+    engine.keeper.totals = totals
+    told.clear()
+    engine.once()
+    assert [k.endswith(':wait') for k, _ in told] == [True] and 'waited' not in told[0][1] and engine.reachable
+    engine.once()
+    assert len(told) == 1
+
+
+def test_a_row_the_engine_cannot_read_yet_stands_with_its_last_figures(engine, rules):
+    before = [(r['ticker'], r['setup'], r['score']) for r in engine.state()['rows']]
+    rules.errors = {f'{ETH}|ai_354': 'it is not read right now'}
+    engine.once()
+    assert sorted((r['ticker'], r['setup'], r['score']) for r in engine.state()['rows']) == sorted(before)
+
+
+def test_the_end_of_a_trade_is_told_with_its_moment(engine, worker, rules, store, told):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine, 2)
+    rules.ends['ai_354'] = {'t': worker.candle, 'price': 49.5, 'why': 'stop'}
+    at = worker.candle
+    worker.step(12)
+    engine.once()
+    assert f'at 49.50 ({S.moment(S.when(at))}), bought at' in told[-1][1]['text']
+
+
+def test_the_chart_of_a_row_and_of_a_trade_are_kept_apart(engine, worker, rules, store):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    one = trades(store)[0]['trade_id']
+    a, b = engine.candles('/v1/chart', ETH, 'ai_354', None), engine.candles('/v1/chart', '', 'ai_354', one)
+    assert json.loads(__import__('gzip').decompress(a[0]))['trade'] is False and json.loads(__import__('gzip').decompress(b[0]))['trade'] is True
