@@ -48,7 +48,7 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 
 - **The user's go (2026-12-31 WIB):** "Ok pasang, konektornya sudah saya aktifkan semua, coba cek", to "Boleh saya buat dan pasang peringatan Telegram 3 menit itu di mesin AI Trader (dev)?". The live site and the look of the page are untouched.
 - **1. `ai-trader-engine` `199ecab4`** (it was `2428e4bc`), CLI upload of `85d05a927`, SUCCESS 12:24 UTC. No migration, no variable. `/v1/state` says `unopened` for each AI.
-- **2. `edge-bff` on the beta**, which sends the AI traders' messages, by the push to `main`: one message more. An edge-bff and an engine of different versions understand each other.
+- **2. `edge-bff` `f337312f` on the beta** (`main` `9c1653eef`), which sends the AI traders' messages, by the push to `main`, SUCCESS 12:26 UTC, `/version` read back, `/ready` 200: one message more; its first two were sent at 12:26:23 UTC. An edge-bff and an engine of different versions understand each other.
 - **Rollback:** the engine's deployment named; the sender by a revert of `85d05a927`.
 
 ## 2026-12-31 — EXEC-AI-TRADER, the guidance of the tools says what a launch asks (ERRORS M1832); `ai-gateway` `b56c276e` on `0d2a9c17a`
