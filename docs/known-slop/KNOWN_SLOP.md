@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+- **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1891 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1675,6 +1675,26 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
+| M1890 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
+| M1891 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
+| M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |
+| M1893 | One entry price in a message for two strategies that went in at two; no message with a time | KS-21, KS-24 |
+| M1894 | An order filled at its own price where the price had jumped over it | KS-23 |
+| M1895 | The conditions of a row over each other on a low laptop window | KS-08, KS-36 |
+| M1896 | A close judged on a figure whose feed still asked for it | KS-27 |
+| M1897 | Futures figures that stopped, shown as today's beside candles that go on | KS-45 |
+| M1898 | Two reasons for a signal without a trade that nobody was told | KS-24, KS-45 |
+| M1899 | "Runs again" said of a dead engine because another one reads the same coin | KS-27, KS-45 |
+| M1900 | A switch turned while one engine was silent erased the settings of its setups | KS-20, KS-24 |
+| M1901 | An entry read hours late taken as a trade | KS-24 |
+| M1902 | A signal's message given up after two and a half minutes, beside "linked" | KS-45 |
+| M1903 | Two versions of one strategy with a trade each on one coin | KS-24 |
+| M1904 | An answer that took longer than the wait thrown away and asked for again; a slow engine holding the other up | KS-13 |
+| M1905 | A migration's grants missing from the list of what the login may reach | KS-24 |
+| M1906 | A past counted with trades that overlap, beside an account that never holds two | KS-23 |
+| M1907 | A trade no longer followed where its entry candle is missing from the data | KS-19 |
+| M1908 | A pause between a signal and its entry that did not stop the purchase | KS-24 |
+| M1909 | A close judged on another coin's candle of before | KS-24, KS-45 |
 
 ### Checker findings with no ERRORS entry
 

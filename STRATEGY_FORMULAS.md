@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=df60b515290a25cacc65a343ecb468ed, asset-indicator-worker/src/setups.ts=0787bfdf2c574282e49ba8da370f0be0, app/strategy_added.py+counted.py=0b369349d029623a65af818e674e2975 -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=2215ac194a70059320b276eefa259eed, asset-indicator-worker/src/setups.ts=9116ccfdfecafad4a5dc546a38aad35c, app/strategy_added.py+counted.py=89f53985d95e9ffa98faa348eba14dad -->
 
 ## 1. Dari mana angkanya datang
 
@@ -139,7 +139,7 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 **Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: minta strateginya dikeluarkan, lalu ditambahkan lagi.
 
 **Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6".
-Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar.
+Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar. Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada.
 
 **How near dan Score** dihitung dengan cara yang sama seperti bagian 3 dan 4: dibandingkan dengan 30 hari terakhir koin itu sendiri. Di antara dua penutupan candle, baris menunjukkan keadaan seandainya candle yang sedang berjalan tutup di harga sekarang. Syarat yang saat ini benar tetapi candle-nya belum tutup diberi tanda ✓ di
 sebelah angkanya dan bernilai 99%, bukan 100%: ia masih bisa batal.
@@ -216,8 +216,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `df60b515290a25cacc65a343ecb468ed` |
-| `asset-indicator-worker/src/setups.ts` | `0787bfdf2c574282e49ba8da370f0be0` |
-| `app/strategy_added.py+counted.py` | `0b369349d029623a65af818e674e2975` |
+| `app/strategy.py` | `2215ac194a70059320b276eefa259eed` |
+| `asset-indicator-worker/src/setups.ts` | `9116ccfdfecafad4a5dc546a38aad35c` |
+| `app/strategy_added.py+counted.py` | `89f53985d95e9ffa98faa348eba14dad` |
 
 <!-- strategy-live:end -->
