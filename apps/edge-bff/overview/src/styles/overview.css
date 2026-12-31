@@ -872,7 +872,7 @@ svg{display:block;flex:none}
 @layer edge-canonical {
 @media (pointer:coarse){
   :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
-  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit:not(.tabs button))::after,.switch::before,.tabs .hit::before{content:"";position:absolute;
     top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
     left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
   .seg{--hit-x:0px}

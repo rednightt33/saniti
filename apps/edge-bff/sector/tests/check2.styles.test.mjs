@@ -53,6 +53,12 @@ describe('the sheet of check 2', () => {
   it('MX2-9: a market map group\'s name may take more lines', () => {
     expect(css).toMatch(/\.mk-gl\.wr\{white-space:normal;line-height:14px;display:-webkit-box/);
   });
+  it('a tab keeps the bar under its word on a touch screen: its tap area is its ::before (EXEC-MOBILE-LOOK)', () => {
+    for (const sheet of [css, readFileSync(new URL('../src/styles/edge-canonical.css', import.meta.url), 'utf8')]) {
+      expect(sheet).toContain('.hit:not(.tabs button))::after');
+      expect(sheet).toMatch(/\.tabs \.hit\)?::before\{content:""/);
+    }
+  });
   it('MX2-4 / MX2-5: the touch areas read their four measured sides, 0 until measured, never past 44 px', () => {
     const t = css.slice(css.indexOf('@media (pointer:coarse){\n  :is(.seg button'));
     for (const k of ['t', 'b', 'l', 'r']) expect(t).toMatch(new RegExp(`calc\\(-1 \\* var\\(--hit-${k},0px\\)\\),min\\(0px,calc\\(100% - 44px\\)\\)`));

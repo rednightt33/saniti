@@ -35,6 +35,10 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
   renders `<main class="terminal-page"><iframe class="terminal-frame" src="/<page>-app/">`; the route table entry
   (`{path:"/<page>", names:["<page>"], auth:true, title:"<page>"}`) and the switch that renders it; the phone ☰ menu.
 
+- The phone (EXEC-MOBILE-LOOK, the user 2026-12-31): EDGE's bar draws the page's head. The page marks its own head `data-page-head`, imports
+  `shared/phone-head.css` and says its head with `phoneHead` (`shared/phone-head.ts`: what it is, the dates of its data, its buttons); nothing is
+  added to the shell. A page that says nothing stands in the bar by its name and keeps its own head. Example: `sector/src/app.ts` `renderHead`.
+
 ## 4. Data from the publisher (when the page needs a daily file)
 - `apps/terminal-publisher/<page>.py` builds the file (stored values only; a "complete date" derived from counts),
   registered in `publisher.py` `PAGES`; `apps/terminal-api/app/bucket.py` `PAGE_FAMILIES` and `main.py` `PAGE_LABELS`;

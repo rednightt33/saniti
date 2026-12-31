@@ -1,0 +1,205 @@
+"""EXEC-MOBILE-LOOK (the user 2026-12-31) in a real browser, on a phone's screen: EDGE's bar holds the menu, the logo, the page's name with the dates
+of its data, and the theme.
+
+- a page that says its head (shared/phone-head.ts) gives way to the bar: one tap on its name opens what the page is, its dates and its buttons, and a
+  button's choice reaches the page;
+- a page that says nothing stands in the bar by its name and keeps its own head;
+- the pages open from the left; the account, Contact support and Sign out stand under them; Escape, the x, a tap beside and a finger's push close it;
+- a visitor finds the way in (it was hidden at every width of a phone);
+- Sector Analysis itself, on its made-up data (cd apps/edge-bff/sector && npm run build:fixture), with the bar of its tabs under their words.
+Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
+import dataclasses
+import os
+from pathlib import Path
+
+import pytest
+
+from app import main
+from test_guest import guests  # noqa: F401 - the fixture
+from test_principal import on, workers  # noqa: F401 - the fixtures
+from test_screener import serve
+from test_sector import KEY, URL, chromium_or_skip, launch, owner_signs_in
+from test_terminal_access import api  # noqa: F401 - the fixture
+
+ROOT = Path(__file__).resolve().parents[1]
+SECTOR = ROOT / 'sector/dist-fixture'
+SHOTS = os.environ.get('PHONE_BAR_SHOTS')
+PROBE = """<!doctype html><title>Probe</title><body data-ready="1"><h1 data-page-head>Own head</h1><script src="/sector-app/assets/probe.js"></script>"""
+SAYS = """
+document.documentElement.dataset.head = parent.document.documentElement.hasAttribute('data-phone-bar') ? 'bar' : 'page';
+parent.postMessage({ type: 'edge-head', head: { about: 'What <b>it</b> is', dates: [{ name: 'Prices', at: 'to Wed 30 Dec', short: 'Prices 30 Dec', tone: 'pos' }],
+  acts: [{ id: 'date', label: 'Choose the date', icon: 'date', value: '30 Dec', options: [{ id: 'd2', label: '30 Dec', on: true }, { id: 'd1', label: '29 Dec' }] }, { id: 'terminal', label: 'Open in Terminal', icon: 'terminal' }] } }, location.origin);
+addEventListener('message', e => { if (e.data?.type === 'head-act') document.body.dataset.act = e.data.id + ':' + (e.data.value ?? ''); });
+"""
+
+
+def shot(page, name):
+    if SHOTS:
+        page.wait_for_timeout(300)
+        page.screenshot(path=f'{SHOTS}/{name}.png')
+
+
+def phone(browser, width=390, height=664):
+    return browser.new_page(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True, device_scale_factor=2 if SHOTS else 1)
+
+
+@pytest.fixture
+def site(settings, store, monkeypatch, tmp_path):
+    playwright = chromium_or_skip()
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text(PROBE)
+    (tmp_path / 'assets/probe.js').write_text(SAYS)
+    (tmp_path / 'silent').mkdir()
+    (tmp_path / 'silent/index.html').write_text('<!doctype html><title>Silent</title><body data-ready="1"><h1>Own head</h1>')
+    monkeypatch.setattr(main, 'SECTOR_APP', tmp_path)
+    monkeypatch.setattr(main, 'WATCHLIST_APP', tmp_path / 'silent')
+    local, stop = serve(dataclasses.replace(settings, terminal_url=URL, terminal_proxy_key=KEY), store)
+    with playwright.sync_playwright() as pw:
+        browser = launch(pw)
+        try:
+            yield browser, local.origin, monkeypatch
+        finally:
+            browser.close()
+            stop()
+
+
+def test_the_bar_draws_the_head_a_page_says_and_hands_its_buttons_back(site):
+    browser, origin, _ = site
+    page = phone(browser)
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    page.goto(origin + '/sector')
+    name = page.locator('h1.page-name > button')
+    name.wait_for()
+    assert name.locator('span').inner_text() == 'Sector Analysis' and name.locator('small').inner_text() == 'Prices 30 Dec'
+    assert page.locator('.topbar [aria-label^="Search"], .topbar .avatar').count() == 0
+    name.tap()
+    sheet = page.locator('.phone-sheet')
+    sheet.wait_for()
+    assert 'What <b>it</b> is' in sheet.inner_text() and 'to Wed 30 Dec' in sheet.inner_text()      # words, never markup
+    assert all(b['height'] >= 44 for b in (r.bounding_box() for r in sheet.locator('.sheet-row').all()))
+    shot(page, 'probe_sheet')
+    sheet.locator('.sheet-row', has_text='Choose the date').tap()
+    assert sheet.locator('[role=option][aria-selected=true]').inner_text() == '30 Dec'
+    sheet.locator('[role=option]', has_text='29 Dec').tap()
+    page.frame_locator('iframe.terminal-frame').locator('body[data-act="date:d1"]').wait_for()
+    assert page.locator('.phone-sheet').count() == 0
+    # a finger's push down closes it, a short one does not
+    for by, left in ((40, 1), (160, 0)):
+        if not page.locator('.phone-sheet').count():
+            name.tap()
+        page.wait_for_timeout(350)                                                                 # come in, or gone back
+        b = page.locator('.phone-sheet .dialog-head').bounding_box()
+        page.mouse.move(b['x'] + 60, b['y'] + 12)
+        page.mouse.down()
+        page.mouse.move(b['x'] + 60, b['y'] + 12 + by, steps=5)
+        page.mouse.up()
+        assert page.locator('.phone-sheet').count() == left, by
+    # a page that says nothing: its name, no button, no head of the page before
+    page.goto(origin + '/watchlist')
+    page.locator('div.page-name').wait_for()
+    assert page.locator('div.page-name').inner_text() == 'Watchlist' and page.locator('h1.page-name').count() == 0
+    assert page.evaluate('() => document.documentElement.scrollWidth') <= 390
+
+
+def test_the_pages_open_from_the_left_with_the_account_under_them(site):
+    browser, origin, _ = site
+    page = phone(browser)
+    owner_signs_in(page, origin)
+    button = page.locator('.topbar .pages-btn')
+    button.wait_for()
+    side = page.locator('.pages-side')
+    button.tap()
+    page.wait_for_timeout(300)
+    box = side.bounding_box()
+    assert box['x'] == 0 and box['y'] == 0 and box['height'] == 664 and box['width'] < 390
+    assert page.locator('.pages-foot button').all_text_contents()[-2:] == ['Account', 'Sign out']
+    assert page.locator('.pages-menu').get_attribute('data-more') is not None                      # more pages than the screen holds: it says so
+    for _ in range(40):
+        page.keyboard.press('Tab')
+    assert page.evaluate('() => !!document.activeElement.closest(".pages-side")')
+    page.keyboard.press('Escape')
+    page.wait_for_function('() => document.activeElement.className.startsWith("pages-btn")')
+    assert side.count() == 0
+    button.tap()
+    page.touchscreen.tap(370, 400)                                                                 # beside it
+    assert side.count() == 0
+    button.tap()
+    page.wait_for_timeout(300)
+    page.mouse.move(200, 300)
+    page.mouse.down()
+    page.mouse.move(60, 300, steps=5)
+    page.mouse.up()
+    assert side.count() == 0
+    button.tap()
+    page.locator('.pages-foot button', has_text='Account').tap()
+    page.locator('.phone-sheet [role=menuitem]', has_text='Sign out').wait_for()
+    shot(page, 'account')
+    page.locator('.phone-sheet .account-settings').tap()
+    page.locator('.dialog:not(.phone-sheet)').wait_for()
+    page.keyboard.press('Escape')
+    button.tap()
+    page.locator('.pages-foot button', has_text='Sign out').tap()
+    page.locator('#auth-login').wait_for()
+
+
+def test_a_visitor_finds_the_way_in_on_a_phone(guests, store, monkeypatch, tmp_path):  # noqa: F811
+    playwright = chromium_or_skip()
+    (tmp_path / 'index.html').write_text('<!doctype html><title>x</title><body>')
+    monkeypatch.setattr(main, 'SECTOR_APP', tmp_path)
+    local, stop = serve(guests, store)
+    try:
+        with playwright.sync_playwright() as pw:
+            browser = launch(pw)
+            try:
+                page = phone(browser, 360)
+                page.goto(local.origin + '/sector')
+                way = page.locator('.topbar .top-actions .btn.primary')
+                way.wait_for()
+                shot(page, 'visitor')
+                b, name = way.bounding_box(), page.locator('.page-name').bounding_box()
+                assert b['x'] + b['width'] <= 360 and name['x'] + name['width'] <= b['x'] and page.evaluate('() => document.documentElement.scrollWidth') <= 360
+                page.locator('.topbar .pages-btn').tap()
+                assert 'Account' not in page.locator('.pages-side').inner_text()
+                page.keyboard.press('Escape')
+                way.tap()
+                page.wait_for_url('**/login')
+            finally:
+                browser.close()
+    finally:
+        stop()
+
+
+@pytest.mark.parametrize('width', [360, 390])
+def test_sector_analysis_stands_under_the_bar(site, width):
+    if not (SECTOR / 'index.html').is_file():
+        pytest.skip('the made-up page is not built (cd apps/edge-bff/sector && npm run build:fixture)')
+    browser, origin, monkeypatch = site
+    monkeypatch.setattr(main, 'SECTOR_APP', SECTOR)
+    page = phone(browser, width)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    page.goto(origin + '/sector')
+    page.locator('h1.page-name small i').first.wait_for()
+    f = page.frames[-1]
+    f.locator('#kpis .ktile').first.wait_for()
+    page.wait_for_timeout(700)
+    shot(page, f'sector_{width}')
+    assert not f.locator('.head').is_visible()
+    seen = f.evaluate("""() => { const t = document.querySelector('#tabs [aria-selected=true]'), a = getComputedStyle(t, '::after'), v = [...document.querySelectorAll('.ktile .v')].map(e => Math.round(e.getBoundingClientRect().top)),
+      l = document.querySelector('.xlg'), w = document.documentElement; return { bar: [parseFloat(a.top), parseFloat(a.height), t.offsetHeight], tabs: document.querySelector('#tabs').getBoundingClientRect().top, v, legend: l.offsetHeight, wide: w.scrollWidth } }""")
+    assert seen['bar'][0] + seen['bar'][1] == seen['bar'][2], seen                                  # the bar of the open tab ends the tab: under the word
+    assert seen['tabs'] <= 2 and seen['v'][0] == seen['v'][1] and seen['v'][2] == seen['v'][3] and seen['legend'] <= 32 and seen['wide'] <= width, seen
+    before = page.locator('h1.page-name small').inner_text()
+    page.locator('h1.page-name > button').tap()
+    shot(page, f'sector_sheet_{width}')
+    page.locator('.sheet-row', has_text='Choose the date').tap()
+    shot(page, f'sector_dates_{width}')
+    page.locator('.phone-sheet [role=option]').nth(1).tap()
+    page.wait_for_function('was => document.querySelector("h1.page-name small")?.innerText !== was', arg=before, timeout=8000)
+    f.locator('#tabs [data-t=rs]').tap()
+    page.wait_for_timeout(500)
+    shot(page, f'sector_rs_{width}')
+    assert errors == []
