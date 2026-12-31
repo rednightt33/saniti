@@ -9587,6 +9587,7 @@ in its staleness check.
 - **Status:** on `main` and the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; a document); tested by its author only.
 - **Lesson:** a change to a file that a guide cites by lines (`grep -rn "<path>:" *.md`) runs the pointer tests of those
   guides (`apps/screener-worker/tests/onboarding_pointers.test.ts`) before the push.
+- **Again 2026-12-31** (`3b0fcede8`, EXEC-STRATEGY-ENGINE UD1120): twelve new lines in the same `config.py` (`INDICATOR_WORKER_URL`, `_KEY`), the same pointer, the same job red; the pointer follows. A change of `apps/edge-bff/app/config.py` runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
 
 ### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
 
