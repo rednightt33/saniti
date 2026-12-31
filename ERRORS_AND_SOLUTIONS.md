@@ -25977,7 +25977,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `fde5428b2`, on the branch; tested by its author only)
+### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `37961e9fb`, on the beta; tested by its author only)
 
 - **Symptom:** on the beta, CVD Futures with "Cumulative" chosen kept asking for "Rolling candles", which it does not read, until its settings were closed and opened again; the other way round the setting it does read was not there.
 - **Verified root cause:** a field drawn as buttons changed its value and nothing else (`indicators.ts` `segField`), where a switch and a list draw the settings again when another field appears or goes (D25). Seen on `main` `89ecf9ca6` with the same check that is green on the branch.

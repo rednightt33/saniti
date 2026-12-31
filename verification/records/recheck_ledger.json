@@ -82314,11 +82314,11 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "tested_out_by": "none",
    "fix_commits": [
-    "fde5428b2"
+    "37961e9fb"
    ],
    "area": "Terminal: indikator futures koin",
    "status": "waiting",
@@ -82341,11 +82341,11 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "tested_out_by": "none",
    "fix_commits": [
-    "fde5428b2"
+    "37961e9fb"
    ],
    "area": "Terminal: indikator koin dan saham (lab)",
    "status": "to_check",

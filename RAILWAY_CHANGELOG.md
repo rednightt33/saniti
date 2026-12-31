@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-BREAKOUT-ABSORB on the beta: Breakout Quality for coins and shares, Absorption for shares, and the settings that follow a choice (EXEC UD1099, UD1102; ERRORS M1831); `edge-bff` `1005376a` on `37961e9fb`
+
+- **The user's go (2026-12-31 WIB):** "ok", to "Boleh saya pasang Breakout dan Absorption saham ke beta?", asked with what it reaches. The live site is untouched (`f2f7c047d`).
+- **Sync:** `main` moved to `3bceaf70e` meanwhile (the AI traders', another session's); joined, and the tests run on the result: Terminal 2,875, the browser check's five parts of these indicators, the generated files.
+- **`main` `3bceaf70e` to `37961e9fb`: `edge-bff` `1005376a`** (it was `6041cea8` on `2e1ac8022`) SUCCESS, `/version` and `/ready` read back 05:52 UTC; every other service SKIPPED. No migration, no variable, no upload: `alert-worker` and `asset-indicator-worker` stay as they are, so no alert on a breakout is offered.
+- **Rollback:** `6041cea8`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a strategy is launched on the coins that meet the least figures by themselves, four strategies stopped, and the runner's guard (ERRORS M1718); `ai-trader-engine` `c3a92920`, `ai-gateway` `0d8da381`, `edge-bff` `6041cea8` on `2e1ac8022`
 
 - **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin". The live site is untouched.
