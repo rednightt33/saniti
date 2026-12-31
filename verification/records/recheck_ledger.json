@@ -83383,6 +83383,85 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1863"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/screener-UD1140",
+   "finding_id": "UD1140",
+   "title": "The buttons under a table answered by the program, without a model",
+   "finding": "Under every table of the AI Screener and of the chat beside a chart: a button pressed, or its words typed, is answered at once, without a model and without cost, in the language it is written in; what its words promise is what comes.",
+   "fix_commits": [
+    "b11adc79d"
+   ],
+   "fix_note": "EXEC UD1140; AI_SCREENER.md section 12",
+   "author_test": "By its author only: tests/chips.test.ts (every button under every kind of table and under the tables they lead to), each answer read on the figures of 23 December, and pressed in a browser on the real page.",
+   "recheck_action": "Press each button under tables of your own questions, several after another, on a phone and beside a chart; read whether the table is what the words say; type the words by hand, with a text of the conversation selected, and after an explanation; a button under a list, a card or the calculator still asks the model.",
+   "evidence": "EXEC.md UD1140"
+  },
+  {
+   "run": "agent_20261231-chips",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1876"
+   ],
+   "key": "agent_20261231-chips/M1876",
+   "finding_id": "M1876",
+   "title": "A right answer refused once: whose clients",
+   "finding": "\"Kalau investor asing saja?\" under a table of brokers asked the model twice: the first right answer was refused as the table above once more.",
+   "fix_commits": [
+    "b11adc79d"
+   ],
+   "fix_note": "ERRORS M1876, Solution",
+   "author_test": "By its author only: tests/chips.test.ts, tests/cases.test.ts.",
+   "recheck_action": "Under the brokers of one stock ask for foreign clients, all clients, one type of broker, in words of your own; the line under the answer says how often the model was asked.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1876"
+  },
+  {
+   "run": "agent_20261231-chips",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1877"
+   ],
+   "key": "agent_20261231-chips/M1877",
+   "finding_id": "M1877",
+   "title": "Buttons in the wrong language, or that change nothing",
+   "finding": "Under an English answer the buttons of groups, weeks, months and what is unusual were Indonesian; \"Pakai median\" stood under medians; \"Kalau per sektor?\" under brokers led to what foreigners bought; under sectors by size \"Kalau per industri?\" lost the sizes.",
+   "fix_commits": [
+    "b11adc79d"
+   ],
+   "fix_note": "ERRORS M1877, Solution",
+   "author_test": "By its author only: tests/chips.test.ts, tests/cases.test.ts.",
+   "recheck_action": "Ask in English for each kind of table and read its buttons; press each and compare with its words.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1877"
+  },
+  {
    "run": "agent_20261231-sql",
    "open_row": "",
    "recheck": [],

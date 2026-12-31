@@ -28630,6 +28630,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1877 — Buttons under a table that say the wrong language or change nothing: Indonesian ones under an English answer, "Pakai median" under medians, "Kalau per sektor?" under brokers (found 2026-12-31 by the agent, pressing each of them for EXEC UD1140; fixed the same day in `b11adc79d`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) under a table of groups, of weeks or months, of the season and of what is unusual the buttons were Indonesian whatever the answer's language. (2) "Pakai median" stood under a table whose figures are medians, and pressing it changes nothing. (3) Under the brokers that bought several stocks "Kalau per sektor?" led to what foreigners bought of each sector: nobody had asked of foreigners, and of all brokers together a sector's net is 0. (4) "Kalau per industri?" under sectors by size lost the sizes.
+- **Verified root cause:** (1) those were written in the page (`ai_screener/src/tables.ts` `follow`), in one language; the ones of the one table in the service, in both. (2) to (4) nothing had ever pressed them all: a button was words alone, and what it leads to was the model's affair.
+- **General class:** words that promise something, written apart from what does it.
+- **Solution (permanent):** every button of a table is written in one place in the service (`src/chips.ts`), in both languages and with the form it means; the page writes none. Medians offer "Pakai rata-rata"; brokers of several stocks offer foreign clients alone, or all of them, in place of sectors; a second grouping stays.
+- **Covers:** every button under a table, in the page and beside a chart. **Not:** those under other answers (a list, a stock's card, the calculator, a test of the past), which are words alone still.
+- **Verified:** `tests/chips.test.ts` presses each of them under every shape and every kind of rows (from the lists the code reads) and under the tables they lead to, in both languages: none leaves the table as it was; and on the figures of 23 December, each answer read.
+- **Lesson:** what is offered is tried by the test that offers it.
+
+### M1876 — "Kalau investor asing saja?" under a table of brokers asked the model twice (found 2026-12-31 by the agent, building EXEC UD1140; on the beta since the engine `7197355c`; fixed the same day in `b11adc79d`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the first answer was refused as "the table above as it stands", the second, the same, was taken: right in the end, at twice the cost and wait.
+- **Verified root cause:** the check of ERRORS M1863 compares the answer with the table above, and both were made with the question at hand (`done(..., q)`), which says whose clients. So the table above became foreigners' too, and nothing seemed to change.
+- **General class:** a "before" worked out with what belongs to the "after".
+- **Solution (permanent):** the table above is compared as it stood, without the question.
+- **Covers:** whose clients and which type of broker, which are read from the question. **Not:** nothing else is read from the question there.
+- **Verified:** `tests/cases.test.ts`: "kalau cuma investor asing gimana", one call, the clients foreign.
+- **Lesson:** a check that refuses is tried with every answer that must pass it, not only with those it is for.
+
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; fixed the same day in `2262a75ac` and `dd4068d72`, in the engine `screener-table-beta` `7197355c`; tested by its author only)
 
 - **Symptom:** (1) "industri yang median kenaikan sebulannya di atas 5%" gave the industries whose average is above 5%, and the chip said "average". (2) "sahamnya minimal 10" became "Number of stocks, above 10": a sector of exactly ten is lost (none had ten that day). (3) "tampilkan sahamnya", the table's own chip after a table of kinds, gave the table of kinds once more. All three without a word that anything was left out.
