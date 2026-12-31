@@ -3900,6 +3900,23 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
+},
+{
+"k": "mid",
+"label": "Average line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Solid",
+"mute": true,
+"opacity": 70,
+"noBadge": true
 }
 ],
 "params": [
@@ -3936,7 +3953,8 @@
 "Off",
 "Average",
 "Percentile",
-"Standard deviation"
+"Standard deviation",
+"Bollinger Bands"
 ],
 "hint": "What a value is read against"
 },
@@ -4030,7 +4048,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
-"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi.",
+"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi. Bollinger Bands: rata-rata batang 20 candle terakhir dengan pita 2 standar deviasi di atas dan di bawahnya; menembus pita atas berarti jual yang ditahan jauh lebih besar dari biasanya, menembus pita bawah berarti beli.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -4130,7 +4148,8 @@
 "Off",
 "Average",
 "Percentile",
-"Standard deviation"
+"Standard deviation",
+"Bollinger Bands"
 ],
 "hint": "What a value is read against"
 },
