@@ -5,6 +5,7 @@ of its data, and the theme.
   button's choice reaches the page;
 - a page that says nothing stands in the bar by its name and keeps its own head;
 - the pages open from the left; the account, Contact support and Sign out stand under them; Escape, the x, a tap beside and a finger's push close it;
+- the pages stand in titled groups, every page of the desktop's menu among them, the open one marked;
 - a visitor finds the way in (it was hidden at every width of a phone);
 - Sector Analysis itself, on its made-up data, with the bar of its tabs under their words.
 - Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
@@ -125,6 +126,32 @@ def test_the_bar_draws_the_head_a_page_says_and_hands_its_buttons_back(site):
     page.locator('div.page-name').wait_for()
     assert page.locator('div.page-name').inner_text() == 'Watchlist' and page.locator('h1.page-name').count() == 0
     assert page.evaluate('() => document.documentElement.scrollWidth') <= 390
+
+
+def test_the_pages_stand_in_groups_and_none_is_missing(site):
+    """the user's option 1 of ten (2026-12-31); a page edge-app.js puts in no group comes last under More (test_lab_tabs.py)"""
+    browser, origin, _ = site
+    page = phone(browser, height=844)
+    owner_signs_in(page, origin)
+    page.locator('.topbar .pages-btn').wait_for()
+    page.goto(f'{origin}/watchlist')
+    page.locator('.topbar .pages-btn').tap()
+    page.locator('.pages-group').first.wait_for()
+    page.wait_for_timeout(350)
+    shot(page, 'menu')
+    groups = page.evaluate("() => [...document.querySelectorAll('.pages-group')].map(g => [g.querySelector('.pages-title').textContent, g.getAttribute('aria-label'), [...g.querySelectorAll('button')].map(b => b.textContent)])")
+    assert [g[0] for g in groups] == [g[1] for g in groups] == ['Market', 'Stocks', 'Brokers', 'AI and signals']
+    assert groups[0][2] == ['Overview', 'Sector Analysis', 'Corporate Actions'] and groups[1][2][:2] == ['Terminal', 'Watchlist'] and groups[3][2][0] == 'Monitor' and groups[3][2][-1] == 'Alerts'
+    rail = page.evaluate("() => [...document.querySelectorAll('.side-nav > button[class*=\"nav-\"]')].map(b => b.getAttribute('aria-label'))")
+    assert rail and sorted(rail) == sorted(name for g in groups for name in g[2])
+    on = page.locator('.pages-group [aria-current=page]')
+    assert on.inner_text() == 'Watchlist' and on.evaluate("e => getComputedStyle(e, '::before').width") == '3px'
+    # the list says at which end more pages stand, and the open page is never under that mark
+    marks = lambda: page.evaluate("() => { const l = document.querySelector('.pages-menu'); return [l.hasAttribute('data-less'), l.hasAttribute('data-more')] }")
+    assert marks() == [False, True]
+    page.locator('.pages-menu').evaluate('l => l.scrollTo(0, 9999)')
+    page.wait_for_timeout(100)
+    assert marks() == [True, False]
 
 
 def test_the_pages_open_from_the_left_with_the_account_under_them(site):

@@ -5,7 +5,7 @@ words cannot live there; the server hands them, as data, to the principals that 
 routes what it is handed (static/edge-app.js labTabs).
 
 - catalog/lab_tabs.json (hand-kept, beside releases.json; the image copies catalog/ whole and no route serves the
-  folder): one declaration per lab tab, {"id", "label", "icon"}. `label` is the tab's name in the rail, the frame's title
+  folder): one declaration per lab tab, {"id", "label", "icon"} and, if wanted, "group" (its group in the phone's menu). `label` is the tab's name in the rail, the frame's title
   and the browser tab's (EdgeLabels.pages.tab); `icon` the path data of its rail icon (the rail's 24 x 24 outline, as the
   shell's own `nav<Key>` icons). The file is read once, when this module is imported, so a malformed file stops edge-bff
   at start with a message naming the problem.
@@ -35,6 +35,8 @@ LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9 &'.()/+-]{0,39}")
 # SVG path data of one <path d="..."> of the rail's icon (the shell draws each as a path of its 24 x 24 outline)
 ICON_PATH = re.compile(r'[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{1,400}')
 ICON_PATHS = 12
+# the group of the phone's menu it stands in (static/edge-app.js PAGE_GROUPS); one the shell does not know, or none, puts it last
+GROUP = re.compile(r'[a-z]{1,20}')
 
 
 class LabTabFileError(ValueError):
@@ -60,8 +62,10 @@ class LabTabs:
         self.tabs, seen = [], set()
         for n, tab in enumerate(tabs):
             where = f'tabs[{n}]'
-            if not isinstance(tab, dict) or set(tab) != {'id', 'label', 'icon'}:
-                fail(f'{where} must be an object with exactly id, label and icon, found {tab!r}')
+            if not isinstance(tab, dict) or set(tab) - {'group'} != {'id', 'label', 'icon'}:
+                fail(f'{where} must be an object with exactly id, label and icon (and group, if wanted), found {tab!r}')
+            if 'group' in tab and not (isinstance(tab['group'], str) and GROUP.fullmatch(tab['group'])):
+                fail(f'{where} ({tab["id"]}) needs a group of 1-20 small letters, or none, found {tab["group"]!r}')
             if not isinstance(tab['id'], str) or not releases.TAB.fullmatch(tab['id']):
                 fail(f'{where} needs a tab name (lowercase letters, digits, _; its address is /<id>), found {tab["id"]!r}')
             if tab['id'] in seen:
@@ -75,7 +79,7 @@ class LabTabs:
                 fail(f'{where} ({tab["id"]}) needs an icon: a list of 1-{ICON_PATHS} SVG path data strings (the d of '
                      f'each path, the rail\'s 24 x 24 outline), found {icon!r}')
             seen.add(tab['id'])
-            self.tabs.append({'id': tab['id'], 'label': tab['label'], 'icon': list(icon)})
+            self.tabs.append({'id': tab['id'], 'label': tab['label'], 'icon': list(icon), **({'group': tab['group']} if 'group' in tab else {})})
 
     def ids(self):
         return [t['id'] for t in self.tabs]
@@ -99,7 +103,7 @@ CURRENT = load()
 def entry(tab):
     """The answer's entry of one declaration: its words and icon, and the address and page app derived from its id."""
     return {'id': tab['id'], 'label': tab['label'], 'path': f'/{tab["id"]}', 'app': f'/{tab["id"]}-app/',
-            'icon': list(tab['icon'])}
+            'icon': list(tab['icon']), **({'group': tab['group']} if 'group' in tab else {})}
 
 
 def ids():

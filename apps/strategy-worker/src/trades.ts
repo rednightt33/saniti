@@ -34,6 +34,13 @@ export function end(b: Bars, h: Held): End | null {
   }
   return null;
 }
+/** the same of the candle that still runs, `now` being the time (s): only what no later price of it can change, which is the emergency stop (or the target of a trade that has none), told when it is touched and not up to five
+    minutes later (ERRORS M1918). Its target and its stop wait for the close, as `end` reads them */
+export function endNow(f: { t: number; o: number; h: number; l: number }, h: Held, now: number): End | null {
+  if (f.t < h.entry_t) return null; const q = h.side === 'long' ? 1 : -1, bad = q > 0 ? f.l : f.h, good = q > 0 ? f.h : f.l, out = (price: number, why: Why): End => ({ t: Math.floor(Math.min(f.t + STEP, Math.max(now, f.t))), price, why });
+  if (h.emergency !== null) return q * (bad - h.emergency) <= 0 ? out(q > 0 ? Math.min(f.o, h.emergency) : Math.max(f.o, h.emergency), 'emergency') : null;
+  return h.target !== null && q * (good - h.target) >= 0 ? out(q > 0 ? Math.max(f.o, h.target) : Math.min(f.o, h.target), 'target') : null;
+}
 /** a signal as a trade entered at `entry_t`, the open of the candle after it */
 export function held(c: Compiled, p: Plan, entry_t: number): Held {
   return { side: c.setup.side, entry_t, stop: p.stop, target: p.target, emergency: p.emergency, close_tf: c.setup.stop.close_tf, until: entry_t + c.setup.hold_hours * HOUR };

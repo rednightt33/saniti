@@ -110,6 +110,11 @@ test('a trade is followed from its own prices: entered at the next open, ended a
   assert.match((room.exchange(0, [{ ...late, ticker: 'CRYPTO:NONE' }]).trades as any[])[0].error, /not read/);
 });
 
+test('an emergency stop touched in the candle that runs ends the trade then, and as the closed candle has it (ERRORS M1918)', async () => {
+  const now = 38 * DAY; let live = rowsOf(37 * DAY - 200, now, true); const room = roomAt(() => 37 * DAY, () => now, () => live); await room.tick(); const own = book.setups[0], t = b.t[now], at = (emergency: number) => (room.exchange(0, [{ id: '1', ticker: HYPE, setup: own.id, version: own.version, signal_t: t - 600, extreme: 1, atr: 1, held: { side: 'long', entry_t: t - 300, stop: 0.01, target: 9e9, emergency, close_tf: '1h', until: t + 9e5 } }]).trades[0] as any).end;
+  assert.equal(at(1e-6), undefined); live = rowsOf(37 * DAY - 200, now, true); const low = b.l[now - 1] * .9; live[live.length - 1].l = low; await room.tick(); const e = at(low * 1.001); assert.equal(e.why, 'emergency'); assert.equal(e.price, Math.min(live[live.length - 1].o, low * 1.001)); assert.ok(e.t <= t + 300);
+  assert.equal(room.exchange(0, []).rows[0].hours, own.hold_hours, 'the page names the time limit of every plan');
+});
 test('the chart: 28 days of candles once, a setup\'s panes over them, and an old trade\'s window', async () => {
   const now = b.t.length - 1, room = roomAt(() => now - 200, () => now); await room.tick(); const q = room.bars(HYPE, null)!, g = room.chart(HYPE, 'merah_a', null)!;
   assert.equal(q.n, 8064); assert.equal(q.t0 + (q.n - 1) * 300, b.t[now - 1]); assert.equal(q.c[q.n - 1], b.c[now - 1]); assert.equal(g.from_t, q.t0); assert.deepEqual(g.panes.map(p => p.n), [1, 3]); assert.equal(g.panes[1].v.length, q.n); assert.ok(g.panes[0].met.every(([a, z]) => z > a && a % 3600 === 0));
