@@ -84608,6 +84608,31 @@
    "evidence": "EXEC.md UD1152"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/screener-UD1154",
+   "finding_id": "UD1154",
+   "title": "A row of several stocks opens on its stocks",
+   "finding": "A row of a sector, an industry, an index, a group, a size or a kind of the one table opens under the finger on its stocks, each with its own figures; closes again; in the card and in the window of all rows.",
+   "fix_commits": [
+    "79bba6834"
+   ],
+   "fix_note": "EXEC UD1154; AI_SCREENER.md section 12",
+   "author_test": "By its author only: tests/free.test.ts (the stocks of every row put together are the row), panes.test.ts, the browser at 390 and 1440 px, and the page against the mockup.",
+   "recheck_action": "Five tables of your own by sector, industry and kind with two or three columns: open three rows of each on a phone and a laptop, add the stocks up against the row, sort by a head with rows open, open one in \"Show all\".",
+   "evidence": "EXEC.md UD1154"
+  },
+  {
    "run": "agent_20261231-ask",
    "open_row": "",
    "recheck": [],
