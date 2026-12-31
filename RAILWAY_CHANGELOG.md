@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — ERRORS M1889, a question for what brokers hold is told its form and asked at both levels at once; `screener-table-beta` `53634c85` on `2329d96d0`
+
+The user: "Oke, aplikasikan. beta dan ukur. Saya kasih 5 pertanyaan maksimal." (asked with the cause, what was not verified, and that the wait of 4 s goes for these questions).
+
+- **Sync:** `main` `67f4c3253` (an AI trader's journal) merged; no file of the engine in it; this branch's ERRORS M1887 became M1889.
+- **`screener-table-beta` `53634c85`** SUCCESS, listening 15:29:47 UTC (CLI upload; it was `9788515f`) with the table it had.
+- **Asked of the AI on the beta** (five questions, US$ 0.024): five right, none first "cannot"; 31.9, 9.8, 16.9, 20.4 and 6.4 s. The cost and the tokens went down, **the wait did not** (ERRORS M1889).
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, `edge-bff`. No migration, no variable.
+- **Way back:** `9788515f`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a journal of an AI trader always fits an answer (ERRORS M1887); `ai-gateway` `cd01174b` on `1eaf0747a`
 
 - **The user's go:** "Ok", to "Boleh saya buat dan pasang perbaikan jurnal itu di pintu AI (`ai-gateway`, dev)?" (asked with the cause, what gives way first, what never does, and how it would be tested).

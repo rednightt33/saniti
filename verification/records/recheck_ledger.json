@@ -83753,10 +83753,11 @@
    "finding": "\"Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?\" took 25 and 33 s on the beta, four tries, the first answer \"cannot\".",
    "fix_commits": [
     "98843a63b",
-    "5e9c39563"
+    "5e9c39563",
+    "94e0952e7"
    ],
    "fix_note": "ERRORS M1889, Solution",
-   "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs). Low with the new rule and the seconds on the beta are not measured.",
+   "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs); five questions on the beta, right at once, 6 to 32 s. The seconds are open (EXEC UD1146).",
    "recheck_action": "Ten questions for brokers at a loss or in profit, by type and clients: the seconds, the tries, and whether any is first \"cannot\"; five about stocks and brokers that are no such question.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1889"
   }
