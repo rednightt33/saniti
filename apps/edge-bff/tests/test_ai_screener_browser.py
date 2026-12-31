@@ -684,6 +684,32 @@ def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
     assert SENT[-1]['turns'] == [] and len(SCREENS) == asked
 
 
+def test_a_text_chosen_in_an_older_answer_takes_the_question_back_to_that_answer(page):
+    """The user's pictures of 2026-12-31 (ERRORS M1931): banks, then other sectors, then the text of the banks' answer chosen
+    again; the question was answered from the newest list, for the text went along without the answer it stands in."""
+    for q in ('saham bank', 'saham teknologi', 'saham energi', 'saham tambang', 'saham properti', 'saham ritel'):
+        ask(page, q)
+
+    def chosen(answer, q):
+        SENT.clear()
+        page.locator('.an').nth(answer).locator('p').first.evaluate('e => { const r = document.createRange(); r.selectNodeContents(e); const g = getSelection(); g.removeAllRanges(); g.addRange(r); e.scrollIntoView({ block: "center" }) }')
+        page.locator('.an').nth(answer).locator('p').first.click(button='right', position={'x': 20, 'y': 8})
+        page.locator('.cm [data-a="pick"]').click()
+        ask(page, q)
+        return [t['q'] for t in SENT[0]['turns']], SENT[0]['selected']
+    turns, text = chosen(0, 'yang RSI di bawah 60')
+    assert turns == ['saham bank'] and 'saham' in text, turns
+    # the answer it gave is the newest now, and a question without a chosen text goes on from it
+    SENT.clear()
+    ask(page, 'yang uptrend')
+    assert SENT[0]['turns'][-1]['q'] == 'yang RSI di bawah 60' and not SENT[0].get('selected')
+    # one in the middle takes the answers before it along; the newest is as it was
+    turns, _ = chosen(2, 'yang asingnya beli')
+    assert turns == ['saham bank', 'saham teknologi', 'saham energi'], turns
+    turns, _ = chosen(8, 'yang likuid saja')
+    assert turns[-1] == 'yang asingnya beli', turns
+
+
 def test_a_question_that_failed_is_asked_again_with_its_context(page):
     ask(page, 'rsi')
     page.unroute('**/*')
