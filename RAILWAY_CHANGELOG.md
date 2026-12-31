@@ -44,6 +44,13 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 - **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
 - **Way back:** `445a4f76`.
 
+## 2026-12-31 — EXEC-AI-TRADER, an AI that was called and does not open its account is told on Telegram (ERRORS M1876); `ai-trader-engine` `199ecab4` on `85d05a927`, and edge-bff on the beta
+
+- **The user's go (2026-12-31 WIB):** "Ok pasang, konektornya sudah saya aktifkan semua, coba cek", to "Boleh saya buat dan pasang peringatan Telegram 3 menit itu di mesin AI Trader (dev)?". The live site and the look of the page are untouched.
+- **1. `ai-trader-engine` `199ecab4`** (it was `2428e4bc`), CLI upload of `85d05a927`, SUCCESS 12:24 UTC. No migration, no variable. `/v1/state` says `unopened` for each AI.
+- **2. `edge-bff` on the beta**, which sends the AI traders' messages, by the push to `main`: one message more. An edge-bff and an engine of different versions understand each other.
+- **Rollback:** the engine's deployment named; the sender by a revert of `85d05a927`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, the guidance of the tools says what a launch asks (ERRORS M1832); `ai-gateway` `b56c276e` on `0d2a9c17a`
 
 - **The user's go (2026-12-31 WIB):** "Boleh.", to "Boleh saya hapus kalimat "strategi yang belum diuji boleh diluncurkan" dari petunjuk EDGE dan menggantinya dengan SYARAT WAJIB Anda (di dev)?". The live site, the beta's page and `ai-trader-engine` are untouched.

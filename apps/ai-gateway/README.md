@@ -74,6 +74,8 @@ of positions, of positions in a coin, of trials or of alarms, no daily loss, no 
 `app/checks.py` takes the line where it is nearer than the distance in ATR and on its side of the price; one that was passed counts for nothing. The line keeps its place when the trade goes in at another price, a distance in ATR moves with it. A target at a line nearer than 1.2 times the stop: EDGE stays out, the signal is `no_room`, follows the
 target in ATR, and is counted apart in `read_account`.
 
+An AI that was called and has not used the gateway since for 3 minutes (`OPENED_S`; the slowest of 223 took 17 s) is `unopened` in `/v1/state`: its session did not start, or stands before another account. edge-bff tells Telegram once an outage (ERRORS M1876).
+
 When nothing came for 15 minutes of a coin it holds or waits for, neither a candle nor the 5 minutes of its contract (`heard_at` of the map: a coin nobody trades is not late), whatever the reason (the service away, one coin stuck, a feed that stands still), the state says so (`prices_late`), the page turns red and Telegram is told, once however many AI traders hold the coin; so is an engine that stands still. Every candle missed is read when
 prices are back, so a stop touched meanwhile still counts at its price.
 
