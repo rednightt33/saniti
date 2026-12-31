@@ -5047,7 +5047,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Berapa kuat dukungan sebuah breakout, dan apakah bertahan.",
-"info": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah candle terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di candle itu. HAKA/HAKI: beli atau jual agresif besar ke arah tembusan. High volume: nilai transaksi besar. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran candle biasanya). New positions: open interest naik, jadi posisi baru dibuka. Spot joins: beli atau jual di spot ikut besar. Hijau tembus ke atas, merah tembus ke bawah. Bertahan kalau sekian candle berikutnya tidak ada yang ditutup kembali ke dalam, gagal kalau ada. Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya; Funding, long membayar jauh di atas biasanya (tembus ke atas) atau short yang membayar (tembus ke bawah). Menggambarkan keadaan, bukan kepastian harga lanjut.",
+"info": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah candle terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di candle itu. HAKA/HAKI: beli atau jual agresif besar ke arah tembusan. High volume: nilai transaksi besar. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran candle biasanya). New positions: open interest naik, jadi posisi baru dibuka. Spot joins: beli atau jual di spot ikut besar. Hijau tembus ke atas, merah tembus ke bawah. Bertahan kalau sekian candle berikutnya tidak ada yang ditutup kembali ke dalam, gagal kalau ada. Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya; Funding, long membayar jauh di atas biasanya (tembus ke atas) atau short yang membayar (tembus ke bawah). Menggambarkan keadaan, bukan kepastian harga lanjut. Candle tanpa breakout: kosong, atau garis tipis yang menunjukkan dukungan apa yang ada di candle itu (hijau: sisi beli, merah: sisi jual; volume ikut arah harga).",
 "display": "",
 "position": "Separate indicator pane",
 "outs": [
@@ -5643,6 +5643,20 @@
 "control": "segment",
 "drawn": true,
 "hint": "How many supports there are, or which ones"
+},
+{
+"k": "quiet",
+"label": "Candles without a breakout",
+"type": "enum",
+"def": "Empty",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Empty",
+"Thin bars"
+],
+"control": "segment",
+"drawn": true,
+"hint": "Thin bars: which supports there are on such a candle, by that candle alone. Green to the buying side, red to the selling side"
 },
 {
 "k": "mark",
