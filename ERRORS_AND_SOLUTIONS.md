@@ -26021,7 +26021,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
-### M1926 — The page said another moment, another side or another figure than what happens (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1892, M1898 of the file; C3.7, C3.8, E5.3 to E5.5, E5.10, E5.11, made again by the main agent; fixed in `3badf8b66`, `eaf41ea81`, on the branch, not deployed; tested by its author only)
+### M1926 — The page said another moment, another side or another figure than what happens (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1892, M1898 of the file; C3.7, C3.8, E5.3 to E5.5, E5.10, E5.11, made again by the main agent; fixed in `3badf8b66`, `eaf41ea81`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** "Buys at the next open" of a strategy that goes in five minutes later; "Buy signal" for a coin where one strategy bought and another sold; the closed trades and the orders without long or short; $7 on the page and $7.40 in Telegram; the last candle 11:00 on the page and 11:05 in Telegram; no time limit in Merah's plan; a stop's risk said to be without the fee.
 - **Root cause (verified: read in the code and on the page):** words and formats made for Merah, whose every row is long and goes in at once.
@@ -26030,7 +26030,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/test_strategy.py`, `tests/test_strategy_added.py`, look checks HELD, AITRADES
 - **Not covered:** nothing known.
 
-### M1925 — Two strategies added at the same moment could pass the most rows (found 2026-12-31 by a check of the Strategy Monitor the user handed in, section 7 of the file (a suspicion there), made again by the main agent; fixed in `eaf41ea81`, on the branch, not deployed; tested by its author only)
+### M1925 — Two strategies added at the same moment could pass the most rows (found 2026-12-31 by a check of the Strategy Monitor the user handed in, section 7 of the file (a suspicion there), made again by the main agent; fixed in `eaf41ea81`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** each was counted against the table without the other; the engine then refuses the table as a whole, and every AI strategy stands still. The window that adds is shut, so it never happened.
 - **Root cause (verified: the test below fails without the fix):** `add` counted and `put` wrote in two transactions, without a lock.
@@ -26039,7 +26039,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_two_added_at_once_never_pass_the_most_rows`
 - **Not covered:** nothing known.
 
-### M1924 — Twenty coins do not fit the memory of the asset-indicator-worker (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P9; D4.7, made again by the main agent; fixed in `405b84aa0`, on the branch, not deployed; tested by its author only)
+### M1924 — Twenty coins do not fit the memory of the asset-indicator-worker (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P9; D4.7, made again by the main agent; fixed in `405b84aa0`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** at 20 coins, the limit then, and the 60 rows the Setups table can hold the worker keeps 166 MB and held 221 of the 256 MB of its heap at once, before one alarm was judged; another check saw one run of two end with "JavaScript heap out of memory". The AI traders' engine asks the same process. 11 coins are read today: 166 MB at most.
 - **Root cause (verified: measured on the real files):** `MOST_COINS = 20` was measured on 2026-12-28, before the comparisons, the alarms' pasts and the Setups table came into the same process; nobody measured it again. The rows are not the cause: sixty take 2 to 3 MB.
@@ -26048,7 +26048,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `verification/strategy_monitor/check_20261231/coins_memory.ts` on the real files
 - **Not covered:** a larger heap, which is needed for more coins and costs memory: asked when the 17th coin comes.
 
-### M1923 — Sixty-four rows took up to 150 ms to sort, filter or search (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P10; E5.9, made again by the main agent; fixed in `3badf8b66`, on the branch, not deployed; tested by its author only)
+### M1923 — Sixty-four rows took up to 150 ms to sort, filter or search (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P10; E5.9, made again by the main agent; fixed in `3badf8b66`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** median 95 to 119 ms, most 150, over the page budget of 100 ms; 19 rows as now 23 to 46.
 - **Root cause (verified: measured with the page's look check, before and after):** every letter typed and every filter wrote the whole table anew and measured each of its cells again.
@@ -26057,7 +26057,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** look check part `many`: the rows are the same elements, the width stays, the median is under 100 ms
 - **Not covered:** the redraw when new figures come, about 100 ms at sixty-four rows.
 
-### M1922 — A press on a switch was lost when a new state came while it was held (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1893 of the file; E5.7, made again by the main agent; fixed in `3badf8b66`, on the branch, not deployed; tested by its author only)
+### M1922 — A press on a switch was lost when a new state came while it was held (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1893 of the file; E5.7, made again by the main agent; fixed in `3badf8b66`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** 0 of 3 presses held across a new state turned the switch, without a word: the owner may believe that trading was switched off.
 - **Root cause (verified: the test below fails without the fix):** the state that comes every five seconds draws the table anew, and the control under the finger is another element when it is let go (ERRORS M1799 on the Indicators tab).
@@ -26066,7 +26066,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `strategy_monitor/tests/look/check.mjs` part `held` (0 of 3 without the fix, 3 of 3 with it)
 - **Not covered:** nothing known.
 
-### M1921 — Nobody was told that EDGE itself had been away (found 2026-12-31 by a check of the Strategy Monitor the user handed in, section 5 of the file; D4.3, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1921 — Nobody was told that EDGE itself had been away (found 2026-12-31 by a check of the Strategy Monitor the user handed in, section 5 of the file; D4.3, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** after an hour without EDGE its open page and Telegram went on as if nothing had been missed; only single late signals said so.
 - **Root cause (verified: the test below fails without the fix):** a stop is told by EDGE; while EDGE is down nobody tells it, and when it is back the candle is new again.
@@ -26075,7 +26075,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_that_edge_itself_was_away_is_told_once`
 - **Not covered:** it is told when EDGE is back, not while it is away.
 
-### M1920 — Paper's risk was 2% for every AI strategy, whatever its AI had chosen (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P2, K1; C3.2, made again by the main agent; fixed in `eda24bbbe`, `3badf8b66`, on the branch, not deployed; tested by its author only)
+### M1920 — Paper's risk was 2% for every AI strategy, whatever its AI had chosen (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P2, K1; C3.2, made again by the main agent; fixed in `eda24bbbe`, `3badf8b66`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** "Long terjebak" risked $20 a trade where its AI chose 1.5% ($15); "Pantulan funding" $20 on BTC and ETH where it chose 2.5% ($25).
 - **Root cause (verified: the test below fails without the fix):** `strategy_added.py` gave every strategy the same start (`PAPER`); `entry.risk_pct` and `entry.risks` were read by nobody.
@@ -26084,7 +26084,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_the_risk_of_a_trade_is_the_one_its_ai_chose_for_that_coin`, look check HELD
 - **Not covered:** nothing known.
 
-### M1919 — Two measures of R side by side in "Against the backtest" (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P7, C3.3, C3.4, made again by the main agent; fixed in `eda24bbbe`, `eaf41ea81`, `be44dfa36`, on the branch, not deployed; tested by its author only)
+### M1919 — Two measures of R side by side in "Against the backtest" (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P7, C3.3, C3.4, made again by the main agent; fixed in `eda24bbbe`, `eaf41ea81`, `be44dfa36`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** the same stopped trade was −1.2R in Paper and −1.0R in the count of its past; "Long terjebak" had no expectancy beside it.
 - **Root cause (verified: the test below fails without the fix):** the count of the past, and the AI traders' own risk, have both fees in 1R; Paper divided by the distance of the stop alone. RAY's figures were stored without the sums the average in R comes from.
@@ -26093,7 +26093,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_paper_counts_in_the_same_r_as_the_past_beside_it`, `test_a_coin_counted_without_its_sums_leaves_the_profit_factor`
 - **Not covered:** trades that were open before the change keep the size they were opened with.
 
-### M1918 — A touched stop was told when its candle closed, and a coin's price stood still in between (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P5, part of M1888 of the file; B2.7, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1918 — A touched stop was told when its candle closed, and a coin's price stood still in between (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P5, part of M1888 of the file; B2.7, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a stop touched in the first minute of a 5-minute candle was found and told up to five minutes later; the page showed the trade open and past its stop. The price of the AI strategies' coins moved once in five minutes.
 - **Root cause (verified: the tests below fail without the fix, and measured on the real market):** both engines followed trades on closed candles only, and the asset-indicator-worker read a coin whole when a candle closed and not at all in between.
@@ -26102,7 +26102,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/setups.test.ts` (the candle that runs), `apps/strategy-worker/tests/trades.test.ts`; on the real market `verification/strategy_monitor/check_20261231/entry_open.py`
 - **Not covered:** a target is told up to five minutes after it was touched, by design.
 
-### M1917 — A coin two engines read was shown as the one that had stopped (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1891, M1895 of the file; E5.2, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1917 — A coin two engines read was shown as the one that had stopped (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1891, M1895 of the file; E5.2, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** Merah's engine silent: the price, the result and the chart of an AI strategy's trade on HYPE stood still while its own engine read on. And an engine that answers with candles that stand still was told by nobody where the other went on.
 - **Root cause (verified: the test below fails without the fix):** `merged` took the first engine of the list for the coin, and the stop was judged on that one alone (M1899 covered only an engine that gives no answer).
@@ -26111,7 +26111,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_coin_two_engines_read_is_shown_as_the_one_that_goes_on_reads_it`, `test_an_engine_whose_candles_stand_still_is_told_though_the_other_reads_the_coin`, look check HELD
 - **Not covered:** nothing known.
 
-### M1916 — Two strategies of one name on one candle got one message (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1898 of the file; A1.6, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1916 — Two strategies of one name on one candle got one message (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1898 of the file; A1.6, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** the second message was dropped by the outbox, which keeps one of an id.
 - **Root cause (verified: the test below fails without the fix):** the id was made of the names; two strategies may have one name.
@@ -26120,7 +26120,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_two_strategies_of_one_name_have_a_message_each`
 - **Not covered:** nothing known.
 
-### M1915 — Five small ones where an engine or the database comes back (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1897 of the file; D4.10, D4.11, D4.13, D4.14, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1915 — Five small ones where an engine or the database comes back (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1897 of the file; D4.10, D4.11, D4.13, D4.14, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** the rows of an engine that has just started vanished; a "signal alone" message was lost when the database refused its transaction; a strategy taken off while its engine was down was bought when it came back; the chart of a row and that of its trade were one kept answer; with the database away the page said that all is well.
 - **Root cause (verified: the test below fails without the fix):** an answer without a row read as "no row"; a note in memory written before the transaction ended; "taken off" asked only while no price had come; a cache key without all its answer depends on; an exception that left `reachable` as it was.
@@ -26129,7 +26129,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** five tests of `tests/test_strategy_added.py` that name M1915
 - **Not covered:** nothing known.
 
-### M1914 — One trade, signal or rule with broken figures stopped every strategy of both engines (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1896 of the file; D4.5, made again by the main agent; fixed in `eda24bbbe`, `be44dfa36`, on the branch, not deployed; tested by its author only)
+### M1914 — One trade, signal or rule with broken figures stopped every strategy of both engines (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1896 of the file; D4.5, made again by the main agent; fixed in `eda24bbbe`, `be44dfa36`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a target under 0, or a signal that is not whole: for as long as it came no signal was stored, no end was found and no message went out, and the page said that all is well. Not seen in the real data.
 - **Root cause (verified: the test below fails without the fix):** all of one exchange is one transaction, and one refusal took all of it back; in the asset-indicator-worker one broken rule failed the whole answer.
@@ -26138,7 +26138,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_figures_the_table_refuses_cost_no_other_trade_no_signal_and_no_message`, `tests/setups.test.ts` (a rule that cannot be read)
 - **Not covered:** a figure that is whole and wrong.
 
-### M1913 — A coin nobody trades was gone in at hours after its signal (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P6; C3.6, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1913 — A coin nobody trades was gone in at hours after its signal (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P6; C3.6, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** three hours without a 5-minute candle after a signal: Paper went in at the first price that came. The count of the past leaves such a trade out.
 - **Root cause (verified: the test below fails without the fix):** `follow` took the first candle from the due time on, however late; the ten minutes of M1901 measure how late a price is read, not how late it exists.
@@ -26147,7 +26147,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/setups.test.ts` (a rule of one hour leaves it out, one of four hours takes it), `test_a_coin_nobody_trades_after_its_signal_is_not_bought_hours_later`
 - **Not covered:** nothing known.
 
-### M1912 — The reason a signal was declined waited for another strategy's price (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P4; A1.4, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1912 — The reason a signal was declined waited for another strategy's price (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P4; A1.4, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** two strategies on one candle, one taken and one switched off: the word about the second came with the first one's price five minutes later, and hours later where its engine went down.
 - **Root cause (verified: the test below fails without the fix):** one message a candle (UD1003) was made for Merah, whose price comes within seconds; the strategies of the AI traders go in five minutes later.
@@ -26156,7 +26156,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_what_paper_declined_does_not_wait_for_the_price_of_another`
 - **Not covered:** nothing known.
 
-### M1911 — A signal the candles took back before its entry was bought all the same (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P3, K3; A1.8, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1911 — A signal the candles took back before its entry was bought all the same (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P3, K3; A1.8, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a candle corrected in the five minutes between a signal and its entry: the row said the signal was gone, and the trade opened on it.
 - **Root cause (verified: the test below fails without the fix):** `follow` wrote the entry before the exchange looked which signals were gone, and never read `gone_at`.
@@ -26165,7 +26165,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_signal_its_candles_take_back_before_the_entry_is_not_bought`
 - **Not covered:** a correction after the entry: the trade stands and is marked, as before.
 
-### M1910 — Paper held a long and a short of one AI trader on one coin, which its rule forbids (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P1, K6, made again by the main agent; fixed in `eda24bbbe`, on the branch, not deployed; tested by its author only)
+### M1910 — Paper held a long and a short of one AI trader on one coin, which its rule forbids (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P1, K6, made again by the main agent; fixed in `eda24bbbe`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** `ai_366` (long) and `ai_457` (short) are both Claude 7's and both stand on ETH; a signal of each opened a trade of each. Not seen on the beta: made with the real Keeper.
 - **Root cause (verified: the test below fails without the fix):** `Keeper.skip` compared the coin and the strategy; `one_at_a_time: "coin"` of the rule (no trade while any of that AI is open on the coin, `apps/ai-gateway/app/alarms.py`, `engine/desk.py` `holds`) was read by nobody.
@@ -26174,7 +26174,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_one_trade_a_coin_of_an_ai_whose_rule_says_so`
 - **Not covered:** nothing known.
 
-### M1909 — A close could be judged on another coin's candle of before (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A1-3; fixed in `e5b193fdf`, on the branch, not deployed; tested by its author only)
+### M1909 — A close could be judged on another coin's candle of before (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A1-3; fixed in `e5b193fdf`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** suspected by the check and shown on made-up data by the main agent: a strategy that reads BTC's 4-hour candle beside its own, asked in the moment its own candle is computed and BTC's is not, gave a signal on BTC's candle of before. The 15 rows cannot show it: the one that reads BTC (Long terjebak) also waits for futures figures, which come later than any candle.
 - **Root cause (verified):** `Setups.read` took the last candle that is there; the AI traders' own check (`Room.check`) waits for every candle that closes at the moment.
@@ -26183,7 +26183,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/setups.test.ts`; it fails with the wait taken out.
 - **Not covered:** nothing known.
 
-### M1908 — A pause or a switch between a signal and its entry did not stop the purchase (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3 (hard cases); fixed in `4c5c911cf`, on the branch, not deployed; tested by its author only)
+### M1908 — A pause or a switch between a signal and its entry did not stop the purchase (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3 (hard cases); fixed in `4c5c911cf`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a strategy of an AI trader goes in five minutes after its signal; paused in between, it bought.
 - **Root cause (verified):** the switches were read when the signal is stored. For Merah a few seconds lie between, and the document said so.
@@ -26192,7 +26192,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_what_is_shut_while_a_trade_waits_for_its_entry_is_not_bought`.
 - **Not covered:** nothing known.
 
-### M1907 — A trade whose entry candle is missing from a later publication was never followed again (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3-4; fixed in `4c5c911cf`, on the branch, not deployed; tested by its author only)
+### M1907 — A trade whose entry candle is missing from a later publication was never followed again (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3-4; fixed in `4c5c911cf`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** no stop, target or time would have ended it, and it held one of the six places. Not seen on the beta.
 - **Root cause (verified):** `follow` asked for the very candle the trade went in at.
@@ -26201,7 +26201,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/setups.test.ts`.
 - **Not covered:** an entry older than every candle held: said once in the log, as before.
 
-### M1906 — The past of "Pantulan funding" held trades that overlap, which Paper never opens (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3-3, A3-5; fixed in `4c5c911cf`, on the branch, not deployed; tested by its author only)
+### M1906 — The past of "Pantulan funding" held trades that overlap, which Paper never opens (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A3-3, A3-5; fixed in `4c5c911cf`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** ETH stood with 55 trades, +1.98% each, profit factor 2.48 and the best mark; with one trade at a time it is 45, +1.62%, 2.09, the 95% range from 0.00. BTC 29 and +1.40% are 25 and +1.08%, RAY 15 and +2.32% are 12 and +2.82%.
 - **Root cause (verified):** `replay.ts` leaves a signal out while a trade is open only where the rule says `one_at_a_time`; that of `ai_163` does not, and Paper always holds one trade a coin. The author's own table of 2026-12-31 (`per_coin_2026-12-31.txt`, "one at a time") showed both figures, and the other one went on the table.
@@ -26211,7 +26211,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the figures on the AI Trader page itself stay as its AI counts them.
 - **Lesson:** two figures of one thing in one's own table are a question, not a footnote.
 
-### M1905 — Backend tests red since UD1120: EDGE's login was refused two relations it may read (found 2026-12-31 by the check of the Strategy Monitor the user ordered, the main agent, from the run of `8e35ad8e3`; fixed in `2eb0ba5a3`, on the branch, not deployed; tested by its author only)
+### M1905 — Backend tests red since UD1120: EDGE's login was refused two relations it may read (found 2026-12-31 by the check of the Strategy Monitor the user ordered, the main agent, from the run of `8e35ad8e3`; fixed in `2eb0ba5a3`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** `main`: "EDGE has unexpected reachable relations; provisioning rolled back" in both parts of the edge-bff suite.
 - **Root cause (verified):** `20261231_150` gives edge-bff `strategy_added` and the view `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists what the login may reach, and nobody added them. Only the tests that provision a login show it, and they were not among those run before the deploy.
@@ -26221,7 +26221,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** nothing known.
 - **Lesson:** a migration that grants something to edge-bff runs the provisioning tests.
 
-### M1904 — An answer that took longer than ten seconds was thrown away and asked for again (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-7; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1904 — An answer that took longer than ten seconds was thrown away and asked for again (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-7; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** 60 rows took 11 to 36 s on a slow machine (4 to 5 s on another), the 15 rows of today 2.3 to 9.0 s there; edge-bff waits ten. On the beta no answer was lost since its start.
 - **Root cause (verified):** one timeout for how long an exchange waits and for how long an engine may take, and the engines were asked one after the other, so a slow one also held the other's signals up.
@@ -26230,7 +26230,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_an_engine_that_takes_long_holds_the_other_up_no_longer_than_an_exchange_waits`.
 - **Not covered:** the time the worker takes for 60 rows itself.
 
-### M1903 — A new version of a strategy could hold a second trade on a coin beside the old one's (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-6; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1903 — A new version of a strategy could hold a second trade on a coin beside the old one's (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-6; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** taken off with a trade open and added in its next version, the strategy bought the same coin again.
 - **Root cause (verified):** each version is a setup of its own, and "one trade a coin" was asked of the setup.
@@ -26239,7 +26239,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_new_version_of_a_strategy_holds_no_second_trade_beside_the_old_ones`.
 - **Not covered:** nothing known.
 
-### M1902 — A signal's message was given up after two and a half minutes (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-5; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1902 — A signal's message was given up after two and a half minutes (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-5; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** with Telegram failing for 2.6 minutes the message ended as failed; the trade was open, the page said "linked", nothing told of it.
 - **Root cause (verified):** the sender of the alerts gives up after four tries, and the bot of the signals took that over.
@@ -26248,7 +26248,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_the_signals_have_a_bot_of_their_own` (six failures, then expired), look check `telegram`.
 - **Not covered:** a message Telegram refuses as malformed ends at once.
 
-### M1901 — An entry learned hours late was a trade, and could close in the same moment (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-4; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1901 — An entry learned hours late was a trade, and could close in the same moment (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-4; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** the engine died after a signal and came back three hours later: "Paper bought at 13,496.38" at 23:00 for an entry of 20:05, and at once "closed, +1.05%".
 - **Root cause (verified):** the ten minutes held for a signal, not for its entry.
@@ -26257,7 +26257,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_one_engine_away_leaves_the_other_at_work`.
 - **Not covered:** nothing known.
 
-### M1900 — A switch turned while one engine was silent erased the settings of its setups (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-3; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1900 — A switch turned while one engine was silent erased the settings of its setups (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-3; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** after a start of edge-bff with one engine away, one switch or Save removed the other engine's setups from the settings: rows switched off and "Signals only" traded again, a risk of 0.5% was 2%.
 - **Root cause (verified):** `settings_with_defaults` kept only the setups the engines had answered with, and both writers stored that.
@@ -26266,7 +26266,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_switch_and_a_save_keep_what_an_engine_that_is_away_is_set_to`, each engine in turn.
 - **Not covered:** settings of a setup that never comes back stay stored; they do nothing.
 
-### M1899 — "Strategy engine runs again" while it was dead: the other engine read the same coin (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-1; fixed in `967646197`, on the branch, not deployed; tested by its author only)
+### M1899 — "Strategy engine runs again" while it was dead: the other engine read the same coin (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A4-1; fixed in `967646197`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** strategy-worker dead, edge-bff started anew: Telegram said that HYPE's engine runs again, or never that it had stopped, and the four rows of Merah were gone from the page.
 - **Root cause (verified):** the health of a coin was one figure, and since `ai_288` stands on HYPE two engines read it: the living one's candle was taken for both. While edge-bff ran on, the dead one's last answer hid it.
@@ -26275,7 +26275,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_coin_two_engines_read_stands_still_for_the_one_that_is_away`, each engine in turn, with a start of edge-bff in between.
 - **Not covered:** the rows of an engine that never answered since the start are missing until it does.
 
-### M1898 — Two reasons for a signal without a trade were kept and not told (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-3, A4 (the user's rule: every reason is kept and told); fixed in `ec880cb15`, on the branch, not deployed; tested by its author only)
+### M1898 — Two reasons for a signal without a trade were kept and not told (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-3, A4 (the user's rule: every reason is kept and told); fixed in `ec880cb15`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a signal read more than ten minutes late, or whose stop was too far at its close, stood under "Show skipped" and no message said so.
 - **Root cause (verified):** decided so on 2026-12-28 (STRATEGY_FORMULAS section 8); the user's order of 2026-12-31 asks for every reason: "Alasannya harus tersimpan dan diberitahukan".
@@ -26284,7 +26284,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_why_paper_does_not_buy`, `test_a_signal_seen_late_or_from_before_the_start_is_not_bought`, and the run on a year of candles, where every signal is in exactly one message.
 - **Not covered:** after days of standstill each missed candle is a message of its own.
 
-### M1897 — Futures figures that stopped were shown as today's, and nobody was told (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-3; fixed in `ec880cb15`, on the branch, not deployed; tested by its author only)
+### M1897 — Futures figures that stopped were shown as today's, and nobody was told (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-3; fixed in `ec880cb15`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** with the feed of the contracts dead and the candles alive, a row went on for three hours with the last open interest, "Live", and no message; four of the five strategies read such a figure and could give no signal.
 - **Root cause (verified):** the health of the page and of Telegram was read from the candles alone.
@@ -26294,7 +26294,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the funding rate alone standing still: it comes from the same feed.
 - **Lesson:** each source a row reads has an age.
 
-### M1896 — A close was judged on an open interest that was not whole (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-4; fixed in `ec880cb15`, on the branch, not deployed; tested by its author only)
+### M1896 — A close was judged on an open interest that was not whole (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-4; fixed in `ec880cb15`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** where the open interest of a close comes later than two minutes, the change was read as 2.70% and was 2.95% in the end. No wrong signal was seen; one was possible.
 - **Root cause (verified):** `room.ts` waited 120 s for a missing reading, and its feed asks for it once more after 130 s (`asset-derivative-feed` `FILL_AT`).
@@ -26304,7 +26304,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a reading that comes later than that is still read without.
 - **Lesson:** a wait is longer than the last try of what it waits for.
 
-### M1895 — The conditions of a row were written over each other on a low laptop window (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-4, A5-8, A5-9; fixed in `24e9f0e0f`, on the branch, not deployed; tested by its author only)
+### M1895 — The conditions of a row were written over each other on a low laptop window (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-4, A5-8, A5-9; fixed in `24e9f0e0f`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** at 1011 to 1280 px wide and 657 to 800 px high, 4 to 15 of 19 rows had the words of one condition over the next. At 1011 px the fifth figure box ran under the chart, the strategy filter touched its card's edge, and a short's target stood over its entry on a low chart.
 - **Root cause (verified):** the list gave its rows a least height in px instead of that of their words, so a rule of three lines shrank to one; the levels past the chart's edge were sorted by where they are drawn, not by their price. The figure boxes came with M1927's own fix, measured from 1096 px up.
@@ -26314,7 +26314,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** nothing known.
 - **Lesson:** a list is measured with its longest words in its lowest window.
 
-### M1894 — The Orders list showed a stop as filled at its own price where the price had jumped over it (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-7; fixed in `24e9f0e0f`, on the branch, not deployed; tested by its author only)
+### M1894 — The Orders list showed a stop as filled at its own price where the price had jumped over it (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-7; fixed in `24e9f0e0f`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a short with its stop at 3,074.14 that ended at 3,081.20: Orders said 3,074.14, the trade 3,081.20.
 - **Root cause (verified):** `ordersOf` (`strategy_monitor/src/model.ts`) wrote the order's own price whatever it was filled at.
@@ -26324,7 +26324,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** nothing known.
 - **Lesson:** an order that is filled has a fill price.
 
-### M1893 — One entry price in a message for two strategies that went in at two (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-5, A5-6, A5-3; fixed in `24e9f0e0f`, on the branch, not deployed; tested by its author only)
+### M1893 — One entry price in a message for two strategies that went in at two (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-5, A5-6, A5-3; fixed in `24e9f0e0f`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** Merah A and Short bayar on one candle of HYPE, both entries read in one answer: "Paper bought at 31.46" for both, the second bought at 31.47. No message said when a trade went in or ended, and a short was a "sell signal".
 - **Root cause (verified):** `signal_message` took the price of the group's first member for the head. It was written when all setups went in at the next candle; those of the AI traders go in one candle later.
@@ -26334,7 +26334,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** nothing known.
 - **Lesson:** a message that groups is read again when a member may differ.
 
-### M1892 — A trade whose strategy left the table lost its name and the digits of its prices (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-2, A4-6; fixed in `24e9f0e0f`, on the branch, not deployed; tested by its author only)
+### M1892 — A trade whose strategy left the table lost its name and the digits of its prices (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A5-2, A4-6; fixed in `24e9f0e0f`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** taken off or replaced by a new version, "Tembus 20 hari" became `ai_354` and PEPE's entry, stop and target 0.00.
 - **Root cause (verified):** the page took names and decimals from what the engines watch now; a trade that is over, or of a strategy taken off, is watched by none, and the fallback was two decimals and the id. The asset-indicator-worker also answered two decimals for a coin it held no candle of yet.
@@ -26344,7 +26344,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** nothing known.
 - **Lesson:** what a stored thing needs to be shown is stored with it, or derived from it.
 
-### M1928 — The entry of an AI trader's strategy was told five minutes after its price stood (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-1, A2-2, A4-2, A5-1, A5-3; fixed in `24e9f0e0f`, on the branch, not deployed; tested by its author only)
+### M1928 — The entry of an AI trader's strategy was told five minutes after its price stood (found 2026-12-31 by the check of the Strategy Monitor the user ordered, agents_20261231-strategy A2-1, A2-2, A4-2, A5-1, A5-3; fixed in `24e9f0e0f`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
 - **Symptom:** a signal of 11:00 goes in at the open of 11:05. The owner first heard at 11:06 ("Paper enters at the next candle", which ran already), then the price, stop and target at 11:10.
 - **Root cause (verified):** `apps/asset-indicator-worker/src/setups.ts` `follow` took the entry from closed candles only, though Redis holds the open of the candle that runs from its first trade; the strategy-worker reads that one, so Merah was told in 9 to 27 s. The comparison with the count of the past could not show it: the price is the same, only the moment differs.
@@ -26354,7 +26354,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a stop or a target that is touched is told when its 5-minute candle closes, for Merah too: up to five minutes later (as designed).
 - **Lesson:** a figure is compared with its reference for its value and for the moment it is there.
 
-### M1927 — On a phone the rows of Trading settings lay over each other, and prices of a coin under a cent over their neighbours (found 2026-12-31 by the author's own pass over KNOWN_SLOP's checklist before a check of the user; fixed in `f02f1b869`, on the branch, not deployed)
+### M1927 — On a phone the rows of Trading settings lay over each other, and prices of a coin under a cent over their neighbours (found 2026-12-31 by the author's own pass over KNOWN_SLOP's checklist before a check of the user; fixed in `f02f1b869`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`))
 
 - **Symptom:** at 390 and 360 px each of the nine rows of the window Trading settings lies over the next one (three lines in 30 px). In the tab Trades "Stop 0.000006863" and "Target 0.000015545" touch or overlap, the columns after them end past the card (Time left cut at 1440 px), and the closed trades run 50 to 80 px past a phone's card. The explanation "Joined: on one candle" under the setups ran off a phone's screen.
 - **Root cause (verified):** all three were measured with Merah on HYPE alone: four short rows, prices of five digits. With nine rows the window reaches its greatest height and its grid gives the rows less than they hold; `min-height:30px`, added with UD1120 for the wide window, held only the one line of a wide one. The tables take the widest text of each column and had no way to give way when the figures need more than the card.
@@ -28981,7 +28981,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
 - **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
 
-### M1889 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after half a minute and a first answer of "cannot" (found 2026-12-31 by the agent, reading the answers after a deploy; the first "cannot" fixed the same day in `98843a63b` and `5e9c39563`, in the engine `screener-table-beta` `53634c85`; a second round for a table left out fixed in `94e0952e7`, which it does not run yet; **the seconds OPEN**, EXEC UD1146; tested by its author only)
+### M1889 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after half a minute and a first answer of "cannot" (found 2026-12-31 by the agent, reading the answers after a deploy; the first "cannot" fixed the same day in `98843a63b` and `5e9c39563`, on the beta in its commit `6f7451a3c` and in the engine `screener-table-beta` `53634c85`, uploaded 15:29 UTC; a second round for a table left out fixed in `94e0952e7`, which it does not run yet; **the seconds OPEN**, EXEC UD1146; tested by its author only)
 
 - **Symptom:** asked twice on the beta: 25 and 33 seconds, four tries, US$ 0.014 to 0.015; other questions of the same kind take 2 to 15 seconds. The log has `refused_at=["missing"]`.
 - **Verified root cause (the model's own words, read through `ask_trial`, five questions, US$ 0.010):** (1) on Low, whose answer comes first, it wrote "cannot", missing "data broker asing", with the stocks filled in rightly. The rules told it to: point 5 (`context.ts`) had "broker asing" beside another kind of broker as "cannot", while the user had agreed that it is that type of broker for foreign clients (EXEC UD1141). (2) The refusal that sent it back named figures of another kind (FL11, FL26), so the second answer was no table either and was put right by the program. (3) On High it answers right, after 6,947 tokens of thought and 30 s.
@@ -28996,7 +28996,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **What is left:** the thought of the model where the program has the form already. Two ways, for the user to choose (EXEC UD1146).
 - **Lesson:** read what the model wrote before naming why it was slow; and tokens a second are the provider's of that minute, so a promise in seconds is measured before it is made.
 
-### M1929 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5`, on the branch, not deployed, EXEC UD1147; tested by its author only)
+### M1929 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5` and `762c238f0`, on the branch, not deployed, EXEC UD1147; tested by its author only)
 
 - **Symptom:** the list for ZP-F began with AMOR, traded for Rp 54.9 million a day; the question that went on from it gave seven stocks "dari 521", none of them of the ten.
 - **Verified root cause (simulated without a model, and the beta's log, 16:09 and 16:10 UTC, `refused_at` "rank.set clients" and "same"):** the program sent both answers back, and what came after was not checked. (1) `again()` (chat.ts:361) refuses "same" true beside a condition, and `changed()` (free-said.ts:127) gives way to a topic: a condition alone is taken, a topic alone is taken, both together have no way through, and the refusal itself asks for "same false and the whole screen". (2) the 13 checks of chat.ts:687 and `lost()` run on the first answer alone (`k ? null`), so FL11 in percent passed on the second, where the rule for rupiah (M1640) stands. In rupiah ZP's foreign clients bought most of BBRI (434 billion), BBCA (413) and TLKM (141) over the same five days. Not verified: the words of the model's first answers, which the log does not hold.
@@ -29086,19 +29086,20 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
 - **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
-### M1890 — On a phone no axis of a lightweight-charts chart could be stretched, and the check of the rule had left that chart out (found 2026-12-31 by the user on the beta, on an iPhone: "y axis tidak bisa ke kecilin/ besari khusus charr termian, dan chart lainnya juga sptnya yg tradingview"; fixed on the branch `claude/mobile-look-1798704306`, `c43cf1549`; tested by the author only)
+### M1890 — On a phone no axis of a lightweight-charts chart could be stretched, and the check of the rule had left that chart out (found 2026-12-31 by the user on the beta, on an iPhone: "y axis tidak bisa ke kecilin/ besari khusus charr termian, dan chart lainnya juga sptnya yg tradingview"; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
 
 - **Symptom:** a finger dragged along the price axis, or along the dates' axis, did nothing. A mouse did both.
 - **Verified root cause (code, measured with real touches):** `shared/smooth-nav.ts` takes the mouse from the library and turns the library's own axis drag off for it; that option is one for mouse and finger. The module took presses of a mouse only, so an axis answered to nobody under a finger. It was so since the module came (2026-12-12).
 - **General class:** a module that takes one kind of pointer from a library whose switch covers every kind. It can meet every option of the library that names no pointer (`handleScale`, `handleScroll`), and every chart that takes the module.
 - **Why it was not seen:** CHART_INTERACTIONS C12 said "a finger does on every chart of the module what it does on the Terminal's main chart", and `finger_check.mjs` leaves that very chart out ("has its own").
 - **Solution (permanent, in the shared module):** a finger on an axis is the module's: up and down stretches a price axis, sideways the dates', at the mouse's own speed; two taps give the axis back; with an axis set by hand a finger in the plot moves the prices too where nothing around the chart scrolls. In the plot touch stays the library's.
-- **Covers:** the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart (card and window) and every chart that takes the module later. **Not:** the charts of `shared/chart-zoom.ts` (Sector Analysis, Pattern Scan, Leaderboard, Overview, the Strategy Monitor), where up and down is the page's scroll by rule C12: a question for the user. A pane whose scale is hidden on a phone (RSI, MACD) has no axis to drag.
+- **Covers:** the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart (card and window) and every chart that takes the module later. The charts of `shared/chart-zoom.ts` (Sector Analysis, Pattern Scan, Leaderboard, Overview, Broker P&L, the Strategy Monitor, the Terminal's small ones), where rule C12 kept up and down for the page: the user's "chart lainnya samakan juga", done in `cf2612dad`, on the beta since `7c5f4dff9`. **Not:** a pane whose scale is hidden on a phone (RSI, MACD) has no axis to drag.
 - **Verified:** `verification/charts/axis_finger.mjs`, used by `verification/mobile_look/terminal_check.mjs` (390 x 844 and 360 x 640) and `verification/charts/axis_check.mjs` (Broker P&L): the span after a finger's drag is the mouse's, to 2 %.
-- **Status:** on the branch.
+- **Status:** on the beta (`edge-bff` `5290f1df`, 2026-12-31).
+- **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
-### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed on the branch `claude/mobile-look-1798704306`, `c43cf1549`; tested by the author only)
+### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
 
 - **Symptom:** at 390 x 760 px and taller, as an iPhone is, the chart began 98 px from the left; at 390 x 700 and shorter 56 px.
 - **Verified root cause (measured):** the charts share one column, as wide as the widest word on it. On a tall screen the Flow Timeline stands under the chart, its figures "−Rp 491.5B" filled up to ten characters. EXEC-MOBILE-LOOK stage 3 was checked at 716 and 640 px of height, where the Flow Timeline has no room, and said "the chart starts right after its prices".
@@ -29106,7 +29107,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** on a phone an amount on a Flow axis is written without "Rp" (its title says it), as short as it is, whole from 100 up (`context.ts` `axisRupiah`). When the phone is turned, the words are written anew and the column is measured again once the page has settled: the library keeps words of before for about a tenth of a second.
 - **Covers:** the Flow Timeline and those of compared assets. **Not:** a price longer than eight characters (a coin in millionths), whose column is as wide as the price.
 - **Verified:** `terminal_check.mjs` at 390 x 844: 56 to 60 px, also after a week's candles and after turning the phone and back.
-- **Status:** on the branch.
+- **Status:** on the beta (`edge-bff` `5290f1df`, 2026-12-31).
 - **Lesson:** a phone's look is checked at a short and at a tall height, not at two widths only.
 
 ### M1885 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61`, on the beta since `67eadccce`; tested by the author only)

@@ -32297,7 +32297,7 @@ ends; robustness; look and messages), read and test only; every finding verified
 
 Result (run `agents_20261231-strategy`): 28 findings, 18 different problems; none was refuted, one was a suspicion the main agent then proved on made-up data (M1909). Six of the 28 are one thing, M1928. Fixed on the branch with their tests, ERRORS M1892 to M1909 and M1928, M1905 found by the main agent (CI). What was right: every signal of Merah and of the AI strategies that could be held against the count of the
 past, 4 of 4 and 32 of 32 entries (price and minute) against the raw candles, 24 and 90 trades computed anew without the engine (stop, target, size, end, result: no difference), 420 candles with each machine stopped and started (no signal lost, no trade doubled). The fixes were tested by their author only, and on the real market by `check_20261231/entry_open.py` (13:15 UTC, a copy of the worker at `e5b193fdf`): the entry of all seven coins known 7 to 41 s after its candle opened (median 12.5), at the price the candle still had once it closed; the 15 rows' signals of 26 days equal to the count of the past (9 of 9). A second round needs the user's yes.
-Changed by the order itself: every reason a signal is not taken is told, late and too-far ones too. To be deployed with the user's go: edge-bff, the asset-indicator-worker, the migration `20261231_160` (the figures of "Pantulan funding", M1906).
+Changed by the order itself: every reason a signal is not taken is told, late and too-far ones too. On the beta since 2026-12-31 16:07 UTC with the list below (`6f7451a3c`, RAILWAY_CHANGELOG.md).
 
 **A second list of findings, handed in by the user (2026-12-31):** "Selain yang kamu temukan, coba tinjau juga temuan terlampir apakah memang benar. Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas." The file `STRATEGY_MONITOR_MASALAH.md` is another session's check of the same page
 (five agents, its own fixes on `claude/loving-thompson-hngr6i`, never deployed; its ERRORS numbers M1887 to M1899 and its ledger keys stand on that branch alone). Each finding was made again on this branch before it was taken: its fixes are here, written for this code, and that branch is not merged. This is also the go for the deploy to the beta.
@@ -32324,6 +32324,7 @@ Changed by the order itself: every reason a signal is not taken is told, late an
 
 On the real market (`check_20261231/entry_open.py`, 15:33 to 16:05 UTC, a copy of the worker at `3e48036a4`): the entry of the seven coins known 4.3 to 15.7 s after its candle opened (median 5.8; 12.5 before), at the price the candle had once it closed; a stop touched in the running candle told 17 s into it and the same after its close, 7 of 7; the 15 rows' signals of
 26 days equal to the count of the past (9 of 9); the sums of the 14 rows stored with them the same to the fourth decimal.
+**On the beta since 2026-12-31 16:07 UTC** (`6f7451a3c`: edge-bff, the asset-indicator-worker, the strategy-worker, the migrations `20261231_160`, `170`, `180`); tested by its author only, waiting in RECHECK.md for a round the user orders.
 Still true and told to the user: a target is told up to five minutes after it was touched; what no one has checked (Telegram's own drawing of the messages, a real AI signal from its close to its message) waits for the first real signal.
 
 Not applied, told to the user: "average win rate per average loss. Paling sedikit 2 kali" (cut off, not sent again): five of the 15 are under 2 (Pantulan funding ETH 1.53, BTC 1.08, RAY 1.91; Tembus 20 hari ETH 1.82; Short bayar ETH 1.77).
@@ -33203,12 +33204,11 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Menu kiri (user: "gimana caranya kita bisa mendisplay panel ini agar tidak terlihat terlalu flat", sepuluh opsi, lalu "1 aja"):** opsi 1, "Grup berjudul": Market, Stocks, Brokers, AI and signals; yang terbuka ditandai garis, tebal dan tinta. Kelompoknya di
   `static/edge-app.js` `PAGE_GROUPS`; tab lab menyebut kelompoknya di `catalog/lab_tabs.json` (`group`); halaman tanpa kelompok muncul terakhir di bawah "More". Beda dari gambar: tinggi baris 44 px (gambar 40), karena aturan sentuh 44 px (UD72). Panah kecil di atas
   baris bawah diganti ujung daftar yang memudar. Menu desktop tidak berubah.
-- **Status:** di branch, belum di beta.
+- **Status:** di beta sejak 2026-12-31 (`27a1de024`; go user: "ok pasang ke beta, chart lainnya samakan juga").
+- **Chart buatan EDGE sendiri** (user: "chart lainnya samakan juga"): sumbu harganya sekarang ikut jari dengan aturan yang sama, 34 chart dicoba dengan sentuhan peramban (`cf2612dad`). Di beta sejak 2026-12-31 (`7c5f4dff9`; go user: "ok pasang ke beta").
 
 ### Menunggu user
 
-- Izin memasang perbaikan sumbu dan menu berkelompok ke beta.
-- Sumbu harga dengan jari di chart buatan EDGE sendiri (Sector Analysis, Pattern Scan, Leaderboard, Overview, Strategy Monitor): sekarang naik-turun di sana adalah gulir halaman.
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
 - Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).

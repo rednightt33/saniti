@@ -357,7 +357,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 57 | 0 | 8 | 49 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 57 | 0 | 57 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -723,7 +723,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 15 | 0 | 13 | 2 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 15 | 0 | 14 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -802,38 +802,38 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261231-strategy/A1-1` | AI strategies: the Paper entry is known and told about 5 minutes after the entry candle opened (signal close + 10 min, not + 5 min), after a first message without a price | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A1-2` | A signal skipped as 'late' or 'stop too far at the signal close' is stored but not told in Telegram (documented, but the order's spec says every reason is told) | `ec880cb15` | branch | M1898 | 0 |
-| `agents_20261231-strategy/A1-3` | Setups judge a condition on another coin (or a longer timeframe) with its previous candle if the new one is not computed yet; the AI Trader's live check waits, this one does not | `e5b193fdf` | branch | M1909 | 0 |
-| `agents_20261231-strategy/A2-1` | AI strategies: the Paper entry (price, stop, target) is recorded and told about 5 minutes after the entry price existed | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A2-2` | AI strategies: a signal that Paper takes is not told at all until 6 minutes after the close, and then says 'Paper enters at the next candle' after that candle opened | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A3-1` | AI strategies: the Paper entry is written and told about 5 minutes after its price was known, and each bought signal gives two messages | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A4-2` | AI strategies: the entry is told 5 minutes after it happened (10 minutes after the close), after a first message at +6 minutes | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A5-1` | A strategy of an AI trader is told late: first message 6 minutes after the candle closed, the message with the entry about 10 minutes after it (5 minutes after Paper's entry price was set) | `24e9f0e0f` | branch | M1928 | 0 |
-| `agents_20261231-strategy/A5-2` | After a strategy is taken off Setups (or replaced by a new version), its trades show PEPE's entry, exit, stop and target as 0.00 (GRAM 0.02) and the strategy as the internal id (ai_354, ai_288; an open trade reads ai_366) | `24e9f0e0f` | branch | M1892 | 0 |
-| `agents_20261231-strategy/A5-3` | The first message of an AI signal is wrong to act on: it says 'Paper enters at the next candle' when that candle already runs, gives a stop that changes 4 minutes later, no target, size or time limit, and calls a short only 'Sell signal' | `24e9f0e0f` | branch | M1893 | 0 |
-| `agents_20261231-strategy/A5-4` | Setups tab: the conditions of the chosen row are written over each other in short or narrow laptop windows (unreadable at 1011x800) | `24e9f0e0f` | branch | M1895 | 0 |
-| `agents_20261231-strategy/A5-5` | Merah and an AI strategy on one HYPE candle, both entries read in one exchange: the one message gives Merah's entry price for both | `24e9f0e0f` | branch | M1893 | 0 |
-| `agents_20261231-strategy/A5-6` | Messages say no time of the entry, and the closing message no time of the exit | `24e9f0e0f` | branch | M1893 | 0 |
-| `agents_20261231-strategy/A5-7` | Orders list: a stop or target passed by a gap reads 'Filled' at the stop's or target's price while the trade's exit is another | `24e9f0e0f` | branch | M1894 | 0 |
-| `agents_20261231-strategy/A5-8` | Trades tab at 1011-1095 px: the fifth figure box runs under the chart ('started at $1,00'); made by the not yet deployed f02f1b869 | `24e9f0e0f` | branch | M1895 | 0 |
-| `agents_20261231-strategy/A5-9` | Chart of a short in a low window (1011x720): the Take profit chip stands between Stop loss and Entry | `24e9f0e0f` | branch | M1895 | 0 |
-| `agents_20261231-strategy/A2-3` | When the contract feed stops, AI rows keep the old reading as current, nothing is marked or told, and a signal of that time is dropped as 'late' without a message | `ec880cb15` | branch | M1897 | 0 |
-| `agents_20261231-strategy/A2-4` | Open interest later than 120 s: the 1h/4h close is judged on a partial figure that differs from the final one; the feed's own fill (130 s) always comes after that | `ec880cb15` | branch | M1896 | 0 |
-| `agents_20261231-strategy/A3-2` | An AI strategy's own settings (Signals only, row off, risk, leverage) are erased by one row switch while the AI engine has not answered since edge-bff started | `967646197` | branch | M1900 | 0 |
-| `agents_20261231-strategy/A4-1` | strategy-worker dead + an edge-bff restart: Telegram says 'Strategy engine runs again' (or never says it stopped) and Merah is gone without a word | `967646197` | branch | M1899 | 0 |
-| `agents_20261231-strategy/A4-3` | One switch or Save while an engine has not answered since edge-bff started erases the other engine's settings: switched-off and signals-only rows buy again, at default risk | `967646197` | branch | M1900 | 0 |
-| `agents_20261231-strategy/A4-4` | An entry decided after the engine was away is told hours late with no time in it, and may be closed in the same moment | `967646197` | branch | M1901 | 0 |
-| `agents_20261231-strategy/A4-5` | A signal, entry or close message is dropped for good when Telegram fails for about 2.6 minutes | `967646197` | branch | M1902 | 0 |
-| `agents_20261231-strategy/A4-6` | A strategy taken off (or moved to a new version by REMOVE+ADD) with a trade open: the page calls the trade 'ai_354', Telegram 'Tembus 20 hari'; the new version can hold a second trade of the same coin beside it | `967646197` | branch | M1903 | 0 |
-| `agents_20261231-strategy/A4-7` | With 60 rows an answer of the asset-indicator-worker can take longer than edge-bff waits (10 s) | `967646197` | branch | M1904 | 0 |
-| `agents_20261231-strategy/A3-3` | The past figures of 'Pantulan funding' (ai_163) count overlapping trades that Paper would never open | `4c5c911cf` | branch | M1906 | 0 |
-| `agents_20261231-strategy/A3-4` | An AI trade whose entry candle is no longer among the 5-minute candles is never followed again | `4c5c911cf` | branch | M1907 | 0 |
-| `agents_20261231-strategy/A3-5` | STRATEGY_FORMULAS.md says the past is counted entering 5 minutes after the close; for 95% of the counted trades it enters at the close | `4c5c911cf` | branch | M1906 | 0 |
-| `errors/M1898` | Two reasons for a signal without a trade were kept and not told | `ec880cb15` | branch | M1898 | 0 |
-| `errors/M1905` | EDGE's login was refused two relations it may read | `2eb0ba5a3` | branch | M1905 | 0 |
-| `errors/M1908` | A pause or a switch between a signal and its entry did not stop the purchase | `4c5c911cf` | branch | M1908 | 0 |
-| `errors/M1927` | On a phone the rows of Trading settings lay over each other, and prices of a coin under a cent over their neighbours | `f02f1b869` | branch | M1927 | 0 |
+| `agents_20261231-strategy/A1-1` | AI strategies: the Paper entry is known and told about 5 minutes after the entry candle opened (signal close + 10 min, not + 5 min), after a first message without a price | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A1-2` | A signal skipped as 'late' or 'stop too far at the signal close' is stored but not told in Telegram (documented, but the order's spec says every reason is told) | `ec880cb15` | beta | M1898 | 0 |
+| `agents_20261231-strategy/A1-3` | Setups judge a condition on another coin (or a longer timeframe) with its previous candle if the new one is not computed yet; the AI Trader's live check waits, this one does not | `e5b193fdf` | beta | M1909 | 0 |
+| `agents_20261231-strategy/A2-1` | AI strategies: the Paper entry (price, stop, target) is recorded and told about 5 minutes after the entry price existed | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A2-2` | AI strategies: a signal that Paper takes is not told at all until 6 minutes after the close, and then says 'Paper enters at the next candle' after that candle opened | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A3-1` | AI strategies: the Paper entry is written and told about 5 minutes after its price was known, and each bought signal gives two messages | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A4-2` | AI strategies: the entry is told 5 minutes after it happened (10 minutes after the close), after a first message at +6 minutes | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A5-1` | A strategy of an AI trader is told late: first message 6 minutes after the candle closed, the message with the entry about 10 minutes after it (5 minutes after Paper's entry price was set) | `24e9f0e0f` | beta | M1928 | 0 |
+| `agents_20261231-strategy/A5-2` | After a strategy is taken off Setups (or replaced by a new version), its trades show PEPE's entry, exit, stop and target as 0.00 (GRAM 0.02) and the strategy as the internal id (ai_354, ai_288; an open trade reads ai_366) | `24e9f0e0f` | beta | M1892 | 0 |
+| `agents_20261231-strategy/A5-3` | The first message of an AI signal is wrong to act on: it says 'Paper enters at the next candle' when that candle already runs, gives a stop that changes 4 minutes later, no target, size or time limit, and calls a short only 'Sell signal' | `24e9f0e0f` | beta | M1893 | 0 |
+| `agents_20261231-strategy/A5-4` | Setups tab: the conditions of the chosen row are written over each other in short or narrow laptop windows (unreadable at 1011x800) | `24e9f0e0f` | beta | M1895 | 0 |
+| `agents_20261231-strategy/A5-5` | Merah and an AI strategy on one HYPE candle, both entries read in one exchange: the one message gives Merah's entry price for both | `24e9f0e0f` | beta | M1893 | 0 |
+| `agents_20261231-strategy/A5-6` | Messages say no time of the entry, and the closing message no time of the exit | `24e9f0e0f` | beta | M1893 | 0 |
+| `agents_20261231-strategy/A5-7` | Orders list: a stop or target passed by a gap reads 'Filled' at the stop's or target's price while the trade's exit is another | `24e9f0e0f` | beta | M1894 | 0 |
+| `agents_20261231-strategy/A5-8` | Trades tab at 1011-1095 px: the fifth figure box runs under the chart ('started at $1,00'); made by the not yet deployed f02f1b869 | `24e9f0e0f` | beta | M1895 | 0 |
+| `agents_20261231-strategy/A5-9` | Chart of a short in a low window (1011x720): the Take profit chip stands between Stop loss and Entry | `24e9f0e0f` | beta | M1895 | 0 |
+| `agents_20261231-strategy/A2-3` | When the contract feed stops, AI rows keep the old reading as current, nothing is marked or told, and a signal of that time is dropped as 'late' without a message | `ec880cb15` | beta | M1897 | 0 |
+| `agents_20261231-strategy/A2-4` | Open interest later than 120 s: the 1h/4h close is judged on a partial figure that differs from the final one; the feed's own fill (130 s) always comes after that | `ec880cb15` | beta | M1896 | 0 |
+| `agents_20261231-strategy/A3-2` | An AI strategy's own settings (Signals only, row off, risk, leverage) are erased by one row switch while the AI engine has not answered since edge-bff started | `967646197` | beta | M1900 | 0 |
+| `agents_20261231-strategy/A4-1` | strategy-worker dead + an edge-bff restart: Telegram says 'Strategy engine runs again' (or never says it stopped) and Merah is gone without a word | `967646197` | beta | M1899 | 0 |
+| `agents_20261231-strategy/A4-3` | One switch or Save while an engine has not answered since edge-bff started erases the other engine's settings: switched-off and signals-only rows buy again, at default risk | `967646197` | beta | M1900 | 0 |
+| `agents_20261231-strategy/A4-4` | An entry decided after the engine was away is told hours late with no time in it, and may be closed in the same moment | `967646197` | beta | M1901 | 0 |
+| `agents_20261231-strategy/A4-5` | A signal, entry or close message is dropped for good when Telegram fails for about 2.6 minutes | `967646197` | beta | M1902 | 0 |
+| `agents_20261231-strategy/A4-6` | A strategy taken off (or moved to a new version by REMOVE+ADD) with a trade open: the page calls the trade 'ai_354', Telegram 'Tembus 20 hari'; the new version can hold a second trade of the same coin beside it | `967646197` | beta | M1903 | 0 |
+| `agents_20261231-strategy/A4-7` | With 60 rows an answer of the asset-indicator-worker can take longer than edge-bff waits (10 s) | `967646197` | beta | M1904 | 0 |
+| `agents_20261231-strategy/A3-3` | The past figures of 'Pantulan funding' (ai_163) count overlapping trades that Paper would never open | `4c5c911cf` | beta | M1906 | 0 |
+| `agents_20261231-strategy/A3-4` | An AI trade whose entry candle is no longer among the 5-minute candles is never followed again | `4c5c911cf` | beta | M1907 | 0 |
+| `agents_20261231-strategy/A3-5` | STRATEGY_FORMULAS.md says the past is counted entering 5 minutes after the close; for 95% of the counted trades it enters at the close | `4c5c911cf` | beta | M1906 | 0 |
+| `errors/M1898` | Two reasons for a signal without a trade were kept and not told | `ec880cb15` | beta | M1898 | 0 |
+| `errors/M1905` | EDGE's login was refused two relations it may read | `2eb0ba5a3` | beta | M1905 | 0 |
+| `errors/M1908` | A pause or a switch between a signal and its entry did not stop the purchase | `4c5c911cf` | beta | M1908 | 0 |
+| `errors/M1927` | On a phone the rows of Trading settings lay over each other, and prices of a coin under a cent over their neighbours | `f02f1b869` | beta | M1927 | 0 |
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
 | `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
@@ -842,23 +842,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
 | `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
 | `errors/M1587` | The AI Trader's page kept three view choices in the browser that the storage registry did not know | `24e9a1e2f` | beta | M1587 | 0 |
-| `handed_20261231-strategy/M1910` | Paper held a long and a short of one AI trader on one coin, which its rule forbids | `eda24bbbe` | branch | M1910 | 0 |
-| `handed_20261231-strategy/M1911` | A signal the candles took back before its entry was bought all the same | `eda24bbbe` | branch | M1911 | 0 |
-| `handed_20261231-strategy/M1912` | The reason a signal was declined waited for another strategy's price | `eda24bbbe` | branch | M1912 | 0 |
-| `handed_20261231-strategy/M1913` | A coin nobody trades was gone in at hours after its signal | `eda24bbbe` | branch | M1913 | 0 |
-| `handed_20261231-strategy/M1914` | One trade, signal or rule with broken figures stopped every strategy of both engines | `eda24bbbe`, `be44dfa36` | branch | M1914 | 0 |
-| `handed_20261231-strategy/M1915` | Five small ones where an engine or the database comes back | `eda24bbbe` | branch | M1915 | 0 |
-| `handed_20261231-strategy/M1916` | Two strategies of one name on one candle got one message | `eda24bbbe` | branch | M1916 | 0 |
-| `handed_20261231-strategy/M1917` | A coin two engines read was shown as the one that had stopped | `eda24bbbe` | branch | M1917 | 0 |
-| `handed_20261231-strategy/M1918` | A touched stop was told when its candle closed, and a coin's price stood still in between | `eda24bbbe` | branch | M1918 | 0 |
-| `handed_20261231-strategy/M1919` | Two measures of R side by side in "Against the backtest" | `eda24bbbe`, `eaf41ea81`, `be44dfa36` | branch | M1919 | 0 |
-| `handed_20261231-strategy/M1920` | Paper's risk was 2% for every AI strategy, whatever its AI had chosen | `eda24bbbe`, `3badf8b66` | branch | M1920 | 0 |
-| `handed_20261231-strategy/M1921` | Nobody was told that EDGE itself had been away | `eda24bbbe` | branch | M1921 | 0 |
-| `handed_20261231-strategy/M1922` | A press on a switch was lost when a new state came while it was held | `3badf8b66` | branch | M1922 | 0 |
-| `handed_20261231-strategy/M1923` | Sixty-four rows took up to 150 ms to sort, filter or search | `3badf8b66` | branch | M1923 | 0 |
-| `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | branch | M1924 | 0 |
-| `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | branch | M1925 | 0 |
-| `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | branch | M1926 | 0 |
+| `handed_20261231-strategy/M1910` | Paper held a long and a short of one AI trader on one coin, which its rule forbids | `eda24bbbe` | beta | M1910 | 0 |
+| `handed_20261231-strategy/M1911` | A signal the candles took back before its entry was bought all the same | `eda24bbbe` | beta | M1911 | 0 |
+| `handed_20261231-strategy/M1912` | The reason a signal was declined waited for another strategy's price | `eda24bbbe` | beta | M1912 | 0 |
+| `handed_20261231-strategy/M1913` | A coin nobody trades was gone in at hours after its signal | `eda24bbbe` | beta | M1913 | 0 |
+| `handed_20261231-strategy/M1914` | One trade, signal or rule with broken figures stopped every strategy of both engines | `eda24bbbe`, `be44dfa36` | beta | M1914 | 0 |
+| `handed_20261231-strategy/M1915` | Five small ones where an engine or the database comes back | `eda24bbbe` | beta | M1915 | 0 |
+| `handed_20261231-strategy/M1916` | Two strategies of one name on one candle got one message | `eda24bbbe` | beta | M1916 | 0 |
+| `handed_20261231-strategy/M1917` | A coin two engines read was shown as the one that had stopped | `eda24bbbe` | beta | M1917 | 0 |
+| `handed_20261231-strategy/M1918` | A touched stop was told when its candle closed, and a coin's price stood still in between | `eda24bbbe` | beta | M1918 | 0 |
+| `handed_20261231-strategy/M1919` | Two measures of R side by side in "Against the backtest" | `eda24bbbe`, `eaf41ea81`, `be44dfa36` | beta | M1919 | 0 |
+| `handed_20261231-strategy/M1920` | Paper's risk was 2% for every AI strategy, whatever its AI had chosen | `eda24bbbe`, `3badf8b66` | beta | M1920 | 0 |
+| `handed_20261231-strategy/M1921` | Nobody was told that EDGE itself had been away | `eda24bbbe` | beta | M1921 | 0 |
+| `handed_20261231-strategy/M1922` | A press on a switch was lost when a new state came while it was held | `3badf8b66` | beta | M1922 | 0 |
+| `handed_20261231-strategy/M1923` | Sixty-four rows took up to 150 ms to sort, filter or search | `3badf8b66` | beta | M1923 | 0 |
+| `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | beta | M1924 | 0 |
+| `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | beta | M1925 | 0 |
+| `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | beta | M1926 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4485,8 +4485,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `user_20261231-ask/M1880` | The figure asked for stood out of sight and the sentence told another | `b3a180b21`, `7078c5d4f` | beta | M1880 | 0 |
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | beta | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | beta | M1884 | 0 |
-| `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563`, `94e0952e7` | branch | M1889 | 0 |
-| `agent_20261231-review/M1929` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5` | branch | M1929 | 0 |
+| `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563`, `94e0952e7` | beta | M1889 | 0 |
+| `agent_20261231-review/M1929` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1929 | 0 |
 
 ## Hitungan per status
 
