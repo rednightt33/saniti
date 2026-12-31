@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1854 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `8e67606ef`, on the branch `claude/wonderful-bell-cdddap`)
+
+- **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
+- **Verified root cause:** `30e4ad206` reworded that refusal in `app/alerts.py` (a share's indicator meets it too), and the test holds the old words. The test needs a database; run here without one it was among 53 "skipped", which the author reported and did not run.
+- **General class:** a changed text whose test leaves itself out on the author's machine (ERRORS M774: no database, no browser, no built page).
+- **Solution (permanent):** the test looks for the present words. `apps/edge-bff/README.md` (Local validation) now says how a cloud session starts the Postgres 16 it already holds; with `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails instead of being skipped (it was there since M774 and was not used).
+- **Covers:** every edge-bff test that needs the database. **Not:** the database tests of terminal-publisher, terminal-api and market-ai-orc, which have their own variables; the same Postgres serves them.
+- **Verified:** the four alert suites with the database and nothing left out: 105 pass.
+- **Lesson:** "skipped" in the tests of a change is a check that is owed.
+
 ### M1853 — The next resistance named on a running candle was the one of the candle after it (found 2026-12-31 by the agent while mending M1848; fixed in `30e4ad206`, on the beta; tested by its author only)
 
 - **Symptom:** BBCA (made up), a running day in a falling market: "Resistance 12,225" stood on the chart, the price closed over it and no breakout came; the day itself had to pass 12,350.
