@@ -7,13 +7,14 @@
 - **What moved:** `tests/test_alerts.py`, `apps/edge-bff/README.md` (how a cloud session runs the database tests) and the record. Railway deploys `edge-bff` on any change under `apps/edge-bff`, a test included.
 - **Before it:** `bf1cd164` is another session's (EXEC UD1105, the Terminal's three indicators in the Screener; SUCCESS 08:58 UTC), without a record here yet; its two ERRORS headings (M1854, M1855) now say that the beta runs them.
 - **Way back:** `bf1cd164`.
+
 ## 2026-12-31 — EXEC UD1105 on the beta: Exhaustion, Breakout Quality and Absorption in the new Screener, the AI Screener, the chat beside a chart and the connector; `screener-table-beta` `29769cf7`, `edge-bff` on `67e16e4a9`
 
 The user: "Pasang ke beta", then "Pasang, lalu bangun" (asked with what moves, the tests and the way back).
 
 - **Sync:** `origin/main` stood in the branch already; nothing of another session was waiting.
 - **`screener-table-beta` `29769cf7`** SUCCESS, listening 08:55:57 UTC (CLI upload; it was `758da1eb`). Its first round took 77 s: the new group of figures worked out for 865 stocks in 17 s, none of any other group again; the table grew to 781 MB on its disk, 134 MB of memory at rest.
-- **`edge-bff`** by the push of `main` `8cb119ef3` → `67e16e4a9`; `/version` read back (it was `bc574da0a`).
+- **`edge-bff` `bf1cd164`** by the push of `main` `8cb119ef3` → `67e16e4a9`; `/version` read back (it was `bc574da0a`).
 - **Read on the beta:** through the connector 11 stocks with a strong breakout in 5 days, the five stocks whose selling was absorbed most, and 28 times that a breakout of BBRI held; the question that had ended in "cannot" (ERRORS M1855) asked of the AI again: the same 28, the last on 20 November 2026 (US$ 0.006).
 - **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
 - **Way back:** `758da1eb` for the engine and `main` `8cb119ef3` for the page, together.

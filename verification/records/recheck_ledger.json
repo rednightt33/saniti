@@ -83007,7 +83007,7 @@
    "from": "feature"
   },
   {
-   "run": "agent_20261231-sql",
+   "run": "",
    "open_row": "",
    "recheck": [],
    "step8_fate": null,
@@ -83019,7 +83019,7 @@
    "status": "to_check",
    "from": "feature",
    "errors": [],
-   "key": "agent_20261231-sql/UD1106",
+   "key": "feature/screener-UD1106",
    "finding_id": "UD1106",
    "title": "Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets",
    "finding": "The AI Screener, the chat beside a chart and the connector (compare_groups): kinds with names of the person's own (rows, each stock's kind, counted side by side), a limit on a row's figure, a second grouping, and brackets inside brackets or a \"not\" around one.",
