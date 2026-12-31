@@ -28631,7 +28631,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1864 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed in `1619dfe25` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1864 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed in `1619dfe25`, on the beta since `e3db4e023`; tested by the author only)
 
 - **Symptom:** a visitor on a phone saw no "Sign in" in the bar, on any page.
 - **Verified root cause (code):** the button is a `.btn` of `.top-actions`, and `static/index.html` hid every such button up to 1,050 px of width, a rule written when "Research" was the only one there.
@@ -28639,10 +28639,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the phone's bar holds what it shows and nothing else (EXEC-MOBILE-LOOK); the visitor's button has its rule there, and the word EDGE gives it its room.
 - **Covers:** every page of the shell at up to 720 px. **Not:** between 721 and 1,050 px nothing changes: the left menu holds the way in.
 - **Verified:** `apps/edge-bff/tests/test_phone_bar_browser.py` `test_a_visitor_finds_the_way_in_on_a_phone`, at 360 px.
-- **Status:** on the branch.
+- **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site.
 - **Lesson:** a control that comes to a bar is looked at once at each width, as each kind of reader.
 
-### M1877 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed in `1619dfe25` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1877 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed in `1619dfe25`, on the beta since `e3db4e023`; tested by the author only)
 
 - **Symptom:** Sector Analysis on a phone: the 2 px line of the open tab ran along the top of the tab bar.
 - **Verified root cause (code, computed style):** a tab draws its line with `::after`; `sector/src/touch.ts` gives the tabs the class `.hit`, whose invisible tap area is `::after` as well, by a stronger selector. The line kept its height and took the area's `top: 0`.
@@ -28650,7 +28650,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the design system's touch block (decision 14) gives a tab its area by `::before`, as the switch's; in the canonical layer, its copies, the five pages that carry the block themselves, and Sector's own block.
 - **Covers:** every `.tabs` button of every page, also one that takes `.hit` later. **Not:** another control that draws with `::after` and takes `.hit`: none stands on a page now.
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
-- **Status:** on the branch. The claude.ai copy of the design system is not rebuilt yet.
+- **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; "median" and "minimal" fixed in `2262a75ac` and running in the beta's engine; "tampilkan sahamnya" fixed whole in `dd4068d72`, which the beta's engine does not run yet; tested by its author only)
 

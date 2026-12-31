@@ -33060,7 +33060,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
 
-## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, tahap 4, AI Screener, dan tahap 5, enam halaman lain, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, tahap 4, AI Screener, dan tahap 5, enam halaman lain, di beta sejak 2026-12-31, `edge-bff` `77329668` di `e3db4e023`; belum di live)
 
 **Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
 penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
@@ -33073,11 +33073,11 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 
 | Tahap | Isi | Status |
 |---|---|---|
-| 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | dibangun 2026-12-31 di branch |
-| 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
-| 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | dibangun 2026-12-31 di branch (go user: "Tahap 3") |
-| 4 | AI Screener | dibangun 2026-12-31 di branch (go user: "lanjut tahap 4 AI Screener") |
-| 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor | dibangun 2026-12-31 di branch (go user: "tahap 5 branch") |
+| 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | di beta sejak 2026-12-31 (`e3db4e023`) |
+| 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | di beta sejak 2026-12-31 (`e3db4e023`) (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
+| 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | di beta sejak 2026-12-31 (`e3db4e023`) (go user: "Tahap 3") |
+| 4 | AI Screener | di beta sejak 2026-12-31 (`e3db4e023`) (go user: "lanjut tahap 4 AI Screener") |
+| 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor | di beta sejak 2026-12-31 (`e3db4e023`) (go user: "tahap 5 branch") |
 
 ### Tahap 1
 
@@ -33136,7 +33136,14 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
   **Belum:** iPhone sungguhan.
 - **Belum dirombak** (tidak ada di mockup): Screener, Alerts, Monitor, Backtest dan halaman admin. Di HP mereka memakai bar baru dengan namanya, dan kepala halamannya sendiri tetap tampil.
 
+### Pemasangan ke beta
+
+- **Go user (2026-12-31):** "Ok", atas "Mau saya pasang tahap 1 sampai 5 ke beta sekarang?". Tujuh syarat yang belum disetujui (Reset di Corporate Actions dan Radar, catatan data di balik nama, "Paper" di bar, judul halaman filter Radar, filter di dalam kartu, tepi 16 px) disebutkan
+  sebelum pertanyaan itu; user tidak menolaknya dan tidak menyebutnya satu per satu.
+- **Terpasang:** `edge-bff` `77329668` di `e3db4e023` (RAILWAY_CHANGELOG.md). Situs live tidak berubah.
+
 ### Menunggu user
 
-- Izin memasang tahap 1 sampai 5 ke beta.
+- Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
+- Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).
