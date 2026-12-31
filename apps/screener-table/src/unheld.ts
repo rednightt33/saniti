@@ -11,7 +11,6 @@ import { inDigits, manyIn } from './said-in.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { lengthOf, settingsIn, sumsOf } from './sums.ts';
 import { nearestOf } from './exact.ts';
-import { SAME } from './measure.ts';
 
 /** what a check is told as where nothing asks for it again: `w`, the words of the question it is about */
 const SAYS: Record<string, (w: string) => [id: string, en: string]> = {
@@ -75,14 +74,3 @@ export function ranked(q: string, a0: Ask, said: Said, S: Screener, cat: Cat): {
   const other = unset(said, cat); if (other) { const k = (said.conditions ?? []).findIndex(c => c.i === said.rank!.i && (c.set?.length || c.broker)), c = a.conds[k]; if (buyersIn(q, S).length > 1 || !c || !put({ ...a.rank!, c: { ...a.rank!.c, p: c.p, br: c.br, ...(c.x ? { x: c.x } : {}), ...(c.dates ? { dates: c.dates } : {}) } as Cond })) doubt = other }
   if (!SHARE.test(q) && (a.rank!.c.br || AMOUNT.test(q))) { const c = inRp(S, cat, a.rank!.c as Cond); if (c && put({ ...a.rank!, c })) return { ask: a, rp: 1, ...(doubt ? { doubt } : {}) } } return { ask: a, ...(doubt ? { doubt } : {}) };
 }
-
-/** How far an indicator moved between two days ("berapa peningkatan broker institusi dari 3 Des?"). TEMPORARY, until the answer of a movement is built (EXEC UD1151): the calculator's "change" is of the price, whatever figure stands beside it, and "AMRT naik 2,4%" stood under a question for
-    the institutions' net buying (ERRORS M1936). Of one stock it is told day by day, from the day named, where both ends stand; anything else is refused and says why */
-export function movedIn(said: Said, S: Screener, cat: Cat, above?: Ask): Said {
-  const m = said.measure, f = m?.figure, id = String(f?.i ?? '').trim(); if (said.answer !== 'measure' || !m || !f || String(m.tell ?? '').trim().toLowerCase() !== 'change' || Object.hasOwn(SAME, id)) return said; const i = cat.indicators.find(x => x.id.toLowerCase() === id.toLowerCase()); if (!i) return said;
-  const of = (m.of?.length ? m.of : above?.uni.only ?? []).map(t => String(t).trim().toUpperCase()), no = (field: string, why: string): never => { throw new Refused(field, `"change" is how far the price moved, and ${i.n} is written in figure. ${why}`) };
-  if (of.length !== 1 || S.at(of[0]) < 0) no('measure.of', 'How far an indicator moved is told of one stock: name one in of.'); if (said.conditions?.length || m.against || m.per) no('measure.tell', 'How far an indicator moved is told day by day, without conditions, per and against: write them empty, or tell "average", "lowest", "highest" or "last".');
-  const days = S.bars?.days ?? [], from = /^\d{4}-\d\d-\d\d$/.test(String(m.from ?? '')) ? String(m.from) : null, to = m.to && String(m.to) < (days.at(-1) ?? '') ? String(m.to) : null; if (to && to < brokerDayOf(S)) no('measure.to', 'It is told to the newest day: write to null.');
-  const n = from ? days.filter(d => d >= from).length : MOVED; return { ...said, answer: 'table', measure: null, same: false, stocks: { ...said.stocks, only: [of[0]] } as Said['stocks'], table: { shape: 'groups', by: 'day', figures: [{ ...f, i: i.id, dates: null, last: null, every: null, how: null }], first: Math.min(Math.max(2, n), MOST_MOVED), order: 'highest', sort: null, month: null, above: null, below: null } as unknown as Said['table'] };
-}
-const MOVED = 20, MOST_MOVED = 60, brokerDayOf = (S: Screener): string => S.flows?.last ?? S.bars?.days.at(-1) ?? '';

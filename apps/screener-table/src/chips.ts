@@ -44,10 +44,15 @@ export function freeChips(t: FreeAsk, a: Ask, x: Allows = { joins: true, counts:
   if (t.by === 'all') return [bySector(on({ by: 'sector' })), chip('Kalau per saham?', 'And by stock?', on({ by: 'stock' }))];
   return [t.by === 'sector' ? byIndustry(rows('industry')) : bySector(rows('sector')), ...(x.counts || !figs.length ? [] : figs.every(c => c.how === 'median') ? [chip('Pakai rata-rata', 'Use the average', way('average'))] : [chip('Pakai median', 'Use the median', way('median'))]), flip];
 }
+/** its chart with remarks on it */
+export const REMARK = { id: 'Kasih remark di chart', en: 'Add remarks to the chart' };
 /** Under the chart of one stock */
-export const drawnChips = (t: string, daily: boolean, levels: boolean, above: Above): Chip[] => [
+export const drawnChips = (t: string, daily: boolean, levels: boolean, above: Above, /** its chart has no remarks yet */ bare = false): Chip[] => [
+  ...(bare ? [chip(REMARK.id, REMARK.en, () => ({}))] /* answered from the chart above (ask.ts offered) */ : []),
   chip(`Kalau di candle ${daily ? '1 jam' : 'harian'}?`, `And on ${daily ? '1-hour' : 'daily'} candles?`, () => { const x = above(); return whole(() => x, { figures: x.table!.figures.map(f => ({ ...f, tf: daily ? '1h' : DAY })) })() }),
   levels ? trend(t) : levelsOf(t)];
+/** Under the inventory of brokers in one stock */
+export const inventoryChips = (t: string, remarked: boolean): Chip[] => [...(remarked ? [] : [chip(REMARK.id, REMARK.en, () => ({}))] /* answered from the chart above (ask.ts offered) */), chip(`Siapa 5 broker terbesar di ${t}?`, `Who are the 5 largest brokers in ${t}?`, () => ({ answer: 'stock', stock: t, part: 'brokers' }) as Partial<Said>), trend(t)];
 /** Under the brokers of one stock */
 export const brokerChips = (t: string, week: boolean, above: Above): Chip[] => { const n = week ? 20 : 5; return [chip(`Kalau ${n} hari?`, `And over ${n} days?`, () => { const x = above(); return whole(() => x, { figures: x.table!.figures.map(f => ({ ...f, dates: null, set: [...(f.set ?? []).filter(s => !/^window=/.test(s)), `window=${n} days`] })) })() }), trend(t)] };
 
@@ -75,6 +80,7 @@ export function chipsOf(a: Ask, t: TableAsk, above: Above, days: Reach = { first
   if (t.shape === 'months') return t.month ? [low ? chip(`Yang biasanya naik di bulan ${BULAN[t.month - 1]}`, `Those that usually rise in ${MONTH[t.month - 1]}`, whole(above, { order: 'highest' })) : chip(`Yang biasanya turun di bulan ${BULAN[t.month - 1]}`, `Those that usually fall in ${MONTH[t.month - 1]}`, whole(above, { order: 'lowest' })), ...(noBanks(a) ? [banks(above)] : [])]
     : [chip('Saham yang biasanya naik di Januari', 'Stocks that usually rise in January', whole(above, { month: 1, order: 'highest' }, { only: [] })), ...(t.index ? [] : [chip('Kalau IHSG saja?', 'And IHSG alone?', whole(above, { month: null }, { only: [INDEX] }))])];
   const names = [...new Set([...a.uni.only, ...q.toUpperCase().match(/\b[A-Z]{4}\b/g) ?? []])], two = [true, false]; if (t.by === 'broker') return a.uni.only.slice(0, 1).flatMap(x => two.flatMap(w => brokerChips(x, w, above)));
+  if (t.inventory) return inventoryChips(a.uni.only[0], true);
   return [...(a.uni.only.length === 1 ? two.flatMap(daily => two.flatMap(lv => drawnChips(a.uni.only[0], daily, lv, above))) : []), ...(names.length ? names : ['']).flatMap(x => two.flatMap(many => two.flatMap(w => figureChips(x, a, t, many, w, above))))];
 }
 export const wordsOf = (xs: readonly Chip[]): Record<'id' | 'en', string[]> => ({ id: xs.map(c => c.id), en: xs.map(c => c.en) });
