@@ -66,7 +66,7 @@ export const minus = (s: string) => s.replace(/(^|[\s(>:=~≤≥|])-(?=\d|Rp|\.\
 /** EXEC-TERMINAL-REFINE R10 (UD280): the one rupiah short form of the Terminal (data/specFormat.ts idr), "Rp 774.3M" */
 export const rupiah = (n: number) => idr(n);
 /** an amount on the axis of a Flow Timeline, `n` characters wide. On a phone without "Rp", which its title says, and as narrow as it is: the charts share one
-    price column, and "−Rp 491.5B" made it 98 px where the prices need 56 (ERRORS M1889) */
+    price column, and "−Rp 491.5B" made it 98 px where the prices need 56 (ERRORS M1891) */
 export const axisRupiah = (v: number, n = 10, pad = '\u2007') => onPhone() ? rupiah(v).replace(/Rp\s*/, '').replace(/(\d{3})\.\d(?=\D*$)/, '$1').replace(/\.0(?=\D*$)/, '') : rupiah(v).padStart(n, pad);
 export const keyOf = (t: any): string | null => typeof t === 'string' ? t
   : typeof t === 'number' ? fromChart(t)                    // an intraday candle (data/chartTime.ts)

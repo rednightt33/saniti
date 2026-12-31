@@ -1,4 +1,4 @@
-/* CHART_INTERACTIONS C4, C5 and C12 on a lightweight-charts chart of the shared module (apps/edge-bff/shared/smooth-nav.ts): what a finger does on its axes (ERRORS M1888). `axisFinger(page, frame, selector)`
+/* CHART_INTERACTIONS C4, C5 and C12 on a lightweight-charts chart of the shared module (apps/edge-bff/shared/smooth-nav.ts): what a finger does on its axes (ERRORS M1890). `axisFinger(page, frame, selector)`
    tries one chart with real touches of the browser and answers what was wrong; the chart's box is the element the module is attached to. `free`: nothing around the chart scrolls, so up and down in the
    plot moves the prices once an axis is set by hand. Used by verification/mobile_look/terminal_check.mjs and axis_check.mjs. */
 const rest = ms => new Promise(r => setTimeout(r, ms));

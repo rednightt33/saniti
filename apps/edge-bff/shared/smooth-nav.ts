@@ -11,7 +11,7 @@
    - the auto-fitted price axes follow a moving view smoothly instead of snapping (each series' range glides, 50 ms both
      ways since the user's "B" of 2026-12-13).
    Touch in the plot stays with the library (a sideways drag, a pinch); a finger on an axis is this module's: it stretches the axis as
-   the mouse does, two taps give it back (the user 2026-12-31: "y axis tidak bisa ke kecilin/ besari", ERRORS M1888). The view is a logical range (bar numbers): `tgt` is where it
+   the mouse does, two taps give it back (the user 2026-12-31: "y axis tidak bisa ke kecilin/ besari", ERRORS M1890). The view is a logical range (bar numbers): `tgt` is where it
    goes, `cur` what is drawn; `cur` chases `tgt` with exp(-dt/tau), the same at 60 Hz and 144 Hz, and the frame loop
    runs only while something moves. A range set by other code (a timeframe button, a synced chart) is taken as is.
    The constants are the guide's (taken from Coinglass' chart): FRICTION, ZOOM_TAU, ZOOM_STEP, AXIS_SPEED, Y_TAU_*.
@@ -446,7 +446,7 @@ export function attachSmoothNav(chart: any, el: HTMLElement, opt: NavOptions): N
     else { const h = opt.home?.(); if (h) nav.goTo(h) }
   }
 
-  /* ---- a finger on an axis (C4, C5, C12; ERRORS M1888). The library's own axis drag is off for the mouse and with it for a finger, and it calls a finger's
+  /* ---- a finger on an axis (C4, C5, C12; ERRORS M1890). The library's own axis drag is off for the mouse and with it for a finger, and it calls a finger's
      drag along a price axis the page's scroll. A price axis takes a finger that goes up or down, the dates' one that goes sideways; the first move says
      which, and only what is taken is kept from the page. What lies over the chart (a button, a drawing's anchor) keeps its touch: an axis is the chart's own
      canvas. A second finger ends it: a pinch is the library's. ---- */

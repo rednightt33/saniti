@@ -1685,8 +1685,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
 | M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
 | M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
-| M1888 | No axis of a lightweight-charts chart could be stretched by a finger | KS-24, KS-29 |
-| M1889 | On a tall phone the Terminal's price column was wide again | KS-05, KS-29 |
+| M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
+| M1890 | No axis of a lightweight-charts chart could be stretched by a finger | KS-24, KS-29 |
+| M1891 | On a tall phone the Terminal's price column was wide again | KS-05, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

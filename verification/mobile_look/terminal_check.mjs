@@ -78,9 +78,9 @@ async function phone(w, h) {
   // another timeframe builds the page again in place: the row, the axes and the head with it
   await tap(f, '.ph-tf'); await f.locator('.ps .ph-ops button', { hasText: 'W' }).tap(); await f.waitForFunction(() => document.querySelector('.ph-tf b')?.textContent === 'W' && !document.querySelector('.ps') && document.querySelector('#chart canvas'), null, { timeout: 9000 }); await sleep(1200);
   const wk = await plot(f); say('a week\'s candles, laid out the same', wk.left < 64 && wk.right === 0 && await f.evaluate(() => document.querySelectorAll('.ph-bar').length === 1 && document.documentElement.dataset.head === 'bar'), JSON.stringify(wk));
-  // a finger on the axes (ERRORS M1888), on the chart, a pane of its own and the Flow Timeline where the screen has room for it
+  // a finger on the axes (ERRORS M1890), on the chart, a pane of its own and the Flow Timeline where the screen has room for it
   const flowIn = await f.evaluate(() => document.querySelector('#flowChart').offsetHeight > 60), panes = await f.evaluate(() => { const c = document.querySelector('#chart').__smoothNav.chart; return c.panes().map((_, k) => k).filter(k => k && (() => { try { return !!c.priceScale('left', k).getVisibleRange() } catch { return false } })()) });
-  if (h > 800) say('a tall screen shows the Flow Timeline, its figures without Rp in the same narrow column (ERRORS M1889)', flowIn && (await plot(f)).left < 64);
+  if (h > 800) say('a tall screen shows the Flow Timeline, its figures without Rp in the same narrow column (ERRORS M1891)', flowIn && (await plot(f)).left < 64);
   for (const [n, q, o] of [['chart', '#chart', {}], ...panes.slice(0, 1).map(k => ['pane', '#chart', { pane: k }]), ...(flowIn ? [['Flow Timeline', '#flowChart', {}]] : [])]) { const wrong = await axisFinger(p, f, q, o); say(`a finger stretches the axes: ${n}`, !wrong.length, wrong.join('; ')) }
   // the pull
   await tap(f, foot(5)); const g = await f.locator('.ps-h').boundingBox(); await p.mouse.move(w / 2, g.y + 12); await p.mouse.down(); await p.mouse.move(w / 2, g.y + 60, { steps: 4 }); await p.mouse.move(w / 2, g.y + 110, { steps: 4 }); await p.mouse.up(); await sleep(300); say('a pull down closes a sheet', !await f.locator('.ps').count());

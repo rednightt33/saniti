@@ -1,4 +1,4 @@
-/* A finger on the axes of a lightweight-charts chart outside the Terminal (axis_finger.mjs, ERRORS M1888): Broker P&L's stock window and the chart of its card, on the page's made-up data.
+/* A finger on the axes of a lightweight-charts chart outside the Terminal (axis_finger.mjs, ERRORS M1890): Broker P&L's stock window and the chart of its card, on the page's made-up data.
      cd apps/edge-bff/broker_pnl && npm run build:fixture, then: node verification/charts/axis_check.mjs */
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';

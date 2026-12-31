@@ -14,6 +14,16 @@
 - **Read back:** the journals of Claude 2, 6, 8 and 9, all four refused earlier that day, open in full at the size asked by default, each with its theme, last handover, owner's words and launched strategies.
 - **Way back:** `b56c276e`.
 
+## 2026-12-31 — ERRORS M1883, brokers named over several stocks as rows, and no note against its own table; `screener-table-beta` `9788515f` on `5025dcf13`
+
+The user: "boleh" (asked with what changes, and that the fix of the red CI goes to `main` with it).
+
+- **Sync:** nothing new on `main`, nothing of another session was waiting.
+- **`screener-table-beta` `9788515f`** SUCCESS, listening 14:46:47 UTC (CLI upload; it was `6617116f`) with the table it had. `main` `49911ae36` to `5025dcf13`: the engine, the login script (ERRORS M1884) and records; `edge-bff` SKIPPED, so the beta's page stays on `49911ae36`.
+- **Asked of the AI on the beta** (the two questions of ERRORS M1883, US$ 0.025): "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA dan RSI harian sahamnya" gives eight rows, the broker's name on each; the note on institutional brokers is gone. The second takes 33 s: ERRORS M1889, open.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`. No migration, no variable.
+- **Way back:** `6617116f`.
+
 ## 2026-12-31 — EXEC UD1140 and UD1141: buttons answered without a model, what each broker holds, each broker in each stock, marks of several timeframes; `screener-table-beta` `6617116f` on `96fe2c2cf`, `edge-bff` `3b94758f` on `49911ae36`
 
 - **The user's go:** "Ya udah kalau gitu kita kerja untuk formulir yang di atas. [...] Setelah kamu kerjakan itu, launch masalah button yang bisa keluarin detail yang tadi sudah dibuat."; the table with the broker's name repeated was added by the user while it was built.
