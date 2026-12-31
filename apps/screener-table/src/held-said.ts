@@ -3,6 +3,7 @@
 import { clientsIn, read, same, type Cat, type Said, type SaidStocks } from './chat.ts';
 import { PNL, TYPES, isHeld, type FreeAsk, type FreeCol, type OfHolder } from './free-parts.ts';
 import { heldPeriod } from './held-period.ts';
+import { codesIn } from './gives.ts';
 import { PERIOD, USUAL_PERIOD } from './holders.ts';
 import { inDigits } from './said-in.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
@@ -26,6 +27,8 @@ export const sideIn = (q: string): 'loss' | 'gain' | null => { const l = LOSS.te
 
 interface Read1 { kinds: OfHolder[]; codes?: string[]; side?: 'loss' | 'gain'; period?: string; clients?: FreeAsk['clients']; type?: FreeAsk['type'] }
 const KIND: Record<string, Record<string, OfHolder>> = { pnl_held: { n1: 'floating_pct', n2: 'floating', n3: 'cost' }, pnl_loss: { n1: 'floating_pct', n2: 'floating' }, pnl_gain: { n1: 'floating_pct', n2: 'floating', n3: 'floating' }, pnl_sides: { n1: 'floating', n2: 'floating' }, pnl_taken: { n1: 'taken' }, pnl_net: { n1: 'net_period', n2: 'net_period' } };
+/** a figure a broker has of its own: a table by broker takes it with a type of broker and its clients */
+export const isOfHolders = (i: string): boolean => i in KIND;
 /** a figure or a condition of the page's as the model writes it. Null: it is none that a broker has of its own */
 function heldOf(x: { i?: unknown; f?: unknown; set?: unknown; broker?: unknown; dates?: unknown }, at: string): Read1 | null {
   const i = String(x.i ?? '').trim(), k = KIND[i]?.[String(x.f ?? '') || 'n1']; if (!k) { if (PNL.test(i)) throw new Refused(`${at}.i`, `${i} is told of a stock. Of each broker there are pnl_held (n1 in %, n2 in rupiah, n3 its average price), pnl_taken and pnl_net.`); return null } const out: Read1 = { kinds: [k] };
@@ -75,3 +78,11 @@ export async function brokersHold(said: Said, q0: string, S: Screener, cat: Cat,
   return { ask, free: { by: 'broker', ...(two ? { and: 'stock' as const } : {}), ...(got.codes ? { codes: got.codes } : {}), cols, sort: 0, ...(low ? { low: 1 as const } : {}), ...(first ? { first } : {}), ...(clients ? { clients } : {}), ...(type ? { type } : {}) } };
 }
 const periodIn = (q: string): string | undefined => /\b(?:ytd|(?:awal|sepanjang)\s+tahun|tahun\s+ini|this\s+year|year\s+to\s+date)\b/i.test(q) ? 'ytd' : ((m) => m ? Object.keys(PERIOD).find(p => p === `${m[1]}m`) : undefined)(/\b(\d)\s*(?:bulan|months?)\b/i.exec(q)) ?? (/\bsebulan\b/i.test(q) ? '1m' : undefined);
+/** Told before a question for what brokers hold: the form of its answer, as the program reads the question itself (ERRORS M1887). The model turned it over for half a minute (6,947 words thought, once "cannot"), for the dictionary says whose these figures are beside a stock, and a
+    table by broker takes the type of broker and its clients as well, which are held here whatever is written. None: the brokers are not what is asked for, or of another thing than what they hold */
+const OF_STOCKS = /\b(?:saham|emiten|stocks?)\s+(?:yang|yg|mana|apa|with|that|where|whose)\b.*\bbrokers?/i;
+export function toldHolders(q0: string, S: Screener): string {
+  const q = inDigits(q0), names = codesIn(q, S), took = TOOK.test(q) && GAIN.test(q), cost = COST.test(q) && !DAYS.test(q), side = sideIn(q), many = names.length > 1; if (!(side || took || cost) || !many && (names.length > 0 || !WHICH.test(q) || OF_STOCKS.test(q) || EACH.test(q))) return '';
+  const period = periodIn(q), first = many ? 0 : Number(FIRST.exec(q)?.[1] ?? 0), form = { answer: 'table', table: { shape: 'groups', by: 'broker', and: many || EACH_STOCK.test(q) ? 'stock' : null, figures: [{ i: took ? 'pnl_taken' : 'pnl_held', f: took ? 'n1' : cost ? 'n3' : PCT.test(q) ? 'n1' : 'n2', set: period ? [`period=${PERIOD[period][1]}`] : [], broker: many ? names.join('+') : null }], first: first || null, order: side === 'loss' ? 'lowest' : 'highest' } };
+  return `[What brokers hold: ${JSON.stringify(form)}, of the stocks the question names. The type of broker and whose clients they are the program reads from the question by itself: neither is missing, and neither needs a set. What else the question says goes before this.]\n`;
+}
