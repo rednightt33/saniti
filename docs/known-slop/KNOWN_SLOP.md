@@ -1644,7 +1644,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1825 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
 | M1826 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
 | M1827 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
-| M1828 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
+| M1829 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
 
 ### Checker findings with no ERRORS entry
 
