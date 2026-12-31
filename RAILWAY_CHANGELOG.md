@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — ERRORS M1890, a finger on the value axis of every chart of EDGE that zooms (EXEC-MOBILE-LOOK); `edge-bff` `9cb1584e` on `7c5f4dff9`
+
+- **The user's go:** "ok pasang ke beta", to "Boleh saya pasang geser sumbu untuk chart lainnya ke beta sekarang?" (asked with the pages it reaches, that a slide begun on an axis no longer scrolls the page, and the conditions not yet approved).
+- **Sync:** `main` at `f9d010584` (the Strategy Monitor's session, on the beta as `969c7722`), merged before; nothing was waiting.
+- **`main` `f9d010584` to `7c5f4dff9`: `edge-bff` `9cb1584e`** (it was `969c7722` on `6f7451a3c`) SUCCESS 16:35 UTC, `/version` read back, `/ready` 200, the new code served by Sector, Overview, Leaderboard, Broker P&L and Pattern Scan. `broker-pnl-worker` and
+  `screener-table` name `shared/chart-zoom.ts` in their watch paths and deploy from `live` alone: not touched, nor is the live site. No migration, no variable.
+- **Before it:** `finger_check` (every chart of six pages, their windows too), the Terminal's `finger_check` (a mouse as well), the unit tests of ten pages, the phone's browser tests, every page built as the server does, the generated-file checks; the two registry
+  checks were not run again, none of their files changed since CI passed them on `27a1de024`.
+- **Way back:** `969c7722`.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE, the fixes of two checks of the Strategy Monitor; `asset-indicator-worker` `e577c99a`, `strategy-worker` `19d1585e`, `edge-bff` `969c7722`, all on `6f7451a3c`
 
 - **The user's go:** "Selain yang kamu temukan, coba tinjau juga temuan terlampir apakah memang benar. Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas.", to "Boleh saya pasang ketiganya ke beta sekarang?" (the database, the indicator worker, the beta) after the report of the check. The strategy-worker came with it: two of the findings handed in are in its code.

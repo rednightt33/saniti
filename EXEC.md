@@ -33202,11 +33202,10 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
   `static/edge-app.js` `PAGE_GROUPS`; tab lab menyebut kelompoknya di `catalog/lab_tabs.json` (`group`); halaman tanpa kelompok muncul terakhir di bawah "More". Beda dari gambar: tinggi baris 44 px (gambar 40), karena aturan sentuh 44 px (UD72). Panah kecil di atas
   baris bawah diganti ujung daftar yang memudar. Menu desktop tidak berubah.
 - **Status:** di beta sejak 2026-12-31 (`27a1de024`; go user: "ok pasang ke beta, chart lainnya samakan juga").
-- **Chart buatan EDGE sendiri** (user: "chart lainnya samakan juga"): sumbu harganya sekarang ikut jari dengan aturan yang sama, 34 chart dicoba dengan sentuhan sungguhan (`cf2612dad`). Di branch, belum di beta.
+- **Chart buatan EDGE sendiri** (user: "chart lainnya samakan juga"): sumbu harganya sekarang ikut jari dengan aturan yang sama, 34 chart dicoba dengan sentuhan peramban (`cf2612dad`). Di beta sejak 2026-12-31 (`7c5f4dff9`; go user: "ok pasang ke beta").
 
 ### Menunggu user
 
-- Izin memasang sumbu chart buatan EDGE sendiri ke beta.
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
 - Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).
