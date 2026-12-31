@@ -83000,11 +83000,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ALERTS",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "7f99962ba"
+    "780cb01d0"
    ],
    "from": "fix"
   },
@@ -83027,11 +83027,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ALERTS",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "b748d6db6"
+    "780cb01d0"
    ],
    "from": "fix"
   },
@@ -83077,11 +83077,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ALERTS",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "688f52609"
+    "780cb01d0"
    ],
    "from": "feature"
   },

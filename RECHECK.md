@@ -341,7 +341,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | beta |
 | Terminal: indikator saham (lab) | `feature/UD1097` | Exhaustion for shares, and its marks as a badge or five boxes | `400eaf4ad` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1102` | Breakout Quality for coins and shares, and Absorption for shares | `37961e9fb` | beta |
-| Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `688f52609` | branch |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 
 ## Menunggu uji ulang: 1848 item
@@ -716,7 +716,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 85 | 0 | 85 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
-| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 16 | 2 | 0 | 0 |
+| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 2 | 0 | 2 | 0 | 0 | 0 |
 
@@ -4392,8 +4392,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/V5` | The colour legend's close button stood alone on a second line | `30e4ad206` | beta | M1851 | 0 |
 | `agents_20261231-breakout/V6` | A share's count drawn in 15 px when three panes stand together | `30e4ad206` | beta | M1852 | 0 |
 | `errors/M1853` | The next resistance named on a running candle was the one of the candle after it | `30e4ad206` | beta | M1853 | 0 |
-| `errors/M1858` | Three indicators of a coin that a share has too could not be added from the Indicators window | `7f99962ba` | branch | M1858 | 0 |
-| `errors/M1859` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `b748d6db6` | branch | M1859 | 0 |
+| `errors/M1858` | Three indicators of a coin that a share has too could not be added from the Indicators window | `780cb01d0` | beta | M1858 | 0 |
+| `errors/M1859` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `780cb01d0` | beta | M1859 | 0 |
 
 ### Alert: indikator koin dan saham (lab) (7)
 
