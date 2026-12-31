@@ -26021,6 +26021,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
+### M1941 — An alert against a line in standard deviations that no candle can pass was taken, and could never ring (found 2026-12-31 by its author while building EXEC UD1146; fixed in `8e1331b64`, on the beta since 2026-12-31 18:38 UTC; tested by its author only)
+
+- **Symptom:** none seen by a person. An alert "beyond its reference line" with Reference line Standard deviation, 2 deviations over the last 5 candles, was created like any other and stayed silent for good.
+- **Root cause (verified by the arithmetic and by a test):** a figure is part of the mean and the spread it is read against. Of n figures one lies at most the root of (n - 1) deviations from their mean: 2 of 5 candles, 3 of 10. The engine checked each setting by itself (5 candles is allowed, 2 deviations too), never the two together.
+- **Class:** an alert that can never ring is refused when it is made, with its reason (ERRORS M1769, M1827): every indicator of a coin with that line, and the new Bollinger Bands of Absorption on shares and coins.
+- **Solution (permanent):** `lab/deriv/alertOutputs.ts` `tooWide`, derived from the settings (`lineOver`), as the refusal of every reading that stands on such a line; it says what to change.
+- **Test:** `apps/alert-worker/tests/coins.test.ts` ("a line in standard deviations that no candle can pass"), `shares.test.ts`.
+- **Not covered:** the Flow indicators' own Reference line in standard deviations (PLAN.md ALERT-LINE-TOO-WIDE); a percentile has no such limit.
+
 ### M1940 — A drag on the chart was cut when a new state came (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.
