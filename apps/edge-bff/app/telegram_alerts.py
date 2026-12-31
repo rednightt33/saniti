@@ -195,12 +195,13 @@ class Purpose:
     one_way: str                         # to a linked chat that writes something
     test: tuple                          # the test message: its line, its button, the page
     turns_on: bool                       # a new link turns Telegram on in the account's alert defaults (UD543 A)
+    patient: bool = False                # a message Telegram does not take is tried until it expires, not four times (ERRORS M1902): a trade is told
 
 
 ALERTS = Purpose(HOOK_PATH, 'Alerts', HOW, ONE_WAY, ('Your alerts arrive here.', 'Open Alerts', '/alerts'), True)
 # its page is a lab tab: a stranger who finds the bot is told nothing of it
 SIGNALS = Purpose('/api/v1/hooks/telegram/signals', 'Strategy signals', NOT_LINKED, 'This chat only receives your strategy signals. Send /stop to unlink.',
-                  ('Your strategy signals arrive here.', 'Open Strategy Monitor', '/strategy_monitor'), False)
+                  ('Your strategy signals arrive here.', 'Open Strategy Monitor', '/strategy_monitor'), False, True)
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
@@ -306,6 +307,10 @@ class TelegramStore:
             VALUES (%s,%s,%s,%s,%s, now() + make_interval(secs => %s), now() + make_interval(secs => %s)) ON CONFLICT (idempotency_key) DO NOTHING''',
                   (key, owner, self.bot, firing_id, Jsonb(payload), SETTLE_SECONDS, EXPIRE_SECONDS))
         return 'sent'
+
+    def missed(self, owner, c):
+        """How many messages of the last day never reached the chat: too old before Telegram took them, or refused."""
+        return c.execute("""SELECT count(*) AS n FROM edge_bff.telegram_outbox WHERE owner_key = %s AND bot = %s AND firing_id IS NOT NULL AND status IN ('failed', 'expired') AND created_at > now() - interval '1 day'""", (owner, self.bot)).fetchone()['n']
 
     def claim(self):
         """The waiting messages of the account whose first is due, under a new lease: {rows, chat, lease}; {} when some ended
@@ -426,12 +431,12 @@ class TelegramAlerts:
             done = 'blocked'
             await asyncio.to_thread(self.store.reachable, got['chat'], False)
             await asyncio.to_thread(self.store.finish, lease, 'blocked')
-        elif code == 400 or attempt > len(BACKOFF_SECONDS):
+        elif code == 400 or attempt > len(BACKOFF_SECONDS) and not self.purpose.patient:
             done = 'failed'
             await asyncio.to_thread(self.store.finish, lease, 'failed')
         else:
             done = 'again'
-            await asyncio.to_thread(self.store.again, lease, BACKOFF_SECONDS[attempt - 1])
+            await asyncio.to_thread(self.store.again, lease, BACKOFF_SECONDS[min(attempt, len(BACKOFF_SECONDS)) - 1])
         logger.log(logging.INFO if ok else logging.WARNING, json.dumps(
             {'event': 'telegram_alert', 'result': done, 'alerts': len(rows), 'attempt': attempt, **({} if ok else {'code': code})}))
         return True

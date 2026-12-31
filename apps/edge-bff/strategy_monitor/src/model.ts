@@ -56,7 +56,7 @@ export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
 export function health(s: State): { ok: boolean; candle: number | null; late: string; /** only the figures of a contract do not come */ futures: boolean } {
   const c = s.tickers.map(t => t.candle_t).filter((t): t is number => t !== null); 
   const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), old = s.futures_late, of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
-  const candles = !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '';
+  const candles = !s.reachable ? `The engine of ${s.silent?.length ? s.silent.join(' and ') : 'the setups'} does not answer right now` : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '';
   return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: candles || (old ? `The futures figures of ${old.coins.join(', ')} came last ${hhmm(old.since)} WIB. The strategies that read them give no signal until they come again` : ''), futures: !candles && !!old };
 }
 /** the score's colours by its value (UD990, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is

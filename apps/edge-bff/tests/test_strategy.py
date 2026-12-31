@@ -1,5 +1,6 @@
 """EXEC-STRATEGY-ENGINE S1: the Strategy Monitor in edge-bff (app/strategy.py). The worker is a fake here (its answers' shape is held to the
 real one in test_the_real_worker_and_edge_bff_agree, which starts apps/strategy-worker on made-up candles). Prices are made up."""
+import asyncio
 import contextlib
 import copy
 import dataclasses
@@ -728,6 +729,20 @@ def test_the_signals_have_a_bot_of_their_own(settings, store, worker, caplog):
         assert row['bot'] == '8000000002' and 'Merah C' in row['payload']['name']
         assert c.post(S.BASE + '/telegram/test', headers=h).json() == {'sent': True}
         assert bot.sent[-1]['chat_id'] == 77 and 'Your strategy signals arrive here.' in bot.sent[-1]['text'] and c.post(S.BASE + '/telegram/test', headers=h).status_code == 429
+        # Telegram takes nothing for a while: a signal is tried until it is an hour old, not four times, and the page says what never came (ERRORS M1902)
+        for i in range(6):
+            db(store, "UPDATE edge_bff.telegram_outbox SET next_at = now() - interval '1 second' RETURNING outbox_id")
+            bot.answers = [(502, 'Bad Gateway')]
+            asyncio.run(tg.step())
+        row, = db(store, 'SELECT status, attempts FROM edge_bff.telegram_outbox')
+        assert (row['status'], row['attempts']) == ('pending', 6)
+        e.once()
+        assert e.state()['telegram_missed'] == 0
+        db(store, "UPDATE edge_bff.telegram_outbox SET expires_at = now() - interval '1 second' RETURNING outbox_id")
+        bot.answers = []
+        asyncio.run(tg.step())
+        e.once()
+        assert db(store, 'SELECT status FROM edge_bff.telegram_outbox')[0]['status'] == 'expired' and e.state()['telegram_missed'] == 1
         # blocked in Telegram, then disconnected: the page says each
         tg.tested.clear()
         bot.answers = [(403, 'Forbidden: bot was blocked by the user')]

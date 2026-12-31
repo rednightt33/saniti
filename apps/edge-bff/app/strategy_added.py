@@ -115,7 +115,7 @@ class Rules:
     def exchange(self, since, trades):
         """the answer of the engine for every strategy on the table, in the shape of the strategy-worker's"""
         rows = self.store.watched()
-        r = self.post('/v1/setups', {'since': since, 'rules': [rule_of(q) for q in rows], 'trades': trades})
+        r = self.post('/v1/setups', {'since': since, 'rules': [rule_of(q) for q in rows], 'trades': trades}, 60)         # strategy.LONGEST_SECONDS
         r.raise_for_status()
         got = r.json()
         self.coins = got['coins']

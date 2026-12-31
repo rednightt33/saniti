@@ -9,6 +9,7 @@ import random
 import shutil
 import subprocess
 import sys
+import threading
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -180,8 +181,7 @@ def test_futures_figures_that_stop_are_told_once_and_again_when_they_are_back(en
     engine.once()
     assert len(told) == 1
     rules.down = False
-    n = S.Strategy(engine.settings, engine.keeper.store, transport=engine.client.transport, rules_transport=engine.rules.transport, clock=engine.clock)
-    n.keeper.enqueue, n.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
+    n = restarted(engine)
     n.once()
     assert told[1] == told[0]
     rules.contract = 0
@@ -216,13 +216,105 @@ def test_one_engine_away_leaves_the_other_at_work(engine, worker, rules, store, 
     engine.once()
     assert sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine stopped') == ['BTC', 'CVX', 'ETH']
     # one that starts now, and never had an answer of it, tells the same and clears nothing
-    n = S.Strategy(engine.settings, engine.keeper.store, transport=engine.client.transport, rules_transport=engine.rules.transport, clock=engine.clock)
-    n.keeper.enqueue, n.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
+    n = restarted(engine)
     n.once()
     assert {r['ticker']: r['setups'] for r in db(store, 'SELECT ticker, setups FROM edge_bff.strategy_engine')} == since and n.state()['rows'] == []
     rules.down, worker.down = False, True
     engine.once()
-    assert {t['setup']: t['status'] for t in trades(store)}['ai_354'] == 'open' and sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine runs again') == ['BTC', 'CVX', 'ETH']
+    # it was away over the entry: a trade nobody could have gone in with is none (ERRORS M1901)
+    t = trades(store)[1]
+    assert (t['setup'], t['status'], t['skipped_for'], t['entry']) == ('ai_354', 'skipped', 'late', None)
+    assert [p['text'] for _, p in told if p['name'] == 'Tembus 20 hari: buy signal'][-1] == 'Paper did not buy: its entry at 50.00, 28 Dec 11:05 WIB, was read more than 10 minutes late.'
+    assert sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine runs again') == ['BTC', 'CVX', 'ETH']
+
+
+def restarted(e):
+    n = S.Strategy(e.settings, e.keeper.store, transport=e.client.transport, rules_transport=e.rules.transport, clock=e.clock)
+    n.keeper.enqueue, n.keeper.owner = e.keeper.enqueue, e.keeper.owner
+    return n
+
+
+@pytest.mark.parametrize('away', ['worker', 'rules'])
+def test_a_coin_two_engines_read_stands_still_for_the_one_that_is_away(engine, worker, rules, store, told, away):
+    """ERRORS M1899: Merah's engine was dead, the other one read HYPE too, and Telegram said the engine runs again."""
+    db(store, "UPDATE edge_bff.strategy_added SET coins = coins || %s::text WHERE setup = 'ai_354' RETURNING setup", HYPE)
+    engine.once()
+    said = lambda: [(p['name'], p['text'].split('WIB. ')[-1]) for _, p in told if p['ticker'] == 'HYPE']      # noqa: E731
+    setattr(engine and {'worker': worker, 'rules': rules}[away], 'down', True)
+    worker.step(4)
+    engine.once()
+    who = 'Merah A, Merah C, Merah D, Merah E' if away == 'worker' else 'Tembus 20 hari'
+    stop = [('Strategy engine stopped', f'No new signal of {who} until its engine answers again; their open paper trades wait too.')]
+    assert said() == stop and engine.state()['silent'] == [S.WHOSE['strategy-worker' if away == 'worker' else 'asset-indicator-worker']]
+    n = restarted(engine)
+    n.once()
+    worker.step(2)
+    n.once()
+    assert said() == stop, 'an edge-bff that starts meanwhile hears HYPE from the other engine, and says nothing of its return'
+    # what the living engine gives on the coin is taken all the same
+    (rules.signal('ai_354', HYPE) if away == 'worker' else worker.signal('merah_a'))
+    n.once()
+    assert [t['status'] for t in trades(store)] == ['entering'] and n.state()['totals']['open'] == 1
+    ({'worker': worker, 'rules': rules}[away]).down = False
+    n.once()
+    assert [a for a, _ in said()] == ['Strategy engine stopped', 'Strategy engine runs again'] and n.state()['silent'] == []
+
+
+def test_a_switch_and_a_save_keep_what_an_engine_that_is_away_is_set_to(engine, worker, rules, store):
+    """ERRORS M1900: a switch turned while one engine had not answered since the start erased its setups' settings; what was switched off traded again."""
+    s = engine.state()['settings']
+    s['setups']['merah_c'] = {'mode': 'signals', 'risk_pct': .5, 'max_leverage': 1}
+    s['setups']['ai_354'] = {'mode': 'paper', 'risk_pct': .7, 'max_leverage': 2}
+    engine.trades.save({k: v for k, v in s.items() if k not in ('sides', 'off')}, engine.state()['revision'])
+    engine.once()
+    engine.trades.switch(HYPE, 'merah_d', False, engine.got['setups'])
+    engine.trades.switch(ETH, 'ai_354', False, engine.got['setups'])
+    was = db(store, 'SELECT settings FROM edge_bff.strategy_settings')[0]['settings']
+    assert was['off'] == [f'{ETH}|ai_354', f'{HYPE}|merah_d'] or set(was['off']) >= {f'{ETH}|ai_354'}
+    for away, ticker, setup in ((worker, CVX, 'ai_336'), (rules, HYPE, 'merah_a')):
+        away.down = True
+        n = restarted(engine)
+        n.once()
+        n.trades.switch(ticker, setup, False, n.got['setups'])
+        n.trades.switch(ticker, setup, True, n.got['setups'])
+        shown = {'balance': 1000, 'max_open': 6, 'day_loss_pct': 5, 'telegram': was['telegram'], 'setups': {q['id']: n.kept['settings']['setups'][q['id']] for q in n.got['setups']}}
+        n.trades.save(S.checked_settings(shown, n.got['setups']), db(store, 'SELECT revision FROM edge_bff.strategy_settings')[0]['revision'])
+        now = db(store, 'SELECT settings FROM edge_bff.strategy_settings')[0]['settings']
+        assert now['setups'] == was['setups'] and sorted(now['off']) == sorted(was['off'])
+        away.down = False
+
+
+def test_a_new_version_of_a_strategy_holds_no_second_trade_beside_the_old_ones(engine, worker, rules, store):
+    """ERRORS M1903"""
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine)
+    assert trades(store)[0]['status'] == 'open'
+    db(store, "UPDATE edge_bff.strategy_added SET removed_at = now() WHERE setup = 'ai_354' RETURNING setup")
+    db(store, """INSERT INTO edge_bff.strategy_added(setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures)
+        SELECT 'ai_500', trader, name, 2, title, side, timeframe, hold_hours, entry, coins, figures FROM edge_bff.strategy_added WHERE setup = 'ai_354' RETURNING setup""")
+    engine.once()
+    db(store, "UPDATE edge_bff.strategy_engine SET setups = (SELECT jsonb_object_agg(k, to_jsonb(0)) FROM jsonb_object_keys(setups) k) WHERE setups <> '{}' RETURNING ticker")
+    rules.signal('ai_500', ETH, version=2)
+    rules.signal('ai_500', BTC, version=2)
+    engine.once()
+    assert {(t['setup'], t['ticker']): t['skipped_for'] for t in trades(store)} == {('ai_354', ETH): None, ('ai_500', ETH): 'already_open', ('ai_500', BTC): None}
+
+
+def test_an_engine_that_takes_long_holds_the_other_up_no_longer_than_an_exchange_waits(engine, worker, rules, store, monkeypatch):
+    """ERRORS M1904: an answer that took longer than edge-bff waited was thrown away, and asked for again."""
+    monkeypatch.setattr(S, 'ANSWER_SECONDS', .2)
+    gate, asked, own = threading.Event(), [], engine.rules.exchange
+    engine.rules.exchange = lambda since, running: (asked.append(1), gate.wait(20), own(since, running))[2]
+    rules.signal('ai_354', ETH)
+    worker.signal('merah_a')
+    engine.once()
+    engine.once()
+    assert [t['setup'] for t in trades(store)] == ['merah_a'] and len(asked) == 1 and engine.state()['silent'] == ['the strategies of the AI traders']
+    gate.set()
+    engine.flying['asset-indicator-worker'].result(5)
+    engine.once()
+    assert [t['setup'] for t in trades(store)] == ['merah_a', 'ai_354'] and engine.state()['reachable']
 
 
 def test_a_rule_that_cannot_be_read_takes_no_signal_back_and_a_quiet_pair_is_no_stop(engine, worker, rules, store, told):
