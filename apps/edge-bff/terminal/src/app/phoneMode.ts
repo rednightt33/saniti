@@ -11,4 +11,10 @@ export interface OpenedSettings {
   moves?: HTMLElement | null;
   alert?: (() => void) | null;
 }
-export const phoneHooks: { settings?: (o: OpenedSettings) => void } = {};
+export const phoneHooks: {
+  settings?: (o: OpenedSettings) => void;
+  /** the drawings chosen on every surface: the names of their tools, their removal, the chart they stand on (app/drawings.ts) */
+  drawings?: { chosen(): string[]; remove(): void; on(): HTMLElement | null };
+  /** the choice, or what it holds, changed */
+  chose?: () => void;
+} = {};

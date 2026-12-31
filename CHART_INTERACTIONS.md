@@ -185,6 +185,9 @@ semua chart EDGE"): a finger does on every chart of the module what it does on t
 - **Two fingers** zoom what is between them: the dates of a date chart, both axes of a scatter (C2).
 - A finger that **rests a moment** first (240 ms, the Terminal's own) takes the crosshair along and leaves the view.
 - A **tap** shows the crosshair there and keeps it, also when the tap chose a line, a dot, a day or a broker and the chart, or its whole card, was drawn again.
+- On the Terminal on a phone a tap up to 20 px beside a **drawing** chooses it, and its name with **Remove** stands at the foot until something else is tapped (the user 2027-01-01: "Klik
+  horizontal line should appear option untuk remove. Ini berlaku untuk semua drawing"); a drawing an alert reads asks first, as everywhere. The timeframe at the foot, **held**, shows the timeframes in a
+  strip: the finger up is a longer one, down a shorter one, and letting go takes it ("D, kalau di hold kemudian di fingertipnya dinaikin diturunin, akan merubah time frame").
 - **Up and down in the plot is the page's scroll**, always. Where there is nothing to move (the whole of it is in view) a slide reads, as before.
 - A finger **up or down on a value axis** stretches it, as the mouse does (C4), and **two taps** on an axis give it back (C5), on every chart that zooms (the user 2026-12-31: "y axis tidak
   bisa ke kecilin/ besari", then "chart lainnya samakan juga"; ERRORS M1890). The page does not scroll from a value axis: it scrolls from the plot and from beside the chart.
