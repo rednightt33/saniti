@@ -85127,6 +85127,303 @@
     "eaf41ea81"
    ],
    "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1929",
+   "finding_id": "M1929",
+   "title": "A drag on the chart was cut when a new state came",
+   "errors": [
+    "M1929"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.",
+   "fix_note": "ERRORS M1929, Solution",
+   "author_test": "By its author only: look check part `drags` (on the code before, the chart stood still after the new state); `terminal/tests/data/date_zoom_auto.test.ts`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1929",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1930",
+   "finding_id": "M1930",
+   "title": "No chart of HYPE could be drawn while Merah's engine was silent",
+   "errors": [
+    "M1930"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): with the strategy-worker away every chart of HYPE said that the candles could not be read, those of the AI strategies and their trades too, though their own engine went on.",
+   "fix_note": "ERRORS M1930, Solution",
+   "author_test": "By its author only: `test_the_candles_of_a_coin_two_engines_read_come_from_the_one_that_goes_on`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1930",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1931",
+   "finding_id": "M1931",
+   "title": "An engine that answered without a candle was never told as stopped",
+   "errors": [
+    "M1931"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): a strategy-worker that had started again and could not read its files answered with no candle; Telegram said nothing, while the other engine read HYPE on.",
+   "fix_note": "ERRORS M1931, Solution",
+   "author_test": "By its author only: `test_an_engine_that_answers_without_a_candle_stands_where_it_stood`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1931",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1932",
+   "finding_id": "M1932",
+   "title": "Merah's signals were marked as taken back while its engine started",
+   "errors": [
+    "M1932"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): after every start of the strategy-worker its signals of the last three days were written as taken back, until it had read its candles; the page said that the candles were corrected.",
+   "fix_note": "ERRORS M1932, Solution",
+   "author_test": "By its author only: `test_an_engine_that_answers_without_a_candle_stands_where_it_stood`, `test_when_a_signal_goes_in_is_told_by_its_own_engines_candle`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1932",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1933",
+   "finding_id": "M1933",
+   "title": "A feed that stood still was told as \"nobody traded the coin\"",
+   "errors": [
+    "M1933"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): where the candles stopped after a signal, Telegram and the table said that nobody had traded the coin in the minutes after it, which nobody knew.",
+   "fix_note": "ERRORS M1933, Solution",
+   "author_test": "By its author only: `test_a_feed_that_stops_after_a_signal_is_not_a_coin_nobody_trades`, `test_a_coin_nobody_trades_after_its_signal_is_not_bought_hours_later`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1933",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1934",
+   "finding_id": "M1934",
+   "title": "That futures figures stopped could be lost with a failed write",
+   "errors": [
+    "M1934"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): the database refused the exchange that was to tell it, and the message never came.",
+   "fix_note": "ERRORS M1934, Solution",
+   "author_test": "By its author only: `test_that_futures_figures_stopped_is_told_again_where_its_write_was_taken_back`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1934",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1935",
+   "finding_id": "M1935",
+   "title": "The futures warning did not ask which figures a rule reads",
+   "errors": [
+    "M1935"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): with the long/short accounts of ETH away for 15 minutes a strategy that reads funding alone was said to give no signal, though it could; funding away was not told at all.",
+   "fix_note": "ERRORS M1935, Solution",
+   "author_test": "By its author only: `tests/setups.test.ts` (\"how old the futures figures are that its own rule reads\", \"seen from its own formula\"), `test_only_the_rule_whose_own_figures_stopped_is_named`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1935",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1936",
+   "finding_id": "M1936",
+   "title": "\"Futures figures are back\" was told when there were none left",
+   "errors": [
+    "M1936"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): a contract whose rows had left Redis-Assets altogether was told as back, and the page's warning went.",
+   "fix_note": "ERRORS M1936, Solution",
+   "author_test": "By its author only: `test_futures_figures_that_are_gone_altogether_are_not_back`, `tests/setups.test.ts` (\"gone from Redis-Assets\")",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1936",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1937",
+   "finding_id": "M1937",
+   "title": "A row its engine could not read stood with old figures for ever",
+   "errors": [
+    "M1937"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): its score, its price and even its \"Buy\" stayed for as long as the engine could not judge it, and the page said \"Live\".",
+   "fix_note": "ERRORS M1937, Solution",
+   "author_test": "By its author only: `test_a_row_that_cannot_be_read_right_now_stands`, `strategy_monitor/tests/view.test.ts`, look check part `held`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1937",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1938",
+   "finding_id": "M1938",
+   "title": "An open trade nobody could follow was told once and never again",
+   "errors": [
+    "M1938"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): followed again and lost once more, its stop was watched by nobody and nothing said so.",
+   "fix_note": "ERRORS M1938, Solution",
+   "author_test": "By its author only: `test_an_open_trade_nobody_can_follow_is_told_after_a_quarter_of_an_hour`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1938",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "review_20261231-strategy/M1939",
+   "finding_id": "M1939",
+   "title": "Trading settings showed too low a risk for a coin",
+   "errors": [
+    "M1939"
+   ],
+   "finding": "A review of the code the user ordered (/code-review, 2026-12-31): with 8% saved, 3 typed read \"3.75% on ETH\", and a trade would have risked 5%.",
+   "fix_note": "ERRORS M1939, Solution",
+   "author_test": "By its author only: `test_the_risk_of_a_trade_is_the_one_its_ai_chose_for_that_coin`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1939",
+   "run": "review_20261231-strategy",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "76af13c48"
+   ],
+   "from": "fix"
   }
  ]
 }
