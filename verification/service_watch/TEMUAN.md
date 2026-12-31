@@ -81,10 +81,13 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 31/12 10:50 | timeframe mingguan | RSI 14 mingguan di bawah 30, nilai transaksi minimal Rp 10 miliar | benar: 10 dari 10, dihitung ulang dari penutupan mingguan, angkanya sama; nyaris masuk CTRA (30,27) dan NCKL (30,67) memang tidak |
 | 31/12 10:50 | perbandingan sektor | net beli asing 5 hari per sektor | benar: 11 sektor, angkanya sama dengan Feature 06. Infrastructures -618,4 lawan -621,2: selisihnya WSKT (-2,80), yang sengaja tidak dihitung (UD670) |
 | 31/12 10:50 | untung-rugi satu broker | YP rugi lebih dari 20% dan lebih dari Rp 10 miliar, 3 bulan | benar: PACK (-34,24%, -11,49) dan BRMS (-23,34%, -20,27); nyaris masuk AADI (-11,31%) memang tidak |
+| 31/12 13:50 | screen siap pakai | Minervini Trend Template | benar: 5 dari 5 (IDEA, PKPK, GULA, DEWI, AYAM), semua syarat harganya dihitung ulang; peringkat kenaikannya tidak. Nyaris masuk TRUK memang tidak (nilai Rp 4,7 miliar, batasnya 5) |
+| 31/12 13:50 | tertinggi 52 minggu | paling jauh 5% di bawah tertinggi 52 minggu, nilai minimal Rp 5 miliar | benar: GULA, POLA, INDF (-4,90%). Nyaris masuk DEWI (-6,10%) memang tidak; ANDA dilewati karena riwayatnya belum setahun |
+| 31/12 13:50 | persilangan SMA | SMA 20 menembus ke atas SMA 50 dalam 5 hari, nilai minimal Rp 5 miliar | benar: 9 dari 9, juga jumlah harinya. DOID dan INCO menembus satu hari lebih awal, memang tidak |
 
 Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
-Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), screen siap pakai selain "Oversold in an Uptrend".
+Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), screen siap pakai selain "Oversold in an Uptrend" dan "Minervini Trend Template".
 
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
