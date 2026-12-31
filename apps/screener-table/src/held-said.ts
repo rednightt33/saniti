@@ -78,7 +78,7 @@ export async function brokersHold(said: Said, q0: string, S: Screener, cat: Cat,
   return { ask, free: { by: 'broker', ...(two ? { and: 'stock' as const } : {}), ...(got.codes ? { codes: got.codes } : {}), cols, sort: 0, ...(low ? { low: 1 as const } : {}), ...(first ? { first } : {}), ...(clients ? { clients } : {}), ...(type ? { type } : {}) } };
 }
 const periodIn = (q: string): string | undefined => /\b(?:ytd|(?:awal|sepanjang)\s+tahun|tahun\s+ini|this\s+year|year\s+to\s+date)\b/i.test(q) ? 'ytd' : ((m) => m ? Object.keys(PERIOD).find(p => p === `${m[1]}m`) : undefined)(/\b(\d)\s*(?:bulan|months?)\b/i.exec(q)) ?? (/\bsebulan\b/i.test(q) ? '1m' : undefined);
-/** Told before a question for what brokers hold: the form of its answer, as the program reads the question itself (ERRORS M1887). The model turned it over for half a minute (6,947 words thought, once "cannot"), for the dictionary says whose these figures are beside a stock, and a
+/** Told before a question for what brokers hold: the form of its answer, as the program reads the question itself (ERRORS M1889). The model turned it over for half a minute (6,947 words thought, once "cannot"), for the dictionary says whose these figures are beside a stock, and a
     table by broker takes the type of broker and its clients as well, which are held here whatever is written. None: the brokers are not what is asked for, or of another thing than what they hold */
 const OF_STOCKS = /\b(?:saham|emiten|stocks?)\s+(?:yang|yg|mana|apa|with|that|where|whose)\b.*\bbrokers?/i;
 export function toldHolders(q0: string, S: Screener): string {

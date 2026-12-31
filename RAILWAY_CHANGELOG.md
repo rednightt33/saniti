@@ -6,7 +6,7 @@ The user: "boleh" (asked with what changes, and that the fix of the red CI goes 
 
 - **Sync:** nothing new on `main`, nothing of another session was waiting.
 - **`screener-table-beta` `9788515f`** SUCCESS, listening 14:46:47 UTC (CLI upload; it was `6617116f`) with the table it had. `main` `49911ae36` to `5025dcf13`: the engine, the login script (ERRORS M1884) and records; `edge-bff` SKIPPED, so the beta's page stays on `49911ae36`.
-- **Asked of the AI on the beta** (the two questions of ERRORS M1883, US$ 0.025): "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA dan RSI harian sahamnya" gives eight rows, the broker's name on each; the note on institutional brokers is gone. The second takes 33 s: ERRORS M1887, open.
+- **Asked of the AI on the beta** (the two questions of ERRORS M1883, US$ 0.025): "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA dan RSI harian sahamnya" gives eight rows, the broker's name on each; the note on institutional brokers is gone. The second takes 33 s: ERRORS M1889, open.
 - **Not touched:** the live site (`f2f7c047d`), `screener-table`. No migration, no variable.
 - **Way back:** `6617116f`.
 

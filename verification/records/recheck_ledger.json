@@ -83745,20 +83745,20 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1887"
+    "M1889"
    ],
-   "key": "agent_20261231-ask/M1887",
-   "finding_id": "M1887",
+   "key": "agent_20261231-ask/M1889",
+   "finding_id": "M1889",
    "title": "Half a minute and a first \"cannot\" for institutional brokers of foreign clients",
    "finding": "\"Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?\" took 25 and 33 s on the beta, four tries, the first answer \"cannot\".",
    "fix_commits": [
     "98843a63b",
     "5e9c39563"
    ],
-   "fix_note": "ERRORS M1887, Solution",
+   "fix_note": "ERRORS M1889, Solution",
    "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs). Low with the new rule and the seconds on the beta are not measured.",
    "recheck_action": "Ten questions for brokers at a loss or in profit, by type and clients: the seconds, the tries, and whether any is first \"cannot\"; five about stocks and brokers that are no such question.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1887"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1889"
   }
  ]
 }
