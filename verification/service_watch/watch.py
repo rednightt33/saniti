@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Pemeriksaan EDGE tiap jam (user 2026-12-30): mengumpulkan angka memori, pembaruan data dan mesin Screener. BACA SAJA.
 
-    python3 verification/service_watch/watch.py                       # sejak "Pemeriksaan terakhir" di TEMUAN.md
+    python3 verification/service_watch/watch.py                       # sejak "Pemeriksaan terakhir" di SYSTEM_HEALTH.md
     python3 verification/service_watch/watch.py --since 2026-12-30T09:50:00+07:00
     python3 verification/service_watch/watch.py --sql "SELECT ..."    # satu pertanyaan ke database (peran pgweb, baca saja)
     python3 verification/service_watch/watch.py --log '@event:ask' --hours 2   # log semua layanan, juga deployment yang sudah diganti
     python3 verification/service_watch/watch.py --memory edge-bff-live --hours 6   # memori satu layanan per menit
     python3 verification/service_watch/watch.py --integrity           # hanya bagian B2: skala harga di harga, intraday, broker, indikator, kapitalisasi
+    python3 verification/service_watch/watch.py --doc                 # apakah SYSTEM_HEALTH.md sudah diperbarui untuk pemeriksaan terakhir
 
 Railway lewat GraphQL (scripts/railway_reference_consumers.py), database lewat pgweb (PGWEB_AUTH_USER, PGWEB_AUTH_PASS). Tidak ada rahasia
 yang dicetak. Skrip hanya menyajikan angka: yang menilai wajar atau tidak adalah pemeriksanya. Pertanyaan pengguna ikut dicetak bila view-nya
@@ -26,6 +27,7 @@ SETTLE = 45            # menit: waktu selesai yang diberikan pada sebuah jadwal
 USD_GB_MONTH = 10      # harga memori Railway, dolar per GB per bulan
 VIEW = 'edge_bff.ai_screener_questions'
 NOW = D.datetime.now(UTC)
+HEALTH = HERE.parents[1] / 'SYSTEM_HEALTH.md'
 
 
 def iso(t): return t.astimezone(UTC).isoformat()
@@ -298,6 +300,9 @@ def integrity():
         t = D.datetime.now(UTC)
         try: out[k] = (sql(q), None, (D.datetime.now(UTC) - t).total_seconds())
         except Exception as e: out[k] = (None, e, (D.datetime.now(UTC) - t).total_seconds())
+    k, t = 'Aksi korporasi dari berita (SYSTEM_HEALTH.md bagian 4) yang tidak ada atau berbeda tanggal di database', D.datetime.now(UTC)
+    try: out[k] = (calendar(), None, (D.datetime.now(UTC) - t).total_seconds())
+    except Exception as e: out[k] = (None, e, 0)
     return out
 
 
@@ -439,12 +444,63 @@ def engines(S, F, start):
         print(f"  BELUM BISA DIBACA ({'view belum dibuat: menunggu izin user' if 'does not exist' in str(e) else e})")
 
 
+def health(): return (HEALTH.read_text() if HEALTH.exists() else '')
+
+
+def cells(part): return [[x.strip() for x in l.strip().strip('|').split('|')] for l in part.split('\n') if l.startswith('| ')]
+
+
+def doc_gaps(text, found):
+    """Yang belum diperbarui di SYSTEM_HEALTH.md (user 2026-12-31: "we need to ensure that this document di-update terus setiap kali that you check in")."""
+    m = re.search(r'^Pemeriksaan terakhir: *(\S+)', text, re.M)
+    if not m: return ['baris "Pemeriksaan terakhir" tidak ada']
+    part = {k[0]: k + v for k, v in re.findall(r'^## (\d\..*?\n)(.*?)(?=^## |\Z)', text, re.M | re.S)}
+    at = when(m[1]).astimezone(WIB).replace(second=0, microsecond=0); out = []
+    day = re.search(r'\((\d\d/\d\d/\d{4} \d\d:\d\d) WIB\)', part['1'])
+    if not day or D.datetime.strptime(day[1], '%d/%m/%Y %H:%M').replace(tzinfo=WIB) < at: out.append('bagian 1 lebih tua dari pemeriksaan terakhir')
+    if not any(c[0] == wib(at) for c in cells(part['6'])): out.append(f'bagian 6 belum punya baris untuk pemeriksaan {wib(at)}')
+    for c in cells(part['2']):
+        age = {'3 jam': 0, 'harian': 26, 'mingguan': 24 * 8}.get(c[3])
+        if age is None or c[4] == '-': continue
+        t = D.datetime.strptime(f'{at.year}/{c[4]}', '%Y/%d/%m %H:%M').replace(tzinfo=WIB)
+        if t > at + D.timedelta(days=30): t = t.replace(year=at.year - 1)
+        if t > D.datetime.now(WIB): out.append(f'bagian 2: {c[0]} dicek {c[4]}, waktu yang belum terjadi')
+        if t < at - D.timedelta(hours=age): out.append(f'bagian 2: {c[0]} terakhir dicek {c[4]}, seharusnya {c[3]}')
+    for c in cells(found.split('\n## 1.', 1)[-1].split('\n## 2.', 1)[0]):
+        if re.fullmatch(r'T\d+', c[0]) and re.match(r'BARU|DISELIDIKI|MENUNGGU', c[-1]) and not re.search(rf'\b{c[0]}\b', part['5']): out.append(f'{c[0]} masih {c[-1][:30]!r} tetapi tidak ada di bagian 5')
+    return out
+
+
+def due(text):
+    """Baris harian dan mingguan di bagian 2 yang waktunya sudah lewat, untuk dikerjakan pada pemeriksaan ini."""
+    out = []
+    for c in cells(text.split('\n## 2.', 1)[-1].split('\n## 3.', 1)[0]):
+        age = {'harian': 20, 'mingguan': 24 * 7 - 4}.get(c[3])
+        if not age: continue
+        t = None if c[4] == '-' else D.datetime.strptime(f'{NOW.astimezone(WIB).year}/{c[4]}', '%Y/%d/%m %H:%M').replace(tzinfo=WIB)
+        if t and t > NOW + D.timedelta(days=30): t = t.replace(year=t.year - 1)
+        if not t or t < NOW - D.timedelta(hours=age): out.append(f'{c[0]} {c[1]}')
+    return out
+
+
+def calendar():
+    """Aksi di bagian 4 SYSTEM_HEALTH.md (dari berita) yang belum ada di database, 30 hari ke belakang dan seterusnya."""
+    want = [c for c in cells(health().split('\n## 4.', 1)[-1].split('\n## 5.', 1)[0]) if re.fullmatch(r'[A-Z]{4}', c[0]) and re.fullmatch(r'STOCK_SPLIT|REVERSE_SPLIT|BONUS_SHARE|STOCK_DIVIDEND|RIGHT_ISSUE', c[1])
+            and re.fullmatch(r'\d{4}-\d\d-\d\d', c[3]) and D.date.fromisoformat(c[3]) > NOW.date() - D.timedelta(days=30)]
+    have = {(t, e): x for t, e, x in sql("SELECT trim(ticker), event_type, max(ex_date)::text FROM idx_event_annotation WHERE ex_date > current_date - 40 GROUP BY 1, 2")[1]}
+    return ['saham', 'aksi', 'rasio', 'ex menurut berita', 'ex di database'], [[*c[:4], have.get((c[0], c[1])) or 'TIDAK ADA'] for c in want if have.get((c[0], c[1])) != c[3]]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--since'); p.add_argument('--sql'); p.add_argument('--log'); p.add_argument('--memory'); p.add_argument('--integrity', action='store_true'); p.add_argument('--hours', type=float, default=2)
+    p.add_argument('--since'); p.add_argument('--sql'); p.add_argument('--log'); p.add_argument('--memory'); p.add_argument('--integrity', action='store_true'); p.add_argument('--doc', action='store_true'); p.add_argument('--hours', type=float, default=2)
     a = p.parse_args(); ago = NOW - D.timedelta(hours=a.hours)
     if a.sql:
         return table(*sql(a.sql), 300)
+    if a.doc:
+        gaps, never = doc_gaps(health(), (HERE / 'TEMUAN.md').read_text()), [c[0] for c in cells(health().split('\n## 2.', 1)[-1].split('\n## 3.', 1)[0]) if len(c) > 4 and c[4] == '-']
+        if never: print('Belum pernah dicek (sebutkan di laporan): ' + ', '.join(never))
+        sys.exit('SYSTEM_HEALTH.md BELUM LENGKAP:\n  ' + '\n  '.join(gaps) if gaps else print('SYSTEM_HEALTH.md lengkap'))
     if a.integrity:
         return show_integrity(integrity())
     S = services()
@@ -457,16 +513,16 @@ def main():
         for t, v in metric(ago, 60, service=sid).get(sid, []):
             print(wib(D.datetime.fromtimestamp(t, UTC), '%d/%m %H:%M'), f'{v:.0f}')
         return
-    note = (HERE / 'TEMUAN.md').read_text() if (HERE / 'TEMUAN.md').exists() else ''
+    note = health()
     m = re.search(r'^Pemeriksaan terakhir: *(\S+)', note, re.M)
     start = when(a.since) if a.since else when(m.group(1)) if m else NOW - D.timedelta(minutes=70)
-    print(f'# PEMERIKSAAN {wib(NOW, "%d/%m/%Y %H:%M")} WIB, sejak {wib(start)} WIB\nUntuk TEMUAN.md: "Pemeriksaan terakhir: {NOW.astimezone(WIB).isoformat(timespec="seconds")}"')
+    print(f'# PEMERIKSAAN {wib(NOW, "%d/%m/%Y %H:%M")} WIB, sejak {wib(start)} WIB\nUntuk SYSTEM_HEALTH.md: "Pemeriksaan terakhir: {NOW.astimezone(WIB).isoformat(timespec="seconds")}"')
     _HOST['h'] = next(v for v in S.values() if v['name'] == 'pgweb')['domains']['serviceDomains'][0]['domain']
     late, day = min(start, NOW - D.timedelta(hours=1)), NOW - D.timedelta(hours=26)
     with ThreadPoolExecutor(8) as x:
         F = {'day': x.submit(metric, min(start, NOW - D.timedelta(hours=24)), 60), 'week': x.submit(metric, NOW - D.timedelta(days=7), 900),
              'limit': x.submit(metric, NOW - D.timedelta(hours=2), 600, 'MEMORY_LIMIT_GB'), 'b1': x.submit(billed, 1), 'b7': x.submit(billed, 7),
-             'deploys': x.submit(deployments, start - D.timedelta(minutes=20)),
+             'disk': x.submit(metric, NOW - D.timedelta(days=7), 21600, 'DISK_USAGE_GB'), 'deploys': x.submit(deployments, start - D.timedelta(minutes=20)),
              'bad': x.submit(logs, 'failed OR error OR refused OR unavailable OR FAILED OR @level:error', start), 'events': x.submit(logs, '@event:done OR @event:check OR @event:JOB_DONE OR @event:published OR @event:mode_done', day),
              'scans': x.submit(logs, '@event:http AND @status:200 AND @method:GET', day), 'tables': x.submit(logs, '@event:table OR @event:TABLE_FAILED OR @event:file_left_out OR @event:state_unavailable', NOW - D.timedelta(days=4)),
              'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(questions, start),
@@ -480,6 +536,7 @@ def main():
             try: f()
             except BaseException as e: print(f'\n!! BAGIAN "{name}" TIDAK TERBACA: {type(e).__name__}: {e}')
         part('memori', lambda: memory(S, start, {k: F[k].result() for k in ('day', 'week', 'limit', 'b1', 'b7', 'deploys')}))
+        part('disk', lambda: print('\nDisk, 7 hari lalu -> kini (GB): ' + ', '.join(f"{S.get(s, {}).get('name')} {v[0][1] / 1000:.1f} -> {v[-1][1] / 1000:.1f}" for s, v in sorted(F['disk'].result().items(), key=lambda k: -(k[1] or [(0, 0)])[-1][1]) if v and v[-1][1] >= 1000)))
         part('jadwal', lambda: crons(S, start, {s: f.result() for s, f in R.items()}))
         for k, f in Q.items(): show_sql(k, f)
         part('integritas', lambda: show_integrity(F['integrity'].result()))
@@ -487,6 +544,8 @@ def main():
         part('log', lambda: trouble(S, F['bad'].result()))
         part('Screener', lambda: engines(S, F, start))
         part('dampak perubahan', lambda: impact(S, F, {s: f.result() for s, f in R.items()}, start))
+    print('\nHarian atau mingguan yang jatuh tempo (SYSTEM_HEALTH.md bagian 2): ' + ('; '.join(due(note)) or 'tidak ada'))
+    print('\nWAJIB sesudah ini: perbarui SYSTEM_HEALTH.md (baris "Pemeriksaan terakhir", semua bagian) dan bukti di TEMUAN.md, jalankan watch.py --doc sampai "lengkap", commit, push.')
     print(f'\nSelesai dalam {(D.datetime.now(UTC) - NOW).total_seconds():.0f} detik.')
 
 
