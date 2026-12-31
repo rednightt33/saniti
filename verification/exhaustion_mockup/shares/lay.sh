@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/880491391793/scratchpad; D=$S/wt_exs/apps/edge-bff/static/terminal-app-lab; rm -rf $S/exs/build; mkdir -p $S/exs/build/lab $S/exs/build/assets; cp -r $D/. $S/exs/build/lab/; cp $D/index.html $S/exs/build/index.html; cp $D/assets/* $S/exs/build/assets/

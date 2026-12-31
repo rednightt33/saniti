@@ -81510,12 +81510,12 @@
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "EXEC.md EXEC-EXHAUSTION",
+   "evidence": "EXEC.md EXEC-EXHAUSTION; the check of 2026-12-30 (agents_20261230-exhaustion), a row for each finding",
    "run": "",
    "open_row": "",
    "recheck": [],
-   "tested_out_by": "",
-   "status": "to_check",
+   "tested_out_by": "two agents, 2026-12-30",
+   "status": "checked",
    "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal",
@@ -81687,6 +81687,519 @@
    "author_test": "By its author only: tests/free.test.ts; 46 of 46 brokers of BBCA against the raw broker files.",
    "recheck_action": "\"Paling sering\", \"konsisten\", \"rajin\", \"most often\" of buying and of selling, for several stocks, with and without days and clients, against the raw files; \"paling banyak\" stays by amount.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1823"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F1",
+   "finding_id": "A-F1",
+   "title": "\"Unusual liquidations\" fires on any liquidation, even a few cents",
+   "errors": [
+    "M1825"
+   ],
+   "finding": "agent A, high, confirmed: when fewer than 3 % of the last 300 candles have a liquidation the 97th percentile is 0, so anything above 0 passes. CVX 5m 212 of 267, RAY 5m 355 of 589 far candles with the sign had a line of 0; 36 % and 34 % of the marks exist only for it. CVX 5m 2026-12-17 03:50: 0.0847 USDT.",
+   "fix_note": "ERRORS M1825, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\", five coins before and after",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1825",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F2",
+   "finding_id": "A-F2",
+   "title": "\"Crowded\" names a side the number contradicts",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent A, medium, confirmed: accounts, seller side: in 953 of 1,202 firings (79 %) more accounts were long, yet it says \"shorts crowded\"; funding, seller side: 194 of 1,127 with positive funding. CVX 5m 2026-12-21 08:30, long share 65.1 %.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F3",
+   "finding_id": "A-F3",
+   "title": "\"Short covering\" on the buyer side is a coin flip by the takers' own attribution",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent A, medium, confirmed: over the same 10 candles longs closed at least as much as shorts in 884 of 1,793 buyer-side firings (49 %); seller side 410 of 2,863 (14 %).",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F4",
+   "finding_id": "A-F4",
+   "title": "A hole can read as \"no\" instead of \"not known\"",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent A, minor, confirmed by injection: lately() keeps 0 when an earlier candle of its 5 is unknown, and the fading sign skips unknown flows when finding the best.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F5",
+   "finding_id": "A-F5",
+   "title": "An exact \"2 standard deviations\" is decided by rounding",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent A, minor, confirmed: PEPE's ticks give exact ties, 1h 2026-05-21 07:00 counted not far; the running sums depend on where the history starts; 10 of 8,712 candles.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F7",
+   "finding_id": "A-F7",
+   "title": "Alerts may not wait for flow or liquidations",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent A, minor, by code: DV20 is classed `reading` (contract.ts needOf), so settledRows waits only for open interest and the account ratio, not for f, fr, lo, sh.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: coins.test.ts \"what reads open interest waits for the candle's own figures as well\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F1",
+   "finding_id": "B-F1",
+   "title": "\"Price is far above its average\" when it is not",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: far means far on any of the last 5 candles; of 2,023 candles with a far side 977 are nearer than 2 SD, 110 within 1 SD, 16 on the other side of the average. The far_sd hint is false for the same reason.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F2",
+   "finding_id": "B-F2",
+   "title": "\"shorts crowded\" while longs pay and long accounts outnumber shorts",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: 37 of 148 seller-side candles with funding above 0 and more long accounts than short. 2026-02-16 04:00.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F3",
+   "finding_id": "B-F3",
+   "title": "Old signs read as present",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: held back, liquidated and crowded stay for 5 candles; neither the sentence nor the info text says so.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F4",
+   "finding_id": "B-F4",
+   "title": "Alert refused with a false reason",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent B, wrong, confirmed (real Evaluator.lacking): fewer signs on than the mark, all signs off, or one sign unknown on the newest candles: all answer \"HYPE has 753 candles on 1D, too few\". In the last case the alert could ring later, yet it cannot be created.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: coins.test.ts \"a mark that its switches cannot reach is refused for that reason\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F5",
+   "finding_id": "B-F5",
+   "title": "Exhaustion alert answers \"no\" when it cannot know",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent B, wrong, confirmed: unsure() checks only the latest far side; far both ways with open interest unknown gives is_buy = 0 instead of unknown. The fix went the other way: an alert reads the count the pane draws, for \"unknown\" just before the mark kept \"starts\" silent.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"is said, and an alert reads the count the pane shows\", coin_replay (1,625 firings, 0 wrong)",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F6",
+   "finding_id": "B-F6",
+   "title": "\"Too little data before this candle\" when this candle's readings are missing",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, wrong, confirmed: with open interest, funding, accounts and liquidations missing on the newest candle only, the sentence blames history.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F7",
+   "finding_id": "B-F7",
+   "title": "Bars, rows and sentence disagree when the price was far both ways",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: the Score view draws both sides, the sentence names the latest, the rows of the other are pale. At the first settings 1 to 5 candles of CVX, BTC, PEPE, XMR.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F8",
+   "finding_id": "B-F8",
+   "title": "\"Unknown\", \"none\", \"off\" and \"not far\" can be mistaken for each other",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed (pictures): a grey cell is \"no\", a blank one \"not known\"; the legend names neither; the pale key shows only red.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: a picture of real HYPE hours, derivatives_check path 18",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F9",
+   "finding_id": "B-F9",
+   "title": "The dot's words, and a second dot after a hole",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent B, minor, confirmed: full colour returns with no dot after 5 candles or fewer under the mark (17 times on HYPE 1h); after a 7-candle hole inside one run a second dot appears.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F10",
+   "finding_id": "B-F10",
+   "title": "Settings that say something else or do nothing",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: seen, roll, held \"as in Absorption\", trend with fading and closing off, a mark of 5 with 2 signs on, all signs off \"no sign yet\".",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F11",
+   "finding_id": "B-F11",
+   "title": "The board's \"0 of 5\" hides the state",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed for the values: a price that is not far gives 0 of 5; with a sign unknown \"2 of 5\" with no mark.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: words.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F12",
+   "finding_id": "B-F12",
+   "title": "Alert wording: \"begins appears\"",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, minor, by code: the default name would be \"Buyer exhaustion begins appears\" (alertDialog.ts:248).",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: alertCoin.test.ts, derivatives_check path 13",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F13",
+   "finding_id": "B-F13",
+   "title": "The running candle is told like a closed one",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, minor, by code: count, names and dot are computed on the forming candle and can vanish at the close; nothing says so. Now said in the indicator's information.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: read in the settings window",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
   }
  ]
 }

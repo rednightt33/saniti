@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-EXHAUSTION, the mends of its check: `edge-bff` `8dbeefd4` and `alert-worker` `00b02f3a`, both on `8175bd564`
+
+- **The user's go (2026-12-31):** "Pasang, lalu lanjut mockup saham", to "Boleh saya pasang perbaikannya ke beta dan mesin alert situs live, lalu lanjut membuat mockup saham?".
+- **Sync:** `origin/main` `2c31fd139` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `2c31fd139` to `8175bd564`: `edge-bff` `8dbeefd4`** (it was `d5a159ee` on `48e6e0c8f`) SUCCESS 01:54 UTC, `/version` `8175bd564`, `/ready` 200. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `00b02f3a`** (it was `a65ca823` on `428e3a608`) SUCCESS 01:57 UTC, pinned to `8175bd564` and running it; both sites' alerts read, none unreadable.
+- **Asked after the install** (`verification/terminal_api/alerts/coins_install/exhaustion_ask_2.log`): the running engine takes the six readings of HYPE and BTC, refuses a week of HYPE ("HYPE has 108 candles on 1W, too few") and takes it against 30 weeks, refuses a mark its switches cannot reach with that reason, and takes the count of those two signs; the same code on the live files and Redis of all 11 coins, 5m and 1h: each has its signs on the newest closed candle.
+- **The live site** (`f2f7c047d`) shares the engine and holds no alert; its pages are not touched. `asset-indicator-worker` still counts liquidations by the old limit until its next upload.
+- **Rollback:** `alert-worker`: its source to `428e3a608`; `edge-bff` `d5a159ee`.
+
 ## 2026-12-31 — EXEC UD1092 on the beta: one table for any rows and columns, and ERRORS M1819 to M1823; `screener-table-beta` `758da1eb`, `edge-bff` `d5a159ee`, both on `48e6e0c8f`
 
 The user: "Ok", to "Boleh saya pasang ke beta?" (asked with what moves, the tests and the way back).
