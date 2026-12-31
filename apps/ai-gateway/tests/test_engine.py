@@ -1871,6 +1871,55 @@ def test_without_room_before_the_line_edge_stays_out_and_follows_what_it_left(st
     assert [(g['why_not'], g['target_distance']) for g in signals(stand)] == [('no_room', 6), (None if launched else 'not_launched', 6)]
 
 
+def test_edge_goes_in_only_on_the_coins_a_strategy_is_launched_on(stand):
+    """the user 2026-12-31: "itulah yg eligible untuk di launch, for that coin"; on the others its signals are followed as those of a draft, and its AI is not called for them"""
+    armed(stand, hold=9)
+    stand.sql("UPDATE ai_trader.strategy SET launched_on = %s WHERE trader = %s AND launched", [B], stand.trader)
+    stand.step(100, 100, 100, 100)
+    stand.claude.calls.clear()
+    stand.step(100, 106, 100, 106)
+    stand.step(106, 106, 106, 106)
+    assert [(g['ticker'], g['answer'], g['why_not']) for g in signals(stand)] == [(A, 'passed', 'not_launched')] and not stand.claude.calls
+    stand.step(ticker=B, o=107, h=107, l=107, c=107)
+    assert [(g['ticker'], g['answer']) for g in signals(stand)][-1] == (B, 'taken')
+    # the page tells those that were not traded, and of a strategy that runs on every coin nothing (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
+    told = lambda: stand.do(lambda: replay_shown_of(stand))          # noqa: E731
+    [one] = told()['aside']
+    assert (one['ticker'], one['ended_by'], one['r'], one['over']) == (A, None, None, None) and one['at'] == int(signals(stand)[0]['at'].timestamp())
+    stand.sql("UPDATE ai_trader.signal SET ended_by = 'target', entry = 106, exit = 112, best_r = 1.6, worst_r = -.2, result_r = 1.5822, ended_at = at + interval '3 hours', read_to = at + interval '3 hours' WHERE signal_id = %s", signals(stand)[0]['signal_id'])
+    [one] = told()['aside']
+    assert (one['ended_by'], one['r'], one['over'] - one['at']) == ('target', 1.58, 10_800)
+    stand.sql('UPDATE ai_trader.strategy SET launched_on = NULL WHERE trader = %s', stand.trader)
+    assert 'aside' not in told()
+
+
+async def replay_shown_of(stand, name='push', version=1):
+    from app.engine.replay import shown
+    async with stand.e.pool.connection() as c:
+        return await shown(c, stand.trader, name, version)
+
+
+def test_the_page_is_told_what_all_coins_of_a_strategy_make_together(stand):
+    """the user 2026-12-31: "another section yang mana strateginya apabila di-apply on all coins ekspektasi bad/ tidak sesuai kriteria kita": by the rule a launch is judged by, and with the coins that meet it by themselves"""
+    armed(stand, hold=9)
+    n = stand.rows("SELECT strategy_id FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)[0]['strategy_id']
+    keep = lambda a, b, at: stand.sql('INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures) VALUES (%s, now(), to_timestamp(%s), %s) ON CONFLICT (strategy_id) DO UPDATE SET counted_at = excluded.counted_at, figures = excluded.figures', n, at, Jsonb({'coins': {A: {'sums': a}, B: {'sums': b}}}))      # noqa: E731
+    def told():
+        with stand.page() as page:
+            s = page('/v1/state')[1]
+        return s, {x['name']: x['whole'] for t in s['traders'] if t['trader'] == stand.trader for x in t['strategies']}
+    s, got = told()
+    assert set(got.values()) == {None} and s['needs'].startswith('an average above 0 after costs, with at least 80%'), 'none is counted yet'
+    keep([40, 12, 40, 60, 30], [40, -14, 40, 30, 60], T0)
+    _, got = told()
+    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean', 'factor'], 'lacks': ['the expectancy is not above 0', 'the profit factor is 1.00, not 1.3'], 'met': [A]} and 40 < got['push']['above'] < 50
+    keep([40, 12, 40, 60, 30], [40, 14, 40, 60, 30], T0 + 9)
+    _, got = told()
+    assert got['push']['short'] == got['push']['lacks'] == [] and got['push']['met'] == [A, B], 'counted again: read again'
+    keep([2, 1, 1, 3, 1], None, T0 + 10)
+    assert told()[1]['push']['lacks'] == ['2 trades, too few for an interval (5 at least)'] and told()[1]['push']['coins'] == 1
+
+
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
     """no quiet between two signals and a second position of the coin; 0.5 % for one coin, 2 % for the others, and a stop nearer than the costs is laid at them"""
     armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1, near_stop_pct=.1)
@@ -2114,6 +2163,20 @@ def test_what_a_strategy_made_on_the_dates_its_first_test_had_not_seen(stand):
     replayed(stand)
     second = counted(stand)['push2']['figures']['first']
     assert (second['tests'], second['changed'], second['in'][0], second['out'][0]) == ([n], True, 50, 130)
+
+
+def test_a_strategy_that_came_from_another_ai_keeps_the_dates_its_test_had_seen(stand):
+    """those of claude-4 went to claude-7 with the tests they stand on (the user 2026-12-31): the pasts of a test are those handed to the AI that made it"""
+    armed(stand, hold=30)
+    stand.sql("INSERT INTO ai_trader.account (trader) VALUES ('claude-gone') ON CONFLICT DO NOTHING")
+    mine, stand.trader = stand.trader, 'claude-gone'
+    n = own_test(stand, {A: (50, 60, .8)}, [(A, {'begins': T0 - 50 * D})])
+    stand.trader = mine
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{A}' WHERE trader = %s AND name = 'push'", [n], mine)
+    stand.m.said = {A: wins(100, 60), B: wins(80, 40)}
+    replayed(stand)
+    f = counted(stand)['push1']['figures']
+    assert f['test'] == [n, 'A'] and f['coins'][A]['same'][0] == 50 and (f['first']['tests'], f['first']['from'], f['first']['in'][0], f['first']['out'][0]) == ([n], T0 - 50 * D, 50, 50 + 80)
 
 
 def test_what_a_test_was_given_before_its_dates_were_written_down(stand):

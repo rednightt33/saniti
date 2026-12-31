@@ -498,6 +498,8 @@ export function initFlowIndicators(ctx: Ctx) {
   let cached: { rows: FlowRows; ins: InsiderRow[]; cls: Record<string, string>; trd: TradeFlow | null; c: FlowContext } | null = null;
   /* the candles' highs and lows, for a formula that asks where the price has been (not a field of calc/flow.ts: no released one does) */
   const highLow = (): any => { const c: any[] = DAY ? DAY.daily : ctx.ohlc || []; return { high:c.map(x => x.high ?? x.h ?? null), low:c.map(x => x.low ?? x.l ?? null) } };
+  /* the running candle's price moved (indicators.ts liveIndicators): the next one that asks reads its high, low and volume as they are now; its close is the chart's own array */
+  (ctx as any).flowPricesMoved = () => { cached = null; const v = (ctx as any).volume?.[dates.length - 1]; if (!DAY && v) volume[dates.length - 1] = v.none ? null : v.value ?? null };
   const context = (): FlowContext => {
     const rows = ctx.flowRows || EMPTY(dates.length);
     if (!cached || cached.rows !== rows || cached.ins !== insider || cached.cls !== classification || cached.trd !== trade)

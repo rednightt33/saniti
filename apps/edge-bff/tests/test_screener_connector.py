@@ -363,6 +363,17 @@ def test_a_figure_over_time_of_every_stock_of_a_kind_is_one_table(site, engine):
     assert text.startswith('Read as: by sector, Share of days up\n') and 'Highest: Healthcare (29.1%).\n\nsector | stocks | % of days\nHealthcare | 38 stocks | 29.1%\n11 more are not shown here.' in text
 
 
+def test_groups_by_kinds_of_ones_own_or_past_a_number_are_told_by_the_one_table(site, engine):
+    """EXEC UD1106: case, above and below in a comparison of groups. The service says which table tells it; without them the comparison stays as it was."""
+    one = {'shape': 'free', 'free': {'by': 'case', 'cols': [{'n': 1}]}}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'table': one}, {})
+    engine.answers['/v1/said/measure'] = (200, {'ask': ASK, 'table': one, 'says': '45 stocks: Oversold (19 stocks) and Others (26 stocks).', 'parts': ['by kind', 'Oversold: RSI 14 below 40'], 'heads': ['kind', 'stocks'], 'rows': [['Oversold', '19 stocks'], ['Others', '26 stocks']], 'of': 2, 'notes': [], 'dates': DATES}, {})
+    said = {'by': ['case'], 'conditions': [{'i': 'I13', 'op': 'below', 'v': 40, 'case': 'Oversold'}]}
+    bad, text = call(site, 'compare_groups', **said)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == said and not asked(engine, '/v1/said/groups')
+    assert text.startswith('Read as: by kind, Oversold: RSI 14 below 40\n') and 'kind | stocks\nOversold | 19 stocks\nOthers | 26 stocks' in text
+
+
 def test_the_brokers_that_bought_each_stock_most_are_told_by_name(site, engine):
     """EXEC UD1089, the user 2026-12-30 of that table: "Konektor oke juga sih"."""
     engine.answers['/v1/said'] = (200, {'ask': ASK}, {})

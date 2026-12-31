@@ -20,7 +20,7 @@ HELD = [
      'Satu hitungan perlu satu sampai dua menit: pakai untuk beberapa titik pilihan, bukan untuk mencoba banyak variasi.'),
 ]
 MOST_BYTES = 65536                                          # of a text a scheduled task takes: a longer one is refused (2026-12-31, claude-2 with 65,700)
-ALONE = 5                                                  # 1 to 5 work alone; 6 to 10 must divide their research among sub-agents (the user 2026-12-29)
+ALONE = 5                                                  # 1 to 5 work alone; 6 to 10 must divide their research among sub-agents (the user 2026-12-29). Three Seekers in every call of 2 to 4 and 6 to 10 were tried for five hours on 2026-12-31 and taken back ("kita kembalikan ke sebelumnya ... dari sisi how to assign sub agents"): EXEC-AI-TRADER
 
 
 def text(n):

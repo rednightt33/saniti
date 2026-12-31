@@ -25,7 +25,8 @@ DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_a
 FIRST = '''SELECT v.entry, x.experiment_id, x.created_at, x.tickers::text[] AS tickers FROM ai_trader.strategy v CROSS JOIN LATERAL unnest(v.experiments) AS e(id) JOIN ai_trader.experiment x ON x.experiment_id = e.id
     WHERE v.trader = %(t)s AND v.name = %(n)s AND v.version = (SELECT min(version) FROM ai_trader.strategy w WHERE w.trader = %(t)s AND w.name = %(n)s AND w.experiments <> '{}') ORDER BY x.experiment_id'''
 OLDER_SINCE = datetime(2026, 12, 30, 5, tzinfo=timezone.utc)                # from here on a test could ask for older data than the usual past (EXEC-AI-TRADER, "Data masa lalu")
-HANDED = "SELECT asked, created_at FROM ai_trader.call WHERE trader = %s AND name = 'history.csv' AND ok AND asked ->> 'experiment' = %s"
+# asked for by the AI whose test it is: a strategy may have come from another, with the tests it stands on (the user 2026-12-31: those of claude-4 went to claude-7)
+HANDED = "SELECT asked, created_at FROM ai_trader.call WHERE trader = (SELECT trader FROM ai_trader.experiment WHERE experiment_id = %(e)s) AND name = 'history.csv' AND ok AND asked ->> 'experiment' = %(e)s::bigint::text"
 KEEP = '''INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures, wrong) VALUES (%(id)s, %(now)s, CASE WHEN %(figures)s::jsonb IS NULL THEN NULL ELSE %(now)s::timestamptz END, %(figures)s, %(wrong)s)
     ON CONFLICT (strategy_id) DO UPDATE SET tried_at = excluded.tried_at, wrong = excluded.wrong, counted_at = coalesce(excluded.counted_at, replay.counted_at), figures = coalesce(excluded.figures, replay.figures)'''
 OWN = '''SELECT x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.experiment_coin x WHERE x.experiment_id = %s AND x.rule = %s'''
@@ -110,7 +111,7 @@ class Replay:
             return await self.keep(s, None, wrong)
         given = {}
         if s['test']:
-            handed = await self.rows(HANDED, (s['trader'], str(s['test'])))
+            handed = await self.rows(HANDED, {'e': s['test']})
             frames = await self.worker.past(list(s['told']), s['entry']['timeframe']) if handed else {}
             tested = {r['ticker'] for r in await self.rows(OWN, (s['test'], s['rule']))}
             given = {t: d for t, d in dates(handed, frames).items() if t in tested}
@@ -123,7 +124,7 @@ class Replay:
             return None
         frames, given = await self.worker.past(list(s['told']), s['entry']['timeframe']), {}
         for x in tests:
-            handed = await self.rows(HANDED, (s['trader'], str(x['experiment_id'])))
+            handed = await self.rows(HANDED, {'e': x['experiment_id']})
             seen = dates(handed, frames) if handed else usual([t for t in x['tickers'] if t in s['told']], frames, x['created_at'].timestamp()) if x['created_at'] < OLDER_SINCE else {}
             for t, (a, z) in seen.items():
                 was = given.get(t, (a, z))
@@ -157,7 +158,7 @@ class Replay:
 
 async def shown(c, trader, name, version):
     """what the page shows of one version of a strategy: EDGE's figures with its AI's own beside them. None: there is no such version"""
-    s = await (await c.execute('''SELECT s.entry, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
+    s = await (await c.execute('''SELECT s.strategy_id AS id, s.entry, s.launched, s.launched_on::text[] AS launched_on, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
     if s is None:
         return None
     out = {'timeframe': (s['entry'] or {}).get('timeframe'), 'counted_at': s['counted_at'] and int(s['counted_at'].timestamp()), 'wrong': s['wrong'], 'figures': None}
@@ -165,6 +166,9 @@ async def shown(c, trader, name, version):
         test, coins = s['figures']['test'], s['figures']['coins']
         own = [r for r in await (await c.execute(OWN, tuple(test))).fetchall() if r['ticker'] in coins] if test else []
         out['figures'] = beside(s['figures'], own)
+    if s['launched'] and s['launched_on'] is not None:      # its signals on the coins it is not launched on: followed to their end, and no position was opened (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
+        out['aside'] = await (await c.execute('''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal
+            WHERE strategy_id = %s AND why_not = 'not_launched' AND ticker::text <> ALL(%s) ORDER BY signal_id DESC''', (s['id'], s['launched_on']))).fetchall()
     return out
 
 

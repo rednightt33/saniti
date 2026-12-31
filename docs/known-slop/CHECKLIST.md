@@ -175,11 +175,14 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 ## 6. Tests, records and process
 
+- [ ] **[KS-24]** Every row a menu, a picker or a list offers is pressed once, on every kind of instrument (a coin, a coin without a spot pair, a share), and its own thing comes (Terminal: `derivatives_check.mjs` path 25). A thing is found by its id, never by the name it shows: a second one may have that name.
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
 - [ ] **[KS-45]** Each source stopped while the thing runs (its writer, not only its server): what is shown, logged and told says so within a few of its rhythms; no old value is read as the present;
   "sent" stands only beside what arrived.
+- [ ] **[KS-45]** What reads two sources: each one moved while the other stands still, and the figure, the mark and the sentence follow it (M1848). An alert on files that come once a day: the files taken away and given back in
+  every order, the engine away over the close, made while a candle runs (M1836 to M1838).
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did
   not decide.
 

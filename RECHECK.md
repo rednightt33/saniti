@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 315 item
+## Fitur baru menunggu cek pertama: 320 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -295,6 +295,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -340,8 +341,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1089` | The brokers of each stock by name | `2a46e0be4`, `21bfc1f28` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | beta |
 | Terminal: indikator saham (lab) | `feature/UD1097` | Exhaustion for shares, and its marks as a badge or five boxes | `400eaf4ad` | beta |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1102` | Breakout Quality for coins and shares, and Absorption for shares | `37961e9fb` | beta |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
+| Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
+| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 
-## Menunggu uji ulang: 1820 item
+## Menunggu uji ulang: 1858 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -349,6 +354,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
+| Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 12 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -699,9 +706,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | The Alerts: the watcher of the alert worker's health (the beta's edge-bff) | EXEC-ALERT-LINE-GAP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 8 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION | 22 | 0 | 22 | 0 | 0 | 0 |
+| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION, EXEC-BREAKOUT-ABSORB | 23 | 0 | 23 | 0 | 0 | 0 |
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
@@ -713,6 +719,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 85 | 0 | 85 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
+| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
+| Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 6 | 0 | 5 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -779,6 +788,30 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-coin-alerts-audit/A5-5-F8` | Defaults reach only an open EDGE tab; the dialog does not say that a closed or sleeping computer gets nothing | `01ed39a0c` | beta | M1777 | 0 |
 | `agents_20261230-coin-alerts-audit/A5-5-F10` | Nothing notices when the pinned engine and the moving page part | `01ed39a0c` | beta | M1779 | 0 |
 | `errors/M1780` | Every alert on a futures indicator made in the window was refused by the server | `01ed39a0c` | beta | M1780 | 0 |
+
+### Mesin uji bersama (orc-test-runner) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
+| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
+
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (12)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | beta | M1875 | 0 |
+| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | beta | M1874 | 0 |
+| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | beta | M1872 | 0 |
+| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | beta | M1871 | 0 |
+| `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
+| `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
+| `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
+| `errors/M1569` | "Stochastic" can be read as Stochastic RSI | `8a3f55be` | beta | M1569 | 0 |
+| `errors/M1574` | A message said that paper buys, and nothing told that it did not | `95573e28` | beta | M1574 | 0 |
+| `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
+| `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
+| `errors/M1587` | The AI Trader's page kept three view choices in the browser that the storage registry did not know | `24e9a1e2f` | beta | M1587 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4073,26 +4106,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
 | `errors/M1536` | Some hours of December 2021 were cut short by the archive's monthly files | `80656720f` | beta | M1536 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (8)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
-| `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
-| `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
-| `errors/M1569` | "Stochastic" can be read as Stochastic RSI | `8a3f55be` | beta | M1569 | 0 |
-| `errors/M1574` | A message said that paper buys, and nothing told that it did not | `95573e28` | beta | M1574 | 0 |
-| `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
-| `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
-| `errors/M1587` | The AI Trader's page kept three view choices in the browser that the storage registry did not know | `24e9a1e2f` | beta | M1587 | 0 |
-
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1542` | The leaner indicator worker read no coin: a contract's file with no row in the window lost its times | `7594f4f09` | beta | M1542 | 0 |
 
-### Terminal: indikator futures koin (22)
+### Terminal: indikator futures koin (23)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4118,6 +4138,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-exhaustion/B-F12` | Alert wording: "begins appears" | `8175bd564` | beta | M1826 | 0 |
 | `agents_20261230-exhaustion/B-F13` | The running candle is told like a closed one | `8175bd564` | beta | M1826 | 0 |
 | `errors/M1828` | A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert | `400eaf4ad` | beta | M1828 | 0 |
+| `errors/M1831` | A choice made with buttons did not bring, or take away, the settings that hang on it | `37961e9fb` | beta | M1831 | 0 |
 
 ### Database (1)
 
@@ -4365,11 +4386,57 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-indicator-board/M1800` | After a tap that also chose something the crosshair was gone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta | M1800 | 0 |
 | `agent_20261230-indicator-board/M1801` | On a phone a window opened from the Terminal's right panel lay under that panel | `60df3eabf` | beta | M1801 | 0 |
 
+### Terminal: indikator koin dan saham (lab) (18)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1833` | A breakout that ended on the very candle another began was not told, nor counted | `30e4ad206` | beta | M1833 | 0 |
+| `agents_20261231-breakout/V4` | The name of the next resistance stood under a broken level's line and tick, or under a badge | `30e4ad206` | beta | M1834 | 0 |
+| `errors/M1835` | On a phone the sentence of a share's three panes was cut in the middle of a figure | `30e4ad206` | beta | M1835 | 0 |
+| `agents_20261231-breakout/N1` | "Weak ones before it" counted breakouts whose strength could not be known | `30e4ad206` | beta | M1841 | 0 |
+| `agents_20261231-breakout/N2` | "0.19 ATR above resistance" of a price that was below it | `30e4ad206` | beta | M1842 | 0 |
+| `agents_20261231-breakout/N3` | A resistance below the price (V2) | `30e4ad206` | beta | M1843 | 0 |
+| `agents_20261231-breakout/N4` | "No usual move to compare with yet" after years of data | `30e4ad206` | beta | M1844 | 0 |
+| `agents_20261231-breakout/N5` | Exactly half an ATR was away or not by the rounding of a sum | `30e4ad206` | beta | M1845 | 0 |
+| `agents_20261231-breakout/N6` | "Retest failed" of a price that never left its level | `30e4ad206` | beta | M1846 | 0 |
+| `agents_20261231-breakout/N8` | A day without broker rows counted as a day without trades | `30e4ad206` | beta | M1847 | 0 |
+| `agents_20261231-breakout/V1` | The breakout of a running candle followed the futures figures, not the price | `30e4ad206` | beta | M1848 | 0 |
+| `agents_20261231-breakout/V2` | A retest still waited for had the colour of "this support is not there" | `30e4ad206` | beta | M1849 | 0 |
+| `agents_20261231-breakout/V3` | "So is the price beside it." in an alert window without a price beside it | `30e4ad206` | beta | M1850 | 0 |
+| `agents_20261231-breakout/V5` | The colour legend's close button stood alone on a second line | `30e4ad206` | beta | M1851 | 0 |
+| `agents_20261231-breakout/V6` | A share's count drawn in 15 px when three panes stand together | `30e4ad206` | beta | M1852 | 0 |
+| `errors/M1853` | The next resistance named on a running candle was the one of the candle after it | `30e4ad206` | beta | M1853 | 0 |
+| `errors/M1858` | Three indicators of a coin that a share has too could not be added from the Indicators window | `780cb01d0` | beta | M1858 | 0 |
+| `errors/M1859` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `780cb01d0` | beta | M1859 | 0 |
+
+### Alert: indikator koin dan saham (lab) (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261231-breakout/A1` | A day whose second file came after the next day's was never read | `30e4ad206` | beta | M1836 | 0 |
+| `agents_20261231-breakout/A2` | An alert only written down held back the real one | `30e4ad206` | beta | M1837 | 0 |
+| `agents_20261231-breakout/A5` | A coin's alert made while a candle ran rang at once for the candle before | `30e4ad206` | beta | M1838 | 0 |
+| `agents_20261231-breakout/A3` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A4` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
+
+### The new Screener, the AI Screener and the connector (lab) (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agent_20261231-sql/M1862` | CI red: a list of lab items the public-build guard did not know | `ba367cde7` | beta | M1862 | 0 |
+| `agent_20261231-sql/M1861` | A number said of each group read as a condition of the stocks, and a limit lost | `b0f0cbaeb` | beta | M1861 | 0 |
+| `agent_20261231-sql/M1863` | A word of the question left out in silence: median, "minimal", "tampilkan sahamnya" | `2262a75ac`, `dd4068d72` | branch | M1863 | 0 |
+| `agent_20261231-sql/M1860` | Two lines of the AI's rules said a thing is not there that another line teaches | `f0116946d` | beta | M1860 | 0 |
+| `agent_20261231-own/M1854` | Three indicators of the Terminal unknown to the Screener, the AI and the connector | `6402a9c66` | beta | M1854 | 0 |
+| `agent_20261231-own/M1855` | A ranking beside its own event; a refusal that named another cause | `ec0bcc5e2` | beta | M1855 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1820 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1858 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4377,9 +4444,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 315 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 320 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 125 |
-| **Total** | | **2997** |
+| **Total** | | **3040** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

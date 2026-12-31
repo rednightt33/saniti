@@ -2,7 +2,7 @@
 import { noMoney, quiet } from '../src/ai-money.ts';
 import { describe, expect, it } from 'vitest';
 import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
-import { ideaText, strategyText, tradeText } from '../src/ai-copy.ts';
+import { ideaText, launchedOn, strategyText, tradeText } from '../src/ai-copy.ts';
 import { askedOf, passedOn, statsOf, strategyFits, testFits, tradesOf, wholeOf, type Cell } from '../src/ai-stats.ts';
 import { byRule, called, plain } from '../src/ai-words.ts';
 import { at, btcOf, curves, held, stack, versus, type Price } from '../src/ai-curve.ts';
@@ -96,6 +96,11 @@ describe('words and figures', () => {
     const a = strategyText('Claude 1', 'Short terjebak', s, [e, { ...e, experiment_id: 6, hypothesis: 'Lain.' }]); expect(a).toContain('Trading strategy: Short terjebak\nBy Claude 1'); expect(a).toContain('RULES\nMasuk bila A.\nKeluar bila B.'); expect(a).toContain('Lebih baik dari v1.'); expect(a).toContain('81 trades, 44% won, +0.38% a trade after costs'); expect(a).not.toContain('Lain.');
     expect(ideaText('Claude 1', e)).toContain('Tested on: BTC, ETH, 1h candles.\nWhat came out: Paruh 1 rugi.'); expect(ideaText('Claude 1', { ...e, verdict: null, trades: null, note: null })).toContain('the test has not ended yet'); expect(ideaText('Claude 1', { ...e, verdict: 'supported', holds: 3, pairs: 33 })).toContain('Result: it held up on some coin (it passed on 3 of the 33 pairs of a rule and a coin that were tried). 81 trades');
     const own = strategyText('Claude 1', 'Short terjebak', { ...s, own: [{ experiment_id: 5, rule: 'B', trades: 22, win_rate_pct: 50, average_net_pct: 1.284 }] }, [e]); expect(own).toContain('The rule it uses, "B": 22 trades, 50% won, +1.28% a trade after costs.'); expect(own).not.toContain('81 trades');
+  });
+  it('on which coins a strategy is launched, and on which its signals are only written down', () => {
+    const s = { ...T.strategies[0], status: 'active' as const, launched: true, coins: ['CRYPTO:BTC', 'CRYPTO:ETH', 'CRYPTO:RAY'], launched_on: ['CRYPTO:BTC'] }, every = [...s.coins, 'CRYPTO:LIT'];
+    expect(launchedOn(s, every)).toEqual({ on: 'BTC', not: 'ETH, RAY', off: 2 }); expect(launchedOn({ ...s, coins: null }, every)!.not).toBe('ETH, RAY, LIT'); expect(launchedOn({ ...s, launched_on: null }, every)).toBeNull(); expect(launchedOn({ ...s, launched: false }, every)).toBeNull();
+    expect(strategyText('Claude 1', 'x', s, [])).toContain('launched on BTC, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: null }, [])).toContain('launched, written');
   });
   it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));
   it('the deepest fall from a high', () => { expect(drop([100, 120, 90, 130, 117])).toBeCloseTo(-25, 9); expect(drop([1, 2, 3])).toBe(0) });

@@ -79,16 +79,19 @@ def test_the_five_texts_speak_of_tools_that_exist():
     assert ['BRIEFING PEMILIK' in t for t in texts] == [n in (2, 7, 10) for n in range(1, 11)] and '# Strategy Mandate — Absorption & Its Aftermath' in texts[9] and texts[6].index('CARA BERPIKIR') < texts[6].index('# Trapped Extremes') < texts[6].index('KENAPA ANDA DIPANGGIL')
     # the indicators and outputs the texts name, as EDGE's own lists of indicators have them
     src = here.parent / 'edge-bff' / 'terminal' / 'src'
-    # the strategies of Claude 2 and 10 that their owner's briefings name
-    its_own = {'squeeze_gagal_short', 'short_crush_oi_naik_lit', 'short_crush_habis', 'long_habis_dorongan_kedua_pump', 'beli_diserap_bawah', 'beli_diserap_tembus', 'dasar_baru_lesu', 'puncak_lesu_spot', 'short_bayar_tembus', 'funding_dibayar_balik_atas'}
+    # the strategies of Claude 2, 7 and 10 that their owner's briefings name
+    its_own = {'squeeze_gagal_short', 'short_crush_oi_naik_lit', 'short_crush_habis', 'long_habis_dorongan_kedua_pump', 'beli_diserap_bawah', 'beli_diserap_tembus', 'dasar_baru_lesu', 'puncak_lesu_spot', 'short_bayar_tembus', 'funding_dibayar_balik_atas',
+               'long_jebakan_dalam_tren_naik', 'long_menyerah_pump', 'long_sapuan_low_pump', 'long_terjebak_tren_naik', 'short_long_baru_eth_cvx', 'short_long_baru_terjebak', 'short_menyerah_vwap', 'short_sapuan_high'}
     listed = {x for f in ('data/indRegistry.json', 'app/lab/deriv/registry.json') for x in re.findall(r'"([a-z0-9_]+)"', (src / f).read_text())}
     assert {'swing_high', 'swing_low', 'alpha_price_structure_v2', 'dv_trap', 'in_l'} <= listed and all('alpha_price_structure_v2' in t for t in texts)
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
-        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | (its_own if n in (2, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
+        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | (its_own if n in (2, 7, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
         assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n not in FREE) and ('siapa yang terpaksa bergerak' in t) == (n in FREE)
         # the user 2026-12-31: the least figures hold for 1 and 5 too ("A saja, tanpa B dan tanpa C"), and nothing anyone reads says that no figure is asked for
         assert 'SYARAT WAJIB STRATEGI BARU DAN TRADE YANG ANDA BUKA SENDIRI' in t and not any(w in t for w in ('Tidak ada angka minimum dari EDGE', 'yang angkanya belum meyakinkan pun boleh diluncurkan', 'HANYA INI')) and 'trade-nya tetap Anda tinjau' in t and len(t.encode()) <= 65536
+        # sub-agents as before the midday of 2026-12-31 (the user: "kita kembalikan ke sebelumnya ... dari sisi how to assign sub agents"): research of 6 to 10 is divided among them, 2 to 4 are held to a Statistician alone, and nobody to a number of Seekers or of rounds
+        assert not any(w in t for w in ('TIGA SEEKER', 'tiga Seeker', 'tiga putaran', 'research_skipped')) and ('RISET DENGAN SUB-AGENT' in t) == ('Sub-agent wajib dipakai untuk riset' in t) == (n > 5) and ('Sub-agent lain boleh dipakai bila memang perlu.' in t) == (n in (2, 3, 4))
         assert (n in (1, 5)) == ('STATISTICIAN (BOLEH DIPAKAI, BOLEH TIDAK)' in t) == ('wajib diluncurkan: Anda tetap menilai.' in t) == ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' not in t)
         assert (f'paling lambat {48 if n == 2 else 168} jam sesudah masuk ({2 if n == 2 else 7} hari)' in t) and ('168' in t) == (n != 2)
         assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n not in FREE) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n not in FREE) and ('Tulis di weighed, by: myself, atau' in t) == (n in FREE), 'the owner asks it of all but 1 and 5'

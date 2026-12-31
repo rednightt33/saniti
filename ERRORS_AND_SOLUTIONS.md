@@ -24809,6 +24809,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
 - **Status.** Fixed.
 - **Again 2026-12-30** (`758e0fdf7`, the branch of the AI Screener, `docs/known-slop/KNOWN_SLOP.md` alone, put right minutes later): the list of the conflicted files was printed by the same command that joined one of them and committed. Neither the catalogue's test nor the ledger's sees the marks. A merge that conflicts ends the command; the files are joined, then `git diff --check` and the commit in the next.
+- **Again 2026-12-31** (`3a531f88f`, the branch of Exhaustion, four record files, put right minutes later in `befba697b`): the joining script stopped at its own check and `git commit` after it ran. A rule in words did not hold three times, so a test reads it now: `scripts/tests/test_no_conflict_marks.py`, in the workflow of the records on every push. It does not stop a commit; it makes one seen.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
 ### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
@@ -25977,6 +25978,68 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1870 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on main; two short jobs ran with it on Railway, one of thousands of lines did not yet)
+
+- **Symptom:** After a read-only job of 2,300 lines (`5980569c`, 04:07 UTC) every start on `orc-test-runner` said "RUNNER_BUSY ... its job has not finished", though it had ended within seconds. The same after the test of a first fix (`05a7ee25`, 04:15 UTC).
+- **Verified root cause (the deployment's log):** "Railway rate limit of 500 logs/sec reached for replica ... Messages dropped: 4428". `JOB_EXIT`, the line `runner_guard.sh` waits for, is among those dropped, and the guard has no other sign that the latest job ended. A pause of 3 seconds before that line (the first fix) did not save it: lines were still dropped some 15 seconds after the burst.
+- **General class:** a state read from a log that may lose lines. Every job through `run_job.sh` and the Screener's job scripts can meet it; the services' own JSON logs too, where a check reads one line of them.
+- **Solution:** `declare_job.py` hands on what the job prints at 300 lines a second at most, in order and whole, and keeps its exit code; a process the job left running holds it no longer than 5 seconds.
+- **Tests:** `test_run_job_guard.py` (1,000 lines whole and paced, the exit code, a process left running). Not yet: a job of thousands of lines on Railway.
+- **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
+- **Lesson:** a job prints a summary; a table goes out in a few long lines.
+
+### M1875 — A chart looked at just after a candle closed took that candle's signal from the table (found 2026-12-31 by its author on real data, before it was deployed; fixed in `173d32388`, on the beta)
+
+- **Symptom:** seven signals of the past that `POST /v1/replay` counts were not in the answer of `POST /v1/setups` asked for the same days.
+- **Root cause (verified: `tests/setups.test.ts`, red without the fix):** what is read of a rule on a coin is kept until a candle closes, its signals included, from the moment the first question asked for them. A later question that reaches further back got the kept ones. A chart asks for none: opened between a close and the table's next question, it left the table without the signal of that close until the next candle, one to four hours later, when it is too late to go in.
+- **Class:** a kept answer must hold the question it was the answer to.
+- **Solution (permanent):** the moment the signals are read from is kept with them, and a question that reaches further back reads anew. **Verified:** the test above, both ways.
+
+### M1874 — The score of the last 24 hours of an AI strategy knew how a candle would end before it had (found 2026-12-31 by its author on real data, before it was deployed; fixed in `50903bd66`, on the beta)
+
+- **Symptom:** a condition of the kind "top 5%" (L/S Trap) told "top 2%" at a moment its flag was not up. In the comparison of 102 rules 17% of the points of the score's history were another number, by up to 43, than the one shown at that hour. The signals, the trades, and the row of this moment were right.
+- **Root cause (verified: `tests/setups.test.ts`, the score of each quarter of an hour computed then and seven hours later):** a moment in the past was read from candles that have ended since. The prices of the candle that ran were cut at the moment, but the place of a contract's figure in its own past, and the 30 days a condition's nearness is held against, took that candle whole. Live there is no such candle, so only the history computed after a start had it.
+- **Class:** look-ahead in what is computed again later: every value of a past moment must be read by the last candle that had closed then.
+- **Solution (permanent):** one function (`Setups.known`) gives that candle to both; the 30 days reach back far enough for the oldest point of the history. **Verified:** the test above on 14 rules; 930,766 values of 102 rules before and after: only the scores' history and the "now" of a chart of the past differ.
+- **Lesson:** compute a moment twice, when it is new and when it is old, and hold the two together.
+
+### M1873 — A job on the shared runner starts without its extra variables, because the job before was still taking its own off (found 2026-12-31 by its author, on a job of its own; fixed in `6450317c8`, on main)
+
+- **Symptom:** `KeyError: 'INDICATOR_WORKER_KEY'` in a job whose variables had just been set; the same command had run well twice.
+- **Root cause (verified: `run_job.sh`, and the end of the job before within the same minute):** the guard of ERRORS M1501 holds a job back while `DATABASE_URL` is on the runner. The clean-up took that one off first and the extra ones after it, some seconds each: the next job saw the runner free, set its own of the same names, and the rest of the clean-up removed them.
+- **Class:** a mark that says "still at work" must be the last thing to go.
+- **Solution (permanent):** `DATABASE_URL` is taken off last. **Not covered:** two scripts that both find the runner free within the same seconds (M1501, seen afterwards as a replaced deployment).
+- **Verified:** `scripts/tests/test_run_job_guard.py`.
+
+### M1872 — Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker, which every AI trader reads (found 2026-12-31 by its author on real data, before it was deployed; fixed in `e51366959`, on the beta)
+
+- **Symptom:** a copy of the worker on the real market (`verification/strategy_monitor/ai_setups/live_check`), asked for the entry rules of the AI traders as rows of the Setups table, ended after 51 different rows, and again after each new start: "JavaScript heap out of memory". The 15 rows of UD1120 alone it answered.
+- **Root cause (verified: the exit of the process on real data, the heap measured here with 102 real rules on made-up coins):** the worker's heap is capped at 256 MB and the sheets of 11 coins take most of it. The new code held far more than a row needs: every output of each indicator (8 indicators are 70 series) as lists of objects; a figure's place in its own past for all 3,000 to 12,000 candles where a few are asked about; a copy a rule, because a coin and timeframe was computed again when the next rule read one indicator more; and what a strategy had read stayed after it left the table.
+- **Class:** whatever a service keeps for as long as somebody watches must be bounded by what it is, not by who asks. The same holds for every reader of this worker (`/v1/check` keeps nothing between two questions; `/v1/replay` has a process of its own) and for the strategy-worker, whose setups come from a file of the repository.
+- **Solution (permanent):** `Room.pastFor` takes the outputs that are read and holds them as bare numbers; `Setups` gathers what the whole table reads first, computes each coin and timeframe once, and lets go what no rule reads; `trackOf` finds a place in the past when it is asked for; at most 60 rows, refused with the reason by edge-bff when a strategy is added and by the worker. Held now: 3 MB for 60 rows, the same whichever strategies come and go.
+- **Verified:** 102 rules, two coins, rows, signals and charts: 8.7 MB of answers equal to the byte before and after; `tests/setups.test.ts` ("what it holds"); `tests/test_strategy_added.py` (the limit, and that both services have the same). On real data: the same check again (EXEC-STRATEGY-ENGINE UD1120).
+- **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
+- **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
+
+### M1871 — The Trading settings window of the Strategy Monitor does not show its setups (found 2026-12-31 by its author while making mockup v13; fixed in `0b57b803f`, on the beta)
+
+- **Symptom:** the window opens with the exchange, the balance, the limits and Telegram; the rows of the setups (Signals only or Paper, risk, most leverage) are missing. Since 2026-12-28, on the beta (measured there on this branch's build: five rows of 1 by 1 pixel).
+- **Root cause (verified):** one class name with two uses. `.sr` was a row of that window (`page.css`, 2026-12-27); `6c0faec4` (UD991) gave the same name to the words for a screen reader in the list of conditions, with a rule that takes whatever wears it out of sight. The checks passed: they read the fields with `textContent` and `fill`, which reach what nobody sees.
+- **Class:** a style sheet of a page has one space of names, so a class that hides what wears it hides every other thing of that name. It can happen on every page with a sheet of its own.
+- **Solution:** the words for a screen reader wear `.vh`, and only inside their list. `tests/styles.test.mjs` reads the sheets and refuses a class that hides by itself and is laid out elsewhere (it holds on the old sheet). `tests/look/check.mjs` measures the size of every control of the window at 1440 and 390 px.
+- **Not covered:** the other pages' sheets: the test stands in this page alone.
+- **Lesson:** a check of a window measures its controls; reading their text proves nothing about seeing them.
+
+### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `37961e9fb`, on the beta; tested by its author only)
+
+- **Symptom:** on the beta, CVD Futures with "Cumulative" chosen kept asking for "Rolling candles", which it does not read, until its settings were closed and opened again; the other way round the setting it does read was not there.
+- **Verified root cause:** a field drawn as buttons changed its value and nothing else (`indicators.ts` `segField`), where a switch and a list draw the settings again when another field appears or goes (D25). Seen on `main` `89ecf9ca6` with the same check that is green on the branch.
+- **General class:** one rule of a form written for each kind of field, and left out of the kind that came later.
+- **Solution (permanent):** the buttons follow the rule of the switch: where the fields shown change, the settings are drawn again and the pressed button keeps the focus.
+- **Covers:** every indicator with a choice of buttons, coins and shares. **Not:** fields outside the indicator's settings window.
+- **Verified:** `derivatives_check.mjs` path 20 compares the settings after the choice with the settings when they are opened again (CVD: Cumulative), and both ways for V1 and V2 of a breakout.
+- **Lesson:** a new kind of field is tried with a setting that depends on it.
+
 ### M1830 — Two checks of `main` stood red for most of a day, so a new fault in them would not have been seen (found 2026-12-31 by the agent in the one reading of CI; fixed the same day in `4651a09be` and `35ed95c72`, on the beta since 2026-12-31 (`85d6d8ff3`); tested by its author only)
 
 - **Symptom:** "Record statuses" failed two tests on every commit of `main`, the suite of `edge-bff` one (`test_every_registry_entry_is_used`: `aitr.result`).
@@ -28572,6 +28635,337 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not cover:** any later job on a large answer that is added to `pattern_parts.JOBS`. Not the answers of the Leaderboard's and Broker P&L's workers (up to 3 MB; no step seen in the metrics) nor the examples of visitors: they stay in the server.
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
+
+### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; "median" and "minimal" fixed in `2262a75ac` and running in the beta's engine; "tampilkan sahamnya" fixed whole in `dd4068d72`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) "industri yang median kenaikan sebulannya di atas 5%" gave the industries whose average is above 5%, and the chip said "average". (2) "sahamnya minimal 10" became "Number of stocks, above 10": a sector of exactly ten is lost (none had ten that day). (3) "tampilkan sahamnya", the table's own chip after a table of kinds, gave the table of kinds once more. All three without a word that anything was left out.
+- **Verified root cause (the answers read as the model wrote them):** (1) `how` was null, and null is an average. (2) `above` leaves the number itself out, and the form has no "at least". (3) the model wrote the rows above again, and nothing asks whether an answer that goes on from another changes anything. Found beside them by the tests of the fix: (4) "pakai median" was refused where one of the columns is how many stocks there are, for the way was put on it too; (5) a kind nobody is of was told as "most Overbought: Basic Materials (0 stocks)".
+- **Asked again on the beta with the first fix (engine `4c9f3f45`, four questions, US$ 0.006):** median and "above 9" right; "tampilkan sahamnya" gave the same table still. **Why (put through the service with no model, the same answer came back):** the check stood on the road of an answer that goes on from another (`same` true) alone, and the model wrote the whole table anew (`same` false). With a table of sectors past a limit that road could even end in "could not be read". The first fix was tested with the answer its author expected and not with each way the model may write it.
+- **General class:** a word of the question that the form can hold, left out of it by the model, with a default taking its place in silence (as ERRORS M1555, M1612, M1861). The table through time, a list of stocks and the connector have the same form; the connector has no question to compare with.
+- **Solution (permanent), in the program and not in the rules (they stand at 86,995 of 87,000 characters):** (1) a question that says "median" with one figure gets a median; with several it is asked once which. "Jangan pakai median" and an average named beside it are left as written. (2) the number said with "minimal", "at least", "atau lebih" (and "maksimal", "at most") of how many stocks there are is one of them. (3) an answer that goes on from a table and leaves it as it was is no answer: where the words ask for the stocks they are shown, of the rows that stood there alone (the sectors past the limit, the first five), and otherwise it is asked for once more with what may change; the same answer again stands, and so does "tampilkan lagi". Since `dd4068d72` this holds on both roads, and where the question says nothing but "tampilkan sahamnya" the rows above again are never its answer, whatever number was written beside them. (4) a way said of every column leaves how many there are alone. (5) "none is Overbought".
+- **Covers:** every grouping of the one table (sector, industry, index, owner, size, kind), both languages, the AI Screener and the chat beside a chart. What the model wrote stands wherever it changes the table: "tampilkan sektor yang sahamnya minimal 9" stays a table of sectors. **Not:** "minimal" of a figure with decimals (RSI at least 42: the difference is one value in a continuum); limits in words the list does not hold; the stocks behind two groupings or behind sizes with a limit, for which no list of stocks has a word; any other question than for the stocks that is answered anew by the same table.
+- **Verified:** the model's own three answers put through the service, on the invented market (`tests/cases.test.ts`) and on the figures of 23 December for sector, industry, index and owner. The model was not asked again: five paid questions are a test's limit. For the second fix `tests/cases.test.ts` asks it after every kind of rows there is (from the list the code reads), in both languages, going on and anew, with the table written the same, with another number and with less: 36 answers, the same stocks each time; the code of the first fix fails it. "Tampilkan sahamnya" is asked on the beta after its deploy.
+- **Lesson:** after a deploy, ask the chips of an answer as well as the questions: a chip is a promise of the page. A rule about what the model wrote is tested with every way the form lets it write the same thing.
+
+### M1862 — CI red on `main` after the deploy of the Terminal's three indicators in the Screener (Backend tests, edge-bff-pages): a page reads a list of lab items that no guard knew (found 2026-12-31 by the agent, reading CI at the end of the work; fixed the same day in `ba367cde7`, on the beta since `0c968da52`; tested by its author only)
+
+- **Symptom:** run `52935430702` of `67e16e4a9`: 1 failed, 2,883 passed; `terminal/tests/lab/coverage.test.mjs`, "each JSON module a public entry reaches is a registry the filter loads". Nothing on the beta or the live site was wrong.
+- **Verified root cause:** since EXEC UD1105 the AI Screener's file for a chart (`ai_screener/src/over-days.ts`) reads the Terminal's list of its share indicators (`terminal/src/app/lab/shares/registry.json`) through `shared/own-bar.ts`. The guard asks of every such file that a public build filters it. This one is of lab items, and its page is a lab tab, handed to the admin on the beta only. The Terminal's own suite was not run before the deploy: the change was of the engine and of the AI Screener's page.
+- **General class:** a guard in the tests of one page that reads the files of every page: whoever changes another page does not run it.
+- **Solution (permanent):** the file is named there with its reason, and held to it: every page that reaches it must be a lab tab (`catalog/lab_tabs.json`). The day the AI Screener leaves the lab, or a public page reads the file, the test fails and says to put it under the filter. The SOP names the suite to run (`INDICATOR_BETA_TO_LIVE.md` D7).
+- **Covers:** any further file of lab items read by lab pages alone. **Not:** the filter itself does not reach the files a page bundles apart (`shared/files-apart.mjs`); before the AI Screener is released its lab items must be taken out of them.
+- **Verified:** the suite (35 tests) green; a public page put in the place of the lab tab fails it by its own condition.
+- **Lesson:** after a change of a file under `apps/edge-bff/shared`, run `npx vitest run tests/lab` of the Terminal too.
+
+### M1861 — "Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?": stocks below 42 counted, and "minimal 10" lost without a word (found 2026-12-31 by the agent, one of five paid questions of the trial `sql.mjs`, before any deploy; fixed the same day in `b0f0cbaeb`, on the beta since `0c968da52`; tested by its author only)
+
+- **Symptom:** the AI wrote "RSI below 42" as a condition of the stocks, and "above 9" on the table and not in its figure. The answer was how many stocks below 42 each sector has, of all 12 sectors.
+- **Verified root cause, two:** (1) the rule's own example said "by "sector", I13 below 45", which reads as a condition as well as a figure with a limit. (2) `above` and `below` of a table belong to the table through time; with rows of sectors nothing read them, and nothing said so.
+- **General class:** (1) a number said of a group (WHERE for HAVING): any figure, any grouping. (2) A field that was written and is not used (ERRORS M1555, M1612): a new place for a number beside an old one of the same name.
+- **Solution (permanent):** (1) the example names the figure and "no condition"; and the program compares the question with what was written: where "rata-rata ... di bawah N" is said and N stands in a condition of the stocks, it is asked for once more with the figure to write (`ofEachRow` in `src/free-said.ts`); the same answer again stands, for a question may mean the stocks. A sum counts only where the group itself is named before it. (2) A limit beside the table goes to its one figure, or to how many stocks there are; with several figures it is asked which (`onFigure`).
+- **Covers:** every figure and every grouping of the one table, average, median and sum. **Not:** a comparison without a number ("di atas rata-rata pasar"), which is `average_of`; words for a limit the list does not hold, which are read by the model alone.
+- **Verified:** the model's own first answer through the service: refused once with the figure to write; the right one gives the sectors past both limits (`tests/cases.test.ts`). Asked of the AI on the beta after the deploy (2026-12-31): 8 of 12 sectors, by their average and their number of stocks; "minimal 10" was read as more than ten (ERRORS M1863).
+- **Lesson:** an example of a rule must not read as the other thing it could be. A name used twice in a form is refused or used in both places.
+
+### M1860 — The AI's rules said in two places that something is not there, which another line of them teaches (found 2026-12-31 by the agent, reading the rules for EXEC UD1106; fixed the same day in `f0116946d`, on the beta since `0c968da52`; tested by its author only)
+
+- **Symptom:** none seen by a user. "How two stocks move together" stood among what is not there at all, and "measure" has `tell` "together" for it since UD1086 B10; of IHSG "its own price, trend and causes are not there", and "measure" tells its price and trend since UD1086 B2.
+- **Verified root cause:** both lines are of the part that says how the data is built (`src/context.ts`, UD1082); the calculator came after it, with rules of its own in another file, and nothing compares the two.
+- **General class:** a list of what cannot be asked, written by hand, goes stale with each thing that can. The program looks a "cannot" up once before it is told (`gives.ts`), which is why none was seen.
+- **Solution (permanent for these two):** the first is taken out; the second says where it is told. The list is short now, and each entry of it was compared with the tools of the day: gaps at the open, the daily limits, the hour of a trade, dividends, splits, IPOs, company figures, news, what is to come.
+- **Covers:** the rules of the AI Screener and those the connector is given (the same text). **Not:** a guard that finds the next one by itself; until then `INDICATOR_BETA_TO_LIVE.md` Part D asks for it with each new ability.
+- **Verified:** the text as the model gets it (`tests/chat.test.ts`, `said.test.ts`).
+- **Lesson:** with a new ability, search the rules for the place that says it is not there.
+### M1859 — The names beside the rows of Exhaustion and Breakout Quality were larger than the pane's title, and in a low pane stood on another row (found 2026-12-31 by the user, with a picture; fixed in `780cb01d0`, on the beta; tested by its author only)
+
+- **Symptom:** the user, on a share's Breakout V2: "fontnya bisa dibuat lebih proper lagi dari sisi font size"; "HAKA/HAKI" cut by the fold arrow. Measured in a pane of 140 px: the seven names 0, 2.5, 4, 6, 8, 5 and 7.5 px off their rows of 15 px, so "Foreign joins" was read beside the row of the retest.
+- **Verified root cause:** the names were labels of the price axis (`AxisNames`): in the letters of its figures (12 px; the title has 10), and as high as a badge (17 px). lightweight-charts pushes such labels apart where they would touch, which rows lower than 17 px always do.
+- **General class:** words that belong to a place drawn by a part that may move them.
+- **Solution (permanent):** `RowNames` (`stripSeries.ts`) draws all names of a pane itself: as large as the title (at most the axis' 12 px, on a phone), each on the middle of its row; one that has no room is left out, never moved; beside the arrow a name keeps the room up to the arrow itself.
+- **Covers:** the coin's and the share's Exhaustion and Breakout Quality. **Not:** "Buy"/"Sell" of Net Flow Streak's blocks and "Oversold"/"Overbought" of EDGE Volatile's heat, two names far apart, still in the axis' letters.
+- **Verified:** `derivatives_check.mjs` path 26 reads the letters and the rows from the drawing at 270 and 140 px (at most 1 px off; the build before fails on size and on place); `strip_blocks.test.ts` (`placed`).
+- **Lesson:** a name beside a drawing is measured against what it names, also in the lowest pane the reader can make.
+
+### M1858 — "Exhaustion could not be added" on XMRUSDT: a coin's three indicators that a share has too could not be added from the Indicators window (found 2026-12-31 by the user, with pictures; fixed in `780cb01d0`, on the beta; tested by its author only)
+
+- **Symptom:** the user, on XMRUSDT: "Saya menambahkan indikator exhaustion, tapi kok nggak bisa ditambahin? Di crypto. Breakout quality juga". Absorption too. On the beta since `400eaf4ad` (Exhaustion, 02:53 UTC) and `37961e9fb` (the other two, 05:50 UTC). Not on the live site, which has none of them. One already on the chart stayed and was drawn.
+- **Verified root cause:** the window looked an indicator up by its name (`Ind.byName`, `indicators.ts`), a list where the last of two with one name wins: the share's (FL901, FL902, FL903) stood after the coin's (DV20, DV21, DV16). A coin cannot have a share's indicator, so nothing was added. On the beta's build: 3 of a coin's 87 rows refused, 0 of a share's 128.
+- **General class:** a thing found by the name it shows; a second one with that name takes its place. The count "1 on chart" was read the same way.
+- **Solution (permanent):** the window adds and counts a row by the id the chart holds it under (`chartId`, `indMenu.ts`). The list by name is made for the fixture's old popover alone.
+- **Covers:** any two indicators of one name, on any instrument. **Searched for elsewhere:** presets, layouts, alerts, the Screener and the Backtest find an indicator by its id. **Not:** the names themselves stay the same for a coin and a share, as decided with the user.
+- **Why it was not seen:** the checks put an indicator on the chart by a saved list and read only that the menu lists it; nobody pressed Add on a coin after the share's came.
+- **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
+- **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
+
+### M1857 — A strategy that goes to another AI trader would have lost the tests it stands on (found 2026-12-31 by EXEC-AI-TRADER before the strategies of Claude 4 went to Claude 7; fixed in `a9580ff68`)
+
+- **Symptom (none seen, found in the code before the move):** the journal would have said "Never tested coin by coin", and EDGE's count would no longer have known which dates a rule had seen when it was picked.
+- **Verified root cause (code):** a test has a number of its own among all AI traders, but two readers asked for the holder of the strategy too: `store.tested` (`x.trader`) and `replay.HANDED` (the pasts handed out for a test).
+- **General class:** a record looked up by its number and by who holds it now. It can hit whatever changes hands: strategies of an AI that rests, a theme given to another AI.
+- **Solution (permanent):** the number alone says which test; whose it is comes from the test itself.
+- **Covers:** the journal and EDGE's count, for any strategy that moves. **Not:** `find` in the journal and the list of an AI's own tests, which are its own by design; the signals and trades of before, which stay with the AI that made them.
+- **Status:** FIXED 2026-12-31. Tests: `test_a_strategy_that_came_from_another_ai_keeps_the_dates_its_test_had_seen`, and the journal's in `test_the_journal_shows_what_runs_first_and_says_it_from_the_rule`.
+- **Lesson:** before something changes hands, look for every place that asks who holds it.
+
+### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
+
+- **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
+- **Verified root cause:** `30e4ad206` reworded that refusal in `app/alerts.py` (a share's indicator meets it too), and the test holds the old words. The test needs a database; run here without one it was among 53 "skipped", which the author reported and did not run.
+- **General class:** a changed text whose test leaves itself out on the author's machine (ERRORS M774: no database, no browser, no built page).
+- **Solution (permanent):** the test looks for the present words. `apps/edge-bff/README.md` (Local validation) now says how a cloud session starts the Postgres 16 it already holds; with `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails instead of being skipped (it was there since M774 and was not used).
+- **Covers:** every edge-bff test that needs the database. **Not:** the database tests of terminal-publisher, terminal-api and market-ai-orc, which have their own variables; the same Postgres serves them.
+- **Verified:** the four alert suites with the database and nothing left out: 105 pass.
+- **Lesson:** "skipped" in the tests of a change is a check that is owed.
+
+### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta since 2026-12-31; tested by its author only)
+
+- **Symptom:** (1) asked for the stocks whose selling was absorbed most, the AI ranked by the amount and asked beside it for the event of the day: no stock of the 97 had both, where ten could have been told. (2) Asked when BBRI last broke out and held, it wrote the breakout and then the one that held, was refused twice with "ask for days with a filter of the kind number", and ended in "cannot".
+- **Verified root cause, two:** (1) the word is told to the model as its event ("diserap": `FL903.s1`), and no rule said that what is ranked needs no condition. (2) The calculator refused for "one after the other", the second reader for another reason, and the second one's words were sent (`src/chat.ts`): the model put right what was not wrong.
+- **General class:** (1) a superlative of anything that has both an event and a number (a volume spike, a squeeze, a divergence). (2) A refusal that names another cause than the one that stands in the way.
+- **Solution (permanent):** (1) the rule of `rank`: what is ranked gets no condition of its own, but one the question says; of no indicator by name. (2) The refusal of the calculator goes back where the condition is an event, and says the way out: the last thing that happened, alone.
+- **Covers:** every indicator with an event and a number; every condition over days that only the calculator can tell. **Not:** two different events in their order over the days of one stock, which stay asked of many stocks.
+- **Verified:** the refusal as the model gets it, through the service with the model's own first answer; `tests/chat.test.ts`, `measure.test.ts`. The first question asked of the model again: the ranking alone, no condition; one with another condition beside it ("breakoutnya gagal minggu ini tapi RSI masih di atas 50") read right at once. The second one asked again on the beta after the deploy: held 28 times since 2018, the last on 20 November 2026.
+- **Lesson:** a word that is an event must still be asked as "the most". Try each new indicator with "paling" and with "kapan terakhir".
+
+### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the beta since 2026-12-31; tested by its author only)
+
+- **Symptom:** Exhaustion, Breakout Quality and Absorption stood on the chart of a share on the beta. The new Screener did not list them; asked for "exhaustion", "fake breakout" or "retest", the AI read other indicators, and the connector's `find_indicators` found nothing.
+- **Verified root cause:** the three lie in a list of their own (`terminal/src/app/lab/shares/registry.json`), made so that the Terminal's beta changes nothing else. The Screener's catalog is another list, filled by hand, and no test held the one against the other.
+- **General class:** a list that must follow another one, and nothing that says so when it does not. The same was open for `indRegistry.json` and `flowRegistry.json`: six indicators there had no entry and no reason written.
+- **Solution (permanent):** one door for that whole list: an entry of `apps/screener-table/catalog.json` with `from: "terminal"`, read by the Terminal's own functions and the readings of its alerts (`shared/own-bar.ts`), in a group of figures with a name of its own, so the others are not worked out again. `scripts/tests/test_terminal_indicators_decided.py` fails for an indicator of any of the Terminal's lists for shares that has neither an entry nor a reason, and for a list it does not know. INDICATOR_BETA_TO_LIVE.md Part D is the procedure.
+- **Covers:** every indicator the Terminal gets for shares from now on, in any list. **Not:** the coins (DV20, DV21 are not asked of the chat over a coin's chart; asked of the user in EXEC UD1105), the live site (they are lab).
+- **Verified:** nine readings of 833 stocks of 23 December against the Terminal's functions: 0 different; 40 to 46 stocks with too few days have no figure; the name of the old figures is the same before and after (`f7953d8d20835dab`); `tests/own.test.ts` (7 tests).
+- **Lesson:** when a list gets a neighbour, write the test that compares them in the same commit.
+
+### M1853 — The next resistance named on a running candle was the one of the candle after it (found 2026-12-31 by the agent while mending M1848; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA (made up), a running day in a falling market: "Resistance 12,225" stood on the chart, the price closed over it and no breakout came; the day itself had to pass 12,350.
+- **Verified root cause:** V1 takes the high of the 20 candles before; the name told of the newest candle was made with that candle in it, which is the level of the next one. The oldest of the 20 leaves with each candle, so in a falling (rising) market the two always differ (`lab/deriv/breakout.ts` `range().next`).
+- **General class:** a figure told of now that was made for what comes next.
+- **Solution (permanent):** the page says whether the newest candle still runs (a coin: its end; a share: 16:30, a Friday, a month's last weekday, `stillRuns`), and then the levels are those from before it.
+- **Covers:** V1 and V2, coins and shares, the lines on the price and the sentence. **Not:** a holiday Friday: a share's week counts as running until 16:30 of that day.
+- **Verified:** `tests/calc/breakout.test.ts` (a price that falls a step a candle), `breakout_absorption.test.ts` (`stillRuns`), `derivatives_check.mjs` path 24 (the price over the named level breaks out).
+- **Lesson:** a level is tried by the price going through it.
+
+### M1852 — A share's count drawn in 15 px when three panes stand together (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA, Breakout, Absorption and Exhaustion at 1440x1000: filters and colour legend left some 15 px for −5 to +5.
+- **Verified root cause:** only the view of named rows asked for a height of its own (`minPane`); the bars got their share of the chart.
+- **General class:** room asked for one view of a pane and not for the other.
+- **Solution (permanent):** the bars ask for 104 px, a share's 136 px with its row of filters (`BARS_NEED`); the price keeps at least 40 % of the chart.
+- **Covers:** Breakout, Exhaustion (coins and shares), Absorption of a share. **Not:** more panes than the chart has room for: each then gets the same part of what it asked.
+- **Verified:** the pictures at 1440, 1280 and 1152 px; `derivatives_check.mjs` paths 19 to 23.
+- **Lesson:** every view of a pane says what it needs.
+
+### M1851 — The colour legend's close button stood alone on a second line (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTCUSDT 1h, Breakout, 1152 px: "×" under the legend, beside nothing; in the rows' view the eye and the "×".
+- **Verified root cause:** the words and the two buttons were siblings in one wrapping row (`indicators.ts` `placeKeys`).
+- **General class:** a wrapping row whose last parts belong together and are not one group (KS-36's rule).
+- **Solution (permanent):** the last words, the eye and the × are one group that wraps as a whole.
+- **Covers:** every futures and lab pane with a colour legend. **Not:** the legend itself, which takes a second line where it needs one.
+- **Verified:** the probe at six widths and `derivatives_check.mjs` path "the colour legends".
+- **Lesson:** buttons at the end of a list wrap with its last item.
+
+### M1850 — "So is the price beside it." in an alert window without a price beside it (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Add alert on Breakout: "a breakout is a close beyond the level. So is the price beside it."; read as if the price were a close beyond the level.
+- **Verified root cause:** the second sentence, about a price condition added to the alert, was shown always (`alertDialog.ts`).
+- **General class:** a sentence about something that is not on the screen.
+- **Solution (permanent):** it is shown only where a price condition stands in the alert, and says so: "The price condition is read then too."; and "A touch counts" is offered only where a touch is read.
+- **Covers:** coins and shares, new and edited alerts. **Not:** the note of a price against a Flow line, which is about that line.
+- **Verified:** `derivatives_check.mjs` paths 13 and 14 read the window of every output.
+- **Lesson:** a note names only what is there.
+
+### M1849 — A retest still waited for had the colour of "this support is not there" (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Breakout, Show = Signs: the Retest row grey for up to 20 candles while the sentence says "not yet, n of 20"; the only grey of the legend read "Dukungan ini tidak ada".
+- **Verified root cause:** the row took the grey of the supports without words of its own (`lab/deriv/look.ts` `breakoutKeys`).
+- **General class:** one colour, two meanings, one of them told.
+- **Solution (permanent):** the grey reads "Tidak ada, atau belum terjadi", which holds for the supports, the retest and the funding row.
+- **Covers:** coins and shares. **Not:** a colour of its own for a waiting retest.
+- **Verified:** `derivatives_check.mjs` paths 21 and 22.
+- **Lesson:** each colour of a row is looked up in the legend.
+
+### M1848 — The breakout of a running candle followed the futures figures, not the price (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTCUSDT 5m, live: the price over the resistance, the sentence, the badge and the bar 5 to 10 seconds later; with the contract's figures standing still, never: 26 seconds over the level and still "No breakout", 26 seconds back under it and still "Breakout up".
+- **Verified root cause:** a live price recounts the price indicators and leaves out what needs the futures (`indicators.ts` `liveIndicators`, `reg.needs`), rightly for those that read nothing else; Breakout and Exhaustion read the candles too. A share's two were never recounted while its day ran.
+- **General class:** a rule by where the data comes from, applied to what reads two sources.
+- **Solution (permanent):** an indicator says that it follows the price (`followsPrice`, for the futures read from its own formula: `READS_CANDLES`), a share's gets the running day's high, low and volume (`flowPricesMoved`); what is usual is kept until the figures change, so a new price costs the breakouts alone.
+- **Covers:** Breakout and Exhaustion, coins and shares. **Not:** Absorption of a share (its HAKA/HAKI comes after the close) and a share's daily figures on an intraday chart.
+- **Verified:** `derivatives_check.mjs` path 24, red on the code before: over the level, back and over it again within 0.2 to 3 s with the figures standing still; a share's running day as well.
+- **Lesson:** what a pane is made of is asked of its formula; each source is moved alone.
+
+### M1847 — A day without broker rows counted as a day without trades (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA with the rows of 30 November 2026 taken out: the brokers' and foreigners' supports of 2 December were told as known. No share of the 17 has such a gap; latent.
+- **Verified root cause:** the sum of five days asked only that the last one has rows (`lab/shares/breakout.ts`, `exhaustion.ts`).
+- **General class:** a hole summed as zero.
+- **Solution (permanent):** `windowKnown`: a day that traded and has no rows makes every window that holds it unknown.
+- **Covers:** Breakout and Exhaustion of a share, page and alerts. **Not:** a day without trades, which has no rows by right.
+- **Verified:** the 17 shares give the same figures as before (`final/shares.py`, 0 differ).
+- **Lesson:** a sum over days asks for each of its days.
+
+### M1846 — "Retest failed" of a price that never left its level (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTC 1h V1: "retest of 64565 failed" for a breakout that had been at most 0.48 ATR away; 12 of 245 such sentences; the Retest row drew it 5,073 times of 6,656 on coins.
+- **Verified root cause:** every close back inside ended the retest as lost, also where there had been none (`breakout.ts`).
+- **General class:** an end told of what never began.
+- **Solution (permanent):** a retest fails only after the price had been half an ATR away; before that the breakout failed and nothing is said of a retest.
+- **Covers:** the sentence, the row and the price, coins and shares. **Not:** the retests that held, which are the same ones.
+- **Verified:** `tests/calc/breakout.test.ts`; HYPE 1h V2: failed retests 81 before, 44 now.
+- **Lesson:** a state is ended only if it was entered.
+
+### M1845 — Exactly half an ATR was away or not by the rounding of a sum (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** CVX 1h V2, 18 December 2026 21:00 UTC, exactly 0.5 ATR beyond: with all of 2026 loaded the retest was told 17 candles later than with 100 candles fewer.
+- **Verified root cause:** the ATR is a running sum, so its last digit depends on where it began; the support "clear break" had a tolerance, the retest had none.
+- **General class:** floating point read as exact.
+- **Solution (permanent):** the same tolerance (a billionth of an ATR) in both.
+- **Covers:** the retest and the support. **Not:** the first 300 candles of a chart, where fewer are known to compare with.
+- **Verified:** `tests/calc/breakout.test.ts`: the same candles after 0 to 400 others say the same.
+- **Lesson:** one comparison, one tolerance, in every place of it.
+
+### M1844 — "No usual move to compare with yet" after years of data (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** FISH, 23 December 2026, 425 days of HAKA/HAKI behind it: "no usual move to compare with yet"; 157 of its 305 days.
+- **Verified root cause:** the same words for two reasons: too few days, and a price that had not gone with the flow, whose line through zero does not rise (`breakoutAbsorption.ts`).
+- **General class:** one message for "not yet" and "not so".
+- **Solution (permanent):** the second is told as it is: "the price did not follow the flow in the days before: no usual move to compare with".
+- **Covers:** Absorption of a share. **Not:** the coins', which said so already.
+- **Verified:** FISH counted again: 157 of 305 days have the new words.
+- **Lesson:** an empty figure names its own reason.
+
+### M1843 — A resistance below the price (V2) (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** HYPE 1h, close 65.317: "No breakout · resistance 61.598"; 73 of its candles of 2026.
+- **Verified root cause:** a swing high that is confirmed after the price has passed it is open for the indicator, which waits for a crossing from below; it was told as the next resistance all the same.
+- **General class:** a level told without looking on which side of it the price stands.
+- **Solution (permanent):** a level the close already stands beyond is not named; it is again when the price is back within.
+- **Covers:** V2 on coins and shares (V1 cannot have one). **Not:** which breakouts there are: they are those of EDGE Price Structure V2, unchanged.
+- **Verified:** HYPE 1h: 73 candles before, 0 now; the breakouts equal I64's in the test.
+- **Lesson:** a word like "resistance" is held against the price beside it.
+
+### M1842 — "0.19 ATR above resistance" of a price that was below it (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** HYPE 1h, 1 December 2026, close 67.62, level 67.81: "0.19 ATR above resistance 67.81 · failed: closed back below it"; so on every candle after the breakout's own.
+- **Verified root cause:** the distance is the breakout candle's, the sentence read as the present one (`look.ts`).
+- **General class:** a figure of then in words of now.
+- **Solution (permanent):** "closed beyond resistance 67.81 by 0.19 ATR".
+- **Covers:** coins and shares. **Not:** the distance now, which the price shows.
+- **Verified:** `tests/calc/breakout.test.ts`.
+- **Lesson:** a sentence that stays for some candles is read on the last of them.
+
+### M1841 — "Weak ones before it" counted breakouts whose strength could not be known (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** ANTM 30 December 2026: "weak ones before it on this chart: 48 of 91 held"; 84 of the 91 were of years without HAKA/HAKI or brokers, where three supports could not be reached.
+- **Verified root cause:** strong was "as many as the mark", and everything else weak, the supports not known among it.
+- **General class:** "not known" counted as "no" one step further on.
+- **Solution (permanent):** one that lacks supports to be told stands in neither count.
+- **Covers:** coins and shares. **Not:** the badge, which is an outline wherever fewer than the mark are there: it says how many.
+- **Verified:** `tests/calc/breakout.test.ts`; ANTM: 7 weak ones instead of 92.
+- **Lesson:** "not known" is carried to the last figure made of it.
+
+### M1840 — An alert's email told "Value: 1, Compared with: 0.5" (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** an alert on a new breakout or a new exhaustion: the email's rows "Value 1" and "Compared with 0.5".
+- **Verified root cause:** what holds or happens is a 1 beside the 0.5 the window writes for it, and both went out as figures (`apps/alert-worker/src/loop.ts`).
+- **General class:** an inner code told as a figure.
+- **Solution (permanent):** such a condition tells no value and no target; a message that asks for {{value}} there shows a dash.
+- **Covers:** every indicator's states and events, coins and shares. **Not:** the close and the time, which stay.
+- **Verified:** `apps/alert-worker/tests/shares.test.ts`.
+- **Lesson:** each row of a message is read for each kind of condition.
+
+### M1839 — An alert of a price and a day's figure was taken for one on a line (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "New breakout and strong breakout", or a price and a strong breakout: counted against the plan's line alerts and explained as "checked through the day against the Flow line"; a weekly breakout stood as "Flow · Daily" on the Alerts page; "Once per minute" was refused with the words of the futures.
+- **Verified root cause:** the engine told that such an alert reads both the candles and the brokers, which until now only a price against a Flow line did; the Alerts page took every "Flow" for daily.
+- **General class:** a new kind of alert sorted by a rule that knew the old ones.
+- **Solution (permanent):** it is read with the day's files, all of its conditions on that day's candle; the page shows the interval it has; the refusal names no market.
+- **Covers:** every condition beside a share's figure of the day. **Not:** a price against a Flow line, which is what it was.
+- **Verified:** `apps/alert-worker/tests/shares.test.ts`, `apps/edge-bff/alerts/tests/model.test.ts`.
+- **Lesson:** a new kind goes through every place that sorts the kinds.
+
+### M1838 — A coin's alert made while a candle ran rang at once for the candle before (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "New breakout up", 1 hour, made at 01:51: it rang for the candle of 00:00; a weekly one could ring for a breakout a week old.
+- **Verified root cause:** an alert rings at once when its condition holds already (UD470 B); a futures alert's frame has no running candle, so the engine took the market for closed and the last closed candle for now.
+- **General class:** "holds" and "happened" judged by one rule.
+- **Solution (permanent):** while another candle runs, what happens on one candle (a new breakout, a crossing) does not ring for the last one; what holds since its close (funding above a number, long buildup) still rings at once.
+- **Covers:** every futures alert of a coin. **Not:** a share after its close, where the newest closed candle is the newest there is (UD470 B).
+- **Verified:** `apps/alert-worker/tests/coins.test.ts`; the auditor's own cases ring no more.
+- **Lesson:** the first reading of an alert is tried on every kind of condition, with a candle running.
+
+### M1837 — An alert only written down held back the real one (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** a price and a day's figure, the engine away from the close until 21:00: the firing was logged and never sent, though the day's brokers were in.
+- **Verified root cause:** a candle closed more than an hour ago is written to the log only (UD330 3A); that marked it as fired, and the reading of the same day with its broker data was then taken for a second firing (`engine.ts`).
+- **General class:** a record of "not told" that counts as told.
+- **Solution (permanent):** a log-only firing marks nothing and has an id of its own; with the day's data there the candle is left to that reading.
+- **Covers:** every alert that reads the price and the brokers, the ones on a Flow line too. **Not:** a price alert alone, for which UD330 3A stands.
+- **Verified:** `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`.
+- **Lesson:** what is not sent leaves no trace that stops what should be.
+
+### M1836 — A day whose second file came after the next day's was never read (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Absorption of a share: HAKA/HAKI of the 12th missing while the 13th was whole, then filled: the pane marked the 12th and no alert came.
+- **Verified root cause:** a Flow alert remembered only the newest day it had read, and a day before it was not looked at again (`engine.ts`). With two files a day the hole is likelier; FISH has 5 such days, BLTZ 1.
+- **General class:** a pointer that passes what is not there yet.
+- **Solution (permanent):** days passed without their data are remembered (the newest ten) and read when it comes, for that day, once.
+- **Covers:** every alert on broker data, the older Flow alerts too. **Not:** figures of a day that are corrected later, and a day more than ten candles back.
+- **Verified:** `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`, and the auditor's two cases.
+- **Lesson:** files are taken away and given back in every order, not only later.
+
+### M1835 — On a phone the sentence of a share's three panes was cut in the middle of a figure (found 2026-12-31 by the agent with the KNOWN SLOP probe; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** at 390 and 360 px: "Next 12,350 / 1…", "Price is near its …", "Price followed · …".
+- **Verified root cause:** the short sentence for phones was written for a coin's pane, without a "Filters" button; beside it a share's sentence has 95 px at 390 px and 85 px at 360 px, and two of the three indicators had no short one.
+- **General class:** a text fitted to the roomiest of the places it is shown in.
+- **Solution (permanent):** on a phone a pane says one thing in at most 13 letters ("Up 3/5 held", "Near average", "Sell absorbed"); the levels stand on the price by their names.
+- **Covers:** Breakout, Exhaustion, Absorption, coins and shares. **Not:** the other futures panes, which have no such button.
+- **Verified:** the probe at six widths: no text cut; `breakout_absorption.test.ts` reads every sentence over 520 days.
+- **Lesson:** a sentence is measured in the narrowest pane that shows it, with its buttons.
+
+### M1834 — The name of the next resistance stood under a broken level's line and tick, or under a badge (found 2026-12-31 by the agent before the audit, and by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "Resistance 12,350" with a dashed line and a tick through it; the first mend put it on candles, left of its own line.
+- **Verified root cause:** each level drew its own line and name in turn, at a place counted from its own line alone (`signMarks.ts`).
+- **General class:** a label placed without looking at what is placed already.
+- **Solution (permanent):** `nameAt`: the names are drawn last, over the beginning of their line; where that is taken, a little to the right or lifted off the line, last on its other side.
+- **Covers:** every indicator that marks levels on the price. **Not:** a chart with no free place near the line: it stands over the beginning as before.
+- **Verified:** `tests/data/sign_marks.test.ts` and the pictures at six widths.
+- **Lesson:** a label looks at what is already there, and stays with what it names.
+
+### M1833 — A breakout that ended on the very candle another began was not told, nor counted (found 2026-12-31 by the agent while writing its alerts; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** up through the high, then a close below the low of 20 candles: the pane went on with the breakout down and never said that the one up had failed; an alert on "failed" would have stayed silent there, the case it is made for.
+- **Verified root cause:** `lab/deriv/breakout.ts` replaced the running breakout by the new one before asking how the old one stood. On real rows: 12 failures of 7,164 breakouts (V1), 1 failure and 1 held of 2,127 (V2).
+- **General class:** a state that is replaced before its end is written down.
+- **Solution (permanent):** the running one is settled first: `was` and `was_s` say how it ended, the record counts it, the sentence names it, the alerts read it.
+- **Covers:** coins and shares, V1 and V2. **Not:** one overtaken by a new breakout to the same side before it held or failed (N7 of the audit, 1 of 11,980): it has no end of its own, and the new one goes on.
+- **Verified:** `tests/calc/breakout.test.ts`; the audit counted 62 such candles apart, 0 differ.
+- **Lesson:** what one thing's beginning does to another's end is asked for every pair of states.
+
+### M1832 — The AI traders were told two rules under one name: the label "meets your owner's three figures" asked something else than the launch (found 2026-12-31 by EXEC-AI-TRADER while checking that every AI knows the new rule)
+
+- **Symptom:** `read_journal` listed tests of 2 to 4 trades as meeting the owner's figures (5 of claude-8's 20), while a launch refused them; tests whose interval began a little below zero were called unclear, while a launch took them.
+- **Verified root cause:** the rule stood in four places: the launch (`replayed.py`), the label (`cases.judged`), the list ALMOST (written out again in SQL, `store.py`) and in words (the texts of the ten AIs, the tool, the page's tip). "20/80 per coin" changed the first alone.
+- **General class:** a rule written down more than once drifts at its first change. It can hit every figure of the owner that is asked in code and told in words: the least Risk Reward, the most risk, the costs (those are filled in from `config` and `checks` already), and the gates of other pages.
+- **Solution (permanent):** the figures stand in `replayed.py` alone (`LEAST_ABOVE`, `LEAST_FACTOR`, `LEAST_CI`), with their words (`LEAST_SAID`). The label judges a test by the function a launch is judged by (`cases.weak` calls `replayed.unproven`); ALMOST asks that function too (`cases.near`); the tool and the page (`/v1/state` `passes`) say those words; the texts name SYARAT WAJIB STRATEGI BARU in place of a copy. The stored verdicts were judged again (`verification/ai_trader/judged/again.py`), to be run at every later change.
+- **Covers:** the label, ALMOST, "x of y passed" and the tip of the page. **Not:** "better than without the signal", which stands on the AI's own test (EDGE does not count it); the label reads percent a trade as the AI reports it, a launch R as EDGE counts it, so the two may still differ where their counts do; the 95% interval of the Strategies tab, which is a figure and no gate.
+- **Status:** FIXED 2026-12-31 (the user: "Ok"). Test: `test_the_label_of_a_test_and_a_launch_ask_the_same`, 3,000 random sets of trades through both.
+- **Lesson:** a rule that changes is looked for everywhere it is told, not only where it is enforced.
+
+### M1718 — A runner job that had ended kept the runner locked for every session: Railway had dropped its end line (found 2026-12-31 by EXEC-AI-TRADER, whose approved migration waited 78 minutes)
+
+- **Symptom:** every start on orc-test-runner answered `RUNNER_BUSY 05a7ee25: its job has not finished; wait for JOB_EXIT` from 04:16 to 05:29 UTC. No job ran.
+- **Verified root cause:** that job (another session's) printed thousands of long lines at once. Railway keeps 500 lines a second of a service and said so in the log ("Messages dropped: 4428"); the wrapper's `JOB_EXIT` was among the dropped. The guard knew only the log. Railway itself said of the deployment `deploymentStopped: true`, its container `EXITED`.
+- **General class:** a check that takes the log for the job (M322: a job without `JOB_DONE`; M341, M415: lines in another order; M372: lines held back). It can hit every script that starts or waits for a runner job, whatever the job prints.
+- **Solution (permanent):** `runner_guard.sh` `stopped`: `railway service status --json` says whether the latest deployment's container has stopped, and `runner_free` believes that beside the log. `run_job.sh` and `run_terminal_check.sh` stop waiting on it too, and `run_job.sh` says `JOB_END_LOST` where a log has no end line. Watched on a job of 27 seconds: `INITIALIZING` to `DEPLOYING` read stopped true with another status, the running job `SUCCESS` with stopped false (15 times of 15), the ended one `SUCCESS` with stopped true; so both are asked for.
+- **Covers:** every job whose end line is missing, for whatever reason. **Not:** the dropped lines themselves (a job that prints much numbers its lines, and its reader checks that they are whole), and a session that runs the older script until it merges `main`.
+- **Status:** FIXED 2026-12-31 (the user: "ok, perbaiki pengamannya"). Tests: `scripts/tests/test_run_job_guard.py`.
+- **Lesson:** what somebody waits for is asked of the one who knows it. A wait that goes on is looked into after minutes, not after an hour.
 
 ### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on `main` since 2026-12-30 (`44d3e9935`): the engine takes it with an upload made after that; tested by its author only)
 

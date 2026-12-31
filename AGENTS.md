@@ -23,7 +23,8 @@ follow `INDICATOR_BETA_TO_LIVE.md` literally (user 2026-11-23: "Ok untuk indicat
 beserta 2 docs sebelumnya agar AI bisa refer that"), with `SCREENER_ONBOARDING.md` §2.11 (the worked example of an
 indicator end to end) and §3.2 (its one-page checklist) and `LIVE_PROMOTION.md` §3 (the lab, preview and released
 switches) and §4 (the steps of a promotion). An item on the live site for the admin only follows its Part C (the
-`preview` stage, user 2026-11-23).
+`preview` stage, user 2026-11-23). **An indicator the Terminal gets for shares goes to the new Screener, the AI Screener, the chat beside a chart and the connector for Claude in the same piece of work, by its Part D**, or gets its
+reason why not (user 2026-12-31: "We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP ... sama seperti standard operating procedure"); `scripts/tests/test_terminal_indicators_decided.py` fails otherwise, and a new obstacle adds its row to section D10.
 
 Before adding, changing or removing an EDGE algo algorithm (the Terminal's Flow Timeline lines A1-A7: the `edge_algo_*`
 tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/terminal/src/app/algo/`), read `EDGE_ALGO.md`
@@ -44,7 +45,7 @@ mistakes that come back, and what is open. Update it in the same commit (user 20
 `scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
 
 Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
-`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles; "A strategy of an AI trader": how one the user asks for is put on the Setups table, UD1120) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
 setup's version, and no order goes to an exchange without the user's go for it.
 
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
@@ -302,7 +303,8 @@ A question that only makes sense to someone who has read the earlier turns or EX
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
    - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
-     `trades.ts`), of `apps/strategy-worker/setups.json` or of `apps/edge-bff/app/strategy.py` updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `trades.ts`), of `apps/strategy-worker/setups.json`, of `apps/edge-bff/app/strategy.py`, or of what judges, chooses and counts the AI traders' strategies on its table (`apps/asset-indicator-worker/src/setups.ts`,
+     `apps/edge-bff/app/strategy_added.py`, `counted.py`; UD1120) updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
      `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,

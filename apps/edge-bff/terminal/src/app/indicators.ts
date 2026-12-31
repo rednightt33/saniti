@@ -54,7 +54,7 @@ import { longDay } from '../ui/calendar';
 import { fits, inputsOf, lacking, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { mergeSaved } from '../data/savedList';
 import { newPaneId } from '../data/drawingsApi';
-import { AxisNames, LANE_NAMES, StripSeries, STRIP_PANE_PX } from './stripSeries';
+import { AxisNames, LANE_NAMES, RowNames, StripSeries, STRIP_PANE_PX } from './stripSeries';
 import * as Heat from './heat';
 import { refusedAs, volatileMarket, volatileStock, type Refused, type VolatileMarket, type VolatileStock } from '../data/volatile';
 import { followPointer, viewFollower } from './viewFollow';
@@ -731,7 +731,7 @@ export function initIndicators(ctx: Ctx) {
         return mine.length > 0 } })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
-  DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });
+  if(ctx.M.mode !== 'live') DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });   // the fixture's old list only (ERRORS M1858)
 
   /* ---- instances ---- */
   const KEY = 'ml.ind.v1', list = [];
@@ -1198,8 +1198,9 @@ export function initIndicators(ctx: Ctx) {
       el.onclick = (e: any) => { const b = e.target.closest('button'); if(!b) return; const eye = b.classList.contains('ldb-eye');
         inst.params = { ...inst.params, ...(eye ? { legendShut:!inst.params.legendShut } : { legend:'Hide' }) }; if(!eye) recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange(); if(eye) (el.querySelector('.ldb-eye') as HTMLElement | null)?.focus({ preventScroll:true }) } }
     const el = inst.keysEl, said = JSON.stringify([shut, keys]), eye = `${shut ? 'Show' : 'Hide'} the colour legend`;
-    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = (shut ? '' : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')) + `<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
-      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') }
+    if(el.dataset.said !== said) { el.dataset.said = said; const words = shut ? [] : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`), tail = words.pop() ?? '';   // the buttons stay with the last words: alone on a line they belonged to nothing
+      el.innerHTML = words.join('') + `<div class="ind-keys-end">${tail}<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
+      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') + '</div>' }
     /* as large as the indicator's name, whatever size that has here (the user 2026-12-28: "Kotak hitam samakan dengan kotak biru, font size"): 10 px under a mouse, larger on a touch screen */
     const name = inst.row.querySelector(':scope > .ind-k'); if(name) el.style.fontSize = getComputedStyle(name).fontSize;
     el.hidden = false; el.classList.toggle('over', slim); el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + (slim ? 0 : 4)) + 'px';
@@ -1211,7 +1212,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.def.pane !== 'sub' || !inst.series) return;
     const el = inst.series.getPane().getHTMLElement(); if(!el) return;
     const er = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), top = er.top - sr.top + 6;
-    inst.row.style.top = top + 'px';
+    inst.row.style.top = top + 'px'; { const k = inst.row.querySelector(':scope > .ind-k'); if(k) inst.titlePx = parseFloat(getComputedStyle(k).fontSize) || 10 }
     /* EXEC-TERMINAL-LOOK-3: the row reaches the y-axis, so its filters sit on the right (as the Flow Timeline's); the
        chevron is centred over the axis */
     let axis = 60; try { axis = chart.priceScale('right', inst.series.getPane().paneIndex()).width() || 60 } catch(e) { /* default */ }
@@ -1277,6 +1278,8 @@ export function initIndicators(ctx: Ctx) {
   const chevronOn = (inst): { foot: number; room: number } | null => { const b = inst.foldBtn as HTMLElement | null, el = inst.series?.getPane?.()?.getHTMLElement?.(); if(!b || !el || !b.offsetHeight) return null;
     let w = 0; try { w = chart.priceScale('right', inst.series.getPane().paneIndex()).width() } catch(e) { /* no such scale */ }
     const r = b.getBoundingClientRect(), p = el.getBoundingClientRect(); return w < 62 || inst.foldOff ? null : { foot:r.bottom - p.top + 4, room:r.left - (p.right - w) } };     // a narrow axis has it over the plot (placeRow)
+  /** the same for the arrow itself, without the button round it: a name of a row may stand beside it */
+  const chevronInk = (inst): { foot: number; room: number } | null => { const c = chevronOn(inst), s = c && inst.foldBtn.querySelector('svg')?.getBoundingClientRect(), b = s && inst.foldBtn.getBoundingClientRect(); return s && b ? { foot:c!.foot - 2 - (b.bottom - s.bottom), room:c!.room + s.left - b.left - 3 } : c };
   const tickCtx = document.createElement('canvas').getContext('2d');
   const tickWidth = (text: string): number => { const f = (chart.options() as any).layout; tickCtx!.font = `${f?.fontSize || 12}px ${f?.fontFamily || 'Inter, sans-serif'}`; return tickCtx!.measureText(text).width + 12 };   // with the axis' padding before it
   const clearTicks = (inst, fmt: (v: number) => string, series: () => any, left = false) => (vs: readonly number[]) => {
@@ -1286,8 +1289,10 @@ export function initIndicators(ctx: Ctx) {
   };
   /* what makes the series (data/plotKey.ts): a change rebuilds them */
   /* registry indicators: one chart series per plotted output (state outputs only drive colours) */
-  /** the names of the rows bars stand in (`base`), each at its row's middle: the first row on top */
-  const rowNames = (inst, o) => o.axisNames.map((name: string, k: number) => [name, () => inst.parts.find(pt => pt.o === o)?.series.priceToCoordinate(o.base + .4 - k) ?? -99] as const);
+  /** the names of the rows bars stand in (`base`), each at its row's middle: the first row of an output on top */
+  const rowNames = (inst) => (): [string, number | null][] => inst.parts.flatMap(pt => (pt.o.axisNames || []).map((name: string, k: number): [string, number | null] => [name, pt.series?.priceToCoordinate(pt.o.base + .4 - k) ?? null]));
+  /** the letters of an indicator's title, never larger than the axis' own, for what is written beside its rows (read where the title is placed, never while drawing) */
+  const titleFont = (inst) => ({ px:Math.min(12, inst.titlePx || 10), family:(chart.options() as any).layout?.fontFamily || 'Inter, sans-serif' });
   function buildParts(inst, intoPane?: number) {
     const r = inst.def.reg, panel = r.zone === 'panel';
     const scale = r.zone === 'overlay' ? 'left' : r.zone === 'volume' ? 'volume' : 'right';
@@ -1318,7 +1323,7 @@ export function initIndicators(ctx: Ctx) {
          output marks; or, with the Style "column", that candle's column tinted (a full-height bar on a scale of its own) */
       else if(o.r === 'bubble') inst.parts.push({ o, kind:'bubble', series:mk0(L.HistogramSeries, { priceScaleId:'bubble-col', lastValueVisible:false, priceLineVisible:false,
         priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }), plugin:null });
-      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:o.base ?? 0 }) }), o.axisNames && inst.parts.at(-1).series.attachPrimitive(new AxisNames(rowNames(inst, o), axisInk, () => drawn(inst)));      // `base`: bars that stand in a row of their own, one over the other, each row named on the axis
+      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:o.base ?? 0 }) }), o.axisNames && inst.parts.filter(pt => pt.o.axisNames).length === 1 && inst.parts.at(-1).series.attachPrimitive(new RowNames(rowNames(inst), axisInk, () => drawn(inst), () => titleFont(inst), () => chevronInk(inst)));      // `base`: bars that stand in a row of their own, one over the other, each row named on the axis
       /* EXEC-RP-LOOK-2 C (user 2026-11-08: "Strip panas satu baris hanya untuk FL26"): one cell per candle at a fixed height,
          its colour the direction and its strength the value's size; the value itself is read in the legend */
       /* UD665: or a block per run in two lanes, the lanes named on the axis (Buy, Sell); the figure is read in the legend too */
@@ -1469,7 +1474,8 @@ export function initIndicators(ctx: Ctx) {
         if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
         if(!pt.plugin) { pt.plugin = pt.o.count ? putMarks(host) : L.createSeriesMarkers(host, []); pt.host = host }
         /* `count`: what is marked is a number of signs, drawn as the setting `mark_style` says (app/signMarks.ts) */
-        if(pt.o.count) { pt.plugin.set(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ i, v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao) }] : []) : [], { style:p.mark_style === 'Boxes' ? 'Boxes' : 'Badge', of:inst.def.markOf?.(p) ?? 5 }); return }
+        if(pt.o.count) { pt.plugin.set(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ i, v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao), ...(pt.o.paleFrom ? { pale:inst.disp[pt.o.paleFrom]?.[i] === 1 } : {}), ...(pt.o.warnFrom ? { warn:inst.disp[pt.o.warnFrom]?.[i] === 1 } : {}), ...(inst.def.markText ? { text:inst.def.markText(i, inst.raw, p) } : {}) }] : []) : [], { style:p.mark_style === 'Boxes' ? 'Boxes' : 'Badge', of:inst.def.markOf?.(p) ?? 5 },
+          vis && inst.def.levelsOf ? inst.def.levelsOf(inst.raw, p).map(l => ({ ...l, color:l.up ? s.color : (s.color2 || s.color) })) : []); return }
         pt.series.priceScale().applyOptions({ scaleMargins:{ top:0, bottom:0 }, visible:false });
         setPoints(pt.series, vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
         setOptions(pt.series, { visible:vis && column });
@@ -2264,8 +2270,9 @@ export function initIndicators(ctx: Ctx) {
     for(let i = Math.max(0, from); i < ohlc.length; i++){
       BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
     }
-    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again) */
-    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again). One that reads the candles too, a coin's or a share's (`followsPrice`: a breakout is a close), follows both */
+    const run = ++liveRun, todo = list.filter(inst => inst.def.followsPrice ? !(DAY && inst.def.flow) : inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    if(todo.some(inst => inst.def.followsPrice && inst.def.flow)) (ctx as any).flowPricesMoved?.();
     const life = lifeId();
     const next = () => {
       if(run !== liveRun || life !== lifeId()) return;           // a newer change, or the page was built again
@@ -2778,7 +2785,8 @@ export function initIndicators(ctx: Ctx) {
       const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = f.label; if(f.hint) lab.title = f.hint;
       const seg = segPill(f.key, f.options.map(o => ({ v:String(o), text:f.labels?.[o] ?? String(o) })), String(store_[f.key]), v => {
         const b = seg.querySelector(`button[data-v="${CSS.escape(v)}"]`) as HTMLElement | null;
-        if(v !== String(store_[f.key])) { store_[f.key] = typeof f.options[0] === 'number' ? +v : v; pressSeg(seg, v); live(recomputes) }
+        if(v !== String(store_[f.key])) { const at = shownFields(); store_[f.key] = typeof f.options[0] === 'number' ? +v : v; pressSeg(seg, v); live(recomputes);
+          if(recomputes && shownFields() !== at) { paint(); (body.querySelector(`.idlg-seg[data-key="${f.key}"] button[data-v="${CSS.escape(v)}"]`) as HTMLElement | null)?.focus(); return } }      // the fields this choice shows, as a switch does (D25)
         b?.focus() });
       seg.setAttribute('aria-labelledby', lab.id);
       wrap.append(lab, seg);
@@ -3150,7 +3158,7 @@ export function initIndicators(ctx: Ctx) {
      line, titleParams) */
   Ind.alertSources = () => list.filter(i => !i.def.noAlert && ((i.def.reg && !i.def.flow) || i.def.flow) && !i.def.served?.(i.params)).flatMap(i => {
     /* EXEC-COIN-ALERTS: of a futures indicator what the alert worker reads with these settings, each with its unit */
-    const futures = !i.def.flow && derivHooks.alerts?.has(i.def.reg?.id) ? derivHooks.alerts.outputs(i.def.reg.id, i.params) : null;
+    const id = i.def.flow ? i.def.id : i.def.reg?.id, futures = derivHooks.alerts?.has(id) ? derivHooks.alerts.outputs(id, i.params) : null, share = !!futures && derivHooks.alerts!.share(id);
     const outs = (futures ?? (i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
@@ -3160,15 +3168,15 @@ export function initIndicators(ctx: Ctx) {
     /* UD545 (the user 2026-12-23): while the indicator's Reference line is drawn, where each of its values is against that
        line, as the alert engine reads it (calc/flow.ts withRefTests: `<k>_above`, `<k>_below`, a band's `<k>_out`), after the
        value itself and in the line's own words (shared/alert-words.ts) */
-    const lines = i.def.flow ? outs.filter(o => o.refOf && !o.bandOf) : [];
+    const lines = i.def.flow && !futures ? outs.filter(o => o.refOf && !o.bandOf) : [];
     const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
     const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
-    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
+    const kept = share ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
     return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves,
+      reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:kept.params, moves:kept.moves,
       ...(futures ? { unit:(o as any).unit as string } : {}), bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */

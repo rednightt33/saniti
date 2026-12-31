@@ -28,11 +28,12 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .. import config
+from .. import cases, config
 from ..alarms import for_worker
 from ..checks import MOST_SAID
 from ..pool import pool
 from ..reading import seconds_of
+from ..replayed import LEAST_SAID
 from ..worker import Unavailable, Worker
 from . import desk, state, talk
 from .caller import Caller
@@ -240,7 +241,7 @@ def create_app(settings=None, engine=None, loop=True):
             coins, catalog = await e.prices(), await e.desk.names()
             traders = [x for x in [await state.of(c, t, e.desk, e.late, catalog) for t in s.traders] if x]
             themes = await state.known_themes(c)
-        return State({'now': int(e.clock()), 'coins': coins, 'coins_at': int(max(e.desk.newest.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
+        return State({'now': int(e.clock()), 'passes': cases.THREE, 'needs': LEAST_SAID, 'coins': coins, 'coins_at': int(max(e.desk.newest.values(), default=0)), 'traders': traders, 'themes': themes, 'slots': len(s.traders)}, headers={'cache-control': 'no-store'})
 
     async def get_bars(request):
         q = request.query_params

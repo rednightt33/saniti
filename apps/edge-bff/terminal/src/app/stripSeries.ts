@@ -118,5 +118,34 @@ export class AxisNames implements LWC.ISeriesPrimitive<LWC.Time> {
   detached() { this.series = null }
   priceAxisViews() { return this.views }
 }
+/** the names of the rows a pane is made of (Signs of Exhaustion and Breakout Quality), beside them on the right axis. Drawn here and not as labels of the axis: those are as large as its figures (12 px beside a title of
+    10) and as high as a badge, so in a pane of low rows the chart pushed them apart and off their rows (the user 2026-12-31; ERRORS M1859). `font`: as large as the pane's title; `clear`: the room the fold chevron leaves beside it, down to its lowest line */
+export class RowNames implements LWC.ISeriesPrimitive<LWC.Time> {
+  private hold: LWC.ISeriesPrimitiveAxisView; private back: any;
+  /** `names`: every row of the pane with where it stands now, all of them by one, so none is written over another */
+  constructor(names: () => readonly (readonly [string, number | null])[], ink: () => string, shown: () => boolean, font: () => { px: number; family: string }, clear: () => { foot: number; room: number } | null) {
+    /* the axis is made as wide as its labels: one that is not seen holds the room of the longest name, by its part of the axis' own letter size */
+    const long = () => names().reduce((a, [w]) => w.length > a.length ? w : a, '');
+    this.hold = { coordinate:() => -99, text:() => { const w = long(); return w.slice(0, Math.ceil(w.length * font().px / 12)) }, textColor:() => 'rgba(0,0,0,0)', backColor:() => 'rgba(0,0,0,0)', visible:shown, tickVisible:() => false };
+    this.back = { zOrder:() => 'normal' as const, renderer:() => ({ draw:(target: any) => { if (!shown()) return; target.useMediaCoordinateSpace(({ context:c, mediaSize:{ width, height } }: any) => {
+      const { px, family } = font(), chev = clear(); c.save(); c.font = `${px}px ${family}`; c.fillStyle = ink(); c.textBaseline = 'middle'; c.textAlign = 'left';
+      for (const { text, y } of placed(names(), px, height, y => (chev && y - px / 2 < chev.foot ? chev.room : width) - AXIS_PAD, w => c.measureText(w).width)) c.fillText(text, AXIS_PAD, y + .5);
+      c.restore() }) } }) };
+  }
+  updateAllViews() {}
+  priceAxisViews() { return [this.hold] }
+  priceAxisPaneViews() { return [this.back] }
+}
+const AXIS_PAD = 10;                                          // where the axis writes its own figures
+/** which names are written and where: each on the middle of its row, whole within the pane, never over the one before; one wider than its room ends in "…" */
+export function placed(names: readonly (readonly [string, number | null])[], px: number, height: number, room: (y: number) => number, wide: (word: string) => number): { text: string; y: number }[] {
+  const out: { text: string; y: number }[] = [];
+  for (const [word, y] of names.filter((x): x is readonly [string, number] => x[1] !== null).sort((a, b) => a[1] - b[1])) {
+    if (y - px / 2 < 0 || y + px / 2 > height || out.length && y - out.at(-1)!.y < px * 1.1) continue;
+    let text = word; const max = room(y); if (wide(text) > max) { while (text && wide(text + '…') > max) text = text.slice(0, -1); text = text ? text.trimEnd() + '…' : '' }
+    if (text) out.push({ text, y });
+  }
+  return out;
+}
 /** the two lanes of blocks, each named at its middle */
 export const LANE_NAMES = [true, false].map(up => [up ? 'Buy' : 'Sell', (h: number) => h - laneFoot(up) + LANE_PX / 2] as const);

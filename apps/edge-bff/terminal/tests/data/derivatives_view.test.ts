@@ -1,11 +1,14 @@
 /* EXEC-ASSET-DERIVATIVES: what the legend says beside a figure, which lines a choice draws, and where the indicators are offered */
 import { describe, expect, it } from 'vitest';
-import { menuItems } from '../../src/app/indMenu';
+import { chartId, menuItems } from '../../src/app/indMenu';
 import { derivHooks } from '../../src/app/derivHooks';
 import { firstOf, gaugeOf, partly, said, unreadWhy, unusual } from '../../src/app/lab/deriv/index';
-import { fits, inputsOf, needsOf } from '../../src/data/inputs';
+import { ALL_INPUTS, fits, inputsOf, needsOf } from '../../src/data/inputs';
 import OWN from '../../src/app/lab/deriv/registry.json';
 import INDICATORS from '../../src/data/indRegistry.json';
+import FLOW from '../../src/data/flowRegistry.json';
+import SHARES from '../../src/app/lab/shares/registry.json';
+import menuSource from '../../src/app/indMenu.ts?raw';
 
 const own = OWN as any[], reg = [...INDICATORS as any[], ...own], flow = { families:[], indicators:[] };
 const M = (more: any) => inputsOf({ mode:'live', ohlc:[{ time:'2026-12-27', open:1, high:1, low:1, close:1 }], volume:[{ time:'2026-12-27', value:1 }], ...more } as any);
@@ -20,6 +23,13 @@ describe('the indicators of a perpetual contract', () => {
     expect(new Set(list({ market:{} }).map(([, na]) => na))).toEqual(new Set(['No futures data']));
     for (const r of own) expect(fits(needsOf({ reg:r }), M({ later:{} })), r.id).toBe(false);      // a saved list keeps them parked on a stock
   });
+  it('ERRORS M1858: a row is added by its own id, where a coin\'s indicator and a share\'s have one name', () => {
+    const shares = SHARES as any[], flows = { families:[...new Set([...(FLOW as any).families, ...shares.map(r => r.family)])], indicators:[...(FLOW as any).indicators, ...shares] }, rows = menuItems(reg, flows as any, new Set([...ALL_INPUTS, 'asset', 'perp', 'perpSpot'] as any)).filter(i => i.kind !== 'Base'), ids = rows.map(chartId);
+    expect(new Set(ids).size).toBe(rows.length); const of = (id: string) => chartId(rows.find(i => i.id === id)!);
+    expect(['DV16', 'DV20', 'DV21', 'FL901', 'FL902', 'FL903', 'I01', 'FL17'].map(of)).toEqual(['dv_absorption', 'dv_exhaustion', 'dv_breakout', 'FL901', 'FL902', 'FL903', 'sma', 'FL17']);
+    expect(rows.filter((r, k) => rows.findIndex(x => x.name === r.name) !== k).length).toBeGreaterThan(0);    // names do repeat: they are for reading, not for finding
+    expect(menuSource).not.toMatch(/byName/);
+  });
   it('draw the lines of the choice, the band only with a measure, and name themselves by it', () => {
     const def = (key: string) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api);
     const drawn = (key: string, p: any) => def(key).outsOf(p).filter((o: any) => o.r !== 'state').map((o: any) => o.k);
@@ -27,9 +37,9 @@ describe('the indicators of a perpetual contract', () => {
     expect(drawn('dv_open_interest', { show:'Level', ref:'Percentile' })).toEqual(['oi', 'up', 'lo']); expect(drawn('dv_open_interest', { show:'Level', ref:'Average' })).toEqual(['oi', 'up']);
 /* every figure in both forms, whatever Show says (the user 2026-12-27) */
     const shape = (key: string, p: any) => def(key).outsOf({ ref:'Off', ...p }).filter((o: any) => o.r !== 'state').map((o: any) => o.r);
-    for (const r of own.filter(x => x.zone === 'panel' && !/^dv_(inventory|exhaustion)$/.test(x.key))) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
+    for (const r of own.filter(x => x.zone === 'panel' && !/^dv_(inventory|exhaustion|breakout)$/.test(x.key))) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
       const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(r.key === 'dv_oi_flow' ? 4 : r.key === 'dv_strength' ? (plot === 'Line' ? 2 : 4) : /liquidations|ls_top|absorption/.test(r.key) || r.key === 'dv_trap' && show === 'USDT' || show === 'Value (USDT)' ? 2 : 1) }
-    expect(own.map(r => r.params.find((q: any) => q.k === 'plot')?.def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line', 'Histogram', 'Histogram', undefined, ...Array(4).fill('Histogram'), undefined, undefined, undefined, undefined]);
+    expect(own.map(r => r.params.find((q: any) => q.k === 'plot')?.def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line', 'Histogram', 'Histogram', undefined, ...Array(4).fill('Histogram'), undefined, undefined, undefined, undefined, undefined]);
     expect(drawn('dv_bubbles', {})).toEqual(['held']);
     for (const r of own.filter(x => !/^dv_(entry|inventory)/.test(x.key))) for (const o of def(r.key).outsOf({ plot:'Line', ref:'Average' })) if (o.r === 'line') expect(o.palette, `${r.id}: a line is one colour`).toBeUndefined();
     expect(def('dv_open_interest').outsOf({ show:'Level', ref:'Average' }).map((o: any) => o.label).slice(0, 2)).toEqual(['Open interest', 'Average line']);
@@ -115,7 +125,7 @@ describe('the indicators of a perpetual contract', () => {
   });
   it('green is the longs and the buyers, red the shorts and the sellers, in every pane', () => {
     const side = (l: string) => /^(Long|Buy(?!ing|er exh)|Selling absorbed|Seller exhaustion|Futures HAKA|Spot HAKA)/.test(l) ? 'g' : /^(Short|Sell(?!ing|er exh)|Buying absorbed|Buyer exhaustion|Futures HAKI|Spot HAKI)/.test(l) ? 'r' : null, GREEN = ['#089981', '#a5d8cf'], RED = ['#f23645', '#f8b4ba'];
-    for (const r of own.filter(x => !/dv_(cvd|open_interest|funding|long_short|short_interest|ls_)/.test(x.key))) for (const o of r.outs.filter((x: any) => x.r === 'histogram' && x.palette?.length !== 4 && x.base === undefined)) expect(o.colors.every((c: string) => (side(o.label) === 'g' ? GREEN : RED).includes(c)), `${r.id} ${o.label}`).toBe(true);
+    for (const r of own.filter(x => !/dv_(cvd|open_interest|funding|long_short|short_interest|ls_|breakout)/.test(x.key))) for (const o of r.outs.filter((x: any) => x.r === 'histogram' && x.palette?.length !== 4 && x.base === undefined)) expect(o.colors.every((c: string) => (side(o.label) === 'g' ? GREEN : RED).includes(c)), `${r.id} ${o.label}`).toBe(true);
   });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };

@@ -69,7 +69,7 @@ Arah boleh datang dari ide, dari Anda atau dari pemilik. Titik masuknya harus pu
 2. Minta EDGE menghitungnya dengan count_entry. Anda mendapat jumlah kejadian, win rate dan titik impasnya, rata-rata untung dan rugi, profit factor, expectancy dan rentangnya, untuk koin itu dan untuk semua koin. Satu hitungan perlu satu sampai dua menit, jadi pakai untuk beberapa titik pilihan; mencoba banyak variasi dilakukan di uji Anda sendiri.
 3. Nilai angkanya{weigher}
    - Berapa kejadian yang cukup di sini, dan kenapa. Makin lebar sebaran hasilnya dan makin berdekatan kejadiannya, makin banyak yang dibutuhkan.
-   - Bila kejadian di koin itu sedikit, pakai juga hasil semua koin.
+   - Yang menentukan hasil koin itu sendiri. Hasil semua koin hanya pembanding.
    - Baca win rate bersama titik impasnya dan perbandingan untung dengan rugi. Profit factor di atas 1 artinya sama dengan expectancy di atas nol.
    - Berapa titik yang sudah dicoba sebelum memilih yang ini, juga di uji Anda sendiri. Yang terbaik dari banyak percobaan tampak lebih bagus daripada sebenarnya.
    - Hasil sejak titik itu dipilih, bila sudah ada, adalah bukti yang paling kuat.
@@ -113,7 +113,7 @@ Saat tren masih naik, harga yang turun sementara bisa menjadi tempat masuk yang 
 
 MENGUJI DI DATA LAMA
 - Pakai semua data yang ada, jangan membelahnya. Nilai tiap koin sendiri: tiap koin punya kebiasaan sendiri, jadi angkanya boleh berbeda di tiap koin.
-- Tiga angka pemilik untuk sebuah aturan di sebuah koin: untung sesudah biaya, lebih baik dari masuk tanpa sinyal, dan batas bawah confidence interval 90% dari rata-ratanya di atas nol. EDGE menghitungnya dari angka yang Anda laporkan di finish_experiment. Laporkan juga rata-rata untung dan rata-rata rugi di tiap koin: tanpa itu EDGE menolak laporannya. Untuk meluncurkan, strategi baru harus memenuhi SYARAT WAJIB STRATEGI BARU; sesudah itu Anda yang memutuskan.
+- Tiga angka pemilik untuk sebuah aturan di sebuah koin adalah tiga nomor di SYARAT WAJIB STRATEGI BARU. EDGE menghitungnya dari angka yang Anda laporkan di finish_experiment. Laporkan juga rata-rata untung dan rata-rata rugi di tiap koin: tanpa itu EDGE menolak laporannya. Ini label dari uji Anda. Yang menentukan peluncuran adalah hitungan EDGE atas syarat yang sama; sesudah itu Anda yang memutuskan.
 - Tanpa sinyal selalu dihitung dengan cara yang sama: masuk di setiap candle, dengan stop, target, dan batas waktu yang sama.
 - Hitung seperti yang terjadi: EDGE masuk di pembukaan candle 5 menit berikutnya, biaya masuk dan keluar bersama-sama 0,2%, dan paling lama selama hold_hours strateginya, sampai 168 jam. Uji dengan hold_hours yang sama dengan yang akan dijalankan.
 - Satu uji boleh berisi beberapa aturan. Beri tiap aturan nama, dan sebut nama itu saat save_strategy.

@@ -147,6 +147,9 @@ describe('the audit of 2026-12-30', () => {
     const ref = (output: string) => ({ kind: 'contract', indicator: 'DV10', output, params: {} }), size = dv('xl', { kind: 'state', lhs: ref('xl'), op: 'gt', rhs: { value: 0.0000071 } }, 'OI Flow · Long buildup, size', 'value'),
       state = dv('is_xl', { kind: 'state', lhs: ref('is_xl'), op: 'gt', rhs: { value: 0.5 } }, 'OI Flow · Long buildup', 'state');
     expect(conditionWords(size)).toBe('OI Flow · Long buildup, size Greater Than 0.0000071'); expect(conditionWords(state)).toBe('OI Flow · Long buildup is on'); expect(watches({ conditions: [size] })).toBe('Futures · OI Flow · Long buildup, size');
+    /* a share's lab indicator is a Flow one (EXEC-BREAKOUT-ALERTS) */
+    const share = { kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'contract', indicator: 'FL902', output: 'new_up', params: {} }, op: 'crosses_above', rhs: { value: 0.5 } } }, src: [{ at: 'test.signal.lhs', iid: '0123456789abcdef', says: 'Breakout V1 · New breakout up', out: 'event' }] } as any;
+    expect(watches({ conditions: [share] })).toBe('Flow · Breakout V1 · New breakout up'); expect(conditionWords(share)).toBe('Breakout V1 · New breakout up appears');
     expect(conditionWords({ kind: 'test', test: size.test })).toBe('Futures figure Greater Than 0.0000071'); expect((size.test as any).lhs.says).toBeUndefined();
   });
   it('says why a browser showed nothing', () => { expect(sentWords({ browser: 'no_permission' })).toBe('Browser notification not shown: this browser does not allow it') });

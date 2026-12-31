@@ -21,15 +21,15 @@ export function bare(t: string): string | null {
     if (c === '"' || c === "'") { const a = i++; while (i < n && t[i] !== c) { if (t[i] === '\n') return null; i += t[i] === '\\' ? 2 : 1 } if (i >= n) return null; put(a, ++i); continue }
     if (c === '`') { put(i, ++i); if (!template()) return null; continue }
     if (out.endsWith(' ') && (tight.test(c) || c === '.')) out = out.slice(0, -1);
-    if (c === '/') { const w = out.trimEnd(), p = w.at(-1) ?? ''; if (!p || /[(,=:[!&|?{};+\-*%~^<>]/.test(p) || WORD.test(w)) { const a = i++; let set = false; while (i < n && (set || t[i] !== '/')) { if (t[i] === '\n') return null; if (t[i] === '[') set = true; else if (t[i] === ']') set = false; i += t[i] === '\\' ? 2 : 1 } if (i >= n) return null; i++; while (/[a-z]/.test(t[i] ?? '')) i++; put(a, i); continue } }
+    if (c === '/') { const w = out.trimEnd(), p = w.at(-1) ?? ''; if (!p || /[(,=:[!&|?{};+\-*%~^<>]/.test(p) && !/[\w)\]]!$/.test(w) /* `a[i]! / b`: divided */ || WORD.test(w)) { const a = i++; let set = false; while (i < n && (set || t[i] !== '/')) { if (t[i] === '\n') return null; if (t[i] === '[') set = true; else if (t[i] === ']') set = false; i += t[i] === '\\' ? 2 : 1 } if (i >= n) return null; i++; while (/[a-z]/.test(t[i] ?? '')) i++; put(a, i); continue } }
     if (deep.length) { if (c === '{') deep[deep.length - 1]++; else if (c === '}') { if (deep[deep.length - 1] === 0) { deep.pop(); put(i, ++i); if (!template()) return null; continue } deep[deep.length - 1]-- } } put(i, ++i) } return deep.length ? null : out.trim();
 }
 const strip = (nodeModule as unknown as { stripTypeScriptTypes?: (t: string, o?: { mode: 'strip' }) => string }).stripTypeScriptTypes;
 /** a module as it decides figures: its code alone; a list as its content */
 export function meaning(file: string, t: string): string { if (file.endsWith('.json')) return JSON.stringify(JSON.parse(t)); let code: string; try { code = strip ? strip(t, { mode: 'strip' }) : t } catch { return t } return bare(code) ?? t }
-/** the modules that are loaded with one, itself among them, by the imports in them that bring a value */
-export function loadedBy(entry: string, root = REPO_ROOT): Set<string> {
-  const seen = new Set<string>(), go = (rel: string): void => { if (seen.has(rel)) return; seen.add(rel); if (!/\.(ts|mjs)$/.test(rel)) return; const t = fs.readFileSync(path.join(root, rel), 'utf8');
+/** the modules that are loaded with one, itself among them, by the imports in them that bring a value; without those of `but` and what they alone bring */
+export function loadedBy(entry: string, root = REPO_ROOT, but: readonly string[] = []): Set<string> {
+  const seen = new Set<string>(), go = (rel: string): void => { if (seen.has(rel) || but.includes(rel)) return; seen.add(rel); if (!/\.(ts|mjs)$/.test(rel)) return; const t = fs.readFileSync(path.join(root, rel), 'utf8');
     for (const m of t.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]/gm)) { const x = m[1] === '@edge-lab' ? 'apps/edge-bff/terminal/src/lab/index.ts' : m[1].startsWith('.') ? path.posix.join(path.posix.dirname(rel), m[1]) : ''; if (!x) continue; const f = [x, `${x}.ts`, `${x}/index.ts`].find(y => fs.existsSync(path.join(root, y)) && fs.statSync(path.join(root, y)).isFile()); if (!f) throw new Error(`${rel} brings in ${m[1]}, which is not there.`); go(f) } };
   go(entry); return seen;
 }

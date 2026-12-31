@@ -1,5 +1,46 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: the AI traders' strategies of the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Ok" (2026-12-31), taken as the answer to "Boleh saya pasang ketiganya ke beta sekarang?" after two questions of theirs (how the system works, what it costs).
+- **`20261231_150_edge_bff_strategy_added.sql`** (sha256 `cad121cf…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back, 09:54 UTC), then applied (10:15 UTC). New: the view `edge_bff.ai_trader_rules` (324 rules, 228 of them counted) and the table `edge_bff.strategy_added` with five strategies on 15 coins (`ai_163`, `ai_288`, `ai_354`,
+  `ai_366`, `ai_457`: "Long terjebak" as Claude 7's, which took it over from Claude 4 the same day). Changed: `edge_bff.strategy_settings` `max_open` 3 to 6, in force for Merah on the beta from then on. Read back: 5 rows, 15 coins, `max_open` 6; `edge_bff_runtime` reads the table.
+- **Rollback:** the first lines of the migration. edge-bff reads both since `3b0fcede8`; deploy the one before it first.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-31 — EXEC-AI-TRADER: three Seekers in every call are asked of nobody any more
+
+- **The user's go (2026-12-31 WIB):** "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", then "Ok pasang, daftar indikatornya tetap tampil sebagai informasi".
+- **`20261231_150_ai_trader_no_seekers_asked.sql`** (sha256 `1594c1df…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied, after the gateway of this change. `ai_trader.account.must_seek` false for every AI, and as the default. The column and the reports the handovers hold stay.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-31 — EXEC-AI-TRADER: the strategies of Claude 4 go to Claude 7, and Claude 4 rests
+
+- **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)".
+- **`20261231_140_ai_trader_claude_4_to_7.sql`** (sha256 `a9e387a7…`), on orc-test-runner with `migration_job.py`: rehearsed twice on dev (rolled back), then applied (09:42 UTC), after the engine and the gateway of this change. Rows only, no table changed. The 11 strategies in use of `claude-4` (2 launched, on the same coins) are strategies of `claude-7` with their tests, each with its alarm and what that knew of each coin; `one_at_a_time` is `coin`, as its mandate asks. At `claude-4` they are `retired`, their alarms `removed`. `t1_short_pantulan_gagal` of `claude-7` has a next version with `one_at_a_time` `coin`. A new theme of `claude-7`; `ai_trader.account.paused` true for `claude-4`.
+- **Neither had a position open.** What `claude-4` did before (versions, tests, signals, one trade) stays its own.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-31 — EXEC-AI-TRADER: every result of a test judged again by the rule of a launch (ERRORS M1832)
+
+- **The user's go (2026-12-31 WIB):** "Ok", to "Boleh saya samakan label … dengan aturan 20/80 per koin, lalu memasangnya di dev dan beta?".
+- **`verification/ai_trader/judged/again.py`** on orc-test-runner, DRYRUN, then APPLY after the gateway and the engine of this change (06:33 UTC); the same numbers both times. `ai_trader.experiment_coin.verdict`, 16,838 results: 898 unclear to supported, 915 supported to unclear (880 of them tests until 30 Dec 2026 that hold no interval), 15,025 as before; now 1,391 supported. `ai_trader.experiment_result.verdict`: 165 of 309 tests moved; now 90 supported. No migration; nothing that is launched or traded reads a verdict.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
+## 2026-12-31 — EXEC-AI-TRADER: what the three Seekers of a call brought
+
+- **The user's go (2026-12-31 WIB):** "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.", to the draft shown to them.
+- **`20261231_130_ai_trader_seekers.sql`** (sha256 `78cf7cc7…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (06:11 UTC), before the engine and the gateway of this change. `ai_trader.account` + `must_seek` (true; false for `claude-1`, `claude-5`, `claude-5-old`); `ai_trader.handoff` + `research jsonb` (a list, at most 16,000 bytes) and `research_skipped text`, both empty on the 213 handovers there were.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-31 — EXEC-AI-TRADER: a strategy is launched on the coins that meet the least figures by themselves; four strategies stopped
+
+- **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin".
+- **`20261231_110_ai_trader_four_stopped.sql`** (sha256 `bb379cb7…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (05:29 UTC). A next version, not launched, of `short_bayar_tembus` (claude-10), `short_spot_terjebak`, `low_palsu_1h_btc` and `long_btc_ramai_short` (claude-9), each with the next version of its alarm, the conditions the same. No position of theirs was open (claude-10's CVX long had met its stop at 05:20 UTC).
+- **`20261231_120_ai_trader_launched_on.sql`** (sha256 `763fd163…`), the same way (applied 05:36 UTC), before the engine and the gateway of this change: `ai_trader.strategy` + `launched_on text[]`, the coins a launched strategy goes in on, NULL for every coin of its rule.
+- **`verification/ai_trader/launched_on/fill.py`**, DRYRUN, then APPLY after the engine and the gateway: 44 launched strategies, 201 pairs of a strategy and a coin; 127 stay launched, on 74 the signals are only written down; every strategy keeps at least one coin.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: what Claude 1 and 5 begin must be proven too
 
 - **The user's go (2026-12-31 WIB):** "kan saya minta tambahkan A saja, tanpa B dan tanpa C"; "ok benar, jalankan prompt A, solusi 1 dan solusi 2".

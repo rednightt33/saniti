@@ -5027,5 +5027,955 @@
 "info": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Tanda di harga muncul saat batas tercapai. Harga jauh, dorongan tertahan, likuidasi, dan sisi ramai masih dihitung beberapa candle sesudah muncul (A sign counts for). Pilihan Signs menampilkan tanda yang mana. Di candle yang belum tutup, angkanya masih bisa berubah. Likuidasi yang dikirim Binance hanya sebagian. Menggambarkan keadaan, bukan kepastian harga berbalik.",
 "display": "",
 "position": "Separate indicator pane"
+},
+{
+"id": "DV21",
+"cat": "Derivatives",
+"name": "Breakout Quality",
+"key": "dv_breakout",
+"short": "Breakout",
+"req": "HLC",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "count",
+"colorRule": "distinct_lines",
+"guides": [
+0.0
+],
+"fill": null,
+"fillOpacity": 14,
+"tip": "Berapa kuat dukungan sebuah breakout, dan apakah bertahan.",
+"info": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah candle terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di candle itu. HAKA/HAKI: beli atau jual agresif besar ke arah tembusan. High volume: nilai transaksi besar. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran candle biasanya). New positions: open interest naik, jadi posisi baru dibuka. Spot joins: beli atau jual di spot ikut besar. Hijau tembus ke atas, merah tembus ke bawah. Bertahan kalau sekian candle berikutnya tidak ada yang ditutup kembali ke dalam, gagal kalau ada. Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya; Funding, long membayar jauh di atas biasanya (tembus ke atas) atau short yang membayar (tembus ke bawah). Menggambarkan keadaan, bukan kepastian harga lanjut. Candle tanpa breakout: kosong, atau garis tipis yang menunjukkan dukungan apa yang ada di candle itu (hijau: sisi beli, merah: sisi jual; volume ikut arah harga).",
+"display": "",
+"position": "Separate indicator pane",
+"outs": [
+{
+"k": "bar",
+"label": "Supports of the breakout",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#b0b8b4"
+],
+"paletteFrom": "tone",
+"paletteFixed": true,
+"noBadge": true
+},
+{
+"k": "up",
+"label": "Mark line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Mark line below zero",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "r0",
+"label": "HAKA/HAKI",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1",
+"rgba(255,255,255,0)"
+],
+"paletteFrom": "c0",
+"paletteFixed": true,
+"noBadge": true,
+"base": 4.1,
+"axisNames": [
+"HAKA/HAKI",
+"High volume",
+"Clear break",
+"New positions",
+"Spot joins"
+]
+},
+{
+"k": "r1",
+"label": "High volume",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1"
+],
+"paletteFrom": "c1",
+"paletteFixed": true,
+"noBadge": true,
+"base": 3.1
+},
+{
+"k": "r2",
+"label": "Clear break",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1"
+],
+"paletteFrom": "c2",
+"paletteFixed": true,
+"noBadge": true,
+"base": 2.1
+},
+{
+"k": "r3",
+"label": "New positions",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1"
+],
+"paletteFrom": "c3",
+"paletteFixed": true,
+"noBadge": true,
+"base": 1.1
+},
+{
+"k": "r4",
+"label": "Spot joins",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1"
+],
+"paletteFrom": "c4",
+"paletteFixed": true,
+"noBadge": true,
+"base": 0.1
+},
+{
+"k": "r5",
+"label": "Retest",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#f8b4ba",
+"#f23645",
+"#a5d8cf",
+"#089981",
+"#f1f1f1"
+],
+"paletteFrom": "c5",
+"paletteFixed": true,
+"noBadge": true,
+"base": -1.3,
+"axisNames": [
+"Retest"
+]
+},
+{
+"k": "r6",
+"label": "Funding",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f1f1f1",
+"#e0a030"
+],
+"palette": [
+"#f1f1f1",
+"#e0a030"
+],
+"paletteFrom": "c6",
+"paletteFixed": true,
+"noBadge": true,
+"base": -2.3,
+"axisNames": [
+"Funding"
+]
+},
+{
+"k": "dot",
+"label": "Mark on the price",
+"r": "bubble",
+"role": "bubble",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981",
+"#f23645"
+],
+"on": "dotted",
+"every": true,
+"count": true,
+"paleFrom": "pale",
+"paletteLabels": [
+"Breakout up",
+"Breakout down"
+],
+"warnFrom": "hot"
+},
+{
+"k": "dotted",
+"label": "dotted",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "pale",
+"label": "pale",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "tone",
+"label": "tone",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c0",
+"label": "c0",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c1",
+"label": "c1",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c2",
+"label": "c2",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c3",
+"label": "c3",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c4",
+"label": "c4",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "side",
+"label": "side",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "bits",
+"label": "bits",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "miss",
+"label": "miss",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "level",
+"label": "level",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "play",
+"label": "play",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "origin",
+"label": "origin",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "state",
+"label": "state",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "age",
+"label": "age",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "hi",
+"label": "hi",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "low",
+"label": "low",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "dist",
+"label": "dist",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "rec_k",
+"label": "rec_k",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "rec_n",
+"label": "rec_n",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "hi_from",
+"label": "hi_from",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "low_from",
+"label": "low_from",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c5",
+"label": "c5",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "c6",
+"label": "c6",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "re",
+"label": "re",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "re_i",
+"label": "re_i",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "re_at",
+"label": "re_at",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "re_age",
+"label": "re_age",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "hot",
+"label": "hot",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "rate",
+"label": "rate",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Score",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Score",
+"Signs"
+],
+"control": "segment",
+"drawn": true,
+"hint": "How many supports there are, or which ones"
+},
+{
+"k": "quiet",
+"label": "Candles without a breakout",
+"type": "enum",
+"def": "Empty",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Empty",
+"Thin bars"
+],
+"control": "segment",
+"drawn": true,
+"hint": "Thin bars: which supports there are on such a candle, by that candle alone. Green to the buying side, red to the selling side"
+},
+{
+"k": "mark",
+"label": "Strong from (supports)",
+"type": "integer",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"max": 5,
+"hint": "Full colour from this many supports"
+},
+{
+"k": "marks",
+"label": "Marks on the price",
+"type": "enum",
+"def": "All",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"All",
+"Strong",
+"Off"
+],
+"control": "segment",
+"drawn": true,
+"hint": "Every breakout, the strong ones alone, or none"
+},
+{
+"k": "mark_style",
+"label": "Mark style",
+"type": "enum",
+"def": "Badge",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Badge",
+"Boxes"
+],
+"control": "segment",
+"drawn": true,
+"hint": "A badge with the number of supports, or a box for each: filled where it is there"
+},
+{
+"k": "level",
+"label": "Line at the broken level",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"drawn": true,
+"hint": "From the high or low that was broken to where it held or failed"
+},
+{
+"k": "next",
+"label": "Next levels on the price",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"drawn": true,
+"hint": "The levels the price would have to close beyond next"
+},
+{
+"k": "level_by",
+"label": "Level",
+"type": "enum",
+"def": "V2 Structure",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"V1 Range",
+"V2 Structure"
+],
+"control": "segment",
+"group": "Breakout",
+"hint": "Where the resistance and the support stand. V1: the highest and lowest price of the last candles. V2: the last confirmed swing high and swing low of EDGE Price Structure V2"
+},
+{
+"k": "len",
+"label": "High or low of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "A close beyond it is a breakout"
+},
+{
+"k": "smi_k_length",
+"label": "SMI K length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "As EDGE Price Structure V2: what finds the swings"
+},
+{
+"k": "smi_d_length",
+"label": "SMI D length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "As EDGE Price Structure V2"
+},
+{
+"k": "smi_ema_length",
+"label": "SMI EMA length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "As EDGE Price Structure V2"
+},
+{
+"k": "smi_threshold",
+"label": "SMI threshold (±)",
+"type": "number",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 5,
+"hint": "Lower: more swings, smaller ones"
+},
+{
+"k": "one_signal_per_level",
+"label": "One breakout per level",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "Off: every time the price crosses the same level again"
+},
+{
+"k": "hold",
+"label": "Held after (candles)",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "No close back inside for this many candles. V1: a new breakout to the same side counts after as many without a close beyond"
+},
+{
+"k": "on_flow",
+"label": "HAKA/HAKI",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"group": "Supports",
+"hint": "The net aggressive buying of the candle is large to the side of the breakout"
+},
+{
+"k": "flow_pct",
+"label": "Net flow above percentile",
+"type": "number",
+"def": 80,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"max": 99.9,
+"hint": "80: among the largest 20 % to that side"
+},
+{
+"k": "on_vol",
+"label": "High volume",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "The value traded is large"
+},
+{
+"k": "vol_pct",
+"label": "Volume above percentile",
+"type": "number",
+"def": 80,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"max": 99.9,
+"hint": "80: among the largest 20 %"
+},
+{
+"k": "on_clear",
+"label": "Clear break",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "The candle closes well beyond the level, measured in ATR (the usual size of a candle on this chart)"
+},
+{
+"k": "clear_atr",
+"label": "Beyond the level by (ATR)",
+"type": "number",
+"def": 0.5,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 0.1,
+"max": 10,
+"hint": "0.5: half of a usual candle"
+},
+{
+"k": "on_oi",
+"label": "New positions",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "Open interest rises on the candle: positions are opened, not only closed"
+},
+{
+"k": "oi_pct",
+"label": "Open interest rises above percentile",
+"type": "number",
+"def": 70,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"max": 99.9,
+"hint": "70: among the largest 30 % of its changes"
+},
+{
+"k": "on_spot",
+"label": "Spot joins",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "The net aggressive buying on spot is large to the same side: not futures alone"
+},
+{
+"k": "spot_pct",
+"label": "Spot flow above percentile",
+"type": "number",
+"def": 70,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"step": 1,
+"max": 99.9,
+"hint": "70: among the largest 30 % to that side"
+},
+{
+"k": "retest",
+"label": "Retest",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"group": "Outside the score",
+"hint": "The price comes back to the broken level and closes on the side of the breakout. It is known later, so it is not counted in the score"
+},
+{
+"k": "retest_within",
+"label": "Within (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "How long to wait for it"
+},
+{
+"k": "retest_atr",
+"label": "Comes as near as (ATR)",
+"type": "number",
+"def": 0.1,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 0.05,
+"hint": "0.1: a tenth of a usual candle from the level"
+},
+{
+"k": "retest_away",
+"label": "Had left the level by (ATR)",
+"type": "number",
+"def": 0.5,
+"ev": "PROPOSED_DEFAULT",
+"min": 0,
+"step": 0.1,
+"hint": "A price that never left the level does not come back to it"
+},
+{
+"k": "fund",
+"label": "Crowded funding",
+"type": "boolean",
+"def": true,
+"ev": "PROPOSED_DEFAULT",
+"hint": "A warning: longs pay much more than usual on a breakout up, or shorts pay on one down"
+},
+{
+"k": "fund_pct",
+"label": "Funding above percentile",
+"type": "number",
+"def": 80,
+"ev": "PROPOSED_DEFAULT",
+"min": 50,
+"max": 99,
+"step": 5,
+"hint": "80: among the highest 20 % of the candles before and above its resting rate, on a breakout up; among the lowest 20 % and below zero, on one down"
+},
+{
+"k": "usual_len",
+"label": "Usual over the last (candles)",
+"type": "integer",
+"def": 300,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"group": "Candles",
+"hint": "What large is measured against, never later candles"
+},
+{
+"k": "legend",
+"label": "Colour legend",
+"type": "enum",
+"def": "Show",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Show",
+"Hide"
+],
+"control": "segment",
+"hint": "What the colours mean, at the bottom left of the pane"
+}
+]
 }
 ]

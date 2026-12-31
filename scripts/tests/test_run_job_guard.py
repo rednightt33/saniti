@@ -81,6 +81,7 @@ FAKE_RAILWAY = """#!/bin/bash
 case "$1 $2" in
   "deployment list") printf '%s' "$FAKE_LIST" ;;
   "variable list") printf '%s' "$FAKE_VARS" ;;
+  "service status") printf '%s' "$FAKE_STATUS" ;;
   logs*) printf '%s' "$FAKE_LOG" ;;
 esac
 """
@@ -101,6 +102,23 @@ def test_runner_free_reads_the_latest_deployment(tmp_path, status, log, free):
     assert (run.returncode == 0) is free, run.stdout
     if not free:
         assert run.stdout.startswith('RUNNER_BUSY dep-1')
+
+
+@pytest.mark.parametrize('said, free', [
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS', 'stopped': True}, True),       # Railway dropped its end line; its container has stopped
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS', 'stopped': False}, False),     # still running
+    ({'deploymentId': 'dep-2', 'status': 'SUCCESS', 'stopped': True}, False),      # said of another deployment
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS'}, False),                       # a CLI that does not tell
+    (None, False),                                                                 # no answer
+])
+def test_a_job_whose_end_line_was_dropped_does_not_lock_the_runner(tmp_path, said, free):
+    """ERRORS M1718: 05a7ee25 printed over 500 lines a second; its JOB_EXIT was dropped, and every session waited for over an hour."""
+    (tmp_path / 'railway').write_text(FAKE_RAILWAY)
+    (tmp_path / 'railway').chmod(0o755)
+    env = {**os.environ, 'PATH': f'{tmp_path}:{os.environ["PATH"]}', 'FAKE_LIST': json.dumps([{'id': 'dep-1', 'status': 'SUCCESS'}]),
+           'FAKE_LOG': 'Starting Container\nOUT line 1\n', 'FAKE_STATUS': json.dumps(said) if said else ''}
+    run = subprocess.run(['bash', '-c', f'. "{GUARD}"; runner_free p e s'], env=env, capture_output=True, text=True)
+    assert (run.returncode == 0) is free, run.stdout
 
 
 def test_every_runner_script_uses_the_shared_guard():
@@ -144,3 +162,30 @@ def test_a_job_waits_for_the_clean_up_of_the_one_before(tmp_path, minutes, names
     run = subprocess.run(['bash', '-c', f'. "{GUARD}"; runner_free p e s'], env=env, capture_output=True, text=True)
     assert (run.returncode == 0) is free, run.stdout
     assert 'a-secret' not in run.stdout + run.stderr
+
+
+def test_a_job_that_prints_a_lot_is_handed_on_slowly_and_whole(tmp_path):
+    """ERRORS M1870: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
+    import sys
+    import time
+    run = lambda code: subprocess.run([sys.executable, '-u', str(ONBOARDING / 'declare_job.py'), sys.executable, '-u', '-c', code], capture_output=True, text=True, timeout=60, env={'PATH': os.environ['PATH']})  # noqa: E731
+    at = time.monotonic()
+    r = run('import sys\nfor i in range(1000): print("line", i)\nprint("the last", file=sys.stderr); sys.exit(7)')
+    took, lines = time.monotonic() - at, r.stdout.splitlines()
+    assert r.returncode == 7 and [x for x in lines if x.startswith('line')] == [f'line {i}' for i in range(1000)] and lines[-1] == 'the last'
+    assert 2.9 <= took < 15, 'three pauses of a second at 300 lines each'
+    at = time.monotonic()
+    r = run('import subprocess, sys\nsubprocess.Popen([sys.executable, "-c", "import time; time.sleep(40)"])\nprint("done")')
+    assert r.returncode == 0 and 'done' in r.stdout and time.monotonic() - at < 20, 'something the job left running holds nobody up'
+
+
+def test_the_mark_that_holds_the_next_job_back_is_taken_off_last(tmp_path):
+    """ERRORS M1873: DATABASE_URL went first; the next job set its variables, and the rest of the clean-up took them off."""
+    text = (ONBOARDING / 'run_job.sh').read_text()
+    code = text[text.index('NAMES='):text.index('# ERRORS M210/M227/M322: the runner must be free')]
+    calls, stub = tmp_path / 'calls', tmp_path / 'railway'
+    stub.write_text(f'#!/bin/bash\n[ "$2" = delete ] && echo "$3" >> {calls}\n[ "$2" = list ] && echo "{{}}"\nexit 0\n')
+    stub.chmod(0o755)
+    env = {**os.environ, 'PATH': f'{tmp_path}:{os.environ["PATH"]}'}
+    out = subprocess.run(['bash', '-c', f'P=p; E=e; S=s; STAGE={tmp_path}/stage; EXTRA="A_KEY=\\${{{{x.A}}}} B_URL=\\${{{{x.B}}}}"; {code}\ncleanup'], capture_output=True, text=True, env=env)
+    assert calls.read_text().split() == ['A_KEY', 'B_URL', 'DATABASE_URL'] and 'VAR_REMOVED' in out.stdout, out.stderr

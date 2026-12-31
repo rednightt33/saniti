@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/app/lab/deriv/index';
 import { derivHooks } from '../src/app/derivHooks';
 import { alertTimeframe } from '../src/app/alerts';
-import { followed, hasAlertKind, isPriceLevel, kindOf, levelsOf, lineCondition, lineName, lineOps, openingOn, positive, signalCondition, sourcePaths, valueWords, withSrc } from '../src/app/alertModel';
+import { atTheClose, followed, hasAlertKind, isPriceLevel, kindOf, levelsOf, lineCondition, lineName, lineOps, ofTheDay, openingOn, positive, signalCondition, sourcePaths, valueWords, withSrc } from '../src/app/alertModel';
 import type { LiveIndicator, Source } from '../src/app/alertModel';
 import { levelWords, readNumber } from '../../shared/alert-words';
 import REG from '../src/app/lab/deriv/registry.json';
@@ -14,7 +14,7 @@ const own = REG as any[], A = derivHooks.alerts!, defaults = (id: string) => Obj
 const outs = (id: string, more: any = {}) => A.outputs(id, { ...defaults(id), ...more });
 
 describe('an alert on a futures indicator', () => {
-  it('fifteen of them have outputs an alert can read, each with a name, a kind and a unit; the four others say so by offering none', () => {
+  it('seventeen of them have outputs an alert can read, each with a name, a kind and a unit; the four others say so by offering none', () => {
     expect(own.filter(r => !A.has(r.id)).map(r => r.key)).toEqual(['dv_ls_top', 'dv_entry', 'dv_inventory', 'dv_inventory_price']); expect(own.every(r => hasAlertKind(r.id, false) === A.has(r.id))).toBe(true);
     for (const r of own.filter(x => A.has(x.id))) { const o = outs(r.id); expect(o.length, r.id).toBeGreaterThan(0); for (const x of o) { expect(x.label && x.unit && ['value', 'state', 'event'].includes(x.kind), `${r.id} ${x.k}`).toBeTruthy(); expect(kindOf(src(r.id, x.k)), `${r.id} ${x.k}`).toBe(x.kind); expect(isPriceLevel(src(r.id, x.k), x.unit)).toBe(false); expect(openingOn({ source:src(r.id, x.k), unit:x.unit, kind:x.kind })).toBeNull() } }
     expect(Object.keys((KINDS as any).indicators).some(k => /^DV/.test(k))).toBe(false);                      // lab names stand in no file of the public pages
@@ -23,6 +23,15 @@ describe('an alert on a futures indicator', () => {
     const k = (id: string, more: any = {}) => outs(id, more).map(x => x.k); expect(k('DV05')).toEqual(['long', 'short', 'long_beyond', 'short_beyond']); expect(k('DV05', { ref:'Off' })).toEqual(['long', 'short']);
     expect(k('DV01', { show:'Per candle' })).toEqual(['delta', 'buyers', 'above', 'below']); expect(k('DV01', { show:'Cumulative' })).toEqual(['cvd', 'above', 'below']); expect(outs('DV10', { unit:'USDT' }).find(x => x.k === 'xl')!.unit).toBe('USDT'); expect(outs('DV10').find(x => x.k === 'xl')!.unit).toBe('% of OI');
     expect(k('DV10').slice(0, 4)).toEqual(['is_xl', 'is_xs', 'is_yl', 'is_ys']); expect(k('DV11', { days:5 })).toEqual([]);      // the trap of another number of days is counted on the page alone
+  });
+  it('a breakout: what happens to it, a strong one only where enough supports are switched on, a retest only while it is on (EXEC-BREAKOUT-ALERTS)', () => {
+    const k = (id: string, more: any = {}) => A.outputs(id, A.share(id) ? { ...A.params(id, {}), ...more } : { ...defaults(id), ...more }).map(x => x.k), all = ['up', 'dn'].flatMap(s => ['new', 'strong', 'held', 'failed', 'retest'].map(n => `${n}_${s}`));
+    for (const id of ['DV21', 'FL902']) { expect(k(id)).toEqual(all); expect(k(id, { retest:false })).toEqual(all.filter(x => !x.startsWith('retest'))); expect(all.every(o => A.output(id, o)!.kind === 'event')).toBe(true) }
+    /* of a share: what the prices tell is read at the close, a strong one with the day's files; every one of Exhaustion and Absorption too */
+    const of = (id: string, output: string): Source => ({ kind:'contract', indicator:id, output, params:{} }); expect([ofTheDay(of('FL902', 'new_up')), atTheClose(of('FL902', 'new_up')), atTheClose(of('FL902', 'new_up'), true)]).toEqual([false, true, true]); expect([ofTheDay(of('FL902', 'strong_up')), atTheClose(of('FL902', 'strong_up'))]).toEqual([true, false]);
+    for (const id of ['FL901', 'FL903']) for (const o of k(id)) expect(ofTheDay({ test:{ signal:{ lhs:of(id, o) } } }), `${id} ${o}`).toBe(true); expect([ofTheDay(src('DV21', 'strong_up')), atTheClose(src('DV21', 'strong_up')), atTheClose(src('DV21', 'new_up'), true)]).toEqual([false, true, false]); expect(ofTheDay({ kind:'flow', metric:'FL24' })).toBe(true); expect(atTheClose({ kind:'price', field:'close' })).toBe(false);
+    /* of its settings an alert keeps those that change a figure */
+    expect(Object.keys(A.params('FL902', { mark_style:'Boxes', legendShut:true, plot:1 }))).toEqual(expect.arrayContaining(['mark', 'brokers', 'retest'])); for (const x of ['mark_style', 'legend', 'legendShut', 'show', 'marks', 'level', 'next', 'plot']) expect(A.params('FL902', { [x]:1 })).not.toHaveProperty(x);
   });
   it('a percent move is offered of a size, never of a figure that can be zero or below', () => {
     const off = (id: string, o: string) => lineOps(src(id, o), 'USDT').find(x => x.op === 'moving_up_pct')!.off; expect([off('DV03', 'oi'), off('DV06', 'ls'), off('DV07', 'short')]).toEqual([null, null, null]); for (const [id, o] of [['DV05', 'long'], ['DV01', 'delta'], ['DV04', 'rate'], ['DV08', 'z'], ['DV15', 'fut'], ['DV03', 'change']]) { expect(positive(src(id, o), '%'), id).toBe(false); expect(off(id, o)).toContain('percent move') }

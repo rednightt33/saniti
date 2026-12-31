@@ -25,7 +25,8 @@
     ],
     "default": "score",
     "hint": "How many signs there are, or which ones",
-    "segment": true
+    "segment": true,
+    "drawn": true
    },
    {
     "key": "mark",
@@ -43,7 +44,8 @@
     "status": "DECIDED",
     "kind": "bool",
     "default": true,
-    "hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many days as a sign counts"
+    "hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many days as a sign counts",
+    "drawn": true
    },
    {
     "key": "mark_style",
@@ -67,7 +69,8 @@
      "marks": [
       "true"
      ]
-    }
+    },
+    "drawn": true
    },
    {
     "key": "scope",
@@ -366,10 +369,718 @@
     ],
     "default": "Show",
     "hint": "What the colours mean, at the bottom left of the pane",
-    "segment": true
+    "segment": true,
+    "drawn": true
    }
   ],
   "tip": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Tanda di harga muncul saat batas tercapai. Harga jauh, absorption, dan volume besar masih dihitung beberapa hari sesudah muncul (A sign counts for). HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker dan nama yang menampung. Menggambarkan keadaan, bukan kepastian harga berbalik.",
   "own_gaps": true
+ },
+ {
+  "family": "Trade Flow",
+  "place": "pane",
+  "unit": "count",
+  "needs_frequency": false,
+  "needs": "trade_flow",
+  "own_gaps": true,
+  "id": "FL902",
+  "name": "Breakout Quality",
+  "tip": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah hari terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di hari itu. Hijau ke atas: tembus ke atas. Merah ke bawah: tembus ke bawah. Batangnya berjalan sampai diketahui hasilnya: bertahan kalau sekian hari berikutnya tidak ada yang ditutup kembali ke dalam, gagal (abu-abu) kalau ada. Lencana penuh: dukungannya mencapai batas. Lencana kosong: di bawah batas. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran satu hari biasanya). Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker. Menggambarkan keadaan, bukan kepastian harga lanjut. Hari tanpa breakout: kosong, atau garis tipis yang menunjukkan dukungan apa yang ada di hari itu (hijau: sisi beli, merah: sisi jual; volume ikut arah harga).",
+  "params": [
+   {
+    "key": "show",
+    "label": "Show",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "score",
+    "options": [
+     [
+      "score",
+      "Score"
+     ],
+     [
+      "signs",
+      "Signs"
+     ]
+    ],
+    "segment": true,
+    "hint": "How many supports there are, or which ones",
+    "drawn": true
+   },
+   {
+    "key": "quiet",
+    "label": "Days without a breakout",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "Empty",
+    "options": [
+     [
+      "Empty",
+      "Empty"
+     ],
+     [
+      "Thin bars",
+      "Thin bars"
+     ]
+    ],
+    "segment": true,
+    "hint": "Thin bars: which supports there are on such a day, by that day alone. Green to the buying side, red to the selling side",
+    "drawn": true,
+    "when": {
+     "show": [
+      "signs"
+     ]
+    }
+   },
+   {
+    "key": "mark",
+    "label": "Strong from (supports)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 3,
+    "min": 1,
+    "max": 5,
+    "hint": "Full colour from this many supports"
+   },
+   {
+    "key": "marks",
+    "label": "Marks on the price",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "All",
+    "options": [
+     [
+      "All",
+      "All"
+     ],
+     [
+      "Strong",
+      "Strong"
+     ],
+     [
+      "Off",
+      "Off"
+     ]
+    ],
+    "segment": true,
+    "hint": "Every breakout, the strong ones alone, or none",
+    "drawn": true
+   },
+   {
+    "key": "mark_style",
+    "label": "Mark style",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "Badge",
+    "options": [
+     [
+      "Badge",
+      "Badge"
+     ],
+     [
+      "Boxes",
+      "Boxes"
+     ]
+    ],
+    "segment": true,
+    "hint": "A badge with the number of supports, or a box for each: filled where it is there",
+    "drawn": true
+   },
+   {
+    "key": "level",
+    "label": "Line at the broken level",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "From the high or low that was broken to where it held or failed",
+    "drawn": true
+   },
+   {
+    "key": "next",
+    "label": "Next levels on the price",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The levels the price would have to close beyond next",
+    "drawn": true
+   },
+   {
+    "key": "scope",
+    "label": "Broker scope",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "All brokers"
+     ],
+     [
+      "selected",
+      "Selected brokers"
+     ],
+     [
+      "topn",
+      "Top-N cohort"
+     ]
+    ],
+    "default": "topn",
+    "group": "Broker filters",
+    "hint": "Whose buying and selling Brokers join reads"
+   },
+   {
+    "key": "brokers",
+    "label": "Brokers",
+    "status": "DECIDED",
+    "kind": "brokers",
+    "default": [],
+    "typed": true,
+    "hint": "The brokers it reads"
+   },
+   {
+    "key": "top",
+    "label": "Top N",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 3,
+    "min": 1,
+    "max": 20,
+    "hint": "The N largest net buyers against the N largest net sellers, ranked anew every day"
+   },
+   {
+    "key": "boards",
+    "label": "Market board",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Regular",
+     "Nego",
+     "Cash"
+    ],
+    "default": [
+     "Regular"
+    ],
+    "hint": "For the brokers and the foreigners. HAKA/HAKI is of the Regular board alone"
+   },
+   {
+    "key": "investors",
+    "label": "Investor type",
+    "status": "PROPOSED",
+    "kind": "multi",
+    "options": [
+     "Foreign",
+     "Domestic"
+    ],
+    "default": [
+     "Foreign",
+     "Domestic"
+    ],
+    "hint": "For the brokers. HAKA/HAKI is not known by investor type"
+   },
+   {
+    "key": "window",
+    "label": "Rolling days",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "min": 1,
+    "max": 250,
+    "hint": "The brokers and the foreigners: this many days together. HAKA/HAKI and volume are the day alone"
+   },
+   {
+    "key": "level_by",
+    "label": "Level",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "V1 Range",
+    "hint": "Where the resistance and the support stand. V1: the highest and lowest price of the last days. V2: the last confirmed swing high and swing low of EDGE Price Structure V2",
+    "options": [
+     [
+      "V1 Range",
+      "V1 Range"
+     ],
+     [
+      "V2 Structure",
+      "V2 Structure"
+     ]
+    ],
+    "segment": true,
+    "group": "Breakout"
+   },
+   {
+    "key": "len",
+    "label": "High or low of the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 20,
+    "min": 2,
+    "max": 500,
+    "hint": "A close beyond it is a breakout",
+    "when": {
+     "level_by": [
+      "V1 Range"
+     ]
+    }
+   },
+   {
+    "key": "smi_k_length",
+    "label": "SMI K length",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 14,
+    "hint": "As EDGE Price Structure V2: what finds the swings",
+    "min": 1,
+    "when": {
+     "level_by": [
+      "V2 Structure"
+     ]
+    },
+    "max": 500
+   },
+   {
+    "key": "smi_d_length",
+    "label": "SMI D length",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "hint": "As EDGE Price Structure V2",
+    "min": 1,
+    "when": {
+     "level_by": [
+      "V2 Structure"
+     ]
+    },
+    "max": 500
+   },
+   {
+    "key": "smi_ema_length",
+    "label": "SMI EMA length",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "hint": "As EDGE Price Structure V2",
+    "min": 1,
+    "when": {
+     "level_by": [
+      "V2 Structure"
+     ]
+    },
+    "max": 500
+   },
+   {
+    "key": "smi_threshold",
+    "label": "SMI threshold (±)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 20,
+    "hint": "Lower: more swings, smaller ones",
+    "min": 0,
+    "when": {
+     "level_by": [
+      "V2 Structure"
+     ]
+    },
+    "max": 500
+   },
+   {
+    "key": "one_signal_per_level",
+    "label": "One breakout per level",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "Off: every time the price crosses the same level again",
+    "when": {
+     "level_by": [
+      "V2 Structure"
+     ]
+    }
+   },
+   {
+    "key": "hold",
+    "label": "Held after (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "min": 1,
+    "max": 60,
+    "hint": "No close back inside for this many days. V1: a new breakout to the same side counts after as many without a close beyond"
+   },
+   {
+    "key": "on_flow",
+    "label": "HAKA/HAKI",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "group": "Supports",
+    "hint": "The net aggressive buying of the day is large to the side of the breakout"
+   },
+   {
+    "key": "flow_pct",
+    "label": "Net flow above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 80,
+    "min": 50,
+    "max": 99.9,
+    "when": {
+     "on_flow": [
+      "true"
+     ]
+    },
+    "hint": "80: among the largest 20 % to that side"
+   },
+   {
+    "key": "on_vol",
+    "label": "High volume",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The value traded is large"
+   },
+   {
+    "key": "vol_pct",
+    "label": "Volume above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 80,
+    "min": 50,
+    "max": 99.9,
+    "when": {
+     "on_vol": [
+      "true"
+     ]
+    },
+    "hint": "80: among the largest 20 %"
+   },
+   {
+    "key": "on_clear",
+    "label": "Clear break",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The day closes well beyond the level, measured in ATR (the usual size of a day of this share)"
+   },
+   {
+    "key": "clear_atr",
+    "label": "Beyond the level by (ATR)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 0.5,
+    "min": 0,
+    "max": 10,
+    "hint": "0.5: half of a usual day",
+    "when": {
+     "on_clear": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "on_brok",
+    "label": "Brokers join",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The largest net buyers are stronger than the largest net sellers by more than usual; the mirror to the downside"
+   },
+   {
+    "key": "brok_pct",
+    "label": "Brokers above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 70,
+    "min": 50,
+    "max": 99.9,
+    "when": {
+     "on_brok": [
+      "true"
+     ]
+    },
+    "hint": "70: among the strongest 30 %"
+   },
+   {
+    "key": "on_foreign",
+    "label": "Foreign joins",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The net foreign buying is large to the same side"
+   },
+   {
+    "key": "foreign_pct",
+    "label": "Foreign flow above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 70,
+    "min": 50,
+    "max": 99.9,
+    "when": {
+     "on_foreign": [
+      "true"
+     ]
+    },
+    "hint": "70: among the largest 30 % to that side"
+   },
+   {
+    "key": "retest",
+    "label": "Retest",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The price comes back to the broken level and closes on the side of the breakout. It is known later, so it is not counted in the score",
+    "group": "Outside the score"
+   },
+   {
+    "key": "retest_within",
+    "label": "Within (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500,
+    "hint": "How long to wait for it",
+    "when": {
+     "retest": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "retest_atr",
+    "label": "Comes as near as (ATR)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 0.1,
+    "min": 0,
+    "max": 10,
+    "hint": "0.1: a tenth of a usual day from the level",
+    "when": {
+     "retest": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "retest_away",
+    "label": "Had left the level by (ATR)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 0.5,
+    "min": 0,
+    "max": 10,
+    "hint": "A price that never left the level does not come back to it",
+    "when": {
+     "retest": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "usual_len",
+    "label": "Usual over the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 120,
+    "min": 5,
+    "max": 1000,
+    "hint": "What unusual is measured against, never later days. A week or a month chart has fewer candles: take a shorter one there",
+    "group": "Days"
+   },
+   {
+    "key": "legend",
+    "label": "Colour legend",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Show",
+      "Show"
+     ],
+     [
+      "Hide",
+      "Hide"
+     ]
+    ],
+    "default": "Show",
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "segment": true,
+    "drawn": true
+   }
+  ]
+ },
+ {
+  "family": "Trade Flow",
+  "place": "pane",
+  "unit": "value",
+  "needs_frequency": false,
+  "needs": "trade_flow",
+  "own_gaps": true,
+  "id": "FL903",
+  "name": "Absorption",
+  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
+  "params": [
+   {
+    "key": "marks",
+    "label": "Marks on the price",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "Under the day where selling was absorbed, over it where buying was",
+    "drawn": true
+   },
+   {
+    "key": "mark_style",
+    "label": "Mark style",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "Broker",
+    "options": [
+     [
+      "Broker",
+      "Broker code"
+     ],
+     [
+      "Bubble",
+      "Bubble"
+     ]
+    ],
+    "segment": true,
+    "when": {
+     "marks": [
+      "true"
+     ]
+    },
+    "hint": "The broker that took in most of it, or a bubble as large as what was absorbed",
+    "drawn": true
+   },
+   {
+    "key": "scope",
+    "label": "Broker scope",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "topn",
+      "Top-N cohort"
+     ],
+     [
+      "selected",
+      "Selected brokers"
+     ]
+    ],
+    "default": "topn",
+    "group": "Broker filters",
+    "hint": "Top N: the brokers that took in most of it are named. Selected: only days on which your brokers took it in are marked"
+   },
+   {
+    "key": "brokers",
+    "label": "Brokers",
+    "status": "DECIDED",
+    "kind": "brokers",
+    "default": [],
+    "typed": true,
+    "hint": "The brokers it reads"
+   },
+   {
+    "key": "top",
+    "label": "Top N",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 3,
+    "min": 1,
+    "max": 20,
+    "hint": "How many of them are named"
+   },
+   {
+    "key": "boards",
+    "label": "Market board",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Regular",
+     "Nego",
+     "Cash"
+    ],
+    "default": [
+     "Regular"
+    ],
+    "hint": "For the brokers. HAKA/HAKI is of the Regular board alone"
+   },
+   {
+    "key": "investors",
+    "label": "Investor type",
+    "status": "PROPOSED",
+    "kind": "multi",
+    "options": [
+     "Foreign",
+     "Domestic"
+    ],
+    "default": [
+     "Foreign",
+     "Domestic"
+    ],
+    "hint": "For the brokers. HAKA/HAKI is not known by investor type"
+   },
+   {
+    "key": "roll",
+    "label": "Rolling days (1 = per day)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 1,
+    "min": 1,
+    "max": 250,
+    "group": "Absorption",
+    "hint": "The flow, the price and the brokers of this many days together"
+   },
+   {
+    "key": "big_pct",
+    "label": "Large flow: above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 90,
+    "min": 50,
+    "max": 99.9,
+    "hint": "90: among the largest 10 % of the days before"
+   },
+   {
+    "key": "moved",
+    "label": "Price moved less than (% of usual)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "hint": "50: half of the move such a flow usually makes, or less"
+   },
+   {
+    "key": "usual_len",
+    "label": "Usual over the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 120,
+    "min": 5,
+    "max": 1000,
+    "hint": "What unusual is measured against, never later days. A week or a month chart has fewer candles: take a shorter one there"
+   },
+   {
+    "key": "legend",
+    "label": "Colour legend",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Show",
+      "Show"
+     ],
+     [
+      "Hide",
+      "Hide"
+     ]
+    ],
+    "default": "Show",
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "segment": true,
+    "drawn": true
+   }
+  ]
  }
 ]

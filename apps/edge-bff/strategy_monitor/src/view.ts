@@ -21,7 +21,7 @@ export function grid(a: BarsAnswer, forming: Forming | null): Grid {
 /** a pane's reading at a place on the grid: its own candle there, once closed */
 function pane(p: PaneAnswer, g: Grid): Pane {
   const n = g.bars.t.length, t0 = g.bars.t[0], own = new Int32Array(n).fill(-1), on = new Uint8Array(n), k = p.tf_s / STEP;
-  if (k === 1) for (let i = 0; i < p.v.length; i++) own[g.at[i]] = i; else p.t.forEach((t, i) => { const a = (t - t0) / STEP; for (let q = Math.max(0, a); q < Math.min(n, a + k); q++) own[q] = i });
+  if (k === 1 && !p.t.length) for (let i = 0; i < p.v.length; i++) own[g.at[i]] = i; else p.t.forEach((t, i) => { const a = (t - t0) / STEP; for (let q = Math.max(0, a); q < Math.min(n, a + k); q++) own[q] = i });
   for (const [a, z] of p.met) for (let q = Math.max(0, (a - t0) / STEP); q < Math.min(n, (z - t0) / STEP); q++) on[q] = 1;
   const of = (s: Nn[] | null) => (i: number): Nn => { const j = own[i] ?? -1; return j < 0 || !s ? null : s[j] }, hot = (i: number) => { const j = own[i] ?? -1; return j >= 0 && p.hot?.[j] === 1 };
   return { k: 'p' + p.n, n: p.active ? '' : String(p.n), ...(p.active ? { dot: p.on === true } : {}), name: p.name, short: '', at: of(p.v), now: p.now, fmt: v => num(v, p.decimals), met: i => on[i] === 1, ...(p.ref === null ? {} : { ref: { v: p.ref, c: 'var(--green)', below: p.below } }),
@@ -36,9 +36,9 @@ function base(id: string, label: string, dec: number, g: Grid, a: ChartAnswer, f
   return { id, label, bars: g.bars, now: i, dec, home: [a0, i + (i - a0) * .3], from, to: f.to === null ? null : ix(f.to), levels: [], lines, seg: f.segs.filter(s => ix(s.b) >= 0).map(s => ({ k: 'swing', a: Math.max(0, ix(s.a)), b: ix(s.b), v: s.v, n: String(s.n) })), marks, panes, zone: null };
 }
 export function setupView(r: Row, symbol: string, dec: number, g: Grid, a: ChartAnswer): View {
-  const V = base(`${r.ticker}|${r.setup}`, `${symbol}, 5-minute candles, ${r.name}`, dec, g, a, a.facts), L: Level[] = a.levels.map(l => ({ k: 'c' + l.n, v: l.v, lab: l.active ? l.word : `${l.n} ${l.word}`, c: INK, dash: '4 3' })), p = r.plan;
+  const V = base(`${r.ticker}|${r.setup}`, `${symbol}, ${r.tf ? r.tf : '5-minute'} candles, ${r.name}`, dec, g, a, a.facts), L: Level[] = a.levels.map(l => ({ k: 'c' + l.n, v: l.v, lab: l.active ? l.word : `${l.n} ${l.word}`, c: INK, dash: '4 3' })), p = r.plan;
   if (p) { L.push({ k: 'sl', v: p.stop, lab: r.signal ? 'Stop loss' : 'Stop', c: RED }); if (r.signal && p.target !== null) L.push({ k: 'tp', v: p.target, lab: 'Take profit', c: GRN }) }
-  if (r.order === 'together') V.home = [V.now - 300, V.now + 90];
+  if (r.tf) { const k = ({ '5m': 1, '15m': 3, '1h': 12, '4h': 48, '1D': 288 } as Record<string, number>)[r.tf] ?? 12; V.home = [V.now - 96 * k, V.now + 26 * k] } else if (r.order === 'together') V.home = [V.now - 300, V.now + 90];
   V.levels = L; return V;
 }
 export function tradeView(t: Trade, symbol: string, name: string, dec: number, g: Grid, a: ChartAnswer): View {
