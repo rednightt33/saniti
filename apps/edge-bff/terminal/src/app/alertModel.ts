@@ -178,6 +178,10 @@ export function alertParams(flowId: string | null | undefined, params: Record<st
   const keys = flowId ? (KINDS as any).flow_params?.[flowId] as string[] | undefined : undefined;
   return Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== undefined && (!keys || keys.includes(k))));
 }
+/** an indicator's settings without those its registry marks as drawing alone (`drawn`): how a thing looks is no part of an alert. The alert engine is installed apart from this page and refuses a
+    setting it does not know, so a new way to draw would stop every new alert of that indicator until the engine is installed again */
+export const undrawn = (reg: { params?: { k: string; drawn?: boolean }[] } | null | undefined, params: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(params).filter(([k]) => !reg?.params?.some(q => q.k === k && q.drawn)));
 
 /** ERRORS E2-03 (the re-check of 2026-12-18): whether an indicator or a Flow indicator has an output an alert can read (a kind
     other than none in shared/alert-output-kinds.json); the Terminal offers "Add alert on …" only then */

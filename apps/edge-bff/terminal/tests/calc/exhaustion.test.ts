@@ -4,6 +4,7 @@ import { DEFAULTS, F } from '../../src/calc/indicators';
 import '../../src/app/lab/deriv/formulas';
 import { alertRefusal, ALERT_OUTPUTS } from '../../src/app/lab/deriv/alertOutputs';
 import { lacking, lookOf, said } from '../../src/app/lab/deriv/look';
+import { undrawn } from '../../src/app/alertModel';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 type Col = (number | null)[];
@@ -94,6 +95,9 @@ describe('the marks and the alerts', () => {
   it('one for each time a side comes to the limit, again only after more than five candles under it', () => {
     for (const [k, s] of [['buy', -1], ['sell', 1]] as const) { let last = -Infinity, n = 0; o[k].forEach((v, i) => { const big = v !== null && Math.abs(v) >= 2, first = big && i - last > 5; if (big) last = i; n += +first; if (first) expect(o.dot[i]).toBe(s * Math.abs(v!)); else if (big) expect((o.dot[i] ?? 0) * s <= 0).toBe(true) }); expect(n, k).toBeGreaterThan(2) }
     expect(o.dotted.map((x, i) => x === 1 === (o.dot[i] !== null)).every(Boolean)).toBe(true);
+  });
+  it('what only draws is no part of an alert: the engine, installed apart from the page, refuses a setting it does not know', () => {
+    const kept = undrawn(row as any, { ...P, legendShut:true }); expect(Object.keys(P).filter(k => !(k in kept))).toEqual(['show', 'marks', 'mark_style']); expect(kept.far_sd).toBe(P.far_sd); expect(undrawn(null, { a:1 })).toEqual({ a:1 });
   });
   it('an alert begins on the candle of the dot, holds with the signs, and counts them above zero on both sides, whether the dots are drawn or not', () => {
     o.buy.forEach((v, i) => { if (v === null || o.miss[i]) return; expect([A.is_buy[i], A.mark_b[i], A.buy[i], A.is_sell[i], A.sell[i], A.mark_s[i]]).toEqual([+(v >= 2), +((o.dot[i] ?? 0) < 0), v, +(o.sell[i]! <= -2), -o.sell[i]! || 0, +((o.dot[i] ?? 0) > 0)]) });

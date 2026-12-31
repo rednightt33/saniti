@@ -4810,7 +4810,7 @@
 "min": 1,
 "step": 1,
 "max": 5,
-"hint": "Full colour, and a dot on the price, from this many signs"
+"hint": "Full colour, and a mark on the price, from this many signs"
 },
 {
 "k": "marks",
@@ -4819,7 +4819,21 @@
 "def": true,
 "ev": "PROPOSED_DEFAULT",
 "drawn": true,
-"hint": "A dot and the number of signs where the mark is reached; again only after it was under the mark for as many candles as a sign counts"
+"hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many candles as a sign counts"
+},
+{
+"k": "mark_style",
+"label": "Mark style",
+"type": "enum",
+"def": "Badge",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Badge",
+"Boxes"
+],
+"control": "segment",
+"drawn": true,
+"hint": "A badge with the number of signs, or a box for each sign: filled where it is there"
 },
 {
 "k": "avg_len",
@@ -5010,7 +5024,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh.",
-"info": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Titik di harga menandai saat batas tercapai. Harga jauh, dorongan tertahan, likuidasi, dan sisi ramai masih dihitung beberapa candle sesudah muncul (A sign counts for). Pilihan Signs menampilkan tanda yang mana. Di candle yang belum tutup, angkanya masih bisa berubah. Likuidasi yang dikirim Binance hanya sebagian. Menggambarkan keadaan, bukan kepastian harga berbalik.",
+"info": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Tanda di harga muncul saat batas tercapai. Harga jauh, dorongan tertahan, likuidasi, dan sisi ramai masih dihitung beberapa candle sesudah muncul (A sign counts for). Pilihan Signs menampilkan tanda yang mana. Di candle yang belum tutup, angkanya masih bisa berubah. Likuidasi yang dikirim Binance hanya sebagian. Menggambarkan keadaan, bukan kepastian harga berbalik.",
 "display": "",
 "position": "Separate indicator pane"
 }
