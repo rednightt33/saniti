@@ -28,7 +28,7 @@ from test_strategy import HYPE, KEY, T0, Worker, trades, watched_since
 
 ROOT = Path(__file__).resolve().parents[3]
 ETH, BTC, CVX = 'CRYPTO:ETH', 'CRYPTO:BTC', 'CRYPTO:CVX'
-ENTRY = {'side': 'long', 'timeframe': '4h', 'stop_atr': 2, 'target_atr': 10, 'conditions': [{'indicator': 'rvol', 'output': 'rvol', 'compare': 'value', 'op': 'above', 'level': 2}]}
+ENTRY = {'side': 'long', 'one_at_a_time': 'coin', 'timeframe': '4h', 'stop_atr': 2, 'target_atr': 10, 'conditions': [{'indicator': 'rvol', 'output': 'rvol', 'compare': 'value', 'op': 'above', 'level': 2}]}
 SHORT = {**ENTRY, 'side': 'short', 'timeframe': '1h'}
 
 
@@ -485,7 +485,40 @@ def test_the_migration_takes_a_strategy_that_moved_from_the_ai_it_is_at_now(stor
         c.execute(sql)
         rows = {r[0]: r[1:] for r in c.execute('SELECT setup, trader, version, title FROM edge_bff.strategy_added')}
         assert rows == {'ai_366': ('claude-7', 2, 'Short menyerah'), 'ai_163': ('claude-9', 4, 'Pantulan funding'), 'ai_354': ('claude-1', 2, 'Tembus 20 hari'), 'ai_288': ('claude-8', 3, 'Short bayar'), 'ai_402': ('claude-7', 1, 'Long terjebak')}
+        # the figures of the one whose rule lets trades overlap, counted again as paper trades it (ERRORS M1906)
+        again = '\n'.join(q for q in (ROOT / 'database/migrations/20261231_160_edge_bff_strategy_figures_alone.sql').read_text().splitlines() if q not in ('BEGIN;', 'COMMIT;'))
+        was = dict(c.execute('SELECT setup, figures FROM edge_bff.strategy_added'))
+        c.execute(again)
+        now = dict(c.execute('SELECT setup, figures FROM edge_bff.strategy_added'))
+        assert {k for k in now if now[k] != was[k]} == {'ai_163'} and {t: f['all'][0] for t, f in now['ai_163'].items()} == {'CRYPTO:ETH': 45, 'CRYPTO:BTC': 25, 'CRYPTO:RAY': 12}
+        assert all(f['tier'] == C.tier(f['all'], f['sums']) == 80 for f in now['ai_163'].values())
         c.rollback()
+
+
+def test_a_rule_that_lets_trades_overlap_is_counted_as_paper_trades_it(engine, rules, store):
+    """ERRORS M1906: the figures its AI had counted held a second trade while the first was open; the table opens one a coin."""
+    free = json.dumps({k: v for k, v in ENTRY.items() if k != 'one_at_a_time'})
+    db(store, "INSERT INTO ai_trader.strategy VALUES (777, 'claude-9', 'bebas', 1, 'active', %s, 48) RETURNING strategy_id", free)
+    db(store, 'INSERT INTO ai_trader.replay VALUES (777, now(), %s) RETURNING strategy_id', json.dumps({'coins': {ETH: fig(55, .5)}}))
+    assert all(q['all'] is None for q in engine.rules.offer('claude-9', 'bebas', None)['coins'])
+    engine.rules.count('claude-9', 'bebas', ETH)
+    assert [q['ticker'] for q in engine.rules.offer('claude-9', 'bebas', None)['coins'] if q['all']] == [ETH] and rules.calls[-1][1]['rules'][0]['entry']['one_at_a_time'] == 'coin'
+
+
+@pytest.mark.parametrize('how', ['switch', 'pause'])
+def test_what_is_shut_while_a_trade_waits_for_its_entry_is_not_bought(engine, worker, rules, store, told, how):
+    """ERRORS M1908: five minutes lie between a signal and its entry, and a pause in them bought all the same."""
+    rules.signal('ai_354', ETH)
+    engine.once()
+    assert trades(store)[0]['status'] == 'entering'
+    if how == 'switch':
+        engine.trades.switch(ETH, 'ai_354', False, engine.got['setups'])
+    else:
+        engine.trades.pause(True, engine.kept['settings'], 'long')
+    step(worker, engine)
+    t, = trades(store)
+    assert (t['status'], t['skipped_for'], t['entry']) == ('skipped', 'signals_only' if how == 'switch' else 'paused', None)
+    assert [p['text'] for _, p in told] == ['Signal only: no paper trade.' if how == 'switch' else 'Paper did not buy: new trades are paused.']
 
 
 def test_the_job_starts_with_the_files_it_is_sent_with(tmp_path):

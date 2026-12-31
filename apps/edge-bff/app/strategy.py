@@ -340,8 +340,9 @@ class Keeper:
             settings, notes = settings_with_defaults(stored['settings'], got['setups']), []
             started = self.engine(c, got['tickers'], got['setups'], now, settings, notes, got.get('away', lambda setup: False))
             self.contracts(got, setups, now, settings, notes)
-            self.follow(c, got, setups, settings, now, notes)
-            self.signals(c, got, setups, settings, sides_of(settings, stored['paused']), started, now, since, notes)
+            sides = sides_of(settings, stored['paused'])
+            self.follow(c, got, setups, settings, sides, now, notes)
+            self.signals(c, got, setups, settings, sides, started, now, since, notes)
             for n in notes:
                 self.tell(c, n)
             return {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], **self.reach(c), **self.totals(c, settings, now)}
@@ -444,7 +445,7 @@ class Keeper:
             coins = sorted(back)
             notes.append({'id': f'strategy:contract:{max(back.values())}:{of(coins)}:back', 'ticker': symbols(coins), 'name': 'Futures figures are back', 'text': f'They had stopped {clock(min(back.values()))}.'})
 
-    def follow(self, c, got, setups, settings, now_, notes):
+    def follow(self, c, got, setups, settings, sides, now_, notes):
         running = {str(t['trade_id']): t for t in c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) FOR UPDATE', (list(RUNNING),)).fetchall()}
         symbols, met, ended = {t['ticker']: t for t in got['tickers']}, [], []       # `met`: the trades whose next candle came, or never will, with what became of them
         for a in got['trades']:
@@ -464,6 +465,12 @@ class Keeper:
                 c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'late' WHERE trade_id = %s AND status = 'entering'", (t['trade_id'],))
                 price = f'{e["price"]:,.{digits(symbols.get(t["ticker"]), t["close"])}f}'
                 met.append((t, f'Paper did not {"buy" if t["side"] == "long" else "sell short"}: its entry at {price}, {clock_words(when(e["t"]))}, was read more than 10 minutes late.'))
+                continue
+            # a strategy of an AI trader goes in five minutes after its signal: a switch turned off or a pause in between stops it (ERRORS M1908)
+            shut = 'signals_only' if not trades_row(settings, t['ticker'], t['setup']) else 'paused' if not sides[t['side']] else None
+            if t['status'] == 'entering' and e and shut:
+                c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = %s WHERE trade_id = %s AND status = 'entering'", (shut, t['trade_id']))
+                met.append((t, skip_words(shut, t['side'])))
                 continue
             if a.get('error') and t['trade_id'] not in self.unfollowed:
                 self.unfollowed.add(t['trade_id'])

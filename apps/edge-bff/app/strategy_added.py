@@ -139,7 +139,8 @@ class Rules:
             rule, figures = {k: now[k] for k in ('setup', 'trader', 'name', 'version', 'entry', 'hold_hours')}, dict(now['figures'])
         else:
             rule = {'setup': f'ai_{new["strategy_id"]}', **{k: new[k] for k in ('trader', 'name', 'version', 'entry', 'hold_hours')}}
-            figures = {t: {**f, 'tier': tier(f['all'], f['sums'])} for t, f in (new['coins'] or {}).items()}
+            # what its AI had counted stands only where it was counted as paper trades it, one trade a coin at a time; else each coin is counted for the table (ERRORS M1906)
+            figures = {t: {**f, 'tier': tier(f['all'], f['sums'])} for t, f in (new['coins'] or {}).items()} if new['entry'].get('one_at_a_time') else {}
         for (setup, ticker), (at, f) in list(self.counted.items()):
             if self.clock() - at > KEEP_COUNTED:
                 self.counted.pop((setup, ticker))
@@ -161,7 +162,7 @@ class Rules:
             if self.coins and ticker not in self.coins:
                 raise LayoutError(404, {'code': 'NOT_FOUND', 'message': 'EDGE does not read this coin.'})
             try:
-                r = self.post('/v1/replay', {'ticker': ticker, 'timeframe': rule['entry']['timeframe'], 'cost_pct': COST_PCT, 'least_reward': LEAST_REWARD, 'grid': {'stops': [1], 'times': [1.2]}, 'rules': [{'id': '1', 'entry': rule['entry'], 'hours': rule['hold_hours']}]}, COUNT_SECONDS)
+                r = self.post('/v1/replay', {'ticker': ticker, 'timeframe': rule['entry']['timeframe'], 'cost_pct': COST_PCT, 'least_reward': LEAST_REWARD, 'grid': {'stops': [1], 'times': [1.2]}, 'rules': [{'id': '1', 'entry': {'one_at_a_time': 'coin', **rule['entry']}, 'hours': rule['hold_hours']}]}, COUNT_SECONDS)
                 r.raise_for_status()
                 got, = r.json()['rules']
             except (httpx.HTTPError, ValueError, KeyError) as e:

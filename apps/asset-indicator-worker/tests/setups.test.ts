@@ -92,6 +92,12 @@ test('the open a trade waits for is looked for at every look, not at the next cl
   // the candle before it is there and closed, its own first trade has not come yet
   q.set(go + 3); const key = `asset:bars:5m:${A}`, running = q.r.h[key][String(go)]; assert.ok(running); delete q.r.h[key][String(go)]; await q.look(); assert.deepEqual((await ask()).trades, [{ id: '1' }]); q.r.h[key][String(go)] = running; await q.look(go + 8); assert.equal((await ask()).trades[0].entry?.t, go);
 });
+test('a trade whose entry candle a later publication does not hold is followed on those after it (ERRORS M1907)', async () => {
+  const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), b = q.room.coins.get(A)!.frames.get('5m')!.bars, k = b.t.length - 200, p = b.o[k], low = Math.min(...b.l.slice(k + 1, k + 150)), high = Math.max(...b.h.slice(k, k + 150)) * 1.5;
+  const trade = { id: '1', ticker: A, setup: 'gone', signal_t: b.t[k] - 2 * STEP, atr: 1, extreme: 1, held: { side: 'long', entry_t: b.t[k], stop: low * 1.0001, target: high, until: b.t[k] + 90 * STEP } }, ask = async (t = trade) => (await Q.exchange({ rules: [], trades: [t], since: now }) as any).trades[0];
+  const whole = await ask(); assert.ok(whole.end); for (const c of ['t', 'o', 'h', 'l', 'c', 'v'] as const) b[c].splice(k, 1); const got = await ask(); assert.equal(got.error, undefined); assert.deepEqual(got.end, whole.end); assert.ok(p > 0);
+  assert.match((await ask({ ...trade, held: { ...trade.held, entry_t: b.t[0] - STEP } })).error, /not held any more/);
+});
 test('it says how old the figures of a contract are, and which rows read them (ERRORS M1897)', async () => {
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), rules = [rule('ema', '1h', [fig('ema', 'ema', 'above', 0)]), rule('oi', '1h', [fig('dv_open_interest', 'change', 'below', 0)]), rule('btc', '1h', [fig('ema', 'ema', 'above', 0), fig('dv_open_interest', 'change', 'below', 0, { ticker: BTC })])];
   const ask = async () => { const x = await Q.exchange({ rules, trades: [], since: now }) as any; return { t: x.contracts, c: Object.fromEntries(x.rows.map((r: any) => [r.setup, r.contracts])) } }, open = Math.floor(now / STEP) * STEP - STEP;

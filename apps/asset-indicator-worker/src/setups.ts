@@ -195,11 +195,12 @@ export class Setups {
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
       h = { side: rule.up > 0 ? 'long' : 'short', entry_t: open.t, stop, target, until: open.t + rule.hours * 3600 }; entry = { t: open.t, price: open.price, stop, target, emergency: null, until: h.until, close_tf: AT_TOUCH, dist_pct: Math.abs(open.price - stop) / open.price * 100, too_far: false };
     }
-    const u = h.side === 'long' ? 1 : -1, from = closedBy(f.t, 0, h.entry_t); if (h.entry_t > f.t.at(-1)!) return { id: t.id, ...(entry ? { entry } : {}) };        // it went in at the candle that runs: none has closed since
-    if (from < 0 || f.t[from] !== h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'the candle it went in at is not held any more' };
+    const u = h.side === 'long' ? 1 : -1, from = closedBy(f.t, 1, h.entry_t) + 1; if (h.entry_t > f.t.at(-1)!) return { id: t.id, ...(entry ? { entry } : {}) };        // it went in at the candle that runs: none has closed since
+    if (h.entry_t < f.t[0]) return { id: t.id, ...(entry ? { entry } : {}), error: 'the candle it went in at is not held any more' };
+    const in_ = f.t[from] === h.entry_t ? from : from - 1;        // where a later publication has no candle for it, the trade is followed on those after it (ERRORS M1907)
     for (let j = from; j < f.t.length; j++) {
       const o = f.o[j], worst = u > 0 ? f.l[j] : f.h[j], best = u > 0 ? f.h[j] : f.l[j], late = f.t[j] >= h.until, done = (price: number, why: string, at = f.t[j] + STEP) => ({ id: t.id, ...(entry ? { entry } : {}), end: { t: at, price, why } });
-      if (j > from && u * (o - h.stop) <= 0) return done(o, 'stop', late ? f.t[j] : undefined); if (j > from && u * (o - h.target) >= 0) return done(o, 'target', late ? f.t[j] : undefined); if (j > from && late) return done(o, 'time', f.t[j]);
+      if (j > in_ && u * (o - h.stop) <= 0) return done(o, 'stop', late ? f.t[j] : undefined); if (j > in_ && u * (o - h.target) >= 0) return done(o, 'target', late ? f.t[j] : undefined); if (j > in_ && late) return done(o, 'time', f.t[j]);
       if (u * (worst - h.stop) <= 0) return done(h.stop, 'stop'); if (u * (best - h.target) >= 0) return done(h.target, 'target');
     }
     return { id: t.id, ...(entry ? { entry } : {}) };
