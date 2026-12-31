@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1092 on the beta: one table for any rows and columns, and ERRORS M1819 to M1823; `screener-table-beta` `758da1eb`, `edge-bff` `d5a159ee`, both on `48e6e0c8f`
+
+The user: "Ok", to "Boleh saya pasang ke beta?" (asked with what moves, the tests and the way back).
+
+- **Sync:** `origin/main` `7e6bf91a3` (EXEC-AI-TRADER, the engine of the AI trader alone) merged before; the generated files and the engine's tests run again on the merged result.
+- **`screener-table-beta` `758da1eb`** SUCCESS, listening 01:38:57 UTC (CLI upload; it was `44c57266`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 00:35 UTC was in use at once; 143 MB.
+- **`edge-bff` `d5a159ee`** SUCCESS by the push of `main` `7e6bf91a3` → `48e6e0c8f` (it was `407958be` on `8a19a6bda`). `/version` and `/ready` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `407958be` for the page, `44c57266` for the engine, together: the page of before does not know a table of the new kind.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a trade near its stop or target does not call its AI over and over; `ai-trader-engine` `1e3d9e1f`
 
 - **The user's go (2026-12-31 WIB):** "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu. ... Ok jalankan itu saja". The live site is untouched.

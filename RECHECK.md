@@ -338,7 +338,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Charts | `feature/charts-by-finger` | A finger moves, zooms and reads every chart of the shared module on a phone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1087` | The calculator of parts, stage 1 | `b425a1709`, `6d7485f67` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1089` | The brokers of each stock by name | `2a46e0be4`, `21bfc1f28` | beta |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | branch |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | beta |
 | Terminal | `feature/exhaustion-coins` | Exhaustion (DV20): how many of five signs say that the side which moved a coin's price is running out | `2f1459dd4` | beta |
 
 ## Menunggu uji ulang: 1798 item
@@ -711,7 +711,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tes otomatis | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
 | edge-bff: the memory of the server | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
-| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 84 | 0 | 79 | 5 | 0 | 0 |
+| The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 84 | 0 | 84 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4319,11 +4319,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-parts/M1814` | An average price across a stock split | `e230c8315` | beta | M1814 | 0 |
 | `agent_20261230-parts/M1815` | An average price beside a list, and a table in the order of its column | `e230c8315` | beta | M1815 | 0 |
 | `agent_20261230-parts/M1817` | A ranking by a figure all have the same of | `e230c8315` | beta | M1817 | 0 |
-| `agent_20261230-parts/M1819` | Whose clients are asked about is whose days are told | `df9160406` | branch | M1819 | 0 |
-| `agent_20261230-parts/M1820` | The thousands of an Indonesian sentence | `42c9fefb5` | branch | M1820 | 0 |
-| `agent_20261230-parts/M1821` | Two figures of opposite signs by their size; a condition added to a list | `4a097f555` | branch | M1821 | 0 |
-| `agent_20261230-parts/M1822` | The day's dollars of questions asked at once | `4a097f555` | branch | M1822 | 0 |
-| `agent_20261230-parts/M1823` | How often a broker bought, not how much | `6c91cbd40` | branch | M1823 | 0 |
+| `agent_20261230-parts/M1819` | Whose clients are asked about is whose days are told | `df9160406` | beta | M1819 | 0 |
+| `agent_20261230-parts/M1820` | The thousands of an Indonesian sentence | `42c9fefb5` | beta | M1820 | 0 |
+| `agent_20261230-parts/M1821` | Two figures of opposite signs by their size; a condition added to a list | `4a097f555` | beta | M1821 | 0 |
+| `agent_20261230-parts/M1822` | The day's dollars of questions asked at once | `4a097f555` | beta | M1822 | 0 |
+| `agent_20261230-parts/M1823` | How often a broker bought, not how much | `6c91cbd40` | beta | M1823 | 0 |
 
 ### Strategy Monitor: the Indicators tab (13)
 
