@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, "Below criteria" and the signals that were not traded, in the tab Strategies; `ai-trader-engine` `3dc17290`, `ai-gateway` `e69df0e0`, `edge-bff` `c2cfc66c` on `bc574da0a`
+
+- **The user's go (2026-12-31 WIB):** "Agree with draft", to the pictures of both parts. The live site is untouched.
+- **1. `ai-trader-engine` `3dc17290`** (it was `4eaca3f2`) and **`ai-gateway` `e69df0e0`** (it was `69095341`), CLI uploads of `bc574da0a`, both SUCCESS 07:23 UTC, `/health` ok. **2. `main` `30e4ad206` to `bc574da0a`: `edge-bff` `c2cfc66c`** (it was `5d7bfb36`, another session's) SUCCESS, `/version` read back. No migration, no variable. **3.** `/v1/state` and `/v1/replay` read back on dev: 28 strategies below the criteria, 21 launched ones with a coin that is out, no signal on those coins yet.
+- **Rollback:** the three deployments named; an older page leaves out what it does not know.
+- **The report of the AI traders** (scheduled task of this session) comes every 4 hours in place of every hour (the user: "hourly rate jadi 4 hours read").
+
 ## 2026-12-31 — EXEC-AI-TRADER, the label of a test asks what a launch asks (ERRORS M1832); `ai-gateway` `69095341`, `ai-trader-engine` `4eaca3f2`, `edge-bff` `895c1842` on `5105fbd7b`
 
 - **The user's go (2026-12-31 WIB):** "Ok". The live site is untouched.
