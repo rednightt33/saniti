@@ -47,7 +47,7 @@ export interface Rehearsal { days: number; calls: number; per_day: number | null
 const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
-interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
+export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
@@ -203,6 +203,10 @@ export class Room {
     const got = this.values(c, f, [x]).values.get(x.key);
     for (const o of x.outs) { const n = this.wanted.get(`${x.key}.${o.k}`); if (n) side.tails.set(`${x.key}.${o.k}`, tailOf(got?.[o.k], end, n)) } return side.tails.get(key)!;
   }
+  /** every candle held of a coin and timeframe with the values of `items`, as a past is judged on; null: it is not read */
+  pastFor(ticker: string, tf: string, items: readonly Item[]): Past | null { const q = this.coins.get(ticker), f = q?.frames.get(tf); return !q || !f || !q.published ? null : { tf, bars: f.bars, values: this.values(q, f, items).values, from: settled(f), n: windowOf(tf) } }
+  /** what those values depend on, the same two things as long as they are the same: the sheet of the candles and that of the contract. null: it is not read, or its candles have a hole */
+  sides(ticker: string, tf: string): readonly [object, object | null] | null { const f = this.coins.get(ticker)?.frames.get(tf); return !f?.bars.t.length || f.gap ? null : [f.price, f.contract] }
   private rehearsing: Promise<unknown> = Promise.resolve();
   /** how often an alarm would have rung in the candles held: over the days every coin of it can be judged for. One at a time, a coin at a time: the sheets go on being answered */
   rehearse(a: Alarm, quiet: number): Promise<Rehearsal> { const run = this.rehearsing.then(() => this.past(a, quiet)); this.rehearsing = run.catch(() => {}); return run }
@@ -212,8 +216,7 @@ export class Room {
     const reads = all(a).flatMap(c => { const p = placeOf(a, c, coin); return [{ ...p, of: c.indicator }, ...(c.than ? [{ tf: p.tf, ticker: c.than.ticker ?? p.ticker, of: c.than.indicator }] : [])] });
     const readFrom = (ticker: string, tf: string): Past | null => {
       const key = `${ticker}|${tf}`, held = shared.get(key); if (held !== undefined) return held;
-      const q = this.coins.get(ticker), f = q?.frames.get(tf), items = [...new Set(reads.filter(r => r.ticker === ticker && r.tf === tf && r.of !== CLOSE).map(r => itemOf(r.of)!))];
-      const past = !q || !f || !q.published ? null : { tf, bars: f.bars, values: this.values(q, f, items).values, from: settled(f), n: windowOf(tf) }; shared.set(key, past); return past;
+      const past = this.pastFor(ticker, tf, [...new Set(reads.filter(r => r.ticker === ticker && r.tf === tf && r.of !== CLOSE).map(r => itemOf(r.of)!))]); shared.set(key, past); return past;
     };
     const of = all(a).map(c => { const { ticker, tf } = placeOf(a, c, coin), past = readFrom(ticker, tf); if (!past || !c.than?.ticker) return past; const than = readFrom(c.than.ticker, tf); return than && { ...past, than } }), f = this.coins.get(coin)?.frames.get(a.timeframe);
     return !f || of.some(q => q === null) ? null : rings(a, f.bars, of as Past[], settled(f), quiet);
@@ -302,7 +305,7 @@ export const reachOf = (p: Published, tf: string): Reach | undefined => {
   return { from: Math.min(t[t.length - pastOf(p, tf)] ?? Infinity, Math.max(r.from, settled)), begins: r.begins };
 };
 /** the first candles of a longer past, where a formula has not its value yet */
-const settled = (f: Frame): number => f.bars.t.length >= keepOf(f.tf) ? SETTLE : 0;
+export const settled = (f: Frame): number => f.bars.t.length >= keepOf(f.tf) ? SETTLE : 0;
 async function side(mark: string, items: readonly Item[], q: Input, end = q.bars.t.length - 1, wanted: ReadonlyMap<string, number> = new Map()): Promise<Side> {
   const readings: Readings = new Map(), tails = new Map<string, Col>(), steps = computing(q, items, (x, v) => { const got = readOne(x, v, q.bars, q.tf, end); if (got.length) readings.set(x.key, got); for (const o of x.outs) { const n = wanted.get(`${x.key}.${o.k}`); if (n) tails.set(`${x.key}.${o.k}`, tailOf(v[o.k], end, n)) } });
   for (let t = performance.now(); ;) { const x = steps.next(); if (x.done) return { mark, tails, readings, failed: x.value.failed, ms: Object.values(x.value.ms).reduce((a, b) => a + b, 0) }; if (performance.now() - t > HOLD_MS) { await pause(); t = performance.now() } }

@@ -31,9 +31,9 @@ export interface Setup { conditions: Condition[]; within: number; setup?: Setup 
 export interface Alarm { id: string; /** null: every coin */ tickers: string[] | null; timeframe: string; match: 'all' | 'any'; conditions: Condition[]; setup?: Setup }
 export const MOST_ALARMS = 200, MOST_CONDITIONS = 8, MOST_WITHIN = 100, MOST_OVER = 300;
 /** an alarm, then what had to come before it, the newest first */
-const steps = (a: Alarm): (Alarm | Setup)[] => { const out: (Alarm | Setup)[] = []; for (let s: Alarm | Setup | undefined = a; s; s = s.setup) out.push(s); return out };
+export const steps = (a: Alarm): (Alarm | Setup)[] => { const out: (Alarm | Setup)[] = []; for (let s: Alarm | Setup | undefined = a; s; s = s.setup) out.push(s); return out };
 /** a condition and those that count in its place */
-const either = (c: Condition): Condition[] => [c, ...(c.or ?? [])];
+export const either = (c: Condition): Condition[] => [c, ...(c.or ?? [])];
 /** every condition of an alarm: its own, then those of what came before, each followed by the ones that count in its place */
 export const all = (a: Alarm): Condition[] => steps(a).flatMap(s => s.conditions.flatMap(either));
 /** how many candles before its own a condition reads: within, then over, or before and over of the figure beside it */
@@ -118,7 +118,8 @@ const besideItself = (c: Condition) => c.over !== undefined && c.compare !== 'va
 /** the window such a figure stands beside: the indicator's own; of the price, that of an indicator without one */
 const windowOfIts = (c: Condition): Window => itemOf(c.indicator)?.window ?? { avg: 20, len: 100 };
 /** what is judged at candle i of the alarm, for one coin. `tracks`: one a condition (all()) */
-export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => Seen; known: (i: number) => boolean } {
+/** said: the number condition n of all() compares at its own candle k and the one it is held against, on one scale; j: the candle of the setup */
+export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => Seen; known: (i: number) => boolean; said: (n: number, k: number, j: number) => [number | null, number | null] } {
   const list = all(a), held = list.map(() => new Map<number, boolean>()), ready = steps(a).map(() => new Map<number, boolean>());
   /** per step, per condition, the places in `list` of it and of those that count in its place */
   let next = 0; const groups = steps(a).map(s => s.conditions.map(c => either(c).map(() => next++))), back = steps(a).map(s => 'within' in s ? s.within : 0);
@@ -144,8 +145,10 @@ export function judge(a: Alarm, tracks: readonly Track[]): { at: (i: number) => 
   const has = (ns: readonly number[], i: number) => ns.some(n => list[n].than?.setup ? true : on(n, tracks[n].spot(i), i) !== null), known = (i: number) => groups.every(s => s.every(ns => has(ns, i)));
   /** whether one condition of the rule itself is false for sure, whatever the missing ones say */
   const denied = (each: readonly boolean[], i: number) => a.match !== 'any' && groups[0].some((ns, q) => !each[q] && ns.every(n => !list[n].than?.setup && on(n, tracks[n].spot(i), i) !== null));
+  const bound = (c: Condition) => c.compare === 'average' ? 0 : c.level;
   return {
     known,
+    said: (n, k, j) => { const c = list[n]; return besideItself(c) ? [shown(c, beside(n, k)), bound(c)] : !asItStands(c) ? [shown(c, tracks[n].point(k)), bound(c)] : pair(n, k, j) },
     at: i => {
       const seen = (j: number) => groups[0].map(ns => one(ns, i, j)); let each = seen(-1), last = -1, set = !a.setup, ok = set && met(a, each);
       if (a.setup) for (const j of before(0, i)) { const e = seen(j); if (!set || met(a, e)) { each = e; last = j } set = true; if (ok = met(a, e)) break }
@@ -171,7 +174,7 @@ export function rings(a: Alarm, b: Bars, of: readonly Past[], from: number, quie
   return { at: out, since, now: before };
 }
 export const priceOf = (b: Bars, output: string | null, k: number): number | null => { const v = (output === 'open' ? b.o : output === 'high' ? b.h : output === 'low' ? b.l : output === 'volume' ? b.v : b.c)[k]; return Number.isFinite(v) ? v : null };
-function trackOf(c: Condition, q: Past, b: Bars, s: number): Track {
+export function trackOf(c: Condition, q: Past, b: Bars, s: number): Track {
   const rawOf = (p: Past) => (indicator: string, output: string | null, k: number) => { if (indicator === PRICE) return priceOf(p.bars, output, k); const v = p.values.get(indicator)?.[output!]?.[k]; return typeof v === 'number' && Number.isFinite(v) ? v : null }, raw = rawOf(q);
   const same = q.than && matched(q.bars.t, q.than.bars.t), than = same && alongside(k => same[k] ?? -1, rawOf(q.than!));
   const it = c.indicator === PRICE ? null : itemOf(c.indicator)!, v = it && q.values.get(c.indicator)?.[c.output!];
