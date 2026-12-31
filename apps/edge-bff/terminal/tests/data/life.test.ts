@@ -217,7 +217,9 @@ describe('a build of the page is a life', () => {
     const fm = readFileSync(join(src, '../../shared/focus-modality.ts'), 'utf8');
     const attr = 'data-' + /MODALITY = '([\w-]+)'/.exec(fm)![1];
     expect(fm).toMatch(/root\.dataset\[MODALITY\]/);
-    expect(life.PAGE_ATTRS).toEqual([attr]);
+    /* EXEC-MOBILE-LOOK stage 3: and who draws the page's head (shared/phone-head.ts, called once by app/phone.ts) */
+    expect(readFileSync(join(src, '../../shared/phone-head.ts'), 'utf8')).toContain('root.dataset.head = ');
+    expect(life.PAGE_ATTRS).toEqual([attr, 'data-head']);
     expect(main.indexOf("import '../../shared/focus-modality.ts';")).toBeGreaterThan(-1);
     expect(main.indexOf("import '../../shared/focus-modality.ts';")).toBeLessThan(main.indexOf('trackLives();'));
   });

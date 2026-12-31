@@ -23,11 +23,11 @@ const limits = (v: Col, p: any) => { const w: number[] = [], n = p.ref_len; retu
 describe('a cell of a futures or spot indicator', () => {
   const keys = COLUMNS.filter(isContract);
   it('is coloured on the candles the Terminal\'s own sentence calls unusual, with every choice of every setting', () => {
-    /* three sentences say something else than the bar beside them, as the Terminal has it today: Global Long/Short and Short Accounts always judge by percentile 95 of 300, Funding's says "unusually low" of a pale bar.
+    /* three sentences say something else than the bar beside them, as the Terminal has it today: Global Long/Short and Short Accounts always judge by percentile 95 of 300, Funding's says "unusually low" of a figure on the other side of zero, which a cell does not colour (nor what is unusually weak).
        Two figures in one pane share a sentence. Those are held by the plain computation below */
     const own = new Set(['dv_long_short', 'dv_short_interest', 'dv_funding']); let candles = 0, coloured = 0;
     for (const key of keys.filter(k => !own.has(k))) for (const p of settings(key)) { const f = figuresOf(key, p); if (f.length > 1) continue; const s = seriesOf(key, p, f[0].k, B);
-      for (let i = N - 150; i < N; i++) if (s.v[i] !== null) { const w = said(key, i, s.raw, p, N - 1, 'ready', false); candles++; coloured += +!!s.side[i]; if (/unusual|than usual<|(above|below) the band/.test(w) !== !!s.side[i]) throw new Error(`${key} ${JSON.stringify(p)} candle ${i}: ${s.v[i]} is ${s.side[i]}, the Terminal says "${w}"`) } }
+      for (let i = N - 150; i < N; i++) if (s.v[i] !== null) { const w = said(key, i, s.raw, p, N - 1, 'ready', false); candles++; coloured += +!!s.side[i]; if (/unusual(?!ly (weak|few))|than usual<|(above|below) the band/.test(w) !== !!s.side[i]) throw new Error(`${key} ${JSON.stringify(p)} candle ${i}: ${s.v[i]} is ${s.side[i]}, the Terminal says "${w}"`) } }
     expect(candles).toBeGreaterThan(10_000); expect(coloured).toBeGreaterThan(300);
   }, 60_000);
   it('Absorption: a large flow the price did not follow', () => {

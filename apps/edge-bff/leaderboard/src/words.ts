@@ -18,14 +18,17 @@ export const W = {
   pills: {
     prices: (d: string) => `Prices to ${dDay(d)}`,
     broker: (d: string) => `Broker data to ${dDay(d)}`,
+    pricesName: 'Prices', brokerName: 'Broker', to: (d: string) => `to ${dDay(d)}`, lagShort: (n: number) => `${n} session${n === 1 ? '' : 's'} behind`,
     pricesTip: 'The newest closing prices EDGE holds',
     brokerTip: 'Every flow figure, and every price return paired with one, is as of this broker date (Regular board unless a panel says otherwise)',
     lag: (n: number) => `Broker data ${n} session${n === 1 ? '' : 's'} behind prices`,
     lagTip: 'The broker summary arrives in rounds; until the next round, the flow figures stay at the broker date',
   },
-  openTerminal: 'Open in Terminal',
+  openTerminal: 'Open in Terminal', pickFirst: 'Tap a stock first',
   openTerminalTip: (t: string | null) => (t ? `Open ${t} in the Terminal` : 'Select a stock first: a row, a tile or a dot'),
   tabs: { flow: 'Flow', who: 'Participants', blk: 'Nego + Cash Transaction' } as Record<string, string>,
+  /** the names that are too long for a phone's tab bar (the user 2026-12-31, the approved mockup) */
+  tabsPhone: { blk: 'Nego + Cash' } as Record<string, string>,
   bar: {
     filters: 'Filters', investor: 'Investor type', brokers: 'Broker', cls: 'Broker class', liquidity: 'Liquidity', universe: 'Universe',
     board: 'Board', floor: 'Per stock, at least', all: 'All', foreign: 'Foreign', domestic: 'Domestic', chosen: 'Chosen',

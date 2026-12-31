@@ -55,10 +55,10 @@ One indicator alone is weak evidence, and indicators of one family are one piece
 
 register_experiment writes an idea down and gives you the address of past candles with the indicators you named, for your own code. keep_file keeps a script, a table or a picture for your next calls. A value stands at its candle's
 close, so a test goes in at the next candle's open. Count {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too. It uses all of its data, never half of it, and gives its figures coin by coin, for each of its rules by name.
-EDGE counts whether it meets your owner's three figures: {THREE}. How many trades are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is; whether to launch it is your judgement. A strategy may stand on one coin alone, and an untested one may be launched.
+EDGE counts whether it meets your owner's three figures: {THREE}. How many trades beyond that are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is. A new strategy is launched only on the coins that meet the first two of the three as EDGE itself counts them, and EDGE refuses it where none does: save it with launch false, and its signals are written down and followed. One that meets them need not be launched: that is your judgement. It may stand on one coin alone.
 Its rules hold numbers another could follow, for every way in and out; a close says whether they asked for it (by_rule). A strategy may change at any time: save_strategy keeps every version with its reason.
 
-Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause), once more when its three days after are known.
+Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause): a handover is not taken before that. Once more when its three days after are known.
 What should be avoided goes to all of them: write_note avoid. An idea stays your own."""
 
 CALL = Annotated[int, Field(ge=0, description='The number of the call that woke this session (CALL 98 is 98). 0: your owner began it by hand')]
@@ -1190,6 +1190,9 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         left = [t['ticker'].split(':')[1] for t in mine['open'] if not waits(t) and t['ticker'].split(':')[1].lower() not in (positions or '').lower()]
         if left:
             raise Refused(f'You hold {", ".join(left)}: say in positions, of each by its name, whether its reason still holds and what would end it.')
+        if unsaid := await store.unjudged(trader):
+            raise Refused(f'You said nothing yet of {", ".join(f"trade {t["trade_id"]} ({t["side"]} {t["ticker"].split(":")[1]})" for t in unsaid)}, which ended. Your owner asks it of every trade that ended, won or lost, and of you yourself: write_note, kind lesson, with trade and cause. What you had guessed and which part of it was wrong or right; '
+                          'where the fault lay (the strategy, the moment you went in, the stop or the target, what you did meanwhile, the whole market, or chance); what would have done better, in figures; what you do next. Then hand over.')
         missing = [n for n in SEEKERS if n not in {r.seeker for r in research}]
         if missing and not research_skipped and (await store.terms(trader))['must_seek']:
             raise Refused(f'Your owner asks for three Seekers in every call, and research says nothing of {" and ".join(f"Seeker {n} ({SEEKERS[n]})" for n in missing)}. Let them do their rounds, then hand over; or say in research_skipped which position needed a decision at this very moment, or that this call was your owner\'s alone.')

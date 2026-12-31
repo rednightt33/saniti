@@ -227,7 +227,7 @@ def test_a_phone_reaches_every_page_through_the_pages_menu(settings, store, monk
                 page.keyboard.press('Escape')
                 assert page.locator('.pages-menu').count() == 0
                 button.tap()
-                page.locator('.topbar .brand').tap()                         # a tap outside closes it
+                page.touchscreen.tap(370, 400)                               # a tap outside closes it
                 assert page.locator('.pages-menu').count() == 0
             finally:
                 browser.close()

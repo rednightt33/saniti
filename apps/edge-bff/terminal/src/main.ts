@@ -30,6 +30,9 @@ import './styles/terminal.css';
 import '../../shared/even-gaps.css';
 import '../../shared/edge-mark.css';                        // UD665: the EDGE mark in the list of indicators
 import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
+import '../../shared/phone-head.css';                       // EXEC-MOBILE-LOOK stage 3: the phone's bar, sheets and lines
+import '../../shared/phone-sheet.css';
+import './styles/phone.css';
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
 import INDICATORS from './data/indRegistry.json';
@@ -57,6 +60,7 @@ import { initBroker } from './app/broker';
 import { initRangeSelect } from './app/rangeSelect';
 import { initReorder } from './ui/reorder';
 import { initFullscreen } from './ui/fullscreen';
+import { initPhone } from './app/phone';
 import { initHeadHints } from './app/headHints';
 import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
@@ -295,6 +299,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   }
   // EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live prices, once every part that draws the candles is there (app/liveBar.ts)
   if (M.mode === 'live' && M.live) initLive(ctx, liveRebuild);
+  if (M.mode === 'live' && !inCell()) initPhone(ctx);        // EXEC-MOBILE-LOOK stage 3: once every control it offers is on the toolbar
   gridHooks.life?.(ctx);                                     // EXEC-TERMINAL-MULTICHART: before the bar is fitted (its button is on it)
   fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
   if (M.mode !== 'live') showView();                         // the fixture has everything already (app/firstView.ts)

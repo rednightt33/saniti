@@ -24,6 +24,7 @@ import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 import { inBox, onPane } from './pickBox';
 import { typingIn } from '../ui/typing';
+import { onPhone } from './phoneMode';
 import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
@@ -579,7 +580,7 @@ function manager(chart: any, series: any, opts: any): any {
   const repaint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paintFx) };
   wrap.addEventListener('pointermove', (e: any) => {
     const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = plotBox();
-    const live = x > Math.max(b.x0, 41) && x < b.x1 && y > b.y0 && y < b.y1 && !e.target.closest('.dr-bar,.dr-menu');
+    const live = x > Math.max(b.x0, onPhone() ? 0 : 41) && x < b.x1 && y > b.y0 && y < b.y1 && !e.target.closest('.dr-bar,.dr-menu');
     wrap.classList.toggle('cur-live', live);
     mouse = live ? { x, y } : null;
     if(mouse && effCursor() === 'demo') trail.push({ x, y, t:performance.now() });

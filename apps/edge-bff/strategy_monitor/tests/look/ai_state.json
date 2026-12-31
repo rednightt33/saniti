@@ -203,6 +203,7 @@
    "read_at": 1798686005,
    "trouble": null,
    "silent": 0,
+   "unopened": null,
    "hold_until": null,
    "prices_late": null,
    "limits": {
