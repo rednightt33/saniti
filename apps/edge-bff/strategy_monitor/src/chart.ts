@@ -102,7 +102,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   const F = (): DWin => ({ x0: LEFT, x1: V!.now + RIGHT, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
   function bind() {
     dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { last: V!.now, keep: 3 }, autoY: () => yAuto,
-      home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && atHome(), toDefault: () => { yAuto = true; return { ...z, ...homeX() } },
+      home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && atHome(), toDefault: () => { yAuto = true; return { ...z, ...homeX() } }, byHand: () => { if (yAuto) Object.assign(z, ext([lo, hi])); yAuto = false },
       paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host);
   }
   let press: { x: number; y: number; ax: boolean } | null = null;
