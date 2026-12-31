@@ -1,6 +1,7 @@
 """EXEC-STRATEGY-ENGINE UD1120: the strategies of the AI traders on the Setups table (app/strategy_added.py, and app/strategy.py with two engines). Both engines are fakes; the shape of the asset-indicator-worker's answers is held to the
 real one in test_the_real_engine_and_edge_bff_agree. Prices and figures are made up."""
 import dataclasses
+import gzip
 import importlib.util
 import json
 import os
@@ -40,7 +41,7 @@ class Engine:
     """The asset-indicator-worker's answers, moved by hand beside the strategy-worker's."""
 
     def __init__(self, worker):
-        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck, self.lost = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None, {}
+        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck, self.lost, self.figures = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None, {}, {}
 
     def signal(self, setup, ticker, side='long', t=None, version=1, dist=1.0):
         self.signals.append({'ticker': ticker, 'setup': setup, 'version': version, 'side': side, 't': t or self.worker.candle, 'close': self.price, 'extreme': self.price, 'atr': .5, 'dist_pct': dist, 'too_far': False,
@@ -58,7 +59,7 @@ class Engine:
             return httpx.Response(200, json={'ticker': body['ticker'], 'timeframe': body['timeframe'], 'rules': [{'id': '1', 'since': T0 - 9e6, 'until': T0, 'fine': None, 'trades': [[T0 - 9e6 + i, v] for i, v in enumerate(net)], 'grid': [[None, v / 3] for v in net]}]})
         if path != '/v1/setups':
             return httpx.Response(200, json={'path': path, **body})
-        c, out = self.stuck or self.worker.candle, []
+        c, out, idle = self.stuck or self.worker.candle, [], {}         # `idle`: a pair nobody trades after its signal has no candle since, though its contract's feed goes on
         for t in body['trades']:
             a, rule = {'id': t['id'], **({} if t['held'] else {'by': t['signal_t'] + 300 + 3600})}, next((r for r in body['rules'] if r['id'] == t['setup']), None)
             if t['held'] is None and self.quiet >= 3600 and self.worker.now >= t['signal_t'] + 600 + self.quiet:
@@ -67,16 +68,18 @@ class Engine:
                 u = -1 if rule['entry']['side'] == 'short' else 1
                 a['entry'] = {'t': t['signal_t'] + 600 + self.quiet, 'price': self.price, 'stop': self.price * (1 - .01 * u), 'target': self.price * (1 + .05 * u), 'emergency': None, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 600 + 48 * 3600, 'close_tf': 'touch'}
                 a['entry'].update(self.broken.get(t['ticker'].split(':')[1], {}))
+            elif t['held'] is None and self.quiet and not self.stuck:
+                idle[t['ticker']] = t['signal_t']
             if t['ticker'].split(':')[1] in self.lost:
                 a = {'id': t['id'], 'error': self.lost[t['ticker'].split(':')[1]]}
             elif t['setup'] in self.ends:
                 a['end'] = self.ends[t['setup']]
             out.append(a)
         coins = {k for r in body['rules'] for k in r['coins']} | {t['ticker'] for t in body['trades']}
-        rows = [{'ticker': k, 'setup': r['id'], 'name': r['name'], 'side': r['entry']['side'], 'order': 'together', 'stage': 0, 'score': 40, 'signal': False, 'left_s': None, 'conditions': [], 'scores': [], 'tf': r['entry']['timeframe'], 'hours': r['hours'], 'contracts': [k] if r['id'] == 'ai_336' else [],
+        rows = [{'ticker': k, 'setup': r['id'], 'name': r['name'], 'side': r['entry']['side'], 'order': 'together', 'stage': 0, 'score': 40, 'signal': False, 'left_s': None, 'conditions': [], 'scores': [], 'tf': r['entry']['timeframe'], 'hours': r['hours'], 'contracts': {k: self.figures.get(k.split(':')[1], c - self.contract)} if r['id'] == 'ai_336' else {},
                  'plan': {'price': self.price, 'stop': self.price * .98, 'dist_pct': 2.0, 'target': self.price * 1.1, 'emergency': None, 'too_far': False}} for r in body['rules'] for k in r['coins'] if f'{k}|{r["id"]}' not in self.errors]
-        return httpx.Response(200, json={'tickers': [{'ticker': k, 'symbol': k.split(':')[1], 'name': k, 'pair': '', 'venue': 'Binance', 'decimals': 2, 'candle_t': c, 'heard_t': self.heard or c, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None} for k in sorted(coins)],
-                                         'rows': rows, 'signals': [s for s in self.signals if s.get('t', c) + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'contracts': {k: c - self.contract for r in body['rules'] if r['id'] == 'ai_336' for k in r['coins']}, 'coins': [BTC, ETH, CVX, HYPE]})
+        return httpx.Response(200, json={'tickers': [{'ticker': k, 'symbol': k.split(':')[1], 'name': k, 'pair': '', 'venue': 'Binance', 'decimals': 2, 'candle_t': idle.get(k, c), 'heard_t': self.heard or c, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None} for k in sorted(coins)],
+                                         'rows': rows, 'signals': [s for s in self.signals if s.get('t', c) + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'coins': [BTC, ETH, CVX, HYPE]})
 
 
 @pytest.fixture
@@ -193,6 +196,50 @@ def test_futures_figures_that_stop_are_told_once_and_again_when_they_are_back(en
     engine.once()
     engine.once()
     assert said()[2:] == [('CVX, ETH', 'Futures figures are back', 'They had stopped 28 Dec 10:40 WIB.')]
+
+
+def test_futures_figures_that_are_gone_altogether_are_not_back(engine, worker, rules, told):
+    """ERRORS M1936: with no figure left to read, the owner was told that they are back, and the page's warning went."""
+    rules.figures = {'ETH': None}                                           # a contract that never had them says nothing
+    engine.once()
+    assert told == [] and engine.state()['futures_late'] is None
+    rules.figures = {'ETH': worker.candle - 1200}
+    engine.once()
+    assert [(p['ticker'], p['name']) for _, p in told] == [('ETH', 'Futures figures stopped')]
+    rules.figures = {'ETH': None}
+    engine.once()
+    assert len(told) == 1
+    rules.figures = {}
+    engine.once()
+    assert [(p['ticker'], p['name']) for _, p in told][1:] == [('ETH', 'Futures figures are back')]
+
+
+def test_that_futures_figures_stopped_is_told_again_where_its_write_was_taken_back(engine, worker, rules, told):
+    """ERRORS M1934: what was told was remembered before it was written; the next exchange took it for told."""
+    rules.contract, own = 1200, engine.keeper.totals
+    engine.keeper.totals = lambda *a: (_ for _ in ()).throw(psycopg.OperationalError('gone'))
+    with pytest.raises(psycopg.OperationalError):
+        engine.once()
+    told.clear()                                                            # rolled back with it
+    engine.keeper.totals = own
+    engine.once()
+    engine.once()
+    assert [p['name'] for _, p in told] == ['Futures figures stopped']
+
+
+def test_only_the_rule_whose_own_figures_stopped_is_named(told):
+    """ERRORS M1935: one coin's contract, three rules: the accounts stopped, open interest later, funding goes on."""
+    k, now = S.Keeper(None), T0
+    setups = {i: {'name': i.title(), 'watched': [ETH, BTC]} for i in ('accounts', 'interest', 'funding')}
+    row = lambda setup, at, ticker=ETH: {'ticker': ticker, 'setup': setup, 'contracts': {ETH: at}}      # noqa: E731
+    got, notes = {'rows': [row('accounts', now - 3000), row('interest', now - 1500), row('interest', now - 1500, BTC), row('funding', now - 300)]}, []
+    k.dull = k.contracts(got, setups, now, {'telegram': {'stopped': True}}, notes)
+    assert [(n['ticker'], n['text'].split('No signal of ')[1].split(' until')[0]) for n in notes] == [('ETH', 'Accounts'), ('ETH', 'Interest')]
+    assert S.contracts_late(got, now) == {(ETH, 'accounts'): now - 2700, (ETH, 'interest'): now - 1200}
+    # one row not read right now, one engine away: they stay as they were, and one that left the table is let go of
+    k.dull = k.contracts({'rows': got['rows'], 'unread': {(ETH, 'accounts')}, 'away': lambda setup: setup == 'interest'}, {**setups, 'funding': {'name': 'Funding', 'watched': []}}, now, {'telegram': {'stopped': True}}, notes)
+    assert len(notes) == 2 and len(k.dull) == 2
+    assert k.contracts({'rows': []}, {'interest': setups['interest']}, now, {'telegram': {'stopped': True}}, notes) == {(ETH, 'interest'): now - 1200} and len(notes) == 2
 
 
 def test_setups_that_went_in_at_two_candles_each_say_their_price(told):
@@ -392,6 +439,20 @@ def test_a_coin_nobody_trades_after_its_signal_is_not_bought_hours_later(engine,
     assert len(told) == n and trades(store)[0]['status'] == 'skipped'
 
 
+def test_a_feed_that_stops_after_a_signal_is_not_a_coin_nobody_trades(engine, worker, rules, store, told):
+    """ERRORS M1933: the candles of both engines stood still, and the owner was told that nobody traded the coin"""
+    rules.signal('ai_336', CVX, 'short')
+    worker.signal('merah_a')
+    engine.once()
+    rules.quiet, rules.stuck = 9e9, worker.candle                           # both answer, and no candle comes any more
+    for _ in range(16):
+        worker.now += 300
+        engine.once()
+    assert {t['setup']: (t['status'], t['skipped_for']) for t in trades(store)} == {'ai_336': ('skipped', 'late'), 'merah_a': ('skipped', 'late')}
+    said = [p['text'] for _, p in told if 'Paper did not' in p['text']]
+    assert sorted(t.split(':')[0] for t in said) == ['Paper did not buy', 'Paper did not sell short'] and all('no price of its entry at' in t and 'nobody traded' not in t for t in said)
+
+
 def test_figures_the_table_refuses_cost_no_other_trade_no_signal_and_no_message(engine, worker, rules, store, told):
     """ERRORS M1914: one trade or one signal with broken figures stopped every strategy of both engines, and the page said that all is well."""
     rules.signal('ai_354', ETH)
@@ -421,6 +482,12 @@ def test_an_open_trade_nobody_can_follow_is_told_after_a_quarter_of_an_hour(engi
     for _ in range(6):
         step(worker, engine)
     assert [(p['name'], p['text'].split(':')[-1]) for _, p in told] == [('Tembus 20 hari: open trade not followed', ' its 5-minute candles are not there. It is caught up as soon as they are read again.')]
+    # followed again, and lost once more the next day: told again, for the outbox keeps one message of an id (ERRORS M1938)
+    rules.lost = {}
+    step(worker, engine, 3)
+    rules.lost = {'ETH': 'its 5-minute candles are not there'}
+    step(worker, engine, 6)
+    assert [p['name'] for _, p in told] == ['Tembus 20 hari: open trade not followed'] * 2 and len({k for k, _ in told}) == 2
     rules.lost, rules.ends['ai_354'] = {}, {'t': worker.candle, 'price': 49.5, 'why': 'stop'}
     step(worker, engine)
     assert trades(store)[0]['status'] == 'closed'
@@ -487,6 +554,11 @@ def test_the_risk_of_a_trade_is_the_one_its_ai_chose_for_that_coin(engine, worke
     engine.once()
     step(worker, engine)
     assert {t['setup']: round(t['risk_usd'], 6) for t in trades(store)} == {'ai_354': 12.5, 'ai_336': 15}
+    # the share the page counts with is the AI's own, whatever the setting is: cut by the most of a setting it said too little of a lower one (ERRORS M1939)
+    s = engine.state()
+    engine.trades.save({**s['settings'], 'setups': {**s['settings']['setups'], 'ai_354': {'mode': 'paper', 'risk_pct': 9, 'max_leverage': 3}}}, s['revision'])
+    engine.once()
+    assert next(q['risks'] for q in engine.state()['setups'] if q['id'] == 'ai_354') == {ETH: 1.25}
 
 
 def test_paper_counts_in_the_same_r_as_the_past_beside_it(engine, worker, rules, store):
@@ -522,6 +594,49 @@ def test_an_engine_whose_candles_stand_still_is_told_though_the_other_reads_the_
     rules.stuck = None
     step(worker, engine)
     assert engine.state()['behind'] == [] and [p['name'] for _, p in told if p['ticker'] == 'HYPE'][1:] == ['Strategy engine runs again']
+
+
+def test_an_engine_that_answers_without_a_candle_stands_where_it_stood(engine, worker, rules, store, told):
+    """ERRORS M1931 and M1932: Merah's engine had started again and read nothing yet. The other one's candle of HYPE was taken for its own: its signals of three days were marked as taken back, and that it stands still was never told."""
+    db(store, "UPDATE edge_bff.strategy_added SET coins = coins || %s::text WHERE setup = 'ai_354' RETURNING setup", HYPE)
+    engine.once()
+    watched_since(store, T0 - 86400)
+    worker.signal('merah_a')
+    rules.signal('ai_354', HYPE)
+    engine.once()
+    step(worker, engine)
+    was, worker.signals = worker.signals, []
+    told.clear()
+    real, worker.candle = worker.candle, None
+    own = lambda n: [setattr(worker, 'now', worker.now + 300), setattr(rules, 'stuck', real + 300 * n), engine.once()]      # noqa: E731
+    own(1)
+    assert {t['setup']: t['gone_at'] for t in trades(store)} == {'merah_a': None, 'ai_354': None} and told == []
+    for n in range(2, 6):
+        own(n)
+    assert [t['gone_at'] for t in trades(store)] == [None, None]
+    assert [(p['ticker'], p['name']) for _, p in told] == [('HYPE', 'Strategy engine stopped')] and 'No new signal of Merah A, Merah C' in told[0][1]['text']
+    worker.candle, rules.stuck, worker.signals = real + 1500, None, was
+    engine.once()
+    assert [p['name'] for _, p in told] == ['Strategy engine stopped', 'Strategy engine runs again']
+    # a signal its own engine's candles no longer give is marked all the same
+    worker.signals = []
+    engine.once()
+    assert {t['setup']: t['gone_at'] is not None for t in trades(store)} == {'merah_a': True, 'ai_354': False}
+
+
+def test_when_a_signal_goes_in_is_told_by_its_own_engines_candle(engine, worker, rules, store):
+    """ERRORS M1932, the same mechanism on the page: the time of an entry moved on with the other engine's candle"""
+    db(store, "UPDATE edge_bff.strategy_added SET coins = coins || %s::text WHERE setup = 'ai_354' RETURNING setup", HYPE)
+    engine.once()
+    for part in engine.last.values():
+        for r in part['rows']:
+            r['signal'] = True
+    rules.down, at = True, worker.candle
+    step(worker, engine, 3)
+    assert {r['ticker']: r.get('enters_t') for r in engine.state()['rows'] if r['setup'] == 'ai_354'}[HYPE] == at + 600
+    rules.down = False
+    engine.once()
+    assert not any('enters_t' in r for r in engine.state()['rows']), 'only of a row that signals'
 
 
 def test_two_added_at_once_never_pass_the_most_rows(engine, store, monkeypatch):
@@ -571,9 +686,18 @@ def test_a_row_that_cannot_be_read_right_now_stands(engine, worker, rules, store
     rules.errors = {f'{ETH}|ai_354': 'ETH is not read right now.'}
     engine.once()
     assert sorted(rows()) == sorted(was)
+    # not for ever: after five minutes its figures are no longer shown as if they were of now, and the page is told which row is not read (ERRORS M1937)
+    assert engine.state()['unread'] == []
+    step(worker, engine)
+    step(worker, engine)
+    assert sorted(rows()) == sorted(k for k in was if k != (ETH, 'ai_354')) and engine.state()['unread'] == ['Tembus 20 hari on ETH']
+    rules.errors = {}
+    engine.once()
+    assert sorted(rows()) == sorted(was) and engine.state()['unread'] == []
+    rules.errors = {f'{ETH}|ai_354': 'ETH is not read right now.'}
     db(store, "UPDATE edge_bff.strategy_added SET removed_at = now() WHERE setup = 'ai_354' RETURNING setup")
     engine.once()
-    assert not any(k == 'ai_354' for _, k in rows()), 'one taken off goes'
+    assert not any(k == 'ai_354' for _, k in rows()) and engine.state()['unread'] == [], 'one taken off goes'
 
 
 def test_the_database_away_is_no_answer(engine, worker):
@@ -614,6 +738,30 @@ def test_a_coin_two_engines_read_is_shown_as_the_one_that_goes_on_reads_it(engin
     step(worker, engine)
     hype = next(t for t in engine.state()['tickers'] if t['ticker'] == HYPE)
     assert (hype['price'], hype['candle_t'], hype['live']) == (60.0, worker.candle, True) and round(engine.state()['running'][0]['result_pct'], 6) == 19.8
+
+
+def test_the_candles_of_a_coin_two_engines_read_come_from_the_one_that_goes_on(engine, worker, rules, store):
+    """ERRORS M1930: with Merah's engine silent no chart of HYPE could be drawn, those of the AI strategies neither"""
+    db(store, "UPDATE edge_bff.strategy_added SET coins = coins || %s::text WHERE setup = 'ai_354' RETURNING setup", HYPE)
+    engine.once()
+    got = lambda path, setup=None: json.loads(gzip.decompress(engine.candles(path, HYPE, setup, None)[0]))      # noqa: E731
+    asked = lambda: (len(worker.calls), sum(p == '/v1/setups/bars' for p, _ in rules.calls))      # noqa: E731
+    assert 'path' not in got('/v1/bars') and got('/v1/chart', 'merah_a')['setup'] == 'merah_a'
+    worker.down = True
+    step(worker, engine)
+    n = asked()
+    assert got('/v1/bars')['path'] == '/v1/setups/bars' and got('/v1/chart', 'ai_354')['path'] == '/v1/setups/chart'
+    assert got('/v1/chart', 'merah_a')['setup'] == 'merah_a', 'its panes stand as its engine left them'
+    assert asked() == (n[0], n[1] + 1), 'the silent one is not asked'
+    # it answers no more, and that is not known yet: the other stands in at once
+    worker.down = False
+    step(worker, engine)
+    worker.down = True
+    assert got('/v1/bars')['path'] == '/v1/setups/bars'
+    rules.down = True
+    step(worker, engine)
+    with pytest.raises(S.LayoutError):
+        engine.candles('/v1/bars', BTC, None, None)
 
 
 def test_a_rule_that_cannot_be_read_takes_no_signal_back_and_a_quiet_pair_is_no_stop(engine, worker, rules, store, told):
@@ -861,4 +1009,4 @@ def test_the_real_engine_and_edge_bff_agree(engine, worker, rules, store):
     assert set(real['exchange']) == fake and set(real['exchange']['tickers'][0]) == {'ticker', 'symbol', 'name', 'pair', 'venue', 'decimals', 'candle_t', 'heard_t', 'first_t', 'price', 'forming', 'live', 'error'}
     r = s['rows'][0]
     assert r['conditions'] and r['plan']['size_usd'] > 0 and r['past'] and all(t['stopped'] is False for t in s['tickers'] if t['ticker'] != HYPE)
-    assert json.loads(__import__('gzip').decompress(engine.candles('/v1/chart', ETH, 'ai_354', None)[0]))['panes']
+    assert json.loads(gzip.decompress(engine.candles('/v1/chart', ETH, 'ai_354', None)[0]))['panes']

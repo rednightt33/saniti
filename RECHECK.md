@@ -348,7 +348,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1141` | What each broker holds, and a row for each broker in each stock | `b3a180b21`, `7078c5d4f`, `b2c151152` | beta |
 
-## Menunggu uji ulang: 1918 item
+## Menunggu uji ulang: 1929 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -357,7 +357,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 57 | 0 | 57 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 68 | 0 | 68 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -798,7 +798,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
 | `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (57)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (68)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -859,6 +859,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | beta | M1924 | 0 |
 | `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | beta | M1925 | 0 |
 | `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | beta | M1926 | 0 |
+| `review_20261231-strategy/M1940` | A drag on the chart was cut when a new state came | `76af13c48` | beta | M1940 | 0 |
+| `review_20261231-strategy/M1930` | No chart of HYPE could be drawn while Merah's engine was silent | `76af13c48` | beta | M1930 | 0 |
+| `review_20261231-strategy/M1931` | An engine that answered without a candle was never told as stopped | `76af13c48` | beta | M1931 | 0 |
+| `review_20261231-strategy/M1932` | Merah's signals were marked as taken back while its engine started | `76af13c48` | beta | M1932 | 0 |
+| `review_20261231-strategy/M1933` | A feed that stood still was told as "nobody traded the coin" | `76af13c48` | beta | M1933 | 0 |
+| `review_20261231-strategy/M1934` | That futures figures stopped could be lost with a failed write | `76af13c48` | beta | M1934 | 0 |
+| `review_20261231-strategy/M1935` | The futures warning did not ask which figures a rule reads | `76af13c48` | beta | M1935 | 0 |
+| `review_20261231-strategy/M1936` | "Futures figures are back" was told when there were none left | `76af13c48` | beta | M1936 | 0 |
+| `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | beta | M1937 | 0 |
+| `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | beta | M1938 | 0 |
+| `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | beta | M1939 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4498,7 +4509,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1918 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1929 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4508,7 +4519,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 322 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3107** |
+| **Total** | | **3118** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

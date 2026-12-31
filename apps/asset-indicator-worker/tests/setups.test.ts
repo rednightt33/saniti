@@ -8,7 +8,8 @@ import type net from 'node:net';
 import { alarmOf, all, placeOf, rings } from '../src/alarm.ts';
 import type { Alarm } from '../src/alarm.ts';
 import { STEP, TF_S } from '../src/bars.ts';
-import { itemOf } from '../src/catalog.ts';
+import { itemOf, ITEMS } from '../src/catalog.ts';
+import { looksAt } from '../src/compute.ts';
 import { ruleOf, trades } from '../src/replay.ts';
 import type { Rule } from '../src/replay.ts';
 import { KEY_HEADER, makeServer } from '../src/server.ts';
@@ -130,12 +131,20 @@ test('a close is judged when every candle that closes with it is there, another 
   // one that never comes, for nobody traded it, is waited for two minutes
   const p = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at + 130), key = `asset:bars:4h:${BTC}`; for (const t of [at - 14400, at]) delete p.r.h[key][String(t)]; await p.look(); const P = new Setups(p.room); assert.ok((await P.exchange({ rules: [r], trades: [], since: at - DAY }) as any).signals.some((x: any) => x.t + STEP === at));
 });
-test('it says how old the figures of a contract are, and which rows read them (ERRORS M1897)', async () => {
-  const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), rules = [rule('ema', '1h', [fig('ema', 'ema', 'above', 0)]), rule('oi', '1h', [fig('dv_open_interest', 'change', 'below', 0)]), rule('btc', '1h', [fig('ema', 'ema', 'above', 0), fig('dv_open_interest', 'change', 'below', 0, { ticker: BTC })])];
-  const ask = async () => { const x = await Q.exchange({ rules, trades: [], since: now }) as any; return { t: x.contracts, c: Object.fromEntries(x.rows.map((r: any) => [r.setup, r.contracts])) } }, open = Math.floor(now / STEP) * STEP - STEP;
-  const first = await ask(); assert.deepEqual(first.c, { ema: [], oi: [A], btc: [BTC] }); assert.deepEqual(first.t, { [A]: open, [BTC]: open }); const key = `asset:derivatives:5m:${A}`;
-  // its feed stops, its candles and the other coin's feed go on
-  q.set(now + 3600); for (const k of Object.keys(q.r.h[key])) if (+k > open) delete q.r.h[key][k]; await q.look(); const then = await ask(); assert.equal(then.t[A], open); assert.equal(then.t[BTC], open + 3600);
+test('it says of every row how old the futures figures are that its own rule reads (ERRORS M1897, M1935)', async () => {
+  const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), oi = (o = {}) => fig('dv_open_interest', 'change', 'below', 0, o), funding = fig('dv_funding', 'rate', 'below', 0), ema = fig('ema', 'ema', 'above', 0);
+  const rules = [rule('ema', '1h', [ema]), rule('oi', '1h', [oi()]), rule('btc', '1h', [ema, oi({ ticker: BTC })]), rule('funding', '1h', [funding]), rule('accounts', '1h', [fig('dv_long_short', 'ls', 'below', 0)]), rule('both', '1h', [funding, oi()]), rule('one_of', '1h', [{ ...oi(), or: [funding] }]), rule('or_price', '1h', [{ ...oi(), or: [ema] }]), rule('flow', '1h', [fig('dv_oi_flow', 'xl', 'above', 0)])];
+  const ask = async () => Object.fromEntries(((await Q.exchange({ rules, trades: [], since: now }) as any).rows).map((r: any) => [r.setup, r.contracts])), open = Math.floor(now / STEP) * STEP - STEP, h = () => q.r.h[`asset:derivatives:5m:${A}`];
+  assert.deepEqual(await ask(), { ema: {}, oi: { [A]: open }, btc: { [BTC]: open }, funding: { [A]: open }, accounts: { [A]: open }, both: { [A]: open }, one_of: { [A]: open }, or_price: {}, flow: { [A]: open } });
+  // the accounts alone stop coming, then open interest too: funding goes on, and so does a rule that reads it
+  const without = (k: number, from: number) => { for (const t of Object.keys(h())) if (+t > from) { const v = JSON.parse(h()[t]); v[k] = null; h()[t] = JSON.stringify(v) } }, later = open + 3600; q.set(now + 3600); without(11, open); without(9, open + 1800); await q.look();
+  assert.deepEqual(await ask(), { ema: {}, oi: { [A]: open + 1800 }, btc: { [BTC]: later }, funding: { [A]: later }, accounts: { [A]: open }, both: { [A]: open + 1800 }, one_of: { [A]: later }, or_price: {}, flow: { [A]: open + 1800 } });
+  // the whole contract is gone from Redis-Assets: as old as the published files' last candle, never "none" (ERRORS M1936)
+  for (const t of Object.keys(h())) delete h()[t]; q.room.coins.get(A)!.seen = ''; await q.look(); const gone = await ask(), files = gone.funding[A]; assert.ok(typeof files === 'number' && files < open, String(files)); assert.deepEqual([gone.oi, gone.accounts, gone.one_of], [{ [A]: files }, { [A]: files }, { [A]: files }]); assert.equal(gone.btc[BTC], later);
+});
+test('what a contract\'s indicator reads is seen from its own formula, of every one there is (ERRORS M1935)', () => {
+  const of = Object.fromEntries(ITEMS.filter(x => x.source === 'contract' && x.outs.length).map(x => [x.key, looksAt(x)])); assert.ok(Object.keys(of).length >= 15); assert.deepEqual([of.dv_open_interest, of.dv_funding, of.dv_long_short], [['oi'], ['fr'], ['ls']]);
+  for (const [k, v] of Object.entries(of)) assert.ok(v.length, `${k} reads nothing`);
 });
 test('the score of an hour ago is the same now as it was then: nothing of a candle that still ran is known before it closed (ERRORS M1874)', async () => {
   const rules = [...FIVE.map(r => ({ ...r, coins: [A, BTC] })), ...OFTEN], [then, later] = await Promise.all([0, 7 * 3600].map(async more => { const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now + more); await q.look(); return await new Setups(q.room).exchange({ rules, trades: [], since: now + more }) as any })); let seen = 0;

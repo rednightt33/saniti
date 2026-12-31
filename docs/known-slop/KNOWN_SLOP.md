@@ -1729,6 +1729,17 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1926 | Words made for one strategy told of all | KS-21, KS-35 |
 | M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
+| M1930 | One engine asked for what two know | KS-27 |
+| M1931 | No candle at all, left out of the search for the engine behind | KS-45 |
+| M1932 | A signal judged by the other engine | KS-27 |
+| M1933 | A feed that stopped, told as a market that did | KS-45 |
+| M1934 | Remembered before it was written, the third of three | KS-24, KS-45 |
+| M1935 | One moment for all figures of a contract | KS-21 |
+| M1936 | None left, told as back | KS-45 |
+| M1937 | A stand-in without an end | KS-45 |
+| M1938 | A message key without its moment | KS-20 |
+| M1939 | A share sent after its limit | KS-23 |
+| M1940 | A drag cut by a redraw | KS-10 |
 | M1941 | A question for the bullish patterns of a stock on 15m and 1h was answered with its whole card, daily and bearish ones too | KS-44 |
 | M1942 | A text chosen in an older answer was sent without that answer, and the question was answered from the newest list | KS-41, KS-44 |
 | M1943 | One broker's foreign clients at a loss: refused in a list of stocks, though the table by broker has the same figure | KS-24 |

@@ -213,7 +213,7 @@ export function start(api: Api & AiApi) {
   function standby(has: boolean) { const b = $<HTMLInputElement>('#bStand'); b.disabled = !has; b.checked = has && !chart.hidden().has('standby'); $('#lStand').title = has ? 'The time the setup waits for its other conditions' : 'Not on standby' }
   $('#bStand').onchange = e => chart.toggle('standby', (e.target as HTMLInputElement).checked);
   /** when a row that signals goes in: Merah at the open that has just come, a strategy of an AI trader five minutes later */
-  const goesIn = (r: Row) => { const after = S!.setups.find(q => q.id === r.setup)?.enters_after, c = tick(r.ticker)?.candle_t; return after && c ? `${hhmm(c + 300 + after)} WIB` : 'the next open' };
+  const goesIn = (r: Row) => S!.setups.find(q => q.id === r.setup)?.enters_after && r.enters_t ? `${hhmm(r.enters_t)} WIB` : 'the next open';
   function facts(r: Row | null, t: Trade | null) {
     const lv = $('#lv'), steps = $('#steps'), s = S!.settings;
     if (r) { const p = r.plan, q = r.side === 'long' ? 1 : -1; steps.innerHTML = '';

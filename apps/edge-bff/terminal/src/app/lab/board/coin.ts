@@ -2,6 +2,7 @@
    candles of any timeframe a column asks for. The contract follows the Terminal's own rules for a live row over a file (data/derivativeRows.ts). Pure: no page and no network. */
 import { barKey } from '../../../../../shared/price-rows';
 import { COLUMNS, DAY, type Row, Rows, STEP, sumRows } from '../../../data/derivativeRows';
+import { BANDS } from '../deriv/formulas';
 import { heldOn, type HeldRow } from '../deriv/held';
 import { type Bars, seriesOf } from './cell';
 import { figuresOf, isContract, type Params, paramsOf } from './columns';
@@ -175,7 +176,7 @@ const SETTLED = 300;
 export function span({ key, tf, p, back }: Read): number | null {
   const whole = paramsOf(key).filter(q => q.type === 'integer'), of = (q: { k: string; def: any }) => +(p[q.k] ?? q.def);
   if (key === 'dv_ls_zscore') return Math.max(...whole.map(q => (of(q) + 1) * DAY / TIMEFRAMES[tf])) + back;
-  const line = p.ref === 'Percentile' || p.ref === 'Standard deviation', used = whole.filter(q => q.k === 'ref_len' ? line : q.k === 'ref_avg' ? p.ref === 'Average' : true);
+  const line = p.ref === 'Percentile' || p.ref === 'Standard deviation', used = whole.filter(q => q.k === 'ref_len' ? line : q.k === 'ref_avg' ? p.ref === 'Average' || p.ref === BANDS : true);
   if (!isContract(key) && whole.some(q => !/^ref_/.test(q.k) && of(q) > q.def)) return null;
   return back + Math.max(SETTLED, used.reduce((n, q) => n + Math.max(0, of(q)), 0));
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import '../../src/app/lab/deriv/formulas';
 import { derivHooks } from '../../src/app/derivHooks';
-import { said } from '../../src/app/lab/deriv/index';
+import { said, unreadWhy } from '../../src/app/lab/deriv/index';
 import { migrateParams } from '../../src/data/typeChoice';
 import REG from '../../src/app/lab/deriv/registry.json';
 
@@ -24,8 +24,8 @@ const def = (key: string, inputs: any[] = []) => derivHooks.def!(own.find(r => r
 describe('the reference line', () => {
   it('is offered by every futures indicator it fits, with the same choices and any number', () => {
     const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout']);       // one is a distance in standard deviations itself, the others count a period
-    for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation']); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
-      if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(['up', 'lo']) }
+    for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation', ...(/^dv_(absorption|bubbles)$/.test(r.key) ? ['Bollinger Bands'] : [])]); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
+      if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(r.key === 'dv_absorption' ? ['up', 'lo', 'mid'] : ['up', 'lo']) }
   });
   /* UD1121 (the user 2026-12-31: "Kalau dia di luar band, warnanya jangan orange, tapi warnanya seperti liquidated USDT nih, which is lebih pekat", "Semua futures"), against the lines as they are drawn */
   it('a bar is full beyond the drawn line and pale within it, in its own colour, in every futures indicator: no orange, no switch', () => {
@@ -61,6 +61,15 @@ describe('the reference line', () => {
     for (const q of REFS) { const p = { ...q, big_len:100 }, a = run('dv_absorption', p), size = a.took.map((x: any) => x === null ? null : Math.abs(x)), from = size.findIndex((x: any) => x !== null), i = N - 1; expect(from).toBeGreaterThan(99); close(a.up[i], over(size, i, p)); expect(a.lo[i]).toBe(-a.up[i]); expect(run('dv_bubbles', p).shown).toEqual(a.big); expect(a.big).toEqual(size.map((x: any, k: number) => x === null ? null : a.up[k] !== null && x > a.up[k] ? 1 : 0));
       expect(run('dv_absorption', { ...p, big_pct:60, moved:90 }).big).toEqual(a.big) }                                                  // the two limits rest while a line marks
   });
+  it('of absorption can be Bollinger Bands (UD1146): the bars as they stand on either side of zero, their own average and spread, this candle counted in; marked is a bar beyond the band on its own side of zero', () => {
+    for (const q of [{}, { ref_avg:20, ref_sd:2 }, { ref_avg:7, ref_sd:1 }, { ref_avg:50, ref_sd:2.5, roll:4 }]) { const p = { ref:'Bollinger Bands', big_len:100, ...q }, n = q.ref_avg ?? 20, k = q.ref_sd ?? 2, a = run('dv_absorption', p), seen: number[] = [], at = { up:0, down:0, weak:0 };
+      a.took.forEach((x: number | null, i: number) => { if (x === null) { expect([a.big[i], a.up[i]]).toEqual([null, null]); return } seen.push(x); if (seen.length < n) { expect([a.big[i], a.up[i], a.lo[i], a.mid[i]]).toEqual([0, null, null, null]); return }
+        const w = seen.slice(-n), m = w.reduce((s, y) => s + y, 0) / n, sd = Math.sqrt(w.reduce((s, y) => s + (y - m) ** 2, 0) / n); close(a.up[i], m + k * sd); close(a.lo[i], m - k * sd); close(a.mid[i], m); const far = x > 0 ? x > m + k * sd : x < 0 && x < m - k * sd; expect(a.big[i], `${JSON.stringify(q)} ${i}`).toBe(+far); if (far) at[x > 0 ? 'up' : 'down']++; else if (x > 0 ? x < m - k * sd : x < 0 && x > m + k * sd) at.weak++ });
+      expect(Math.min(at.up, at.down), JSON.stringify(at)).toBeGreaterThan(q.ref_avg === 50 ? 3 : 8); expect(run('dv_bubbles', p).shown).toEqual(a.big); expect(run('dv_absorption', { ...p, big_pct:60, moved:90 }).big).toEqual(a.big) }
+    const p = { ...DEFAULTS.dv_absorption, plot:'Histogram', ref:'Bollinger Bands' }, d = def('dv_absorption'), lines = (x: any) => d.outsOf(x).filter((o: any) => o.mute).map((o: any) => o.k); expect([lines(p), lines({ ...p, ref:'Standard deviation' }), lines({ ...p, plot:'Line' }), lines({ ...p, ref:'Off' })]).toEqual([['up', 'lo', 'mid'], ['up', 'lo'], ['up', 'lo', 'mid'], []]);
+    expect(d.keys(p).map((x: any) => x[2])).toEqual(['Jual ditahan pembeli, di luar band', 'Jual ditahan, di dalam band', 'Beli ditahan penjual, di luar band', 'Beli ditahan, di dalam band']);
+    const raw = run('dv_absorption', { ...p, big_len:100 }), text = (i: number) => said('dv_absorption', i, raw, p, N - 1, 'ready', false).replace(/<[^>]*>/g, ''), first = raw.took.findIndex((x: any) => x !== null), hit = raw.big.findIndex((x: any) => x === 1); expect(text(hit)).toMatch(/^(Selling|Buying) absorbed, beyond the band · /); expect([unreadWhy('dv_absorption', raw, p, first + 3), unreadWhy('dv_absorption', raw, p, first + 19)]).toEqual(['not measured yet: the reference line needs 20 candles (4 so far)', '']);
+  });
   it('a bar is in full colour exactly where it stands beyond the line drawn, in every indicator and view', () => {
     let seen = 0, full = 0; const views = (r: any) => r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined];
     for (const r of own.filter(x => ['dv_liquidations', 'dv_trap', 'dv_taker_futures', 'dv_taker_spot', 'dv_absorption'].includes(x.key))) for (const show of views(r)) for (const q of [{ ref:'Off' }, ...REFS]) {
@@ -91,7 +100,7 @@ describe('what the pane says of it', () => {
   });
   it('shows a setting only where it does something', () => {
     const shown = (key: string, p: any) => def(key, own.find(r => r.key === key).params.map((q: any) => ({ key:q.k }))).inputs.filter((q: any) => !q.when || q.when(p)).map((q: any) => q.key).filter((k: string) => k !== 'legend');
-    expect(shown('dv_absorption', { ...off })).toEqual(['plot', 'roll', 'ref', 'big_pct', 'moved', 'big_len']); expect(shown('dv_absorption', { ref:'Standard deviation' })).toEqual(['plot', 'roll', 'ref', 'ref_sd', 'ref_len', 'big_len']); expect(shown('dv_absorption', avg)).toEqual(['plot', 'roll', 'ref', 'ref_avg', 'big_len']);
+    expect(shown('dv_absorption', { ...off })).toEqual(['plot', 'roll', 'ref', 'big_pct', 'moved', 'big_len']); expect(shown('dv_absorption', { ref:'Standard deviation' })).toEqual(['plot', 'roll', 'ref', 'ref_sd', 'ref_len', 'big_len']); expect(shown('dv_absorption', avg)).toEqual(['plot', 'roll', 'ref', 'ref_avg', 'big_len']); expect(shown('dv_absorption', { ref:'Bollinger Bands' })).toEqual(['plot', 'roll', 'ref', 'ref_avg', 'ref_sd', 'big_len']);
     expect(shown('dv_oi_flow', { ...pc, plot:'Line' })).toEqual(['plot', 'by', 'unit', 'roll']); expect(shown('dv_oi_flow', { ...pc, plot:'Histogram' })).toEqual(['plot', 'by', 'unit', 'roll', 'ref', 'ref_pct', 'ref_len']); expect(shown('dv_ls_top', off)).toEqual(['plot', 'ref']); expect(shown('dv_ls_top', pc)).toEqual(['plot', 'ref', 'ref_of', 'ref_pct', 'ref_len']);
     expect(def('dv_oi_flow').outsOf({ ...pc, plot:'Line' }).some((o: any) => o.mute)).toBe(false); expect(def('dv_trap').outsOf({ ...avg, plot:'Histogram' }).filter((o: any) => o.mute).map((o: any) => o.label)).toEqual(['Average line', 'Average line below zero']); expect(def('dv_trap').outsOf({ ...avg, show:'Long %' }).filter((o: any) => o.mute)).toHaveLength(1);
   });
