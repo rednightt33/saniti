@@ -101,7 +101,7 @@ export class Days {
   scale(c: Cond): number { const i = this.S.ind(c.i) as Ind; return c.with ? 1 : scaleOf(unitOf(i, i.f.find((f: Filter) => f.k === c.f)!, c.p)) }
   /** on which candles a condition held */
   holds(c: Cond, k: number): { on: Uint8Array; from: number; to: number } {
-    const S = this.S, no = (f: string, m: string): never => { throw new Refused(`conditions[${k}].${f}`, m) }, i = S.ind(c.i) as Ind, F = i.f.find((f: Filter) => f.k === c.f)!; if (c.after !== undefined) no('after', 'One after the other is asked of many stocks: ask which stocks, or for the days of one condition.'); if (ranks(c) || c.avg || c.place) no('op', 'Over time a condition is a number, a line or an event of the stock itself: no average of a group, no place among stocks and no ranking.');
+    const S = this.S, no = (f: string, m: string): never => { throw new Refused(`conditions[${k}].${f}`, m) }, i = S.ind(c.i) as Ind, F = i.f.find((f: Filter) => f.k === c.f)!; if (c.after !== undefined) no('after', 'One after the other is asked of many stocks. Over the days of one stock take one condition, the last thing that happened, with after null: "breakout, lalu bertahan" is the breakout that held.'); if (ranks(c) || c.avg || c.place) no('op', 'Over time a condition is a number, a line or an event of the stock itself: no average of a group, no place among stocks and no ranking.');
     if (F.kind === 'number') {
       const x = this.num(c), y = c.with ? this.num({ ...c.with.c, tf: c.tf }) : null, scale = this.scale(c); let from = Math.max(x.from, y?.from ?? 0), to = Math.min(x.to, y?.to ?? this.N);
       if (c.past) { const p = this.against(c, x); return p }

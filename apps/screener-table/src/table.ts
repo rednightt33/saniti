@@ -20,7 +20,7 @@ import { NOBODY, brokerKey } from './keys.ts';
 export const FORMAT = 1;
 export const GROUPS = ['tech', 'mtf', 'flow', 'trade', 'past'] as const;
 /** and one for each shorter timeframe: tech-4h, tech-1h, tech-15m */
-export type GroupName = typeof GROUPS[number] | `tech-${string}`;
+export type GroupName = typeof GROUPS[number] | /** the Terminal's own indicators of a share (own.ts) */ 'own' | `tech-${string}`;
 export type Block = [offset: number, stocks: number, width: number];
 export interface TableFile { id: string; made_at: string; tickers: string[]; index: Record<string, Block>; meta: any }
 

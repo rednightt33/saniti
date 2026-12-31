@@ -448,7 +448,19 @@
   "three_white_soldiers.s1": "Three White Soldiers: three long up candles in a row",
   "three_black_crows.s1": "Three Black Crows: three long down candles in a row",
   "cp": "=with a potential {name} on the chart, {pick}",
-  "cp_any": "=with {name} on the chart, {pick}"
+  "cp_any": "=with {name} on the chart, {pick}",
+  "FL902.s1": "strong breakout {pick} of the {level} (3 or more of 5 supports)",
+  "FL902.s2": "breakout {pick} of the {level} that held 5 days",
+  "FL902.s3": "breakout {pick} of the {level} that failed",
+  "FL902.s4": "retest that held after a breakout {pick} of the {level}",
+  "FL902.n1": "supports of the breakout now running (+ up, − down)",
+  "FL903.s1": "large aggressive selling {over} that buyers took in",
+  "FL903.s2": "large aggressive buying {over} that sellers took in",
+  "FL903.n1": "aggressive trading {over} that did not move the price (+ selling, − buying)",
+  "FL901.s1": "=whose buyers are running out (3 or more of 5 signs)",
+  "FL901.s2": "=whose sellers are running out (3 or more of 5 signs)",
+  "FL901.n1": "signs that buyers are running out, of 5",
+  "FL901.n2": "signs that sellers are running out, of 5"
  },
  "past": {
   "FL58.n1": "where buyers were in more of a hurry|where sellers were in more of a hurry|where buyers or sellers were in more of a hurry",

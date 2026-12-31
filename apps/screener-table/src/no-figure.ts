@@ -7,7 +7,7 @@ import { Refused } from './screen.ts';
 export interface Bare { said: string; t: Term }
 export const isBare = (t: Pick<Term, 'k'>): boolean => t.k === 'near' || t.k === 'none';
 /** those a question holds, as they stand in it */
-export const bareIn = (q: string, isStock: (t: string) => boolean): Bare[] => wordsIn(q, isStock).filter(([, t]) => isBare(t)).map(([said, t]) => ({ said, t }));
+export const bareIn = (q: string, isStock: (t: string) => boolean, coin = false): Bare[] => wordsIn(q, isStock, coin).filter(([, t]) => isBare(t)).map(([said, t]) => ({ said, t }));
 const idsOf = (t: Term, coin: boolean): string[] => ((coin ? t.c : t.i) ?? []).map(x => itemOf(x).id), quoted = (xs: readonly Bare[]) => xs.map(x => `"${x.said}"`).join(', ');
 /** what the model is told of them, right before the question; `nameOf`: an indicator's name in its dictionary, for the questions offered instead */
 export function toldBare(xs: readonly Bare[], nameOf: (id: string) => string | undefined, coin = false): string {

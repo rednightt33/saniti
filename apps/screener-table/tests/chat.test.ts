@@ -1,5 +1,6 @@
 /* The AI Screener's reading of a question (src/chat.ts, src/model.ts), without a model and without a table: what the model writes becomes the request the page sends, a wrong answer is refused in the
    model's own names with the way out, tried once more, and never more than that. */
+import { allSeries } from '../src/series-at.ts';
 import { MARKET, withoutContext } from '../src/context.ts';
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
@@ -12,7 +13,7 @@ import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } fro
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
 
-const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day, frame = { through: '2026-12-23', per_year: 1765, window: 1500 };
+const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = allSeries().day, frame = { through: '2026-12-23', per_year: 1765, window: 1500 };
 const rows = [['AAAA', 'Financials', 'Banks', ['LQ45', 'IDX30'], ['PRAJOGO-PANGESTU']], ['BBBB', 'Energy', 'Coal', ['LQ45'], []], ['CCCC', 'Properties & Real Estate', 'Real Estate Management & Development', [], []]].map(([ticker, sector, industry, indices, groups]) => ({ ticker, name: ticker, sector, industry, indices, groups, remarks: [] }));
 const S = new Screener({ file: { id: 'names', meta: { rows, same: {}, waiting: {}, empty: [], day, frames: { '4h': frame, '1h': frame, '15m': frame }, brokers: [{ code: 'YP', name: 'Broker YP' }], lists: [{ kind: 'KONGLO', code: 'PRAJOGO-PANGESTU', name: 'Prajogo Pangestu' }] } }, at: new Map(rows.map((r, k) => [r.ticker, k])), keys: () => cat.indicators.map((i: any) => `${i.id}.n1`), width: () => 21, read: () => null } as any, cat);
 const C = (x: Record<string, unknown>) => ({ i: 'I13', f: 'n1', op: 'below', v: x.average_of || x.value_of ? null : 30, v2: null, within: null, set: [], broker: null, second: null, pick: null, tf: 'daily', change: 0, average_of: null, ...x }), none = { sectors: [], industries: [], indices: [], groups: [], cap_from: null, cap_to: null, value_from: null, price_from: null, radar: [] };

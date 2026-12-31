@@ -658,7 +658,7 @@ python -m venv /tmp/edge-venv
 EDGE_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:55432/postgres /tmp/edge-venv/bin/python -m pytest -q
 ```
 
-Without that address every test that needs the database is "skipped", which says nothing about the change (ERRORS M1854). A cloud session holds Postgres 16 and needs no download:
+Without that address every test that needs the database is "skipped", which says nothing about the change (ERRORS M1856). A cloud session holds Postgres 16 and needs no download:
 
 ```bash
 PB=/usr/lib/postgresql/16/bin; D=$(mktemp -d); chown postgres $D

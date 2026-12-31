@@ -257,3 +257,6 @@ added to a ranking, was written rightly and refused here alone, for the trial ho
 
 `free.mjs` (`"set": "free"`; 30 December 2026, DeepSeek V4.1 Flash 1017 Low, five questions, US$ 0.005 together): the one table and what an answer is changed into (EXEC UD1092). The user's own follow-up that had found no answer (ERRORS M1821), a table of banks, two columns more of it, and the sectors that rise while IHSG falls were read as meant, four of the five questions with one call, in 4 to 26 s; the sectors were cut off once and
 took 33 s. "Asing lewat broker mana yang paling sering beli BBCA" was read as how much, not how often: put right by the program (ERRORS M1823).
+
+
+`own.mjs` (`"set": "own"`; 31 December 2026, DeepSeek V4.1 Flash 1214 High, US$ 0.02 for four): the Terminal's own indicators of a share in the words of a trader (EXEC UD1105). The first round found the ranking beside its own event (ERRORS M1855); asked again it ranks alone, and "breakoutnya gagal minggu ini tapi RSI masih di atas 50" is read right. The fifth is over the days of one stock and needs the service: this trial has no calculator.

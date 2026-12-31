@@ -8,8 +8,10 @@
 import { createHash } from 'node:crypto';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { universeAttributes, tickerCalc, type TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
-import { readPast, readSeries } from './build.ts';
-import { KEEP, bindAll, compute, everyBar, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
+import { readPast } from './build.ts';
+import { allSeries } from './series-at.ts';
+import { bindAll } from '../../edge-bff/shared/own-bar.ts';
+import { KEEP, compute, everyBar, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
 import { USUAL_PAST, exactly } from './exact.ts';
 import { flowDefaults } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { periodOf } from './flows.ts';
@@ -35,9 +37,9 @@ export const alone = <T,>(work: () => Promise<T>, long = false): Promise<T> => {
 /** gives others their turn when a slice of work is over */
 export const pause = () => { let t = performance.now(); return async (): Promise<void> => { if (performance.now() - t > SLICE_MS) { await new Promise(next => setImmediate(next)); t = performance.now() } } };
 
-let known: Map<string, SeriesDef> | null = null; const tech = (): Map<string, SeriesDef> => known ??= new Map(readSeries().series.filter(s => s.group === 'tech').map(s => [s.key, s]));
+let known: Map<string, SeriesDef> | null = null; const tech = (): Map<string, SeriesDef> => known ??= new Map(allSeries().series.filter(s => s.group === 'tech').map(s => [s.key, s]));
 /** the figures of brokers' trades by their names: those made of net buying and the value traded are worked out from the broker sums with any setting, and of any day (net.ts) */
-let pasts: Map<string, readonly [PastKind, number]> | null = null, flown: Map<string, SeriesDef> | null = null; const flowing = (): Map<string, SeriesDef> => flown ??= new Map(readSeries().series.filter(s => flowRef(s)).map(s => [s.key, s]));
+let pasts: Map<string, readonly [PastKind, number]> | null = null, flown: Map<string, SeriesDef> | null = null; const flowing = (): Map<string, SeriesDef> => flown ??= new Map(allSeries().series.filter(s => flowRef(s)).map(s => [s.key, s]));
 /** of each figure of brokers' trades one series, for what there is of a past day */
 const firsts = (): string[] => { const seen = new Set<string>(); return [...flowing()].flatMap(([k, d]) => { const i = k.split('.')[0]; if (d.broker || seen.has(i)) return []; seen.add(i); return [k] }) };
 /** whether a series is one of the day's prices */
@@ -70,7 +72,7 @@ export function longer(b: TickerBars, every: 'week' | 'month'): TickerBars {
 }
 /** series bound to the bars up to a market day, of a day or of a longer candle */
 export function boundTo(keys: readonly string[], bars: Bars, to: number, tf?: string): Bound[] {
-  const defs = keys.flatMap(k => { const y = partsOf(k); return defAt(y.k, y.past) ?? [] }), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, readSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
+  const defs = keys.flatMap(k => { const y = partsOf(k); return defAt(y.k, y.past) ?? [] }), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, allSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
 }
 
 /** what `ON` holds of a line: crossed above, crossed below, stood above, stood below; of a signal the first alone */
@@ -98,7 +100,7 @@ export class Made {
   /** the name a series that was made is kept under: one of the broker sums belongs to the days they had */
   private at(key: string): string { return flowRef(seriesOf(partsOf(key).k)) ? `${key} ${this.net?.()?.flows.id}` : key }
   /** over how many days a series is made here; 0: it is not */
-  width(key: string): number { const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= readSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  width(key: string): number { const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= allSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
   /** the name of a condition's series with settings of its own */
   named(...x: Parameters<typeof ownSeries>): string | null { const k = ownSeries(...x); return k?.includes('*') && !this.width(k) ? null : k }
   keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys(), ...firsts().filter(k => this.sums(k))] : [] }

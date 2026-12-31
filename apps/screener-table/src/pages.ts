@@ -10,7 +10,7 @@ import { sector } from './page-sector.ts';
 export const PAGES: Record<string, Page> = { broker_pnl: brokerPnl, sector, leaderboard };
 export type { PageDocs } from './page.ts';
 /** the indicators that read a page's files (of one page: `from`), and why they have no shorter candles */
-export const pageInds = (cat: { indicators: Ind[] }, from?: string): PageInd[] => (cat.indicators as PageInd[]).filter(i => from ? i.from === from : i.from);
+export const pageInds = (cat: { indicators: Ind[] }, from?: string): PageInd[] => (cat.indicators as PageInd[]).filter(i => from ? i.from === from : i.from! in PAGES);
 export const DAY_ONLY = 'a figure of whole trading days';
 /** Every series of the pages' indicators. A file that is not there leaves its series empty, and the Screener tells that they wait for their data */
 export const pageSeries = (cat: { indicators: Ind[] }, docs: PageDocs, tickers: readonly string[]): Series[] => Object.entries(PAGES).flatMap(([k, p]) => p.series(pageInds(cat, k), docs, tickers));

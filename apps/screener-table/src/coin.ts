@@ -22,7 +22,7 @@ import { COIN_STATE_RULE, WhichOne, agrees, asOn, asOpened, itemOf, kept, meantB
 import { defaultsOf, drawnAs, type Row } from './states.ts';
 import { isState, type Lim, type State } from '../../edge-bff/shared/state-names.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
-import { defOf, readSeries, seriesAt } from './series-at.ts';
+import { allSeries, defOf, readSeries, seriesAt } from './series-at.ts';
 import { tellWords, type Told } from './words.ts';
 
 /** the chart in front, as the page tells it: a coin and its candles. `t` is its code on EDGE (catalog/instrument_codes.json `asset`) */
@@ -51,7 +51,7 @@ type Entry = Omit<Ind, 'f'> & { id: string; h: string; n: string; s?: string; g:
 /** the windows of a figure against its own past, those of the Reference line on the chart */
 const PAST: Record<'sd' | 'pct' | 'avg', [number | null, number]> = { sd: [2, 100], pct: [95, 100], avg: [null, 20] };
 /** what only days, several timeframes at once or other stocks give */
-const NOT_HERE = new Set(Object.keys(readSeries().day)), DATED = /\b(?:weeks?|months?|years?)\b/i, money = (u: string | undefined) => u === undefined ? undefined : u.startsWith('Rp') ? `US$${u.slice(2)}` : u === 'shares' ? 'coins' : u;
+const NOT_HERE = new Set(Object.keys(allSeries().day)), DATED = /\b(?:weeks?|months?|years?)\b/i, money = (u: string | undefined) => u === undefined ? undefined : u.startsWith('Rp') ? `US$${u.slice(2)}` : u === 'shares' ? 'coins' : u;
 const lone = new Map<string, boolean>(); /** its series read prices alone */ const pricesAlone = (id: string): boolean => { if (!lone.size) for (const s of readSeries().series) { const i = s.key.split('.')[0], ok = s.group === 'tech' && !JSON.stringify(s).includes('vs_index'); lone.set(i, (lone.get(i) ?? true) && ok) } return !!lone.get(id) && !NOT_HERE.has(id) };
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** The trap over other days than the published 3 is counted from finer rows, which the chart of that indicator alone has loaded */
@@ -207,7 +207,7 @@ const names = (c: Coin): string[] => [c.name, c.full, c.pair, c.t, c.t.split(':'
 export async function questionOfCoin(q: string, turns: readonly CoinTurn[], b: Book, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt: string, selected = ''): Promise<CoinAsked> {
   const c = b.coin, messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id'; const last = turns.findLast(t => t.ask?.conds.length)?.ask;
   for (const t of turns.slice(-6)) { const base = { stock: c.name, conditions: t.ask?.conds.map(x => sayCond(b, x)) ?? [] }, was = !t.ask ? { answer: 'cannot', note: t.said ?? '' } : t.alike ? { answer: 'days', stock: c.name, conditions: [], like: { stock: c.name, figures: [], count: 10 } } : t.seek?.levels ? { answer: 'stock', stock: c.name, part: 'levels' } : t.seek?.big ? { answer: 'stock', stock: c.name, part: 'why', over: `${t.seek.big}x` } : t.seek?.test ? { answer: 'test', ...base, test: t.seek.test } : t.seek?.now ? { answer: 'table', stock: c.name, table: { shape: 'figures', figures: base.conditions } } : { answer: 'days', ...base }; messages.push({ role: 'user', content: t.q }, { role: 'assistant', content: JSON.stringify(was) }) }
-  const bare = bareIn(q, () => false), namesOf = (id: string) => { const i = b.inds.get(id); return !!i && namesIt(q, i) }, terms = termsIn(q, () => false).filter(t => !isBare(t)), heard: Words = i => [...turns.map(t => t.q).filter(t => namesIt(t, i)), q].join(' ; '); messages.push({ role: 'user', content: toldCoin(b) + toldTerms(terms, true) + toldBare(bare, i => b.inds.get(i)?.n, true) + (selected ? `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n` : '') + q });
+  const bare = bareIn(q, () => false, true), namesOf = (id: string) => { const i = b.inds.get(id); return !!i && namesIt(q, i) }, terms = termsIn(q, () => false, true).filter(t => !isBare(t)), heard: Words = i => [...turns.map(t => t.q).filter(t => namesIt(t, i)), q].join(' ; '); messages.push({ role: 'user', content: toldCoin(b) + toldTerms(terms, true) + toldBare(bare, i => b.inds.get(i)?.n, true) + (selected ? `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n` : '') + q });
   const named = framed(q), own = TFS[c.tf].s, tf = named && TFS[named].s >= own ? named : c.tf, finer = named && TFS[named].s < own ? { finer: named } : {}, ask = (conds: CoinCond[] = [], said?: Said): CoinAsk => ({ logic: conds.length > 1 && (said?.logic === 'any' || said?.logic === 'some') ? said.logic : 'all', need: said?.logic === 'some' && Number.isInteger(said.need) && said.need >= 1 && said.need <= Math.max(1, conds.length) ? said.need : 1, conds, uni: { only: [c.t] }, tf });
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
