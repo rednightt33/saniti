@@ -100,7 +100,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   }
   const atHome = () => Math.abs(z.x0 - V!.home[0]) < .01 && Math.abs(z.x1 - V!.home[1]) < .01;
   const F = (): DWin => ({ x0: LEFT, x1: V!.now + RIGHT, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
-  /** once: bound again with every state that comes, a drag, a stretch or a box under way lost its beginning (ERRORS M1929; board/chart.ts does the same) */
+  /** once: bound again with every state that comes, a drag, a stretch or a box under way lost its beginning (ERRORS M1940; board/chart.ts does the same) */
   let bound = false; function bind() {
     if (bound) { zoomSync(host); return } bound = true;
     dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return V!.now }, keep: 3 }, autoY: () => yAuto,

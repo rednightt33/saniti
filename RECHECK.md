@@ -859,7 +859,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | beta | M1924 | 0 |
 | `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | beta | M1925 | 0 |
 | `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | beta | M1926 | 0 |
-| `review_20261231-strategy/M1929` | A drag on the chart was cut when a new state came | `76af13c48` | branch | M1929 | 0 |
+| `review_20261231-strategy/M1940` | A drag on the chart was cut when a new state came | `76af13c48` | branch | M1940 | 0 |
 | `review_20261231-strategy/M1930` | No chart of HYPE could be drawn while Merah's engine was silent | `76af13c48` | branch | M1930 | 0 |
 | `review_20261231-strategy/M1931` | An engine that answered without a candle was never told as stopped | `76af13c48` | branch | M1931 | 0 |
 | `review_20261231-strategy/M1932` | Merah's signals were marked as taken back while its engine started | `76af13c48` | branch | M1932 | 0 |

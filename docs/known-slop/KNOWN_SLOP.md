@@ -1729,7 +1729,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1926 | Words made for one strategy told of all | KS-21, KS-35 |
 | M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
-| M1929 | A drag cut by a redraw | KS-10 |
+| M1940 | A drag cut by a redraw | KS-10 |
 | M1930 | One engine asked for what two know | KS-27 |
 | M1931 | No candle at all, left out of the search for the engine behind | KS-45 |
 | M1932 | A signal judged by the other engine | KS-27 |

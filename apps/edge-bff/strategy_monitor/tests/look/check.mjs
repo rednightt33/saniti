@@ -474,7 +474,7 @@ async function held() {
   await p.click('[data-t=trades]'); await p.waitForTimeout(300); await set({ behind: ['Merah A', 'Merah C'] }); await p.waitForTimeout(5400); ok('HELD one engine of two stands still: whose rows are old, and that the others go on', /The engine of Merah A, Merah C stopped\..*The others go on/.test(await T('#banner')) && /Stopped/.test(await T('#pill')), await T('#banner')); await set({ behind: [] });
   await p.close(); await set({ added: '' });
 }
-/** the chart is moved, and its price axis stretched, while new states come and it is drawn again: neither lets go (ERRORS M1929) */
+/** the chart is moved, and its price axis stretched, while new states come and it is drawn again: neither lets go (ERRORS M1940) */
 async function drags() {
   await set({ moment: 'wait' }); const p = await open(); await p.click('#tw tr[data-id="CRYPTO:HYPE|merah_a"]'); await p.waitForTimeout(500); const V = () => p.evaluate(() => document.querySelector('#cvw').dataset.view.split(',').map(Number)), c = await p.locator('#cvw').boundingBox(), y = c.y + 150, drawn = async () => (await calls()).filter(q => /GET \/(bars|chart)/.test(q)).length;
   await p.mouse.move(c.x + 300, y); await p.mouse.down(); await p.mouse.move(c.x + 330, y, { steps: 3 }); await calls(); await set({ moment: 'later' }); await p.waitForTimeout(5600); const n = await drawn(), a = await V(); await p.mouse.move(c.x + 480, y, { steps: 6 }); const b = await V(); await p.waitForTimeout(200); await p.mouse.up(); await settled(p);

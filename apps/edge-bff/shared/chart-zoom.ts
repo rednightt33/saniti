@@ -755,7 +755,7 @@ export function dateZoom(host: Host, o: DateBind) {
   (host as any).__zoomShift = (d: number) => { for (const w of [drag?.V, V0, gl.tgt, gl.from] as ({ x0?: number; x1?: number } | null | undefined)[]) if (w && w.x0 !== undefined && w.x1 !== undefined) { w.x0 += d; w.x1 += d } };
   sync();
 }
-/** the dates of a date chart got other places (its data begins `d` places later or earlier): a drag, a finger or a glide under way goes on from where it stands, not from the place it began at (ERRORS M1929) */
+/** the dates of a date chart got other places (its data begins `d` places later or earlier): a drag, a finger or a glide under way goes on from where it stands, not from the place it began at (ERRORS M1940) */
 export const zoomShift = (host: HTMLElement, d: number) => (host as any).__zoomShift?.(d);
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
 /** ends a glide where it is: a page's own keys start from the view that is drawn, as a press of the pointer does */

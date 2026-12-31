@@ -85129,19 +85129,19 @@
    "from": "fix"
   },
   {
-   "key": "review_20261231-strategy/M1929",
-   "finding_id": "M1929",
+   "key": "review_20261231-strategy/M1940",
+   "finding_id": "M1940",
    "title": "A drag on the chart was cut when a new state came",
    "errors": [
-    "M1929"
+    "M1940"
    ],
    "finding": "A review of the code the user ordered (/code-review, 2026-12-31): moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.",
-   "fix_note": "ERRORS M1929, Solution",
+   "fix_note": "ERRORS M1940, Solution",
    "author_test": "By its author only: look check part `drags` (on the code before, the chart stood still after the new state); `terminal/tests/data/date_zoom_auto.test.ts`",
    "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1929",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1940",
    "run": "review_20261231-strategy",
    "open_row": "",
    "recheck": [],

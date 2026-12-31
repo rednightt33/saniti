@@ -38,7 +38,7 @@ describe('a date chart whose value axis is automatic', () => {
     expect(seen!.x0).toBeCloseTo(20); expect(seen!.x1).toBeCloseTo(60); expect(seen!.y1).toBeCloseTo(6); expect(seen!.y0).toBeCloseTo(-4);
     expect([a.z.x0, a.z.x1, a.z.y0, a.z.y1].map(v => +v!.toFixed(6))).toEqual([20, 60, -1, 1]);
   });
-  it('data that begins at another place moves a drag under way with it (ERRORS M1929)', () => {
+  it('data that begins at another place moves a drag under way with it (ERRORS M1940)', () => {
     const a = chart({ auto:() => true }), h = a.host; h.onpointerdown(a.at(50, 50, { type:'pointerdown' })); h.onpointermove(a.at(60, 50)); expect(a.z.x0).toBeCloseTo(-10);
     a.z.x0 -= 1; a.z.x1 -= 1; zoomShift(h, -1); h.onpointermove(a.at(70, 50)); expect([a.z.x0, a.z.x1].map(v => +v.toFixed(6))).toEqual([-21, 79]); h.onpointerup(a.at(70, 50, { type:'pointercancel' }));
     zoomShift({} as any, 5);

@@ -26021,6 +26021,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
+### M1940 — A drag on the chart was cut when a new state came (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+
+- **Symptom:** moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.
+- **Root cause (verified: the test below fails without the fix):** `chart.show` bound the shared gestures anew at every drawing (`shared/chart-zoom.ts` `dateZoom`), and the new binding knows nothing of a drag under way. Since ERRORS M1928 the price of every AI coin moves at every state, so the chart is drawn again every five seconds and not only at a candle's close.
+- **Class:** KS-10: a redraw under a gesture. The lab's Indicators tab had met it and binds once (`board/chart.ts`). The charts of the other pages bind anew too, with data that changes once a day.
+- **Solution (permanent):** the gestures are bound once and read the chart as it is; and where the data begins at another candle, a drag, a finger or a glide under way goes on from where it stands (`zoomShift`, both charts of the page).
+- **Test:** look check part `drags` (on the code before, the chart stood still after the new state); `terminal/tests/data/date_zoom_auto.test.ts`
+- **Not covered:** the date charts of the other pages, should their data ever change every few seconds.
+
 ### M1939 — Trading settings showed too low a risk for a coin (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
 
 - **Symptom:** with 8% saved, 3 typed read "3.75% on ETH", and a trade would have risked 5%.
@@ -26110,15 +26119,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the candles come from the engine that answers and has read as far as the coin is shown, else from the other; the panes of a setup stand at the candle of its own engine and are kept while that one is away.
 - **Test:** `test_the_candles_of_a_coin_two_engines_read_come_from_the_one_that_goes_on`
 - **Not covered:** a chart of Merah's own panes that nobody had opened before its engine fell silent.
-
-### M1929 — A drag on the chart was cut when a new state came (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
-
-- **Symptom:** moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.
-- **Root cause (verified: the test below fails without the fix):** `chart.show` bound the shared gestures anew at every drawing (`shared/chart-zoom.ts` `dateZoom`), and the new binding knows nothing of a drag under way. Since ERRORS M1928 the price of every AI coin moves at every state, so the chart is drawn again every five seconds and not only at a candle's close.
-- **Class:** KS-10: a redraw under a gesture. The lab's Indicators tab had met it and binds once (`board/chart.ts`). The charts of the other pages bind anew too, with data that changes once a day.
-- **Solution (permanent):** the gestures are bound once and read the chart as it is; and where the data begins at another candle, a drag, a finger or a glide under way goes on from where it stands (`zoomShift`, both charts of the page).
-- **Test:** look check part `drags` (on the code before, the chart stood still after the new state); `terminal/tests/data/date_zoom_auto.test.ts`
-- **Not covered:** the date charts of the other pages, should their data ever change every few seconds.
 
 ### M1926 — The page said another moment, another side or another figure than what happens (found 2026-12-31 by a check of the Strategy Monitor the user handed in, M1892, M1898 of the file; C3.7, C3.8, E5.3 to E5.5, E5.10, E5.11, made again by the main agent; fixed in `3badf8b66`, `eaf41ea81`, on the beta since 2026-12-31 16:07 UTC (`6f7451a3c`); tested by its author only)
 
