@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: what the three Seekers of a call brought
+
+- **The user's go (2026-12-31 WIB):** "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.", to the draft shown to them.
+- **`20261231_130_ai_trader_seekers.sql`** (sha256 `78cf7cc7…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (06:11 UTC), before the engine and the gateway of this change. `ai_trader.account` + `must_seek` (true; false for `claude-1`, `claude-5`, `claude-5-old`); `ai_trader.handoff` + `research jsonb` (a list, at most 16,000 bytes) and `research_skipped text`, both empty on the 213 handovers there were.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: a strategy is launched on the coins that meet the least figures by themselves; four strategies stopped
 
 - **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin".

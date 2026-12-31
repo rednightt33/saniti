@@ -32483,6 +32483,15 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Tiga Seeker di setiap panggilan Claude 2-4 dan 6-10 (user 2026-12-31: "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.")
+
+- **Asalnya:** dalam 24 jam sampai 31 Des 05:47 UTC, Claude 6-10 bekerja sekitar 11% dari harinya, Seeker disebut di 13 dari 46 serah terima, dan 43 dari 82 indikator belum disebut di uji AI mana pun.
+- **Isinya** (`task/seekers.md`): Seeker 1 titik awal tema, Seeker 2 sudut baru, Seeker 3 kelanjutannya. Arah long atau short mengikuti tema dan datanya, tidak ditentukan di awal (koreksi user). Minimal tiga putaran. Lebih dari separuh trade sama dengan AI lain = ide kembar, tidak dihitung temuan baru. Pemeta, Tester dan Risk Manager tetap hanya untuk 6-10 (`task/subagents.md`). Claude 1 dan 5 tetap bebas.
+- **Yang dijaga EDGE, bukan hanya teks:** `hand_over` ditolak bila `research` tidak menyebut ketiga Seeker (`account.must_seek`), kecuali alasannya ditulis di `research_skipped`: ada posisi yang butuh keputusan saat itu juga, atau panggilannya khusus permintaan pemilik (yang kedua tambahan pembuatnya, disebut ke user). Jumlah putaran dicatat, tidak ditolak.
+- **Yang diturunkan dari data:** `read_journal` menulis NOT TRIED YET (indikator yang belum disebut di uji AI mana pun, yang belum di uji AI ini, dan jumlah ujinya per timeframe) dan petunjuk terakhir tiap Seeker.
+- **Teks Claude 2** hampir menyentuh batas 65.536 byte: bagian yang bukan kata pemilik diringkas (`task/text.py` `SHORT`).
+- **Tidak dipasang:** jeda paling lama dua jam antar panggilan (belum disetujui).
+
 ### Syarat wajib dinilai per koin, 80% dari CI di atas nol (user 2026-12-31: "ok, perbaiki pengamannya, lalu pasang 20/80 per koin")
 
 - **Asalnya:** user melihat strategi yang tetap "launched" di koin yang CI-nya negatif. Terbukti: syarat dinilai dari semua koin digabung, jadi koin yang rugi ikut jalan karena koin lain untung (XMR di `sempit_tembus_ramai` v2, −0,27R dari 11 trade).
