@@ -38,11 +38,12 @@ export async function readLive(redis: Redis, ticker: string, now = Date.now() / 
   const got = await redis.pipeline([...TIMEFRAMES.map(tf => ['HGETALL', `asset:bars:${tf}:${ticker}`]), ['HGETALL', `asset:derivatives:5m:${ticker}`], ['HGETALL', `asset:spot_taker:5m:${ticker}`], ['HGETALL', `asset:funding:${ticker}`]]), h = got.map(hash), n = TIMEFRAMES.length;
   return { bars: Object.fromEntries(TIMEFRAMES.map((tf, k) => [tf, Object.entries(h[k]).map(([b, x]) => candle(b, x)).filter((x): x is LiveRow => !!x).sort((a, z) => a.b - z.b)])), contract: contractRows(h[n], h[n + 1], h[n + 2], now) };
 }
-/** the newest two closed 5 minutes of every coin, in one round trip: whether anything has to be read again */
-export async function glance(redis: Redis, tickers: readonly string[], now = Date.now() / 1000): Promise<string[]> {
-  const open = Math.floor(now / STEP) * STEP, opens = [open - STEP, open - 2 * STEP].map(String);
-  const got = await redis.pipeline(tickers.flatMap(t => [`asset:bars:5m:${t}`, `asset:derivatives:5m:${t}`, `asset:spot_taker:5m:${t}`].map(k => ['HMGET', k, ...opens])));
-  return tickers.map((_, i) => got.slice(3 * i, 3 * i + 3).map(r => { if (r instanceof RedisReplyError) throw r; return JSON.stringify(r) }).join('|'));
+/** the newest two closed 5 minutes of every coin, in one round trip: `mark`, whether anything has to be read again. `now`: its 5 minutes that run, which move the price and nothing that is computed */
+export interface Glance { mark: string; now: LiveRow | null }
+export async function glance(redis: Redis, tickers: readonly string[], now = Date.now() / 1000): Promise<Glance[]> {
+  const open = Math.floor(now / STEP) * STEP, opens = [open - STEP, open - 2 * STEP].map(String), n = 4;
+  const got = await redis.pipeline(tickers.flatMap(t => [...[`asset:bars:5m:${t}`, `asset:derivatives:5m:${t}`, `asset:spot_taker:5m:${t}`].map(k => ['HMGET', k, ...opens]), ['HMGET', `asset:bars:5m:${t}`, String(open)]]));
+  return tickers.map((_, i) => { const mine = got.slice(n * i, n * (i + 1)).map(r => { if (r instanceof RedisReplyError) throw r; return r }), run = (mine[3] as unknown[] | null)?.[0]; return { mark: mine.slice(0, 3).map(r => JSON.stringify(r)).join('|'), now: run ? candle(String(open), String(run)) : null } });
 }
 /** which of `tickers` have a perpetual contract whose 5 minutes are recorded */
 export async function withContract(redis: Redis, tickers: readonly string[]): Promise<string[]> {
@@ -50,15 +51,16 @@ export async function withContract(redis: Redis, tickers: readonly string[]): Pr
   return tickers.filter((_, i) => { const r = got[i]; if (r instanceof RedisReplyError) throw r; return Number(r) > 0 });
 }
 
-export interface Joined { bars: Bars; live: number; /** live candles are there and do not lead back to the published ones */ gap: boolean; forming: number | null }
+export interface Joined { bars: Bars; live: number; /** live candles are there and do not lead back to the published ones */ gap: boolean; forming: number | null; /** the candle that runs: when it opened, and at what price */ running: Running | null }
+export interface Running { t: number; o: number }
 export function join(stored: Bars, rows: readonly LiveRow[], keep: number): Joined {
-  const bars = slice(stored, Math.max(0, stored.t.length - keep)); let last = bars.t.at(-1) ?? null, live = 0, gap = false, forming: number | null = null;
+  const bars = slice(stored, Math.max(0, stored.t.length - keep)); let last = bars.t.at(-1) ?? null, live = 0, gap = false, forming: number | null = null, running: Running | null = null;
   for (const x of rows) {
     if (last !== null && x.b <= last) continue;
     if (last === null || x.p !== last) { gap = true; break }
-    if (!x.closed) { forming = x.row[3]; break }
+    if (!x.closed) { forming = x.row[3]; running = { t: x.b, o: x.row[0] }; break }
     bars.t.push(x.b); COLS.slice(1).forEach((k, i) => bars[k].push(x.row[i])); last = x.b; live++;
   }
   if (live) for (const k of COLS) bars[k] = Array.from(Float64Array.from(bars[k]));       // the room a push leaves is given back
-  return { bars, live, gap, forming };
+  return { bars, live, gap, forming, running };
 }

@@ -88,6 +88,16 @@ test('a signal is on the page until the next five minutes, with what was there w
   const wait = (await Q.exchange({ rules: [r], since: close, trades: [{ id: '1', ticker: A, setup: r.id, signal_t: sig.t, atr: sig.atr, extreme: sig.extreme, held: null }] }) as any).trades[0]; assert.deepEqual(wait, { id: '1' }, 'the candle it goes in at has not opened');
   q.set(close + STEP + 20); await q.look(); const b = await one(); assert.equal(b.rows[0].signal, false); assert.equal(b.signals.at(-1).t, close - STEP);
 });
+test('a trade is in as soon as the candle it goes in at has opened, at the price that candle keeps, and is followed though that candle is gone later (ERRORS M1878)', async () => {
+  const [r, close] = OFTEN.filter(x => !x.entry.setup).flatMap(x => counted(x, end + 2 * 3600).at.map(t => [x, t] as const))[0], q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], close + 20), Q = new Setups(q.room), five = () => q.room.coins.get(A)!.frames.get('5m')!; await q.look();
+  const sig = (await Q.exchange({ rules: [r], trades: [], since: close - 1 }) as any).signals.at(-1), ask = async (held: unknown = null) => (await Q.exchange({ rules: [r], since: close, trades: [{ id: '1', ticker: A, setup: r.id, signal_t: sig.t, atr: sig.atr, extreme: sig.extreme, held }] }) as any).trades[0];
+  assert.deepEqual(await ask(), { id: '1' }); q.set(close + STEP + 6); await q.look(); const { entry, ...rest } = await ask(); assert.equal(entry.t, close + STEP); assert.deepEqual(rest, { id: '1' }, 'in, and nothing else to say of it yet');
+  // the price of the candle that runs moves at every look, and nothing is computed for it
+  const f = five(), was = f.price, h = q.r.h[`asset:bars:5m:${A}`], row = JSON.parse(h[String(close + STEP)]); row[3] *= 1.01; h[String(close + STEP)] = JSON.stringify(row); await q.look(); assert.equal(five().forming, row[3]); assert.equal(five().price, was); assert.equal((await Q.exchange({ rules: [r], trades: [], since: close }) as any).tickers.find((t: any) => t.ticker === A).price, row[3]);
+  q.set(close + 3 * STEP + 6); await q.look(); assert.deepEqual((await ask()).entry, entry, 'the same once it closed');
+  const held = { side: r.entry.side, entry_t: entry.t, stop: entry.price * (r.entry.side === 'long' ? 1 : 2), target: r.entry.side === 'long' ? 1e9 : 1e-9, until: entry.until }, b = five().bars, k = b.t.indexOf(entry.t); for (const c of Object.values(b)) (c as number[]).splice(k, 1); b.l[k] = entry.price / 2;
+  const gone = await ask(held); assert.equal(gone.error, undefined); assert.equal(gone.end.why, 'stop');
+});
 test('what it holds: of each coin and timeframe the outputs the table reads, computed once for all of its rules, and nothing of a strategy that left (ERRORS M1872)', async () => {
   const Q = new Setups(s.room) as any, asked: string[] = [], real = s.room.pastFor.bind(s.room); (s.room as any).pastFor = (...x: any[]) => { asked.push(`${x[0]}|${x[1]}`); return (real as any)(...x) };
   try {

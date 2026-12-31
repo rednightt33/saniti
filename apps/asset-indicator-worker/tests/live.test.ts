@@ -6,7 +6,7 @@ import { START, walk } from './fakes.ts';
 
 const b = walk(3, 60), rows = (a: number, z: number, o: { open?: boolean; cut?: number } = {}) => Array.from({ length: z - a }, (_, k) => a + k).map(i => candle(String(b.t[i]), JSON.stringify([b.o[i], b.h[i], b.l[i], b.c[i], b.v[i], o.open && i === z - 1 ? 0 : 1, 1, i === o.cut ? 1 : b.t[i - 1]]))!);
 test('published candles win and the live ones continue them', () => {
-  const j = join(slice(b, 0, 40), rows(30, 60, { open: true }), 1000); assert.deepEqual([j.bars.t.length, j.live, j.gap, j.forming], [59, 19, false, b.c[59]]); for (const k of COLS) assert.deepEqual(j.bars[k], b[k].slice(0, 59), k);
+  const j = join(slice(b, 0, 40), rows(30, 60, { open: true }), 1000); assert.deepEqual([j.bars.t.length, j.live, j.gap, j.forming], [59, 19, false, b.c[59]]); assert.deepEqual(j.running, { t: b.t[59], o: b.o[59] }); for (const k of COLS) assert.deepEqual(j.bars[k], b[k].slice(0, 59), k);
 });
 test('a broken link takes nothing after it', () => { const j = join(slice(b, 0, 40), rows(30, 60, { cut: 50 }), 1000); assert.deepEqual([j.bars.t.length, j.gap], [50, true]); assert.equal(join(slice(b, 0, 20), rows(30, 60), 1000).gap, true) });
 test('only the candles a sheet needs are kept', () => { const j = join(slice(b, 0, 40), rows(30, 60), 10); assert.equal(j.bars.t[0], b.t[30]); assert.equal(j.bars.t.length, 30) });

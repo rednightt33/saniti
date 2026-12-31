@@ -186,18 +186,19 @@ export class Setups {
   }
   /** what became of a paper trade: where it went in, and where the prices ended it */
   private follow(t: AskTrade, ask: AskRule | undefined): { id: string; entry?: object; end?: object; error?: string } {
-    const f = this.room.coins.get(t.ticker)?.frames.get('5m')?.bars; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
+    const five = this.room.coins.get(t.ticker)?.frames.get('5m'), f = five?.bars, run = five?.running; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
     if (!h) {
       const rule = ask && ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
-      const go = t.signal_t + 2 * STEP, i = closedBy(f.t, 1, go) + 1; if (i >= f.t.length && !(f.t.at(-1)! + STEP >= go)) return { id: t.id };        // the first candle that opens 5 minutes after the close or later
-      const open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : null; if (!open) return { id: t.id };
+      // the first candle that opens 5 minutes after the close or later: its price is there once it has opened, not when it is over (ERRORS M1878)
+      const go = t.signal_t + 2 * STEP, i = closedBy(f.t, 1, go) + 1, open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : run && run.t >= go ? { t: run.t, price: run.o } : null; if (!open) return { id: t.id };
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
       h = { side: rule.up > 0 ? 'long' : 'short', entry_t: open.t, stop, target, until: open.t + rule.hours * 3600 }; entry = { t: open.t, price: open.price, stop, target, emergency: null, until: h.until, close_tf: AT_TOUCH, dist_pct: Math.abs(open.price - stop) / open.price * 100, too_far: false };
     }
-    const u = h.side === 'long' ? 1 : -1, from = closedBy(f.t, 0, h.entry_t); if (from < 0 || f.t[from] !== h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'the candle it went in at is not held any more' };
+    // followed from the first candle held since it went in: that one itself may still run, or be gone from a later publication
+    const u = h.side === 'long' ? 1 : -1, from = closedBy(f.t, 1, h.entry_t) + 1; if (f.t[0] > h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'its entry is older than the candles held' };
     for (let j = from; j < f.t.length; j++) {
-      const o = f.o[j], worst = u > 0 ? f.l[j] : f.h[j], best = u > 0 ? f.h[j] : f.l[j], late = f.t[j] >= h.until, done = (price: number, why: string, at = f.t[j] + STEP) => ({ id: t.id, ...(entry ? { entry } : {}), end: { t: at, price, why } });
-      if (j > from && u * (o - h.stop) <= 0) return done(o, 'stop', late ? f.t[j] : undefined); if (j > from && u * (o - h.target) >= 0) return done(o, 'target', late ? f.t[j] : undefined); if (j > from && late) return done(o, 'time', f.t[j]);
+      const o = f.o[j], worst = u > 0 ? f.l[j] : f.h[j], best = u > 0 ? f.h[j] : f.l[j], after = f.t[j] > h.entry_t, late = f.t[j] >= h.until, done = (price: number, why: string, at = f.t[j] + STEP) => ({ id: t.id, ...(entry ? { entry } : {}), end: { t: at, price, why } });
+      if (after && u * (o - h.stop) <= 0) return done(o, 'stop', late ? f.t[j] : undefined); if (after && u * (o - h.target) >= 0) return done(o, 'target', late ? f.t[j] : undefined); if (after && late) return done(o, 'time', f.t[j]);
       if (u * (worst - h.stop) <= 0) return done(h.stop, 'stop'); if (u * (best - h.target) >= 0) return done(h.target, 'target');
     }
     return { id: t.id, ...(entry ? { entry } : {}) };

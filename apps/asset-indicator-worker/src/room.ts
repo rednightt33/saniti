@@ -18,7 +18,7 @@ import type { Instrument, Published, Reach } from './files.ts';
 import { join } from './live.ts';
 import { pack, unpack } from './packed.ts';
 import type { Packed } from './packed.ts';
-import type { Contract5m, Live } from './live.ts';
+import type { Contract5m, Glance, Live, LiveRow, Running } from './live.ts';
 import { sig } from './read.ts';
 import type { Col } from './read.ts';
 import { comparedOf, ownPointAt } from './relative.ts';
@@ -26,7 +26,7 @@ import type { Point } from './relative.ts';
 import { became, beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Became, Loaders, Readings } from './sheet.ts';
 
-export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
+export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<Glance[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 /** candles before the window, so that a formula's own start is long past: with 1,500 every value of BTC, HYPE and PEPE was that of the whole history (README "How much history") */
@@ -47,7 +47,7 @@ export interface Rehearsal { days: number; calls: number; per_day: number | null
 const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
-export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
+export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; running: Running | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
@@ -78,9 +78,9 @@ export class Room {
     for (const c of coins) if (now - c.askedAt >= this.refreshMs && this.gates.files.open(now)) try { const p = await this.src.files(c.ticker, c.published?.stamp ?? ''); if (p) this.take(c, p); c.askedAt = now; this.gates.files.ok(); c.error = null }
       catch (e) { if (e instanceof NotSupported) { c.refused = true; c.error = e.message; this.log('error', 'coin_refused', { ticker: c.ticker, why: e.message }); continue } this.down('files', e, now); if (!c.published) c.error = 'its published files cannot be read' }
     if (!this.gates.live.open(now)) return;
-    let seen: string[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
+    let seen: Glance[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
     for (const [i, c] of coins.entries()) {
-      const mark = `${c.published?.stamp}|${seen[i]}`; if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due)) continue;
+      const mark = `${c.published?.stamp}|${seen[i]?.mark}`; runs(c, seen[i]?.now); if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due)) continue;
       let live: Live; try { live = await this.src.live(c.ticker) } catch (e) { this.down('live', e, now); return }
       try { c.seen = mark; c.readAt = now; await this.lay(c, live, now); c.error = null }
       // it is tried again when a candle closes or the files are asked again, not at every look: the same data fails the same way
@@ -122,7 +122,7 @@ export class Room {
         }
       }
       if (price !== was?.price || contract !== was?.contract || j.gap !== was?.gap) this.figures = {};
-      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, price, contract, contractAt });
+      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, running: j.running, price, contract, contractAt });
     }
   }
   private contractOn(c: Coin, tf: string, bars: Bars, whole: number[], live: Contract5m): { rows: Rows; figures: Figures; at: number | null } {
@@ -316,6 +316,8 @@ async function side(mark: string, items: readonly Item[], q: Input, end = q.bars
 }
 /** the last `n` values up to candle `end`, as bare numbers (NaN: none): a third of the memory of a list with holes */
 const tailOf = (v: Col | undefined, end: number, n: number): Col => Float64Array.from((v ?? []).slice(Math.max(0, end + 1 - n), end + 1), x => x ?? NaN) as unknown as Col;
+/** the 5 minutes that run, as they stand at this look: the price, and the open a paper trade goes in at. A coin is read whole when a candle of it closed; until the next one its price stood still (the check of 2026-12-31, ERRORS M1878) */
+function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.running = { t: x.b, o: x.row[0] } } }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
 /** the candles whose last 5 minutes of the contract are there */
