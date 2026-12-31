@@ -1032,6 +1032,54 @@
     "hint": "The flow, the price and the brokers of this many days together"
    },
    {
+    "key": "band",
+    "label": "Reference line",
+    "status": "PROPOSED",
+    "kind": "select",
+    "options": [
+     [
+      "Off",
+      "Off"
+     ],
+     [
+      "Bollinger Bands",
+      "Bollinger Bands"
+     ]
+    ],
+    "default": "Off",
+    "hint": "What a bar is read against"
+   },
+   {
+    "key": "band_len",
+    "label": "Average of the last (days)",
+    "status": "PROPOSED",
+    "kind": "int",
+    "default": 20,
+    "min": 5,
+    "max": 1000,
+    "when": {
+     "band": [
+      "Bollinger Bands"
+     ]
+    },
+    "hint": "This day and the ones before it"
+   },
+   {
+    "key": "band_sd",
+    "label": "Standard deviations",
+    "status": "PROPOSED",
+    "kind": "num",
+    "default": 2,
+    "min": 0.5,
+    "max": 10,
+    "when": {
+     "band": [
+      "Bollinger Bands"
+     ]
+    },
+    "hint": "Half the width of the band"
+   },
+   {
     "key": "big_pct",
     "label": "Large flow: above percentile",
     "status": "DECIDED",
@@ -1039,7 +1087,12 @@
     "default": 90,
     "min": 50,
     "max": 99.9,
-    "hint": "90: among the largest 10 % of the days before"
+    "hint": "90: among the largest 10 % of the days before",
+    "when": {
+     "band": [
+      "Off"
+     ]
+    }
    },
    {
     "key": "moved",
@@ -1049,7 +1102,12 @@
     "default": 50,
     "min": 0,
     "max": 100,
-    "hint": "50: half of the move such a flow usually makes, or less"
+    "hint": "50: half of the move such a flow usually makes, or less",
+    "when": {
+     "band": [
+      "Off"
+     ]
+    }
    },
    {
     "key": "usual_len",

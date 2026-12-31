@@ -6,6 +6,7 @@ import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
 import { breakoutKeys, breakoutSays, narrow, BARS_NEED, ROWS_NEED } from '../deriv/look';
+import { BANDS } from '../deriv/formulas';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
 import { BREAK_SHARE_ON as ON, shareBreakout, stillRuns } from './breakout';
@@ -27,7 +28,8 @@ const repeats = (raw: any) => !!raw.day?.some((d: number | null, i: number) => i
 /* Absorption: bars of what was taken in, up for selling and down for buying, full where it is large, and the broker that took the most on the price */
 const bar = (k: string, label: string, pale: string, full: string) => ({ k, label, r:'histogram', role:'histogram_bars', vis:true, w:2, rule:'single_line', cond:'', colors:[pale, full], palette:[pale, full], paletteFrom:'big', paletteLabels:['Partly absorbed', 'Absorbed'], color:full });
 const dot = { label:'Absorbed', r:'bubble', role:'bubble', vis:true, w:1, rule:'single_line', cond:'', colors:['#089981', '#f23645'], color:'#089981', color2:'#f23645', on:'dotted', paletteLabels:['Selling absorbed', 'Buying absorbed'] };
-export const ABSORB_DRAWN: any[] = [bar('took_l', 'Selling absorbed', '#a5d8cf', '#089981'), bar('took_s', 'Buying absorbed', '#f8b4ba', '#f23645'), { ...dot, k:'dot', count:true }, { ...dot, k:'held', label:'Absorbed, by size' }, ...['dotted', 'big', 'took', 'net', 'ret', 'usual'].map(state)];
+const LINES = [['up', 'Upper band', 'Dashed'], ['lo', 'Lower band', 'Dashed'], ['mid', 'Average line', 'Solid']].map(([k, label, lineStyle]) => ({ k, label, r:'line', role:'boundary_line', vis:true, w:1, rule:'single_line', cond:'', colors:['#000000'], color:'#000000', lineStyle, mute:true, opacity:70, noBadge:true }));
+export const ABSORB_DRAWN: any[] = [bar('took_l', 'Selling absorbed', '#a5d8cf', '#089981'), bar('took_s', 'Buying absorbed', '#f8b4ba', '#f23645'), { ...dot, k:'dot', count:true }, { ...dot, k:'held', label:'Absorbed, by size' }, ...LINES, ...['dotted', 'big', 'took', 'net', 'ret', 'usual'].map(state)];
 /** what was bought or sold, what the price did and usually does, and of a flow that was taken in, who stood on the other side */
 export function absorbSays(i: number, raw: any, p: any): string {
   const net = raw?.net?.[i] ?? null, ret = raw?.ret?.[i] ?? null; if (net === null || ret === null) return '';
@@ -46,7 +48,7 @@ flowLab.def = (r, base) => {
   if (r.id === BREAK) return { ...both, followsPrice:true, outsOf:breakDrawn, markOf:(p: any) => asked(p, ON), levelsOf:(raw: any, p: any) => levels(raw, p, repeats(raw)), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 + (p.retest !== false ? 17 : 0) : BARS_NEED + 32, minMove:1, format:(v: number) => String(Math.round(Math.abs(v))),
     axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:Math.min(0, pt.o.base - .2), maxValue:SIGNS + .6 },
     keys:(p: any) => breakoutKeys(p, signs(p)), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signs(p) ? 'which supports' : 'number of supports'})`, note:(i: number, raw: any, p: any) => (raw?.bar?.[i] ?? null) === null ? reason(i, raw, p) : breakSays(raw, i, p) };
-  return { ...both, minPane:() => BARS_NEED + 32, outsOf:(p: any) => ABSORB_DRAWN.filter(o => o.r !== 'bubble' || p.marks !== false && (p.mark_style === 'Bubble') === (o.k === 'held')), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
+  return { ...both, minPane:() => BARS_NEED + 32, outsOf:(p: any) => ABSORB_DRAWN.filter(o => o.mute ? p.band === BANDS : o.r !== 'bubble' || p.marks !== false && (p.mark_style === 'Bubble') === (o.k === 'held')), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
     format:(v: number) => rp(v), axisFmt:(_p: any, v: number) => v ? rp(v).replace(/\.\d+(?=[TBM])/, '') : '0', scaleOf:(_pt: any, whole: any) => ({ minValue:Math.min(0, whole.minValue), maxValue:Math.max(0, whole.maxValue) }), title:(p: any) => `Absorption (${+p.roll > 1 ? `${Math.round(+p.roll)} days, ` : ''}Rupiah)`,
-    keys:() => [['took_l', 1, 'Jual besar ditampung pembeli'], ['took_l', 0, 'Jual, sebagian ditampung'], ['took_s', 1, 'Beli besar ditampung penjual'], ['took_s', 0, 'Beli, sebagian ditampung']], note:(i: number, raw: any, p: any) => absorbSays(i, raw, p) || reason(i, raw, p) };
+    keys:(p: any) => p.band === BANDS ? [['took_l', 1, 'Jual ditampung, di luar band'], ['took_l', 0, 'di dalam band'], ['took_s', 1, 'Beli ditampung, di luar band'], ['took_s', 0, 'di dalam band']] : [['took_l', 1, 'Jual besar ditampung pembeli'], ['took_l', 0, 'Jual, sebagian ditampung'], ['took_s', 1, 'Beli besar ditampung penjual'], ['took_s', 0, 'Beli, sebagian ditampung']], note:(i: number, raw: any, p: any) => absorbSays(i, raw, p) || reason(i, raw, p) };
 };

@@ -3900,6 +3900,23 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
+},
+{
+"k": "mid",
+"label": "Average line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Solid",
+"mute": true,
+"opacity": 70,
+"noBadge": true
 }
 ],
 "params": [
@@ -3936,7 +3953,8 @@
 "Off",
 "Average",
 "Percentile",
-"Standard deviation"
+"Standard deviation",
+"Bollinger Bands"
 ],
 "hint": "What a value is read against"
 },
@@ -4130,7 +4148,8 @@
 "Off",
 "Average",
 "Percentile",
-"Standard deviation"
+"Standard deviation",
+"Bollinger Bands"
 ],
 "hint": "What a value is read against"
 },
