@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — AI Screener: the days of an answer marked on its chart, a broker inventory, a row that opens on its stocks, the 14 findings of the review (EXEC UD1149, UD1152, UD1154; ERRORS M1942 to M1951); `screener-table-beta` `bc39586d` and `edge-bff` `d6596cb5`, on `1ca4608ac`
+
+- **The user's go:** "Ok", to "Boleh saya bangun opsi A (ketuk baris sektor, sahamnya muncul di bawahnya), lalu memasang semuanya ke beta sekaligus?" (asked with what is in it, the chart file's limit of 15,000 bytes, at most 5 paid questions and the live site as it is).
+- **Sync:** `main` at `3e9634975`, merged before (another session's: the Indicators tab's saved layouts, Break Swing, the easier words of Absorption). That commit ran on the beta since 19:27 UTC as `edge-bff` `44c5056a`, which nobody had recorded. Nothing BUILDING or WAITING.
+- **1. `screener-table-beta` `bc39586d`** (CLI upload; it was `117eff97`) SUCCESS, listening 20:28:43 UTC with the table it had (`2026-12-30-21034480da8c`; the engine's name `f7953d8d20835dab` unchanged). **2. `main` `3e9634975` to `1ca4608ac`: `edge-bff` `d6596cb5`** (it was `44c5056a`) SUCCESS, `/version` read back 20:30 UTC.
+  The live site (`f2f7c047d`) and its engine `screener-table` are not touched. No migration, no variable.
+- **Before it, on the merged code:** the engine's suites free 12, tables 9, figures 23, measure 13, holders 12, by-broker 8, cases 11, goes-on 9, chat 39, service 39, said 20, remarks 9, chips 3, topics 12, facts 11, on-chart 18, marks 12, heard 8, own 8; the page 223 and its browser file; the generated files 66 and 2. The page beside the mockup of option A on a phone and a laptop.
+- **Read back with 5 questions to the model (US$ 0.024):** a table by sector opens its rows on their stocks in 9 to 41 ms; "breakout ke bawah" is read as a broken support; the inventory of BBRI stands with its chart. **Not right yet, fixed on the branch or asked:** ERRORS M1952 to M1955. They took 13 to 48 s, two of them after a reply that was cut off (UD1147, open).
+- **Way back:** `117eff97` and `44c5056a`.
+
 ## 2026-12-31 — EXEC UD1146, the words of the Bollinger Bands on Absorption made easier; `screener-table-beta` `117eff97` and `edge-bff` `b5c4ed85`, on `691976974`
 
 - **The user's go:** "untuk katanya dibuat lebih mudah untuk para beginner. Dan langsung deploy.", to "Mau saya lanjutkan memasang perbaikan kata itu ke mesin Screener beta?". The names of the alerts and the settings' hints stand on the beta's page, so that went with it.
@@ -71,6 +81,16 @@
 - **The user's go:** "kirim perbaikan ke main", to "Boleh saya kirim perbaikan ini ke versi utama (`main`), yang memulai ulang beta, setelah pemeriksaan di branch hijau?" (every check of the branch had ended green).
 - **`main` `5025dcf13` to `67eadccce`: `edge-bff` `514b1dd0`** SUCCESS 14:50 UTC, `/version` read back, `/ready` 200. Tests, records and one guide only: no page, migration or variable changed, no other service.
 - **Way back:** none needed; the pages are those of `49911ae36`.
+
+## 2026-12-31 — ERRORS M1889, a question for what brokers hold is told its form and asked at both levels at once; `screener-table-beta` `53634c85` on `2329d96d0`
+
+The user: "Oke, aplikasikan. beta dan ukur. Saya kasih 5 pertanyaan maksimal." (asked with the cause, what was not verified, and that the wait of 4 s goes for these questions).
+
+- **Sync:** `main` `67f4c3253` (an AI trader's journal) merged; no file of the engine in it; this branch's ERRORS M1887 became M1889.
+- **`screener-table-beta` `53634c85`** SUCCESS, listening 15:29:47 UTC (CLI upload; it was `9788515f`) with the table it had.
+- **Asked of the AI on the beta** (five questions, US$ 0.024): five right, none first "cannot"; 31.9, 9.8, 16.9, 20.4 and 6.4 s. The cost and the tokens went down, **the wait did not** (ERRORS M1889).
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, `edge-bff`. No migration, no variable.
+- **Way back:** `9788515f`.
 
 ## 2026-12-31 — EXEC-AI-TRADER, a journal of an AI trader always fits an answer (ERRORS M1887); `ai-gateway` `cd01174b` on `1eaf0747a`
 

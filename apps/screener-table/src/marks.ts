@@ -145,13 +145,20 @@ export const TERMS_ALL = (TERMS as unknown as { words: Term[] }).words, READS = 
 export const plainWords = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}%&]+/gu, ' ').trim()} `;
 const plain = plainWords, BY = TERMS_ALL.flatMap(t => t.as.map(a => [` ${a} `, t] as const)).sort((a, b) => b[0].length - a[0].length);
 const ALIAS = new Set<string>(BY.map(([a]) => a));
+/* A word that says no side ("breakout", "absorption menembus band") is of the one it is listed under, unless the question says the other right beside it: "breakout ke bawah" was told as a breakout up, "absorption menembus band bawah" as the upper band (ERRORS M1951). Which words are the two sides of one thing is read from the list itself: a way of
+   saying one of them, with its side turned round, is a way of saying the other ("jebol atas", "jebol bawah"), and both are signals of the same indicator; a price at a support or a candle has a name and no other side */
+const TURNED: Record<string, string> = { atas: 'bawah', bawah: 'atas', upper: 'lower', lower: 'upper' }, SIDES = 'atas|bawah|upper|lower', BAND = 'bands?|bollinger|bb', turned = (a: string) => a.replace(new RegExp(` (${SIDES})(?= )`, 'g'), (_, x) => ` ${TURNED[x]}`), isDown = (x: string) => x === 'bawah' || x === 'lower';
+const MATES = new Map<Term, { t: Term; down: boolean }>(); { const of = new Map<string, Term>(BY), signal = (t: Term) => { const x = t.i?.length ? itemOf(t.i[0]) : null; return x?.sig ? x.id : '' }; for (const [a, t] of BY) { const x = new RegExp(` (${SIDES}) `).exec(a), y = x && of.get(turned(a)); if (y && y !== t && signal(t) && signal(t) === signal(y)) MATES.set(t, { t: y, down: isDown(x[1]) }) } }
+/** the way of saying it with a side beside it: "... ke bawah", "... band bawah", "... di bawah band", "... lower band" */
+const SIDED = new Map<string, RegExp>(BY.filter(([a, t]) => MATES.has(t) && !new RegExp(` (?:${SIDES}) `).test(a)).map(([a]) => [a, new RegExp(` ${a.trim().replace(new RegExp(` (?=(?:${BAND})$)`), ` (?:(${SIDES}) )?`)} (?:di (${SIDES}) (?:${BAND}) |(?:(?:ke|sisi|garis|(?:di )?(?:${BAND})|(?:above|below)(?: the)?) )*(${SIDES}) )?`)] as const));
 /** the traders' words a question holds, the longest first, none inside another; the code of a stock is none ("CUAN") */
 export const termsIn = (q: string, isStock: (t: string) => boolean, coin = false): Term[] => [...new Set(wordsIn(q, isStock, coin).map(([, t]) => t))];
 const COINS = new Map(TERMS_ALL.filter(t => t.ck).map(t => [t, { ...t, k: t.ck! }] as const));
 /** each as it stands in the question */
 export function wordsIn(q: string, isStock: (t: string) => boolean, coin = false): [string, Term][] {
   let w = plain(/[a-z]/.test(q) ? q.replace(/\b[A-Z]{4}\b/g, t => isStock(t) ? ' ; ' : t) : q).replace(/ /g, '  ') /* two words side by side share no space */; const out: [string, Term][] = []; w = ` ${w.trim().split(/\s+/).join(' ')} `;
-  const look = () => { for (const [a, t] of BY) if (w.includes(a)) { w = w.replaceAll(a, ' ; '); if (!out.some(x => x[1] === t)) out.push([a.trim(), t]) } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return coin ? out.map(([a, t]) => [a, COINS.get(t) ?? t]) : out;
+  const took = (said: string, t: Term) => { w = w.replaceAll(said, ' ; '); if (!out.some(x => x[1] === t)) out.push([said.trim(), t]) };
+  const look = () => { for (const [a, t] of BY) { const by = SIDED.get(a); if (!by) { if (w.includes(a)) took(a, t); continue } for (let m; m = by.exec(w);) { const side = m[1] ?? m[2] ?? m[3], mate = MATES.get(t)!; took(m[0], side && isDown(side) !== mate.down ? mate.t : t) } } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return coin ? out.map(([a, t]) => [a, COINS.get(t) ?? t]) : out;
 }
 export interface Item { id: string; f?: string; pick?: string; /** settings the word itself names, by their choices in the catalog: whose buying "ritel beli" is */ set?: [string, string][]; /** its side: the high one, the low one, or as the question says */ side: 1 | -1 | 0; /** a signal of its own; a turn */ sig?: 1; turn?: 1 }
 /** one of a word's indicators, as terms.json writes it. Of a coin's contract the figure is part of the id ("DV05.long") */

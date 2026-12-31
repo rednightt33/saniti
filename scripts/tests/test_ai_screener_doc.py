@@ -43,13 +43,14 @@ def test_the_kinds_of_answers():
 
 def test_the_checks_after_the_model():
     chat, rows = (SRC / 'chat.ts').read_text(), firsts(section(DOC.read_text(), 3), '| Check in `chat.ts` | Finds |')
-    own = chat + (SRC / 'on-chart.ts').read_text() + (SRC / 'names.ts').read_text() + (SRC / 'no-figure.ts').read_text() + (SRC / 'taken-off.ts').read_text()
+    own = chat + (SRC / 'on-chart.ts').read_text() + (SRC / 'names.ts').read_text() + (SRC / 'no-figure.ts').read_text() + (SRC / 'taken-off.ts').read_text() + ''.join((SRC / f).read_text() for f in ('unheld.ts', 'free-said.ts', 'held-period.ts'))
     assert len(rows) >= 10
     for name in rows:
         assert re.search(rf'\bfunction {name}\(', own), f'{name} is no function of chat.ts any more'
-    # those asked for once, one after the other, on every screen
-    chain = re.search(r'const own = k \? null : (.*?); if \(own\)', chat).group(1)
-    assert set(re.findall(r'([a-zA-Z]+)\(', chain)) <= set(rows), 'a check of chat.ts has no row in AI_SCREENER.md section 3'
+    # those every list is held against, whichever way it is made
+    chain = re.search(r'const checks = \(ask: Ask, mine: Ask, of\?: Said\): void => \{(.*?)\n    \}, ofPeriod', chat, re.S).group(1)
+    named = {n for n in re.findall(r'([a-zA-Z]+)\(', chain) if re.search(rf'\bfunction {n}\(', own)}
+    assert len(named) >= 10 and named <= set(rows), f'a check of chat.ts has no row in AI_SCREENER.md section 3: {named - set(rows)}'
 
 
 def test_the_limits():

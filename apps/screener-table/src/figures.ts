@@ -10,7 +10,10 @@ import type { Range } from './flows.ts';
 import { Later } from './history.ts';
 import { DAY, unitOf } from './keys.ts';
 import { Away } from './one.ts';
-import { MOST_DRAWN, bareOf, draw, drawable, fetchFor, frameOf, onCandles, plainOf, says, told, type Drawing, type Pane, type Read } from './panes.ts';
+import { remarked } from './remarks.ts';
+import { inventory } from './inventory.ts';
+import { inventoryChips } from './chips.ts';
+import { FLOW_PANES, MOST_DRAWN, bareOf, draw, drawable, fetchFor, frameOf, onCandles, plainOf, says, told, type Drawing, type Pane, type Read } from './panes.ts';
 import { Refused, type Aside, type Ask, type Cond, type Screener } from './screen.ts';
 import { LONG } from './sums.ts';
 import { B, and } from './sheet-words.ts';
@@ -110,12 +113,13 @@ const alone = (S: Screener, l: string): boolean => / /.test(l) && S.labels().get
 const NONE = () => ({});
 /** One stock: its candles with what can be drawn of these figures on them and under them. Null where none of them can be, or its candles are not there: the table tells them then */
 async function drawn(S: Screener, t: string, ask: TableAsk, vs: (number | null)[], now: string): Promise<Sheet | null> {
+  if (ask.inventory) { const y = await inventory(S, t, ask.inventory, !!ask.remark).catch(e => { if (!(e instanceof Away)) throw e; return null }), z = oneOf(S, t); if (!y) return null; const c = ask.figures[0]; return { cols: [{ ...apart(S, [c])[0], u: unitIn(S, c), tf: c.tf }], rows: [{ t, name: z.name, last: z.last, v: vs }], of: 1, chart: y.drawing, says: y.says, next: wordsOf(inventoryChips(t, !!ask.remark)), notes: ['Lots bought minus sold on the regular market since that day, not what a broker owns. A broker trades for its clients.', z.flow && z.day && z.flow < z.day ? `Broker data to ${dayT(z.flow, false, now)}.` : ''].filter(Boolean) } }
   const cs = ask.figures, tf = frameOf(cs.filter(c => drawable(S, c))) ?? null; if (!tf || cs.length > MOST_DRAWN) return null; const rs = cs.map(c => drawable(S, c)), can = rs.filter((r): r is Read => !!r); if (!can.length) return null;
   let got; try { got = await fetchFor(S, t, can, tf) } catch (e) { if (!(e instanceof Away)) throw e; return null } const { drawing } = draw(S, t, can, tf, got.bars, got.traded, ask.levels === 1); if (!drawing) return null;
   const all = [...drawing.over, ...drawing.panes], paneOf = (r: Read | null): Pane | undefined => r ? all.find(p => p.i === r.c.i) ?? (r.volume ? all.find(p => p.n === 'Volume') : undefined) : undefined, x = oneOf(S, t), close = drawing.c.at(-1)!, lv = drawing.levels ?? [];
   const say = (id: boolean): string => { const level = lv.filter(l => !l.broken).map(l => `${l.k === 'res' ? 'resistance' : 'support'} ${id ? 'di' : 'at'} ${B(at(l.v, id))}`), xs = cs.map((c, k) => says(S, rs[k], c, vs[k], paneOf(rs[k]), close, id)); return `${old(x, id)}${B(t)} ${onCandles(tf, id)}: ${[...level, ...xs].join('; ')}.` };
-  const flow = can.some(r => r.def.group !== 'tech') && x.flow && x.day && x.flow < x.day ? `Broker data to ${dayT(x.flow, false, now)}.` : '', blank = drawing.blank?.length ? `${and(drawing.blank, false)} ${drawing.blank.length === 1 ? 'has' : 'have'} no figure on these candles, most often because there are too few of them yet.` : '', left = drawing.left?.length ? `A chart has at most 3 panels: ${and(drawing.left, false)} ${drawing.left.length === 1 ? 'is' : 'are'} told above, not drawn.` : '', none = cs.filter((_, k) => !rs[k]).map(c => plainOf(c, S.ind(c.i) as any)), one = none.length ? `${and(none, false)} ${none.length === 1 ? 'has no figure of each day to draw: it is' : 'have no figure of each day to draw: they are'} told above.` : '';
-  return { cols: cs.map((c, j) => ({ ...apart(S, cs)[j], u: unitIn(S, c), tf: c.tf })), rows: [{ t, name: x.name, last: x.last, v: vs }], of: 1, chart: drawing, says: { id: say(true), en: say(false) }, next: wordsOf(drawnChips(t, tf === DAY, lv.length > 0, NONE)), notes: [flow, running(S, [tf]), left, one, blank].filter(Boolean) };
+  const flow = can.some(r => r.def.group !== 'tech') && x.flow && x.day && x.flow < x.day ? `Broker data to ${dayT(x.flow, false, now)}.` : '', blank = drawing.blank?.length ? `${and(drawing.blank, false)} ${drawing.blank.length === 1 ? 'has' : 'have'} no figure on these candles, most often because there are too few of them yet.` : '', left = drawing.left?.length ? `A chart has at most 3 panels${can.filter(r => r.def.group !== 'tech').length > FLOW_PANES ? ', one of them of brokers and trades' : ''}: ${and(drawing.left, false)} ${drawing.left.length === 1 ? 'is' : 'are'} told above, not drawn.` : '', none = cs.filter((_, k) => !rs[k]).map(c => plainOf(c, S.ind(c.i) as any)), one = none.length ? `${and(none, false)} ${none.length === 1 ? 'has no figure of each day to draw: it is' : 'have no figure of each day to draw: they are'} told above.` : '';
+  return { cols: cs.map((c, j) => ({ ...apart(S, cs)[j], u: unitIn(S, c), tf: c.tf })), rows: [{ t, name: x.name, last: x.last, v: vs }], of: 1, chart: ask.remark ? remarked(drawing) : drawing, says: { id: say(true), en: say(false) }, next: wordsOf(drawnChips(t, tf === DAY, lv.length > 0, NONE, !ask.remark && !lv.length)), notes: [flow, running(S, [tf]), left, one, blank].filter(Boolean) };
 }
 
 /** why no price is told of what brokers traded across a corporate action */

@@ -8,11 +8,11 @@ import { asNumber, bySize, clientsIn, read, same, saidAverage, withColumns, type
 import { limited } from './free-cases.ts';
 import { MOST_COLS, colNames, freeOf, freeTable } from './free.ts';
 import { FREE_ROWS, GROUP_ROWS, WAYS, isTimeRow, TYPES, type Case, type FreeAsk, type FreeBy, type FreeCol, type Over, type Way } from './free-parts.ts';
-import { EACH_STOCK, TYPE_Q, brokersHold, heldCond, onSide } from './held-said.ts';
+import { EACH_STOCK, TYPE_Q, brokersHold, heldCond, holdersForm, isOfHolders, onSide } from './held-said.ts';
 import { readMeasure } from './measure-said.ts';
 import { isOwnFig, MOST_OF, type MeasureAsk } from './measure.ts';
 import { INDEX } from './prices.ts';
-import { manyIn } from './said-in.ts';
+import { manyIn, pointsBack } from './said-in.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { CLIENTS, codesOf, lengthOf, settingsIn } from './sums.ts';
 import { tabled } from './tables.ts';
@@ -112,7 +112,7 @@ function joined(a: Pick<Ask, 'conds' | 'logic' | 'need'>, b: Pick<Ask, 'conds' |
 const TOP = /\b(?:dan|juga|tambah\w*|saja|aja|tapi|sekaligus|and|also|only|just|but|plus)\b/i, SWAP = /\b(?:ganti\w*|ubah|rubah|jadi\w*|kalau|kalo|bukan|longgar\w*|naikkan|turunkan|change|instead|make it|what if|how about|what about|loosen|raise|lower)\b/i;
 function added(was: readonly Cond[], now: readonly Cond[], q: string): Cond[] {
   const same1 = (c: Cond) => JSON.stringify([c.i, c.f, c.op, c.v, c.v2, c.p, c.br || '', c.tf, c.sh || 0, c.dates ?? null, c.with ?? null, c.n, c.pick]), had = new Set(was.map(same1)), xs = now.filter(c => !had.has(same1(c))), near = xs.some(c => was.some(y => y.i === c.i && y.f === c.f && y.op === c.op && !c.with === !y.with));
-  if (near && (SWAP.test(q) || !TOP.test(q))) throw new Refused('same', 'The answer above has this figure already, with another number or other settings. Where the question puts this in its place write same false and the whole screen, with this one instead of that; where it asks for both, the whole screen with both.'); return xs;
+  if (near && (SWAP.test(q) || !TOP.test(q) && !pointsBack(q) /* "dari saham itu yang RSI di bawah 25", of those below 30: both hold */)) throw new Refused('same', 'The answer above has this figure already, with another number or other settings. Where the question puts this in its place write same false and the whole screen, with this one instead of that; where it asks for both, the whole screen with both.'); return xs;
 }
 /** a column asked for as one */
 const ADDED = /\b(?:tambah\w*|kolom\w*|sertakan|masukkan|add|columns?|include)\b/i;
@@ -155,6 +155,35 @@ async function changed(said: Said, q: string, last: Turn, S: Screener, cat: Cat,
   const as = (x: Freed) => JSON.stringify([x.ask, x.table], (k, y) => k === 'say' ? undefined : y); if (as(out) !== as(done(base0.ask, base0.free, S)) /* as it stood, without what the question says of whose clients: "kalau investor asing saja" changes it (ERRORS M1881) */) return out;
   if (!stocks && base0.free.by !== 'stock' && base0.free.by !== 'broker' && asksStocks(q)) return changed(said, q, last, S, cat, heard, day, over, cases, again, true);
   if (!again && !ONCE_MORE.test(q)) throw new Refused('same', 'That is the table above as it stands: nothing of it changes. Write what the question changes of it: other rows in by ("stock" for the stocks themselves), a column, a figure\'s how, the order, the stocks. Where it asks for something else write same false and the whole answer; where it does ask for the same table, the same answer again.'); return out;
+}
+/* ---- of the stocks of the answer above ---- */
+/** The stocks an answer stands with, as a list of its own: those of its rows where it is a table of stocks, or was asked of some names. Null: its rows are no stocks (sectors, brokers, days), or it has none */
+async function listOf(t: Turn, S: Screener, cat: Cat, day?: (d: string) => Promise<Screener>): Promise<Ask | null> {
+  if (t.stock) return all(S, [t.stock]); if (!t.ask || t.test) return t.ask ?? null; const T = t.table; if (!T && !t.measure) return t.ask; if (T?.shape === 'time') return t.ask; if (T?.shape === 'figures' && !T.by) return t.ask;
+  const b = await baseOf(t, S, day).catch(() => null), whole = b?.free.by === 'stock' && !b.free.index && !b.free.first && !b.free.cols.some(limited); if (b && whole) return b.ask; if (b && b.free.by !== 'stock' || !T) return null;
+  const x = await tabled(S, cat, t.ask, T).catch(() => null) as any, xs = (x?.stocks ?? x?.rows ?? []) as { t?: string }[], names = [...new Set(xs.map(r => r.t).filter((n): n is string => !!n && S.at(n) >= 0))].slice(0, 100); return names.length && names.length === Math.min(100, xs.length) ? all(S, names) : null;
+}
+/** The question says it is of the stocks above ("dari saham itu") and the answer was written as a new one, without them: it goes on from them, and what it says again of the answer above is left out (ERRORS M1949: a list of the whole market stood under such a question, and no word on it).
+    `lost`: it cannot be put so, and the model is asked */
+export async function pointing(said: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, day?: (d: string) => Promise<Screener>): Promise<{ said: Said; lost?: Refused }> {
+  const last = turns.findLast(t => t.stock || t.ask), T0 = said.table;
+  if (last && said.answer === 'table' && same(T0?.by, 'broker') && (said.same || pointsBack(q)) && !given(said.stocks).length && !said.conditions?.length && !(T0!.figures ?? []).some(x => isOfHolders(String(x.i))) && !holdersForm(q, S)) {
+    const of = last.table?.by === 'broker' || last.table?.free?.by === 'broker' ? null : await listOf(last, S, cat, day), D = of?.as_of && day ? await day(of.as_of) : S, only = of ? D.screen(of).rows.filter(r => !r.near).map(r => r.t) : []; if (only.length > 1 && only.length <= 100) return { said: { ...said, same: false, stocks: { ...said.stocks, only } as SaidStocks } };
+  } if (said.same || !last || !['screen', 'table'].includes(said.answer) || !pointsBack(q) || (said.stocks?.only ?? []).some(x => !blank(x)) || said.conditions?.some(c => !blank((c as any).case))) return { said };
+  const a = last.ask, T = last.table, stocks = !!last.stock || !!a && !last.test && (!T || T.shape === 'time' || T.shape === 'figures' && !T.by || T.shape === 'free' && T.free!.by === 'stock') && !last.measure?.of.includes(INDEX), some = !last.stock && !!a && a.logic === 'some' && a.conds.length > 1, only = said.conditions?.length || said.topics?.length || said.rank || said.like || said.table;
+  if (!stocks || some || !only) return { said, ...(stocks && only ? { lost: new Refused('same', 'The question is of the stocks of the answer above, and this answer is of the whole market. Right: the conditions of the answer above written once more beside the new ones (or its stocks in only). Wrong: the new ones alone. Where the question does mean the whole market, write the same answer again.') } : {}) };
+  const r = said.rank, R = a?.rank, again = r && R && !last.table && r.i === R.c.i && r.f === R.c.f && String(r.broker ?? '').toUpperCase() === (R.c.br ?? '') && r.count === R.n; return { said: { ...said, same: true, ...(again ? { rank: null } : {}) } };
+}
+/** the part of an answer that was written for this question, where the rest is the answer's above: what the question's words are held against (unheld.ts) */
+export function newOf(said: Said, q: string, S: Screener, cat: Cat, heard: string): Ask { if (!said.conditions?.length && !said.rank && !given(said.stocks).length) return all(S); return read({ ...said, answer: 'screen', same: false, topics: [], columns: [], like: null, table: null, measure: null, part: 'all', as_of: null }, cat, S, heard, true).ask }
+/** What a question adds to the stocks of the answer above, put to them in one place: conditions, other stocks, a ranking, a likeness, each beside topics or alone. Conditions alone and topics alone each had their way, and the two together had none: they were refused, and the whole market came back (ERRORS M1949).
+    `turns`: as they stood, with the list so far as the newest; `rank`: to be ranked by once the topics have picked; `whole`: nothing is left to add; `new`: that list is not the one that stood there; `adds`: conditions or stocks came to it, which the answer names one by one */
+export async function standing(said: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, heard: string, day?: (d: string) => Promise<Screener>): Promise<{ turns: readonly Turn[]; rank?: Ask['rank']; whole?: Ask; new?: 1; adds?: 1 } | null> {
+  const last = turns.findLast(t => t.stock || t.ask); if (!last) return null; const adds = !!said.conditions?.length || given(said.stocks).length > 0, table = !!last.table && last.table.shape !== 'time' || !!last.measure; if (!adds && !said.rank && !said.like && !table) return null;
+  const found = await listOf(last, S, cat, day); if (!found) return null /* its rows are no stocks: said by `again` */; const turn = (ask: Ask): Turn => ({ q: last.q, ask }), bare = { ...said, answer: 'screen' as const, same: true, topics: [], columns: [], rank: null, like: null, table: null, measure: null };
+  let list = found; if (adds) { const x = await changed(bare, q, turn(list), S, cat, heard, day); if (!x || x.table) return null; list = x.ask } else if ((said.rank || said.like) && (list.rank || list.like || list.as_of)) { const b = await baseOf(turn(list), S, day); if (!b) return null; list = S.ask({ ...b.ask, cols: b.free.cols.flatMap(c => 'c' in c ? [{ ...c.c }] : []) } as any) }
+  const own = said.rank || said.like ? read({ ...bare, same: false, conditions: [], stocks: null as unknown as SaidStocks, rank: said.rank, like: said.like }, cat, S, heard, true).ask : null; if (own?.like) { const { rank: _, topics: _1, same: _2, ...x } = list; list = S.ask({ ...x, like: own.like }) }
+  const more = !!said.topics?.length || !!said.columns?.length; return { turns: [...turns, turn(list)], ...(own?.rank ? { rank: own.rank } : {}), ...(more ? {} : { whole: list }), ...(list === last.ask ? {} : { new: 1 as const }), ...(adds ? { adds: 1 as const } : {}) };
 }
 /** whether a column is of amounts, which add up */
 const adds = (S: Screener, c: FreeCol): boolean => 'over' in c ? c.over.tell === 'total' : 'avg' in c ? c.of === 'net' : 'c' in c && /^Rp [TBM]$|^shares$|^lots$/.test(unitOf(S, c.c)); const unitOf = (S: Screener, c: Cond): string => (S.ind(c.i) as any).f.find((f: any) => f.k === c.f)?.u ?? '';
@@ -201,7 +230,7 @@ const FEW_NAMED = 10;
 /** What the rows of the answer above are, where it is a table of groups or of kinds: its stocks can be asked for */
 const rowsAbove = (t: Turn): string | null => { const by = t.table?.shape === 'free' ? t.table.free!.by : t.table?.shape === 'groups' ? t.table.by : null; return by && by !== 'stock' && by !== 'broker' && by !== 'investor' && by !== 'all' && !isTimeRow(by as FreeBy) ? by : null };
 /** A question read for the one table, new or going on. Null: the displays there were before have it */
-export async function freely(said0: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, heard: string, o: { day?: (d: string) => Promise<Screener>; again: boolean; prompt: string }): Promise<Freed | null> {
+export async function freely(said0: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, heard: string, o: { day?: (d: string) => Promise<Screener>; again: boolean; prompt: string; /** a check of the question against the answer (chat.ts) */ hold: (name: string, x: Refused | null) => void }): Promise<Freed | null> {
   const { said, cases } = casesIn(namedRows(eachBroker(said0)), S, cat, heard), last = turns.findLast(t => t.stock || t.ask), over = (s: Said) => overOne(s, q, turns, S, cat, heard, o);
   const held = await brokersHold(said, q, S, cat, heard, { base: async () => last ? byGroups(last) ?? baseOf(last, S, o.day) : null, stocks: asksStocks(q), cols: xs => colsOf(xs, S, cat, heard, 'table.figures'), codes: async () => last?.ask && last.table ? (await tabled(S, cat, last.ask, last.table).catch(() => null) as any)?.rows?.slice(0, 20).map((r: any) => r.t || r.name) : undefined }); if (held) return done(held.ask, held.free, S, q, false);
   const pair = eachStock(said, q, S, cat, heard); if (pair) return pair;
@@ -209,7 +238,7 @@ export async function freely(said0: Said, q: string, turns: readonly Turn[], S: 
   // the same said anew and not as going on ("same" false), which is how the model answers it (ERRORS M1863): the rows above once more, and the stocks are what is asked for
   if (last && said.answer === 'table' && asksStocks(q)) { const x = await changed({ ...said, same: true }, q, last, S, cat, heard, o.day, over, cases, true, ONLY_STOCKS.test(q) && same(said.table?.by, rowsAbove(last) ?? '-')).catch((e: unknown) => { if (e instanceof Refused) return null; throw e }); if (x?.table && (x.table.shape === 'free' ? x.table.free!.by === 'stock' : x.table.shape === 'figures' && !x.table.by) && !same(said.table?.by, 'stock')) return x }
   const often = howOften(said, q, S, cat, heard, over); if (often) return often;
-  const rows1 = o.again ? null : ofEachRow(said, q) ?? noMedian(said, q); if (rows1) throw rows1; const m = said.measure; if (said.answer === 'measure' && m && !cases) return manyOf(said, q, S, cat, heard, over);
+  o.hold('each', ofEachRow(said, q)); o.hold('median', noMedian(said, q)); const m = said.measure; if (said.answer === 'measure' && m && !cases) return manyOf(said, q, S, cat, heard, over);
   return tableOf(said0, said, cases, S, cat, heard);
 }
 /** A number for the rows written beside the table and not in its figure: of one figure it can only be that one's, and of no figure that of how many stocks there are. It was left out without a word (ERRORS M1861) */
@@ -233,7 +262,7 @@ export function asSaid(said: Said, q: string): Said {
   const whole = <T extends { above?: number | null; below?: number | null }>(x: T): T => says(FROM, x.above) || says(UPTO, x.below) ? { ...x, ...(says(FROM, x.above) ? { above: x.above! - 1 } : {}), ...(says(UPTO, x.below) ? { below: x.below! + 1 } : {}) } : x; let fs = (t.figures ?? []).map(x => count(x) ? whole(x) : x); const own = !fs.length || fs.length === 1 && count(fs[0]) ? whole(t) : t;
   if (byMedian(q) && !fs.some(x => x.how === 'median')) { const xs = fs.filter(x => !same(x.i, STOCKS)); if (xs.length === 1 && (blank(xs[0].how) || xs[0].how === 'average' && !MEAN.test(q))) fs = fs.map(x => x === xs[0] ? { ...x, how: 'median' } : x); else if (!fs.length && said.same && !MEAN.test(q)) fs = [{ i: 'all', f: '', set: [], broker: null, last: null, every: null, how: 'median' }] } return { ...said, table: { ...own, figures: fs } };
 }
-function noMedian(said: Said, q: string): Refused | null { const fs = said.table?.figures ?? []; return said.answer === 'table' && said.table!.shape === 'groups' && fs.length > 1 && byMedian(q) && !fs.some(x => x.how === 'median') ? new Refused('table.figures', 'The question says "median", and no figure is told by it. Right: "how":"median" in the figure it is said of. Wrong: "how":null there, which is an average.') : null }
+function noMedian(said: Said, q: string): Refused | null { const fs = said.table?.figures ?? []; return said.answer === 'table' && said.table?.shape === 'groups' && fs.length > 1 && byMedian(q) && !fs.some(x => x.how === 'median') ? new Refused('table.figures', 'The question says "median", and no figure is told by it. Right: "how":"median" in the figure it is said of. Wrong: "how":null there, which is an average.') : null }
 /** "Tampilkan sahamnya" after a table of sectors or of kinds: the stocks themselves (ERRORS M1863). The table's own chip says it, and it was answered with the same table again */
 const THE_STOCKS = /\b(?:tampil\w*|lihat\w*|perlihatkan|sebut\w*|daftar\w*|show|list|see)\b[^.?!]{0,30}\b(?:saham|sahamnya|saham-sahamnya|emiten\w*|stocks?)\b(?!\s+(?:tiap|per|setiap|by)\b)|^\s*(?:saham(?:nya)?|which stocks|stocks?)\s*(?:apa|mana)?\s*(?:saja|aja)?\s*\??\s*$/i, COUNTED = /\b(?:jumlah\w*|banyaknya|berapa|number|count|how\s+many)\b/i, /** the question says this and nothing else: then rows like those above are not what is meant, whatever was written of them */ ONLY_STOCKS = /^\s*(?:(?:tolong|coba|bisa|boleh|please|can\s+you|could\s+you)\s+)*(?:tampil\w*|(?:per)?lihat\w*|sebut\w*|daftar\w*|list|show(?:\s+me)?|see|give\s+me|which)?\s*(?:(?:semua|seluruh|nama|all|the|those|these)\s+)*(?:saham(?:-?saham)?(?:nya)?|emiten(?:nya)?|stocks?)(?:\s+(?:apa|mana|itu|ini|tersebut|di\s+atas|dong|ya|saja|aja|are\s+(?:those|they|these)|above|please))*\s*[?.!]*\s*$/i, asksStocks = (q: string) => THE_STOCKS.test(q) && !COUNTED.test(q), ONCE_MORE = /\b(?:lagi|ulang\w*|refresh|again|retry)\b/i, LIST_OF = { sector: 'sec', industry: 'ind', index: 'idx', group: 'grp' } as const;
 /** The stocks behind a table of groups, where only some of its rows stood there (past a number, or the first so many): those of these alone. A limit of each sector is none of a single stock */

@@ -25,12 +25,14 @@ import { drawnAs } from './states.ts';
 import { LONG } from './sums.ts';
 import { headOf, titleOf } from './words.ts';
 
-/** panes under the candles; figures one chart is told with: more are a table's; candles of a day its broker figures reach back over */
-export const MOST_PANES = 3, MOST_DRAWN = 6, DAYS_BACK = 125;
+/** panes under the candles; figures one chart is told with: more are a table's; candles of a day its broker figures reach back over. Of what brokers, foreigners and trades did one pane at most (the user 2026-12-31: "maksimal satu saja. Lebih dari satu, sudah pakai table") */
+export const FLOW_PANES = 1, MOST_PANES = 3, MOST_DRAWN = 6, DAYS_BACK = 125;
 /** a line: how it is drawn, and its values on the candles shown. `by`: green and red by the side of the candle, of nothing, or of the price it stands on; `up`: of marks, which way they point */
 export interface Line { n: string; r: 'line' | 'bar' | 'dots' | 'marks'; v: (number | null)[]; by?: 'candle' | 'zero' | 'price'; up?: 0 | 1 }
 export interface Pane { /** which of the figures asked it is: its chip has the same colour */ k: number; /** the indicator */ i: string; n: string; s: string; tf: string; u: string; lines: Line[]; guides?: number[]; /** the first and the last line hold a band */ band?: 1; /** the last day it has a figure of, where that is before the candles' */ to?: string }
-export interface Drawing { t: string; name: string; tf: string; d: string[]; o: number[]; h: number[]; l: number[]; c: number[]; over: Pane[]; panes: Pane[]; levels?: Level[]; /** figures told and not drawn, for a chart takes three panes */ left?: string[]; /** those with no figure on any candle shown */ blank?: string[] }
+/** days brought out on the chart (remarks.ts): `n`, the number it carries; `key`, the row of the answer's table it is */
+export interface Mark { n: number; key: string; from: string; to: string }
+export interface Drawing { /** the days marked, and where they were asked for the remark of each, as HTML */ marks?: Mark[]; remarks?: { id: string[]; en: string[] }; t: string; name: string; tf: string; d: string[]; o: number[]; h: number[]; l: number[]; c: number[]; over: Pane[]; panes: Pane[]; levels?: Level[]; /** figures told and not drawn, for a chart takes three panes */ left?: string[]; /** those with no figure on any candle shown */ blank?: string[] }
 
 type Out = { k: string; label: string; r: string; vis: boolean; marker?: { shape?: string; position?: string } };
 type Entry = { id: string; key: string; name: string; short: string; zone: 'overlay' | 'panel' | 'volume'; outs: Out[]; guides: number[]; fill: string | null; params: { k: string; def: unknown }[] };
@@ -84,9 +86,9 @@ export async function valuesOf(S: Screener, t: string, c: Cond): Promise<{ d: re
 }
 
 /** The chart of these figures, or why there is none. `levels`: with its support and resistance on the candles */
-export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, bars: TickerBars, traded: Traded | null, levels = false): { drawing: Drawing | null; bare?: string } {
-  const x = oneOf(S, t), lv = levels ? levelsOf(S, x, tf).filter(l => l.k === 'res' || l.k === 'sup') : [], { chart, bare } = chartOf(S, x, lv.map(l => [l.v, l.k === 'res' ? 'h' : 'l'] as const), tf, bars); if (!chart) return { drawing: null, bare };
-  const N = bars.dates.length, n = chart.d.length, from = N - n, B = bars.bars as any, cut = (xs: ArrayLike<unknown> | undefined, scale = 1): (number | null)[] => Array.from({ length: n }, (_, k) => { const y = xs?.[from + k]; return typeof y === 'number' ? six(y / scale) : null }), over: Pane[] = [], panes: Pane[] = [], left: string[] = [], blank: string[] = [], had = new Set<string>();
+export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, bars: TickerBars, traded: Traded | null, levels = false, /** a day it has to reach back to */ since?: string): { drawing: Drawing | null; bare?: string } {
+  const x = oneOf(S, t), lv = levels ? levelsOf(S, x, tf).filter(l => l.k === 'res' || l.k === 'sup') : [], { chart, bare } = chartOf(S, x, lv.map(l => [l.v, l.k === 'res' ? 'h' : 'l'] as const), tf, bars, since); if (!chart) return { drawing: null, bare };
+  const N = bars.dates.length, n = chart.d.length, from = N - n, B = bars.bars as any, cut = (xs: ArrayLike<unknown> | undefined, scale = 1): (number | null)[] => Array.from({ length: n }, (_, k) => { const y = xs?.[from + k]; return typeof y === 'number' ? six(y / scale) : null }), over: Pane[] = [], panes: Pane[] = [], left: string[] = [], blank: string[] = [], had = new Set<string>(), flows = new Set<Pane>();
   const own = (r: Read) => readerOf(S, r, tf, bars, traded);
   for (const r of rs) {
     const { c, ind, def, reg } = r, h = headOf(c, ind), one = plainOf(c, ind, true), id = reg ? `${reg.id} ${JSON.stringify(r.params)}${reg.outs.some(o => o.k === r.output && o.vis) ? '' : r.output}` : r.volume ? 'volume' : S.baseKey(c) + c.br; if (had.has(id)) continue; had.add(id); let p: Pane; const k = Number(c.id.slice(1)) - 1 || 0;
@@ -105,7 +107,7 @@ export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, ba
       if (price0) { over.push({ k, i: c.i, n: ind.s ?? ind.h, s: h.sub, tf, u: 'Rp', lines: [{ n: ind.s ?? ind.h, r: 'line', v }] }); continue }
       const below = v.some(y => y !== null && y < 0), kind = flow ? FLOWS.get(c.i)?.params.find((q: any) => q.key === 'plot')?.default : 'line', bar = flow && kind !== 'line' && (below || unit.startsWith('Rp') || unit === 'days'); const at = v.findLastIndex(y => y !== null);
       p = { k, i: c.i, n: ind.f.length === 1 ? h.head : `${ind.s ?? ind.h}: ${h.head}`, s: [h.sub, unit && unit !== '%' && unit !== '×' ? unit : ''].filter(Boolean).join(', '), tf, u: unit, lines: [{ n: h.head, r: bar ? 'bar' : 'line', v, ...(bar && below ? { by: 'zero' as const } : {}) }], ...(below || bar ? { guides: [0] } : {}), ...(at < n - 1 ? { to: chart.d[at] } : {}) } }
-    if (panes.length < MOST_PANES) panes.push(p); else left.push(one);
+    if (panes.length < MOST_PANES && (def.group === 'tech' || panes.filter(y => flows.has(y)).length < FLOW_PANES)) { panes.push(p); if (def.group !== 'tech') flows.add(p) } else left.push(one);
   }
   if (!panes.length && !over.length) return { drawing: null }; return { drawing: { t, name: x.name, tf, d: chart.d, o: chart.o, h: chart.h, l: chart.l, c: chart.c, over, panes, ...(lv.length ? { levels: lv } : {}), ...(left.length ? { left } : {}), ...(blank.length ? { blank } : {}) } };
 }

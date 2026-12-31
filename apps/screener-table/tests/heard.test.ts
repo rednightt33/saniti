@@ -6,7 +6,7 @@ import { SCHEMA, read, systemPrompt } from '../src/chat.ts';
 import { loadConfig } from '../src/config.ts';
 import { heardIn, readings } from '../src/heard.ts';
 import { bareIn, isBare } from '../src/no-figure.ts';
-import { TERMS_ALL } from '../src/marks.ts';
+import { TERMS_ALL, termsIn, toldTerms } from '../src/marks.ts';
 import { Refused } from '../src/screen.ts';
 import { createService } from '../src/server.ts';
 import { market } from './market.ts';
@@ -64,4 +64,12 @@ test('where the question names the buyer, a word of buying is not told as one of
 });
 test('a share asked for is told as a share, not as a count alone', async () => {
   const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');
+});
+test('a word that says no side is of the side the question says beside it, one of its own indicator; a side of something else is not its own (ERRORS M1951)', () => {
+  const by = (q: string) => termsIn(q, () => false).map(t => t.i![0]); const up = 'FL903.s3!', down = 'FL903.s4!', out = 'I64.s1!', fell = 'I64.s2!';
+  for (const [q, ...xs] of [['absorption menembus band bawah bollinger', down], ['absorption menembus bollinger bawah', down], ['absorption menembus lower band', down], ['absorption tembus bollinger band bawah', down], ['spike absorption di band bawah', down], ['lonjakan absorption di bawah band', down], ['absorption spike below the lower band', down], ['absorption menembus band atas', up], ['absorption menembus upper bollinger', up], ['absorption menembus band', up], ['lonjakan absorption', up],
+    ['breakout ke bawah', fell], ['tembus ke bawah', fell], ['jebol ke atas', out], ['breakout ke atas', out], ['jebol', fell], ['breakout ke atas atau breakout ke bawah', out, fell]]) assert.deepEqual(by(q), xs, q);
+  for (const [q, x] of [['saham breakout di bawah 1000', out], ['absorption menembus bollinger dan harga di bawah MA20', up], ['pantul dari support ke atas', 'I64.n2-'], ['harga di support di atas 1000', 'I64.n2-']]) assert.equal(by(q)[0], x, q);
+// what the model is told of it: beside a chart always; of a list of stocks not where the question names the indicator itself, for then its own dictionary tells it
+  assert.match(toldTerms(termsIn('tandai absorption menembus band bawah bollinger', () => false)), /i "FL903", f "s4", op "is"/); assert.match(toldTerms(termsIn('tandai absorption menembus band atas', () => false)), /i "FL903", f "s3", op "is"/); assert.deepEqual(heard('saham yang absorption menembus band bawah bollinger'), []); assert.deepEqual(heard('saham breakout ke bawah').map(x => x.xs[0].c.f), heard('saham breakdown').map(x => x.xs[0].c.f));
 });
