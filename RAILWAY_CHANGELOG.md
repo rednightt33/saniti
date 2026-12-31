@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, the label of a test asks what a launch asks (ERRORS M1832); `ai-gateway` `69095341`, `ai-trader-engine` `4eaca3f2`, `edge-bff` `895c1842` on `5105fbd7b`
+
+- **The user's go (2026-12-31 WIB):** "Ok". The live site is untouched.
+- **1. `ai-gateway` `69095341`** (it was `424c54f1`) and **`ai-trader-engine` `4eaca3f2`** (it was `83df947c`), CLI uploads of `5105fbd7b`, both SUCCESS 06:32 UTC, `/health` ok. **2.** The old results judged again (DATABASE_CHANGELOG). **3. `main` `f7c249a55` to `5105fbd7b`: `edge-bff` `895c1842`** (it was `1005376a` on `37961e9fb`) SUCCESS, `/version` read back 06:34 UTC. **4.** The texts of the ten scheduled tasks, read back letter for letter.
+- **Rollback:** the three deployments named, the texts of before, and `again.py` run with the code of before.
+
 ## 2026-12-31 — EXEC-AI-TRADER, three Seekers in every call of claude-2 to 4 and 6 to 10; `ai-trader-engine` `83df947c`, `ai-gateway` `424c54f1`
 
 - **The user's go (2026-12-31 WIB):** "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba." The live site is untouched.

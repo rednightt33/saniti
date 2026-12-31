@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1832 — The AI traders were told two rules under one name: the label "meets your owner's three figures" asked something else than the launch (found 2026-12-31 by EXEC-AI-TRADER while checking that every AI knows the new rule)
+
+- **Symptom:** `read_journal` listed tests of 2 to 4 trades as meeting the owner's figures (5 of claude-8's 20), while a launch refused them; tests whose interval began a little below zero were called unclear, while a launch took them.
+- **Verified root cause:** the rule stood in four places: the launch (`replayed.py`), the label (`cases.judged`), the list ALMOST (written out again in SQL, `store.py`) and in words (the texts of the ten AIs, the tool, the page's tip). "20/80 per coin" changed the first alone.
+- **General class:** a rule written down more than once drifts at its first change. It can hit every figure of the owner that is asked in code and told in words: the least Risk Reward, the most risk, the costs (those are filled in from `config` and `checks` already), and the gates of other pages.
+- **Solution (permanent):** the figures stand in `replayed.py` alone (`LEAST_ABOVE`, `LEAST_FACTOR`, `LEAST_CI`), with their words (`LEAST_SAID`). The label judges a test by the function a launch is judged by (`cases.weak` calls `replayed.unproven`); ALMOST asks that function too (`cases.near`); the tool and the page (`/v1/state` `passes`) say those words; the texts name SYARAT WAJIB STRATEGI BARU in place of a copy. The stored verdicts were judged again (`verification/ai_trader/judged/again.py`), to be run at every later change.
+- **Covers:** the label, ALMOST, "x of y passed" and the tip of the page. **Not:** "better than without the signal", which stands on the AI's own test (EDGE does not count it); the label reads percent a trade as the AI reports it, a launch R as EDGE counts it, so the two may still differ where their counts do; the 95% interval of the Strategies tab, which is a figure and no gate.
+- **Status:** FIXED 2026-12-31 (the user: "Ok"). Test: `test_the_label_of_a_test_and_a_launch_ask_the_same`, 3,000 random sets of trades through both.
+- **Lesson:** a rule that changes is looked for everywhere it is told, not only where it is enforced.
+
 ### M1718 — A runner job that had ended kept the runner locked for every session: Railway had dropped its end line (found 2026-12-31 by EXEC-AI-TRADER, whose approved migration waited 78 minutes)
 
 - **Symptom:** every start on orc-test-runner answered `RUNNER_BUSY 05a7ee25: its job has not finished; wait for JOB_EXIT` from 04:16 to 05:29 UTC. No job ran.

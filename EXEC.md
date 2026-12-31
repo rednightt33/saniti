@@ -32483,6 +32483,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Pengecekan rantai per koin, dan satu aturan untuk label dan peluncuran (user 2026-12-31: "Setelah ini lakukan pengecekan", lalu "Ok")
+
+- **Statistik:** 201 pasangan strategi dan koin dihitung ulang dengan kode terpisah (trade diikuti ulang dari candle, Student's t dari integral): jumlah trade sama di 201, keputusan 20/80 sama di 201. Tiga yang semula berbeda berasal dari pemeriksanya: `/v1/past` melewatkan 1.500 candle 5 menit pertama (1 sampai 6 November), yang dipakai EDGE. Diputuskan dengan candle TradingView: EDGE yang benar.
+- **Eksekusi:** 23 trade 26 jam terakhir: masuk 5 menit sesudah candle tutup, stop dan target sesuai aturan, risiko paling banyak 3%. Sembilan trade EDGE yang selesai di stop atau target sama dengan aturannya sampai 0,01R. Trade 10 (30 Des 05:15 WIB) tidak ada di hitungan; sebabnya belum dibuktikan. Belum ada sinyal dari strategi yang berjalan sejak `launched_on` (sampai 06:15 UTC).
+- **AI tahu aturannya:** ada di teks, `read_account`, dan `read_journal`. Yang salah: label "three figures" (ERRORS M1832), kini satu sumber dengan peluncuran.
+- **Koin yang tidak lolos** tetap di strateginya: halaman menyebut namanya dan angkanya di By coin; sinyalnya dicatat (`not_launched`) dan dibaca AI, tetapi tidak ditampilkan di halaman.
+
 ### Tiga Seeker di setiap panggilan Claude 2-4 dan 6-10 (user 2026-12-31: "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.")
 
 - **Asalnya:** dalam 24 jam sampai 31 Des 05:47 UTC, Claude 6-10 bekerja sekitar 11% dari harinya, Seeker disebut di 13 dari 46 serah terima, dan 43 dari 82 indikator belum disebut di uji AI mana pun.

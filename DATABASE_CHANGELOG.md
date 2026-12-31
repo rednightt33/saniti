@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: every result of a test judged again by the rule of a launch (ERRORS M1832)
+
+- **The user's go (2026-12-31 WIB):** "Ok", to "Boleh saya samakan label … dengan aturan 20/80 per koin, lalu memasangnya di dev dan beta?".
+- **`verification/ai_trader/judged/again.py`** on orc-test-runner, DRYRUN, then APPLY after the gateway and the engine of this change (06:33 UTC); the same numbers both times. `ai_trader.experiment_coin.verdict`, 16,838 results: 898 unclear to supported, 915 supported to unclear (880 of them tests until 30 Dec 2026 that hold no interval), 15,025 as before; now 1,391 supported. `ai_trader.experiment_result.verdict`: 165 of 309 tests moved; now 90 supported. No migration; nothing that is launched or traded reads a verdict.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
 ## 2026-12-31 — EXEC-AI-TRADER: what the three Seekers of a call brought
 
 - **The user's go (2026-12-31 WIB):** "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.", to the draft shown to them.
