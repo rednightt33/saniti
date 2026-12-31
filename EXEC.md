@@ -33253,6 +33253,13 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Status:** di beta sejak 2026-12-31 (`27a1de024`; go user: "ok pasang ke beta, chart lainnya samakan juga").
 - **Chart buatan EDGE sendiri** (user: "chart lainnya samakan juga"): sumbu harganya sekarang ikut jari dengan aturan yang sama, 34 chart dicoba dengan sentuhan peramban (`cf2612dad`). Di beta sejak 2026-12-31 (`7c5f4dff9`; go user: "ok pasang ke beta").
 
+### Terminal di HP, dan pemeriksaan seluruh situs (2027-01-01)
+
+- **Gambar bisa dihapus** (user: "Klik horizontal line should appear option untuk remove. Ini berlaku untuk semua drawing"): ketukan sampai 20 px dari garis memilihnya; nama alat dan "Remove" muncul di atas baris bawah. Semua 15 alat, di chart harga, panel indikator dan Flow Timeline.
+- **Tahan D** (user: "D, kalau di hold kemudian di fingertipnya dinaikin diturunin, akan merubah time frame"): strip timeframe muncul; naik lebih panjang, turun lebih pendek, dilepas berarti dipilih.
+- **Tanggal terpotong** saat satu chart dibesarkan penuh: diperbaiki (M1952). Ketiganya di `a8f71abb1`, belum dipasang.
+- **Berikutnya** (user: "akan disamakan dengan yg sudah dibuat", tombol di jendela Broker P&L, Leaderboard dan Sector Analysis; lalu "Complete the QA assessment before proceeding with implementation"): pemeriksaan pemakaian di HP seluruh situs dulu, perbaikan sesudah laporannya ditinjau.
+
 ### Menunggu user
 
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).

@@ -29269,6 +29269,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
+### M1952 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Symptom:** after two taps on the price chart with indicator panes under it, the date labels were half hidden behind the events' marks; on a desktop as well.
+- **Verified root cause (measured, six panes):** `layoutMax` gave the other panes a share of nearly nothing, and the chart library draws every pane at least 2 px high without taking that from the others: the panes were 540 px high in a box of 528, and the dates' row, the last, lost the difference.
+- **General class:** a height shared out by weights where the library has a least height of its own. It can meet every chart of several panes; the folded panes are not met, they are given their own px.
+- **Solution (permanent):** the other panes get a share a little over those 2 px, read from the chart's own height (`apps/edge-bff/terminal/src/app/indicators.ts` `layoutMax`).
+- **Covers:** any number of panes, phone and desktop. **Not:** a chart so low that the least heights alone fill it.
+- **Verified:** `verification/mobile_look/terminal_check.mjs` ("its dates are not cut") at 360 x 640 and 390 x 700.
+- **Lesson:** a user's picture shows more than what it was sent for.
+
 ### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
 
 - **Symptom:** at 390 x 760 px and taller, as an iPhone is, the chart began 98 px from the left; at 390 x 700 and shorter 56 px.
