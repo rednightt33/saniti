@@ -14,10 +14,10 @@ index dd80581f0..81f4e32d6 100644
          setOptions(pt.series, { visible:vis && column });
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/breakout.ts b/apps/edge-bff/terminal/src/app/lab/deriv/breakout.ts
 new file mode 100644
-index 000000000..ec3cde482
+index 000000000..49504980e
 --- /dev/null
 +++ b/apps/edge-bff/terminal/src/app/lab/deriv/breakout.ts
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,46 @@
 +/* Breakout Quality (the user 2026-12-31: "1 dan 2 worth exploring", "coba mockup ya"): a close beyond the high or the low of the candles before, and how many of five supports it had on that very
 +   candle. Then whether it held: `hold` candles on without a close back inside. The supports are counted once, on the breakout's own candle; that it held or failed is said on the candle on which it
 +   is known, never before. One rule for a coin (its supports: formulas.ts) and a share (lab/shares/breakout.ts). */
@@ -25,27 +25,32 @@ index 000000000..ec3cde482
 +import type { Col } from './formulas';
 +import { count, markOf } from './exhaustion';
 +
-+export const SUPPORTS = 5, BREAK_ON = ['on_flow', 'on_vol', 'on_close', 'on_oi', 'on_spot'] as const;
-+export const BREAKOUT: Params = { show:'Score', mark:3, marks:'All', mark_style:'Badge', level:true, len:20, hold:5, on_flow:true, flow_pct:80, on_vol:true, vol_pct:80, on_close:true, close_part:25, on_oi:true, oi_pct:70, on_spot:true, spot_pct:70, usual_len:300, legend:'Show' };
-+export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'dotted', 'pale', 'tone', 'c0', 'c1', 'c2', 'c3', 'c4', 'side', 'bits', 'miss', 'level', 'play', 'origin', 'state', 'age', 'hi', 'low'];
++export const SUPPORTS = 5, BREAK_ON = ['on_flow', 'on_vol', 'on_clear', 'on_oi', 'on_spot'] as const;
++export const BREAKOUT: Params = { show:'Score', mark:3, marks:'All', mark_style:'Badge', level:true, len:20, hold:5, on_flow:true, flow_pct:80, on_vol:true, vol_pct:80, on_clear:true, clear_atr:.5, on_oi:true, oi_pct:70, on_spot:true, spot_pct:70, usual_len:300, legend:'Show' };
++export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'dotted', 'pale', 'tone', 'c0', 'c1', 'c2', 'c3', 'c4', 'side', 'bits', 'miss', 'level', 'play', 'origin', 'state', 'age', 'hi', 'low', 'dist', 'rec_k', 'rec_n'];
 +/** a support of a breakout to side s on candle i: 1 there, 0 not, -1 cannot be told */
-+export type Support = (i: number, s: 1 | -1) => number;
++export type Support = (i: number, s: 1 | -1, /** how far beyond the level, in ATR */ far: number) => number;
++/** the mean true range of the last 14 candles */
++export function atr14(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>): Float64Array { const n = C.length, out = new Float64Array(n).fill(NaN), tr = new Float64Array(n); let sum = 0; for (let i = 0; i < n; i++) { const p = i ? C[i - 1] : C[0]; tr[i] = Math.max(H[i] - L[i], Math.abs(H[i] - p), Math.abs(L[i] - p)); sum += tr[i]; if (i >= 14) sum -= tr[i - 14]; if (i >= 14) out[i] = sum / 14 } return out }
 +
 +export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>, p: Params, supports: readonly Support[], keys: readonly string[] = BREAK_ON): Record<string, Col> {
-+  const n = C.length, out: Record<string, Col> = Object.fromEntries(BREAK_OUTS.map(k => [k, new Array(n).fill(null)])), len = count(p.len, 20, 2), hold = count(p.hold, 5, 1), mark = markOf(p), on = keys.map(k => p[k] !== false), rows = String(p.show).toLowerCase() === 'signs';
++  const n = C.length, out: Record<string, Col> = Object.fromEntries(BREAK_OUTS.map(k => [k, new Array(n).fill(null)])), len = count(p.len, 20, 2), hold = count(p.hold, 5, 1), mark = markOf(p), on = keys.map(k => p[k] !== false), rows = String(p.show).toLowerCase() === 'signs', range = atr14(C, H, L);
++  /** how the breakouts before it ended, the strong ones and the others: [held, all], only those that had ended by then */
++  const record: [number, number][] = [[0, 0], [0, 0]]; let rec = [0, 0];
 +  /** the highest high and the lowest low of the `len` candles that end on t, and where they stand */
 +  const edge = (t: number): [number, number] => { let a = t - len + 1, b = a; for (let j = a + 1; j <= t; j++) { if (H[j] >= H[a]) a = j; if (L[j] <= L[b]) b = j } return [a, b] };
-+  let now: { i: number; s: 1 | -1; at: number; from: number; q: number; bits: number; miss: number } | null = null; const last = { 1:-Infinity, [-1]:-Infinity } as Record<number, number>;
++  let now: { i: number; s: 1 | -1; at: number; from: number; q: number; bits: number; miss: number; far: number } | null = null; const last = { 1:-Infinity, [-1]:-Infinity } as Record<number, number>;
 +  let was: [number, number] | null = len <= n ? edge(len - 1) : null;
 +  for (let i = len; i < n; i++) {
 +    const [a, b] = was!, s = C[i] > H[a] ? 1 : C[i] < L[b] ? -1 : 0; was = edge(i); out.hi[i] = H[was[0]]; out.low[i] = L[was[1]]; out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark;
 +    /* a run of new highs is one breakout: the next one counts after as many candles without a close beyond as it takes to hold, or once this one has failed */
-+    if (s && !(now && now.s === s) && i - last[s] > hold) { let bits = 0, miss = 0; supports.forEach((f, k) => { if (!on[k]) return; const x = f(i, s); if (x > 0) bits |= 1 << k; else if (x < 0) miss |= 1 << k }); let q = 0; for (let x = bits; x; x &= x - 1) q++;
-+      now = { i, s, at:s > 0 ? H[a] : L[b], from:s > 0 ? a : b, q, bits, miss }; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
++    if (s && !(now && now.s === s) && i - last[s] > hold) { let bits = 0, miss = 0; const far = s * (C[i] - (s > 0 ? H[a] : L[b])) / range[i]; supports.forEach((f, k) => { if (!on[k]) return; const x = f(i, s, far); if (x > 0) bits |= 1 << k; else if (x < 0) miss |= 1 << k }); let q = 0; for (let x = bits; x; x &= x - 1) q++;
++      now = { i, s, at:s > 0 ? H[a] : L[b], from:s > 0 ? a : b, q, bits, miss, far }; rec = [...record[+(q >= mark)]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
 +    if (s) last[s] = i; if (!now) continue;
 +    const age = i - now.i, failed = now.s * (C[i] - now.at) < 0, held = !failed && age >= hold, up = now.s > 0, strong = now.q >= mark;
-+    out.side[i] = now.s; out.bits[i] = now.bits; out.miss[i] = now.miss; out.level[i] = now.at; out.play[i] = now.i; out.origin[i] = now.from; out.age[i] = age; out.state[i] = failed ? -1 : held ? 1 : 0; out.bar[i] = now.s * now.q; out.tone[i] = failed ? 4 : (up ? 2 : 0) + +strong;
++    out.side[i] = now.s; out.bits[i] = now.bits; out.miss[i] = now.miss; out.level[i] = now.at; out.play[i] = now.i; out.origin[i] = now.from; out.age[i] = age; out.dist[i] = now.far; out.rec_k[i] = rec[0]; out.rec_n[i] = rec[1]; out.state[i] = failed ? -1 : held ? 1 : 0; out.bar[i] = now.s * now.q; out.tone[i] = failed ? 4 : (up ? 2 : 0) + +strong;
 +    if (rows) for (let k = 0; k < SUPPORTS; k++) if (on[k] && !(now.miss >> k & 1)) { out[`r${k}`][i] = SUPPORTS - 1 - k + .9; out[`c${k}`][i] = now.bits >> k & 1 ? (up ? 2 : 0) + +!failed : 4 }
++    if (failed || held) { record[+strong][1]++; if (held) record[+strong][0]++ }
 +    if (failed) last[now.s] = -Infinity;      // back inside: the next close beyond is a breakout of its own
 +    if (failed || held) now = null;
 +  }
@@ -60,7 +65,7 @@ index 000000000..ec3cde482
 +}
 +export const priceText = (v: number): string => v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits:v >= 20000 ? 0 : 1 }) : String(+v.toPrecision(5));
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts b/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
-index f784aa0a3..359571700 100644
+index f784aa0a3..d952cf8c5 100644
 --- a/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
 +++ b/apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts
 @@ -5,6 +5,7 @@
@@ -78,8 +83,8 @@ index f784aa0a3..359571700 100644
 +/* DV21 (mock-up): how well a breakout is supported; the rule stands in breakout.ts */
 +add('dv_breakout', BREAKOUT, BREAK_OUTS, (D, p, n, B) => {
 +  const usual = (v: Col, pct: unknown) => measure(v, { ref:'Percentile', ref_pct:pct, ref_len:Math.max(5, Math.floor(+p.usual_len || 300)) }).st, C = B.C, H = B.H ?? C, L = B.L ?? C, flow = usual(D.fu, p.flow_pct), vol = usual(D.fv, p.vol_pct), spot = usual(D.su, p.spot_pct), oi = usual(D.oi.map((x, i) => { const a = i ? D.oi[i - 1] : null; return x === null || !a ? null : x / a - 1 }), p.oi_pct);
-+  const of = (v: Col, is: (x: number, s: number) => boolean) => (i: number, s: 1 | -1) => v[i] === null || v[i] === undefined ? -1 : +is(v[i]!, s), near = (+p.close_part || 0) / 100;
-+  return breakout(C, H, L, p, [of(flow, (x, s) => x === s), of(vol, x => x === 1), (i, s) => +((s > 0 ? H[i] - C[i] : C[i] - L[i]) <= near * (H[i] - L[i]) + 1e-12), of(oi, x => x === 1), of(spot, (x, s) => x === s)]);
++  const of = (v: Col, is: (x: number, s: number) => boolean) => (i: number, s: 1 | -1) => v[i] === null || v[i] === undefined ? -1 : +is(v[i]!, s), clear = +p.clear_atr || 0;
++  return breakout(C, H, L, p, [of(flow, (x, s) => x === s), of(vol, x => x === 1), (_i, _s, far) => Number.isNaN(far) ? -1 : +(far >= clear - 1e-9), of(oi, x => x === 1), of(spot, (x, s) => x === s)]);
 +});
  add('dv_exhaustion', EXHAUSTION, EXHAUSTION_OUTS, (D, p, n, B) => exhaustion(D, p, n, B, { absorbed, measure, rolled }, noTrade(D, false)));
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/index.ts b/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
@@ -95,7 +100,7 @@ index 2bed9d02e..8e06cccdf 100644
  import { heldOn, type HeldRow } from './held';
  import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/look.ts b/apps/edge-bff/terminal/src/app/lab/deriv/look.ts
-index b3f7fa83e..8c563affa 100644
+index b3f7fa83e..13e8718c3 100644
 --- a/apps/edge-bff/terminal/src/app/lab/deriv/look.ts
 +++ b/apps/edge-bff/terminal/src/app/lab/deriv/look.ts
 @@ -1,6 +1,7 @@
@@ -131,23 +136,25 @@ index b3f7fa83e..8c563affa 100644
      dv_bubbles:{ format:(v: number) => amount(Math.abs(v)), title:(p: any) => `Absorption Bubbles (${['USDT', total(p), 'futures', 'Binance'].filter(Boolean).join(', ')})` },
    };
  };
-@@ -158,6 +162,15 @@ SAYS.dv_exhaustion = exhaustionSays(ON, SIGN_SAID, SIGN_FROM);
+@@ -158,6 +162,17 @@ SAYS.dv_exhaustion = exhaustionSays(ON, SIGN_SAID, SIGN_FROM);
  /** what its colours mean, for a coin and a share */
  export const exhaustionKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat, merah atau hijau: harga belum jauh, tidak dihitung'], ['r0', 4, 'Tidak ada tanda (kosong: belum bisa diketahui)']]
    : [['buy', 1, `Pembeli mulai habis, ${markOf(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${markOf(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']];
 +/** the sentence of a candle: the breakout in play, what supported it, what did not, where, and how it stands; without one, where the next would be */
 +export const breakoutSays = (keys: readonly string[], said: readonly (readonly string[])[], from: readonly string[], price: (v: number) => string) => (raw: any, i: number, p: any): string => {
-+  if (raw.side[i] === null) return raw.hi[i] === null ? '' : `No breakout · the next one: a close above ${price(raw.hi[i])} or below ${price(raw.low[i])}`;
++  if (raw.side[i] === null) return raw.hi[i] === null ? '' : typeof document !== 'undefined' && document.documentElement.classList.contains('ind-narrow') ? `Next ${price(raw.hi[i])} / ${price(raw.low[i])}` : `No breakout · the next one: a close above ${price(raw.hi[i])} or below ${price(raw.low[i])}`;
++  const narrow = typeof document !== 'undefined' && document.documentElement.classList.contains('ind-narrow');      // a phone has room for how many and how it ended; the rows show which
++  if (narrow) return `${ink(raw.side[i] > 0, `${raw.side[i] > 0 ? 'Up' : 'Down'} ${Math.abs(raw.bar[i])}/${toldOf(raw.miss[i], p, keys)}`)} · ${raw.state[i] < 0 ? 'failed' : raw.state[i] > 0 ? 'held' : 'open'}`;
 +  const up = raw.side[i] > 0, of = toldOf(raw.miss[i], p, keys), bits = raw.bits[i], names = said[up ? 0 : 1], on = keys.reduce((b, k, j) => p[k] !== false ? b | 1 << j : b, 0), left = on & ~bits & ~raw.miss[i], age = raw.age[i], state = raw.state[i], hold = Math.max(1, Math.floor(+p.hold || 5));
-+  return [ink(up, `Breakout ${up ? 'up' : 'down'} ${Math.abs(raw.bar[i])} of ${of}`), inBits(bits, names), left ? `without: ${inBits(left, from)}` : '', `${up ? 'above' : 'below'} ${price(raw.level[i])}`,
-+    state < 0 ? `<b>failed: closed back ${up ? 'below' : 'above'} it after ${age}</b>` : state > 0 ? `<b>held for ${age}</b>` : age ? `${age} of ${hold} to hold` : 'this candle', raw.miss[i] ? `not known: ${inBits(raw.miss[i], from)}` : ''].filter(Boolean).join(' · ') };
-+SAYS.dv_breakout = breakoutSays(BREAK_ON, [['HAKA large', 'volume high', 'closed near the high', 'open interest up', 'spot buying large'], ['HAKI large', 'volume high', 'closed near the low', 'open interest up', 'spot selling large']], ['HAKA/HAKI', 'volume', 'strong close', 'new positions', 'spot'], priceText);
-+export const breakoutKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 3, 'Mendukung breakout naik'], ['r0', 1, 'Mendukung breakout turun'], ['r0', 4, 'Tidak mendukung'], ['r0', 2, 'Pucat: breakout gagal']]
++  return [ink(up, `Breakout ${up ? 'up' : 'down'} ${Math.abs(raw.bar[i])} of ${of}`), inBits(bits, names), left ? `without: ${inBits(left, from)}` : '', `${raw.dist[i].toFixed(2)} ATR ${up ? 'above' : 'below'} ${price(raw.level[i])}`,
++    state < 0 ? `<b>failed: closed back ${up ? 'below' : 'above'} it after ${age}</b>` : state > 0 ? `<b>held for ${age}</b>` : age ? `${age} of ${hold} to hold` : 'this candle', raw.miss[i] ? `not known: ${inBits(raw.miss[i], from)}` : '', raw.rec_n[i] >= 10 ? `${Math.abs(raw.bar[i]) >= markOf(p) ? 'strong' : 'weak'} ones before it on this chart: ${raw.rec_k[i]} of ${raw.rec_n[i]} held` : ''].filter(Boolean).join(' · ') };
++SAYS.dv_breakout = breakoutSays(BREAK_ON, [['HAKA large', 'volume high', 'clear break', 'new positions', 'spot buying'], ['HAKI large', 'volume high', 'clear break', 'new positions', 'spot selling']], ['HAKA/HAKI', 'volume', 'a clear break', 'new positions', 'spot'], priceText);
++export const breakoutKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 3, 'Mendukung breakout naik'], ['r0', 1, 'Mendukung breakout turun'], ['r0', 4, 'Dukungan ini tidak ada'], ['r0', 2, 'Pucat: harga kembali masuk (gagal)']]
 +  : [['bar', 3, `Tembus ke atas, ${markOf(p)} dukungan atau lebih`], ['bar', 2, 'Kurang dari itu'], ['bar', 1, `Tembus ke bawah, ${markOf(p)} dukungan atau lebih`], ['bar', 0, 'Kurang dari itu'], ['bar', 4, 'Gagal: harga kembali masuk']];
  SAYS.dv_short_interest = (raw, i, p) => SAYS.dv_long_short(raw, i, { ...p, show:'Short %' });
  SAYS.dv_cvd_futures = SAYS.dv_cvd_spot = (raw, i, p) => { const b = raw.buyers[i], up = b >= 50, far = p.show === 'Per candle' ? (p.ref === 'Average' ? '' : raw.st[i] === (up ? 1 : -1) ? ', unusual' : isLit(p) && raw.st[i] === (up ? -1 : 1) ? ', unusually weak' : '') : '';
    return [b === null ? '' : ink(up, `${up ? 'Buyers' : 'Sellers'} ${(up ? b : 100 - b).toFixed(0)}% of volume${far}`), p.show === 'Per candle' && p.ref !== 'Average' ? '' : odd(raw, i, p)].filter(Boolean).join(' · ') };
-@@ -176,11 +189,11 @@ const odd = (raw: any, i: number, p: any) => p.ref === 'Off' ? '' : versus(raw,
+@@ -176,11 +191,11 @@ const odd = (raw: any, i: number, p: any) => p.ref === 'Off' ? '' : versus(raw,
  /** the candles a figure is measured against before it can say anything, by the formula (formulas.ts) */
  const window = (p: any, n: number) => Math.max(5, Math.floor(+p.big_len || n)), absorbing = (p: any) => window(p, 300) + 2 * rolling(p);
  export const NEEDS: Record<string, (p: any) => number> = { dv_cvd_futures:p => p.show === 'Per candle' ? rolling(p) : 0, dv_cvd_spot:p => p.show === 'Per candle' ? rolling(p) : 0, dv_liquidations:rolling, dv_oi_flow:p => rolling(p) + +byPrice(p), dv_taker_futures:rolling, dv_taker_spot:rolling,
@@ -161,7 +168,7 @@ index b3f7fa83e..8c563affa 100644
    : !last && NEEDS[key] && p.roll > 1 && p.show !== 'Cumulative' ? `Part of the last ${rolling(p)} candles is not known` : '';
  /** the words after the value on candle i: what it says, or why there is none */
  export function said(key: string, i: number, raw: any, p: any, last: number, state: string, late: boolean, why = ''): string {
-@@ -206,7 +219,7 @@ const KEYS: Record<string, (p: any) => Key[]> = {
+@@ -206,7 +221,7 @@ const KEYS: Record<string, (p: any) => Key[]> = {
    dv_trap:p => trapView(p) ? p.plot === 'Line' ? LINE([`${trapView(p)}_l`, trapView(p) === 'share' ? 'Porsi long yang terjebak' : 'Long dibagi short']) : middle(p, trapView(p)!, 'Lebih banyak long terjebak', 'Lebih banyak short terjebak') : p.plot === 'Line' ? LINE(['trap_l_l', 'Long terjebak'], ['trap_s_l', 'Short terjebak']) : sides(p, ['trap_l', 'Long terjebak'], ['trap_s', 'Short terjebak']),
    dv_taker_futures:p => takerKeys(p), dv_taker_spot:p => takerKeys(p),
    dv_strength:p => p.plot === 'Line' ? LINE(['fut', 'Futures'], ['spot', 'Spot']) : LINE(['up_f', 'Futures HAKA'], ['up_s', 'Spot HAKA'], ['dn_f', 'Futures HAKI'], ['dn_s', 'Spot HAKI']),
@@ -170,7 +177,7 @@ index b3f7fa83e..8c563affa 100644
    dv_absorption:p => p.plot === 'Line' ? LINE(['took_l_l', 'Jual ditahan pembeli'], ['took_s_l', 'Beli ditahan penjual']) : p.ref && p.ref !== 'Off' ? sides(p, ['took_l', 'Jual ditahan pembeli', 'Jual ditahan'], ['took_s', 'Beli ditahan penjual', 'Beli ditahan']) : [['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan'], ['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan']],
  };
  /** what the pale colour says: within the line, and also a candle that has none yet, for the line needs its candles first (check round 2026-12-30, A3-1-F1: the largest liquidation of HYPE's
-@@ -272,7 +285,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () =>
+@@ -272,7 +287,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () =>
      /* the eye of the legend on the pane itself: kept with the settings, never a row among them */
      inputs:[...withSwitch(r.key, base.inputs).map((q: any) => TOGETHER.has(r.key) && /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
      /* the figure of Show in the form of Plot; an average is one line, under its own name */
@@ -179,7 +186,7 @@ index b3f7fa83e..8c563affa 100644
        .map((o: any) => o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : litOn(r.key, p) && hitOf(r.key, p, o) ? { ...o, lit:true, contrast:true, ...(paler(r.key, o.k) ? { alpha:.42 } : {}), paletteFrom:hitOf(r.key, p, o), palette:[CONTRAST_GREY, CONTRAST], paletteLabels:banded(r.key, p) ? ['Inside the band', 'Outside the band'] : ['Below the line', 'Above the line'] }
          : r.key === 'dv_ls_top' && o.k === 'top' && litOn(r.key, p) && p.ref_of === 'All accounts' ? { ...o, palette:[OTHER], paletteFrom:'other', paletteFixed:true }      // the line not measured: no second orange beside the contrast's (A3-9)
          : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o)
-@@ -281,7 +294,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () =>
+@@ -281,7 +296,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () =>
        return gauge === 'none' ? now.filter(([k, i]) => !(i === 1 || i === 3) || !now.some(([x, j]) => x === k && j === i - 1)) : now } } : {}),      // nothing in view has a line: nothing is beyond one
      /* the band never flattens the figure: the pane follows the figure, with a little room to see the band's edge; a level's bars start at
         the lowest in view (117,000 and 116,000 coins from zero are the same bar), the others stand on zero */
@@ -189,10 +196,10 @@ index b3f7fa83e..8c563affa 100644
        const at = pt.kind === 'hist' && !onZero(r.key, pt.o) ? seen?.() ?? whole : whole;
        if (pt.kind === 'hist' && onZero(r.key, pt.o)) return { minValue:Math.min(0, at.minValue), maxValue:Math.max(0, at.maxValue) };
 diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/registry.json b/apps/edge-bff/terminal/src/app/lab/deriv/registry.json
-index 4c00a0c96..795ef6163 100644
+index 4c00a0c96..2cfae9856 100644
 --- a/apps/edge-bff/terminal/src/app/lab/deriv/registry.json
 +++ b/apps/edge-bff/terminal/src/app/lab/deriv/registry.json
-@@ -1,5031 +1,5654 @@
+@@ -1,5031 +1,5684 @@
  [
 -{
 -"id": "DV01",
@@ -10272,7 +10279,7 @@ index 4c00a0c96..795ef6163 100644
 +  "fill": null,
 +  "fillOpacity": 14,
 +  "tip": "Berapa kuat dukungan sebuah breakout, dan apakah bertahan.",
-+  "info": "Breakout Quality menilai penutupan yang menembus high atau low sejumlah candle sebelumnya: berapa dari lima dukungan yang ada di candle itu. Hijau ke atas: tembus ke atas. Merah ke bawah: tembus ke bawah. Batangnya berjalan sampai diketahui hasilnya: bertahan kalau sekian candle berikutnya tidak ada yang ditutup kembali ke dalam, gagal (abu-abu) kalau ada. Dukungan dihitung sekali, di candle breakout. Lencana penuh: dukungannya mencapai batas. Lencana kosong: di bawah batas. Garis di harga: level yang ditembus. Menggambarkan keadaan, bukan kepastian harga lanjut.",
++  "info": "Breakout Quality menilai penutupan yang menembus high atau low sejumlah candle sebelumnya: berapa dari lima dukungan yang ada di candle itu. HAKA/HAKI: beli atau jual agresif besar ke arah tembusan. High volume: nilai transaksi besar. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran candle biasanya). New positions: open interest naik, jadi posisi baru dibuka. Spot joins: beli atau jual di spot ikut besar. Hijau tembus ke atas, merah tembus ke bawah. Bertahan kalau sekian candle berikutnya tidak ada yang ditutup kembali ke dalam, gagal kalau ada. Menggambarkan keadaan: pada uji HYPE, breakout dengan banyak dukungan tidak lebih menguntungkan.",
 +  "display": "",
 +  "position": "Separate indicator pane",
 +  "outs": [
@@ -10360,15 +10367,15 @@ index 4c00a0c96..795ef6163 100644
 +    "base": 4.1,
 +    "axisNames": [
 +     "HAKA/HAKI",
-+     "Volume",
-+     "Close",
-+     "New OI",
-+     "Spot"
++     "High volume",
++     "Clear break",
++     "New positions",
++     "Spot joins"
 +    ]
 +   },
 +   {
 +    "k": "r1",
-+    "label": "Volume",
++    "label": "High volume",
 +    "r": "histogram",
 +    "role": "histogram_bars",
 +    "vis": true,
@@ -10393,7 +10400,7 @@ index 4c00a0c96..795ef6163 100644
 +   },
 +   {
 +    "k": "r2",
-+    "label": "Strong close",
++    "label": "Clear break",
 +    "r": "histogram",
 +    "role": "histogram_bars",
 +    "vis": true,
@@ -10667,6 +10674,36 @@ index 4c00a0c96..795ef6163 100644
 +    "w": 1,
 +    "rule": "single_line",
 +    "cond": ""
++   },
++   {
++    "k": "dist",
++    "label": "dist",
++    "r": "state",
++    "role": "internal_state_not_plot",
++    "vis": false,
++    "w": 1,
++    "rule": "single_line",
++    "cond": ""
++   },
++   {
++    "k": "rec_k",
++    "label": "rec_k",
++    "r": "state",
++    "role": "internal_state_not_plot",
++    "vis": false,
++    "w": 1,
++    "rule": "single_line",
++    "cond": ""
++   },
++   {
++    "k": "rec_n",
++    "label": "rec_n",
++    "r": "state",
++    "role": "internal_state_not_plot",
++    "vis": false,
++    "w": 1,
++    "rule": "single_line",
++    "cond": ""
 +   }
 +  ],
 +  "params": [
@@ -10794,23 +10831,23 @@ index 4c00a0c96..795ef6163 100644
 +    "hint": "80: among the largest 20 %"
 +   },
 +   {
-+    "k": "on_close",
-+    "label": "Strong close",
++    "k": "on_clear",
++    "label": "Clear break",
 +    "type": "boolean",
 +    "def": true,
 +    "ev": "PROPOSED_DEFAULT",
-+    "hint": "The candle closes near its high (its low, to the downside): no long wick"
++    "hint": "The candle closes well beyond the level, measured in ATR (the usual size of a candle on this chart)"
 +   },
 +   {
-+    "k": "close_part",
-+    "label": "Within (% of the candle)",
++    "k": "clear_atr",
++    "label": "Beyond the level by (ATR)",
 +    "type": "number",
-+    "def": 25,
++    "def": 0.5,
 +    "ev": "PROPOSED_DEFAULT",
 +    "min": 0,
-+    "step": 5,
-+    "max": 100,
-+    "hint": "25: in the top quarter of the candle, or the bottom one"
++    "step": 0.1,
++    "max": 10,
++    "hint": "0.5: half of a usual candle"
 +   },
 +   {
 +    "k": "on_oi",
@@ -11610,13 +11647,14 @@ index f9d94ae5b..6e859517a 100644
 +  const p = new SignMarks(); host.attachPrimitive(p as any); return { set:(m, l, v) => p.set(m, l, v), placed:() => p.placed(), detach:() => { try { host.detachPrimitive(p as any) } catch { /* the chart is gone */ } } };
  }
 diff --git a/apps/edge-bff/terminal/src/main.ts b/apps/edge-bff/terminal/src/main.ts
-index 1394fb932..58d343a7f 100644
+index 1394fb932..9c7355494 100644
 --- a/apps/edge-bff/terminal/src/main.ts
 +++ b/apps/edge-bff/terminal/src/main.ts
-@@ -377,6 +377,7 @@ function boot() {
+@@ -377,6 +377,8 @@ function boot() {
    /* UD604: another ticker is built in place once there is a chart to keep in view; before that the page loads on it (reload) */
    buildsPicks((ticker, tf) => { if (!liveCtx || !pageShipped()) return false; void switchTo(tf ? asTimeframe(tf) : asTimeframe(pendingTf ?? askedTf), ticker); return true });
    mark('page script');
++  (window as any).__last = (n: number) => { const c: any = liveCtx, N = c?.dates?.length; if (N) c.chart.timeScale().setVisibleLogicalRange({ from:N - n, to:N + 2 }) };      // the mock-up on a phone: the last candles alone
 +  (window as any).__view = (ticker: string, tf: string, list: string) => { store.set('ml.ind.v1', list); void switchTo(asTimeframe(tf), ticker) };      // the mock-up's buttons
    /* UD601: the account's reads until the page is shown are what the EDGE shell sends ahead at the next opening, and those it
       sent ahead now are taken instead of asked (shared/opening-ask.ts). Charts 2-4 are not the shell's frame */
