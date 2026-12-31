@@ -4486,12 +4486,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 22 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 190 |
+| `open` | belum diperbaiki | 191 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 322 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3099** |
+| **Total** | | **3100** |
 
-Dari 190 baris `open`, 123 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 191 baris `open`, 124 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
