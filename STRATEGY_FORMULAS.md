@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=2215ac194a70059320b276eefa259eed, asset-indicator-worker/src/setups.ts=9116ccfdfecafad4a5dc546a38aad35c, app/strategy_added.py+counted.py=89f53985d95e9ffa98faa348eba14dad -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=65ab8528701689b192682437457ede2a, asset-indicator-worker/src/setups.ts=4db43d96127116bc87405899c243f06f, app/strategy_added.py+counted.py=4cb1c8e4ed1461b2416d18427b7137ba -->
 
 ## 1. Dari mana angkanya datang
 
@@ -78,6 +78,7 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
 - Stop hanya berlaku saat **candle 1 jam tutup** di bawahnya, jadi ruginya bisa lebih dari 1R.
 - **Stop darurat** (keputusan user 2026-12-27) dipasang di 2 kali jarak stop dan berlaku begitu harga menyentuhnya. Di data HYPE 2025 dan 2026 rugi terburuk mengecil dari −4,61R menjadi sekitar −2,2R.
 - **Target** berlaku begitu tersentuh. Lewat **batas waktu**, trade ditutup di harga tutup candle itu.
+- **Kapan diberitahukan.** Harga yang tersentuh di candle yang masih berjalan langsung dicatat kalau hasilnya tidak bisa berubah lagi: stop darurat Merah, stop loss strategi AI, dan batas waktu. Target dicatat saat candle 5 menitnya tutup (paling lama 5 menit kemudian), karena di candle yang sama stop masih bisa kena dan stop dihitung lebih dulu.
 - Kalau dalam satu candle dua harga sama-sama tersentuh, yang lebih buruk yang dihitung. Kalau candle dibuka melewati harga stop darurat, dipakai harga bukanya.
 
 ## 6. Uang simulasi (Paper)
@@ -87,13 +88,13 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
   20 / (0,01 x 1,75) = **$1.143**, atau 1,1x. Kalau leverage menahan ukurannya, risk yang ditulis ikut turun: ukuran $1.000 dengan stop 1% berisiko 1.000 x 0,01 x 1,75 = $17,50, bukan angka dari setelan.
 - **Paling banyak 6 trade terbuka** sekaligus sejak 31 Desember 2026 (keputusan user; sebelumnya 3). Dengan 15 baris strategi AI, batas 3 akan melewatkan 16 sampai 29% sinyal dalam 12 bulan terakhir, batas 6 hanya 3 sampai 5%.
 - **Leverage ("1.1x")** sebuah trade adalah ukuran dibagi saldo saat trade itu dibuka. Mengubah saldo sesudahnya tidak mengubah angka trade lama.
-- **Result** = perubahan harga dikurangi biaya 0,2% (0,1% saat beli, 0,1% saat jual). **In R** = result dibagi jarak stop. **Contoh:** beli 100, stop 99, target 106 tersentuh: 6% − 0,2% = +5,8%, atau +5,8R, atau $66 untuk ukuran $1.143.
-- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, sakelar "Trade" barisnya mati (atau strateginya disetel "Signals only" di Trading settings; itu hal yang sama), arah strateginya dijeda, strategi itu masih punya trade di koin yang sama, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
-  sudah mencapai batas. Jarak stop diperiksa lagi di harga belinya; kalau di situ lebih dari 2%, trade juga tidak diambil. Strategi yang dicabut sebelum sempat dibeli ditulis "setup taken off". **Setiap alasan tersimpan, terlihat lewat "Show skipped", dan dikirim ke Telegram** (keputusan user 2026-12-31).
+- **Result** = perubahan harga dikurangi biaya 0,2% (0,1% saat beli, 0,1% saat jual). **In R** = result dibagi jarak stop (untuk strategi AI: jarak stop ditambah biaya 0,2%, lihat bagian 9). **Contoh:** beli 100, stop 99, target 106 tersentuh: 6% − 0,2% = +5,8%, atau +5,8R, atau $66 untuk ukuran $1.143.
+- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, sakelar "Trade" barisnya mati (atau strateginya disetel "Signals only" di Trading settings; itu hal yang sama), arah strateginya dijeda, strategi itu masih punya trade di koin yang sama, AI pembuatnya hanya mau satu trade per koin dan strategi lainnya sudah masuk di koin itu, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
+  sudah mencapai batas. Jarak stop diperiksa lagi di harga belinya; kalau di situ lebih dari 2%, trade juga tidak diambil. Strategi yang dicabut sebelum sempat dibeli ditulis "setup taken off". Sinyal yang candle-nya dikoreksi sebelum entry sampai sinyalnya hilang ditulis "taken back" dan tidak dibeli. Koin yang tidak ditransaksikan siapa pun selama satu candle strateginya sesudah sinyal (10 menit untuk Merah) ditulis "no price" dan tidak dibeli lagi, sama seperti hitungan masa lalunya. **Setiap alasan tersimpan, terlihat lewat "Show skipped", dan dikirim ke Telegram** (keputusan user 2026-12-31).
   Satu strategi AI hanya memegang satu trade di satu koin, juga kalau versinya sudah berganti.
 - **Sakelar.** Kolom "Trade" mematikan satu baris; "Pause trades" di kanan atas mematikan semua strategi long, semua strategi short, atau keduanya. Selama mati, sinyalnya tetap dihitung, disimpan dan dikirim ke Telegram, tetapi tidak ada trade yang dibuka, dan sinyal yang terlewat tidak dibeli belakangan: yang diambil adalah sinyal berikutnya sesudah
   dinyalakan lagi. Trade yang sudah terbuka tetap memakai stop, target dan batas waktunya. Kalau sakelarnya dimatikan sesudah sinyal tetapi sebelum entry-nya terbaca (untuk strategi AI bisa 5 menit), trade-nya tidak dibuka dan alasannya diberitahukan. Kalau sebuah strategi dipantau di beberapa koin, sakelarnya berlaku untuk koin di baris itu saja.
-- **If all stops hit** menjumlah risk semua trade yang terbuka: rugi yang biasa terjadi saat stop kena (1,75 x jarak stop, karena stop menunggu candle 1 jam ditutup), bukan jarak ke garis stop. Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
+- **If all stops hit** menjumlah risk semua trade yang terbuka: rugi yang biasa terjadi saat stop kena, bukan jarak ke garis stop (Merah 1,75 x jarak stop karena menunggu candle 1 jam ditutup; strategi AI jarak stop ditambah biaya 0,2%). Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
 - **Belum dihitung:** biaya pendanaan (funding) dan selisih harga saat order terisi.
 
 ## 7. Against the backtest
@@ -106,11 +107,12 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 - TradingView kadang memperbaiki candle lama. Sinyal yang sudah tersimpan **tidak ditulis ulang**: barisnya tetap, trade-nya tetap diikuti dari harganya sendiri, dan selisihnya ditandai.
 - Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali. Umur candle dibaca dari database, jadi tetap diberi tahu walau EDGE atau mesinnya baru dinyalakan ulang.
 - **Pesan sinyal.** Setiap sinyal jadi satu pesan, dikirim beberapa detik sesudah harga entry-nya ada: untuk Merah harga buka candle berikutnya, untuk strategi AI harga buka candle yang mulai 5 menit sesudah candle sinyalnya tutup. Isinya apa yang dilakukan Paper: harga dan jam masuk, stop, target, ukuran, risiko dan batas waktunya, atau alasan tidak membeli
-  (misalnya "Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit."). Strategi yang memberi sinyal di candle yang sama digabung dalam satu pesan, masing-masing dengan harga masuknya sendiri kalau berbeda. Kalau satu menit kemudian harganya belum ada, sinyalnya diberitahukan dulu, dan pesan dengan harganya menyusul.
+  (misalnya "Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit."). Strategi yang memberi sinyal di candle yang sama dan masuk di saat yang sama digabung dalam satu pesan, masing-masing dengan harga masuknya sendiri kalau berbeda. Sinyal yang tidak dibeli tidak menunggu strategi AI yang baru masuk 5 menit kemudian: alasannya dikirim saat itu juga. Kalau satu menit kemudian harganya belum ada, sinyalnya diberitahukan dulu, dan pesan dengan harganya menyusul.
   Sinyal yang stopnya sudah terlalu jauh saat candle sinyal tutup, atau baru terbaca 10 menit sesudahnya, diberitahukan saat itu juga dengan alasannya. Untuk strategi short, pesannya menulis "sell short signal" dan "sold short".
 - **Entry yang baru terbaca terlambat bukan trade.** Kalau mesinnya mati saat candle entry dibuka dan baru kembali lebih dari 10 menit sesudahnya, Paper tidak membelinya, karena Anda juga tidak mungkin ikut masuk di harga itu. Pesannya menyebut harga dan jam entry yang terlewat.
 - **Telegram yang sedang gagal** dicoba lagi sampai pesannya berumur satu jam. Kalau tetap tidak terkirim, halaman menulis berapa pesan yang tidak sampai dalam 24 jam terakhir ("2 messages not sent").
 - Pesan Telegram dikirim ke satu chat: chat yang disambungkan dari Trading settings halaman ini. Kalau belum ada chat yang tersambung, atau botnya diblokir, halaman menampilkan "Link Telegram" di bagian atas. Pesan yang lahir selama itu tidak dikirim belakangan; sinyalnya sendiri tetap tersimpan dan terlihat di halaman.
+- **EDGE sendiri yang mati.** Selama mati tidak ada yang bisa memberi tahu. Begitu kembali, kalau yang terlewat lebih dari 15 menit, satu pesan "Strategy Monitor was away" menyebut dari jam berapa sampai jam berapa. Sinyal selama itu tidak dibeli; stop dan target trade yang terbuka dikejar saat itu juga.
 - Mesin atau sumber candle langsung tidak menjawab, tetapi candle terakhir belum setua itu: halaman menulis "Waiting", bukan "Live".
 - Candle yang sudah dibaca tidak pernah mundur. Kalau sumber candle langsung mati, mesin memakai candle dari berkas terbit begitu ada yang lebih baru.
 - Strategi yang butuh lebih banyak candle daripada yang selalu tersedia (28 hari di awal bulan), misalnya EMA 200 di 4 jam, ditolak saat mesin menyala, dengan alasannya.
@@ -134,7 +136,13 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 | Beli atau jual | harga buka candle 5 menit berikutnya | harga buka candle 5 menit pertama yang mulai **5 menit sesudah** candle sinyalnya tutup |
 | Stop | menunggu candle 1 jam tutup, ditambah stop darurat | langsung berlaku begitu harga menyentuhnya; tidak perlu stop darurat |
 | Jarak stop dan target | dari titik terendah, 1% sampai 2% | kelipatan ATR (rata-rata lebar gerak satu candle), dihitung dari harga masuk |
-| Ukuran | risk / (jarak stop x 1,75) | risk / jarak stop, karena stopnya tidak menunggu |
+| Ukuran | risk / (jarak stop x 1,75) | risk / (jarak stop + biaya 0,2%), karena stopnya tidak menunggu |
+| 1R | jarak stop | jarak stop + biaya 0,2%, sama dengan cara AI-nya dan angka masa lalunya. Trade yang kena stop persis −1R |
+| Risk awal | dari `setups.json` | pilihan AI-nya sendiri, juga kalau berbeda per koin; 2% kalau AI-nya tidak menyebut |
+
+**Risk per koin.** Sebagian AI memasang risk berbeda di koin tertentu. **Contoh:** "Pantulan funding" 2%, tetapi 2,5% di BTC dan ETH. Di Trading settings angka 2 bisa diubah, dan di bawah namanya tertulis "2.5% on ETH, BTC". Koin itu ikut berubah dengan perbandingan yang sama: kalau diisi 1, BTC dan ETH menjadi 1,25%.
+
+**Satu trade per AI per koin.** Sebagian aturan AI berbunyi "jangan masuk selama saya punya trade apa pun di koin ini". Paper mengikutinya. **Contoh:** "Short menyerah" (long) dan "Long terjebak" (short) sama-sama milik Claude 7 dan sama-sama di ETH; yang datang kedua dilewati dengan alasannya. Aturan yang tidak menyebutnya tetap satu trade per strategi per koin.
 
 **Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: minta strateginya dikeluarkan, lalu ditambahkan lagi.
 
@@ -159,7 +167,7 @@ Angka ini dari masa lalu yang juga dilihat AI saat menyusun strateginya, jadi ha
 **Kalau mesinnya diam.** Merah dan strategi AI dinilai dua mesin yang berbeda. Kalau salah satu tidak menjawab, baris-barisnya tetap berdiri dengan angka terakhir, halaman menulis "Waiting", dan mesin yang lain jalan terus. Trade yang sedang terbuka ditutup sesudah mesinnya kembali, pada harga dan jam saat stop atau targetnya
 sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa satu pun transaksi; itu tidak dihitung sebagai mesin berhenti selama sumbernya masih mengirim data koin itu.
 
-Koin yang dibaca kedua mesin, misalnya HYPE, dihitung terpisah: kalau hanya satu mesin yang diam, Telegram menyebut strategi mana yang berhenti, dan baru menulis "runs again" kalau mesin itu sendiri sudah kembali. Mesin yang lambat menjawab (lebih dari 10 detik) tidak menahan sinyal mesin yang lain; jawabannya dipakai begitu datang.
+Koin yang dibaca kedua mesin, misalnya HYPE, dihitung terpisah: harganya diambil dari mesin yang masih jalan; kalau hanya satu mesin yang diam, Telegram menyebut strategi mana yang berhenti, dan baru menulis "runs again" kalau mesin itu sendiri sudah kembali. Mesin yang lambat menjawab (lebih dari 10 detik) tidak menahan sinyal mesin yang lain; jawabannya dipakai begitu datang.
 
 **Kalau angka futures berhenti datang.** Sebagian strategi AI membaca open interest, funding atau long/short, yang datang dari sumber lain daripada candle. Kalau angka itu tidak datang lagi selama 15 menit, Telegram menyebut koin dan strategi yang terkena, sekali, lalu sekali lagi saat angkanya kembali; halaman menulis "Futures late".
 Selama itu strategi tersebut tidak memberi sinyal, sedangkan trade yang terbuka tetap diikuti. Saat candle tutup, mesin menunggu open interest yang belum datang paling lama 150 detik, sesudah sumbernya mencoba sekali lagi di detik ke-130.
@@ -214,10 +222,10 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
+| `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `2215ac194a70059320b276eefa259eed` |
-| `asset-indicator-worker/src/setups.ts` | `9116ccfdfecafad4a5dc546a38aad35c` |
-| `app/strategy_added.py+counted.py` | `89f53985d95e9ffa98faa348eba14dad` |
+| `app/strategy.py` | `65ab8528701689b192682437457ede2a` |
+| `asset-indicator-worker/src/setups.ts` | `4db43d96127116bc87405899c243f06f` |
+| `app/strategy_added.py+counted.py` | `4cb1c8e4ed1461b2416d18427b7137ba` |
 
 <!-- strategy-live:end -->
