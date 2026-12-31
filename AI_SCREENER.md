@@ -90,24 +90,28 @@ model's text (`heard.ts`, `shownIn`: which words the text knows already) reads i
 the ready-made screens, the topics, what is not in the data. Then the last 4 turns (of a longer conversation its first and the newest three, and how many are left out, M1754), each as the form it was read as, and the question with what the program knows beside it in square brackets (the first stocks of the answer above, what was taken off
 by hand, a name chosen with @). The text is made once for a table and stays the same to the letter, so the provider keeps it (`session_id`) and it costs a fraction.
 
-**What is checked after the model has written.** First the form itself (`form.ts`, `read`), then the slips a form cannot show. Each is asked for once more with words that name the place and the way out; none is silently put right except where only one thing can be meant.
+**What is checked after the model has written.** First the form itself (`form.ts`, `read`), then the slips a form cannot show. Three things are done with them, in this order (`unheld.ts`, ERRORS M1929): **what the program knows it writes itself**, and no second call is paid for it; **what only the model can say is asked for once**, with words that name the place and the way out; **what was not asked for and the second answer does not hold either is told to the person** in a sentence of its own. Each check is held against what was written for this question alone (`newOf`), never against what the answer above brings along.
 
 | Check in `chat.ts` | Finds |
 |---|---|
 | `lost` | a stock the question names and the form has not |
-| `slip` | an amount in the wrong unit, by thousands |
+| `inUnits` | an amount in the wrong unit, by thousands (`slipOf`): written right by the program |
+| `brokered` | the broker the question names, left out beside "clients=Foreign": put in by the program |
+| `lostBroker` | a broker the question names as one ("broker ZP", "ZP-F") and no part of the answer holds: asked for, and told |
+| `pointing` | "dari saham itu", "di antara 10 saham tadi" over an answer that is of the whole market: it goes on from the stocks above, and says so |
 | `untold` | a part of the model's note that says otherwise than the table the program made (ERRORS M1883): it is left out |
-| `unset` | a ranking that forgot the settings of its condition |
+| `unset` | a ranking that forgot the settings of its condition: written by the program where the question names one buyer, asked for where it names two |
 | `either` | "atau" in the question and no choice in the form |
 | `timeless` | days the question names and the form has not |
-| `inRupiah` | a broker ranked by its share where rupiah was meant |
+| `inRp` | what a buyer bought or sold most, ranked by its share of each stock's trading: the figure of the catalog that adds up the same trades in rupiah, by the program; a question that says percent keeps the share |
 | `nearby` | "near a line" without how near |
 | `otherCandles` | a timeframe named once and not on every condition |
 | `stillThere` | "remove filter big brokers" with another chip taken off in its place, or with it (`src/taken-off.ts`) |
 | `denied` | "bukan uptrend", "tidak oversold" written as the thing itself |
 | `kept` | "selain bank", "kecuali BBCA", and nothing left out |
 | `anotherDay` | "kemarin", "tanggal 16 Desember", "2 hari lalu", and the newest day in the form |
-| `asMany` | "5 saham" and a ranking of another number |
+| `ranked` | "5 saham" and a ranking of another number: written by the program, unless the number written is of the question as well |
+| `otherPeriod` | "1 tahun", "2 bulan" of what brokers hold, where another period of the Broker P&L page was taken: told (`held-period.ts`) |
 | `theStock` | an empty `stock` although the question or the answer above names it |
 | `chartOf` | a chart asked of several stocks, or called "cannot" |
 | `atMoment` | "3 candle lalu", "minimal 9 candle lalu" and another moment in the form, or none (M1770) |
@@ -115,6 +119,7 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `misnamed` | a name EDGE shows for an indicator ("net ratio") that the model says it took for something else, or for what is not in the data (`names.ts`); such names are told beside the question that holds one, for the dictionary has them not |
 | `overChart` | asked over the Terminal's chart, a list of the whole market for a question that names no stock and asks for none (`on-chart.ts`, section 10) |
 
+**What goes on from the answer above** (`same` true) is put to its stocks in one place, `standing` in `free-said.ts`: conditions, stocks, a ranking, a likeness and topics, alone or together, after a list, a ranking, a table of stocks or an answer over time (M1929). A new way to go on is added there, and to `tests/goes-on.test.ts`; `again` in `chat.ts` only sets topics and columns beside the list it is given.
 **A moment some candles back** (`ago`, M1770): "3 candle lalu" is that very candle, "minimal 9 candle lalu" from 9 to 20 back, "dalam 3 candle terakhir" stays `within`. The question's own words are read by the program too (`momentsIn` in `said-in.ts`); where the form says another moment it is asked for once more.
 **What a question says in words** (`said-in.ts`, M1749): these checks read "tiga puluh lima", "setengah triliun", "antm" and "ato" as they read 35, 0,5 triliun, ANTM and "atau". **The numbers behind an indicator's name** (`numbers-asked.ts`, M1750): "MACD 5 35 5" beside a
 chart is worked out so; where a list has only its choices the program itself writes which were taken, whatever the model wrote. **The model's own sentences** (`own-words.ts`, M1755) are read before anything is made of the answer: one with an address, an advice, a certainty, or in a note
@@ -229,7 +234,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 | The words of an answer name another setting, side or day than the one that was worked out | the figure and its label are made from two sources | one source for both (`paramsOf`, `withName`), and a test over the whole catalog that compares the number in the words with the one in the series | M1699, M1717, M1747, M1751, M1753 |
 | "EDGE cannot answer", and it can for fewer stocks or with one word less | a limit, or who the buyer is, told to the model in a refusal it cannot act on; the person hears the fixed sentence | a refusal for size ends in a smaller answer that says so; what the question says in as many words ("investor asing" beside brokers) the program puts in the form itself (`theirs` in `chat.ts`) | M1771, M1785 |
 | "That is not in the data", and it is | the rules tell how a thing is made, not the word a person uses for it | write the person's word into the rules; `cannot` names what can be asked | M1588, M1605, M1688 |
-| A refusal where only one thing can be meant | the form is stricter than the sense, and a second call is paid for | read it as that one thing in the program (`asNumber`, `theStock`) | M1594, M1690 |
+| A refusal where only one thing can be meant, or of an answer that was right; and the answer written after it is looked at by nothing | the form is stricter than the sense, two rules each right alone shut a way together, and the checks ran on the first answer only | read it as that one thing in the program (`asNumber`, `theStock`, `unheld.ts`); before a rule refuses, ask what the model can still write, and what looks at that | M1594, M1690, M1929 |
 | The next question does not know the answer above | a new kind of answer or a table was not put among the turns | section 5, steps 4 and 5 | M1585, M1617, M1621, M1674 |
 | "Today" is said of an older day | prices, broker data, trade flow and patterns each have a last day of their own | the day comes from the figure, never from the clock; `behind`, `twoDays` | M1608, M1637, M1646, M1678, M1684 |
 | A stock that stopped, came back or was split stands on top | its figures are true and of another time | `aside: 1` in every request in words, `idle.ts` says it before the figure | M1513, M1581, M1623, M1625, M1626 |
@@ -448,7 +453,7 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
   the market, for one kind of clients and one type of broker. The model writes the ids it knows (`pnl_held`, `pnl_taken`, `pnl_net`) with by "broker"; `apps/screener-table/src/held-said.ts` reads them, and holds what the question says in as many words (the side, whose clients, which type). `top_brokers` takes side "losing" or
   "winning" for three names beside each stock. The rows are those of the page's own file, kept with the table by period and broker (`beside` in `page-pnl.ts`, about 8 MB); `apps/screener-table/src/holders.ts` adds them up, and `apps/screener-table/src/held-period.ts` reads the period (three months without a word). A stock with a split the broker data is
   not yet counted anew for is left out, and said. The connector has none of it: `tests/holders.test.ts` holds that.
-- **The form handed over** (ERRORS M1889): a question for what brokers hold ("broker institusi mana yang paling rugi di saham bank") is sent with the form of its answer before it, as the program reads the question (`toldHolders`), and to High and Low at once; an answer "table" without a table takes that form (`formTaken`). It makes the answer right at once, not sooner: the model thinks as long (EXEC UD1146). It is told, not imposed: what else the question says goes before it, and the stocks are the model's to
+- **The form handed over** (ERRORS M1889): a question for what brokers hold ("broker institusi mana yang paling rugi di saham bank") is sent with the form of its answer before it, as the program reads the question (`toldHolders`), and to High and Low at once; an answer "table" without a table takes that form (`formTaken`). It makes the answer right at once, not sooner: the model thinks as long (EXEC UD1146). The type of broker and whose clients they are stand in the text as the program read them (one list of words, `TYPE_WORDS` and `CLIENT_WORDS` in `said-in.ts`), so what it did not read can be written (M1929). It is told, not imposed: what else the question says goes before it, and the stocks are the model's to
   name. Add a way of asking there and in `tests/holders.test.ts`, where every form told is also answered as it stands.
 - **Each broker in each stock** (UD1141, the user 2026-12-31: "KZ isat 2000 1.2x / KZ bbri 1000 3x / BB Bnga 600 1.2x [...] jadi repeat all item namanya kalau di excel"): by "broker" and "stock" is a row for each pair, the broker's name on every one of them, the stock with its logo beside it. A column is what the broker holds of that
   stock (its average price too, for a row is of one company), what it did there over some days (net buying of any stocks, from the sums; the prices it paid of at most 10, from their files), or a figure of the stock ("RSI", "ticket size ratio"). A broker's rows stand together and the brokers go by the first row of each, so the pair that is most

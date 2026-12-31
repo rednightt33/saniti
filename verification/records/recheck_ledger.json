@@ -84666,6 +84666,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1889"
   },
   {
+   "run": "agent_20261231-review",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1929"
+   ],
+   "key": "agent_20261231-review/M1929",
+   "finding_id": "M1929",
+   "title": "Right answers turned away, second answers unchecked, words taken for others",
+   "finding": "\"dari saham itu mana yang RSInya dibawah 50 1hour dan daily sedang uptrend\" was answered from 521 stocks and not from the ten above; \"saham yang paling banyak di akum broker ZP-F\" began with AMOR (Rp 54.9M a day). With them: a table of stocks \"without stocks\", the answer above judged by the new question, a count or a unit asked for again, \"di luar kebiasaan\" as \"kecuali\", \"tahun ini\" as 5 days, \"1 tahun\" as 3 months, \"retel\" as every broker, \"4 hr\" as four hours, Low asked twice.",
+   "fix_commits": [
+    "ab89dbea5"
+   ],
+   "fix_note": "ERRORS M1929, Solution",
+   "author_test": "By its author only: tests/goes-on.test.ts, chat, holders, audit3; 43 cases with the answers of a model written by hand, before and after, on the data of 23 December. No question to the model itself.",
+   "recheck_action": "Go on from ten kinds of answers with a condition, a trend, a sector and a ranking, alone and two at once: are they the stocks above? Then twenty questions with a number, a unit, a broker, a period, \"atau\", \"selain\": is anything of them lost without a word, and how many calls were made?",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1929"
+  },
+  {
    "key": "handed_20261231-strategy/M1910",
    "finding_id": "P1, K6",
    "title": "Paper held a long and a short of one AI trader on one coin, which its rule forbids",
