@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1859 — CI red on `main` after the deploy of the Terminal's three indicators in the Screener (Backend tests, edge-bff-pages): a page reads a list of lab items that no guard knew (found 2026-12-31 by the agent, reading CI at the end of the work; fixed the same day in `ba367cde7`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** run `52935430702` of `67e16e4a9`: 1 failed, 2,883 passed; `terminal/tests/lab/coverage.test.mjs`, "each JSON module a public entry reaches is a registry the filter loads". Nothing on the beta or the live site was wrong.
+- **Verified root cause:** since EXEC UD1105 the AI Screener's file for a chart (`ai_screener/src/over-days.ts`) reads the Terminal's list of its share indicators (`terminal/src/app/lab/shares/registry.json`) through `shared/own-bar.ts`. The guard asks of every such file that a public build filters it. This one is of lab items, and its page is a lab tab, handed to the admin on the beta only. The Terminal's own suite was not run before the deploy: the change was of the engine and of the AI Screener's page.
+- **General class:** a guard in the tests of one page that reads the files of every page: whoever changes another page does not run it.
+- **Solution (permanent):** the file is named there with its reason, and held to it: every page that reaches it must be a lab tab (`catalog/lab_tabs.json`). The day the AI Screener leaves the lab, or a public page reads the file, the test fails and says to put it under the filter. The SOP names the suite to run (`INDICATOR_BETA_TO_LIVE.md` D7).
+- **Covers:** any further file of lab items read by lab pages alone. **Not:** the filter itself does not reach the files a page bundles apart (`shared/files-apart.mjs`); before the AI Screener is released its lab items must be taken out of them.
+- **Verified:** the suite (35 tests) green; a public page put in the place of the lab tab fails it by its own condition.
+- **Lesson:** after a change of a file under `apps/edge-bff/shared`, run `npx vitest run tests/lab` of the Terminal too.
+
 ### M1858 — "Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?": stocks below 42 counted, and "minimal 10" lost without a word (found 2026-12-31 by the agent, one of five paid questions of the trial `sql.mjs`, before any deploy; fixed the same day in `b0f0cbaeb`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the AI wrote "RSI below 42" as a condition of the stocks, and "above 9" on the table and not in its figure. The answer was how many stocks below 42 each sector has, of all 12 sectors.

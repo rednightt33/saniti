@@ -83045,6 +83045,33 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
+    "M1859"
+   ],
+   "key": "agent_20261231-sql/M1859",
+   "finding_id": "M1859",
+   "title": "CI red: a list of lab items the public-build guard did not know",
+   "finding": "The AI Screener's file for a chart reads terminal/src/app/lab/shares/registry.json, and terminal/tests/lab/coverage.test.mjs failed on main after the deploy.",
+   "fix_commits": [
+    "ba367cde7"
+   ],
+   "fix_note": "ERRORS M1859, Solution",
+   "author_test": "By its author only: the suite, 35 tests.",
+   "recheck_action": "Put a public page in the place of the lab tab and see the test fail; read what the AI Screener's files hold of lab items and what must go before its release.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1859"
+  },
+  {
+   "run": "agent_20261231-sql",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
     "M1858"
    ],
    "key": "agent_20261231-sql/M1858",

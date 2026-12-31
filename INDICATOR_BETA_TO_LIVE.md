@@ -478,7 +478,7 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 ### D7. Tests
 
 - `apps/screener-table/tests/own.test.ts` takes a new entry of the first door by itself: its settings are the Terminal's, its readings exist, each figure of the table is the Terminal's own function on that stock, nothing is known before its day, a stock with too few days has none, the browser reads the same days. Change the number of series it expects.
-- `table`, `chat`, `marks`, `said`, `on-chart`, `engine`, `history` of the same folder; the type check; the page's build and budgets (`apps/edge-bff/ai_screener`, `screener2`); the Terminal's `chat_check.mjs`.
+- `table`, `chat`, `marks`, `said`, `on-chart`, `engine`, `history` of the same folder; the type check; the page's build and budgets (`apps/edge-bff/ai_screener`, `screener2`); the Terminal's `chat_check.mjs`, and its `npx vitest run tests/lab`, which holds what every page reads of the lab (ERRORS M1859).
 - **The real market once**: the figures of all stocks against the Terminal's functions. 833 stocks, nine readings, 0 different on 2026-12-31. Look at the stocks it finds: none at all, or half the market, is a wrong setting.
 
 ### D8. Ask it as a trader
