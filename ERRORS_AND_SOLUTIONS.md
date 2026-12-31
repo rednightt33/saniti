@@ -24808,6 +24808,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
 - **Status.** Fixed.
 - **Again 2026-12-30** (`758e0fdf7`, the branch of the AI Screener, `docs/known-slop/KNOWN_SLOP.md` alone, put right minutes later): the list of the conflicted files was printed by the same command that joined one of them and committed. Neither the catalogue's test nor the ledger's sees the marks. A merge that conflicts ends the command; the files are joined, then `git diff --check` and the commit in the next.
+- **Again 2026-12-31** (`3a531f88f`, the branch of Exhaustion, four record files, put right minutes later in `befba697b`): the joining script stopped at its own check and `git commit` after it ran. A rule in words did not hold three times, so a test reads it now: `scripts/tests/test_no_conflict_marks.py`, in the workflow of the records on every push. It does not stop a commit; it makes one seen.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
 ### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
