@@ -213,7 +213,7 @@ def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched
     j = full_journal()
     entry = {'side': 'long', 'coins': [f'CRYPTO:COIN{i}' for i in range(11)], 'timeframe': '1h', 'match': 'all', 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'percentile', 'op': 'above', 'level': 95., 'within': 24}] * 7, 'stop_atr': 2., 'target_atr': 4., 'risk_pct': 1.}
     one = j['strategies'][1]
-    j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'status': 'active', 'entry': entry, 'launched': i < launched, 'launched_on': None} for i in range(launched + watched)] + [s for s in j['strategies'] if s['status'] == 'retired']
+    j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'status': 'active', 'entry': entry, 'launched': i < launched, 'launched_on': None, 'held_back': None} for i in range(launched + watched)] + [s for s in j['strategies'] if s['status'] == 'retired']
     j['handoffs'] = [{**h, 'saw': 's' * said} for h in j['handoffs']]
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert len(text) < MOST_CHARACTERS
