@@ -32433,6 +32433,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Trade permintaan pemilik** tetap ditinjau: AI memberi saran masuk sekarang, tunggu, atau jangan, dengan statistiknya, dan menyebut syarat mana yang terpenuhi. EDGE tidak menolaknya; keputusan pemilik yang berlaku.
 - **Halaman:** kolom Entered (tanggal dan jam) yang bisa diurutkan di Positions dan Closed, juga di HP; Closed menyebut Claude siapa dan jam keluarnya; trade yang dibuka menyebut dari kapan sampai kapan, berapa lama, dan apakah strateginya masih launched.
 
+### Panggilan "dekat stop/target" tidak berulang (user 2026-12-31: "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu. ... Ok jalankan itu saja")
+
+- **Sebab (terbukti):** `desk.near` lupa bahwa ia sudah memanggil begitu harga keluar sedikit dari jarak yang diminta AI. Harga yang naik turun di tepi jarak itu memanggil lagi: trade 19 (short HYPE, 0,4%) 3 kali, 05:20, 06:20, 06:56 WIB. Berlaku untuk setiap AI, stop maupun target.
+- **Perbaikan:** dipanggil lagi hanya sesudah harga sempat `AGAIN` = 2 kali jarak itu dari levelnya. Stop, target, atau jarak yang diganti AI dinilai di tempat barunya. Kata-kata panggilannya menyebut jarak itu. Tidak ada database atau instruksi AI yang berubah.
+- **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
+- **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
+
 ### Briefing pemilik untuk Claude 2, hasil uji lewat berkas, dan halaman tanpa dolar (go user 2026-12-31: "Oke, pasang ke Claude 2 dengan tambahan kalimat itu dan kerjakan keluhan AI."; "saya tidak mau melihat angka dolar dimanapun, karena ini bisa merusak psikologi. Tapi hanya berlaku untuk di page AI trader")
 
 - **Claude 2:** `task/briefing_2.md` (momentum yang didukung aliran transaksi), dengan kalimat "These are options, not a checklist..." di bagian pemicunya. Paling lama 48 jam per posisi, untuk Claude 2 saja (`account.hold_hours` dan `task/text.py` `MOST_HOURS`); tema baru di EDGE; tidak ada strategi yang dipensiunkan. Trade permintaan pemilik tetap menurut instruksi umum: angka dan pendapat dulu, lalu keputusan pemilik yang berlaku. Batas rugi 3% per trade tidak berubah.

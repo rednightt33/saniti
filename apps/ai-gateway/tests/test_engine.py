@@ -772,7 +772,7 @@ def test_its_ai_is_called_when_the_price_comes_as_near_as_it_asked_for(stand):
     stand.taken()
     assert stand.step(100, 100, 100, 100) is None
     said = stand.step(100, 100, 97.5, 97.9)
-    assert len(said) == 1 and said[0].startswith(f'Trade {stand.trade["trade_id"]}, your long in CRYPTO:BTC, is 0.92% from its stop at 97 (you asked to be called at 1%): the price is 97.9, -0.'), said
+    assert len(said) == 1 and said[0].startswith(f'Trade {stand.trade["trade_id"]}, your long in CRYPTO:BTC, is 0.92% from its stop at 97 (you asked to be called at 1%; again once it was 2% away): the price is 97.9, -0.'), said
     stand.hand(check=10_000)
     assert stand.step(98, 98, 97.2, 97.8) is None, 'once, while it stays there'
     stand.step(99, 99, 99, 99)
@@ -791,6 +791,30 @@ def test_its_ai_is_called_when_the_price_comes_as_near_as_it_asked_for(stand):
     stand.step(101, 101, 101, 101)
     assert stand.step(99, 99, 99, 99) is None, 'it does not want to be called any more'
     assert 'from its target at 110' in stand.step(104, 108, 104, 108)[0]
+
+
+def test_it_is_called_again_only_when_the_price_had_gone_twice_as_far(stand):
+    """the user 2026-12-31: "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu": claude-6 was called at 05:20, 06:20 and 06:56 WIB for one short that went in and out of 0.4%"""
+    stand.decide('open', side='long', stop=97., target=110., near=(1., 2.), check=10_000)
+    stand.taken()
+    stand.step(100, 100, 100, 100)
+    for level, inside, edge, far in (('stop at 97', 97.9, 98.3, 99.), ('target at 110', 108., 107., 105.)):
+        assert f'from its {level}' in stand.step(inside, inside, inside, inside)[0]
+        stand.hand(check=10_000)
+        for x in (edge, inside, edge, inside):
+            assert stand.step(x, x, x, x) is None, f'{x}: it only went over the edge and back'
+        assert stand.step(far, far, far, far) is None
+        assert f'from its {level}' in stand.step(inside, inside, inside, inside)[0], 'it had gone twice as far'
+        stand.hand(check=10_000)
+    stand.step(97.9, 97.9, 97.9, 97.9)
+    stand.hand(check=10_000)
+    stand.step(98.3, 98.3, 98.3, 98.3)
+    stand.decide('adjust', stop=97.1, check=10_000)         # another stop is another place to be called at
+    stand.step(98.3, 98.3, 98.3, 98.3)
+    assert 'from its stop at 97.1' in stand.step(97.9, 97.9, 97.9, 97.9)[0]
+    stand.hand(check=10_000)
+    stand.decide('adjust', near=(1.5, None), check=10_000)
+    assert [stand.step(x, x, x, x) for x in (97.9, 98.3)] == [None, None], 'asked for from farther away while it is there: it was told already'
 
 
 def test_an_order_waits_for_its_price_beside_the_position_it_follows(stand):
