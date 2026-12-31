@@ -68,7 +68,7 @@ describe('what cannot be told', () => {
   });
 });
 
-describe('too few signs that can be told (a week or a month chart, a young coin; ERRORS M1819)', () => {
+describe('too few signs that can be told (a week or a month chart, a young coin; ERRORS M1824)', () => {
   const cut = 108, s = (v: any) => v?.slice?.(0, cut) ?? v, d = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, s(v)])), b = { C:s(C), H:s(H), L:s(L) }, week = (p: any = {}) => run(p, d, b), A = (p: any) => { const o = week(p); return Object.fromEntries(ALERT_OUTPUTS.dv_exhaustion.map(x => [x.k, x.from(o, { ...P, ...p })])) };
   it('is no number, on no side, near the average or far from it: never a 0 that reads as "none"', () => {
     const o = week(); for (const k of ['buy', 'sell', 'big_b', 'big_s', 'dot']) expect(o[k].every(v => v === null), k).toBe(true); expect(o.miss.slice(60).every(m => m! & 0b11110)).toBe(true); expect(o.far.slice(49).every(f => f !== null)).toBe(true);
@@ -104,7 +104,7 @@ describe('the marks and the alerts', () => {
 /* the check of 2026-12-31 (two sub-agents), each finding as they reproduced it */
 describe('what the check found', () => {
   const bit = (o: any, side: 'b' | 's', i: number, k: number) => o[`signs_${side}`][i] >> k & 1, gone = (o: any, i: number, k: number) => o.miss[i] >> k & 1;
-  it('A-F1: where hardly a candle had a liquidation an amount cannot be told unusual, and a candle without one simply has none (ERRORS M1820)', () => {
+  it('A-F1: where hardly a candle had a liquidation an amount cannot be told unusual, and a candle without one simply has none (ERRORS M1825)', () => {
     const few = line(i => i === 600 ? .001 : i % 60 ? 0 : 40), o = run({}, { ...D, sh:few, lo:few }), liq = (F as any).dv_liquidations({ ...B, D:{ ...D, sh:few, lo:few } }, {}); for (const s of ['b', 's'] as const) for (let i = 330; i < N; i++) expect(bit(o, s, i, 3)).toBe(0);
     expect([gone(o, 599, 3), gone(o, 600, 3), gone(o, 604, 3), gone(o, 605, 3)]).toEqual([0, 1, 1, 0]);
     /* the same rule in Liquidations: no line of zero, no mark beyond it; its alert says "not beyond", and "not known" only before there are candles enough */

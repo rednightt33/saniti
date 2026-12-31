@@ -137,7 +137,7 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
 };
 /** Exhaustion: which of its two views, what each sign is called for a buyer and for a seller, and what it is counted from */
 const signsOf = (p: any) => p.show === 'Signs';
-/** what was read, not what it may mean: "shorts crowded" was said while most accounts were long, "short covering" while the longs closed as much (the check of 2026-12-31, ERRORS M1821) */
+/** what was read, not what it may mean: "shorts crowded" was said while most accounts were long, "short covering" while the longs closed as much (the check of 2026-12-31, ERRORS M1826) */
 const SIGN_SAID = [['HAKA fading', 'buying held back', 'positions closing', 'shorts liquidated', 'more long than usual'], ['HAKI fading', 'selling held back', 'positions closing', 'longs liquidated', 'less long than usual']], SIGN_FROM = ['HAKA/HAKI', 'flow held back', 'open interest', 'liquidations', 'funding and accounts'];
 const inBits = (bits: number, names: string[]) => Array.from({ length:SIGNS }, (_, k) => k).filter(k => bits >> k & 1).map(k => names[k]).join(', ');
 /** on a candle where too few signs can be told for the mark to be reached there is no number; what is said there */

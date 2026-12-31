@@ -36,7 +36,7 @@ const large = (k: string, label: string, side: number): AlertOut => ({ k, label,
 const STATE = (k: string, label: string, of: string): AlertOut => ({ k, label, unit:'flag', kind:'state', from:o => flag(o[of], v => v !== 0) });
 
 /** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price). An alert reads what the pane draws: a sign that cannot be told is not
-    counted there either. Read as "nothing is known", such a candle just before the mark kept a "starts" silent (none, not known, reached: no crossing; ERRORS M1822) */
+    counted there either. Read as "nothing is known", such a candle just before the mark kept a "starts" silent (none, not known, reached: no crossing; ERRORS M1827) */
 const reaches = (p: P) => asked(p) >= markOf(p);
 const ran = (k: string, label: string, kind: 'state' | 'event', side: number): AlertOut => ({ k, label, unit:'flag', kind, refusal:p => reaches(p) ? null : `has ${asked(p)} of its signs switched on and its mark is ${markOf(p)}, so this could never ring: switch more signs on, or lower the mark`,
   from:o => (side > 0 ? o.big_b : o.big_s).map((v, i) => v === null ? null : kind === 'state' ? v : +((o.dot[i] ?? 0) * side < 0)) });

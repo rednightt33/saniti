@@ -25976,7 +25976,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1822 — An alert on Exhaustion stayed silent when a sign could not be told just before the mark, and one was refused for a reason that was not its own (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, B-F4, B-F5, A-F7; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
+### M1827 — An alert on Exhaustion stayed silent when a sign could not be told just before the mark, and one was refused for a reason that was not its own (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, B-F4, B-F5, A-F7; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
 
 - **Symptom:** "Buyer exhaustion starts" on none, not known, reached (0, –, 1) did not ring at all. With two signs switched on and a mark of three, or with open interest missing on the newest candles only, a new alert was refused with "HYPE has 753 candles on 1D, too few".
 - **Verified root cause:** the alert's state was "nothing known" while a sign could not be told (`alertOutputs.ts` `unsure`), and a crossing over nothing is none. "Dark" (no value on the newest three candles) was read as "never" (`loop.ts` `lacking`). What reads open interest waited for open interest alone, not for the candle's own flow and liquidations (`coins.ts` `WAITS`).
@@ -25986,7 +25986,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `coins.test.ts` (two new), 28 days of HYPE, BTC and CVX through the engine: 1,625 firings, 0 wrong.
 - **Lesson:** try each alert with a gap on the candle before it.
 
-### M1821 — Exhaustion said more than it had read: "shorts crowded" while most accounts were long, "short covering" while longs closed as much, "far above its average" when it no longer was (found 2026-12-30 by two checkers, run `agents_20261230-exhaustion`, A-F2, A-F3, B-F1, B-F2, B-F3, B-F6, B-F7, B-F8, B-F10, B-F11, B-F12, B-F13; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
+### M1826 — Exhaustion said more than it had read: "shorts crowded" while most accounts were long, "short covering" while longs closed as much, "far above its average" when it no longer was (found 2026-12-30 by two checkers, run `agents_20261230-exhaustion`, A-F2, A-F3, B-F1, B-F2, B-F3, B-F6, B-F7, B-F8, B-F10, B-F11, B-F12, B-F13; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
 
 - **Symptom (measured by the checkers):** in 79 % of the "shorts crowded" by accounts more accounts were long than short; in 49 % of the "short covering" the longs had closed as much; on 977 of 2,023 candles called "far" the price was nearer by then. Signs of up to four candles before stood beside those of this one; far both ways named one side; "2 of 5" where one of the five could not be told.
 - **Verified root cause:** the words were written from what a sign usually means, not from what it is read from: the percentile is against the own candles before, the open interest does not say whose positions close, and three signs and the far price last for five candles (`look.ts` `SIGN_SAID`, `SAYS`).
@@ -25996,7 +25996,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `exhaustion.test.ts` "what the check found", the checkers' own probes run again, pictures of real HYPE hours.
 - **Lesson:** beside each word of an indicator write the inequality it stands for, and look for a candle where the word is false and the inequality true.
 
-### M1820 — A liquidation of eight cents was "unusual" on a quiet coin (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, A-F1; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
+### M1825 — A liquidation of eight cents was "unusual" on a quiet coin (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, A-F1; fixed 2026-12-31 in `f2802bf23`, on the branch; tested by its author only)
 
 - **Symptom:** CVX 5m 2026-12-17 03:50: 0.0847 USDT counted as unusually many shorts liquidated. Of the marks on CVX 5m 36 % and on RAY 5m 34 % stood on such a sign. In Liquidations 87 of 110 "unusual" bars of CVX 5m and 177 of 303 of RAY 5m had a line of zero.
 - **Verified root cause:** with a liquidation on fewer than 3 % of the candles their 97th percentile is 0, and anything lies above 0 (`exhaustion.ts` `liq`, `formulas.ts` `sided`).
@@ -26006,7 +26006,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `exhaustion.test.ts` A-F1; five coins before and after: CVX 5m 53 dots to 41, RAY 5m 78 to 60, BTC and HYPE unchanged.
 - **Lesson:** try a limit made of the data on the quietest coin.
 
-### M1819 — Exhaustion wrote 0 on week and month charts where nothing could be counted (found 2026-12-30 by its author before the check; its other parts by a checker, run `agents_20261230-exhaustion`, A-F4, A-F5, B-F9; fixed 2026-12-30 in `9ef22e8d2` and `f2802bf23`, on the branch; tested by its author only)
+### M1824 — Exhaustion wrote 0 on week and month charts where nothing could be counted (found 2026-12-30 by its author before the check; its other parts by a checker, run `agents_20261230-exhaustion`, A-F4, A-F5, B-F9; fixed 2026-12-30 in `9ef22e8d2` and `f2802bf23`, on the branch; tested by its author only)
 
 - **Symptom:** HYPE has 108 weekly candles and four of the five signs compare with 300 before them: the pane and the board said 0, as if there were no sign, and an alert there was taken and could never ring. A sign missing on one candle was "no" on the next ones; a second dot came after a hole within one run; a price at exactly two deviations was far or not by the rounding (10 of 8,712 hours of PEPE).
 - **Verified root cause:** the count was written wherever the average could be, whatever number of signs could be told (`exhaustion.ts`).

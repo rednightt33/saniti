@@ -13,7 +13,7 @@
                 one is no crowd). Most accounts can still be long when it is unusually low
    The far price, 1, 3 and 4 count for `seen` candles; 0 and 2 while they hold. A sign that cannot be told on a candle (no reading, or not enough candles before it) is not counted and is named in `miss`:
    not known is not "no". Where so few can be told that the mark could not be reached whatever they said (a week of a young coin has no 300 candles before it), there is no number at all: a 0 there
-   read as "no exhaustion" (the check of 2026-12-30, ERRORS M1819). */
+   read as "no exhaustion" (the check of 2026-12-30, ERRORS M1824). */
 import type { absorbed, Col, ContractBars, measure, rolled } from './formulas';
 import type { Params } from '../../../calc/indicators';
 
