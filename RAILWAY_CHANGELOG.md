@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, a strategy is launched on the coins that meet the least figures by themselves, four strategies stopped, and the runner's guard (ERRORS M1718); `ai-trader-engine` `c3a92920`, `ai-gateway` `0d8da381`, `edge-bff` `6041cea8` on `2e1ac8022`
+
+- **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin". The live site is untouched.
+- **1. The guard** of orc-test-runner (scripts only): it asks Railway whether the last job's container has stopped. **2.** `20261231_110` and `20261231_120` (DATABASE_CHANGELOG). **3. `ai-trader-engine` `c3a92920`** (it was `522ad897`), then **`ai-gateway` `0d8da381`** (it was `3ec0a34c`), `/health` ok; both CLI uploads of `2e1ac8022`. **4.** `launched_on/fill.py`: the 44 strategies that run, on 127 of their 201 coins. **5. `main` `89ecf9ca6` to `2e1ac8022`: `edge-bff` `6041cea8`** (it was `75491579`), SUCCESS, `/version` `2e1ac8022`. **6.** The texts of the ten scheduled tasks, read back letter for letter.
+- **Rollback:** the deployments named, the engine and the gateway together; `launched_on` NULL puts a strategy back on every coin of its rule; the texts of before.
+
 ## 2026-12-31 — EXEC-AI-TRADER, what EDGE goes in for goes in at once, the figures of a proof with two decimals, and the least figures for Claude 1 and 5; `asset-indicator-worker` `f0380b95`, `ai-trader-engine` `522ad897`, `ai-gateway` `3ec0a34c`
 
 - **The user's go (2026-12-31 WIB):** "ok benar, jalankan prompt A, solusi 1 dan solusi 2". The live site is untouched; no page changed.

@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: a strategy is launched on the coins that meet the least figures by themselves; four strategies stopped
+
+- **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin".
+- **`20261231_110_ai_trader_four_stopped.sql`** (sha256 `bb379cb7…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (05:29 UTC). A next version, not launched, of `short_bayar_tembus` (claude-10), `short_spot_terjebak`, `low_palsu_1h_btc` and `long_btc_ramai_short` (claude-9), each with the next version of its alarm, the conditions the same. No position of theirs was open (claude-10's CVX long had met its stop at 05:20 UTC).
+- **`20261231_120_ai_trader_launched_on.sql`** (sha256 `763fd163…`), the same way (applied 05:36 UTC), before the engine and the gateway of this change: `ai_trader.strategy` + `launched_on text[]`, the coins a launched strategy goes in on, NULL for every coin of its rule.
+- **`verification/ai_trader/launched_on/fill.py`**, DRYRUN, then APPLY after the engine and the gateway: 44 launched strategies, 201 pairs of a strategy and a coin; 127 stay launched, on 74 the signals are only written down; every strategy keeps at least one coin.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: what Claude 1 and 5 begin must be proven too
 
 - **The user's go (2026-12-31 WIB):** "kan saya minta tambahkan A saja, tanpa B dan tanpa C"; "ok benar, jalankan prompt A, solusi 1 dan solusi 2".

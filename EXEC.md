@@ -32483,6 +32483,17 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Syarat wajib dinilai per koin, 80% dari CI di atas nol (user 2026-12-31: "ok, perbaiki pengamannya, lalu pasang 20/80 per koin")
+
+- **Asalnya:** user melihat strategi yang tetap "launched" di koin yang CI-nya negatif. Terbukti: syarat dinilai dari semua koin digabung, jadi koin yang rugi ikut jalan karena koin lain untung (XMR di `sempit_tembus_ramai` v2, −0,27R dari 11 trade).
+- **Aturannya sekarang, tiap koin sendiri** (`replayed.py` `LEAST_ABOVE`, `LEAST_FACTOR`): rata-rata di atas nol dengan minimal 80% lebar CI 90%-nya di atas nol ("Tidak apa-apa, sedikit negatif asal dia positively skewed"; "20/80 juga alright"), dan profit factor minimal 1,3. Kekuatan bukti minimal 3 dihapus: ia membuat aturan 80% tidak pernah berlaku. "Lebih baik daripada masuk tanpa sinyal" tetap dibuktikan AI. Koin dengan kurang dari 5 trade belum memenuhi, karena CI-nya tidak bisa dihitung (`LEAST_CI`, sudah ada; disebut ke user sebelum dipasang).
+- **Di mana dipakai:** saat AI meluncurkan (`save_strategy`: hanya koin yang lolos ditulis di `strategy.launched_on`, bila tidak ada satu pun ditolak), sekali untuk yang sudah berjalan (`launched_on/fill.py`), dan saat AI membuka trade sendiri (`submit_decision`, koin itu). Mesin hanya masuk di koin yang tertulis; di koin lain sinyalnya dicatat sebagai `not_launched`. **Tidak dipakai:** saat sinyal muncul, dan di hitungan harian: tidak ada koin yang berhenti sendiri. Koin yang baru lolos ikut jalan saat AI menyimpan strateginya lagi. Trade yang diminta pemilik tidak ditolak.
+- **Diukur di data lama** (trade berikutnya di koin itu sesudah aturannya terpenuhi, strategi yang berjalan): tidak boleh negatif +0,16R (1.532), 10/90 +0,18R (2.173), 20/80 +0,20R (2.897), aturan lama per koin 0,00R (155). Yang tidak lolos 20/80 juga untung, +0,24R (2.534): aturannya membuang koin yang catatannya jelek, tetapi belum terbukti menaikkan hasil. Dilihat lagi di rekap 2 Januari 2027.
+- **Tidak diubah:** label uji di jurnal dan halaman ("three figures", batas bawah CI di atas nol). Itu label, bukan syarat, dan teks AI menyebutnya begitu.
+- **Halaman:** baris dan jendela strategi menyebut koin yang launched dan yang tidak; trade di koin yang tidak lagi launched tidak ditulis "Still launched".
+- **Empat strategi dihentikan** (`20261231_110`): batas bawahnya di bawah nol walau semua koinnya digabung. Dua di antaranya lolos aturan baru; user tetap meminta keempatnya berhenti, dan AI boleh meluncurkannya lagi.
+- **Koreksi:** perbaikan "dekat stop/target" (engine) baru berjalan sejak 04:05 UTC, bukan 01:01 UTC: `deploy.sh` mengunggah dari HEAD, dan unggahan 01:01 dibuat sebelum kodenya di-commit.
+
 ### Syarat wajib untuk Claude 1 dan 5, angkanya diperjelas, dan EDGE langsung masuk (user 2026-12-31: "ok benar, jalankan prompt A, solusi 1 dan solusi 2")
 
 - **Prompt A:** empat syarat wajib kini di teks kesepuluh AI (`task/common.md`, `task/proof.md`). Claude 1 dan 5 tetap tanpa kondisi ekstrem, Statistician, dan indikator konfirmasi yang wajib ("A saja, tanpa B dan tanpa C"). `must_prove` true untuk keduanya: EDGE menolak yang gagal di syarat 1 sampai 3.
