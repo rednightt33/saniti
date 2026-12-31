@@ -33259,6 +33259,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Tahan D** (user: "D, kalau di hold kemudian di fingertipnya dinaikin diturunin, akan merubah time frame"): strip timeframe muncul; naik lebih panjang, turun lebih pendek, dilepas berarti dipilih.
 - **Tanggal terpotong** saat satu chart dibesarkan penuh: diperbaiki (M1952). Ketiganya di `a8f71abb1`, belum dipasang.
 - **Berikutnya** (user: "akan disamakan dengan yg sudah dibuat", tombol di jendela Broker P&L, Leaderboard dan Sector Analysis; lalu "Complete the QA assessment before proceeding with implementation"): pemeriksaan pemakaian di HP seluruh situs dulu, perbaikan sesudah laporannya ditinjau.
+- **Hasil pemeriksaan:** 15 temuan (4 berat, 6 sedang, 4 ringan, 1 permintaan user), `verification/mobile_qa/REPORT.md`; penguji di folder yang sama. Belum ada yang diperbaiki: menunggu user meninjau. Belum diuji: Safari dan HP sungguhan, keyboard HP, huruf diperbesar.
 
 ### Menunggu user
 
