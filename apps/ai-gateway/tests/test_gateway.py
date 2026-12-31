@@ -1531,3 +1531,37 @@ def test_edge_counts_the_very_way_an_ai_means_to_go_in(gateway, database, monkey
     assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', trader=t, name='by_rule', reason='The forced sellers are done.', launch=True, weighed=WEIGHED), 'a point of the same rule is its count'
     refuses(gateway, 'save_strategy', 'EDGE must have counted this very rule', trader=t, name='by_rule', reason='The forced sellers are done.', hold_hours=60)
     assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', trader=t, name='by_rule', reason='The forced sellers are done.', entry=dict(risk_pct=1, tickers=[])), 'risk and coins are changed as before'
+
+
+def test_the_handover_says_what_the_three_seekers_brought(gateway, database):
+    """the user 2026-12-31: three Seekers in every call of Claude 2 to 4 and 6 to 10, each from its own side of the theme; what they brought is where the next call begins"""
+    t = 'claude-seeks'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader, must_seek) VALUES (%s, true) ON CONFLICT (trader) DO UPDATE SET must_seek = true', (t,))
+    one = lambda n: dict(seeker=n, idea=f'Shorts that pay close late, guess {n}.', tried=12, rounds=3, best='BTC: 60 trades, 55% won, +0.31 R (+0.02 to +0.60), profit factor 1.7.', why='Forced buyers are gone after a day.', next=f'Lead {n}: hold it for 72 hours.')          # noqa: E731
+    saw = dict(trader=t, saw='The routine call: nothing new on any coin.')
+    refuses(gateway, 'hand_over', 'says nothing of Seeker 1 (the start of the theme) and Seeker 2 (a new angle) and Seeker 3 (what follows)', **saw)
+    refuses(gateway, 'hand_over', 'says nothing of Seeker 2 (a new angle).', **saw, research=[one(1), one(3), one(3)])
+    says(gateway, 'hand_over', **saw, research=[one(3), one(1), one(2)])
+    mine = says(gateway, 'read_journal', trader=t)
+    assert [mine.index(f'Next: Lead {n}: hold it') for n in (1, 2, 3)] == sorted(mine.index(f'Next: Lead {n}: hold it') for n in (1, 2, 3)) and 'Seeker 2, a new angle (12 tried in 3 rounds): Shorts that pay close late, guess 2. Best: BTC: 60 trades' in mine
+    assert 'Lead 2' in says(gateway, 'read_journal', trader=t, find='guess 2')
+    # a position that needs a decision at once, or the owner's own call: said, and shown to the next one
+    says(gateway, 'hand_over', **saw, research_skipped='HYPE stood 0.3% from its stop and had to be judged.')
+    assert 'Research left this once: HYPE stood 0.3% from its stop' in says(gateway, 'read_journal', trader=t)
+    assert 'Handed over' in says(gateway, 'hand_over', trader='claude-1', saw='One that is free says nothing of Seekers.')
+
+
+def test_the_journal_lists_what_no_test_named(gateway, database):
+    t = 'claude-angle'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('INSERT INTO ai_trader.account (trader, must_seek) VALUES (%s, true) ON CONFLICT (trader) DO UPDATE SET must_seek = true', (t,))
+    listed = lambda: says(gateway, 'read_journal', trader=t).split('# NOT TRIED YET')[1].split('\n\n')[0].splitlines()          # noqa: E731
+    keys = lambda line: set(re.findall(r'\b[a-z][a-z0-9_]+\b', line.split(': ', 1)[1]))                                        # noqa: E731
+    says(gateway, 'register_experiment', trader='claude-1', hypothesis='Another AI looks at the average.', rules='Long above it, out below it.', tickers=[BTC], timeframe='1h', indicators=['sma'])
+    _, nobody, others, frames = listed()
+    assert 'sma' in keys(others) and 'sma' not in keys(nobody) and 'rsi' in keys(nobody) | keys(others) and frames.startswith('Your tests by timeframe: ') and '1h 0' in frames
+    says(gateway, 'register_experiment', trader=t, hypothesis='The strength turns first.', rules='Long above 50, out below it.', tickers=[BTC], timeframe='1h', indicators=['rsi'])
+    _, nobody, others, frames = listed()
+    assert 'rsi' not in keys(nobody) | keys(others) and '1h 1' in frames
+    assert 'NOT TRIED YET' not in says(gateway, 'read_journal', trader='claude-1')
