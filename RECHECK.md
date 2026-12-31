@@ -295,7 +295,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -354,8 +354,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
-| Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 0 | 2 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 8 | 4 | 0 | 0 |
+| Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 12 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -793,17 +793,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | branch | M1873 | 0 |
-| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | branch | M1870 | 0 |
+| `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
+| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
 ### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (12)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | branch | M1875 | 0 |
-| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | branch | M1874 | 0 |
-| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | branch | M1872 | 0 |
-| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | branch | M1871 | 0 |
+| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | beta | M1875 | 0 |
+| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | beta | M1874 | 0 |
+| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | beta | M1872 | 0 |
+| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | beta | M1871 | 0 |
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
 | `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
