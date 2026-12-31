@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE, the fixes of two checks of the Strategy Monitor; `asset-indicator-worker` `e577c99a`, `strategy-worker` `19d1585e`, `edge-bff` `969c7722`, all on `6f7451a3c`
+
+- **The user's go:** "Selain yang kamu temukan, coba tinjau juga temuan terlampir apakah memang benar. Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas.", to "Boleh saya pasang ketiganya ke beta sekarang?" (the database, the indicator worker, the beta) after the report of the check. The strategy-worker came with it: two of the findings handed in are in its code.
+- **Sync:** `main` was at `27a1de024` (the mobile look's session; its `edge-bff` `5290f1df`, SUCCESS 15:55 UTC, was not in the records yet and is named here), merged into the branch before; nothing was waiting.
+- **1. Database:** `20261231_160`, `170` and `180` (DATABASE_CHANGELOG.md, 16:02 UTC).
+- **2. `asset-indicator-worker` `e577c99a`** (it was `ba818294`), CLI upload, SUCCESS 16:05 UTC: all 11 coins read, none left out (at most 16 now). **3. `strategy-worker` `19d1585e`** (it was `8bf21d77`), CLI upload, SUCCESS 16:05 UTC.
+- **4. `main` to `6f7451a3c`: `edge-bff` `969c7722`** SUCCESS 16:07 UTC, `/version` read back, `/ready` 200. No other service has the changed paths; the live site (`f2f7c047d`) is not touched.
+- **Read back 16:09 UTC:** 15 rows of the AI strategies and 4 of Merah, no error; the seven coins at the 16:00 candle, no engine told as stopped; prices that move within a candle; the four stored trades unchanged, none open.
+- **What a trade is from now on** (ERRORS M1891 to M1928): an AI strategy's risk is its AI's own ("Long terjebak" 1.5%, "Pantulan funding" 2.5% on BTC and ETH), with both fees in it.
+- **Way back:** `edge-bff` `5290f1df`, then `asset-indicator-worker` `ba818294` and `strategy-worker` `8bf21d77`; the migrations may stay.
+
 ## 2026-12-31 — ERRORS M1885 and M1886, the checks of CI after EXEC-MOBILE-LOOK; `edge-bff` `514b1dd0` on `67eadccce`
 
 - **The user's go:** "kirim perbaikan ke main", to "Boleh saya kirim perbaikan ini ke versi utama (`main`), yang memulai ulang beta, setelah pemeriksaan di branch hijau?" (every check of the branch had ended green).
