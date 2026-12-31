@@ -47,7 +47,7 @@ addEventListener('message', e => { if (e.data?.type === 'head-act') document.bod
 @functools.cache
 def fixture_page(app):
     """The page on its made-up data (`npm run build:fixture`, a second or two), built once a run into a folder of its own: never an older build, and any page
-    that has the script is had by its name, with nothing to add where the tests run (ERRORS M1883)."""
+    that has the script is had by its name, with nothing to add where the tests run (ERRORS M1885)."""
     folder = ROOT / app
     if not shutil.which('npm') or not (folder / 'node_modules/vite').is_dir():
         pytest.skip(f"the page's packages are not installed (cd apps/edge-bff/{app} && npm ci)")

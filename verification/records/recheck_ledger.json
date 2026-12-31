@@ -83413,7 +83413,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83438,7 +83438,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83465,7 +83465,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83573,7 +83573,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83601,7 +83601,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83629,7 +83629,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83657,7 +83657,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83677,6 +83677,60 @@
    "author_test": "By its author only: tests/holders.test.ts against the Broker P&L page's file added up by hand; on the figures of 23 December with the model's answers written by hand; the page in a browser, desktop and phone.",
    "recheck_action": "Ten questions for brokers and their stocks in your own words (\"per saham\", \"di saham apa saja\", two brokers named, with a figure of the stock, net buying of a sector), each row read against the Broker P&L page of the same day; the button after a table of brokers, then the other side.",
    "evidence": "EXEC.md UD1141"
+  },
+  {
+   "run": "agent_20261231-ask",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1883"
+   ],
+   "key": "agent_20261231-ask/M1883",
+   "finding_id": "M1883",
+   "title": "Brokers named over several stocks as columns; a note against its own table",
+   "finding": "\"Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA dan RSI harian sahamnya\" gave nine columns with the same heads twice and an average of 10 days under the note \"20 hari terakhir\"; \"Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?\" had the note \"dipakai investor asing lewat semua broker\" over a table of institutional brokers.",
+   "fix_commits": [
+    "508db4681"
+   ],
+   "fix_note": "ERRORS M1883, Solution",
+   "author_test": "By its author only: tests/holders.test.ts; the two questions with the model's own forms on the figures of 23 December.",
+   "recheck_action": "Two and three brokers named over several stocks, in five ways of saying it; ten answers with a note, each note read against its table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1883"
+  },
+  {
+   "run": "agent_20261231-ci",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1884"
+   ],
+   "key": "agent_20261231-ci/M1884",
+   "finding_id": "M1884",
+   "title": "The login script does not know the two tables of UD1120",
+   "finding": "\"Backend tests\" on main red: \"EDGE has unexpected reachable relations; provisioning rolled back\" in the ten tests of the provisioned login of edge-bff.",
+   "fix_commits": [
+    "de5b8d1af"
+   ],
+   "fix_note": "ERRORS M1884, Solution",
+   "author_test": "By its author only: the 12 tests of provisioning on the migrated test database.",
+   "recheck_action": "Read \"Backend tests\" on the next commit of main; run the script on a copy with and without migration 20261231_150.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1884"
   }
  ]
 }

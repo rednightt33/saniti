@@ -28631,7 +28631,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1880 — A figure asked for after a list stands out of sight, and the sentence tells another one (found 2026-12-31 by the user, with a picture: "berapa harga rata2 asingnya" on the beta; fixed the same day in `b3a180b21` and `7078c5d4f`, on the branch, not deployed; tested by its author only)
+### M1884 — "Backend tests" on main red since the Setups table of the AI traders' strategies: the login script does not know its two tables (found 2026-12-31 by the agent, reading CI after a deploy; fixed the same day in `de5b8d1af`, on the branch, not deployed (a script, no service runs it); tested by its author only)
+
+- **Symptom:** on `main` `a8e2dcbd7`, `8e35ad8e3` and `9c1653eef` both parts of `edge-bff` in "Backend tests" fail in the ten tests of the provisioned login (2 and 8) with "EDGE has unexpected reachable relations; provisioning rolled back".
+- **Verified root cause:** migration `20261231_150` (EXEC UD1120) gives `edge_bff_runtime` the tables `strategy_added` and `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists every table the login may reach and had neither. Run here on the migrated test database: two of them (`test_backtest.py`, `test_screener.py`) fail before, and all twelve tests of the login pass with the two tables listed.
+- **General class:** the same as ERRORS M1431: a migration that grants a table, and the script's list left as it was. These tests are there to say so.
+- **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
+- **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
+
+### M1883 — "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA" stood as columns of each broker beside one another, and a note of the model said otherwise than the table (found 2026-12-31 by the agent, reading the five paid answers after the deploy of EXEC UD1141; fixed the same day in `508db4681`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) two brokers over four stocks came as nine columns with the same four heads twice, where the user had asked the same hour for rows with the name repeated; and "modal" was the average price of 10 days, with the note "rata-rata harga beli 20 hari terakhir". (2) "Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?" had the right table, of institutional brokers, under the note "angka rugi broker tidak memisahkan jenis broker institusi, jadi dipakai investor asing lewat semua broker".
+- **Verified root cause:** (1) the program made pairs only where the model wrote by "broker"; it wrote one figure for each broker, and an average price for "modal". (2) The model writes its note with its answer; what the program then holds of the question (whose clients, which type, which figure) is not in it, and the note was shown as written (`trimmed` in `chat.ts` knew of days after the last broker day alone).
+- **General class:** a sentence written before the answer it speaks of was put right.
+- **Solution (permanent), in the program:** (1) two brokers or more named with the same figures over several stocks are the rows (`namedRows` in `free-said.ts`), whatever was written; "modal" without days is what they paid for what they still hold (`COST` in `held-said.ts`). (2) The part of a note that speaks of the type of broker, or of a price over so many days, is left out where the table says that itself and otherwise (`untold` in `chat.ts`).
+- **Covers:** every figure of a broker; tables of any answer with average prices or brokers. **Not:** average prices of two brokers over more than ten stocks stay columns, for they are read from a file of each stock; one broker, or one stock, stays as it was; a note that is wrong about anything else is still shown.
+- **Verified:** `tests/holders.test.ts`; the two questions again with the model's own forms on the figures of 23 December. Not asked of the AI again.
+- **Lesson:** after a program puts an answer right, its own words are read again too.
+
+### M1880 — A figure asked for after a list stands out of sight, and the sentence tells another one (found 2026-12-31 by the user, with a picture: "berapa harga rata2 asingnya" on the beta; fixed the same day in `b3a180b21` and `7078c5d4f`, on the beta the same day: `screener-table-beta` `6617116f`, `edge-bff` `3b94758f`; tested by its author only)
 
 - **Symptom:** the table has the average price as its last columns, behind the scroll, and the sentence names the stocks with the highest "Sector gain vs IHSG", the first column.
 - **Verified root cause:** in the one table a new column goes to the end (`changed` in `src/free-said.ts`) and the sentence tells the first column unless the table is sorted (`t.sort ?? 0`, `src/free.ts`). Put as a column of a list, the same question gets the right sentence (tried on the figures of 23 December).
@@ -28640,7 +28658,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (built 2026-12-31, EXEC UD1141 3):** the figure asked for stands first and is told: the display there was goes by it; the one table keeps the order of its rows and tells the highest of the new figure (`changed` in `free-said.ts`, `say`); average prices and brokers' names asked for beside a list stand before the list's own figures, each figure once (`lead`). A column asked for as one ("tambah kolom") stays last. Of the prices paid in several stocks the last price against them is told, for the prices of companies are not compared. Tests: `tests/holders.test.ts`.
 - **Covers / does not:** every figure beside a list or a table; not the order of columns a person wants, which is asked for by name.
 
-### M1879 — Marks on a chart know its own candles alone: "RSI di bawah 30 weekly" on a daily chart is refused, and "RSI harian" on a 1-hour chart is read on 1-hour candles without a word (found 2026-12-31 by the user, with a picture, and by the agent; fixed the same day in `b3a180b21` and `7078c5d4f`, on the branch, not deployed; tested by its author only)
+### M1879 — Marks on a chart know its own candles alone: "RSI di bawah 30 weekly" on a daily chart is refused, and "RSI harian" on a 1-hour chart is read on 1-hour candles without a word (found 2026-12-31 by the user, with a picture, and by the agent; fixed the same day in `b3a180b21` and `7078c5d4f`, on the beta the same day: `screener-table-beta` `6617116f`, `edge-bff` `3b94758f`; tested by its author only)
 
 - **Symptom:** refused at `conditions[0].f` ("The days of a stock are looked for in its daily figures"), told as "EDGE tidak dapat menjawab pertanyaan ini". Tried with no model for every pair of 1h, 4h, daily, weekly: the chart's own candles work; every other is refused, except daily, which is taken for the chart's own and not said. On a 1-hour chart "1 jam" is read right, and the note says it is read on daily candles.
 - **Verified root cause:** `readOf` (`src/on-chart.ts`) hands the page one timeframe for all conditions (`DaysRead.tf`); a condition of the chart's candles is written as "daily" (`hereOn`, `src/chat.ts`), so one that is really daily cannot be told from it.
@@ -28649,7 +28667,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (built 2026-12-31, EXEC UD1141 2):** as proposed. `readOf` gives each condition its candles (`tf`), "harian" over other candles is kept as the day's (`day`), and the page reads each on its own and puts it on the chart's (`onto` in `over-days.ts`): a week from its close until the next one, a crossing on the day it closed, shorter candles where it held on one of them; the newest counts once the clock says it has closed. The chip says the candles, and the note that it is read on daily candles is gone where it is not so. By hand: ANTM's weekly RSI below 30, 17 days since 2018, none different. Tests: `tests/on-chart.test.ts`; on the Terminal's own page with BBTN's candles.
 - **Covers / does not:** 15m to monthly, prices and what is worked out of them; a broker's figure has whole days alone, a coin's chart is as before, and a figure beside IHSG is not told on other candles.
 
-### M1878 — "Broker mana yang nyangkut": no answer, though the loss of every broker is in the engine (found 2026-12-31 by the user, with a picture: three questions, three refusals; fixed the same day in `b3a180b21` and `7078c5d4f`, on the branch, not deployed; tested by its author only)
+### M1878 — "Broker mana yang nyangkut": no answer, though the loss of every broker is in the engine (found 2026-12-31 by the user, with a picture: three questions, three refusals; fixed the same day in `b3a180b21` and `7078c5d4f`, on the beta the same day: `screener-table-beta` `6617116f`, `edge-bff` `3b94758f`; tested by its author only)
 
 - **Symptom:** "keluarin top 3 broker yang nyangkut" (refused at `table.figures[2].set[1]`), "broker mana saja yang nyangkut" (`figures[0].i`), "broker asing institusi yang paling banyak nyangkut di saham telco" (`conditions[0].set[0]`); then "cannot".
 - **Verified root cause:** the shape of the tables. A figure is a column of a stock. Brokers as rows know net buying alone (`by-broker.ts` `daysOf`: "By broker is told of net buying, and X is none"), the names beside a stock are ranked by net buying alone (`top-brokers.ts`: side buyers or sellers), and brokers with average prices are told of one stock at a time (`figures.ts`). What each broker holds, at what price and with what loss (`pnl_held`, by broker) is worked out in the engine, but only for one broker named beforehand; and it knows foreign, domestic or one broker, not a type of broker.
@@ -28659,7 +28677,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (built 2026-12-31, EXEC UD1141 1):** as proposed. The rows of `broker_pnl-sides-<period>` are kept with the table (`page-pnl.ts` `beside`, 358 blocks, 7.8 MB), `holders.ts` adds them up, the one table with brokers as rows has their floating P&L, %, average cost, profit taken and the stocks it is mostly in, and `top_brokers` takes side losing or winning; what the question says of the side, the clients and the type of broker is held by the program (`held-said.ts`). The three questions of the picture, tried with the model's answers written by hand on the figures of 23 December: TLKM DX -Rp 734 million at 2,206; institutional brokers for foreign clients in 18 telco stocks KZ -Rp 21.6 billion, DX, BK: the figures read from the file by hand before. A stock across whose split the broker data is not counted anew (the page's own list, PRDA) is left out and named. Tests: `tests/holders.test.ts`.
 - **Covers / does not:** one stock, several, a sector, the market; 1, 3 and 6 months and this year. Not between two days, not of a past day, not who owns a broker ("broker asing" is read as foreign clients), and nothing of it in the connector.
 
-### M1882 — Buttons under a table that say the wrong language or change nothing: Indonesian ones under an English answer, "Pakai median" under medians, "Kalau per sektor?" under brokers (found 2026-12-31 by the agent, pressing each of them for EXEC UD1140; fixed the same day in `b11adc79d`, on the branch, not deployed; tested by its author only)
+### M1882 — Buttons under a table that say the wrong language or change nothing: Indonesian ones under an English answer, "Pakai median" under medians, "Kalau per sektor?" under brokers (found 2026-12-31 by the agent, pressing each of them for EXEC UD1140; fixed the same day in `b11adc79d`, on the beta the same day: `screener-table-beta` `6617116f`; tested by its author only)
 
 - **Symptom:** (1) under a table of groups, of weeks or months, of the season and of what is unusual the buttons were Indonesian whatever the answer's language. (2) "Pakai median" stood under a table whose figures are medians, and pressing it changes nothing. (3) Under the brokers that bought several stocks "Kalau per sektor?" led to what foreigners bought of each sector: nobody had asked of foreigners, and of all brokers together a sector's net is 0. (4) "Kalau per industri?" under sectors by size lost the sizes.
 - **Verified root cause:** (1) those were written in the page (`ai_screener/src/tables.ts` `follow`), in one language; the ones of the one table in the service, in both. (2) to (4) nothing had ever pressed them all: a button was words alone, and what it leads to was the model's affair.
@@ -28669,7 +28687,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `tests/chips.test.ts` presses each of them under every shape and every kind of rows (from the lists the code reads) and under the tables they lead to, in both languages: none leaves the table as it was; and on the figures of 23 December, each answer read.
 - **Lesson:** what is offered is tried by the test that offers it.
 
-### M1881 — "Kalau investor asing saja?" under a table of brokers asked the model twice (found 2026-12-31 by the agent, building EXEC UD1140; on the beta since the engine `7197355c`; fixed the same day in `b11adc79d`, on the branch, not deployed; tested by its author only)
+### M1881 — "Kalau investor asing saja?" under a table of brokers asked the model twice (found 2026-12-31 by the agent, building EXEC UD1140; on the beta since the engine `7197355c`; fixed the same day in `b11adc79d`, on the beta the same day: `screener-table-beta` `6617116f`; tested by its author only)
 
 - **Symptom:** the first answer was refused as "the table above as it stands", the second, the same, was taken: right in the end, at twice the cost and wait.
 - **Verified root cause:** the check of ERRORS M1863 compares the answer with the table above, and both were made with the question at hand (`done(..., q)`), which says whose clients. So the table above became foreigners' too, and nothing seemed to change.
@@ -28700,7 +28718,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
 - **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
-### M1883 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1885 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** `Backend tests` red on `39c4e27a9`: `test_phone_bar_browser.py` for Sector Analysis, Broker P&L, Overview, Watchlist and Corporate Actions, "the made-up page is not built". They passed on the author's machine.
 - **Verified root cause (CI log, workflow):** the tests asked for `<page>/dist-fixture`, a build git ignores; the workflow builds each page's real version only. With `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails (M774), as it should.
@@ -28712,7 +28730,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; no page changes.
 - **Lesson:** before a push to `main`, a new test is run as CI runs it (a clean checkout, `EDGE_TEST_REQUIRE_NODE=1`), and a branch's CI, which runs on every push, is read before the deploy is asked for when it has ended.
 
-### M1884 — A test failed on what a test of another file had left in the database (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1886 — A test failed on what a test of another file had left in the database (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** `test_strategy.py::test_the_signals_have_a_bot_of_their_own`: duplicate key in `edge_bff.alert_settings`. Neither the test nor the code had changed.
 - **Verified root cause (reproduced):** `test_alerts_page.py` leaves the owner's row; the `store` fixture empties a list of tables written by hand, and the alerts' tables were never put on it. CI deals the files to two parts by their order; two new files moved the two into one part.
@@ -28722,17 +28740,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `test_alerts_page.py` followed by the test: failed before, passes now.
 - **Status:** fixed on the branch; tests only.
 - **Lesson:** a red test in a file no one touched is first run after its new neighbours.
-
-### M1885 — The check of EDGE's database login refused the tables of migration 20261231_150 (found 2026-12-31 by the agent; red on `main` since the migration came, 11:03 UTC; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
-
-- **Symptom:** ten tests `test_provisioned_login_*` red on `main` and on every branch: "EDGE has unexpected reachable relations; provisioning rolled back".
-- **Verified root cause (code, reproduced):** `scripts/provision_edge_bff_login.py` holds the relations the login may reach with their exact rights; EXEC-STRATEGY-ENGINE UD1120 added `strategy_added` and the view `ai_trader_rules` (approved, applied 10:15 UTC) and the script was not told.
-- **General class:** a migration that grants to `edge_bff_runtime` without its line in the script. The list is written by hand on purpose: it says what was meant, and a grant nobody meant must stop it; so it is not read from the database.
-- **Solution (permanent):** the two relations with the rights the migration gives: `strategy_added` read, added and changed, never deleted; `ai_trader_rules` read only.
-- **Effect until then:** the running sites none; a new password for the login could not have been set with the script.
-- **Verified:** the ten tests pass; `test_edge.py` and the Strategy Monitor's tests pass.
-- **Status:** fixed on the branch.
-- **Lesson:** a migration with a GRANT and the script's line are one commit.
 
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; fixed the same day in `2262a75ac` and `dd4068d72`, in the engine `screener-table-beta` `7197355c`; tested by its author only)
 
