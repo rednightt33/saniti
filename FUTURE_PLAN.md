@@ -1942,7 +1942,7 @@ measurements, what was built, what waits). What stays here as proposals:
 container's start), and from state.json to each page (terminal-api's cache, the workers' refresh). Proposed as the next
 measurement once P1 to P4 run on dev (EXEC-PUBLISHER-SPEED-2 "Carried open parts").
 
-## SCREENER-CHIPS — tombol pertanyaan lanjutan di AI Screener dijawab program, tanpa AI (usulan 2026-12-31, belum ditanyakan)
+## SCREENER-CHIPS — tombol pertanyaan lanjutan di AI Screener dijawab program, tanpa AI (usulan 2026-12-31, ditanyakan hari itu juga: `EXEC.md` UD1140)
 
 - **Apa:** di bawah tabel AI Screener ada tombol seperti "Tampilkan sahamnya", "Kalau per industri?", "Pakai median", "Urutkan dari yang terendah". Sekarang teks tombol dikirim ke AI seperti pertanyaan biasa
   (sekitar US$ 0,0015 dan 8-12 detik), dan AI bisa salah menulisnya (ERRORS M1863).
