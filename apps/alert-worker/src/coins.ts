@@ -31,8 +31,9 @@ export const ASSET = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/, isAsset = (ticker: 
 /** the candles of a coin's chart: 30 minutes are among them */
 export const ASSET_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', '1D', '1W', '1M'] as const;
 const STEP = 300, DAY = 86400, SECONDS: Readonly<Record<string, number>> = { '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1D': DAY };
-/** a row of the contract (live.ts contractRows): the figures an alert waits for, by what it reads (contract.ts needOf), and how long, seconds after the 5 minutes have closed */
-const WAITS: Readonly<Record<ContractNeed, { columns: readonly number[]; s: number }>> = { reading: { columns: [6, 7], s: 900 }, flow: { columns: [2, 8, 9, 10], s: 150 } };
+/** a row of the contract (live.ts contractRows): the figures an alert waits for, by what it reads (contract.ts needOf), and how long, seconds after the 5 minutes have closed. One that reads open
+    interest or the accounts can read the candle's own figures too (Exhaustion does), so it waits for both */
+const FLOW = { columns: [2, 8, 9, 10], s: 150 }, WAITS: Readonly<Record<ContractNeed, readonly { columns: readonly number[]; s: number }[]>> = { reading: [{ columns: [6, 7], s: 900 }, FLOW], flow: [FLOW] };
 /** how many rows back a figure may still be waited for */
 const BACK = 900 / STEP + 1;
 /** a candle still marked as forming this long after its end, or a contract without a new row this long: its feed has stopped */
@@ -42,7 +43,7 @@ const LET_GO_MS = 600_000;
 export class BlindError extends Error { override name = 'BlindError'; readonly why: Blind; constructor(why: Blind, message: string) { super(message); this.why = why } }
 /** the rows an alert can be read on now: up to the first one whose figures may still come */
 export function settledRows(c: Contract5m, need: ContractNeed, now: number): Contract5m {
-  const w = WAITS[need]; for (let i = Math.max(0, c.rows.length - BACK); i < c.rows.length; i++) { const r = c.rows[i]; if (now / 1000 < r[0] + STEP + w.s && w.columns.some(k => r[k] === null)) return { ...c, rows: c.rows.slice(0, i), through: r[0] } }
+  const waits = WAITS[need]; for (let i = Math.max(0, c.rows.length - BACK); i < c.rows.length; i++) { const r = c.rows[i]; if (waits.some(w => now / 1000 < r[0] + STEP + w.s && w.columns.some(k => r[k] === null))) return { ...c, rows: c.rows.slice(0, i), through: r[0] } }
   return c;
 }
 /** whether the first candle that is read moves on as months and years go by: only the days are published whole */

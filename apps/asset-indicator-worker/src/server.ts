@@ -9,7 +9,7 @@ import { Redis } from '../../alert-worker/src/redis.ts';
 import { alarmOf, MOST_ALARMS } from './alarm.ts';
 import type { Alarm } from './alarm.ts';
 import { DAY, STEP, TF_S, TIMEFRAMES } from './bars.ts';
-import { itemOf, ITEMS } from './catalog.ts';
+import { itemOf, ITEMS, MARKS } from './catalog.ts';
 import { describeConfig, loadConfig } from './config.ts';
 import { AssetFiles } from './files.ts';
 import { glance, readLive, withContract } from './live.ts';
@@ -37,8 +37,9 @@ function nothing(room: Room, ticker: string): Refusal {
 }
 export function answer(room: Room, url: URL): { json?: unknown; text?: string } {
   const q = url.searchParams, text = q.get('as') === 'text';
-  if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x) } };
+  if (url.pathname === '/v1/catalog') return { json: { timeframes: TIMEFRAMES, indicators: ITEMS.map(({ settings: _s, mtf: _m, req: _r, ...x }) => x), marks: MARKS } };
   if (url.pathname === '/v1/map') { const m = room.map(); return text ? { text: mapText(m) } : { json: { coins: m.map(s => 'frames' in s ? { ...s, frames: s.frames.map(({ readings: _, ...f }) => f) } : s) } } }
+  if (url.pathname === '/v1/became') return { json: { timeframe: tfOf(one(q, 'tf')), coins: room.became(one(q, 'tickers').split(','), one(q, 'tf')) } };
   if (url.pathname === '/v1/unusual') return { json: room.unusual(tfOf(one(q, 'tf'))) };
   if (url.pathname === '/v1/sheet') {
     const ticker = one(q, 'ticker'), s = room.sheet(ticker, q.get('tf') ? q.get('tf')!.split(',').map(tfOf) : TIMEFRAMES);
@@ -121,6 +122,7 @@ export function makeServer(workerKey: string, room: Room, past = askPast(), repl
       if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
       if (req.method === 'POST') { const body = await bodyOf(req); return send(res, 200, await (url.pathname === '/v1/replay' ? replay(room, body) : asked(room, url.pathname, body))) }
       if (url.pathname === '/v1/then') return send(res, 200, await then(room, url.searchParams));
+      if (url.pathname === '/v1/price') { const t = one(url.searchParams, 'ticker'), p = await room.price(t); if (!p) throw nothing(room, t); return send(res, 200, p) }
       if (url.pathname === '/v1/past') return await past(room, url.searchParams, res);
       const a = answer(room, url); return a.text !== undefined ? send(res, 200, a.text, 'text/plain; charset=utf-8') : send(res, 200, a.json);
     } catch (e) {

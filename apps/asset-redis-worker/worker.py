@@ -94,7 +94,7 @@ class Asset:
 
     def known_to(self, now: float) -> float:
         """Until when everything that was traded is known: a candle is closed by this clock and not by the wall's. While the feed is away a candle stays open: closed with the
-        part that had come, it was read as the hour's close (101 for a true 98) by alerts that then never read it again (the audit of 2026-12-30, ERRORS M1771)."""
+        part that had come, it was read as the hour's close (101 for a true 98) by alerts that then never read it again (the audit of 2026-12-30, ERRORS M1783)."""
         return min(now, self.line.heard) if self.linked else 0.0
 
     @property

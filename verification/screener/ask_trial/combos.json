@@ -1,0 +1,155 @@
+{
+ "about": "The user's 20 slots of 2026-12-30: ten combinations like the user's own, asked before and after the fixes",
+ "level": "high",
+ "questions": [
+  {
+   "id": "c1",
+   "q": "berapa saham di sektor properti dan sektor infrastruktur yang MACD golden cross 3 candle lalu dan volumenya spike minimal 9 candle lalu?",
+   "want": "count; the crossing on the candle 3 back, the spike 9 or more back"
+  },
+  {
+   "id": "c2",
+   "q": "ada berapa saham sektor energi yang RSI-nya turun ke bawah 30 antara 5 sampai 10 candle lalu?",
+   "want": "count; the crossing down between 5 and 10 candles back",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "c3",
+   "q": "saham LQ45 yang MACD 1 jam golden cross 3 candle lalu",
+   "want": "the 1 hour candle 3 back"
+  },
+  {
+   "id": "c4",
+   "q": "saham bank yang breakout 2 hari lalu dan asingnya net buy sejak itu",
+   "want": "the breakout two days back, foreigners from that day on; or told what is not"
+  },
+  {
+   "id": "c5",
+   "q": "berapa banyak saham sektor consumer cyclicals yang dibeli asing lewat broker AK dan BK dari 1 sampai 23 Desember 2026?",
+   "want": "count; AK and BK together, foreign clients, those dates"
+  },
+  {
+   "id": "c6",
+   "q": "berapa saham sektor teknologi yang dijual broker YP tapi dibeli broker AK 10 hari terakhir?",
+   "want": "count; YP below 0 and AK above 0, both 10 days",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "c7",
+   "q": "harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor kesehatan sejak 1 November 2026",
+   "want": "three averages, foreign clients, 38 stocks"
+  },
+  {
+   "id": "c8",
+   "q": "harga rata-rata beli asing untuk semua saham bank sejak awal Desember, mana yang harganya sekarang masih di bawah harga beli mereka?",
+   "want": "the average of foreigners in every bank since 1 December, and which prices are below it",
+   "chart": {
+    "t": "BBCA",
+    "tf": "daily",
+    "shown": [
+     {
+      "id": "I06",
+      "params": {
+       "fast_length": 8,
+       "slow_length": 21,
+       "signal_length": 5
+      }
+     },
+     {
+      "id": "I27",
+      "params": {
+       "length": 20,
+       "std_dev": 2.5
+      }
+     },
+     {
+      "id": "I01",
+      "params": {
+       "length": 35
+      }
+     },
+     {
+      "id": "I13",
+      "params": {
+       "length": 14
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "c9",
+   "q": "broker mana yang paling banyak beli saham sektor energi bulan ini dan di harga rata-rata berapa?",
+   "want": "brokers ranked over a sector: told that it is not there, or answered"
+  },
+  {
+   "id": "c10",
+   "q": "jumlah saham per sektor yang golden cross MA20 MA50 dalam 5 hari terakhir dan dibeli broker institusi",
+   "want": "a table by sector, both conditions"
+  }
+ ]
+}

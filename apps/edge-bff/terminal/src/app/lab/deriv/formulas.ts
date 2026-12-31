@@ -7,10 +7,11 @@
    standard deviations around their mean, or their percentiles. */
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 import { entries } from './entries';
+import { exhaustion, EXHAUSTION, EXHAUSTION_OUTS } from './exhaustion';
 import { heldOn, type Held } from './held';
 import { inventory } from './inventory';
 
-type Col = (number | null)[];
+export type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
     (coins), ls long accounts per short account, fr the running funding rate, paid the last settled one, lo/sh liquidated longs and shorts (coins),
     tp the top traders' long positions per short one, xl/xs longs and shorts opened, yl/ys closed (coins), fv/sv the volume on futures and spot (USDT),
@@ -33,26 +34,30 @@ export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: 
       const a = w.reduce((s, y) => s + y, 0) / m, eps = 1e-9 * Math.max(1, Math.abs(a)); up[i] = a; st[i] = x > a + eps ? 1 : x < a - eps ? -1 : 0 });
     return { up, lo, st, score };
   }
-  const k = +p.ref_sd || 2, q = Math.min(PCT_MOST, Math.max(50, +p.ref_pct || 95)), pct = p.ref === 'Percentile';
-  const win: number[] = [], sorted: number[] = [];           // win: every value so far, its last n are the window (a shift per candle moved 8,640 values each time)
+  const k = +p.ref_sd || 2, q = Math.min(PCT_MOST, Math.max(50, +p.ref_pct || 95));
+  if (p.ref === 'Percentile') {
+    /* the last n values in order, on one typed array: a value that comes and the one that goes move only what lies between them, and how many are not above a value is found by halving (one
+       value can fill the window: a funding rate at rest, hours without a liquidation). A list cut and joined for every candle took twice as long (2026-12-31) */
+    const sorted = new Float64Array(n), ring = new Float64Array(n); let m = 0, head = 0;
+    const find = (x: number) => { let a = 0, b = m; while (a < b) { const c = (a + b) >> 1; if (sorted[c] < x) a = c + 1; else b = c } return a }, upTo = (x: number) => { let a = 0, b = m; while (a < b) { const c = (a + b) >> 1; if (sorted[c] <= x) a = c + 1; else b = c } return a };
+    const at = (z: number) => { const f = (n - 1) * z / 100, g = Math.floor(f); return sorted[g] + (sorted[Math.min(n - 1, g + 1)] - sorted[g]) * (f - g) };
+    for (let i = 0; i < N; i++) {
+      const x = v[i]; if (x === null) continue;
+      if (m < n) { const b = find(x); sorted.copyWithin(b + 1, b, m); sorted[b] = x; ring[m++] = x; if (m < n) continue }
+      else { const gone = ring[head]; ring[head] = x; head = head + 1 === n ? 0 : head + 1; const a = find(gone); let b = find(x); if (b > a) { b--; sorted.copyWithin(a, a + 1, b + 1) } else sorted.copyWithin(b + 1, b, a); sorted[b] = x }
+      const top = at(q), foot = at(100 - q); up[i] = top; lo[i] = foot; score[i] = 100 * upTo(x) / n; st[i] = x > top ? 1 : x < foot ? -1 : 0;
+    }
+    return { up, lo, st, score };
+  }
+  const win: number[] = [];                                  // every value so far, its last n are the window (a shift per candle moved 8,640 values each time)
   let head = 0, gone = 0, fresh = 0, anchor = 0, sum = 0, sq = 0;
-  const find = (x: number) => { let a = 0, b = sorted.length; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < x) a = m + 1; else b = m } return a };
-  const at = (z: number) => { const f = (n - 1) * z / 100, g = Math.floor(f); return sorted[g] + (sorted[Math.min(n - 1, g + 1)] - sorted[g]) * (f - g) };
   for (let i = 0; i < N; i++) {
     const x = v[i]; if (x === null) continue;
-    win.push(x); if (pct) sorted.splice(find(x), 0, x);
-    if (win.length - head > n) { gone = win[head++]; if (pct) sorted.splice(find(gone), 1) }
-    if (win.length - head < n) continue;
-    if (pct) {
-      up[i] = at(q); lo[i] = at(100 - q);
-      let c = find(x); while (c < n && sorted[c] === x) c++;
-      score[i] = 100 * c / n;
-    } else {
-      /* running sums of the distance from an anchor, taken anew every n values: sums of the figures themselves (billions) would lose the spread */
-      if (fresh-- <= 0) { fresh = n; anchor = x; sum = sq = 0; for (let j = head; j < win.length; j++) { const y = win[j] - anchor; sum += y; sq += y * y } }
-      else { const a = x - anchor, b = gone - anchor; sum += a - b; sq += a * a - b * b }
-      const d = sum / n, m = anchor + d, sd = Math.sqrt(Math.max(0, sq / n - d * d)); up[i] = m + k * sd; lo[i] = m - k * sd; score[i] = sd > 0 ? (x - m) / sd : 0;
-    }
+    win.push(x); if (win.length - head > n) gone = win[head++]; if (win.length - head < n) continue;
+    /* running sums of the distance from an anchor, taken anew every n values: sums of the figures themselves (billions) would lose the spread */
+    if (fresh-- <= 0) { fresh = n; anchor = x; sum = sq = 0; for (let j = head; j < win.length; j++) { const y = win[j] - anchor; sum += y; sq += y * y } }
+    else { const a = x - anchor, b = gone - anchor; sum += a - b; sq += a * a - b * b }
+    const d = sum / n, m = anchor + d, sd = Math.sqrt(Math.max(0, sq / n - d * d)); up[i] = m + k * sd; lo[i] = m - k * sd; score[i] = sd > 0 ? (x - m) / sd : 0;
     st[i] = x > up[i]! ? 1 : x < lo[i]! ? -1 : 0;
   }
   return { up, lo, st, score };
@@ -85,7 +90,7 @@ const bothForms = (o: Record<string, Col>) => { for (const [k, of] of Object.ent
 /* "Rolling candles (1 = per candle)" (the user 2026-12-28: "identify indikator yang sifatnya futures, tapi tidak ada rolling"), as the stocks' "Rolling days (1 = daily)": the total of the
    last n candles up to this one. A candle in it that is not known leaves the total unknown, never a smaller one (ERRORS M1521); one without a trade adds nothing */
 export const rolling = (p: Params) => Math.max(1, Math.floor(+p.roll || 1));
-const rolled = (v: Col, n: number, none?: (i: number) => boolean): Col => {
+export const rolled = (v: Col, n: number, none?: (i: number) => boolean): Col => {
   if (n === 1) return v; const from = v.findIndex(x => x !== null);
   return v.map((x, i) => { if (x === null || i - n + 1 < from) return null; let sum = 0; for (let j = i - n + 1; j <= i; j++) { const y = v[j]; if (y !== null) sum += y; else if (!none?.(j)) return null } return sum });
 };
@@ -95,15 +100,17 @@ const noTrade = (D: ContractBars, spot: boolean) => spot ? D.quiet?.spot ? () =>
    other indicator. Two sizes that stand on either side of zero (longs and shorts, opened and closed) are each read against their own last ones: the line of the upper one above
    zero, of the lower one below it. `far`: 1 where a bar is beyond its line, and everywhere without a line */
 const beyond = (v: Col, st: Col, p: Params): Col => v.map((x, i) => x === null ? null : p.ref === 'Off' || st[i] === 1 && x > 0 ? 1 : 0);
-function sided(above: Col, below: Col, p: Params) { const a = measure(above, p), b = measure(below, p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
+/** a percentile of zero is no line: hardly a candle had any of it, and the smallest amount would lie beyond it (liquidations of a few cents on a quiet coin read "unusual", ERRORS M1825) */
+const aLine = (m: { up: Col; st: Col }, p: Params) => p.ref !== 'Percentile' ? m : { up:m.up.map(x => x === 0 ? null : x), st:m.st.map((x, i) => m.up[i] === 0 ? 0 : x) };
+function sided(above: Col, below: Col, p: Params) { const a = aLine(measure(above, p), p), b = aLine(measure(below, p), p); return { up:a.up, lo:under(b.up), far_a:beyond(above, a.st, p), far_b:beyond(below, b.st, p) } }
 const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0);
 const LARGE = { big_pct:95, big_len:300 }, byPct = (p: Params): Params => ({ ref:'Percentile', ref_pct:p.big_pct, ref_len:p.big_len });
 
-function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number) => Record<string, Col>) {
+function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number, B: { C: number[]; H?: number[]; L?: number[] }) => Record<string, Col>) {
   DEFAULTS[key] = defaults;
   F[key] = ((B: any, given: Params = {}) => {
     const n = B.C.length, D = B.D as ContractBars | undefined;
-    const p = { ...defaults, ...given }; return bothForms(D ? withLit(calc(D, p, n), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
+    const p = { ...defaults, ...given }; return bothForms(D ? withLit(calc(D, p, n, B), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
   }) as any;
 }
 
@@ -231,7 +238,7 @@ add('dv_strength', { plot:'Histogram', roll:1, big_len:100, ...SD, ref:'Off' }, 
 /* absorption (the user 2026-12-27): a net flow on futures and how little of it reached the price. What the price usually does for such a flow is the line through zero of the
    candles before, 300 at first; the part the price did not follow is what somebody took in. Large: the flow above the 95th percentile of those and less than a quarter of the usual
    move, both settings. Rolling: the flow of the last candles and the price since the one before them, against totals of as many candles that end before these begin */
-function absorbed(D: ContractBars, p: Params, n: number) {
+export function absorbed(D: ContractBars, p: Params, n: number) {
   const N = Math.max(5, Math.floor(+p.big_len || 300)), R = rolling(p), most = Math.max(0, +(p.moved ?? 25)) / 100, net = rolled(D.fu, R, noTrade(D, false)), ret = each(n, i => { const a = D.c[i], b = i >= R ? D.c[i - R] : null; return a === null || !b ? null : 100 * (a / b - 1) }), size = measure(net.map((x, i) => x === null || ret[i] === null ? null : Math.abs(x)), byPct({ ...p, big_len:N })).up;
   const usual = empty(n), took = empty(n), big = empty(n), w: [number, number][] = [], wait: [number, number, number][] = []; let xy = 0, xx = 0, old = 0, next = 0, edge: number | null = null;
   for (let i = 0; i < n; i++) {
@@ -251,3 +258,6 @@ function marked(D: ContractBars, p: Params, n: number) {
 }
 add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo'], (D, p, n) => { const a = marked(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
 add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
+
+/* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */
+add('dv_exhaustion', EXHAUSTION, EXHAUSTION_OUTS, (D, p, n, B) => exhaustion(D, p, n, B, { absorbed, measure, rolled }, noTrade(D, false)));

@@ -1,0 +1,87 @@
+diff --git a/apps/edge-bff/terminal/src/app/flowIndicators.ts b/apps/edge-bff/terminal/src/app/flowIndicators.ts
+index 656d8d95c..1d35d7d05 100644
+--- a/apps/edge-bff/terminal/src/app/flowIndicators.ts
++++ b/apps/edge-bff/terminal/src/app/flowIndicators.ts
+@@ -18,6 +18,8 @@ import { FD_QUADRANTS, netGroup, netGroups, netShown, splitEntries, splitName, s
+ import { fdPct } from './fdMap';
+ import { sideWord } from '../data/sideWord';
+ import REG from '../data/flowRegistry.json';
++import { legendOf, OUTS, outsFor, sayStock, stockExhaustion } from './lab/deriv/exhStock';
++(globalThis as any).__exhStock = stockExhaustion;
+ import type { Ctx } from './context';
+ import { nfCompact, rupiah, visibleBars } from './context';
+ import { longDay } from '../ui/calendar';
+@@ -496,7 +498,7 @@ export function initFlowIndicators(ctx: Ctx) {
+   const context = (): FlowContext => {
+     const rows = ctx.flowRows || EMPTY(dates.length);
+     if (!cached || cached.rows !== rows || cached.ins !== insider || cached.cls !== classification || cached.trd !== trade)
+-      cached = { rows, ins:insider, cls:classification, trd:trade, c:{ rows, dates, close:closes, volume, insider, classification, index:!!ctx.M.index, trade } };
++      cached = { rows, ins:insider, cls:classification, trd:trade, c:{ rows, dates, close:closes, ...((HL => HL ? { high:HL.map((x: any) => x.high ?? x.h), low:HL.map((x: any) => x.low ?? x.l) } : {})(DAY ? (DAY.daily as any[]) : (ctx.ohlc as any[]))) as any, volume, insider, classification, index:!!ctx.M.index, trade } };
+     return cached.c;
+   };
+   /* The check of 2026-12-23 (D19): a picked period counts its own days on every timeframe. A weekly or monthly candle holds
+@@ -786,7 +788,7 @@ export function initFlowIndicators(ctx: Ctx) {
+     const oneYear = String(dates[s]).slice(0, 4) === String(dates[Math.min(T.e, dates.length - 1)]).slice(0, 4);   // a day of another year says it (M1474)
+     return { shape, s, e:T.e, ents, zones, names:!!p.names, show:true, unit:word[0].toUpperCase() + word.slice(1), costWord:p.cost === 'model' ? 'Cost held' : 'Avg buy', candles:t => of ? of.get(t) ?? null : [t, t], day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, y => oneYear ? '' : y) };
+   };
+-  return FLOW_REG.indicators.map(r => {
++  return FLOW_REG.indicators.map(r => { const def: any = (() => {
+     const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
+     const levels = String(byKey.levels?.default ?? '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite);
+     /* EXEC-TRADE-FLOW-IND, from the registry entry (no id here): `needs: 'trade_flow'` the indicator reads the stock's trade
+@@ -918,7 +920,7 @@ export function initFlowIndicators(ctx: Ctx) {
+       const when = (q as any).when as Record<string, string[]> | undefined;
+       /* ERRORS M1413 (C2-F5): what a window counts */
+       const counts = q.kind === 'int' && /\b(sessions|days)\b/i.test(q.label) || q.key === 'window' ? `Counted in this stock's candles: a ${one} without a trade has none.` : '';
+-      const base: any = { key:q.key, label:relabel(q.label), hint:[q.status === 'PROPOSED' ? 'Proposed default.' : '', counts, rule ?? ''].filter(Boolean).join(' ') || undefined,
++      const base: any = { key:q.key, label:relabel(q.label), ...((q as any).group ? { group:(q as any).group } : {}), hint:(q as any).hint ? (q as any).hint : [q.status === 'PROPOSED' ? 'Proposed default.' : '', counts, rule ?? ''].filter(Boolean).join(' ') || undefined,
+         ...(when ? { when:(p: any) => Object.entries(when).every(([k, vs]) => vs.includes(String(p[k] ?? byKey[k]?.default))) } : {}),
+         ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}), ...((q as any).replaces ? { replaces:(q as any).replaces } : {}),
+         /* EXEC-FL-SD-REF: a field named after another field's choice (registry `label_by`: the contrast switch reads "outside the
+@@ -1365,6 +1367,14 @@ export function initFlowIndicators(ctx: Ctx) {
+         if (r.unit === 'lot/tx') parts.push('lot per trade');
+         return spec.titled(parts[0], parts.slice(1));
+       },
+-    };
++    }; })();
++    if (r.id !== 'FL63') return def;
++    /* MOCK-UP ONLY: drawn and told as the coin's Exhaustion, with the filters of the stock's own flow indicators */
++    const note0 = def.note, outs = OUTS; Object.assign(def.reg, { outs, guides:[0], fillOpacity:14 });
++    const inputs = def.inputs.map((q: any) => q.key === 'legend' || q.key === 'show' ? { ...q, control:'segment' } : q);
++    return { ...def, inputs:[...inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], outsOf:outsFor, noteOnly:true, noteClass:'dv-note', noteOuts:outs.map((o: any) => o.k), minMove:1, format:(v: number) => String(Math.abs(v)),
++      axisFmt:(p: any, v: number) => p.show === 'signs' || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > 5.01 ? '' : String(Math.abs(Math.round(v))), keys:legendOf,
++      scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-5, maxValue:5 } : { minValue:0, maxValue:5.6 }, title:(p: any) => `Exhaustion (${p.show === 'signs' ? 'signs' : 'number of signs'})`,
++      note:(i: number, raw: any, p: any) => { const said = sayStock(DAY ? DAY.dayOf[i] : i, raw, p, (t, s) => raw._took?.(t, s) ?? []); return said || note0(i, raw, p) } };
+   });
+ }
+diff --git a/apps/edge-bff/terminal/src/calc/flow.ts b/apps/edge-bff/terminal/src/calc/flow.ts
+index 36f7743ce..a46653304 100644
+--- a/apps/edge-bff/terminal/src/calc/flow.ts
++++ b/apps/edge-bff/terminal/src/calc/flow.ts
+@@ -1415,3 +1415,15 @@ registerFlow('FL62', (c, p) => ({ value: eachTrade(c, K.W(p, 20), (s, a, t) => {
+   const b = K.div(tsum(s, 'bv', a, t), tsum(s, 'bf', a, t)), q = K.div(tsum(s, 'sv', a, t), tsum(s, 'sf', a, t));
+   return b === null || q === null ? null : K.div(b, q);
+ }) }));
++
++/* MOCK-UP ONLY: Exhaustion for a share (app/lab/deriv/exhStock.ts); the brokers' part in the Terminal's own windows and cohorts */
++registerFlow('FL63', (c, p) => {
++  const R = c.rows, days = Math.max(1, Math.floor(+p.window || 5)), own = grid(R, p.boards ?? null, (p.scope === 'selected' ? typedInvestors(parseList(p.brokers || [])) : null) ?? p.investors ?? null), all = grid(R, p.boards ?? null, ['Foreign']);
++  const net = (g: Grid, b: number, a: number, t: number) => bw(g, 'bv', b, a, t) - bw(g, 'sv', b, a, t);
++  const pushed = (s: 1 | -1) => each(R, days, (a, t) => { if (!R.has[t]) return null; if (p.scope === 'topn') return s * topOf(R, Number(p.top) || 3, b => s * net(own, b, a, t)).reduce((x, b) => x + s * net(own, b, a, t), 0); const C = cohort(own, R, p, a, t); return cw(own, C, 'bv', a, t) - cw(own, C, 'sv', a, t) });
++  const foreign: Series = Array.from({ length:R.N }, (_, t) => R.has[t] ? aw(all, 'bv', t, t) - aw(all, 'sv', t, t) : null), D = Math.max(1, Math.floor(+p.held_days || 1));
++  const out: any = (globalThis as any).__exhStock(c, p, pushed, foreign);
++  /** who stood on the other side of the flow of side s: its three largest among the brokers of the filters */
++  out._took = (t: number, s: 1 | -1) => { if (!R.has[t]) return []; const a = Math.max(0, t - D + 1), sel = p.scope === 'selected' ? new Set((p.brokers || []).map((x: string) => x.split(':')[0])) : null; return topOf(R, 3, b => sel && !sel.has(R.brokers[b]) ? 0 : -s * net(own, b, a, t)).map(b => [R.brokers[b], -s * net(own, b, a, t)]) };
++  return out;
++});
+diff --git a/apps/edge-bff/terminal/src/styles/terminal.css b/apps/edge-bff/terminal/src/styles/terminal.css
+index 6f34a7c06..449300129 100644
+--- a/apps/edge-bff/terminal/src/styles/terminal.css
++++ b/apps/edge-bff/terminal/src/styles/terminal.css
+@@ -3057,3 +3057,6 @@ html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba
+ .lv-tip .lt-at{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+ .lv-tip .lt-line{margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+ .lv-tip .lt-b span{color:var(--text)}.lv-tip .up{color:var(--green);font-weight:500}.lv-tip .down{color:var(--red);font-weight:500}.lv-tip .lt-v.up,.lv-tip .lt-v.down{font-weight:600}
++
++/* MOCK-UP: the filters always on a line of their own, so a long sentence under the pointer moves nothing */
++.ind-row.in-pane[data-def="FL63"] .ind-flt{flex-basis:100%;margin-left:0}

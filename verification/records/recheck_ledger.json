@@ -78650,9 +78650,10 @@
     "M1745",
     "M1746",
     "M1784",
-    "M1802"
+    "M1802",
+    "M1803"
    ],
-   "finding": "To check: that no rule, alarm, line or count takes a figure older than its candle; that a hole neither ends nor begins a signal, and that a close whose figures come late is judged once and only while it is the newest; that no part of a look beside the trades can stop or delay them; that an AI can close while candles are read; that a coin whose price stands still is told of and a quiet one is not; that the journal names every launched strategy, says its state from the row, and fits an answer whatever is in it; that a version keeps a test only of the same rule.",
+   "finding": "To check: that no rule, alarm, line or count takes a figure older than its candle; that a hole neither ends nor begins a signal, and that a close whose figures come late is judged once and only while it is the newest; that no part of a look beside the trades can stop or delay them; that an AI can close while candles are read; that a coin whose price stands still is told of and a quiet one is not; that the journal names every launched strategy, says its state from the row, and fits an answer whatever is in it; that a version keeps a test only of the same rule; that no entry of an AI goes in and no rule is launched without EDGE's count of that very point, and that no figure of it holds one back.",
    "fix_note": "apps/asset-indicator-worker/src/relative.ts (ownPointAt, whole), alarm.ts (Seen.known, ago, then), room.ts (checked), sheet.ts (missing), live.ts, contract.ts (EVEN); apps/ai-gateway/app/engine/desk.py (heard, held, levels, apart), main.py (prices), worker.py (_json), reading.py, tools.py (strategies_text, runs_text, report_csv), cases.py (per_coin), store.py (NOT_TRADED, HOLDS), replayed.py; database/migrations/20261230_120_ai_trader_tests_stay.sql",
    "author_test": "100 tests of the indicator service, 216 of the gateway and the engine with a real PostgreSQL, 15 of the page's server, 104 of the page; the proofs of the auditors run against the mended code; three journals read on dev, 2026-12-30.",
    "recheck_action": "",
@@ -79578,15 +79579,20 @@
    "finding_id": "figures-10",
    "title": "\"5 / 10 / 13 hari terakhir\" of broker data ends on 23 December, a week before the question, and no word of the answer says so",
    "finding": "agent \"figures\", figures-10, medium: s02, s11, s14, s16 (and t18, t19): \"10 saham yang paling banyak dibeli asing 13 hari terakhir\", asked with prices of 30 December, counts foreign buying up to 23 December. The sentence, the chips and the lines under the table say nothing; the day is only behind the small \"!\" (\"Days of the data\"). · should be: The figures are right for the days to 23 December (all rows of all six agree with the raw rows). The last 3 trading days (28, 29, 30 December) are in none of them: of \"5 hari terakhir\" 3 are missing.",
-   "errors": [],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md UD1062",
+   "errors": [
+    "M1786"
+   ],
+   "fix_commits": [
+    "0f79ec041",
+    "9efefdddf"
+   ],
+   "fix_note": "EXEC.md UD1062; ERRORS M1786",
+   "runs_on": "beta",
+   "author_test": "By its author only: ai_screener/tests/tables.test.ts, apps/screener-table/tests/chat.test.ts.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "Waits for the user.",
+   "recheck_action": "Ask for figures of the last days, by sector and as a list, while the broker data is older than the prices: the sentence itself names the last day of the broker data, once.",
    "tested_out_by": "none",
    "evidence": "the finding itself, worked out again by the main agent",
    "from": "scan",
@@ -80423,7 +80429,7 @@
    "finding": "agent \"process\", process-12, medium: 46 recorded answers on High: median 3.9 s, nine of ten within 9.6 s, the longest 20.2 s (t23 \"tandain yang penting-penting aja\", 4,605 tokens written) and 18.6 s (t05, 4,091). On the AI Screener's page such a question cannot be stopped: the box is shut and the arrow is grey until it ends, at worst 60 s; only \"New question\" frees it, which takes the conversation off the page. The Terminal's chat has a Stop. · should be: Time of the model = 0.55 s + 4.3 ms a token (r 0.99 over the 40 answers of one call on High). The rest: engine 8 to 950 ms, page under 60 ms. In process every kind of answer takes 1 to 500 ms (a list 2-37 ms, own settings over all stocks 270-500 ms, own-length flow 450 ms, a test of the past 1.0 s in slices of at most 18 ms, weekly 1.6 s in slices), the second time 1-30 ms. The second call on Low after 6 s won 4 times, each time 3 to 12 s later; in t05 and t23 it did not come in 12 to 14 s either.",
    "errors": [],
    "fix_commits": [],
-   "fix_note": "",
+   "fix_note": "The second try after 4 s in place of 6 is built (0f79ec041); the Stop button waits for the user's word on its mockup",
    "runs_on": "none",
    "author_test": "",
    "status": "open",
@@ -80591,7 +80597,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80618,7 +80624,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80645,7 +80651,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80672,7 +80678,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80699,7 +80705,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80726,7 +80732,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80753,7 +80759,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80780,7 +80786,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80808,7 +80814,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80835,7 +80841,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80862,7 +80868,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80891,7 +80897,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Strategy Monitor: the Indicators tab",
    "fix_commits": [
@@ -80916,7 +80922,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDICATOR-BOARD",
    "area": "Charts",
    "fix_commits": [
@@ -80925,6 +80931,1382 @@
     "60df3eabf"
    ],
    "from": "feature"
+  },
+  {
+   "run": "agent_20261230-combinations",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1770"
+   ],
+   "key": "agent_20261230-combinations/M1770",
+   "finding_id": "M1770",
+   "title": "\"3 candles ago\" and \"at least 9 candles ago\"",
+   "finding": "\"berapa jumlah saham di sektor energi dan sektor keuangan yang MACD golden cross 3 candle lalu dan RSI menembus ke atas 30 minimal 9 candle lalu?\" gave 7 stocks, in 15.5 s and two tries. The note says how it was read (in the last 3; back to 20), so nothing is hidden, but none of the seven is what was asked: their newest MACD crossings are 0, 1 and 2 candles old.",
+   "fix_commits": [
+    "0f79ec041"
+   ],
+   "fix_note": "ERRORS M1770, Solution",
+   "author_test": "By its author only: tests/history.test.ts, said.test.ts, chat.test.ts; 16 energy stocks and 7 crossings worked out apart from the published prices.",
+   "recheck_action": "Ask for a crossing, a signal, a number and a pattern exactly 3 candles ago, at least 9 ago and 5 to 10 ago, on the page, beside a chart and in the connector, against the prices; a stock on which it came again since; hourly candles and broker data, where the answer must say what is left out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1770"
+  },
+  {
+   "run": "agent_20261230-combinations",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1771"
+   ],
+   "key": "agent_20261230-combinations/M1771",
+   "finding_id": "M1771",
+   "title": "An average price for a whole sector, and \"investor asing\" of brokers",
+   "finding": "\"harga rata-rata beli broker AK, BK dan ZP, investor asing, untuk saham sektor teknologi, 1 November sampai 23 Desember 2026\": three tries, 14.8 s, then the fixed sentence. Nothing says that 41 stocks are too many, or that naming some of them works.",
+   "fix_commits": [
+    "0f79ec041",
+    "c7a5265f6"
+   ],
+   "fix_note": "ERRORS M1771, Solution",
+   "author_test": "By its author only: tests/figures.test.ts, by-broker.test.ts; three stocks by three brokers against the raw broker rows.",
+   "recheck_action": "Average prices of one, two and three brokers for foreign and domestic clients over a small and the largest sector, against the raw rows; the time and memory of the largest; more than 150 stocks; the connector gets none.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1771"
+  },
+  {
+   "run": "agent_20261230-combinations",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1785"
+   ],
+   "key": "agent_20261230-combinations/M1785",
+   "finding_id": "M1785",
+   "title": "Which broker bought most of a sector's stocks",
+   "finding": "\"broker mana yang paling banyak beli saham sektor energi bulan ini dan di harga rata-rata berapa?\": three tries, 17 s, then the fixed sentence.",
+   "fix_commits": [
+    "0f79ec041",
+    "a36edec4e"
+   ],
+   "fix_note": "ERRORS M1785, Solution",
+   "author_test": "By its author only: tests/by-broker.test.ts; the first three brokers of the energy stocks against the raw broker files of 17 days.",
+   "recheck_action": "The brokers of a sector, an index and of the stocks an answer above found, over a window and between two dates, against the raw rows; whose clients; no route of the connector answers it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1785"
+  },
+  {
+   "run": "agent_20261230-combinations",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1786"
+   ],
+   "key": "agent_20261230-combinations/M1786",
+   "finding_id": "M1786",
+   "title": "\"Asing\" gone from the sentence of a table over some days",
+   "finding": "a table of foreign net buying by sector over 5 days said \"Dalam 5 hari terakhir. Paling banyak dibeli: Industrials\"; between two dates the same table says \"Paling banyak dibeli asing\".",
+   "fix_commits": [
+    "9efefdddf"
+   ],
+   "fix_note": "ERRORS M1786, Solution",
+   "author_test": "By its author only: ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Read the sentence of every kind of table with and without days, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1786"
+  },
+  {
+   "run": "agent_20261230-context",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1787"
+   ],
+   "key": "agent_20261230-context/M1787",
+   "finding_id": "M1787",
+   "title": "What the data is, told to the model before any rule",
+   "finding": "\"broker AK, BK dan ZP, investor asing\" was written as four buyers; the model was never told what a broker, an investor type or a type of broker is, and rules contradicted one another.",
+   "fix_commits": [
+    "30b5865ea"
+   ],
+   "fix_note": "ERRORS M1787, step 1",
+   "author_test": "By its author: tests/chat.test.ts, tests/heard.test.ts, and the blind trial verification/screener/ask_trial/blind.mjs, whose questions three agents wrote.",
+   "recheck_action": "Read the context against the rules and the dictionary for two things said otherwise; ask questions of who, when and how much in words that stand nowhere in it; on the page, in the chat and through the connector.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1787"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1810"
+   ],
+   "key": "agent_20261230-eight/M1810",
+   "finding_id": "M1810",
+   "title": "\"Net sell\" told as open where the seller is named",
+   "finding": "\"asing ... net sell di pasar reguler\" was read right, and the note said: \"net sell\" dibaca sebagai Foreign net buying; bisa juga Net buying, % of value, Top buyers − sellers atau Net buying rank. Beside \"broker ritel net sell, investor domestik net buy\" it named the figure of the domestic investors as the reading of the retail brokers' selling.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1810, Solution",
+   "author_test": "By its author only: tests/heard.test.ts.",
+   "recheck_action": "Ask with each kind of buyer and each word of buying and selling; read the note and the figures offered beside it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1810"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1804"
+   ],
+   "key": "agent_20261230-eight/M1804",
+   "finding_id": "M1804",
+   "title": "\"Industri telekomunikasi\" was one of two industries",
+   "finding": "Telecommunication Services, 8 stocks, was taken and said in the note; Wireless Telecommunication Services, 10 stocks, was not.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1804, Solution",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask for industries by everyday words that cover several names; look for names that share no word.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1804"
+  },
+  {
+   "run": "agent_20261230-eight",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1805"
+   ],
+   "key": "agent_20261230-eight/M1805",
+   "finding_id": "M1805",
+   "title": "A table's note counted to a day after its figures",
+   "finding": "\"Desember 2026 dihitung sampai 30 Desember 2026\" over the foreign net buying of 1 to 23 December.",
+   "fix_commits": [
+    "2c2173c50"
+   ],
+   "fix_note": "ERRORS M1805, Solution",
+   "author_test": "By its author only: tests/by-broker.test.ts.",
+   "recheck_action": "Ask for tables of this month and week while the broker data is behind the prices, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1805"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1806"
+   ],
+   "key": "agent_20261230-parts/M1806",
+   "finding_id": "M1806",
+   "title": "A buyer's unusual days answered \"cannot\"",
+   "finding": "\"kapan AK beli unusual?\" over ANTM and \"kapan AK membeli secara tidak wajar\" over INDY answered with the fixed sentence of a question that cannot be answered, though the figure is there for any broker.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1806, Built / Solution",
+   "author_test": "By its author only: tests/measure.test.ts, tests/chat.test.ts; the question asked of the model once.",
+   "recheck_action": "Ask when a named broker, institutions, retail brokers and the big buyers bought or sold unusually, over a chart and on the page; ask for things EDGE has not (P/E, news, a broker's hour) and see them still refused.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1806"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1808"
+   ],
+   "key": "agent_20261230-parts/M1808",
+   "finding_id": "M1808",
+   "title": "How low, how long, how often: no place in any answer",
+   "finding": "\"berapa max bottom trade flow ticket size ratio, ketika dia turun menembus 1X dan naik menembus 1X?\" thought to its limit twice and answered nothing.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1808, Built / Solution",
+   "author_test": "By its author only: tests/measure.test.ts (every part with every other part), ai_screener/tests/measure.test.ts, chat_check.mjs; the question asked of the model once.",
+   "recheck_action": "Ask how low, high, long, often, on average, in total and when of figures of every family, of one stock, several and IHSG; hold each answer against the raw prices and broker rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1808"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1809"
+   ],
+   "key": "agent_20261230-parts/M1809",
+   "finding_id": "M1809",
+   "title": "A sequence without a length read over 5 or 20 days, \"divergence\" as either of two",
+   "finding": "\"saham yang sudah break divergence, kemudian break resistance, dan sekarang stochasticnya di bawah 40\" read over 20 days once and over 5 the other time, with two different divergences.",
+   "fix_commits": [
+    "b425a1709"
+   ],
+   "fix_note": "ERRORS M1809, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts, tests/heard.test.ts; the question asked of the model once.",
+   "recheck_action": "Ask sequences of two and three events in several wordings, in both languages, with and without a length; the note names the days and the reading.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1809"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1811"
+   ],
+   "key": "agent_20261230-parts/M1811",
+   "finding_id": "M1811",
+   "title": "The other side than the one asked for",
+   "finding": "\"which locals are absorbing?\" told the foreign clients; \"harga beli bandar WIRG di 150\" told supports; \"5% saham beredar\" was held against the value traded.",
+   "fix_commits": [
+    "6d7485f67"
+   ],
+   "fix_note": "ERRORS M1811, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts.",
+   "recheck_action": "Ask whose side in both languages with both sides named; ask what bandar, foreigners and brokers paid; ask a buying against the shares there are.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1811"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1812"
+   ],
+   "key": "agent_20261230-parts/M1812",
+   "finding_id": "M1812",
+   "title": "A cut-off answer taken because it came first",
+   "finding": "11 of 100 answers cut off at 6,000 words by the light second call while the first was still writing; 5 ended as \"cannot\", 2 unread.",
+   "fix_commits": [
+    "6d7485f67"
+   ],
+   "fix_note": "ERRORS M1812, Built / Solution",
+   "author_test": "By its author only: tests/chat.test.ts; the 11 questions asked again.",
+   "recheck_action": "Read refused_at in the service's log for \"cut off\" over a day of questions; the share of them, and the longest wait.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1812"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1813"
+   ],
+   "key": "agent_20261230-parts/M1813",
+   "finding_id": "M1813",
+   "title": "A chip taken off by its name, and another one went",
+   "finding": "A screen held RSI, \"Net buying by type (Institutions, Foreign clients ...)\" and \"Topic: Big brokers: accumulation\"; \"remove filter big brokers\" took off the net buying and kept the topic. Its sentence began in English and went on in Indonesian.",
+   "fix_commits": [
+    "98ee6191b"
+   ],
+   "fix_note": "ERRORS M1813, Solution",
+   "author_test": "By its author only: tests/chat.test.ts; the conversation asked of the model again.",
+   "recheck_action": "On a screen with every kind of chip (indicator, topic, Radar list, index, size, ranking) take each off in words, in both languages, one and two at once; what is named is gone and nothing else.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1813"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1816"
+   ],
+   "key": "agent_20261230-parts/M1816",
+   "finding_id": "M1816",
+   "title": "Three brokers asked for by name, a sum shown",
+   "finding": "\"Coba sekarang keluarin Top 3 broker loadersnya untuk setiap ticker, investor type domestic\" added one column \"Top buyers - sellers, Rp\"; the user: \"harusnya ada nama broker X Y Z\".",
+   "fix_commits": [
+    "2a46e0be4"
+   ],
+   "fix_note": "ERRORS M1816, Solution",
+   "author_test": "By its author only: tests/figures.test.ts (each figure by hand from the stocks' own files), the question asked of the model.",
+   "recheck_action": "Ask for the first brokers of stocks in several wordings, both languages, buyers and sellers, foreign and domestic, over days and dates; hold the codes and amounts against the raw broker rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1816"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1818"
+   ],
+   "key": "agent_20261230-parts/M1818",
+   "finding_id": "M1818",
+   "title": "A week the broker data does not reach yet",
+   "finding": "\"who are the top 3 foreign buyers by broker in BBCA, BBRI and BMRI this week?\" was answered \"Broker data for this week is not available yet\" while the newest broker days, a week older, were there.",
+   "fix_commits": [
+    "21bfc1f28"
+   ],
+   "fix_note": "ERRORS M1818, Solution",
+   "author_test": "By its author only: tests/figures.test.ts; the question asked of the model again.",
+   "recheck_action": "While the broker data is a week behind the prices ask of this week, today and this month: net buying, brokers, foreigners, by sector; each takes the newest days and says them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1818"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1814"
+   ],
+   "key": "agent_20261230-parts/M1814",
+   "finding_id": "M1814",
+   "title": "An average price across a stock split",
+   "finding": "PRDA stood at an average buy of 876 and -39.0% beside a price of 535: it split 1 for 5 on 18 December, inside the 10 days, and the status \"pending\" of its broker lots was not read.",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1814, Solution",
+   "author_test": "By its author only: tests/figures.test.ts.",
+   "recheck_action": "Average prices of PRDA, GIAA, PPGL, VKTR and PKPK over days that hold their action and over days that do not, in the table of stocks and of one stock's brokers; every other stock unchanged; again after a status is decided.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1814"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1815"
+   ],
+   "key": "agent_20261230-parts/M1815",
+   "finding_id": "M1815",
+   "title": "An average price beside a list, and a table in the order of its column",
+   "finding": "\"tammbah average price pricenya, broker domestic\" under a list, and \"yang harga latestnya terjauh dari avg buynya?\" under the table of average prices: both \"EDGE tidak dapat menjawab\".",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1815, Solution",
+   "author_test": "By its author only: tests/figures.test.ts; the conversation asked of the model again.",
+   "recheck_action": "Add an average price to a ranking, a list by conditions, one stock and a table; put a table in the order of each of its columns, both ways, in both languages; the sentence, the rows and the figures say the same.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1815"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1817"
+   ],
+   "key": "agent_20261230-parts/M1817",
+   "finding_id": "M1817",
+   "title": "A ranking by a figure all have the same of",
+   "finding": "A row of the table by sector opened ten of 38 stocks of Healthcare \"with the highest Momentum\", all 102.4, in the order of the alphabet.",
+   "fix_commits": [
+    "e230c8315"
+   ],
+   "fix_note": "ERRORS M1817, Solution",
+   "author_test": "By its author only: tests/tables.test.ts, ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Press a row of a table by sector and by industry for each figure of \"Sector strength\" and for figures of the stocks; ask for a ranking by a sector's figure in words.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1817"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1087",
+   "finding_id": "UD1087",
+   "title": "The calculator of parts, stage 1",
+   "finding": "A question over time of one stock, up to ten named, or IHSG: its sentence, its parts as buttons with menus, its table with the row of the answer marked, the same over the Terminal's chart with the point of the answer, the connector's tool measure_over_time.",
+   "fix_commits": [
+    "b425a1709",
+    "6d7485f67"
+   ],
+   "fix_note": "EXEC UD1087 stage 1",
+   "author_test": "By its author only.",
+   "recheck_action": "Each figure against the raw data, the page and the chart against each other on the same question, every choice of every menu, a phone, both themes, a conversation opened again, the connector's limits on a broker by name.",
+   "evidence": "AI_SCREENER.md section 11"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1089",
+   "finding_id": "UD1089",
+   "title": "The brokers of each stock by name",
+   "finding": "A table with a row for each stock and its first three brokers by code and amount, on the AI Screener, in the Terminal's chat and through the connector's tool top_brokers.",
+   "fix_commits": [
+    "2a46e0be4",
+    "21bfc1f28"
+   ],
+   "fix_note": "EXEC UD1089",
+   "author_test": "By its author only.",
+   "recheck_action": "The figures against the raw data; the look beside the mockup at 1440, 390 and 360 px, both themes; sorting; the connector's limits: never a fourth broker, never under 5 trading days, whatever is asked.",
+   "evidence": "AI_SCREENER.md, CONTRACT.md \"Broker data given out\""
+  },
+  {
+   "key": "feature/exhaustion-coins",
+   "finding_id": "Exhaustion (coins)",
+   "title": "Exhaustion (DV20): how many of five signs say that the side which moved a coin's price is running out",
+   "errors": [],
+   "finding": "To check, on real coins: each of the five signs against its definition (lab/deriv/exhaustion.ts) on 5m to 1W, a young coin and a coin whose readings begin late; that a sign that cannot be told is named and never taken for no; that the dots, the rows, the legend and the alerts say the same candle; that an alert on it rings once for each dot, at the close, and never on a candle that is not complete; the settings (switches, limits, groups), saved layouts and the Strategy Monitor's two columns; what it costs on a chart of two years of hours.",
+   "fix_note": "apps/edge-bff/terminal/src/app/lab/deriv/exhaustion.ts, look.ts, alertOutputs.ts, registry.json DV20; apps/alert-worker/src/contract.ts",
+   "author_test": "By its author only: tests/calc/exhaustion.test.ts, derivatives_check path 18, coin_replay (1,625 firings of three coins, 0 wrong), 8,712 real hours equal to the mock-up.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-EXHAUSTION; the check of 2026-12-30 (agents_20261230-exhaustion), a row for each finding",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "two agents, 2026-12-30",
+   "status": "checked",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal",
+   "fix_commits": [
+    "2f1459dd4"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1092",
+   "finding_id": "UD1092",
+   "title": "The one table: any rows and columns, changed one thing at a time",
+   "finding": "What no display holds is a plain table (stocks, sectors, days, months, brokers of one stock; up to 12 columns; sum, average, median and the like), and any answer of rows and columns can be gone on from: a column more or less, another group, another way, another order. The displays there were keep their questions.",
+   "fix_commits": [
+    "42c9fefb5",
+    "7d06cca88",
+    "df9160406",
+    "4a097f555",
+    "6c91cbd40"
+   ],
+   "fix_note": "EXEC UD1092",
+   "author_test": "By its author only.",
+   "recheck_action": "Questions of each kind of row and column against the raw data; chains of five changes and more from every kind of answer, in both languages; old questions that were right still answered in their own display with the same figures; 1440, 390 and 360 px and the chat, both themes; the connector: no brokers as rows, no average price, no single day of a named broker.",
+   "evidence": "AI_SCREENER.md section 12, apps/screener-table/tests/free.test.ts"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1819"
+   ],
+   "key": "agent_20261230-parts/M1819",
+   "finding_id": "M1819",
+   "title": "Whose clients are asked about is whose days are told",
+   "finding": "Asked for the days a broker's (or a type of broker's) foreign or domestic clients bought, the calculator told the days of all of its clients, and a chart drew the line of all of them, under the name of the part.",
+   "fix_commits": [
+    "df9160406"
+   ],
+   "fix_note": "ERRORS M1819, Solution",
+   "author_test": "By its author only: tests/measure.test.ts, tests/free.test.ts, and the raw broker files of BBCA.",
+   "recheck_action": "FL11, FL23 and FL56 by foreign and by domestic clients, of one broker and of a type, over time and as a chart, on the page and over a chart, against the raw broker files.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1819"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1820"
+   ],
+   "key": "agent_20261230-parts/M1820",
+   "finding_id": "M1820",
+   "title": "The thousands of an Indonesian sentence",
+   "finding": "\"Rp 2,156 triliun\" in an Indonesian sentence for 2,156 trillion.",
+   "fix_commits": [
+    "42c9fefb5"
+   ],
+   "fix_note": "ERRORS M1820, Solution",
+   "author_test": "By its author only: ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Sentences with figures over 1,000 of each unit, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1820"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1821"
+   ],
+   "key": "agent_20261230-parts/M1821",
+   "finding_id": "M1821",
+   "title": "Two figures of opposite signs by their size; a condition added to a list",
+   "finding": "\"Dan net buy 5D-nya lebih besar dari net sell 20D\" under a list of 35 stocks: \"EDGE tidak dapat menjawab pertanyaan ini\" after 51.2 s and US$ 0.0052.",
+   "fix_commits": [
+    "4a097f555"
+   ],
+   "fix_note": "ERRORS M1821, Solution",
+   "author_test": "By its author only: tests/free.test.ts; 18 of 18 stocks by hand on the figures of 23 December 2026.",
+   "recheck_action": "The user's own conversation on the beta; buying against selling of others, a rise against a fall, both ways round and in English; a condition added to a list, to \"A or B\", to a ranking, to a past day; \"ganti 10 hari\" against \"dan 10 hari juga\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1821"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1822"
+   ],
+   "key": "agent_20261230-parts/M1822",
+   "finding_id": "M1822",
+   "title": "The day's dollars of questions asked at once",
+   "finding": "With US$ 0.02 a day and US$ 0.004 a question thirty questions sent together were all answered.",
+   "fix_commits": [
+    "4a097f555"
+   ],
+   "fix_note": "ERRORS M1822, Solution",
+   "author_test": "By its author only: tests/topics.test.ts.",
+   "recheck_action": "Many questions at once against a small budget, with calls that fail and with calls given up; what is booked goes back to nothing when all are done.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1822"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1823"
+   ],
+   "key": "agent_20261230-parts/M1823",
+   "finding_id": "M1823",
+   "title": "How often a broker bought, not how much",
+   "finding": "\"Asing lewat broker mana yang paling sering beli BBCA 3 bulan ini?\" was answered with the brokers by how much they bought, without a word.",
+   "fix_commits": [
+    "6c91cbd40"
+   ],
+   "fix_note": "ERRORS M1823, Solution",
+   "author_test": "By its author only: tests/free.test.ts; 46 of 46 brokers of BBCA against the raw broker files.",
+   "recheck_action": "\"Paling sering\", \"konsisten\", \"rajin\", \"most often\" of buying and of selling, for several stocks, with and without days and clients, against the raw files; \"paling banyak\" stays by amount.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1823"
+  },
+  {
+   "run": "agent_20261231-ci",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1829"
+   ],
+   "key": "agent_20261231-ci/M1829",
+   "finding_id": "M1829",
+   "title": "The first answer over a chart whole from the start",
+   "finding": "\"level\" as the first question over the chart of a coin: the levels without a sentence and the line of the model above them, until the file of the calculator had come.",
+   "fix_commits": [
+    "9d73af6df"
+   ],
+   "fix_note": "ERRORS M1829, Solution",
+   "author_test": "By its author only: tests/test_ai_screener_beside_chart.py, the file held back.",
+   "recheck_action": "The first question of an opened page over a share and over a coin on a slow line, of each kind of answer; an answer opened again from the history.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1829"
+  },
+  {
+   "run": "agent_20261231-ci",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "Dokumen dan CI",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1830"
+   ],
+   "key": "agent_20261231-ci/M1830",
+   "finding_id": "M1830",
+   "title": "Two red checks of main: a commit made on live alone, a key left in a list",
+   "finding": "\"Record statuses\" and test_every_registry_entry_is_used red on every commit of main since 2026-12-30.",
+   "fix_commits": [
+    "4651a09be",
+    "35ed95c72"
+   ],
+   "fix_note": "ERRORS M1830, Solution",
+   "author_test": "By its author only: tests/test_storage_registry.py; the nine files of the live commit held against main.",
+   "recheck_action": "CI of main: records and edge-bff green; the nine files of f2f7c047d against main once more.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1830"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F1",
+   "finding_id": "A-F1",
+   "title": "\"Unusual liquidations\" fires on any liquidation, even a few cents",
+   "errors": [
+    "M1825"
+   ],
+   "finding": "agent A, high, confirmed: when fewer than 3 % of the last 300 candles have a liquidation the 97th percentile is 0, so anything above 0 passes. CVX 5m 212 of 267, RAY 5m 355 of 589 far candles with the sign had a line of 0; 36 % and 34 % of the marks exist only for it. CVX 5m 2026-12-17 03:50: 0.0847 USDT.",
+   "fix_note": "ERRORS M1825, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\", five coins before and after",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1825",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F2",
+   "finding_id": "A-F2",
+   "title": "\"Crowded\" names a side the number contradicts",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent A, medium, confirmed: accounts, seller side: in 953 of 1,202 firings (79 %) more accounts were long, yet it says \"shorts crowded\"; funding, seller side: 194 of 1,127 with positive funding. CVX 5m 2026-12-21 08:30, long share 65.1 %.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F3",
+   "finding_id": "A-F3",
+   "title": "\"Short covering\" on the buyer side is a coin flip by the takers' own attribution",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent A, medium, confirmed: over the same 10 candles longs closed at least as much as shorts in 884 of 1,793 buyer-side firings (49 %); seller side 410 of 2,863 (14 %).",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F4",
+   "finding_id": "A-F4",
+   "title": "A hole can read as \"no\" instead of \"not known\"",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent A, minor, confirmed by injection: lately() keeps 0 when an earlier candle of its 5 is unknown, and the fading sign skips unknown flows when finding the best.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F5",
+   "finding_id": "A-F5",
+   "title": "An exact \"2 standard deviations\" is decided by rounding",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent A, minor, confirmed: PEPE's ticks give exact ties, 1h 2026-05-21 07:00 counted not far; the running sums depend on where the history starts; 10 of 8,712 candles.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/A-F7",
+   "finding_id": "A-F7",
+   "title": "Alerts may not wait for flow or liquidations",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent A, minor, by code: DV20 is classed `reading` (contract.ts needOf), so settledRows waits only for open interest and the account ratio, not for f, fr, lo, sh.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: coins.test.ts \"what reads open interest waits for the candle's own figures as well\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F1",
+   "finding_id": "B-F1",
+   "title": "\"Price is far above its average\" when it is not",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: far means far on any of the last 5 candles; of 2,023 candles with a far side 977 are nearer than 2 SD, 110 within 1 SD, 16 on the other side of the average. The far_sd hint is false for the same reason.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F2",
+   "finding_id": "B-F2",
+   "title": "\"shorts crowded\" while longs pay and long accounts outnumber shorts",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: 37 of 148 seller-side candles with funding above 0 and more long accounts than short. 2026-02-16 04:00.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F3",
+   "finding_id": "B-F3",
+   "title": "Old signs read as present",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: held back, liquidated and crowded stay for 5 candles; neither the sentence nor the info text says so.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F4",
+   "finding_id": "B-F4",
+   "title": "Alert refused with a false reason",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent B, wrong, confirmed (real Evaluator.lacking): fewer signs on than the mark, all signs off, or one sign unknown on the newest candles: all answer \"HYPE has 753 candles on 1D, too few\". In the last case the alert could ring later, yet it cannot be created.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: coins.test.ts \"a mark that its switches cannot reach is refused for that reason\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F5",
+   "finding_id": "B-F5",
+   "title": "Exhaustion alert answers \"no\" when it cannot know",
+   "errors": [
+    "M1827"
+   ],
+   "finding": "agent B, wrong, confirmed: unsure() checks only the latest far side; far both ways with open interest unknown gives is_buy = 0 instead of unknown. The fix went the other way: an alert reads the count the pane draws, for \"unknown\" just before the mark kept \"starts\" silent.",
+   "fix_note": "ERRORS M1827, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"is said, and an alert reads the count the pane shows\", coin_replay (1,625 firings, 0 wrong)",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1827",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F6",
+   "finding_id": "B-F6",
+   "title": "\"Too little data before this candle\" when this candle's readings are missing",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, wrong, confirmed: with open interest, funding, accounts and liquidations missing on the newest candle only, the sentence blames history.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F7",
+   "finding_id": "B-F7",
+   "title": "Bars, rows and sentence disagree when the price was far both ways",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: the Score view draws both sides, the sentence names the latest, the rows of the other are pale. At the first settings 1 to 5 candles of CVX, BTC, PEPE, XMR.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F8",
+   "finding_id": "B-F8",
+   "title": "\"Unknown\", \"none\", \"off\" and \"not far\" can be mistaken for each other",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed (pictures): a grey cell is \"no\", a blank one \"not known\"; the legend names neither; the pale key shows only red.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: a picture of real HYPE hours, derivatives_check path 18",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F9",
+   "finding_id": "B-F9",
+   "title": "The dot's words, and a second dot after a hole",
+   "errors": [
+    "M1824"
+   ],
+   "finding": "agent B, minor, confirmed: full colour returns with no dot after 5 candles or fewer under the mark (17 times on HYPE 1h); after a 7-candle hole inside one run a second dot appears.",
+   "fix_note": "ERRORS M1824, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1824",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F10",
+   "finding_id": "B-F10",
+   "title": "Settings that say something else or do nothing",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed: seen, roll, held \"as in Absorption\", trend with fading and closing off, a mark of 5 with 2 signs on, all signs off \"no sign yet\".",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: exhaustion.test.ts \"what the check found\"",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F11",
+   "finding_id": "B-F11",
+   "title": "The board's \"0 of 5\" hides the state",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, misleading, confirmed for the values: a price that is not far gives 0 of 5; with a sign unknown \"2 of 5\" with no mark.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: words.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F12",
+   "finding_id": "B-F12",
+   "title": "Alert wording: \"begins appears\"",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, minor, by code: the default name would be \"Buyer exhaustion begins appears\" (alertDialog.ts:248).",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: alertCoin.test.ts, derivatives_check path 13",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261230-exhaustion/B-F13",
+   "finding_id": "B-F13",
+   "title": "The running candle is told like a closed one",
+   "errors": [
+    "M1826"
+   ],
+   "finding": "agent B, minor, by code: count, names and dot are computed on the forming candle and can vanish at the close; nothing says so. Now said in the indicator's information.",
+   "fix_note": "ERRORS M1826, Solution",
+   "author_test": "By its author only: read in the settings window",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1826",
+   "run": "agents_20261230-exhaustion",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "area": "Terminal: indikator futures koin",
+   "fix_commits": [
+    "8175bd564"
+   ],
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "400eaf4ad"
+   ],
+   "area": "Terminal: indikator futures koin",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1828"
+   ],
+   "key": "errors/M1828",
+   "finding_id": "M1828",
+   "title": "A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert",
+   "finding": "With Mark style on the page and the engine of 8175bd564, every new alert on Exhaustion would have been refused: DV20 has no setting \"mark_style\".",
+   "fix_note": "ERRORS M1828, Solution",
+   "author_test": "By its author only: exhaustion.test.ts, derivatives_check path 13",
+   "recheck_action": "Make an alert on each futures and technical indicator of a coin and a share from the page, and hand it to the engine that runs; look for other settings a page can be ahead with.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1828"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "400eaf4ad"
+   ],
+   "area": "Terminal: indikator saham (lab)",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1097",
+   "finding_id": "UD1097",
+   "title": "Exhaustion for shares, and its marks as a badge or five boxes",
+   "finding": "FL901 on a share: five signs of the day (HAKA/HAKI fading, absorbed, unusual volume, brokers fading, foreign fading) with the filters Broker, N, Board, Investor and Rolling days; what it says of a day, who took what was absorbed, what it cannot know. The marks on the price of coins and shares: Mark style Badge or Boxes.",
+   "fix_note": "EXEC UD1097",
+   "author_test": "By its author only.",
+   "recheck_action": "Count the signs apart on shares of each kind (large, seldom traded, new, suspended, after a split), D, W, M and intraday; each filter alone and together; the names and Rupiah of an absorption against the broker table; both marks where many stand close, on a phone, in the dark theme and in several charts.",
+   "evidence": "verification/exhaustion_mockup/shares/, terminal/tests/lab/shares/"
   }
  ]
 }

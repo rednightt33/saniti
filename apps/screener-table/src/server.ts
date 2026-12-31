@@ -23,13 +23,15 @@ import { Flows } from './flows.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, dropCache, filesUnder, readCurrent } from './table.ts';
 import { NoAnswer, Questions } from './ask.ts';
-import { explained, figures, formOf, list, lists, lookUp, readForm } from './said.ts';
+import { explained, figures, formOf, freeTold, list, lists, lookUp, mayTable, overTimeTold, readForm, topBrokersTold } from './said.ts';
 import { inForm } from './form.ts';
 import { grouped } from './groups.ts';
 import { unusual } from './unusual.ts';
 import { afterwards } from './after.ts';
 import { apart } from './apart.ts';
 import { Busy, Made, onDay, ready } from './history.ts';
+import { measureOf } from './measure.ts';
+import { tableOf } from './tables.ts';
 import { Bars } from './prices.ts';
 import { seasons } from './seasons.ts';
 import { withChart } from './beside.ts';
@@ -124,7 +126,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/ask/columns') { spend(owner, 1); const s = S; return columnMenu(catalog, i => s.has(i)) }
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { spend(owner, A_QUESTION) /* a press on an answer, or the same question again, asks no model and passes none of its limits */; const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries, ...((a as any).refused_at?.length ? { refused_at: (a as any).refused_at } : {}) }); const { refused_at: _, ...out } = a as any; return out }
-    if (at === 'POST /v1/ask/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0) + (Array.isArray(b?.cols) ? b.cols.length : 0)); return withChart(s, { kind: 'screen', ...await ready(s, () => questions.screen(s, s.ask(b))) }).then(({ kind: _, ...x }) => x) }
+    // the calculator with one part of an answer changed: no model is asked (measure.ts)
+    if (at === 'POST /v1/ask/screen') { const raw = await body(req) as any; if (raw?.measure) { spend(owner, 6); const a = S.ask(ours(raw.ask), 'ask.'); return { kind: 'measure', note: '', ...await questions.measure(S, a, measureOf(raw.measure, a, S)) } } const b = ours(raw), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0) + (Array.isArray(b?.cols) ? b.cols.length : 0)); return withChart(s, { kind: 'screen', ...await ready(s, () => questions.screen(s, s.ask(b))) }).then(({ kind: _, ...x }) => x) }
     if (at === 'POST /v1/ask/again') { const b = await body(req) as any; spend(owner, Array.isArray(b?.turns) ? 1 + b.turns.length : 1); return questions.again(S, b) }
     if (at === 'POST /v1/ask/days') { const b = await body(req) as any, s = await dayOf(b?.ask?.as_of, S); spend(owner, 1 + (Array.isArray(b?.ask?.conds) ? b.ask.conds.length : 0)); return ready(s, () => questions.days(s, String(b?.stock ?? ''), s.ask(b?.ask, 'ask.'))) }
     // a caller that is a model itself writes the form of the AI Screener's model (said.ts, UD979): what can be asked, the form read, figures of stocks beside an answer. No model is asked here
@@ -133,6 +136,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (at === 'GET /v1/said/lists') { spend(owner, 1); return lists(catalog, S) }
     if (at === 'GET /v1/said/explain') { spend(owner, 1); return explained(url.searchParams.getAll('id').slice(0, 10), catalog, S) }
     if (at === 'POST /v1/said') { const b = await body(req) as any, s = await dayOf(b?.as_of, S); spend(owner, 1); return ready(s, () => readForm(b, catalog, s)) }
+    if (at === 'POST /v1/said/measure') { const b = await body(req) as any; spend(owner, 6); const a = S.ask(b?.ask, 'ask.'); if (b?.table) { const t = tableOf(b.table, S); mayTable(S, a, t); return freeTold(await questions.table(S, a, t), Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) } return overTimeTold(S, await questions.measure(S, a, measureOf(b?.measure, a, S)) as any, Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25) }
+    if (at === 'POST /v1/said/brokers') { const b = await body(req) as any; spend(owner, 8); return topBrokersTold(S, b, (a, t) => questions.table(S!, a, t), Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 40) : 25) }
     if (at === 'POST /v1/said/screen') { const b = ours(await body(req)), s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.conds) ? b.conds.length : 0)); return ready(s, () => cutOut(s, questions.screen(s, s.ask(b)) as any)) }
     if (at === 'POST /v1/figures') { const b = await body(req) as any; const s = await dayOf(b?.as_of, S); spend(owner, 1 + (Array.isArray(b?.of) ? b.of.length : 0)); return ready(s, () => figures(b, catalog, s, true)) }
     if (at === 'POST /v1/said/unusual') { const b = await body(req) as any; spend(owner, 30); const s = S, x = await unusual(s.ask(b?.ask), catalog, s), n = Number.isInteger(b?.rows) && b.rows > 0 ? Math.min(b.rows, 100) : 25; return { ...x, stocks: x.stocks.slice(0, n), ...questions.asks(s, x.ask) } }

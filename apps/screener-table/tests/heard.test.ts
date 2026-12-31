@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'; import fs from 'node:fs'; import os fro
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { SCHEMA, read, systemPrompt } from '../src/chat.ts';
 import { loadConfig } from '../src/config.ts';
-import { heardIn } from '../src/heard.ts';
+import { heardIn, readings } from '../src/heard.ts';
 import { bareIn, isBare } from '../src/no-figure.ts';
 import { TERMS_ALL } from '../src/marks.ts';
 import { Refused } from '../src/screen.ts';
@@ -51,6 +51,16 @@ test('a word EDGE has no figure of: the model is told, a list by its nearest ind
   for (const [k, x] of [{ conditions: [C('I31', 'above', 5), side] }, { conditions: [side], note: 'Gorengan tidak ada di kamus.' }, { conditions: [side], missing: ['gorengan'] }].entries()) { const b = await says(`${q} ${k}`, x, x); assert.deepEqual([b.kind, b.missing, b.calls], ['cannot', ['gorengan'], 2], JSON.stringify(x)); assert.match(told, /answer: There is no figure of "gorengan" here\. Right: .*Wrong: .*write the same answer again/) }
   // told once, the model answers as it should; where the question says itself what it takes the word for, its second answer stands. A word used for something else gets the fixed sentence too: a model that insists is no reason to show a list in its place (ERRORS M1748)
   assert.equal((await says(`${q} dong`, { conditions: [side] }, no)).kind, 'cannot'); assert.equal((await says('gorengan, maksudnya ATR in Percent di atas 5', { conditions: [C('I31', 'above', 5)] }, { conditions: [C('I31', 'above', 5)] })).kind, 'screen'); assert.equal((await says('saham yang RSI di bawah 90, buat spring cleaning', { conditions: [C('I13', 'below', 90)] }, { conditions: [C('I13', 'below', 90)] })).kind, 'cannot');
+});
+test('a word of buying or selling says only the side: beside a buyer it is no hint of a figure that cannot be of that buyer; a word of something else stays (EXEC UD1082)', () => {
+  const of = (q: string) => heardIn(q, prompt, S, cat, () => true).map(x => [x.said, x.xs[0].i]);
+  for (const q of ['domestik lagi buang saham apa', 'ritel buang barang di saham apa', 'YP lagi buang saham apa', 'institusi nampung saham apa']) assert.deepEqual(of(q), [], q);
+  assert.deepEqual(of('saham yang lagi dibuang').map(x => x[1]), ['FL58'], 'nobody named'); assert.ok(of('asing beli saham yang lagi sideways').some(x => x[0] === 'sideways'), 'no word of buying');
+});
+test('where the question names the buyer, a word of buying is not told as one of several readings; alone it is (ERRORS M1810)', () => {
+  const told = (q: string, conds: object[]) => readings(heardIn(q, prompt, S, cat, () => true), { conds } as never, 'id', i => S.ind(i).n)?.note ?? '';
+  for (const [q, i] of [['asing net sell 20 hari', 'fnet'], ['broker ritel net sell, investor domestik net buy', 'FL11'], ['YP borong saham apa', 'FL11']]) assert.equal(told(q, [{ i }]), '', q);
+  assert.match(told('saham yang net sell 20 hari', [{ i: 'FL11' }]), /^"net sell" dibaca sebagai .*; bisa juga /);
 });
 test('a share asked for is told as a share, not as a count alone', async () => {
   const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');

@@ -4,6 +4,6 @@ import subprocess
 import sys
 
 m = str(json.load(open('params.json')).get('minutes', 11))
-code = subprocess.run(['node', '--experimental-strip-types', '--no-warnings=ExperimentalWarning', '--import', './apps/backtest-worker/loader/register.mjs', 'live_try.mjs', m]).returncode
+code = subprocess.run(['node', '--experimental-strip-types', '--no-warnings=ExperimentalWarning', '--import', './apps/backtest-worker/loader/register.mjs', str(json.load(open('params.json')).get('script', 'live_try.mjs')), m]).returncode
 print('JOB_DONE', code)
 sys.exit(code)

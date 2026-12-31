@@ -1,5 +1,41 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: what Claude 1 and 5 begin must be proven too
+
+- **The user's go (2026-12-31 WIB):** "kan saya minta tambahkan A saja, tanpa B dan tanpa C"; "ok benar, jalankan prompt A, solusi 1 dan solusi 2".
+- **`20261231_100_ai_trader_proof_for_all.sql`** (sha256 `47968fc6…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (03:49 UTC). `ai_trader.account.must_prove` true for `claude-1` and `claude-5`.
+- **Read back:** true for the ten; `must_extreme`, `must_statistician` and `must_confirm` stay false for the two. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: what is new must be proven
+
+- **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."
+- **`20261230_180_ai_trader_proof.sql`** (sha256 `7fc5e9e5…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (20:06 UTC), before the gateway of this change. `ai_trader.account` + `must_prove` (true; false for `claude-1`, `claude-5` and `claude-5-old`).
+- **Read back:** the column in the eleven accounts; the gateway's role reads it and cannot change it. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: Claude 2 trades short term, 48 hours at most
+
+- **The user's go (2026-12-31 WIB):** "Ini short term trading, maksimal 48 jam."; "Oke, pasang ke Claude 2 dengan tambahan kalimat itu".
+- **`20261230_170_ai_trader_claude_2_short_term.sql`** (sha256 `693e9b29…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (18:46 UTC). `ai_trader.account.hold_hours` of `claude-2` 168 to 48; a row in `ai_trader.theme` with the words of its new theme. No strategy is put away. A first try stopped before it reached the database (the runner had no DATABASE_URL yet) and changed nothing.
+- **Read back:** claude-2 at 48, the others at 168; its five running strategies and its open trade already held 48 hours at most. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: Claude 5 begins anew as another Claude 1
+
+- **The user's go (2026-12-31 WIB):** "A. Reset penuh (saran saya): jurnal kosong, saldo $10.000, tema Bebas, aturan seperti Claude 1. ... jalankan ini juga".
+- **`20261230_160_ai_trader_claude_5_anew.sql`** (sha256 `954de5ff…`), on orc-test-runner with `migration_job.py`: tried on a filled copy of the schema, rehearsed on dev (rolled back), then applied (18:15 UTC). Its strategies were retired and its alarms removed, every row of `claude-5` in the tables of `ai_trader` was given the name `claude-5-old`, and `claude-5` got a new account with the settings and the theme of `claude-1`. Nothing was deleted.
+- **Read back:** `claude-5-old` holds 20 tests, 10 notes, 55 versions of strategies, 71 of alarms, 16 handoffs, 2 signals, no trade; none of it is in force. `claude-5`: an account of $10,000 and a theme. The 26 foreign keys are as before. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: the statistics of the very point an entry goes in at
+
+- **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya".
+- **`20261230_150_ai_trader_points.sql`** (sha256 `de9d2ed8…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (17:41 UTC), before the gateway and the engine of this change. New `ai_trader.point` (a way of going in and what EDGE counted of it). `ai_trader.decision`: + `point_id`, `hold_hours`, `weighed`. `ai_trader.strategy`: + `weighed`. `ai_trader.account`: + `must_statistician` (false for `claude-1`). `ai_trader.experiment_coin.verdict`: 30 trades are no part of it, for the five results that lacked only that.
+- **Read back:** the columns; must_statistician true for claude-2 to claude-10; 904 supported, 5,121 unclear, 4,467 rejected. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
+## 2026-12-30 — EXEC-AI-TRADER: a week in place of 48 hours, an extreme behind each entry, how a test won and lost
+
+- **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang"; "batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu".
+- **`20261230_140_ai_trader_exits.sql`** (sha256 `9cfeeb1a…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied (16:39 UTC), before the gateway and the engine of this change. `ai_trader.account`: `hold_hours` 168 (default too), + `must_extreme` (false for `claude-1`). `ai_trader.strategy` and the signals still on their way: `hold_hours` 48 where none or more was named, for they were counted with 48. `ai_trader.experiment_coin`: + `average_win_pct`, `average_loss_pct`, `ci_low_pct`. `ai_trader.trade`: + `shift_at`.
+- **Read back:** ten accounts at 168; 284 versions of strategies at 48, 24 or 12; the ten open trades keep the time they went in with. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — PKPK pulled again after its split 1:10 of 29 December (UPDATE_TABLE.md part C)
 
 - **Go:** the user, 2026-12-30: "Oke, sesuaikan harga PKPK. Lihat prosedurnya." ERRORS D22, M1111, M1477. All times UTC; jobs on orc-test-runner from a clean copy of `main` (`911e47e5f`), one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`). No migration, table, column or grant changes.
@@ -10,6 +46,7 @@
 - **Intraday** (`intraday_job.py`, dry run `3437c112` 09:30, write `8e4a35c4` 10:55, after the day's intraday cron): four series `rescale`, factor 0.1, 0 invalid: 5m 7,134 of 7,494 rows changed (2,400 older than TradingView's reach multiplied), 15m 5,857 of 5,977 (626 multiplied), 1h 5,577 of 5,609, 4h 3,158 of 3,166; the intraday Feature 01 and 04 queue DONE.
 - **Publication (terminal-publisher's own log):** its runs follow the price and intraday crons. 10:08 the price file with PKPK written again (`packs_republished` PKPK), 10:50 the sector files, 12:01 PKPK's four intraday series; the run of 12:00 to 12:07 (19:00 WIB) compared every year of every stock with the database: 0 files to write, the price file the same. Both sites read these files.
 - **Open: the intraday bars of 28 December** stand at 66.5 to 71.25 in every timeframe, the daily candle at 665 to 712.5 (all other days agree). TradingView's own bars of that day were right at 09:30 and divided once more by 10:36, when the cron read them. `intraday_scale_job.py` (dry run `76ec21ee`) answers `judge_unclear`: its third source, the broker rows, ends at 23 December. Not written. The daily intraday cron reads that day again while it is in its window; else step 2b once the broker data holds the day (EXEC.md UD1062).
+
 
 ## 2026-12-30 — EXEC-AI-TRADER: the signals are followed as a trade goes in live
 

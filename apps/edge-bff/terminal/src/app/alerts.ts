@@ -254,7 +254,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       try { await alertsApi.patch(a.alert_id, { conditions: f.conditions, ...(f.name !== a.name ? { name: f.name } : {}), ...(f.message !== a.message ? { message: f.message } : {}) }, a.revision); patched++ }
       catch (e: any) { if (e?.status !== 409) refused++ /* the worker's check: it keeps its settings; read again below */ }
     }
-    // ERRORS M1770: an alert that does not follow is said, not left to be found out
+    // ERRORS M1782: an alert that does not follow is said, not left to be found out
     const n = stays.length;
     if (n || refused) say([n ? `${n === 1 ? `The alert "${stays[0].name}" keeps` : `${n} alerts keep`} the settings ${n === 1 ? 'its number was' : 'their numbers were'} given in. Make a new alert to read the new ones.` : '',
       refused ? `${refused === 1 ? 'One alert' : `${refused} alerts`} could not take the new settings and ${refused === 1 ? 'keeps' : 'keep'} the old ones.` : ''].filter(Boolean).join(' '));

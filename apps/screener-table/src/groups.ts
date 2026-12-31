@@ -23,7 +23,7 @@ export const FIELDS = {
 
 export type Wanted = Cond & { how?: How; every?: 'week' | 'month' };
 /** a price change in %: what a company was worth before it is what its part is weighed by */
-const CHANGE = new Set(['chg_1d_pct', 'I17']), MOST_COLS = 30;
+export const CHANGE = new Set(['chg_1d_pct', 'I17']), MOST_COLS = 30;
 export interface GroupAsk { ask: Ask; by: GroupBy[]; figures: Wanted[]; first?: number; order?: 'highest' | 'lowest' }
 const quote = (x: unknown) => JSON.stringify(x)?.slice(0, 40) ?? 'nothing';
 /** the fields of its own, checked before the rest is read as a screen's form */
@@ -40,25 +40,32 @@ export function ownOf(b: any): Pick<GroupAsk, 'by' | 'first' | 'order'> & { hows
   if (order !== undefined && order !== 'highest' && order !== 'lowest') throw new Refused('order', `order is ${quote(order)}. Write "highest" or "lowest".`); return { by, hows, ...(first ? { first } : {}), ...(order ? { order } : {}) };
 }
 
+/** the rows a stock stands in, by their names: one sector, but all the indices it is in */
+export const rowsOf = (S: Screener) => { const lists = new Map<string, string>(S.called().map(l => [l.code, l.name])); return (g: GroupBy, k: number): string[] => { if (g === 'all') return ['Every stock']; const r = S.stock(k); if (g === 'size') return [sizeOf(r.cap)]; const xs = [r[FIELD[g as keyof typeof FIELD]]].flat().filter(Boolean) as string[]; return xs.length ? g === 'group' ? xs.map(x => lists.get(x) ?? x) : xs : g === 'sector' || g === 'industry' ? ['Not classed'] : [] } };
+/** the rows by size in their own order */
+export const sizeAt = (n: string): number => { const k = SIZES.findIndex(x => x[0] === n); return k < 0 ? 9 : k };
+/** the figure below which so many of the stocks are */
+export const quantile = (vs: readonly number[], q: number): number => { const ys = [...vs].sort((x, y) => x - y); if (!ys.length) return NaN; const p = q * (ys.length - 1), n = Math.floor(p); return ys[n] + (p - n) * ((ys[n + 1] ?? ys[n]) - ys[n]) };
+/** what a stock weighs: its market cap, before the change where the figure is a price change */
+export const weightOf = (S: Screener, change: boolean, v: ArrayLike<number>) => (k: number): number => { const cap = S.stock(k).cap; return cap == null ? NaN : change ? cap / (1 + v[k] / 100) : cap };
 export interface GroupRow { name: string; /** the stocks of it the narrowing leaves, and those of them that match */ of: number; stocks: number; v: (number | null)[]; first?: [t: string, v: number][] }
 export interface Groups { /** stocks left out (screen.ts `Ask.aside`) */ aside?: Aside[]; by: GroupBy[]; match: number; eligible: number; cols: { text: string; unit: string }[]; rows: GroupRow[]; /** every stock that matches once, where the rows do not say it */ all?: GroupRow; /** of a cross table: the figure (or null: how many stocks) */ of?: { text: string; unit: string } | null; /** a stock may be in several rows */ many?: 1; /** `first` tells what each stock adds to a weighted average, in points */ pull?: 1; /** weeks or months of a named broker are left out, for they hold too few days */ few?: 1 }
 const short = (x: number): number | null => Number.isFinite(x) ? Number(x.toPrecision(7)) : null;
 export function grouped(b: any, cat: any, S: Screener): Groups {
   const { by, hows, first, order } = ownOf(b), a = S.ask(b.ask), wanted = (b.figures ?? []) as Wanted[], figs = wanted.length ? S.ask({ conds: [], uni: {}, like: { t: S.stocks()[0][0], d: 0, of: wanted, n: 1 } }).like!.of : [], inds = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), { hit, inside, gone } = S.matching(a, figs), lists = new Map<string, string>(S.called().map(l => [l.code, l.name]));
   S.given(figs.map((c, k) => [c, `figures[${k}]`] as const), a.uni.only.length === 1); const ks = Array.from(hit.keys()).filter(k => hit[k]), base = Array.from(inside.keys()).filter(k => inside[k]), low = order === 'lowest' ? 1 : -1;
-  const namesOf = (g: GroupBy, k: number): string[] => { if (g === 'all') return ['Every stock']; const r = S.stock(k); if (g === 'size') return [sizeOf(r.cap)]; const xs = [r[FIELD[g as keyof typeof FIELD]]].flat().filter(Boolean) as string[]; return xs.length ? g === 'group' ? xs.map(x => lists.get(x) ?? x) : xs : g === 'sector' || g === 'industry' ? ['Not classed'] : [] };
+  const namesOf = rowsOf(S);
   const put = (g: GroupBy, xs: number[]) => { const m = new Map<string, number[]>(); for (const k of xs) for (const n of namesOf(g, k)) { const y = m.get(n); if (y) y.push(k); else m.set(n, [k]) } return m };
   // each figure with the way it is told of many stocks
   interface Col { text: string; unit: string; of: (xs: readonly number[]) => number }
-  /** what a stock weighs: its market cap, before the change where the figure is a price change */
-  const weights = (c: Cond, v: Float64Array) => (k: number): number => { const cap = S.stock(k).cap; return cap == null ? NaN : CHANGE.has(c.i) && !c.with ? cap / (1 + v[k] / 100) : cap }, weighed = (c: Cond, v: Float64Array, xs: readonly number[]) => { const w = weights(c, v), ks = xs.filter(k => Number.isFinite(v[k]) && w(k) > 0), all = ks.reduce((s, k) => s + w(k), 0); return { ks, part: (k: number) => w(k) * v[k] / all } };
+  const weights = (c: Cond, v: Float64Array) => weightOf(S, CHANGE.has(c.i) && !c.with, v), weighed = (c: Cond, v: Float64Array, xs: readonly number[]) => { const w = weights(c, v), ks = xs.filter(k => Number.isFinite(v[k]) && w(k) > 0), all = ks.reduce((s, k) => s + w(k), 0); return { ks, part: (k: number) => w(k) * v[k] / all } };
   const cols = (c: Cond, how0: How | undefined, at: string, head?: string): Col[] => { const i = inds.get(c.i) as Ind & { h: string; f: Filter[] }, f = i.f.find(x => x.k === c.f)!, unit = unitIn(i, f, c), title = head ?? titleOf(c, i, lists, inds), money = unit.startsWith('Rp') && unit !== 'Rp', how = how0 ?? (money ? 'sum' : 'average'), v = S.column(c).v, pick = (xs: readonly number[]) => xs.map(k => v[k]).filter(Number.isFinite);
     if (!money && (how === 'sum' || how === 'share')) throw new Refused(at, `Only amounts in rupiah add up, and ${title}${unit ? ` (${unit})` : ''} is none. Take "average", "median" or "spread".`);
-    const sum = (xs: readonly number[], ok = (_: number) => true) => { const ys = pick(xs); return ys.length ? ys.reduce((s, x) => ok(x) ? s + x : s, 0) : NaN }, at1 = (xs: readonly number[], q: number) => { const ys = pick(xs).sort((x, y) => x - y); if (!ys.length) return NaN; const p = q * (ys.length - 1), n = Math.floor(p); return ys[n] + (p - n) * ((ys[n + 1] ?? ys[n]) - ys[n]) };
+    const sum = (xs: readonly number[], ok = (_: number) => true) => { const ys = pick(xs); return ys.length ? ys.reduce((s, x) => ok(x) ? s + x : s, 0) : NaN }, at1 = (xs: readonly number[], q: number) => quantile(pick(xs), q);
     if (how === 'weighted') return [{ text: `${title}, weighted by market cap`, unit, of: xs => { const { ks, part } = weighed(c, v, xs); return ks.length ? ks.reduce((s, k) => s + part(k), 0) : NaN } }];
     if (how === 'sum') return [{ text: title, unit, of: xs => sum(xs) }]; if (how === 'average') return [{ text: `average ${title}`, unit, of: xs => { const ys = pick(xs); return ys.length ? ys.reduce((s, x) => s + x, 0) / ys.length : NaN } }]; if (how === 'median') return [{ text: `median ${title}`, unit, of: xs => at1(xs, .5) }];
     if (how === 'spread') return PARTS.map(([t, q]) => ({ text: `${title}, ${t}`, unit, of: xs => at1(xs, q) })); const whole = sum(ks, x => x > 0); return [{ text: `share of the total of those above 0: ${title}`, unit: '%', of: xs => 100 * sum(xs, x => x > 0) / whole }] };
-  const sorted = (m: Map<string, number[]>, g: GroupBy, value: (xs: number[], name: string) => number) => [...m].map(([name, xs]) => ({ name, xs, v: value(xs, name) })).sort((x, y) => g === 'size' ? place(x.name) - place(y.name) : (Number.isFinite(y.v) ? 1 : 0) - (Number.isFinite(x.v) ? 1 : 0) || (Number.isFinite(x.v) ? (x.v - y.v) * low : 0) || y.xs.length - x.xs.length || (x.name < y.name ? -1 : 1)), place = (n: string) => { const k = SIZES.findIndex(x => x[0] === n); return k < 0 ? 9 : k };
+  const sorted = (m: Map<string, number[]>, g: GroupBy, value: (xs: number[], name: string) => number) => [...m].map(([name, xs]) => ({ name, xs, v: value(xs, name) })).sort((x, y) => g === 'size' ? sizeAt(x.name) - sizeAt(y.name) : (Number.isFinite(y.v) ? 1 : 0) - (Number.isFinite(x.v) ? 1 : 0) || (Number.isFinite(x.v) ? (x.v - y.v) * low : 0) || y.xs.length - x.xs.length || (x.name < y.name ? -1 : 1));
   const [g, h] = by, out = { by, match: ks.length, eligible: base.length, ...(gone.length ? { aside: gone } : {}), ...(by.some(x => x === 'index' || x === 'group') ? { many: 1 as const } : {}) }, own = put(g === 'investor' ? 'all' : g, ks), all = put(g === 'investor' ? 'all' : g, base), row = (name: string, xs: readonly number[], v: number[]): GroupRow => ({ name, of: all.get(name)?.length ?? base.length, stocks: xs.length, v: v.map(short) });
   if (by.includes('investor')) {
     // everybody's net buying in rupiah: eight kinds of trader, each stock's together nothing, for what one bought another sold

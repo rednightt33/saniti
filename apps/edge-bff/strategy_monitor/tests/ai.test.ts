@@ -1,4 +1,5 @@
 /* The AI Trader tab's own arithmetic (src/ai.ts). Every other figure is the engine's. */
+import { noMoney, quiet } from '../src/ai-money.ts';
 import { describe, expect, it } from 'vitest';
 import { drop, isSession, nice, px, spark, wib } from '../src/ai.ts';
 import { ideaText, strategyText, tradeText } from '../src/ai-copy.ts';
@@ -79,9 +80,15 @@ describe('words and figures', () => {
     expect(byRule(s.replace('30 Dec 01:00 WIB', '29 Dec 18:00 UTC = 30 Dec 01:00 WIB'))!.at).toBe('30 Dec 01:00 WIB');
     expect(byRule('LIT tutup di atas EMA 20; stop 2 ATR.')).toBeNull();
   });
+  it('no result is told in dollars, and what the market did stays (the user 2026-12-31)', () => {
+    for (const [was, now] of [['the stop was reached, -$295.65 (-1.00 R)', 'the stop was reached, -1.00 R'], ['kena stop, -1,00R (-$295,65). Arahnya salah', 'kena stop, -1,00R. Arahnya salah'], ['target, +$221.70, +0.75R dalam 9 jam', 'target, +0.75R dalam 9 jam'], ['sekarang 2,2 (+0,96R, +$289), stop 2,4', 'sekarang 2,2 (+0,96R), stop 2,4'],
+      ['+1,29R ($32,19 karena risikonya hanya $25)', '+1,29R (karena risikonya hanya •••)'], ['Saldo $9.870,97, dengan posisi', 'Saldo •••, dengan posisi'], ['Paling banyak rugi sekitar $25.', 'Paling banyak rugi sekitar •••.'], ['nilai posisi sekitar $390).', 'nilai posisi sekitar •••).']]) expect(noMoney(was!)).toBe(now);
+    for (const market of ['long terjebak ekstrem ($613 juta rugi)', 'long yang rugi hanya $94 ribu', 'posisi 3 hari rugi $3,8 juta', 'BTC $371 di atas low', 'likuidasi short 15:35 hanya $10.739', 'longs lost $4.1M', '1,2R, $52 juta ditampung']) expect(noMoney(market)).toBe(market);
+    expect(quiet({ a: [{ b: '+$74.53 (+0.25 R)', n: 1, z: null }] })).toEqual({ a: [{ b: '+0.25 R', n: 1, z: null }] });
+  });
   it('a trade is copied with why it was made and the version of the strategy it went in by', () => {
-    const x = { ...T.closed[0], entry: 2.3285, entry_at: S.now, exit: 2.1406, ended_at: S.now, status: 'closed' as const, side: 'short' as const, ticker: 'CRYPTO:LIT', stop: 2.4459, target: 2.1406, result_usd: 450.55, result_r: 1.5, why: { opened: 'Rentang jebol.', confirmed_by: [], closed: null } }, s = { ...T.strategies[0], name: 'sempit', version: 2, rules: 'Aturan versi 2.' };
-    const a = tradeText('Claude 1', x, s, t => t); expect(a).toMatch(/^Short LIT\nBy Claude 1/); expect(a).toMatch(/In at 2\.3285 on .* WIB, stop 2\.4459, target 2\.1406\. Out at 2\.1406 on .* WIB: \+\$450\.55, \+1\.50R\./); expect(a).toContain('WHY IT WENT IN\nRentang jebol.'); expect(a).toContain('THE STRATEGY IT WENT IN BY: sempit, version 2\nAturan versi 2.');
+    const x = { ...T.closed[0], entry: 2.3285, entry_at: S.now, exit: 2.1406, ended_at: S.now, status: 'closed' as const, side: 'short' as const, ticker: 'CRYPTO:LIT', stop: 2.4459, target: 2.1406, quantity: 1000, result_usd: 465.7, result_r: 1.5, why: { opened: 'Rentang jebol.', confirmed_by: [], closed: null } }, s = { ...T.strategies[0], name: 'sempit', version: 2, rules: 'Aturan versi 2.' };
+    const a = tradeText('Claude 1', x, s, t => t); expect(a).toMatch(/^Short LIT\nBy Claude 1/); expect(a).toMatch(/In at 2\.3285 on .* WIB, stop 2\.4459, target 2\.1406\. Out at 2\.1406 on .* WIB: \+20\.00%, \+1\.50R\./); expect(a).not.toContain('$'); expect(a).toContain('WHY IT WENT IN\nRentang jebol.'); expect(a).toContain('THE STRATEGY IT WENT IN BY: sempit, version 2\nAturan versi 2.');
     expect(tradeText('Claude 1', { ...x, status: 'entering', entry: null, enter_at: 2.5, why: null }, null, t => t)).toContain('Waits for 2.5, stop');
   });
   it('a strategy is copied with its rules, its reason and the tests it stands on; an idea with what came out', () => {
@@ -101,7 +108,7 @@ describe('words and figures', () => {
 describe('the themes', () => {
   const rec = (trades: number, won: number, average_r: number | null, usd: number) => ({ trades, won, average_r, usd, profit_factor: null }), who = (trader: string, sub_agents: boolean, ...themes: AiOne['themes']): AiOne => ({ ...T, trader, sub_agents, themes }), th = (name: string, r = rec(0, 0, null, 0), end: number | null = null) => ({ name, words: name + ' in words', at: 1, end, record: r });
   const all = [who('claude-1', false, th('Free', rec(1, 1, 2, 20)), th('Momentum', rec(3, 0, -1, -30), 5)), who('claude-6', true, th('Momentum', rec(1, 1, 3, 30))), who('claude-7', true, th('New'))];
-  it('a theme on the board is what every AI made under it, now and before, each trade counted once', () => { const [a, b, c] = byTheme(all); expect([a.name, a.trades, a.usd, a.average_r]).toEqual(['Free', 1, 20, 2]); expect([b.name, b.trades, b.won, b.usd, b.average_r]).toEqual(['Momentum', 4, 1, 0, 0]); expect(c.name).toBe('New'); expect(c.average_r).toBe(null) });
+  it('a theme on the board is what every AI made under it, now and before, each trade counted once', () => { const [a, b, c] = byTheme(all); expect([a.name, a.trades, a.pct, a.average_r]).toEqual(['Free', 1, .2, 2]); expect([b.name, b.trades, b.won, b.pct, b.average_r]).toEqual(['Momentum', 4, 1, 0, 0]); expect(c.name).toBe('New'); expect(c.average_r).toBe(null) });
   it('who has it now stands beside it, not who had it once', () => { const b = byTheme(all).find(r => r.name === 'Momentum')!; expect([b.alone.length, b.helped.map(t => t.trader)]).toEqual([0, ['claude-6']]) });
   it('a new theme is chosen from every one there was, with who has it', () => { expect(choices([{ name: 'Free', words: '' }, { name: 'Momentum', words: '' }, { name: 'Old', words: '' }], all, all[0], nice).map(c => c.who)).toEqual(['Its theme now', 'Claude 6', 'Nobody has it now']) });
   it('what no theme changes comes from the limits of the account', () => { expect(rules({ ...T.limits, risk_pct: .5, least_leverage: 1, max_leverage: 25, hold_hours: 48 })).toEqual(['At most 0.5% at risk in a trade', 'A stop on every trade', 'Each position at least 1x the balance, where that risk allows it', 'All positions at most 25x the balance', 'Closed after 48 hours at the latest', 'A reason and a handover for every call']); expect(winRate({ trades: 0, won: 0 })).toBe('—') });
@@ -110,13 +117,13 @@ describe('the themes', () => {
 describe('the statistics of the tests', () => {
   const c = (...v: unknown[]) => v as unknown as Cell, e = { experiment_id: 82, hypothesis: 'Momentum.', tickers: ['CRYPTO:BTC', 'CRYPTO:PEPE', 'CRYPTO:GRAM'], timeframe: '15m', verdict: 'supported', holds: 2, pairs: 6, trades: 140, win_rate_pct: 45, average_net_pct: -.2, note: null, at: 0,
     grid: [['L', [c(68, 43, -.23, 0, -.1, -.6), c(72, 50, .67, 1, -.11, .12), 0]], ['S', [c(77, 42, -.01, 0, null, null), 0, c(73, 52.1, .42, 1, 0, .09)]]] } as unknown as AiTest;
-  const s = (own?: object) => ({ name: 'x', own: own ? [own] : [] }) as unknown as AiStrategy, mine = { experiment_id: 82, rule: 'L', trades: 72, win_rate_pct: 50, average_net_pct: .67, without_signal_pct: -.11, without_best_pct: .12, coins: 1, passed: 1 };
+  const s = (own?: object) => ({ name: 'x', own: own ? [own] : [] }) as unknown as AiStrategy, mine = { experiment_id: 82, rule: 'L', trades: 72, win_rate_pct: 50, average_net_pct: .67, without_signal_pct: -.11, ci_low_pct: .12, coins: 1, passed: 1 };
   it('a test counts the trades of all its rules, and says where it passed', () => { expect([tradesOf(e), passedOn(e)]).toEqual([290, ['CRYPTO:PEPE', 'CRYPTO:GRAM']]); expect(tradesOf({ ...e, grid: undefined })).toBe(0); expect(wholeOf(e.grid![0][1]).trades).toBe(140); expect(wholeOf(e.grid![0][1]).won).toBeCloseTo(46.6, 1); expect(wholeOf([0, 0])).toEqual({ trades: 0, won: null, net: null }) });
-  it('what is filled in is asked, and nothing else', () => { expect(askedOf({ won: '55', trades: ' ', net: 'x', edge: '-0.5', best: '0' }).map(q => [q.key, q.least])).toEqual([['won', 55], ['edge', -.5], ['best', 0]]); expect(askedOf({})).toEqual([]) });
+  it('what is filled in is asked, and nothing else', () => { expect(askedOf({ won: '55', trades: ' ', net: 'x', edge: '-0.5', low: '0' }).map(q => [q.key, q.least])).toEqual([['won', 55], ['edge', -.5], ['low', 0]]); expect(askedOf({})).toEqual([]) });
   it('a strategy fits by its rule on its own coins; one without a test fits only while nothing is asked', () => {
     const fits = (f: Record<string, string>, x = s(mine)) => strategyFits(x, askedOf(f)); expect([fits({}), fits({}, s()), fits({ trades: '1' }, s()), fits({ trades: '1' }, s({ ...mine, trades: 0 }))]).toEqual([true, true, false, false]);
-    expect([fits({ trades: '72', won: '50' }), fits({ trades: '73' }), fits({ edge: '0.7' }), fits({ edge: '0.8' }), fits({ best: '0' }), fits({ passed: '1' }), fits({ passed: '2' })]).toEqual([true, false, true, false, true, true, false]);
-    expect([fits({ best: '-9' }, s({ ...mine, without_best_pct: null })), fits({ edge: '-9' }, s({ ...mine, without_signal_pct: null }))], 'what is not known meets nothing').toEqual([false, false]); expect(statsOf(s(mine))!.trades).toBe(72);
+    expect([fits({ trades: '72', won: '50' }), fits({ trades: '73' }), fits({ edge: '0.7' }), fits({ edge: '0.8' }), fits({ low: '0' }), fits({ passed: '1' }), fits({ passed: '2' })]).toEqual([true, false, true, false, true, true, false]);
+    expect([fits({ low: '-9' }, s({ ...mine, ci_low_pct: null })), fits({ edge: '-9' }, s({ ...mine, without_signal_pct: null }))], 'what is not known meets nothing').toEqual([false, false]); expect(statsOf(s(mine))!.trades).toBe(72);
   });
   it('an idea fits when one rule meets all of it on one coin, not one coin each', () => {
     const fits = (f: Record<string, string>) => testFits(e, askedOf(f)); expect([fits({ won: '52' }), fits({ net: '0.6' }), fits({ won: '52', net: '0.6' }), fits({ won: '50', net: '0.6' }), fits({ passed: '2' }), fits({ passed: '3' }), fits({ trades: '78' })]).toEqual([true, true, false, true, true, false, false]);

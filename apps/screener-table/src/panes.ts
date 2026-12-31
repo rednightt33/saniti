@@ -35,13 +35,13 @@ type Out = { k: string; label: string; r: string; vis: boolean; marker?: { shape
 type Entry = { id: string; key: string; name: string; short: string; zone: 'overlay' | 'panel' | 'volume'; outs: Out[]; guides: number[]; fill: string | null; params: { k: string; def: unknown }[] };
 const REG = new Map((IND as unknown as Entry[]).map(r => [r.id, r])), FLOWS = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>;
 /** the series a condition reads on the days' candles, where it is one a chart can be read by; none of a pattern, of several timeframes at once or of what a figure is against its past */
-export function seriesOf(S: Screener, c: Cond): SeriesDef | null { const i = S.ind(c.i), own = i.f.some(f => f.k === c.f) ? seriesAt(c, S) : undefined, def = own && c.x ? exactly(i, c.p, c.x, p => seriesAt({ ...c, p }, S)) : own; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
+export function seriesOf(S: Screener, c: Cond): SeriesDef | null { if (S.parted(c)) return null; const i = S.ind(c.i), own = i.f.some(f => f.k === c.f) ? seriesAt(c, S) : undefined, def = own && c.x ? exactly(i, c.p, c.x, p => seriesAt({ ...c, p }, S)) : own; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
 const walk = (o: any, see: (x: any) => void): void => { if (!o || typeof o !== 'object') return; if (o.kind) see(o); Object.values(o).forEach(x => walk(x, see)) };
 export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] }; def: SeriesDef; /** the registry's indicator it is a figure of */ reg?: Entry; params?: Record<string, unknown>; /** which of its outputs the figure is read from: some are not drawn in the Terminal, a last peak for example */ output?: string; volume?: number }
 
 /** how a figure can be drawn, or null: what is one number of today (a market cap), of a stretch between two days, of several timeframes at once, or of another page has no days to draw */
 export function drawable(S: Screener, c: Cond): Read | null {
-  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past || c.br?.includes('+')) return null; const own = c.as && seriesOf(S, c), def = c.as ? own && drawnAs(own, c.i, c.as) : c.x ? seriesOf(S, c) : defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
+  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past || c.br?.includes('+') || S.parted(c)) return null; const own = c.as && seriesOf(S, c), def = c.as ? own && drawnAs(own, c.i, c.as) : c.x ? seriesOf(S, c) : defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
   if (def.group !== 'tech') return daily && S.one ? { c, ind, def } : null; if (!daily && c.i in readSeries().day) return null; let reg: Entry | undefined, params: Record<string, unknown> | undefined, output = '', volume = 0, index = false; const frame = framed(S, def, c.tf); if (!frame) return null;
   walk(def.kind === 'line' ? [frame.lhs, frame.rhs] : frame.ref, x => { if (x.kind === 'indicator' && !reg) { reg = REG.get(x.indicator); params = x.params ?? {}; output = x.output } if (x.kind === 'price' && x.field === 'volume') volume ||= 20; if (x.fn === 'vs_index') index = true });
   if (index && !daily && !(c.tf in LONG)) return null; if (reg && readsTimeframes(reg.key, params as any).length) return null; if (!(c.tf in LONG) && !daily && !S.one) return null; if (daily || c.tf in LONG ? !S.bars : !S.frames[c.tf]) return null;
@@ -56,12 +56,12 @@ const six = (x: unknown): number | null => typeof x === 'number' && Number.isFin
 /** the settings a reader needs that the name does not say: the lengths of an indicator that has none of its own to choose */
 const lengths = (r: Entry, p: Record<string, unknown>): string => { const hidden = r.params.some(q => q.k === 'bb_mult'), xs = r.params.filter(q => /length$/.test(q.k) && !(hidden && q.k === 'ma_length')).map(q => p[q.k] ?? q.def); return xs.length && xs.length < 4 ? xs.join(', ') : '' };
 /** the series of a figure on candles that are not the table's: bound as the table's are, read on every one of them */
-function bound(S: Screener, def: SeriesDef, tf: string, x: Traded | null): Bound | null {
+export function boundOn(S: Screener, def: SeriesDef, tf: string, x: Traded | null): Bound | null {
   const on = [framed(S, def, tf)].filter(d => !!d), idx = S.bars!.bars(INDEX), trade = x?.trade?.dates.length ? x.trade : null, d = x?.rows.dates;
   return bindAll(on, { capBudgetMs: 1e9, withinMax: 130, index: tf in LONG ? longer(idx, LONG[tf].every) : idx, brokerClasses: S.classes(), ...(d ? { flow: { sessions: d.length, first: d[0], last: d.at(-1), complete: true, classification: true, tradeFlow: !!trade, ...(trade ? { trade: { sessions: trade.dates.length, first: trade.dates[0], last: trade.dates.at(-1) } } : {}) } } : {}) } as any).bound[0] ?? null;
 }
 /** the days a broker figure looks back over: before so many of them there is no whole figure */
-const depth = (def: SeriesDef): number => { let n = 0; walk(def.kind === 'line' ? [def.lhs, def.rhs] : { kind: '', ...def.ref }, x => Object.values(x.params ?? {}).forEach(v => { if (typeof v === 'number' && Number.isInteger(v) && v > n && v <= 250) n = v })); return n };
+export const depth = (def: SeriesDef): number => { let n = 0; walk(def.kind === 'line' ? [def.lhs, def.rhs] : { kind: '', ...def.ref }, x => Object.values(x.params ?? {}).forEach(v => { if (typeof v === 'number' && Number.isInteger(v) && v > n && v <= 250) n = v })); return n };
 
 /** what it takes to draw them: the stock's candles of their timeframe, and its broker files where one of them is read from those */
 export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: string, back = DAYS_BACK): Promise<{ bars: TickerBars; traded: Traded | null }> {
@@ -71,7 +71,7 @@ export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: 
 
 /** the series of a figure on every candle, by the reader the table's figures are read with; of a line its two sides */
 function readerOf(S: Screener, r: Read, tf: string, bars: TickerBars, traded: Traded | null): { num?: ArrayLike<unknown>; sides?: [ArrayLike<unknown>, ArrayLike<unknown>] } {
-  const b = bound(S, r.def, tf, traded); if (!b) return {}; const flow = r.def.group !== 'tech', R = traded?.rows, T = traded?.trade, rows = flow && R ? r.c.br ? oneBroker(R as any, r.c.br) : R as any : undefined;
+  const b = boundOn(S, r.def, tf, traded); if (!b) return {}; const flow = r.def.group !== 'tech', R = traded?.rows, T = traded?.trade, rows = flow && R ? r.c.br ? oneBroker(R as any, r.c.br) : R as any : undefined;
   const rd = reader({ bars, rows: () => rows, flow: { first: R?.dates[0] ?? null, last: R?.dates.at(-1) ?? null, classification: S.classes(), ...(T?.dates.length ? { trade: () => T, tradeWindow: { first: T.dates[0], last: T.dates.at(-1) } } : {}) } as any }, () => rows, false); return b.num ? { num: rd.full(b.num) as any } : b.above && 'r' in b.above[0] && 'r' in b.above[1] ? { sides: [rd.full((b.above[0] as any).r) as any, rd.full((b.above[1] as any).r) as any] } : {};
 }
 /** the days a broker figure is whole from: before the files read reach far enough back it is of fewer days than it says */

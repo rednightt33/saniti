@@ -1,6 +1,8 @@
 """The talks of the owner with an AI, as the page shows them. What is said is written by the engine (the owner's words, main.py) and by the gateway (the AI's, tools.py answer_owner); this reads."""
 from datetime import timedelta
 
+from psycopg.types.json import Jsonb
+
 from ..checks import WAIT_HEARD_S
 from ..store import brief
 
@@ -15,14 +17,29 @@ async def rows(c, statement, *args):
     return await (await c.execute(statement, args)).fetchall()
 
 
-async def begin(c, trader, talk, words, now):
-    """the owner's words, in the talk named or in a new one that goes by its first line -> (talk, the number of the words), or None: this AI has no such talk"""
+async def about(c, trader, x):
+    """what the owner has open on the page, {kind: s, e or t, id}, with what it is in words for the AI -> None: this AI has no such strategy, test or trade"""
+    kind, n = x['kind'], x['id']
+    if kind == 's':
+        r = await rows(c, 'SELECT version, status, launched FROM ai_trader.strategy WHERE trader = %s AND name = %s ORDER BY version DESC LIMIT 1', trader, n)
+        said = r and f'your strategy "{n}" v{r[0]["version"]}, {"retired" if r[0]["status"] != "active" else "launched" if r[0]["launched"] else "not launched"}'
+    elif kind == 't':
+        r = await rows(c, 'SELECT t.ticker::text AS ticker, t.side, t.status, s.name, s.version FROM ai_trader.trade t LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE t.trader = %s AND t.trade_id::text = %s', trader, n)
+        said = r and f'your trade {n}, {r[0]["side"]} {r[0]["ticker"].split(":")[-1]}, {"waiting" if r[0]["status"] == "entering" else r[0]["status"].replace("_", " ")}' + (f', by your strategy "{r[0]["name"]}" v{r[0]["version"]}' if r[0]['name'] else '')
+    else:
+        r = await rows(c, 'SELECT timeframe FROM ai_trader.experiment WHERE trader = %s AND experiment_id::text = %s', trader, n)
+        said = r and f'your test {n}, {r[0]["timeframe"]}'
+    return {'kind': kind, 'id': n, 'said': said} if r else None
+
+
+async def begin(c, trader, talk, words, now, about=None):
+    """the owner's words, with what they had open (`about`), in the talk named or in a new one that goes by its first line -> (talk, the number of the words), or None: this AI has no such talk"""
     if talk is None:
         first = ' '.join(words.split())
         talk = (await rows(c, 'INSERT INTO ai_trader.talk (trader, began_at, title) VALUES (%s, %s, %s) RETURNING talk_id', trader, now, first if len(first) <= 80 else first[:79].rstrip() + '…'))[0]['talk_id']
     elif not await rows(c, 'SELECT 1 AS x FROM ai_trader.talk WHERE talk_id = %s AND trader = %s', talk, trader):
         return None
-    return talk, (await rows(c, "INSERT INTO ai_trader.said (talk_id, at, by, words) VALUES (%s, %s, 'owner', %s) RETURNING said_id", talk, now, words))[0]['said_id']
+    return talk, (await rows(c, "INSERT INTO ai_trader.said (talk_id, at, by, words, about) VALUES (%s, %s, 'owner', %s, %s) RETURNING said_id", talk, now, words, Jsonb([about] if about else [])))[0]['said_id']
 
 
 async def shown(c, trader, talk, desk, paused):

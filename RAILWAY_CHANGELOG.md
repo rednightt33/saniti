@@ -1,5 +1,142 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, what EDGE goes in for goes in at once, the figures of a proof with two decimals, and the least figures for Claude 1 and 5; `asset-indicator-worker` `f0380b95`, `ai-trader-engine` `522ad897`, `ai-gateway` `3ec0a34c`
+
+- **The user's go (2026-12-31 WIB):** "ok benar, jalankan prompt A, solusi 1 dan solusi 2". The live site is untouched; no page changed.
+- **1.** `20261231_100_ai_trader_proof_for_all.sql` (DATABASE_CHANGELOG) and the texts of the scheduled tasks of claude-1 and claude-5, read back letter for letter. **2. `ai-gateway` `7bf00a59`**, then `3ec0a34c` (it was `a05c63ff`), `/health` ok. **3. `asset-indicator-worker` `f0380b95`** (it was `55144e3c`), after the 4h close of 04:00 UTC was judged: `/v1/price`. **4. `ai-trader-engine` `522ad897`** (it was `1e3d9e1f`), SUCCESS 04:05 UTC.
+- **Rollback:** the deployments named, the engine before the indicator service; `must_prove` false for the two and their texts of before.
+
+## 2026-12-31 — The first answer over a chart whole from the start, and two red checks of `main` (ERRORS M1829, M1830); `edge-bff` `75491579` on `85d6d8ff3`
+
+- **The user's go (2026-12-31):** "Ok, bereskan dan pasang ke beta", to "Boleh saya bereskan dua catatan itu, lalu pasang semuanya ke beta?" (asked with what each is and that only the beta's page changes).
+- **Sync:** `main` moved twice meanwhile (`400eaf4ad`, `86d1b9c6f`: Exhaustion for shares, another session's, and its records); merged both times, the tests run again on the result. The number M1828 was taken twice: this one's is M1829.
+- **`main` `86d1b9c6f` to `85d6d8ff3`: `edge-bff` `75491579`** (it was `cba23deb` on `400eaf4ad`) SUCCESS, `/version` and `/ready` read back 03:01 UTC. No migration, no variable. `main` holds the live site's commit now (`35ed95c72`, no file changed).
+- **Not touched:** the live site (`f2f7c047d`), `screener-table-beta`, `screener-table`, every other service.
+- **Way back:** `cba23deb`.
+
+## 2026-12-31 — EXEC UD1096 and UD1097 on the beta: Exhaustion for shares, and its marks as a badge or five boxes; `edge-bff` `cba23deb` on `400eaf4ad`
+
+- **The user's go (2026-12-31):** "Ok", to "Boleh saya pasang tanda baru dan Exhaustion saham ke beta?" (asked with what moves, the tests, and that the live site, the alert engine and the Screener stay).
+- **Sync:** `origin/main` `a33485f10` was in the branch the tests ran on; nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `a33485f10` to `400eaf4ad`: `edge-bff` `cba23deb`** (it was `8dbeefd4` on `8175bd564`) SUCCESS 02:56 UTC, `/version` `400eaf4ad`, `/ready` 200. `screener-worker` SKIPPED.
+- **Not touched:** the live site (`f2f7c047d`), `alert-worker` (`8175bd564`; it takes what the page sends, ERRORS M1828), `asset-indicator-worker`.
+- **Way back:** `8dbeefd4`. A saved FL901 or Mark style is kept and not drawn by the page of before.
+
+## 2026-12-31 — EXEC-EXHAUSTION, the mends of its check: `edge-bff` `8dbeefd4` and `alert-worker` `00b02f3a`, both on `8175bd564`
+
+- **The user's go (2026-12-31):** "Pasang, lalu lanjut mockup saham", to "Boleh saya pasang perbaikannya ke beta dan mesin alert situs live, lalu lanjut membuat mockup saham?".
+- **Sync:** `origin/main` `2c31fd139` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `2c31fd139` to `8175bd564`: `edge-bff` `8dbeefd4`** (it was `d5a159ee` on `48e6e0c8f`) SUCCESS 01:54 UTC, `/version` `8175bd564`, `/ready` 200. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `00b02f3a`** (it was `a65ca823` on `428e3a608`) SUCCESS 01:57 UTC, pinned to `8175bd564` and running it; both sites' alerts read, none unreadable.
+- **Asked after the install** (`verification/terminal_api/alerts/coins_install/exhaustion_ask_2.log`): the running engine takes the six readings of HYPE and BTC, refuses a week of HYPE ("HYPE has 108 candles on 1W, too few") and takes it against 30 weeks, refuses a mark its switches cannot reach with that reason, and takes the count of those two signs; the same code on the live files and Redis of all 11 coins, 5m and 1h: each has its signs on the newest closed candle.
+- **The live site** (`f2f7c047d`) shares the engine and holds no alert; its pages are not touched. `asset-indicator-worker` still counts liquidations by the old limit until its next upload.
+- **Rollback:** `alert-worker`: its source to `428e3a608`; `edge-bff` `d5a159ee`.
+
+## 2026-12-31 — EXEC UD1092 on the beta: one table for any rows and columns, and ERRORS M1819 to M1823; `screener-table-beta` `758da1eb`, `edge-bff` `d5a159ee`, both on `48e6e0c8f`
+
+The user: "Ok", to "Boleh saya pasang ke beta?" (asked with what moves, the tests and the way back).
+
+- **Sync:** `origin/main` `7e6bf91a3` (EXEC-AI-TRADER, the engine of the AI trader alone) merged before; the generated files and the engine's tests run again on the merged result.
+- **`screener-table-beta` `758da1eb`** SUCCESS, listening 01:38:57 UTC (CLI upload; it was `44c57266`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 00:35 UTC was in use at once; 143 MB.
+- **`edge-bff` `d5a159ee`** SUCCESS by the push of `main` `7e6bf91a3` → `48e6e0c8f` (it was `407958be` on `8a19a6bda`). `/version` and `/ready` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `407958be` for the page, `44c57266` for the engine, together: the page of before does not know a table of the new kind.
+
+## 2026-12-31 — EXEC-AI-TRADER, a trade near its stop or target does not call its AI over and over; `ai-trader-engine` `1e3d9e1f`
+
+- **The user's go (2026-12-31 WIB):** "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu. ... Ok jalankan itu saja". The live site is untouched.
+- `ai-trader-engine` `1e3d9e1f` (it was `6a355e80`), SUCCESS 01:01 UTC. No migration, no text of a scheduled task, no other service.
+- **Rollback:** `6a355e80`; nothing kept in the database changes its meaning.
+
+## 2026-12-30 — EXEC-AI-TRADER, what is new must be proven, and when a trade went in and whose it was; `ai-trader-engine` `6a355e80`, `ai-gateway` `a05c63ff`, `edge-bff` `407958be` on `8a19a6bda`
+
+- **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."; "Langsung kerjakan saja, tidak perlu kasih mockup." The live site is untouched.
+- **1.** `20261230_180_ai_trader_proof.sql` (DATABASE_CHANGELOG). **2. `ai-trader-engine` `6a355e80`** (it was `64da34b0`), which counts every strategy anew with what a proof is made of. **3. `ai-gateway` `a05c63ff`** (it was `41223a47`), `/health` ok. **4. `main` to `8a19a6bda`: `edge-bff` `407958be`** (it was `01d164cd`), `/version` read back 20:33 UTC. **5.** The texts of the ten scheduled tasks; that of claude-2 had 65,700 bytes and was refused (65,536 fit), so sentences the new section says already were taken out of the common text for the eight it holds for.
+- **Rollback:** the deployments named; the column may stay (the gateway of before does not read it).
+
+## 2026-12-30 — EXEC-AI-TRADER, no least number of cases to move a stop or a target; `ai-gateway` `41223a47`
+
+- **The user's go (2026-12-31 WIB):** "Hapus batas minimal 30 kejadian untuk menggeser stop dan target." The live site is untouched.
+- **`ai-gateway` `41223a47`** (it was `1d7766b5`) SUCCESS, `/health` ok; the same sentence in the texts of the ten scheduled tasks.
+- **Rollback:** `1d7766b5` and the texts of before.
+
+## 2026-12-30 — EXEC-AI-TRADER, EDGE calls no AI for an unusual change by itself; `ai-trader-engine` `64da34b0`, `ai-gateway` `1d7766b5`
+
+- **The user's go (2026-12-31 WIB):** "Agree. Panggilan otomatis Edge. Dinonaktifkan dulu saja." The live site is untouched.
+- **1. `ai-trader-engine` `64da34b0`** (it was `49a2cc72`) SUCCESS 19:30 UTC. **2. `ai-gateway` `1d7766b5`** (it was `cf4bd723`). **3.** The texts of the ten scheduled tasks: the sentence about the call replaced by who decides when an AI is called.
+- **Rollback:** the two deployments named, or `SHIFT_ON = True` with the sentences of before.
+
+## 2026-12-30 — EXEC-AI-TRADER, the figures of a test by a file and a page without dollars; `ai-gateway` `cf4bd723`, `edge-bff` `01d164cd` on `a9f6ebfaa`
+
+- **The user's go (2026-12-31 WIB):** "Oke, pasang ke Claude 2 dengan tambahan kalimat itu dan kerjakan keluhan AI."; "saya tidak mau melihat angka dolar dimanapun ... hanya berlaku untuk di page AI trader". The live site is untouched.
+- **Sync:** `origin/main` merged before; nothing WAITING or BUILDING of these services.
+- **1.** `20261230_170_ai_trader_claude_2_short_term.sql` (DATABASE_CHANGELOG). **2. `ai-gateway` `cf4bd723`** (it was `da43075e`) SUCCESS 18:56 UTC, `/health` ok. **3. `main` to `a9f6ebfaa`: `edge-bff` `01d164cd`** (it was `cd6b4133`) SUCCESS 19:04 UTC, `/version` read back.
+- **Records check:** five failures about the live site's commit (M381 to M384 and others) stood on `main` before this push, the same ones without it.
+- **Rollback:** the two deployments named; hold_hours by a new migration.
+
+## 2026-12-30 — EXEC-EXHAUSTION on the beta: Exhaustion for coins (DV20); `edge-bff` `06c26020` on `2f1459dd4`, `alert-worker` `a65ca823` on `428e3a608`
+
+- **The user's go (2026-12-30):** "Pasang ke beta", to "Boleh saya pasang ke beta dan ke mesin alert yang dipakai situs live juga?".
+- **Sync:** `origin/main` `2c99e039a` merged before the push; nothing WAITING or BUILDING. No migration, no variable.
+- **1. `main` `2c99e039a` to `2f1459dd4`: `edge-bff` `06c26020`** (it was `d5bca63b`) SUCCESS 18:41 UTC, `/version` `2f1459dd4`, `/ready` 200. Another session's push took the page on to `428e3a608` (`cd6b4133`, 18:54 UTC), which holds it. `telegram-monitor` SKIPPED.
+- **2. `alert-worker` `a65ca823`** (it was `42b87037`, `c3bcbef49`) SUCCESS 18:56 UTC. Pinned to `2f1459dd4`, it runs `428e3a608`, pushed two minutes before: Railway takes the newest commit of `main` (LIVE_PROMOTION.md 1b). Compared: not one file of the engine differs between the two.
+- **Asked after the install** (`verification/terminal_api/alerts/coins_install/exhaustion_ask.log`): the running engine takes the six readings, on HYPE and BTC, and refuses a switch that is a number, nine signs and a share, each with its reason; the same code on the live files and Redis of all 11 coins, 5m and 1h: every one has its signs on the newest closed candle, none of the last 300 holds a sign that cannot be told.
+- **The live site** (`f2f7c047d`) shares the engine and holds no alert; its pages do not name the indicator (lab). `asset-indicator-worker` and `screener-table` are not touched: neither is told of it.
+- **Rollback:** `alert-worker`: its source to `c3bcbef49`, after alerts on Exhaustion are taken away (the older engine calls them unreadable); `edge-bff` `d5bca63b`.
+
+## 2026-12-30 — EXEC UD1089 on the beta: the brokers of each stock by name (ERRORS M1816, M1818); `edge-bff` `cd6b4133`, `screener-table-beta` `44c57266`, both on `428e3a608`
+
+The user: "ok", to "Apakah saya pasang tabel nama broker ke beta sekarang?".
+
+- **`screener-table-beta` `44c57266`** SUCCESS 18:52:57 UTC (CLI upload; it was `f85ee39d`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 12:07 UTC was in use at once.
+- **`edge-bff` `cd6b4133`** SUCCESS 18:53:59 UTC by the push of `main` `2f1459dd4` → `428e3a608` (it was `06c26020` on `2f1459dd4`, another session's DV20). `/version` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `06c26020` for the page, `f85ee39d` for the engine; a page of today with the engine before it answers "top 3 broker" with a refusal and everything else as it was.
+
+## 2026-12-30 — EXEC UD1087 stage 1, UD1084 and ERRORS M1804 to M1817 on the beta: questions over time, what goes on from an answer; `edge-bff` `d5bca63b` on `2c99e039a`, `screener-table-beta` `f85ee39d` on `12f8354dc`
+
+The user: "Pasang dan bangun", to "Apakah saya pasang ke beta sekarang, dan bangun tabel nama broker sesuai mockup?".
+
+- **`screener-table-beta` `f85ee39d`** SUCCESS 18:15:35 UTC (CLI upload of the paths its Dockerfile copies; it was `2331458b`). The engine's fingerprint is the one before (`f7953d8d`), so no table was made anew: it had the table of 12:07 UTC at once (`table_in_use`, 141 MB).
+- **`edge-bff` `d5bca63b`** SUCCESS 18:19:35 UTC by the push of `main` `f995a468d` → `2c99e039a` (it was `41d18b1f` on `46e46062c`, the AI Trader's push of another session). `/version` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Found unrecorded:** the live site, `edge-bff-live`, runs `f2f7c047d` (its `/version`, read 18:13 UTC), not `4355db7fa` as the record said: another session moved `live` on the user's "Ok 1" (the commit's own words: the pattern scan's fix alone). Recorded here.
+- **Way back:** `41d18b1f` for the page, `2331458b` for the engine; either runs with the other.
+
+## 2026-12-30 — `screener-table-volume` 5 → 10 GB (UD1022; the live site's Screener engine)
+
+The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 5 ke 10 GB".
+
+- **Before:** `screener-table-volume` (`b9025248`, `/data`, sfo) 2,537 of 5,000 MB used. **Now:** 10,000 MB, 2,537 used, READY (read back 15:52 UTC).
+- **How:** `railway config plan` of the repository's `.railway/railway.ts` showed nine deletions beside the resize, `screener-table-beta` and its volume among them (ERRORS M1807), so it was not applied. A copy of the live configuration was pulled into the scratchpad (`config pull --variables=unmanaged`; its plan:
+  "already up to date"), the one number changed there, the plan written to a file (one change, "safe") and that file applied.
+- **It restarted the engine**, though the plan said "deployEffect none": deployment `e5c18d9b` SUCCESS 15:52:46 UTC in place of `b756a2be`, the same commit `4355db7fa` and the same image; it had its table within 6 s. The live site answered 200 after it.
+- **Way back:** none, a volume cannot be made smaller. Billed by what is used, not by its size.
+
+## 2026-12-30 — EXEC UD1080, UD1081, UD1082 on the beta: the context the AI reads first, moments some candles back, a sector's average prices and its brokers; `edge-bff` `0132dcd1` on `8c24e53e3`, `screener-table-beta` `2331458b` on `627bb05a4`
+
+- **The user's go (2026-12-30):** "Ok Update conector jg", to "Boleh saya pasang konteks ini dan perbaikan 10 kombinasi ke beta?" The live site is untouched.
+- **Sync:** `origin/main` (`c74f7fab4`) merged before; nothing WAITING or BUILDING. The beta had moved to `f70276fbc` by another session (its files of the alerts and the phone), which is in this commit.
+- **1. `screener-table-beta` `2331458b`** (it was `7cdcd8dc`) SUCCESS 14:09 UTC. **2. `main` `c74f7fab4` to `8c24e53e3`: `edge-bff` `0132dcd1`** (it was `de30fd85`) SUCCESS 14:24 UTC, `/version` `8c24e53e3`. No migration, no variable; the table was not worked out again.
+- **Read back:** the connector's `how_to_ask` begins with the market and its data. On the engine, no model asked (`verification/screener/new_screener/tables_live.py`): average prices of AK, BK and ZP for foreign clients in 39 healthcare stocks 2.8 s, of all foreigners in the 139 stocks of the largest sector 7.6 s, the brokers of the energy stocks 0.1 s; asked again 0.03 s.
+- **Rollback:** `screener-table-beta` from `d44346b5b`; `main` back to the pages of `f70276fbc` by a revert.
+
+## 2026-12-30 — EXEC-AI-TRADER, every entry on statistics EDGE counted; `asset-indicator-worker` `55144e3c`, `ai-gateway` `da43075e`, `ai-trader-engine` `49a2cc72`
+
+- **The user's go (2026-12-31 WIB):** "Oke, tampilannya cocok, kerjakan dan pasang semuanya", to the mock-up of the card and the list of what it asks; "Oke, wajib lah untuk statistician". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `55144e3c`** (it was `3c82294b`) SUCCESS 17:32 UTC. **2.** `20261230_150_ai_trader_points.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `da43075e`** (it was `0866316d`) and **`ai-trader-engine` `49a2cc72`** (it was `2a95c2d5`) SUCCESS 17:42 UTC. **4.** The texts of the ten scheduled tasks, read back letter for letter; Claude 7's with its owner's briefing ("Oke, pasang ke Claude 7."). **5.** The page with the push of this commit (`edge-bff`). No variable.
+- **Read back:** one point on all 11 coins by the deployed service, 116 s for all of them; beside a count written apart from it, on six coins, 42 trades of 43 within a hundredth of a percent, one apart by the order of prices within a candle.
+- **Rollback:** the three services to the deployments named; the new columns and the table may stay.
+
+## 2026-12-30 — EXEC-AI-TRADER, stage one of the ways out; `asset-indicator-worker` `3c82294b`, `ai-gateway` `0866316d`, `ai-trader-engine` `2a95c2d5`
+
+- **The user's go (2026-12-30):** "Oke, jalankan tahap 1 sekarang", to a list of twelve, and "Kemudian batas trade maks hold 48 jam tolong dihilangkan juga ya, ganti dengan seminggu". The live site is not in it.
+- **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
+- **1. `asset-indicator-worker` `3c82294b`** (it was `150bd150`) SUCCESS 16:39 UTC. **2.** `20261230_140_ai_trader_exits.sql` (DATABASE_CHANGELOG). **3. `ai-gateway` `0866316d`** (it was `5420ce14`) and **`ai-trader-engine` `2a95c2d5`** (it was `a143fcb8`) SUCCESS 16:40 UTC. **4. The ten scheduled tasks:** their text, read back and compared with the file it was sent from; nobody had changed one since. **5. The beta's page** with this push: the talk carries what the owner has open. No variable. The table of stops and targets costs some 15 ms a strategy and coin once a day: no change of cost.
+- **First look:** 16:40 UTC, `claude-1` and `claude-4` called for an unusual change of XMR, which both hold: 8 indicators at the 16:30 close.
+- **Rollback:** `ai-trader-engine` `a143fcb8`, `ai-gateway` `5420ce14`, then `asset-indicator-worker` `150bd150`, and the texts of before (`git show f5e9ec9db:apps/ai-gateway/task/`); the columns of the migration may stay, `hold_hours` goes back by its last lines.
+
 ## 2026-12-30 — M1715's fix alone on the live site: `edge-bff-live` `99c5d1fb` on `f2f7c047d`
 
 - **The user's go (2026-12-30):** "Ok 1", to the fix alone on the live site now, told that it is an exception from "live runs only what the beta runs": the fix runs on the beta, its join with the live site's older code had passed its tests only.
@@ -7,8 +144,11 @@
 - **`live` `4355db7fa` to `f2f7c047d`** (fast-forward, 14:02:37 UTC; one commit: `be973e6ec` on the live site's code, the Screener's rows with the live engine's seven columns; `verification/edge_memory/live_only.patch`): **`edge-bff-live` `99c5d1fb`** SUCCESS, `/version` by 14:03:15, `/ready` 200. terminal-api-live, screener-table, broker-pnl-worker and pattern-worker SKIPPED; the beta untouched.
 - **Tests on that copy before the push:** 110 (`test_aside.py`, `test_pattern_scan.py`, `test_ai_screener.py`, `test_live_switch.py`, `test_releases.py`). After it: the HTTP and the browser smoke.
 - **What a person sees:** nothing new. No migration, variable or service.
-- **`live` is one commit beside `main`:** the session branch joins it (`git merge -s ours origin/live`); the next push to `main` carries the join, and until then a move of `live` to a commit of `main` is refused as no fast-forward.
+- **Read once, 31 December 04:18 UTC:** 134 to 147 MB since the start and flat; the slot of 11:00 WIB scanned nothing (pattern-worker slept, the data was unchanged), so the proof waits for the slot of 20:30 WIB.
+- **CI of `f2f7c047d`:** red "Backend tests" (the two tests with the sign-in box's old words, red on `4355db7fa` too) and "Backtest look-ahead gate" (three line pointers of SCREENER_ONBOARDING.md into `screener.py`, moved one line by this fix; a document, set right on `main` in `ee563eebb`); the three others green.
+- **`live` is one commit beside `main`:** the session branch joins it (`git merge -s ours origin/live`); `main` holds it since 31 December, so `live` can move forward again.
 - **Rollback:** redeploy `17f6b1a2`.
+
 
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
 

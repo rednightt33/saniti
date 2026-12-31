@@ -2730,7 +2730,7 @@
        "win_rate_pct": 50.0,
        "average_net_pct": 0.7000000000000001,
        "without_signal_pct": 0.77,
-       "without_best_pct": -0.02,
+       "ci_low_pct": -0.02,
        "coins": 2,
        "passed": 0
       }
@@ -2893,7 +2893,7 @@
        "win_rate_pct": 50.0,
        "average_net_pct": 0.7000000000000001,
        "without_signal_pct": 0.77,
-       "without_best_pct": -0.02,
+       "ci_low_pct": -0.02,
        "coins": 2,
        "passed": 0
       }

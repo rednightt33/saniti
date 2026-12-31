@@ -32,7 +32,7 @@ KEY = 'c' * 43
 SOURCE = Path(__file__).resolve().parents[2] / 'screener-table/src'
 COND = {'type': 'object', 'properties': {'i': {'type': 'string'}, 'op': {'enum': ['above', 'below']}}, 'required': ['i', 'op']}
 FORM = {'schema': {'logic': {'enum': ['all', 'any', 'some']}, 'need': {'type': 'integer'}, 'conditions': {'type': 'array', 'items': COND}, 'stocks': {'type': 'object'}, 'rank': {'type': 'object'}, 'like': {'type': 'object'}, 'figures': {'type': 'array'},
-                   'something_new': {'type': 'string'}}, 'groups': {'by': {'type': 'array'}, 'first': {'type': 'integer'}, 'order': {'enum': ['highest', 'lowest']}, 'figures': {'type': 'array', 'items': {'how': 1}}}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
+                   'something_new': {'type': 'string'}}, 'groups': {'by': {'type': 'array'}, 'first': {'type': 'integer'}, 'order': {'enum': ['highest', 'lowest']}, 'figures': {'type': 'array', 'items': {'how': 1}}}, 'measure': {'type': 'object', 'required': ['of', 'tell']}, 'rules': '# How a condition is written\n- i and f: an id and one of its filters.', 'answers': {}}
 DATES = {'price': '2026-12-23', 'broker': '2026-12-22', 'flow': False, 'patterns': {'daily': {'as_of': '2026-12-23'}, '1h': {'as_of': '2026-12-22'}}}
 RSI = {'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'n': 1, 'p': {'period': 2}, 'tf': 'daily'}
 ASK = {'logic': 'all', 'need': 1, 'conds': [RSI, {**RSI, 'id': 'c2', 'i': 'macross', 'f': 's1', 'op': 'in', 'v': None}], 'uni': {}}
@@ -342,6 +342,39 @@ def test_a_test_tells_the_rules_the_outcomes_and_when_there_are_too_few(site, en
     assert 'conditions is missing' in call(site, 'test_condition')[1]
 
 
+def test_a_figure_over_time_is_a_sentence_and_its_table_and_its_indicator_goes_by_the_readers_rights(site, engine):
+    parts = {'of': ['BBTN'], 'fig': {**RSI, 'id': 'f1'}, 'tell': 'lowest', 'per': 'period', 'which': None}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'measure': parts}, {})
+    engine.answers['/v1/said/measure'] = (200, {'ask': ASK, 'measure': parts, 'says': 'BBTN: 24.1 on 14 Dec 2026.', 'parts': ['BBTN', 'RSI (14)', 'below 40'], 'heads': ['Period', 'Lowest'], 'rows': [['10 – 14 Dec', '24.1']], 'of': 3, 'notes': ['Prices to 23 Dec.'], 'dates': DATES}, {})
+    bad, text = call(site, 'measure_over_time', conditions=[{'i': 'I13'}], measure={'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}], 'measure': {'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}} and asked(engine, '/v1/said/measure')[0]['body'] == {'ask': ASK, 'measure': parts, 'rows': 1}
+    assert text.startswith('Read as: BBTN, RSI (14), below 40\n') and 'BBTN: 24.1 on 14 Dec 2026.\n\nPeriod | Lowest\n10 – 14 Dec | 24.1\n2 more are not shown here.\n\nPrices to 23 Dec.' in text
+    assert 'measure is missing' in call(site, 'measure_over_time', conditions=[{'i': 'I13'}])[1] and "no 'rank' here" in call(site, 'measure_over_time', measure={'of': ['BBTN']}, rank={})[1]
+
+
+def test_a_figure_over_time_of_every_stock_of_a_kind_is_one_table(site, engine):
+    """EXEC UD1092: measure.by, with which stocks in stocks."""
+    one = {'shape': 'free', 'free': {'by': 'sector', 'cols': [{'over': {'tell': 'share'}}]}}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'table': one}, {})
+    engine.answers['/v1/said/measure'] = (200, {'ask': ASK, 'table': one, 'says': 'Highest: Healthcare (29.1%).', 'parts': ['by sector', 'Share of days up'], 'heads': ['sector', 'stocks', '% of days'], 'rows': [['Healthcare', '38 stocks', '29.1%']], 'of': 12, 'notes': [], 'dates': DATES}, {})
+    said = {'conditions': [{'i': 'chg_1d_pct'}], 'stocks': {'value_from': 1}, 'measure': {'tell': 'share', 'by': 'sector'}}
+    bad, text = call(site, 'measure_over_time', **said, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == said and asked(engine, '/v1/said/measure')[0]['body'] == {'ask': ASK, 'table': one, 'rows': 1}
+    assert text.startswith('Read as: by sector, Share of days up\n') and 'Highest: Healthcare (29.1%).\n\nsector | stocks | % of days\nHealthcare | 38 stocks | 29.1%\n11 more are not shown here.' in text
+
+
+def test_the_brokers_that_bought_each_stock_most_are_told_by_name(site, engine):
+    """EXEC UD1089, the user 2026-12-30 of that table: "Konektor oke juga sih"."""
+    engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
+    engine.answers['/v1/said/brokers'] = (200, {'says': 'Over the 5 days to 23 Dec, the largest domestic buyers of CARE: FS (Rp 350 million).', 'heads': ['stock', '1st', '2nd', 'top 2'], 'over': 'Domestic buyers, 5 days', 'rows': [['CARE', 'FS Rp 349.6M', 'AT Rp 26.5M', 'Rp 376.1M']],
+                                                'of': 3, 'who': {'AT': 'Phintraco Sekuritas', 'FS': 'Yuanta Sekuritas Indonesia'}, 'notes': ['A broker trades for its clients.'], 'dates': DATES}, {})
+    bad, text = call(site, 'top_brokers', stocks={'only': ['CARE']}, clients='Domestic', count=2, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == {'stocks': {'only': ['CARE']}} and asked(engine, '/v1/said/brokers')[0]['body'] == {'ask': ASK, 'top': {'clients': 'Domestic', 'count': 2}, 'rows': 1}
+    assert 'stock | 1st | 2nd | top 2\nCARE | FS Rp 349.6M | AT Rp 26.5M | Rp 376.1M\n2 more stocks are not shown here.\n\nBrokers: AT Phintraco Sekuritas; FS Yuanta Sekuritas Indonesia.\nA broker trades' in text and 'Domestic buyers, 5 days. Each broker' in text
+    assert call(site, 'top_brokers')[1].startswith('Of which stocks?') and 'It takes side, clients' in call(site, 'top_brokers', stocks={'only': ['CARE']}, like={})[1]
+    assert 'top_brokers' in call(site, 'look_at_stock', stock='CARE', side='brokers')[1]
+
+
 def test_a_rise_a_stop_and_what_the_ones_that_worked_had_in_common(site, engine):
     """UD1011: the same test as the AI Screener's, and package 3, which is this caller's alone."""
     engine.answers['/v1/said'] = (200, {'ask': ASK}, {})
@@ -501,7 +534,7 @@ def test_one_side_of_a_stock_and_never_who_bought_most(site, engine):
         assert bad and 'It is one of daily, 4h, 1h, 15m, weekly, monthly, and goes with side levels alone' in text
     for side in ('brokers', 'gossip', ['levels']):
         bad, text = call(site, 'look_at_stock', stock='BREN', side=side)
-        assert bad and 'Which brokers bought or sold a stock is not told here' in text
+        assert bad and 'is the tool top_brokers' in text
     assert len(asked(engine, '/v1/ask/again')) == n
 
 
@@ -511,7 +544,7 @@ def test_what_the_ai_screener_can_answer_the_connector_can(settings):
     answers = re.search(r'export const ANSWERS[^=]*= \{(.+?)\};', said).group(1)
     routes = set(re.findall(r"'(/v1/[a-z/]+)'", answers))
     used = {t[5] for t in connector.TOOLS.values()}
-    assert len(routes) == 6 and routes <= used and all(f"{path}'" in server for path in used)
+    assert len(routes) == 7 and routes <= used and all(f"{path}'" in server for path in used)
     # one side of a stock: each is told here, but for who bought most (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor")
     parts = re.findall(r"'(\w+)'", re.search(r'export const PARTS = \[(.+?)\]', (SOURCE / 'facts.ts').read_text()).group(1))
     assert set(parts) - {'all', *connector.SIDES} == {'brokers'} and set(connector.SIDES) <= set(parts)

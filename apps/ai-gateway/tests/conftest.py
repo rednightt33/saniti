@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
-KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal', 'holds', 'report', 'order', 'session', 'steps', 'beside', 'keeps', 'finds', 'versions')}
+KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', 'point', 'weighs', 'extreme', 'least', 'proof', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal', 'holds', 'report', 'order', 'session', 'steps', 'beside', 'keeps', 'finds', 'versions')}
 
 
 @pytest.fixture(scope='module')
@@ -35,6 +35,7 @@ def database():
     with psycopg.connect(owner, autocommit=True) as c:
         for m in MIGRATIONS:
             c.execute(m.read_text())
+        c.execute('ALTER TABLE ai_trader.account ALTER COLUMN must_extreme SET DEFAULT false, ALTER COLUMN must_statistician SET DEFAULT false, ALTER COLUMN must_prove SET DEFAULT false')       # asked for where it is tested (test_an_extreme_..., test_the_statistician_...)
         c.execute(f"CREATE ROLE {login} LOGIN PASSWORD '{password}' IN ROLE ai_trader_runtime")
         c.execute(f"CREATE ROLE {engine} LOGIN PASSWORD '{password}' IN ROLE ai_trader_engine")
     at = f'{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'

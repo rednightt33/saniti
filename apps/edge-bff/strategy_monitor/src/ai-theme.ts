@@ -1,7 +1,7 @@
 /* The Theme tab of an AI's window (the user 2026-12-29: "fitur atur tema di EDGE, liat historical tema"; the agreed mockup verification/ai_trader/cases/theme_1.png to theme_4.png): what the AI begins from, what its trades
    made under it, the themes before, and a new one. The AI reads its theme at the top of its journal, so a change holds from its next call on; the rules of the desk are no part of it. */
 import type { AiApi, AiOne } from './ai-types.ts';
-import { day, hhmm, sg, ud, usdSigned } from './model.ts';
+import { day, hhmm, sg, ud } from './model.ts';
 import { esc } from './tables.ts';
 import { waits } from './ai-view.ts';
 
@@ -9,7 +9,8 @@ const MOST = 2000, n_ = (n: number, one: string, many = one + 's') => `${n} ${n 
 export const FREE = { name: 'None set', words: 'It chooses what to look for.' };
 export const winRate = (r: { trades: number; won: number }) => r.trades ? Math.round(100 * r.won / r.trades) + '%' : '—';
 export const rOf = (v: number | null) => v === null ? '—' : `<span class="${ud(Number(v.toFixed(2)))}">${sg(v, 2)} R</span>`;
-export const made = (t: { trades: number; usd: number }) => t.trades ? `<span class="${ud(t.usd)}">${usdSigned(t.usd)}</span>` : '—';
+/** what trades made, in % of the balance their AI began with */
+export const made = (trades: number, pct: number) => trades ? `<span class="${ud(Number(pct.toFixed(1)))}">${sg(pct, 1)}%</span>` : '—';
 /** what no theme changes, from the account's own limits */
 export const rules = (l: AiOne['limits']): string[] => [`At most ${l.risk_pct}% at risk in a trade`, 'A stop on every trade', `Each position at least ${l.least_leverage}x the balance, where that risk allows it`, `All positions at most ${l.max_leverage}x the balance`, `Closed after ${l.hold_hours} hours at the latest`, 'A reason and a handover for every call'];
 /** the themes a new one is chosen from: every one any AI had, and who has it now */
@@ -25,9 +26,9 @@ export function themeTab(host: HTMLElement, api: AiApi, one: () => AiOne | null,
   function view(t: AiOne): string {
     const [now, ...before] = t.themes, r = now?.record;
     return `<section><div class="tnow"><div><h3>${esc(now?.name ?? FREE.name)}</h3>${now ? `<span class="h0">Since ${day(now.at)}, ${hhmm(now.at)}</span>` : ''}</div><button class="btn sm primary" type="button" data-a="th-edit">Change theme</button></div><p class="twords">${esc(now?.words ?? FREE.words)}</p>
-      ${r ? `<div class="tfig"><div><span>Closed trades</span><b>${r.trades}</b></div><div><span>Win rate</span><b>${winRate(r)}</b></div><div><span>R a trade</span><b>${rOf(r.average_r)}</b></div><div><span>Result</span><b>${made(r)}</b></div></div>` : ''}</section>
+      ${r ? `<div class="tfig"><div><span>Closed trades</span><b>${r.trades}</b></div><div><span>Win rate</span><b>${winRate(r)}</b></div><div><span>R a trade</span><b>${rOf(r.average_r)}</b></div><div><span>Result</span><b>${made(r.trades, r.usd / t.limits.start_balance * 100)}</b></div></div>` : ''}</section>
       <section><h4>The same under every theme</h4><ul class="trules">${rules(t.limits).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
-      ${before.length ? `<section><h4>Earlier themes</h4><table class="tpast"><thead><tr><th class="l">Theme</th><th>Closed</th><th class="hm">Win rate</th><th class="hm">R a trade</th><th>Result</th><th><span class="vh">Actions</span></th></tr></thead><tbody>${before.map((x, i) => `<tr><td class="l"><b>${esc(x.name)}</b><small>${day(x.at)} to ${day(x.end!)}</small></td><td>${x.record.trades}</td><td class="hm">${winRate(x.record)}</td><td class="hm">${rOf(x.record.average_r)}</td><td>${made(x.record)}</td><td class="ta"><button class="lk" type="button" data-a="th-read" data-i="${i}" aria-expanded="${read === i}">${read === i ? 'Close' : 'Read'}</button><button class="lk" type="button" data-a="th-again" data-i="${i}">Use again</button></td></tr>${read === i ? `<tr class="twd"><td class="l" colspan="6">${esc(x.words)}</td></tr>` : ''}`).join('')}</tbody></table></section>` : ''}`;
+      ${before.length ? `<section><h4>Earlier themes</h4><table class="tpast"><thead><tr><th class="l">Theme</th><th>Closed</th><th class="hm">Win rate</th><th class="hm">R a trade</th><th>Result</th><th><span class="vh">Actions</span></th></tr></thead><tbody>${before.map((x, i) => `<tr><td class="l"><b>${esc(x.name)}</b><small>${day(x.at)} to ${day(x.end!)}</small></td><td>${x.record.trades}</td><td class="hm">${winRate(x.record)}</td><td class="hm">${rOf(x.record.average_r)}</td><td>${made(x.record.trades, x.record.usd / t.limits.start_balance * 100)}</td><td class="ta"><button class="lk" type="button" data-a="th-read" data-i="${i}" aria-expanded="${read === i}">${read === i ? 'Close' : 'Read'}</button><button class="lk" type="button" data-a="th-again" data-i="${i}">Use again</button></td></tr>${read === i ? `<tr class="twd"><td class="l" colspan="6">${esc(x.words)}</td></tr>` : ''}`).join('')}</tbody></table></section>` : ''}`;
   }
   function edit(t: AiOne): string {
     const f = form!, act_ = t.strategies.filter(s => s.status === 'active').length, al = t.alarms.length, work = [act_ && n_(act_, 'strategy', 'strategies'), al && n_(al, 'alarm')].filter(Boolean).join(' and '), open = t.open.filter(x => !waits(x)).length;
@@ -62,9 +63,9 @@ export function themeTab(host: HTMLElement, api: AiApi, one: () => AiOne | null,
 }
 
 /** the Leaderboard by theme: every theme an AI has or had, what all trades made under it, and who has it now, alone or with sub-agents */
-export interface ThemeRow { name: string; alone: AiOne[]; helped: AiOne[]; trades: number; won: number; average_r: number | null; usd: number }
+export interface ThemeRow { name: string; alone: AiOne[]; helped: AiOne[]; trades: number; won: number; average_r: number | null; /** in % of the balance an AI begins with */ pct: number }
 export function byTheme(all: readonly AiOne[]): ThemeRow[] {
   const out = new Map<string, ThemeRow & { r: number }>();
-  for (const t of all) t.themes.forEach((x, i) => { const o = out.get(x.name) ?? { name: x.name, alone: [], helped: [], trades: 0, won: 0, average_r: null, usd: 0, r: 0 }; if (!i) (t.sub_agents ? o.helped : o.alone).push(t); o.trades += x.record.trades; o.won += x.record.won; o.r += (x.record.average_r ?? 0) * x.record.trades; o.usd += x.record.usd; o.average_r = o.trades ? o.r / o.trades : null; out.set(x.name, o) });
-  return [...out.values()].sort((a, b) => Number(b.trades > 0) - Number(a.trades > 0) || b.usd - a.usd || a.name.localeCompare(b.name));
+  for (const t of all) t.themes.forEach((x, i) => { const o = out.get(x.name) ?? { name: x.name, alone: [], helped: [], trades: 0, won: 0, average_r: null, pct: 0, r: 0 }; if (!i) (t.sub_agents ? o.helped : o.alone).push(t); o.trades += x.record.trades; o.won += x.record.won; o.r += (x.record.average_r ?? 0) * x.record.trades; o.pct += x.record.usd / t.limits.start_balance * 100; o.average_r = o.trades ? o.r / o.trades : null; out.set(x.name, o) });
+  return [...out.values()].sort((a, b) => Number(b.trades > 0) - Number(a.trades > 0) || b.pct - a.pct || a.name.localeCompare(b.name));
 }

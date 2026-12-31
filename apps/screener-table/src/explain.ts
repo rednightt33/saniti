@@ -1,6 +1,8 @@
 /* What a thing of the Screener means (UD939, the user 27 December 2026: "jelaskan maksudnya apa % net buying"; "seharusnya sudah ada katalog ya di backend, so that AI can refer to this"): an indicator, a preset, a Radar
    list or a broker. The question's reading (chat.ts) says which one; the program takes its own text from the catalog, and a figure of the screen above as the example; the model is given these alone and writes them again in the
    language of the question. What it writes is checked: a number, or a stock's code, that stands in neither is refused, once with the reason, and then the catalog's own words are shown. */
+import { condsOf } from './free-parts.ts';
+import type { MeasureAsk } from './measure.ts';
 import { notOurs } from './own-words.ts';
 import { presetAsk } from './about.ts';
 import { ownNames } from './names.ts';
@@ -53,9 +55,15 @@ export function usedOf(a: Ask, words: Told, things: Thing[], cat: any): Used {
 const settingsT = (c: Cond, i: any): { n: string; text: string } => { const set = i.p.filter((q: any) => !q.sum || c.p[q.k]).map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } };
 /** What the table or the chart above used, asked about ("itu timeframe berapa?"): its own figures, candles and days. The screen before it was told in its place, and with none before it nothing was (ERRORS M1674) */
 export function usedInTable(S: Screener, a: Ask, t: TableAsk, words: Told, cat: any, id: boolean): { n: string; text: string }[] {
+  if (t.free) t = { ...t, figures: condsOf(t.free), averages: t.free.cols.flatMap(c => 'avg' in c ? [c.avg] : 'br' in c ? [{ who: 'Every broker' as const }] : []) }; if (!t.averages?.length) t = { ...t, averages: undefined };
   const by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), M = S.table.file.meta as any, tfs = [...new Set(t.figures.map(c => c.tf))], candles = (tf: string) => CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf, and = (xs: string[]) => xs.join(id ? ' dan ' : ' and '), flow = !!t.averages || t.figures.some(c => by.get(c.i)?.g === 'Flow'), only = a.uni.only, conds = words.conds.map(w => w.text);
   const days = [...(tfs.length || !flow ? [id ? `harga sampai ${dayT(M.price, true)}` : `prices to ${dayT(M.price)}`] : []), ...(flow ? [id ? `data broker sampai ${dayT(S.flows?.last ?? M.broker, true)}` : `broker data to ${dayT(S.flows?.last ?? M.broker)}`] : [])].join(', ');
   return [{ n: only.length === 1 ? only[0] : id ? 'Jawaban di atas' : 'The answer above', text: id ? `${tfs.length ? `Dibaca dari candle ${and(tfs.map(candles))}; ` : ''}${days}. ${conds.length ? `Syarat yang dipakai: ${conds.join('; ')}.` : 'Tidak ada syarat yang menyaring sahamnya.'}` : `${tfs.length ? `Read on ${and(tfs.map(candles))} candles; ` : ''}${days}. ${conds.length ? `Its conditions: ${conds.join('; ')}.` : 'No condition narrows its stocks.'}` }, ...t.figures.map(c => settingsT(c, by.get(c.i))).filter((x, k, xs) => x.text && xs.findIndex(y => y.n === x.n && y.text === x.text) === k)];
+}
+/** the same of an answer of the calculator: its parts, the candles it was read on, and the settings of its indicators */
+export function usedInMeasure(S: Screener, a: Ask, m: MeasureAsk, parts: string[], cat: any, id: boolean): { n: string; text: string }[] {
+  const by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), M = S.table.file.meta as any, cs = [...a.conds, ...('own' in m.fig ? [] : [m.fig])], tf = cs[0]?.tf ?? 'daily', flow = cs.some(c => S.ofBrokers(c)), days = [id ? `harga sampai ${dayT(M.price, true)}` : `prices to ${dayT(M.price)}`, ...(flow ? [id ? `data broker sampai ${dayT(S.flows?.last ?? M.broker, true)}` : `broker data to ${dayT(S.flows?.last ?? M.broker)}`] : [])].join(', ');
+  return [{ n: m.of.join(', '), text: `${id ? 'Dihitung dari candle' : 'Worked out on'} ${CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf}${id ? '' : ' candles'}; ${days}. ${id ? 'Bagiannya' : 'Its parts'}: ${parts.filter(p => !m.of.includes(p)).join(', ')}.` }, ...cs.filter(c => by.has(c.i) && !['chg_1d_pct', 'last'].includes(c.i)).map(c => settingsT(c, by.get(c.i))).filter((x, k, xs) => x.text && xs.findIndex(y => y.n === x.n && y.text === x.text) === k)];
 }
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {

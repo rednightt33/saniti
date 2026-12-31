@@ -11,7 +11,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
   GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest); asked every few seconds while it is open (304 while nothing is new)
   GET  /api/strategy/v1/ai/replay  ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI
-  POST /api/strategy/v1/ai/say     {trader, message, talk?}: the owner's words in a talk, in a new one without its number
+  GET  /api/strategy/v1/ai/entry   ?trader=&trade=: what the very way a trade went in made before, and how its AI weighed it
+  POST /api/strategy/v1/ai/say     {trader, message, talk?, about?}: the owner's words in a talk, in a new one without its number; about: the strategy, test or trade they have open
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
   POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away
 Errors as /api/strategy/v1: 503 AI_TRADER_NOT_READY while the engine does not answer (or is not set up on this server)."""
@@ -34,7 +35,7 @@ from .strategy import BASE, TAB, VIEW, money, signed
 
 logger = logging.getLogger('edge_bff.ai_trader')
 KEY_HEADER = 'x-ai-engine-key'
-CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',), 'theme': ('name', 'words', 'retire'), 'say': ('message', 'talk')}
+CHANGES = {'pause': ('paused',), 'limit': ('calls_per_day',), 'call': ('message', 'at', 'days'), 'uncall': ('id',), 'theme': ('name', 'words', 'retire'), 'say': ('message', 'talk', 'about')}
 BARS_SECONDS, MOST_BARS = 20, 40            # a chart's candles serve everybody who asks this long; so many are kept
 KEEP_SECONDS, LOOK_SECONDS = 3, 15          # an answer serves everybody who asks this long; the messages are looked for this often
 TELL_WITHIN = 24 * 3600                     # what happened longer ago is not told any more. Counted from its candle, and a stop may be found hours later, when the engine or the prices were away; each is sent once
@@ -261,6 +262,15 @@ class AiTrader:
             status, content, _ = await read(f'/v1/replay?trader={trader}&name={name}&version={version}')
             if status in (404, 422):
                 raise LayoutError(404, {'code': 'NO_STRATEGY', 'message': 'There is no such strategy.'})
+            if status != 200:
+                raise not_ready()
+            return sent(request, *packed(content))
+
+        @app.get(BASE + '/ai/entry')
+        async def ai_entry(request: Request, trader: str = Query(pattern=r'^[a-z][a-z0-9-]{1,30}$'), trade: int = Query(ge=1, le=10**12), p: Principal = Depends(reader)):
+            status, content, _ = await read(f'/v1/entry?trader={trader}&trade={trade}')
+            if status in (404, 422):
+                raise LayoutError(404, {'code': 'NO_TRADE', 'message': 'There is no such trade.'})
             if status != 200:
                 raise not_ready()
             return sent(request, *packed(content))

@@ -23,8 +23,8 @@ import { sig } from './read.ts';
 import type { Col } from './read.ts';
 import { comparedOf, ownPointAt } from './relative.ts';
 import type { Point } from './relative.ts';
-import { beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
-import type { Loaders, Readings } from './sheet.ts';
+import { became, beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
+import type { Became, Loaders, Readings } from './sheet.ts';
 
 export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
@@ -145,6 +145,11 @@ export class Room {
     return { ticker, tf, seconds: TF_S[tf], t: b.t.slice(a), open: b.o.slice(a), high: b.h.slice(a), low: b.l.slice(a), close: b.c.slice(a), volume: b.v.slice(a).map(v => sig(v)), failed: got.failed.map(x => x.key),
       columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => !o.late && got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
   }
+  /** the price of this moment, asked for anew: that of a sheet is as old as the candle or the contract's figure that came last. candle: the open of the 5 minutes it is of */
+  async price(ticker: string): Promise<{ ticker: string; price: number; candle: number } | null> {
+    if (!this.coins.get(ticker)?.published) return null; const x = (await this.src.live(ticker)).bars['5m']?.at(-1);
+    return x ? { ticker, price: x.row[3], candle: x.b } : null;
+  }
   /** the readings of a coin as they stood at a moment of the past, per timeframe: at the last candle that had closed by then, from the candles before it alone. A timeframe whose candles do not reach that far back is left out */
   async then(ticker: string, at: number, tfs: readonly string[]) {
     const c = this.coins.get(ticker); if (!c?.published) return null;
@@ -251,6 +256,13 @@ export class Room {
     const seen = this.check(MARKS.map((m, i) => ({ id: String(i), tickers: null, timeframe: tf, match: 'all' as const, conditions: [m] })));
     const ends = seen.flatMap(x => x.coins.map(k => k.closes.at(-1)!.at)), at = ends.length ? Math.max(...ends) : null;
     return { timeframe: tf, days: held?.days ?? null, at, marks: MARKS.map((m, i) => ({ ...m, per_day: held?.per_day[i] ?? null, now: seen[i].coins.filter(x => x.closes.at(-1)!.met && (x.waits || x.closes.at(-1)!.at === at)).map(x => x.ticker) })) };
+  }
+  /** what became very unusual (sheet.ts `became`) at the newest close of some coins. waits: the contract of that close is not there yet, so ask again. A coin that is not read, or whose candles have a hole, is left out */
+  became(tickers: readonly string[], tf: string): { ticker: string; at: number; waits: boolean; became: Became[] }[] {
+    return tickers.flatMap(ticker => {
+      const f = this.coins.get(ticker)?.frames.get(tf); if (!f?.bars.t.length || f.gap) return []; const at = f.bars.t.at(-1)! + TF_S[tf], waits = f.contract !== null && f.contractAt !== at;
+      return [{ ticker, at, waits, became: waits ? [] : [...(f.contract ? became(f.contract.readings) : []), ...became(f.price.readings)] }];
+    });
   }
   /** whether the 5-minute candles of a coin come: they do too where nobody trades its spot pair for a while, for then there is no candle (CVX on Binance: one in five, 26 to 28 Dec 2026, the same ones its exchange has without a trade, while
       its futures went on). Told from a feed that stands still by what comes beside it: a newer candle of another coin, the coin's own contract, and no trade of the pair that the contract's feed knows of */

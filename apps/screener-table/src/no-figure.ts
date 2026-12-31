@@ -14,7 +14,7 @@ export function toldBare(xs: readonly Bare[], nameOf: (id: string) => string | u
   if (!xs.length) return ''; const near = [...new Set(xs.flatMap(x => idsOf(x.t, coin)))].flatMap(i => nameOf(i) ?? []).slice(0, 4);
   return `[There is no figure of ${quoted(xs)} here. A question that looks for ${coin ? 'candles' : 'stocks or marks days'} by it is "cannot", also where other conditions stand beside it, unless it says itself what it takes the word for: it in missing, and in choices what can be asked without it${near.length ? `, for example by ${near.join(' or ')}` : ''}.]\n`;
 }
-const LISTS = ['screen', 'days', 'test', 'table'];
+const LISTS = ['screen', 'days', 'measure', 'test', 'table'];
 /** the question says itself what it takes a word for */
 const DEFINED = /\b(?:maksud(?:nya|ku)?|arti(?:nya)?|yaitu|yakni|alias|definisi(?:nya)?|anggap|i mean|meaning|that is|defined as)\b|[=(]/i;
 /** What the model wrote where the question holds such a word: sent back once, with the way out; written again it is "cannot", but where the question says itself what it takes the word for ("gorengan, maksud saya ATR di atas 5") or names the word's own indicator */

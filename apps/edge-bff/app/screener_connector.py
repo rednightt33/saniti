@@ -449,6 +449,23 @@ def on_days(s, most):
     return '\n'.join(out)
 
 
+def over_time(r):
+    out = [f'Read as: {", ".join(r["parts"])}', dated(r['dates']), r['says']]
+    if r['rows']:
+        out += ['', table(r['heads'], r['rows'])]
+        if r['of'] > len(r['rows']):
+            out.append(f'{r["of"] - len(r["rows"])} more are not shown here.')
+    return '\n'.join([*out, *(['', *r['notes']] if r['notes'] else [])])
+
+
+def named_brokers(r):
+    """The brokers that bought or sold each stock most, by name (screener-table src/given.ts mayName says how far)."""
+    out = [dated(r['dates']), r['says'], '', f'{r["over"]}. Each broker with what it traded on balance:', table(r['heads'], r['rows'])]
+    if r['of'] > len(r['rows']):
+        out.append(f'{r["of"] - len(r["rows"])} more stocks are not shown here.')
+    return '\n'.join([*out, '', 'Brokers: ' + '; '.join(f'{c} {n}' for c, n in r['who'].items()) + '.', *r['notes']])
+
+
 def one_stock(a, d):
     size = lambda x: f' ({x["count"]} of {a["of"]} stocks)'        # noqa: E731
     parts = {
@@ -462,7 +479,7 @@ def one_stock(a, d):
     return '\n'.join([top, *([a['note'] + ('. Everything below is of that day, "newest" and "today" included' if a['note'].startswith('Last traded') else '')] if a['note'] else []), dated(d), *(f'\n{k}:\n' + '\n'.join(f'- {x}' for x in v) for k, v in parts.items() if v)])
 
 
-# the sides of one stock the AI Screener tells (screener-table src/facts.ts). Not its fifth, who bought most: the brokers of a stock are not given out here (the user 2026-12-29)
+# the sides of one stock the AI Screener tells (screener-table src/facts.ts). Not its fifth, who bought most: that is the tool top_brokers, three names and no single day (the user 2026-12-29 and 2026-12-30)
 SIDES = ('levels', 'why', 'sides')
 CANDLES = ('daily', '4h', '1h', '15m', 'weekly', 'monthly')        # those the levels can be read on (the service's facts.ts CANDLES)
 
@@ -484,7 +501,7 @@ def one_side(f, d):
 
 INSTRUCTIONS = """EDGE's stock screener for the Indonesian exchange (IDX): about 860 stocks, some 180 indicators (prices, broker flow, foreigners, trade flow, chart patterns, sectors), the Radar's lists and ready-made screens. It only reads; nothing here places an order.
 
-Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, test_condition for whether a condition has worked, seasonality for months of the year, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
+Read how_to_ask once before the first screen of a conversation: it holds the form and what people's words usually mean. Then find_indicators for the ids, everything the question needs in one call, list_names for a name you are not sure of, screen for the stocks, compare_groups for sectors, industries, owners or kinds of investors, test_condition for whether a condition has worked, measure_over_time for what a few stocks, IHSG or each stock of a kind did over time (how low, how long, how often, when), top_brokers for the brokers that bought or sold stocks most, seasonality for months of the year, and whats_unusual when nothing particular is looked for. A question may need several calls: do them.
 Answer in the person's language. Say which conditions you used and the day of the data: the figures are of the last trading day that is closed, never live. Give only figures that stand in an answer. What is not in the data (P/E, news, a forecast) is said to be not there, not guessed; whether to buy is the person's to decide."""
 CALL_S = 90                    # seconds a whole call may take, however many times it asks the service
 TEST_S = 60                    # seconds: tests wait for one another in the service (one at a time, a second or two each)
@@ -515,6 +532,12 @@ TOOLS = {
     'seasonality': ('See the months of the year', 'What prices did in each month of the year since 2018. With "month": the stocks that rose in the most years of it. Without: all twelve months of IHSG beside up to 5 stocks named, or the stocks of a sector, an industry or an index together; stocks.only ["IHSG"] is the index alone.',
                     {'month': {'type': 'integer', 'minimum': 1, 'maximum': 12, 'description': '1 is January'}, 'order': {'type': 'string', 'enum': ['highest', 'lowest'], 'description': 'lowest: the stocks that fell in the most years first'}, **SHOWN}, ('stocks',), (), '/v1/said/seasons'),
     'when_did_it_pass': ('Find the days', f'On which of the last trading days one stock met conditions, and what its price did since. {ONE}', {**STOCK, **SHOWN}, ('logic', 'need', 'conditions'), ('stock', 'conditions'), '/v1/ask/days'),
+    'measure_over_time': ('Measure over time', 'What a figure of 1 to 10 named stocks, or of IHSG, was over time: how low, high or long it was each time, how often, on average, in total, when it happened last, by week, month, year or day of the week, or how two move together. With measure.by the same of every stock that "stocks" leaves, one row each, or by sector, industry, index: "bank mana paling lama di atas MA50?", "sektor mana paling sering naik saat IHSG turun?". For "berapa lama turun beruntun paling lama?", "serendah apa RSI tiap di bawah 30?", "kapan golden cross terakhir?", "hari apa paling sering naik?", "volume minggu ini dibanding minggu lalu". Prices since 2018, broker and trade data as far as they go. Its parts are told in how_to_ask under "measure".',
+                          SHOWN, ('conditions', 'logic', 'need', 'stocks', 'measure'), ('measure',), '/v1/said/measure'),
+    'top_brokers': ('Name the brokers that bought most', 'The three brokers that bought, or sold, each stock most on balance, by name and amount, over 5 trading days or more in the regular market: of the stocks named, or of those that meet the conditions, the ranking or the lists of the form. For "siapa yang ngumpulin BREN?", "top 3 broker tiap saham healthcare, investor domestik". A broker trades for its clients. Not its days one by one, and not the whole list of a stock.',
+                    {'side': {'type': 'string', 'enum': ['buyers', 'sellers'], 'description': 'buyers when left out'}, 'clients': {'type': 'string', 'enum': ['Foreign', 'Domestic'], 'description': 'whose trades through the brokers; everybody when left out'},
+                     'type': {'type': 'string', 'enum': ['Institutions', 'Retail', 'Mixed', 'Niche'], 'description': 'one type of broker alone'}, 'days': {'type': 'integer', 'minimum': 5, 'maximum': 250, 'description': 'the last so many trading days; 5 when left out'},
+                     'dates': {'type': 'string', 'description': 'between two days, in place of days: "2026-12-01..2026-12-23"'}, 'count': {'type': 'integer', 'minimum': 1, 'maximum': 3, 'description': 'brokers of each stock; 3 when left out'}, **SHOWN}, ('stocks', 'conditions', 'logic', 'need', 'rank', 'preset'), (), '/v1/said/brokers'),
     'look_at_stock': ('Look at one stock', 'One stock through every filter there is: the ready-made screens and Radar lists it is in and nearly in, its chart patterns, the signals of its newest day, and the figures at which it stands at the edge of the market. Or one side of it: its support, resistance and averages; what moved with it on its newest day, for "kenapa naik/turun?"; or trend, momentum, volume, foreign flow, big brokers and price position each from weak to good, for "layak beli?".',
                       {**STOCK, 'side': {'type': 'string', 'enum': ['all', *SIDES], 'description': 'all: every filter, when left out. levels: support, resistance, averages, 52-week high and low. why: the market, its sector and group on the same day, foreigners, volume, its usual range; no news is in the data, so no cause. sides: six sides from weak to good, no advice'},
                                 'candles': {'type': 'string', 'enum': [*CANDLES], 'description': 'with side levels: the candles they are read on, for "support BBCA di 1 jam"; daily when left out'}}, (), ('stock',), '/v1/ask/again'),
@@ -551,7 +574,7 @@ class Connector:
             form = groups = {}                              # the tools are named all the same; a call says why it cannot be answered
         ro = types.ToolAnnotations(read_only_hint=True, open_world_hint=False)
         return types.ListToolsResult(tools=[types.Tool(name=n, title=title, description=what, annotations=ro, input_schema={
-            'type': 'object', 'properties': {**own, **{k: v for k, v in (groups if takes is GROUPS else form).items() if takes is None or k in takes}}, **({'required': list(must)} if must else {})}) for n, (title, what, own, takes, must, _) in TOOLS.items()])
+            'type': 'object', 'properties': {**own, **{k: v for k, v in (groups if takes is GROUPS else {**form, 'measure': (told or {}).get('measure', {})} if takes else form).items() if takes is None or k in takes}}, **({'required': list(must)} if must else {})}) for n, (title, what, own, takes, must, _) in TOOLS.items()])
 
     async def call_tool(self, ctx, params):
         began, refused, text = time.monotonic(), None, ''
@@ -600,7 +623,7 @@ class Connector:
         names, held = {i['id']: i['n'] for i in cat['indicators']}, (lambda i: whole or i in names)
         if name == 'how_to_ask':
             r = await ask('GET', route)
-            return ("These are the rules of EDGE's own AI Screener for its form; you fill the same form in the tool screen. What they put in \"note\" you say to the person. A field left out takes its usual value.\n\n" + r['rules'])
+            return ("These are the rules of EDGE's own AI Screener for its form; you fill the same form in the tool screen. What they put in \"note\" you say to the person, and what they call \"cannot\" you tell them is not there. A field left out takes its usual value.\n\n" + r['rules'])
         if name == 'list_names':
             text, kind = (await ask('GET', route))['text'], given.get('kind')
             if kind is None:
@@ -655,10 +678,13 @@ class Connector:
             elif isinstance(only, list) and only and not rest:        # the index is no stock of the form
                 given, own_ = {k: v for k, v in given.items() if k != 'stocks'}, {**own_, 'index': True}
             return by_month(await ask('POST', route, {'ask': (await ask('POST', '/v1/said', {'by': ['all'], **given}))['ask'], 'rows': most, **own_}), str(own_.get('order')).lower() == 'lowest')
+        top = {k: given.pop(k) for k in ('side', 'clients', 'type', 'days', 'dates', 'count') if k in given} if name == 'top_brokers' else {}
+        if name == 'top_brokers' and not any(given.get(k) for k in ('stocks', 'conditions', 'rank', 'preset')):
+            raise Said('Of which stocks? Write "stocks", for example {"only": ["BREN"]} or {"sectors": ["Healthcare"]}, or conditions, a rank or a ready-made screen.')
         over = {'goal' if k == 'worked' else k: given.pop(k) for k in ('days', 'from', 'to', 'least', 'target', 'stop', 'worked') if k in given} if name == 'test_condition' else {}
         side = (given.pop('side', None) or 'all') if name == 'look_at_stock' else 'all'
         if side not in ('all', *SIDES):
-            raise Said(f'side is {str(side)[:40]!r}. It is all, {", ".join(SIDES)}. Which brokers bought or sold a stock is not told here.')
+            raise Said(f'side is {str(side)[:40]!r}. It is all, {", ".join(SIDES)}. Which brokers bought or sold a stock most is the tool top_brokers.')
         candles = (given.pop('candles', None) or CANDLES[0]) if name == 'look_at_stock' else CANDLES[0]
         if candles not in CANDLES or candles != CANDLES[0] and side != 'levels':
             raise Said(f'candles is {str(candles)[:40]!r}. It is one of {", ".join(CANDLES)}, and goes with side levels alone: everything else about a stock is read on daily ones. For a figure on other candles use screen with tf.')
@@ -670,8 +696,20 @@ class Connector:
             if side != 'all':
                 return one_side(r['facts'], r['dates'])
             return one_stock(r['about'], r['dates'])
+        if name == 'measure_over_time':
+            if form.get('table'):
+                if not whole:
+                    raise p.refusal(AI)                     # every stock of a kind, until a plan says how many
+                return over_time(await ask('POST', route, {'ask': form['ask'], 'table': form['table'], 'rows': most}))
+            fig = form['measure']['fig']
+            a, = await self.screener2.allowed(p, [{**form['ask'], **({} if 'own' in fig else {'figures': [fig]})}])
+            return over_time(await ask('POST', route, {'ask': {k: v for k, v in a.items() if k != 'figures'}, 'measure': form['measure'], 'rows': most}))
         q, = await self.screener2.allowed(p, [{**form['ask'], **({'figures': form['figures']} if form.get('figures') else {})}])
         q = {k: v for k, v in q.items() if k != 'figures'}
+        if name == 'top_brokers':
+            if not whole:
+                raise p.refusal(AI)                         # up to 40 stocks with their brokers, until a plan says how many
+            return named_brokers(await ask('POST', route, {'ask': q, 'top': top, 'rows': most}))
         if name == 'compare_groups':
             if not whole:
                 raise p.refusal(AI)                         # its first stocks of every group are more than a plan's number of stocks, until a plan says how many

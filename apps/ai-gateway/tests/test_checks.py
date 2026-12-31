@@ -187,7 +187,8 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'note_id': 1, 'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
     way = {'hours': 71.5, 'best_r': 1., 'worst_r': -1., 'coin_pct': 1., 'others_pct': 1., 'btc_pct': 1.}
     coins = [f'CRYPTO:COIN{i}' for i in range(20)]
-    held = {'experiment_id': 1000, 'rule': 'x' * 40, 'ticker': coins[0], 'timeframe': '15m', 'trades': 99, 'win_rate_pct': 55.5, 'average_net_pct': 1.5, 'without_signal_pct': .1, 'without_best_pct': .2}
+    held = {'experiment_id': 1000, 'rule': 'x' * 40, 'ticker': coins[0], 'timeframe': '15m', 'trades': 99, 'win_rate_pct': 55.5, 'average_net_pct': 1.5, 'without_signal_pct': .1, 'ci_low_pct': .2, 'average_win_pct': 4.5, 'average_loss_pct': -2.2}
+    j['points'] = [{'point_id': 9, 'created_at': t, 'ticker': 'CRYPTO:COIN1', 'entry': {'side': 'long', 'timeframe': '1h', 'conditions': [{'indicator': 'price', 'output': None, 'compare': 'value', 'op': 'above', 'level': 1.}] * 8}, 'figures': None, 'wrong': 'w' * 1000}] * 8
     j.update(replayed={}, hold_hours=48, themes=[{'created_at': t, 'name': 'n' * 40, 'words': 'w' * 2000, 'retired': True}] * 2, tested={i: [{'rule': '', 'ticker': c, 'verdict': 'supported', 'trades': 10, 'average_net_pct': 1.} for c in coins] for i in range(300)}, traded={i: [{'ticker': c, 'trades': 9, 'average_r': 1.} for c in coins] for i in range(300)},
              holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 500,
              milestones=[{'name': f'idea_{i}', 'version': 1, 'trades': 20, 'won': 9, 'average_r': .1, 'usd': 10.} for i in range(5)],
@@ -224,12 +225,41 @@ def test_what_the_task_says_is_what_the_gateway_does():
     """the numbers stand in the text of the scheduled tasks and in the code: one that changes alone would tell the AI traders something else than happens to them"""
     from pathlib import Path
 
-    from app import cases
     said = ' '.join((Path(__file__).parents[1] / 'task' / 'common.md').read_text().split())
     s = config.load(ENV)
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
     for words in (f'Risk Reward minimal {comma(LEAST_REWARD)}:', f'sekurangnya {comma(LEAST_REWARD)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
-                  f'sekurangnya {cases.PROVEN_TRADES} trade, untung sesudah biaya', f'tanpa {cases.BEST_PCT}% trade terbaiknya', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
+                  'untung sesudah biaya, lebih baik dari masuk tanpa sinyal', 'batas bawah confidence interval 90%', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
                   'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
         assert words in said, words
+    from app.replayed import LEAST_FACTOR, LEAST_STRENGTH
+    least = ' '.join((Path(__file__).parents[1] / 'task' / 'proof.md').read_text().split())
+    assert f'kekuatan bukti minimal {comma(LEAST_STRENGTH)}.' in least and f'Profit factor minimal {comma(LEAST_FACTOR)}.' in least and 'confidence interval 90%-nya juga di atas nol' in least
+
+
+def test_the_least_figures_are_those_of_all_trades_of_the_coins_together():
+    """the user 2026-12-31: expectancy and its lower end above zero, strength of the evidence 3, profit factor 1.3"""
+    import random
+    import statistics as st
+
+    from app.replayed import Z90, count, figures, proof, proof_said, student, unproven
+    rnd = random.Random(3)
+    made = {t: [2. if rnd.random() < p else -1. for _ in range(n)] for t, p, n in (('CRYPTO:A', .55, 60), ('CRYPTO:B', .5, 90))}
+    told = {t: {'since': 1, 'trades': [[i, 1.5 * r] for i, r in enumerate(v)], 'grid': [[None, r] for r in v]} for t, v in made.items()}
+    f = figures(told, None, {}, None, 1)
+    every = [r for v in made.values() for r in v]
+    x = proof([c['sums'] for c in f['coins'].values()])
+    se = st.stdev(every) / len(every)**.5
+    assert x['trades'] == 150 == f['sums'][0] and abs(x['mean'] - st.mean(every)) < 1e-6 and abs(x['strength'] - st.mean(every) / se) < 1e-3 and abs(x['low'] - (st.mean(every) - student(149, Z90) * se)) < 1e-6
+    assert abs(x['factor'] - 2 * sum(r > 0 for r in every) / sum(r < 0 for r in every)) < 1e-6 and round(x['low'], 2) == count(every, Z90)[5] == f['r'][1], 'as the page and the journal tell it'
+    assert all(abs(a - b) < 1e-6 for a, b in zip(proof([f['sums']]).values(), x.values())), 'the whole is what its coins are together'
+    assert not unproven(x) and proof_said(x).startswith('MET: expectancy +0.')
+    of = lambda win, w, lost: proof([[w + lost, win * w - lost, win * win * w + lost, 1.5 * win * w, 1.5 * lost]])          # noqa: E731
+    assert unproven(of(2., 40, 60)) == ['the lower end of the expectancy is not above 0', 'the strength of the evidence is 1.35, not 3']
+    assert unproven(of(1.2, 5400, 4600)) == [] and unproven(of(1.2, 5000, 5000)) == ['the profit factor is 1.20, not 1.3'], 'many trades prove a small edge, and it stays a small one'
+    assert unproven(of(2., 30, 70))[0] == 'the expectancy is not above 0' and 'the lower end' not in str(unproven(of(2., 30, 70)))
+    # "3.0, not 3" (claude-8, 2026-12-31): a figure short of what is asked is never rounded up to it
+    assert unproven(proof([[100, 30., 108.132, 129.96, 100.]])) == ['the strength of the evidence is 2.99, not 3', 'the profit factor is 1.29, not 1.3']
+    assert 'too few to tell' in unproven(of(2., 4, 0))[0] and unproven(of(2., 9, 0)) == ['the strength of the evidence cannot be told: every trade made the same'] and proof([None, [1, 1, 1, 1, 0]]) is None and proof([]) is None
+    assert 'have it counted again' in proof_said(None) and proof_said(of(2., 4, 0)).startswith('NOT MET: 4 trades, too few')

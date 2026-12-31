@@ -71,7 +71,7 @@ function keptValues(alertId: string, from: number, tail: readonly Values[]): (i:
     share, and the signal and the message values of the bars the state has not read yet (`from` on: those after `floor`,
     always the newest bar). Before `from` the signal is 0 and `values` throws: step never reads there, and the loop reads
     an alert again when its state went back. */
-export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits, before?: Began | null): { e: Evaluated; prev: AlertState['prev']; floor: string; dark: boolean } {
+export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits, before?: Began | null): { e: Evaluated; prev: AlertState['prev']; floor: string; dark: boolean; never: boolean } {
   const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
   const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
   // each condition's signal on the bars from `from` (conditions.ts ReadContext.from), and their AND there
@@ -96,7 +96,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
       const t = touched(a.conditions, f, i, (minute ? before : state.began)!, limits); if (t) touch.set(i, t);
     }
   const cut = dataDays ? 0 : Math.max(0, from - 1), part = <T>(x: ArrayLike<T> & { slice(a: number): unknown }) => cut ? x.slice(cut) as typeof x : x;
-  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark) };
+  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark), never: !a.reads_flow && reads.some(r => r.never) };
 }
 
 /** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
@@ -128,7 +128,7 @@ export class Evaluator {
     catch (e) { const why = e instanceof BlindError ? e.why : null; return why === 'no_contract' ? `${name} has no futures contract whose figures are recorded, so an alert on them could never ring.` : why === 'no_data' ? `There are no ${timeframe} candles of ${name} to read.` : null }
     if (!f) return isAsset(ticker) ? null : `There are no ${timeframe} candles of ${name} to read.`;
     const n = f.keys.length, r = evaluate(h, f, null, this.o.limits); for (const c of f.built()) releaseCalc(c);
-    return !r.dark ? null : `${name} has ${n.toLocaleString('en-US')} candles on ${timeframe}, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's settings.`;
+    return !r.never ? null : `${name} has ${n.toLocaleString('en-US')} candles on ${timeframe}, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's settings.`;
   }
   /** the alerts of a (ticker, timeframe) that could not be read at all */
   private unread(items: readonly [Site, HeldAlert][], why: Blind, now: number, e?: Error): void { for (const [site, a] of items) this.sites.see(site, a.alert_id, why, now, e?.message) }

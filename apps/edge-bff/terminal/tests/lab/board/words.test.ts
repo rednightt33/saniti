@@ -20,6 +20,9 @@ describe('the words of the board', () => {
       expect(pane.under.length + pane.over.length, what).toBeGreaterThan(0); for (const l of [...pane.under, ...pane.over]) { expect(l.k in s.raw || ['away', 'up', 'lo'].includes(l.k), `${what} ${l.k}`).toBe(true); if (l.palette) expect(l.from! in s.raw, `${what} ${l.k} colours`).toBe(true) }
     }
   });
+  it('Exhaustion: its bars and the two lines of the mark, without the dots that stand on the Terminal\'s price', () => {
+    const p = defaultsOf('dv_exhaustion'); expect(paneOf('dv_exhaustion', 'BTC', '1h', p).under.map(l => [l.k, l.bars, l.limit])).toEqual([['buy', true, false], ['sell', true, false], ['up', false, true], ['lo', false, true]]); expect(figureText('dv_exhaustion', 'BTC', '1h', p, 'sell', -3)).toBe('3 signs');
+  });
   it('names a figure as the Terminal writes it', () => {
     const f = (key: string, k: string, v: number, x = {}) => figureText(key, 'BTC', '1h', { ...defaultsOf(key), ...x }, k, v);
     expect(f('dv_liquidations', 'short', 797240)).toBe('$797.24K'); expect(f('rsi', 'rsi', 81.44)).toBe('81.4'); expect(f('ema', 'away', 3.704)).toBe('+3.70%'); expect(f('alpha_price_structure_v2', 'away', -1.854)).toBe('−1.85%'); expect(f('rsi', 'rsi', null as any)).toBe('–');

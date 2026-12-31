@@ -353,7 +353,7 @@ names what to measure.
   0; a locked or refused file read as an empty one; a guard around the fetch but not the parsing.
 - **Detect (measured).** A poison probe (a field of some bars set to missing: the Screener generator's), an empty view, a
   view past the last data date, a refused file, in the unit tests and the page check.
-- **Examples.** M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
+- **Examples.** M1824 (a count of 0 on a week chart where four of five signs had no 300 candles), M1825 (a percentile of a series that is mostly zero: 8 cents "unusual"; try a limit on the quietest coin), M791 (FL19/FL20's internal `_noPos` array counted as a value by the broker-free probe), M565, M713, M735, M744, M732, M747, M634, M719, M725, M487, M515 (F1); ledger `check/C1207/C1207-A05`,
   `C1207-C03`, `C1207-F02`, `C1207-F03`, `C1207-F04`, `C1207-I03`, `3f/SERVE-4`, `3f/SERVE-8`,
   `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`.
 
@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -1591,6 +1591,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1767 | An alert nobody was reading stood there as "Active", and the watcher was silent | KS-45 |
 | M1768 | A drawn line was read at another height than the chart shows it, or not at all | KS-17 |
 | M1769 | Alerts that could never fire were accepted; the level of a running total moved with the files | KS-22, KS-19 |
+| M1770 | "3 candles ago" read as "in the last 3 candles", "at least 9 candles ago" not to be asked | KS-44 |
+| M1771 | An average price for a whole sector answered with "cannot"; foreign clients of brokers read as a buyer beside them | KS-44, KS-35 |
 | M1772 | Prices of cheap coins were written 0, or as the same number | KS-15, KS-21 |
 | M1773 | Open chart of a coin's alert did nothing; a message's link opened the timeframe used last | KS-23, KS-41 |
 | M1774 | Of alerts that fired together one was announced; "sent" was written for notices nobody got | KS-45 |
@@ -1603,6 +1605,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1781 | A price that touched its level between two readings, and came back, was never alerted | KS-45, KS-19 |
 | M1782 | Setting a chart to another unit rewrote the alerts and kept their numbers | KS-24 |
 | M1783 | While the price feed was away the clock closed candles with half their trades | KS-45, KS-18 |
+| M1785 | "Which broker bought most of a sector's stocks" answered with "cannot", the figures being there | KS-44 |
+| M1786 | "Paling banyak dibeli" without "asing" as soon as the days stood before it | KS-21 |
+| M1787 | The model was told how to fill the form and nowhere what the data is; two rules contradicted each other | KS-44, KS-23 |
 | M1790 | Positions counted from hours where the rule stands on 5 minutes: another figure in every timeframe (audit of five, 2026-12-30) | KS-17 |
 | M1791 | A bar drawn under zero read as a small figure: the largest came last (audit of five, 2026-12-30) | KS-21 |
 | M1792 | A condition on longer candles read the whole candle while it was still open (audit of five, 2026-12-30) | KS-18 |
@@ -1615,6 +1620,32 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1799 | A press lost because the figure under it was written anew while it lasted | KS-10 |
 | M1800 | The crosshair gone after a tap that also chose something: the browser's own mousemove after a touch taken for a mouse | KS-10 |
 | M1801 | A window opened from the phone's panel lay under that panel, unseen | KS-08 |
+| M1804 | "Industri telekomunikasi" read as one of two telecommunication industries | KS-44 |
+| M1805 | A table's note counted to a day after its figures end | KS-21, KS-23 |
+| M1806 | "Kapan AK beli unusual?" told as not there: the word was held to an indicator that knows no single broker | KS-44 |
+| M1807 | The declared Railway configuration behind the live one: applying it would delete the beta's engine | KS-23 |
+| M1808 | A question of how low a figure went between two crossings: no kind of answer has a place for it | KS-44 |
+| M1809 | A sequence of events screened over 20 days or over 5, and "divergence" as one of two figures, by the wording alone | KS-44 |
+| M1810 | "Net sell" told as open to four readings where the question names the seller | KS-21 |
+| M1811 | The side a question asks for read as the other side it names | KS-44 |
+| M1812 | An answer that was cut off taken before a whole one still being written, because it came first: the question then told as one that cannot be answered | KS-24 |
+| M1813 | A thing to take off called by its name on the page, and another taken off: the reader knew it by the name of its form | KS-44, KS-21 |
+| M1814 | An average price over shares of before and after a split, the status that said so not read | KS-21, KS-24 |
+| M1815 | What one answer can show refused beside another; a table that cannot be put in the order of its own column | KS-24, KS-44 |
+| M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
+| M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
+| M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
+| M1819 | "Asing lewat YP" told and drawn of all of YP's clients: a setting one of two sources does not know | KS-44, KS-24 |
+| M1820 | "Rp 2,156 triliun": one of the two marks of a number turned to Indonesian | KS-21, KS-07 |
+| M1821 | Two figures of opposite signs held against each other: no answer after 51 s, for "minus" is true of all of them; a condition added to a list refused by its form | KS-44, KS-26 |
+| M1822 | The day's money looked at in one step and booked in a later one: 30 questions at once found it unspent | KS-22 |
+| M1823 | "Paling sering beli" answered with who bought most, without a word | KS-44, KS-21 |
+| M1824 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
+| M1825 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
+| M1826 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
+| M1827 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
+| M1829 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
+| M1830 | Two checks of main red for most of a day: a commit made on live alone, a key left in a list | KS-29, KS-31 |
 
 ### Checker findings with no ERRORS entry
 

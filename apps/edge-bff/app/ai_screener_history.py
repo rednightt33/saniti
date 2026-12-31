@@ -19,7 +19,7 @@ logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 TICKER, STAMP = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,39}\Z'), re.compile(r'\d{4}-\d\d-\d\d(T\d\d:\d\d)?\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
-KINDS = ('screen', 'table', 'days', 'stock', 'test')     # answers with a request the service works out again
+KINDS = ('screen', 'table', 'days', 'stock', 'test', 'measure')     # answers with a request the service works out again
 WORDS = {'cannot': ('missing', 'note', 'next'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
@@ -48,6 +48,10 @@ def turn_of(question, answer):
         turn['ask'] = answer.get('ask')
     if answer['kind'] == 'table':
         turn.update(table=answer.get('table'), top=named(answer.get('data') or {}))
+        return turn
+    if answer['kind'] == 'measure':                      # the calculator: the parts of its question (EXEC UD1087)
+        of = (answer.get('measure') or {}).get('of') or []
+        turn.update(measure=answer.get('measure'), top=[t for t in of if t != 'IHSG'][:3])
         return turn
     if answer['kind'] == 'test':
         only = ((answer.get('ask') or {}).get('uni') or {}).get('only') or []
@@ -90,6 +94,8 @@ def named(data):
     rows = data.get('rows') or []
     if data.get('shape') == 'groups':
         return [x[0] for x in (rows[0].get('first') or [] if rows else [])][:3]
+    if data.get('kind'):                                        # rows of days, of sectors or of brokers (EXEC UD1092): no stock is named by them
+        return []
     return (data.get('names') or [r['t'] for r in rows or data.get('stocks') or []])[:3]
 
 

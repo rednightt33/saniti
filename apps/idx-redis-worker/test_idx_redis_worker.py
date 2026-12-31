@@ -237,7 +237,7 @@ def test_clock_closes_at_the_bar_end_plus_feed_delay_plus_grace():
 
 
 def test_the_clock_closes_a_bar_only_as_far_as_the_feed_was_heard():
-    """ERRORS M1771: while the feed is away a bar stays live; a derived one goes by the socket of the bars it is made of."""
+    """ERRORS M1783: while the feed is away a bar stays live; a derived one goes by the socket of the bars it is made of."""
     state, late = planned(), at(16)
     for tf in ("5m", w.DERIVED_FROM):
         feed(state, tf, "BBCA", [bar(at(h, m), 100, 101, 99, 100, 10) for h in (9, 10, 11) for m in (0, 15, 30, 45)])

@@ -760,6 +760,8 @@ body{font-variant-numeric:tabular-nums}
 .idlg-info{margin:-6px 0 12px;font-size:12px;line-height:1.5;color:var(--text-3)}
 .idlg-body{max-height:min(52vh,430px);overflow:auto;margin:0 -6px;padding-left:6px;padding-right:6px}
 .idlg-row.compact{min-height:46px}
+/* the name of the settings that follow, where a registry groups them (`group`) */
+.idlg-group{margin:12px 0 0;padding-top:14px;border-top:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text-3)}
 .idlg-row>span:first-child[title]{text-decoration:underline dotted var(--border);text-underline-offset:4px;cursor:help}
 .idlg-lab{display:inline-flex;align-items:center;gap:10px}
 .idlg-ctl{display:inline-flex;align-items:center;gap:8px}

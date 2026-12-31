@@ -9,15 +9,15 @@ import { createHash } from 'node:crypto';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { universeAttributes, tickerCalc, type TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { readPast, readSeries } from './build.ts';
-import { KEEP, bindAll, compute, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
+import { KEEP, bindAll, compute, everyBar, onFrame, reader, widthOf, type Bound, type SeriesDef } from './calc.ts';
 import { USUAL_PAST, exactly } from './exact.ts';
 import { flowDefaults } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { periodOf } from './flows.ts';
-import { PAST_WHEN, type Ind, type PastKind } from './keys.ts';
+import { PAST_WHEN, WITHIN, type Ind, type PastKind } from './keys.ts';
 import { A_SERIES, charge } from './charge.ts';
 import { flowRef, matters, needOf, netFigure, type FlowRef, type NetFrom, type NetNeed } from './net.ts';
 import { INDEX, type Bars } from './prices.ts';
-import { Screener, type Cond } from './screen.ts';
+import { ON, Screener, type Cond } from './screen.ts';
 import { drawnAs } from './states.ts';
 import { LONG, codesOf, sumsOf } from './sums.ts';
 import type { Table } from './table.ts';
@@ -47,7 +47,7 @@ export const isPrice = (key: string): boolean => tech().has(key) || mine.get(key
 const mine = new Map<string, SeriesDef>(), MOST_MINE = 400; 
 const seriesOf = (k: string): SeriesDef | undefined => tech().get(k) ?? mine.get(k) ?? flowing().get(k), partsOf = (key: string): { k: string; tf?: string; past?: PastKind } => { const [, k, tf, past] = /^(.*?)(?:\^([^!]+))?(?:!(\w+))?$/.exec(key)!; return { k, ...(tf ? { tf } : {}), ...(past ? { past: past as PastKind } : {}) } };
 /** a series of a stock's prices by its name: one of the table's list or one of these, also held against its own past */
-const defAt = (k: string, past?: PastKind): SeriesDef | undefined => { const d = seriesOf(k); return !d || !past ? d : past === 'sd' && d.kind === 'num' ? { ...d, key: `${k}!sd`, kind: 'past', past: ['sd', USUAL_PAST.sd[1]] } : undefined };
+const defAt = (k: string, past?: PastKind): SeriesDef | undefined => { const d = seriesOf(k); return !d || !past ? d : (past as string) === ON ? d.kind === 'line' || d.kind === 'sig' ? { ...d, key: `${k}!${ON}` } : undefined : past === 'sd' && d.kind === 'num' ? { ...d, key: `${k}!sd`, kind: 'past', past: ['sd', USUAL_PAST.sd[1]] } : undefined };
 /** what a series reads, whatever it is called: its indicators with every setting they have */
 function readsOf(d: SeriesDef): string { const walk = (x0: any): any => { if (Array.isArray(x0)) return x0.map(walk); if (!x0 || typeof x0 !== 'object') return x0; const r = x0.kind === 'indicator' && (BY_ID as any)[x0.indicator], x = r ? { ...x0, params: resolveParams(r, x0.params ?? {}) } : x0.kind === 'flow' ? { ...x0, params: { ...flowDefaults(x0.metric), ...x0.params } } : x0; return Object.fromEntries(Object.keys(x).sort().map(k => [k, walk(x[k])])) }, { key: _, ...x } = d; return JSON.stringify(walk(x)) }
 let reads: Map<string, string> | null = null; const sameAs = (r: string): string | undefined => (reads ??= new Map([...tech().values(), ...flowing().values()].reverse().map(d => [readsOf(d), d.key]))).get(r);
@@ -73,6 +73,13 @@ export function boundTo(keys: readonly string[], bars: Bars, to: number, tf?: st
   const defs = keys.flatMap(k => { const y = partsOf(k); return defAt(y.k, y.past) ?? [] }), idx = bars.bars(INDEX, to), long = tf ? LONG[tf] : null; return bindAll(long ? onFrame(defs, readSeries().day, tf!, { through: '', per_year: long.per_year, window: Infinity }) : defs, { capBudgetMs: 1e9, index: long ? longer(idx, long.every) : idx, withinMax: 130 } as any).bound;
 }
 
+/** what `ON` holds of a line: crossed above, crossed below, stood above, stood below; of a signal the first alone */
+const SIDES = 4;
+/** On which of its newest days a line crossed or stood on a side, or a signal was on: a bit for each day, the newest first. Twenty of them are a whole number that a Float32 holds exactly */
+function eachDay(b: Bound, r: ReturnType<typeof reader>, at: number): Float32Array {
+  const e = everyBar(b, r.t, r.full), out = new Float32Array(SIDES).fill(NaN), bits = (is: (i: number) => unknown) => { let m = 0; for (let d = 0; d < WITHIN && at - d >= 0; d++) if (is(at - d)) m |= 1 << d; return m };
+  if (e.side) [e.up!, e.down!, (i: number) => e.side!(i) & 1, (i: number) => e.side!(i) & 2].forEach((is, k) => { out[k] = bits(is) }); else if (e.on?.length) out[0] = bits(i => e.on!.some(s => s[i])); return out;
+}
 /** The series that are made when they are asked for, of one Screener */
 export class Made {
   private has = new Map<string, Block | null>(); private bars: Bars; private to: number; private names: readonly string[]; /** the day's own figures too, not the longer candles' alone */ private all: boolean; private own: ReadonlyMap<string, Float32Array>;
@@ -91,7 +98,7 @@ export class Made {
   /** the name a series that was made is kept under: one of the broker sums belongs to the days they had */
   private at(key: string): string { return flowRef(seriesOf(partsOf(key).k)) ? `${key} ${this.net?.()?.flows.id}` : key }
   /** over how many days a series is made here; 0: it is not */
-  width(key: string): number { const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= readSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
+  width(key: string): number { const { k, tf, past } = partsOf(key); if (flowRef(seriesOf(k))) return (this.all || k.includes('*')) && this.sums(key) ? past ? PAST_WHEN : KEEP : 0; if (tf ? !(tf in LONG) || k in (dayOnly ??= readSeries().day) : !this.all && !past && !mine.has(k)) return 0; const d = defAt(k, past); return d ? (past as string) === ON ? SIDES : widthOf(d) : !tf && this.own.has(k) ? 1 : 0 }
   /** the name of a condition's series with settings of its own */
   named(...x: Parameters<typeof ownSeries>): string | null { const k = ownSeries(...x); return k?.includes('*') && !this.width(k) ? null : k }
   keys(): string[] { return this.all ? [...tech().keys(), ...this.own.keys(), ...firsts().filter(k => this.sums(k))] : [] }
@@ -107,8 +114,8 @@ export class Made {
   make(key: string): Promise<void> { return alone(async () => {
     const kept = this.at(key); if (this.has.has(kept)) return; const keep = (x: Block | null) => { if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(kept, x) }, y = this.summed(key); if (y) return keep(await netFigure(y.ref, y.need, y.from, KEEP, y.past, pause()));
     const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
-    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
-    const m = all.length, v = new Float32Array(m * (b?.width ?? 0)); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: b.width } : null) }) }
+    if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = (past as string) === ON ? eachDay(b, r, x.dates.length - 1) : new Float32Array(b.width); if ((past as string) !== ON) compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
+    const m = all.length, width = (past as string) === ON ? SIDES : b?.width ?? 0, v = new Float32Array(m * width); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: width } : null) }) }
 }
 /** answers a question, making what it lacks: it is asked again for each series that was not there */
 export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> { for (let n = 0; ; n++) try { return await work() } catch (e) { if (!(e instanceof Later) || !S.made || n > 60) throw e; charge(A_SERIES); await S.made.make(e.key) } }
