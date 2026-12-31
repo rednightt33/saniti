@@ -82307,6 +82307,58 @@
    "author_test": "By its author only.",
    "recheck_action": "Count the signs apart on shares of each kind (large, seldom traded, new, suspended, after a split), D, W, M and intraday; each filter alone and together; the names and Rupiah of an absorption against the broker table; both marks where many stand close, on a phone, in the dark theme and in several charts.",
    "evidence": "verification/exhaustion_mockup/shares/, terminal/tests/lab/shares/"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "fde5428b2"
+   ],
+   "area": "Terminal: indikator futures koin",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1831"
+   ],
+   "key": "errors/M1831",
+   "finding_id": "M1831",
+   "title": "A choice made with buttons did not bring, or take away, the settings that hang on it",
+   "finding": "CVD Futures with \"Cumulative\" chosen kept asking for \"Rolling candles\" until its settings were closed and opened again.",
+   "fix_note": "ERRORS M1831, Solution",
+   "author_test": "By its author only: derivatives_check path 20",
+   "recheck_action": "On every indicator with a choice of buttons, coins and shares: press each choice and compare the settings shown with those after closing and opening; the focus, the keyboard, a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1831"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "fde5428b2"
+   ],
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1102",
+   "finding_id": "UD1102",
+   "title": "Breakout Quality for coins and shares, and Absorption for shares",
+   "finding": "DV21 on a coin and FL902 on a share: a close beyond a resistance or a support (V1: the high or low of 20 candles; V2: the swings of EDGE Price Structure V2), five supports, whether it held, the retest and, for coins, the crowded funding beside the score; the levels and marks on the price. FL903 on a share: the days a large HAKA or HAKI hardly moved the price, and the brokers that took it in.",
+   "fix_note": "EXEC EXEC-BREAKOUT-ABSORB",
+   "author_test": "By its author only.",
+   "recheck_action": "Count breakouts, supports, retests and absorbed days apart on coins and shares of each kind (large, seldom traded, new, suspended, after a split), every timeframe; each setting and filter alone and together; the levels against EDGE Price Structure V2 drawn beside it; the three indicators with marks together; a phone, the dark theme, several charts.",
+   "evidence": "verification/breakout_mockup/, terminal/tests/calc/breakout.test.ts, terminal/tests/lab/shares/breakout_absorption.test.ts"
   }
  ]
 }

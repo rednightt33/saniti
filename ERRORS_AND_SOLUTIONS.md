@@ -24808,6 +24808,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
 - **Status.** Fixed.
 - **Again 2026-12-30** (`758e0fdf7`, the branch of the AI Screener, `docs/known-slop/KNOWN_SLOP.md` alone, put right minutes later): the list of the conflicted files was printed by the same command that joined one of them and committed. Neither the catalogue's test nor the ledger's sees the marks. A merge that conflicts ends the command; the files are joined, then `git diff --check` and the commit in the next.
+- **Again 2026-12-31** (`3a531f88f`, the branch of Exhaustion, four record files, put right minutes later in `befba697b`): the joining script stopped at its own check and `git commit` after it ran. A rule in words did not hold three times, so a test reads it now: `scripts/tests/test_no_conflict_marks.py`, in the workflow of the records on every push. It does not stop a commit; it makes one seen.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
 ### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
@@ -25976,6 +25977,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `fde5428b2`, on the branch; tested by its author only)
+
+- **Symptom:** on the beta, CVD Futures with "Cumulative" chosen kept asking for "Rolling candles", which it does not read, until its settings were closed and opened again; the other way round the setting it does read was not there.
+- **Verified root cause:** a field drawn as buttons changed its value and nothing else (`indicators.ts` `segField`), where a switch and a list draw the settings again when another field appears or goes (D25). Seen on `main` `89ecf9ca6` with the same check that is green on the branch.
+- **General class:** one rule of a form written for each kind of field, and left out of the kind that came later.
+- **Solution (permanent):** the buttons follow the rule of the switch: where the fields shown change, the settings are drawn again and the pressed button keeps the focus.
+- **Covers:** every indicator with a choice of buttons, coins and shares. **Not:** fields outside the indicator's settings window.
+- **Verified:** `derivatives_check.mjs` path 20 compares the settings after the choice with the settings when they are opened again (CVD: Cumulative), and both ways for V1 and V2 of a breakout.
+- **Lesson:** a new kind of field is tried with a setting that depends on it.
+
 ### M1830 — Two checks of `main` stood red for most of a day, so a new fault in them would not have been seen (found 2026-12-31 by the agent in the one reading of CI; fixed the same day in `4651a09be` and `35ed95c72`, on the beta since 2026-12-31 (`85d6d8ff3`); tested by its author only)
 
 - **Symptom:** "Record statuses" failed two tests on every commit of `main`, the suite of `edge-bff` one (`test_every_registry_entry_is_used`: `aitr.result`).

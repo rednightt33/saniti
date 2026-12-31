@@ -1469,7 +1469,8 @@ export function initIndicators(ctx: Ctx) {
         if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
         if(!pt.plugin) { pt.plugin = pt.o.count ? putMarks(host) : L.createSeriesMarkers(host, []); pt.host = host }
         /* `count`: what is marked is a number of signs, drawn as the setting `mark_style` says (app/signMarks.ts) */
-        if(pt.o.count) { pt.plugin.set(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ i, v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao) }] : []) : [], { style:p.mark_style === 'Boxes' ? 'Boxes' : 'Badge', of:inst.def.markOf?.(p) ?? 5 }); return }
+        if(pt.o.count) { pt.plugin.set(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ i, v, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao), ...(pt.o.paleFrom ? { pale:inst.disp[pt.o.paleFrom]?.[i] === 1 } : {}), ...(pt.o.warnFrom ? { warn:inst.disp[pt.o.warnFrom]?.[i] === 1 } : {}), ...(inst.def.markText ? { text:inst.def.markText(i, inst.raw, p) } : {}) }] : []) : [], { style:p.mark_style === 'Boxes' ? 'Boxes' : 'Badge', of:inst.def.markOf?.(p) ?? 5 },
+          vis && inst.def.levelsOf ? inst.def.levelsOf(inst.raw, p).map(l => ({ ...l, color:l.up ? s.color : (s.color2 || s.color) })) : []); return }
         pt.series.priceScale().applyOptions({ scaleMargins:{ top:0, bottom:0 }, visible:false });
         setPoints(pt.series, vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
         setOptions(pt.series, { visible:vis && column });
@@ -2778,7 +2779,8 @@ export function initIndicators(ctx: Ctx) {
       const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = f.label; if(f.hint) lab.title = f.hint;
       const seg = segPill(f.key, f.options.map(o => ({ v:String(o), text:f.labels?.[o] ?? String(o) })), String(store_[f.key]), v => {
         const b = seg.querySelector(`button[data-v="${CSS.escape(v)}"]`) as HTMLElement | null;
-        if(v !== String(store_[f.key])) { store_[f.key] = typeof f.options[0] === 'number' ? +v : v; pressSeg(seg, v); live(recomputes) }
+        if(v !== String(store_[f.key])) { const at = shownFields(); store_[f.key] = typeof f.options[0] === 'number' ? +v : v; pressSeg(seg, v); live(recomputes);
+          if(recomputes && shownFields() !== at) { paint(); (body.querySelector(`.idlg-seg[data-key="${f.key}"] button[data-v="${CSS.escape(v)}"]`) as HTMLElement | null)?.focus(); return } }      // the fields this choice shows, as a switch does (D25)
         b?.focus() });
       seg.setAttribute('aria-labelledby', lab.id);
       wrap.append(lab, seg);

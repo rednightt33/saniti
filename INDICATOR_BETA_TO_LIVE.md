@@ -289,7 +289,7 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
 
 ## A lab Flow indicator (FL..)
 
-**On the Terminal's beta alone, and nowhere else** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
+**On the Terminal's beta alone, and nowhere else** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901, then FL902 and FL903): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
 `calc/` and `src/lab/` stay as they are, so the Screener, the Backtest and the alert engine neither offer it nor change version. Ids of 900 and more are of this list. It has no alert (`noAlert`): for that, and for the Screener and the Backtest, it enters by the steps below.
 
 Built 2026-11-23, step 3 of the user's sequence ("Satu batasan yang masih ada: indikator Flow (FL) baru belum bisa
