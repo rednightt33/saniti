@@ -1675,6 +1675,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
+| M1871 | One class name for a row of a window and for words only a screen reader hears: the rows 1 by 1 pixel | KS-24, KS-29 |
+| M1872 | Every value of the past held for every rule: the process out of memory at some fifty | KS-13 |
+| M1874 | The score of an hour ago made with a candle that still ran then | KS-18 |
+| M1875 | A chart asked first took the signals from the table's answer | KS-20 |
 | M1877 | On a touch screen the mark of the open tab stood over its word | KS-08 |
 | M1878 | Brokers can be ranked by net buying alone, though the loss of each is kept | KS-24 |
 | M1879 | One timeframe for all conditions of a mark; daily read on the chart's own candles without a word | KS-24, KS-44 |
