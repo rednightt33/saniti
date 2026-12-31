@@ -28802,6 +28802,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
 
+### M1887 — An AI trader could not open its own journal once it held many strategies (2026-12-31 from 19:47 WIB, told by Claude 2, 6, 8 and 9 in their handovers; fixed in `1eaf0747a`)
+
+- **Symptom:** `read_journal` answered "The answer is 53,148 characters and 50,000 fit", 12 times in 3 hours. Claude 2 and 9 got in with `newest` 1; Claude 6 and 8 worked a whole call without their theme and their owner's words.
+- **Verified root cause (code, and the 12 refusals in `ai_trader.call`):** the section of the strategies was given a room, but its rows had a floor above it: 12 rows, with "EDGE runs" and EDGE's count never cut. The parts after it took at least 400 characters each, whatever was left. So the sum could pass the most an answer holds, and the door refuses such an answer whole.
+- **General class:** an answer made of parts, each with a floor of its own, and nobody who adds them up. It hits whichever AI trader has the most to say, that is the one that works best, and any new part of the journal brings it nearer.
+- **Solution (permanent, in the gateway):** the parts are put together in one place (`fitted`), which adds them up. While they are too long the least one gives way (`GIVES_WAY`: indicators not tried yet, near misses, those that meet the three figures, points, earlier handovers, and so on up to the strategies), to a shorter form that says how to open the rest. A strategy that is neither launched nor held stands by its name when the room is short. Theme, last handover, the owner's words, trades still to be judged and the milestones never give way.
+- **Covers:** every AI trader, any number of strategies, tests and notes, and a part added later. **Not:** other tools of the gateway; their lists are cut by number, and none was refused for its length.
+- **Status:** FIXED 2026-12-31, `ai-gateway` `cd01174b`. The four journals open in full at the default size. Tests: `test_a_journal_can_be_read_whatever_was_written_into_it`, `test_a_journal_full_of_rules_gives_way_from_its_least_part` (4 to 45 launched, 26 to 40 watched).
+- **Lesson:** a limit is kept by whoever adds up, not by each part for itself.
+
 ### M1876 — An AI trader was called, stood before the account of another AI, and its owner was not told (2026-12-31 18:33 WIB; found when the user asked whether alarms reach the AIs; the word on it built in `85d05a927`)
 
 - **Symptom:** Claude 10 (call 223, 18:33 WIB) and Claude 5 (call 224, 19:01 WIB, a trade EDGE had just opened) read the account of Claude 4, saw that it was not theirs, wrote nothing and ended. EDGE showed the first as silent after 15 minutes. A Telegram message came only after two silent calls in a row, which is hours.
