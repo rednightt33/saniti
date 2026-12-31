@@ -11,6 +11,7 @@ import { partsOf } from '../../edge-bff/shared/screen-parts.ts';
 import { onDays } from './after.ts';
 import type { OnDays, SeriesDef } from './calc.ts';
 import { ours } from './own-words.ts';
+import { unbracketed } from './free-cases.ts';
 import { NoJson, parse, plainly, testOf, type Asked, type Cat, type Said, type SaidCond, type SaidTest } from './chat.ts';
 import { askedFor, exactly, nearestOf, numberOf, wordOf, type Exact } from './exact.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
@@ -129,7 +130,7 @@ function sayCond(b: Book, c: any): any {
   return { i: c.i, f: c.f, set, op: c.st ?? op, v: c.st ? null : c.v ?? null, v2: c.v2 ?? null, within: c.w ?? c.back ?? null, times: c.times ?? null, second: f?.two ? i.p[0].o[c.two]?.t ?? null : null, pick: c.pick || null, tf: DAY, change: c.sh ?? 0, past: c.past ? { sd: 'sd', pct: 'percentile', avg: 'average' }[c.past as 'sd'] ?? c.past : null, by: c.by ? `${c.by.v}${c.by.u}` : null, group: c.g ? String.fromCharCode(96 + Number(String(c.g).slice(1))) : null };
 }
 function condsOf(b: Book, xs: unknown, at = 'conditions'): CoinCond[] {
-  if (!Array.isArray(xs)) no(at, `${at} must be a list.`); const ys = xs as any[]; if (ys.length > MOST) no(at, `${ys.length} conditions; at most ${MOST}.`); const tied = new Map<string, string>(); return ys.map((c, k) => { const x = condOf(b, c, `${at}[${k}].`, `c${k + 1}`), g = String(c.group ?? '').trim().toLowerCase(); if (g && g !== 'null') { if (!tied.has(g)) tied.set(g, `g${tied.size + 1}`); x.g = tied.get(g)! } return x });
+  if (!Array.isArray(xs)) no(at, `${at} must be a list.`); const ys = xs as any[]; if (ys.length > MOST) no(at, `${ys.length} conditions; at most ${MOST}.`); const tied = new Map<string, string>(); return ys.map((c, k) => { if (c?.case) no(`${at}[${k}].case`, 'A kind with a name of its own parts many stocks, and a coin is one market. Write case null.'); const x = condOf(b, c, `${at}[${k}].`, `c${k + 1}`), g = String(c.group ?? '').trim().toLowerCase(); if (g && g !== 'null') { if (!tied.has(g)) tied.set(g, `g${tied.size + 1}`); x.g = tied.get(g)! } return x });
 }
 /** what a history gives back beside the words of a condition: its band by a number, and the settings the chart had */
 const keptOf = (c: CoinCond, was: any): CoinCond => { const l = was?.lim, a = was?.as, n = (x: unknown) => num(x) && x > 0; return { ...c, ...(c.st && l && ['sd', 'pctl', 'avg'].includes(l.kind) ? { lim: { kind: l.kind, ...(n(l.n) ? { n: l.n } : {}), ...(n(l.q) ? { q: l.q } : {}), ...(n(l.k) ? { k: l.k } : {}) } } : {}), ...(a && typeof a === 'object' && !Array.isArray(a) && JSON.stringify(a).length <= 4000 ? { as: a } : {}) } };
@@ -212,7 +213,7 @@ export async function questionOfCoin(q: string, turns: readonly CoinTurn[], b: B
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const said = ours(parse(r.text), [...turns.map(t => t.q), selected, q].join(' ')); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
+      const said = ours(unbracketed(parse(r.text)), [...turns.map(t => t.q), selected, q].join(' ')); language = said.language === 'en' ? 'en' : 'id'; const id = language === 'id', text = (x: unknown, n = 300) => plainly(x, b.cat, n), done = (result: CoinResult): CoinAsked => ({ result, language, calls, refused }), cannot = (note: string, missing: string[] = []): CoinAsked => done({ kind: 'cannot', missing, note }), bareW = standsIn(q, said, bare, k > 0, namesOf, true); if (bareW instanceof Refused) throw bareW;
       const other = [said.stock, ...(said.stocks?.only ?? [])].map(x => String(x ?? '').trim()).find(x => x && !names(c).some(n => same(n, x))); if (other && new RegExp(`(?<![\\p{L}\\d])${other.replace(/[^\p{L}\d]/gu, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(q)) return cannot(id ? `Chat ini menjawab tentang koin di chart. Buka ${other} dulu, lalu tanyakan lagi.` : `This chat answers about the coin on the chart. Open ${other} first and ask again.`);
       if (said.answer === 'cannot' || bareW) return done(cannotOf([...new Set([...(bareW ? bare.map(x => x.said) : []), ...(said.missing ?? []).map(x => text(x, 80)).filter(Boolean)])].slice(0, 6), said.choices, text, () => false, q));
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(x => ({ title: text(x.title, 90), detail: text(x.detail, 160) })).filter(x => x.title).slice(0, 4); if (text(said.question) && choices.length > 1) return done({ kind: 'ask', question: text(said.question), choices }); no('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }

@@ -83144,6 +83144,31 @@
    "from": "fix"
   },
   {
+   "key": "feature/UD1104",
+   "finding_id": "UD1104",
+   "title": "Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption",
+   "errors": [],
+   "finding": "Each output of DV21, FL901, FL902 and FL903 as an alert: the candle it rings on, once, with every trigger, a second condition, the engine away, files late; the window, the message, the Alerts page.",
+   "fix_note": "EXEC EXEC-BREAKOUT-ALERTS",
+   "author_test": "By its author; audited by three agents before the mends (run agents_20261231-breakout).",
+   "recheck_action": "Replay real candles and sessions through the engine and count the firings apart; take the files away and give them back in every order; make each alert in the window on a phone and a laptop, share and coin.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-BREAKOUT-ALERTS; verification/terminal_api/alerts/share_replay, coin_replay",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M1858",
    "finding_id": "M1858",
    "title": "Three indicators of a coin that a share has too could not be added from the Indicators window",
@@ -83198,31 +83223,6 @@
    "from": "fix"
   },
   {
-   "key": "feature/UD1104",
-   "finding_id": "UD1104",
-   "title": "Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption",
-   "errors": [],
-   "finding": "Each output of DV21, FL901, FL902 and FL903 as an alert: the candle it rings on, once, with every trigger, a second condition, the engine away, files late; the window, the message, the Alerts page.",
-   "fix_note": "EXEC EXEC-BREAKOUT-ALERTS",
-   "author_test": "By its author; audited by three agents before the mends (run agents_20261231-breakout).",
-   "recheck_action": "Replay real candles and sessions through the engine and count the firings apart; take the files away and give them back in every order; make each alert in the window on a phone and a laptop, share and coin.",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "EXEC.md EXEC-BREAKOUT-ALERTS; verification/terminal_api/alerts/share_replay, coin_replay",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "to_check",
-   "runs_on": "beta",
-   "execution": "EXEC-BREAKOUT-ALERTS",
-   "area": "Alert: indikator koin dan saham (lab)",
-   "fix_commits": [
-    "30e4ad206"
-   ],
-   "from": "feature"
-  },
-  {
    "key": "feature/UD1107",
    "finding_id": "UD1107",
    "title": "Breakout Quality: the days (candles) without a breakout filled with thin bars",
@@ -83246,6 +83246,32 @@
     "780cb01d0"
    ],
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/screener-UD1106",
+   "finding_id": "UD1106",
+   "title": "Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets",
+   "finding": "The AI Screener, the chat beside a chart and the connector (compare_groups): kinds with names of the person's own (rows, each stock's kind, counted side by side), a limit on a row's figure, a second grouping, and brackets inside brackets or a \"not\" around one.",
+   "fix_commits": [
+    "f0116946d",
+    "b0f0cbaeb"
+   ],
+   "fix_note": "EXEC UD1106; AI_SCREENER.md section 12",
+   "author_test": "By its author only: tests/cases.test.ts (600 brackets against the truth of every case, counts and sums by hand), the pages with real figures of 23 December.",
+   "recheck_action": "Ask each shape in the words of a trader, and what may follow it (\"tampilkan sahamnya\", \"per ukuran juga\", \"yang di atas 42 saja\"); count a kind and a pair by hand from the raw figures; a kind that nobody is of, a stock with a short history, a name with odd signs; the same through the connector, with a named broker of one day in a kind (refused).",
+   "evidence": "EXEC.md UD1106"
   },
   {
    "key": "feature/UD1120",
@@ -83273,6 +83299,87 @@
     "6475528a4"
    ],
    "from": "feature"
+  },
+  {
+   "run": "agent_20261231-sql",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1862"
+   ],
+   "key": "agent_20261231-sql/M1862",
+   "finding_id": "M1862",
+   "title": "CI red: a list of lab items the public-build guard did not know",
+   "finding": "The AI Screener's file for a chart reads terminal/src/app/lab/shares/registry.json, and terminal/tests/lab/coverage.test.mjs failed on main after the deploy.",
+   "fix_commits": [
+    "ba367cde7"
+   ],
+   "fix_note": "ERRORS M1862, Solution",
+   "author_test": "By its author only: the suite, 35 tests.",
+   "recheck_action": "Put a public page in the place of the lab tab and see the test fail; read what the AI Screener's files hold of lab items and what must go before its release.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1862"
+  },
+  {
+   "run": "agent_20261231-sql",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1861"
+   ],
+   "key": "agent_20261231-sql/M1861",
+   "finding_id": "M1861",
+   "title": "A number said of each group read as a condition of the stocks, and a limit lost",
+   "finding": "\"Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?\" was answered with how many stocks below 42 each sector has; \"minimal 10\" was left out and nothing said so.",
+   "fix_commits": [
+    "b0f0cbaeb"
+   ],
+   "fix_note": "ERRORS M1861, Solution",
+   "author_test": "By its author only: the model's own first answer through the service, tests/cases.test.ts.",
+   "recheck_action": "Ask limits on the average, the median and the sum of sectors, industries, indices and kinds in other words; beside them questions that do mean the stocks (\"saham dengan RSI di bawah 40, per sektor\"), which must not be asked twice.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1861"
+  },
+  {
+   "run": "agent_20261231-sql",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1860"
+   ],
+   "key": "agent_20261231-sql/M1860",
+   "finding_id": "M1860",
+   "title": "Two lines of the AI's rules said a thing is not there that another line teaches",
+   "finding": "\"How two stocks move together\" stood among what is not there at all, and of IHSG \"its own price, trend and causes are not there\", while the calculator (\"measure\") tells both.",
+   "fix_commits": [
+    "f0116946d"
+   ],
+   "fix_note": "ERRORS M1860, Solution",
+   "author_test": "By its author only: the text as the model gets it, tests/chat.test.ts and said.test.ts.",
+   "recheck_action": "Read what \"What is not there\" and the line on IHSG say, and ask for each thing they name; ask \"gerak ANTM dan INCO mirip?\" and \"IHSG trennya gimana?\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1860"
   },
   {
    "run": "agent_20261231-own",

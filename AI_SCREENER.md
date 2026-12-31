@@ -402,10 +402,12 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
 
 | Part | What it may be |
 |---|---|
-| its rows (`by`) | each stock; all of them as one; sector, industry, index, owner's group, size; day, week, month, year, day of the week, month of the year; the brokers of one stock |
+| its rows (`by`) | each stock; all of them as one; sector, industry, index, owner's group, size; day, week, month, year, day of the week, month of the year; the brokers of one stock; the kinds the question itself names (`case`) |
+| a second grouping (`and`) | one figure: its values are the columns ("per sektor dan ukuran"), of days too ("per bulan per sektor"); more figures, a limit or a number of rows: each pair is a row |
 | its columns, 12 at most | any figure of the catalog; an answer of the calculator over time (longest, how often, lowest, when ...); an average price; a stock's sector; what each broker did (net, average buy and sell, bought, sold, share) |
 | how several stocks are one (`how`) | sum, average, median, weighted by market cap, share, highest, lowest, how many above 0. Left out, the figure's unit decides: rupiah are added up, an RSI is averaged; what is of one stock alone (a price, a date) is left out of a group and a note says so |
 | order and length | by any of its columns, either end, the first so many |
+| which rows (`above`, `below` of a column) | only those whose figure is past a number, as HAVING does; where none is, the sentence says which is the nearest |
 | of a table of brokers | whose trades (`clients`) and which type of broker (`type`), said once for all its columns |
 
 | File | What stands there |
@@ -413,6 +415,7 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
 | `apps/screener-table/src/free-parts.ts` | the lists above and the shape of a request; a way to part the days that is new in `shared/measure.ts` is a kind of row here by itself |
 | `apps/screener-table/src/free.ts` | checks a request (`freeOf`), works it out (`freeTable`), writes its sentence, its notes and what may be asked next |
 | `apps/screener-table/src/free-said.ts` | what the model wrote turned into a request: a new question (`manyOf`), or **what changes of the answer above** (`changed`); and back to a display there was, where it holds the result (`asBefore`) |
+| `apps/screener-table/src/free-cases.ts` | kinds with names of the person's own, the limit on a row, and brackets inside brackets (below) |
 | `apps/edge-bff/ai_screener/src/panes.ts` | drawn as "figures side by side" are; `kind` names the first column where a row is no stock |
 
 - **What goes on writes only what changes**: `same` true and that part alone. The model is told the columns of the answer above by number ("#2 Foreign net buying"), so "hapus kolom kedua" and "urutkan dari RSI terendah" need no indicator. Every kind of answer that is rows and columns can be gone on from (`baseOf`).
@@ -425,4 +428,17 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
 - **A month or a week the data begins in** has no total: it would be told as the whole month's.
 - **Load** (862 stocks, 2026-12-30): prices and indicators over a year 0.9 to 1.5 s and about 10 MB for the moment; net buying is read off the sums on the engine's disk, not from a file of each stock (5.3 s and 410 MB that way).
 - **Through the connector** (`measure_over_time` with `measure.by` and `stocks`): answers over time of stocks and groups. No brokers as rows, no average price of a broker, a named broker as everywhere (`mayTable` in `said.ts`, held where a request is read and where it is worked out).
+- **Asked like a query** (UD1106, the user 2026-12-31: "pertanyaana agregasi juga bisa? denan filter in, or, not, and, case dan lain2 mirip SQl query"). No SQL is written by the model: it names parts of the form, and every figure stays one the program works out.
+
+| In SQL | In the form |
+|---|---|
+| WHERE, AND, OR | conditions, `logic`, `group` |
+| brackets inside brackets, NOT of a bracket | `where`, the conditions by number: "((1 and 2) or 3) and not (4 and 5)". `unfolded` writes it out into `logic` and `group` before anything reads it, by whichever of the two forms takes fewer conditions, so the chips, the Screener's page and the engine know of no brackets. NOT turns a condition to its other side; one that has none (a ranking, so many days of many) is asked for again |
+| IN, NOT IN, BETWEEN | `stocks` and `without`; op between, outside |
+| GROUP BY one or two | `by`, `and` |
+| CASE WHEN | `case` of a condition: it picks no stock, it says what is of that kind. `by` "case": a row of each, with "Others" and, where a stock has no figure to be judged by, "No figure"; `by` "stock": the kind of each; else each kind is counted in a column. One that fits two stands under the first, and a note says so |
+| COUNT, SUM of CASE WHEN | a figure with `case`: of that kind's stocks alone; i "stocks" is how many, with how "share" in % |
+| HAVING | `above`, `below` of a figure |
+
+  What a kind means here stands as a chip beside its name, and a name the model wrote is escaped wherever it is shown. A kind is told of the newest day: over past days it is a question of how often (`measure`). The connector has the same in `compare_groups` (`ofKinds` in `said.ts`), answered by the one table; without a kind or a limit that tool is as it was. `tests/cases.test.ts` holds it: 600 brackets against the truth of every case there is, counts and sums by hand.
 - **Tests:** `tests/free.test.ts` tries every row with every kind of column, every way against sums by hand, and every kind of answer gone on from.
