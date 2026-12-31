@@ -23,7 +23,7 @@ describe('the indicators of a perpetual contract', () => {
     expect(new Set(list({ market:{} }).map(([, na]) => na))).toEqual(new Set(['No futures data']));
     for (const r of own) expect(fits(needsOf({ reg:r }), M({ later:{} })), r.id).toBe(false);      // a saved list keeps them parked on a stock
   });
-  it('ERRORS M1857: a row is added by its own id, where a coin\'s indicator and a share\'s have one name', () => {
+  it('ERRORS M1858: a row is added by its own id, where a coin\'s indicator and a share\'s have one name', () => {
     const shares = SHARES as any[], flows = { families:[...new Set([...(FLOW as any).families, ...shares.map(r => r.family)])], indicators:[...(FLOW as any).indicators, ...shares] }, rows = menuItems(reg, flows as any, new Set([...ALL_INPUTS, 'asset', 'perp', 'perpSpot'] as any)).filter(i => i.kind !== 'Base'), ids = rows.map(chartId);
     expect(new Set(ids).size).toBe(rows.length); const of = (id: string) => chartId(rows.find(i => i.id === id)!);
     expect(['DV16', 'DV20', 'DV21', 'FL901', 'FL902', 'FL903', 'I01', 'FL17'].map(of)).toEqual(['dv_absorption', 'dv_exhaustion', 'dv_breakout', 'FL901', 'FL902', 'FL903', 'sma', 'FL17']);

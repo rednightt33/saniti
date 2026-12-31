@@ -26,7 +26,7 @@ describe('the blocks of a streak', () => {
   });
 });
 
-describe('the names of the rows of a pane (ERRORS M1858)', () => {
+describe('the names of the rows of a pane (ERRORS M1859)', () => {
   const wide = (w: string) => w.length * 6, say = (names: [string, number | null][], height = 200, room = () => 80) => placed(names, 10, height, room, wide).map(x => [x.text, x.y]);
   it('stand on the middle of their rows, however low the rows are, never pushed off them', () => {
     expect(say([['A', 20], ['B', 34], ['C', 48]])).toEqual([['A', 20], ['B', 34], ['C', 48]]);

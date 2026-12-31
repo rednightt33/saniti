@@ -82982,19 +82982,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1857",
-   "finding_id": "M1857",
+   "key": "errors/M1858",
+   "finding_id": "M1858",
    "title": "Three indicators of a coin that a share has too could not be added from the Indicators window",
    "errors": [
-    "M1857"
+    "M1858"
    ],
    "finding": "The user, on XMRUSDT (crypto): \"Exhaustion could not be added\", \"Breakout Quality could not be added\" in the Terminal's Indicators window.",
-   "fix_note": "ERRORS M1857, Solution",
+   "fix_note": "ERRORS M1858, Solution",
    "author_test": "By its author only: `derivatives_check.mjs` path 25 (every row of the menu pressed on a coin, a coin without a spot pair and a share), `derivatives_view.test.ts`.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1857",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1858",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -83009,19 +83009,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1858",
-   "finding_id": "M1858",
+   "key": "errors/M1859",
+   "finding_id": "M1859",
    "title": "The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows",
    "errors": [
-    "M1858"
+    "M1859"
    ],
    "finding": "The user, on a share's Breakout V2 with Show = Signs: the names at the right (HAKA/HAKI, High volume, Clear break, Brokers join, Foreign joins, Retest) are too large, and \"HAKA/HAKI\" is cut.",
-   "fix_note": "ERRORS M1858, Solution",
+   "fix_note": "ERRORS M1859, Solution",
    "author_test": "By its author only: `derivatives_check.mjs` path 26 (the letters and the rows read from the drawing, two pane heights), `strip_blocks.test.ts`.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1858",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1859",
    "run": "",
    "open_row": "",
    "recheck": [],

@@ -26,7 +26,7 @@ import { FLOW_TEXTS } from '../data/flowMeaning';
 /** na: listed but not available on this instrument, with the words that say why: the row is muted and nothing on it can be
     pressed (EXEC-CRYPTO-PAGES T2, the user 2026-12-25) */
 export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[]; na?: string; why?: string }
-/** ERRORS M1857: the id the chart holds a row's indicator under (indicators.ts DEFS): a Flow indicator's own code, any other's registry key. Never its name: a coin's
+/** ERRORS M1858: the id the chart holds a row's indicator under (indicators.ts DEFS): a Flow indicator's own code, any other's registry key. Never its name: a coin's
     Exhaustion (DV20) and a share's (FL901) have the same one, and the menu added whichever stood last in the list */
 export const chartId = (i: { id: string; key?: string }): string => i.key || i.id;
 /** an instrument without broker data (a coin, a bond): what its Flow rows, families and headings say */

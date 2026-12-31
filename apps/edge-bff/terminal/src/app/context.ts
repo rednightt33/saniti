@@ -156,7 +156,7 @@ export interface VolCtl {
 }
 
 export interface IndSurface {
-  /** by name, for the fixture's old list alone (picker.ts), whose names all differ: two of the live page's indicators may share one (ERRORS M1857), so it is asked by id */
+  /** by name, for the fixture's old list alone (picker.ts), whose names all differ: two of the live page's indicators may share one (ERRORS M1858), so it is asked by id */
   byName: Record<string, string>; tips: Record<string, string>;
   countOf: (id: string) => number; count: () => number; add: (id: string) => unknown; removeAll: () => void;
   onChange: (() => void) | null;

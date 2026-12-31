@@ -731,7 +731,7 @@ export function initIndicators(ctx: Ctx) {
         return mine.length > 0 } })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
-  if(ctx.M.mode !== 'live') DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });   // the fixture's old list only (ERRORS M1857)
+  if(ctx.M.mode !== 'live') DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });   // the fixture's old list only (ERRORS M1858)
 
   /* ---- instances ---- */
   const KEY = 'ml.ind.v1', list = [];

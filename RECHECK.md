@@ -4391,8 +4391,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/V5` | The colour legend's close button stood alone on a second line | `30e4ad206` | beta | M1851 | 0 |
 | `agents_20261231-breakout/V6` | A share's count drawn in 15 px when three panes stand together | `30e4ad206` | beta | M1852 | 0 |
 | `errors/M1853` | The next resistance named on a running candle was the one of the candle after it | `30e4ad206` | beta | M1853 | 0 |
-| `errors/M1857` | Three indicators of a coin that a share has too could not be added from the Indicators window | `7f99962ba` | branch | M1857 | 0 |
-| `errors/M1858` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `b748d6db6` | branch | M1858 | 0 |
+| `errors/M1858` | Three indicators of a coin that a share has too could not be added from the Indicators window | `7f99962ba` | branch | M1858 | 0 |
+| `errors/M1859` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `b748d6db6` | branch | M1859 | 0 |
 
 ### Alert: indikator koin dan saham (lab) (7)
 

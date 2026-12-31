@@ -553,7 +553,7 @@ const paths = {
       feed.push([day(top + 100)]); const rose = await wait(/Breakout up/); feed.push([day(top - 200)]); const fell = await wait(/No breakout/); console.log(`     a share: over the level ${rose} ms, back ${fell} ms`); check('a share\'s breakout follows its running day', top > 0 && [rose, fell].every(x => x !== null && x < 4000), [calm, fell, rose, await told()]); check('no error on the page (a share\'s live breakout)', !q.errors.length, q.errors); await q.context.close();
     } finally { feed.on = false; state.extra = kept }
   },
-  /* ERRORS M1857: a coin's Exhaustion and a share's have one name, and the menu took the other one. Every row the menu offers is pressed, on a coin and on a share: what comes on the chart is that row's own indicator */
+  /* ERRORS M1858: a coin's Exhaustion and a share's have one name, and the menu took the other one. Every row the menu offers is pressed, on a coin and on a share: what comes on the chart is that row's own indicator */
   async 'every row of the menu can be added'() {
     await Promise.all([['CRYPTO:BTC', 'a coin'], ['CRYPTO:TRX', 'a coin without a Binance spot pair'], ['BBRI', 'a share']].map(async ([ticker, of]) => {
       const { page, errors, context } = await open({ ticker, tf:'D', list:[] }); await page.click('#indBtn'); await page.waitForSelector('#indMenu:not([hidden])'); await page.click('#indMenu [data-g="all"]');
@@ -566,7 +566,7 @@ const paths = {
       check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? by.FL901 === 'FL901' && by.FL902 === 'FL902' && by.FL903 === 'FL903' : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
       check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
   },
-  /* the user 2026-12-31 on "HAKA/HAKI ... Retest" (ERRORS M1858): the names were larger than the pane's title and, in a pane of low rows, pushed off them. Read from the drawing: the letters beside the rows, and the rows */
+  /* the user 2026-12-31 on "HAKA/HAKI ... Retest" (ERRORS M1859): the names were larger than the pane's title and, in a pane of low rows, pushed off them. Read from the drawing: the letters beside the rows, and the rows */
   async 'the names of the rows stand on their rows'() {
     const P = { show:'Signs', marks:'Off', level:false, next:false, legend:'Hide' };
     for (const [of, lower] of [['a pane as high as its rows ask', 0], ['a pane made lower by the reader', 130]]) {

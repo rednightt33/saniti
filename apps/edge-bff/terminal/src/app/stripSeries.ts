@@ -119,7 +119,7 @@ export class AxisNames implements LWC.ISeriesPrimitive<LWC.Time> {
   priceAxisViews() { return this.views }
 }
 /** the names of the rows a pane is made of (Signs of Exhaustion and Breakout Quality), beside them on the right axis. Drawn here and not as labels of the axis: those are as large as its figures (12 px beside a title of
-    10) and as high as a badge, so in a pane of low rows the chart pushed them apart and off their rows (the user 2026-12-31; ERRORS M1858). `font`: as large as the pane's title; `clear`: the room the fold chevron leaves beside it, down to its lowest line */
+    10) and as high as a badge, so in a pane of low rows the chart pushed them apart and off their rows (the user 2026-12-31; ERRORS M1859). `font`: as large as the pane's title; `clear`: the room the fold chevron leaves beside it, down to its lowest line */
 export class RowNames implements LWC.ISeriesPrimitive<LWC.Time> {
   private hold: LWC.ISeriesPrimitiveAxisView; private back: any;
   /** `names`: every row of the pane with where it stands now, all of them by one, so none is written over another */
