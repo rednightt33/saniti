@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1146, the words of the Bollinger Bands on Absorption made easier; `screener-table-beta` `117eff97` and `edge-bff` `b5c4ed85`, on `691976974`
+
+- **The user's go:** "untuk katanya dibuat lebih mudah untuk para beginner. Dan langsung deploy.", to "Mau saya lanjutkan memasang perbaikan kata itu ke mesin Screener beta?". The names of the alerts and the settings' hints stand on the beta's page, so that went with it.
+- **Sync:** `main` at `bec75fcd2`, held by the branch; nothing BUILDING, `screener-table-beta` still on this session's `75eed039`.
+- **1. `screener-table-beta` `117eff97`** (CLI upload; it was `75eed039`) SUCCESS, listening 19:16:28 UTC with the table it had (`2026-12-30-75cb36c6e346`: no figure changed). **2. `main` `bec75fcd2` to `691976974`: `edge-bff` `b5c4ed85`** (it was `d175c7a0`) SUCCESS, `/version` read back 19:17 UTC, `/ready` 200. `alert-worker` stays on `8e1331b64` (it reads an alert by its key, never by its name). The live site (`f2f7c047d`) is not touched. No migration, no variable.
+- **Read back** (the connector): the filters are "Spike in selling absorbed" and "Spike in buying absorbed", with the new texts; the same 12 stocks as before.
+- **Way back:** `75eed039` and `d175c7a0`.
+
 ## 2026-12-31 — EXEC UD1146, Bollinger Bands on Absorption (shares and coins, in the chart, the alerts, the coins' board and the new Screener; ERRORS M1941); `screener-table-beta` `75eed039`, `edge-bff` `d175c7a0` and `alert-worker` `c3c53d13` on `8e1331b64`
 
 - **The user's go:** "Pasang ke beta", to "Mau saya pasang Bollinger Bands ke beta sekarang, termasuk mesin alert dan mesin Screener beta?" (asked with the three services, that the alert engine is shared with the live site, and that the live pages do not change).
