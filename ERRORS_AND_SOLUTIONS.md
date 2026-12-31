@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1857 — A strategy that goes to another AI trader would have lost the tests it stands on (found 2026-12-31 by EXEC-AI-TRADER before the strategies of Claude 4 went to Claude 7; fixed in `a9580ff68`)
+
+- **Symptom (none seen, found in the code before the move):** the journal would have said "Never tested coin by coin", and EDGE's count would no longer have known which dates a rule had seen when it was picked.
+- **Verified root cause (code):** a test has a number of its own among all AI traders, but two readers asked for the holder of the strategy too: `store.tested` (`x.trader`) and `replay.HANDED` (the pasts handed out for a test).
+- **General class:** a record looked up by its number and by who holds it now. It can hit whatever changes hands: strategies of an AI that rests, a theme given to another AI.
+- **Solution (permanent):** the number alone says which test; whose it is comes from the test itself.
+- **Covers:** the journal and EDGE's count, for any strategy that moves. **Not:** `find` in the journal and the list of an AI's own tests, which are its own by design; the signals and trades of before, which stay with the AI that made them.
+- **Status:** FIXED 2026-12-31. Tests: `test_a_strategy_that_came_from_another_ai_keeps_the_dates_its_test_had_seen`, and the journal's in `test_the_journal_shows_what_runs_first_and_says_it_from_the_rule`.
+- **Lesson:** before something changes hands, look for every place that asks who holds it.
+
 ### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
 
 - **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
