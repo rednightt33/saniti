@@ -406,9 +406,9 @@ class Keeper:
                 continue
             c.execute('UPDATE edge_bff.strategy_engine SET stopped_told_at = %s WHERE ticker = %s', (when(now) if stopped else None, t['ticker']))
             if settings['telegram']['stopped']:
-                at, of = moment(when(read)), f' of {", ".join(slow["names"])}' if len(t.get('engines') or []) > 1 else ''
+                at, of = moment(when(read if candle is None else read - CANDLE_SECONDS)), f' of {", ".join(slow["names"])}' if len(t.get('engines') or []) > 1 else ''
                 notes.append({'id': f'strategy:engine:{t["ticker"]}:{candle}:{"stopped" if stopped else "back"}', 'ticker': t['symbol'], 'name': 'Strategy engine stopped' if stopped else 'Strategy engine runs again',
-                              'text': (f'The last candle it read closed {at}.' if candle is not None else f'It has read no candle since {at}.') + f' No new signal{of} is read until candles come in again; open paper trades wait too.' if stopped else f'It read the candle that closed {at}.'})
+                              'text': (f'The last candle it read is that of {at}.' if candle is not None else f'It has read no candle since {at}.') + f' No new signal{of} is read until candles come in again; open paper trades wait too.' if stopped else f'It read the candle of {at}.'})
         return out
 
     def follow(self, c, got, setups, settings, clock, notes):

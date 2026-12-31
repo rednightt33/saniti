@@ -180,7 +180,8 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 @container (max-width:740px){.kp{gap:6px}.kc{padding:10px 8px}}
 @media (min-width:1011px){@container (max-width:640px){.kp{grid-template-columns:1.05fr repeat(4,minmax(0,1fr))}}}
 /* the check of 2026-12-31 (ERRORS M1882): a trade list says long or short beside the coin; stop and target stand on two lines where one has no room for both */
-.way .dirc{width:16px;height:16px;padding:0;justify-content:center;vertical-align:-3px}.way .dirc i{font-size:7px}.way .dw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.way{position:relative}
+.way .dirc{width:16px;height:16px;padding:0;justify-content:center;vertical-align:middle;position:relative;top:-1px}#lt td>.slg{vertical-align:middle;position:relative;top:-1px}.way .dirc i{font-size:7px}.way .dw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.way{position:relative}
 .trl{flex-wrap:wrap;gap:0 10px}#lt td small{display:block;font-size:12px;color:var(--text-3)}
 @container (max-width:400px){.trk,.trl{width:88px}}#lt td:has(small){height:auto;padding-top:5px;padding-bottom:5px;line-height:16px}
 @container (max-width:600px){#ot td{padding-top:6px;padding-bottom:6px}}@container (max-width:350px){:is(#ot,#lt) td .slg{display:none}.way{margin-left:-2px}}
+@media (min-width:905px) and (max-width:1100px){.kc small{white-space:normal}}
