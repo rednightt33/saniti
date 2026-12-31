@@ -10,5 +10,5 @@ Cara memakainya:
 - Sebut berapa kombinasi yang dicoba sebelum menemukan yang ini, termasuk pilihan koin, stop, dan target. Makin banyak yang dicoba, makin mudah menemukan yang bagus karena kebetulan.
 - Yang belum lolos jangan dibuang. Simpan dengan launch false: EDGE mengikuti sinyalnya, dan hasil sesudah strategi dipilih adalah bukti yang paling kuat.
 - Strategi yang sudah berjalan tetap berjalan. Bila aturannya diubah, versi barunya dinilai seperti strategi baru.
-- Lolos bukan berarti wajib diluncurkan: Anda dan Statistician tetap menilai.
+- Lolos bukan berarti wajib diluncurkan: {judges} tetap menilai.
 - Trade yang diminta pemilik tidak ditolak EDGE karena syarat ini, tetapi tetap Anda tinjau dengannya (lihat TITIK MASUK DAN STATISTIKNYA).

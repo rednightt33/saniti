@@ -1457,7 +1457,8 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
         count(figures)
         assert 'Save it with launch false' in refuses(gateway, 'save_strategy', said, **s, **go)
     count(proven_by(BTC=(60, 60), HYPE=(8, 10)))
-    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, **go), 'both coins together'
+    said = says(gateway, 'save_strategy', **s, **go)
+    assert 'LAUNCHED: EDGE goes in' in said and re.search(r'The least figures of your owner, on BTC, HYPE together: MET: expectancy \+0\.\d\d R after costs, .* strength of the evidence \d\.\d\d \(at least 3\); profit factor \d\.\d\d \(at least 1\.3\); 138 trades', said), said
     count(proven_by(BTC=(10, 90), HYPE=(1, 10)))
     assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)), 'what is launched goes on'
     # an entry of its own: the coin it is for, whatever the others made

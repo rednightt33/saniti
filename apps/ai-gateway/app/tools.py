@@ -876,7 +876,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         hold_hours = min(hold_hours or (before or {}).get('hold_hours') or most['hold_hours'], most['hold_hours'])
         if lost and (retired or alarms.same_test(old, judged) and hold_hours == before['hold_hours']):
             stands, lost = dict(zip(before['experiments'], before['experiment_rules'])), None
-        launched = not retired and bool(before and before['launched'] if launch is None else launch)
+        launched, least = not retired and bool(before and before['launched'] if launch is None else launch), []
         if launched and not judged:
             raise Refused('To launch it give entry: EDGE goes in by the conditions it can judge itself.')
         weak = launched and most['must_extreme'] and not alarms.extremes(judged, await worker.catalog())
@@ -892,6 +892,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                 x = next((x for c in counts if (x := replayed.proof([c.get(t) for t in goes]))), None)
                 if x is None or replayed.unproven(x):
                     raise Refused(f'To launch it, a new rule meets the least figures of your owner on the coins it goes in on, all their trades together, as EDGE counts them. {replayed.proof_said(x)}. Save it with launch false: its signals are written down and followed, and what they make is the best proof there is.')
+                least = [f'The least figures of your owner, on {", ".join(t.split(":")[1] for t in goes)} together: {replayed.proof_said(x)}.']
             if weighed is None:
                 raise Refused('To launch it also give weighed: how many cases are enough here and why, how many ways were tried, and what you decide.')
             judge(most, weighed)
@@ -911,7 +912,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             return f'{name} v{s["version"]} is saved as retired.' + (f' What it began goes on: {", ".join(f"trade {t["trade_id"]} ({t["side"]} {t["ticker"]}" + (f", waits for {plain(t["enter_at"], 8)})" if waits(t) else ")") for t in left)}. Close it with submit_decision if it should not.' if left else '')
         if judged is None:
             return f'{name} v{s["version"]} is saved, without an entry rule: EDGE cannot tell when it comes true, so it can neither be launched nor followed. Save it again with entry where its rules can be said as conditions.'
-        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it comes true.' + (' None of its conditions is an extreme of a futures or spot figure, which your owner asks for: it goes on as it is, so look for one that helps, test it and save it.' if weak else '') if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
+        return ' '.join([f'{name} v{s["version"]} is saved, {"with the entry rule of the version before" if kept else f"with the conditions of the version before, changed: {moved or "nothing"}" if entry and entry.conditions is None else "and its entry rule is judged from now on"}: {entry_text(judged, await worker.catalog())}', 'LAUNCHED: EDGE goes in by itself whenever it comes true.' + (' None of its conditions is an extreme of a futures or spot figure, which your owner asks for: it goes on as it is, so look for one that helps, test it and save it.' if weak else '') if launched else 'NOT LAUNCHED: its signals are written down and followed, nothing is traded. Save it with launch when you agree to it.', *least, *said, *([f'It stands on no test: experiment {", ".join(map(str, lost))} of the version before was of another rule. Name the test of this one with experiments.'] if lost else []), 'An alarm of yours that stood in for it can go (remove_alarm).'])
 
     # ---- a way of going in, counted by EDGE before anything goes in by it (the user 2026-12-31)
 

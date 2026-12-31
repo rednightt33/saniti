@@ -3,6 +3,7 @@ a trade reads none of it.
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
 import bisect
+import math
 from datetime import date, datetime, timezone
 
 LEAST_GRID = 30                                             # trades below which stops and targets are not compared
@@ -53,13 +54,18 @@ def proof(parts):
     return {'trades': n, 'mean': mean, 'low': None if wide is None else mean - student(n - 1, Z90) * wide, 'strength': mean / wide if wide and wide > 1e-6 else None, 'factor': won / lost if lost else None}
 
 
+def cut(v):
+    """two decimals, never rounded up: a figure short of what is asked does not read as if it were there ("3.0, not 3", claude-8 2026-12-31)"""
+    return math.floor(round(100 * v, 6)) / 100
+
+
 def unproven(x):
     """what of a proof is short of the least figures, in words"""
     if x['low'] is None:
         return [f'{x["trades"]} trades, too few to tell how sure the expectancy is']
     return (['the expectancy is not above 0'] if x['mean'] <= 0 else ['the lower end of the expectancy is not above 0'] if x['low'] <= 0 else []) \
-        + (['the strength of the evidence cannot be told: every trade made the same'] if x['strength'] is None else [f'the strength of the evidence is {x["strength"]:.1f}, not {LEAST_STRENGTH}'] if x['strength'] < LEAST_STRENGTH else []) \
-        + ([f'the profit factor is {x["factor"]:.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+        + (['the strength of the evidence cannot be told: every trade made the same'] if x['strength'] is None else [f'the strength of the evidence is {cut(x["strength"]):.2f}, not {LEAST_STRENGTH}'] if x['strength'] < LEAST_STRENGTH else []) \
+        + ([f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
 
 
 def proof_said(x):
@@ -68,7 +74,7 @@ def proof_said(x):
     if x['low'] is None:
         return f'NOT MET: {unproven(x)[0]}'
     lacks = unproven(x)
-    figures = f'expectancy {x["mean"]:+.2f} R after costs, {x["low"]:+.2f} R at its lower end (90%); strength of the evidence {"-" if x["strength"] is None else format(x["strength"], ".1f")} (at least {LEAST_STRENGTH}); profit factor {"-" if x["factor"] is None else format(x["factor"], ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
+    figures = f'expectancy {cut(x["mean"]):+.2f} R after costs, {cut(x["low"]):+.2f} R at its lower end (90%); strength of the evidence {"-" if x["strength"] is None else format(cut(x["strength"]), ".2f")} (at least {LEAST_STRENGTH}); profit factor {"-" if x["factor"] is None else format(cut(x["factor"]), ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
     return f'NOT MET ({"; ".join(lacks)}): {figures}' if lacks else f'MET: {figures}'
 
 
