@@ -846,6 +846,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,
     // EXEC-INV-AUTO: the Corr. of Broker inventory's defaults; EXEC-REFINE-23DEC D22: the candles of the Broker inventory window
+    // EXEC UD1141: the ticker's candles of a shorter timeframe than the chart's, for a question of the chat that names them (lab)
+    ...(bond || asset ? {} : { loadBars:(t: string) => readOnce(`own|${t}`, async () => (await (await load(SYMBOL, ['price'], csrf, 'D', undefined, undefined, t, offset)).bars) || []) }),
     dailyClose:{ d:sessions, c:rows.map(r => r.c), o:rows.map(r => r.o), h:rows.map(r => r.h), l:rows.map(r => r.l) },
     through: files.through,
     // EXEC-INTRADAY-FEATURES C3-C4: the timeframes the ticker has, and on an intraday chart the daily sessions behind

@@ -16,6 +16,8 @@ export interface Page {
   /** a file as far as it is read, checked; throws where a part is not there */
   read(name: string, x: any): unknown;
   series(inds: PageInd[], docs: PageDocs, tickers: readonly string[]): Series[];
+  /** what is kept beside the indicators, for a table whose rows are not stocks, and what is said of it: read by its own module (holders.ts), no figure of the catalog */
+  beside?(inds: PageInd[], docs: PageDocs, tickers: readonly string[]): { series: Series[]; meta: Record<string, unknown> };
 }
 export const choicesOf = (i: Ind, k: string): Opt[] => i.p.find(q => q.k === k)?.o ?? [];
 /** the columns named of a file with columns and rows; a file without one of them is refused */

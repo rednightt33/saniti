@@ -1,12 +1,15 @@
 /* Broker P&L's figures for the Screener (pages.ts; BROKER_PNL_FORMULAS.md sections 5 and 6): `broker_pnl-stocks-<period>` holds the brokers together (every one, the foreign or the domestic clients),
    `broker_pnl-sides-<period>` each broker's two kinds of clients apart; one broker is the two together, as the page shows a broker picked there. The files hold their newest day alone, so these have one day: nothing to
    cross, no change, no earlier day. */
-import { BKEYS, fresh, sideRows, storedRows, type Row, type Universe } from '../../edge-bff/broker_pnl/src/model.ts';
+import { BKEYS, fresh, openBasis, sideRows, storedRows, type Row, type Universe } from '../../edge-bff/broker_pnl/src/model.ts';
 import { brokerKey, seriesKey } from './keys.ts';
 import { choicesOf, columnsOf, type Page, type PageInd, type Series } from './page.ts';
 
-const FAMILY = 'broker_pnl', stocksOf = (at: string) => `${FAMILY}-stocks-${at}`, sidesOf = (at: string) => `${FAMILY}-sides-${at}`, periods = (i: PageInd) => choicesOf(i, 'period').map(o => o.s.period as string);
-interface Table { columns: string[]; rows: unknown[][] }
+const FAMILY = 'broker_pnl', META = `${FAMILY}-meta`, stocksOf = (at: string) => `${FAMILY}-stocks-${at}`, sidesOf = (at: string) => `${FAMILY}-sides-${at}`, periods = (i: PageInd) => choicesOf(i, 'period').map(o => o.s.period as string);
+/** What is kept of each broker beside the indicators, for its foreign and then its domestic clients: the lots it still holds of those it bought in the period, at what average price, what that is worth above or below it, what it made on those it sold again, and
+    bought minus sold. A block of the table a period and broker, its columns in the place of days */
+export const HELD = ['inv_lots', 'avg_cost', 'unrealized_value', 'realized_value', 'net_value'] as const, heldKey = (period: string, broker: string): string => brokerKey(`held.${period}`, broker);
+interface Table { columns: string[]; rows: unknown[][]; /** the first day it is counted from */ from?: string | null }
 /** what a broker did most in the period, over its two kinds of clients: the page's own order where two are equal */
 type Shown = Row & { style?: number };
 const some = (n: number, x: number) => n > 0 ? x : NaN;   // only where somebody holds the stock
@@ -29,8 +32,8 @@ function shownOf(stocks: Table | undefined, sides: Table | undefined): { all: Ma
 }
 export const brokerPnl: Page = {
   day: 'broker', kind: 'flow',
-  files: inds => [...new Set(inds.flatMap(periods))].flatMap(at => [stocksOf(at), sidesOf(at)]),
-  read: (name, x) => columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS),
+  files: inds => [META, ...[...new Set(inds.flatMap(periods))].flatMap(at => [stocksOf(at), sidesOf(at)])],
+  read: (name, x) => name === META ? { open: Object.fromEntries([...openBasis(x?.basis)].map(([t, xs]) => [t, xs.map(({ ex, type }) => ({ ex, type }))])) } : ({ ...columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS), from: x.from ?? null }),
   series(inds, docs, tickers) {
     const out: Series[] = [], read = new Map<string, ReturnType<typeof shownOf>>();
     for (const i of inds) for (const [period, at] of periods(i).entries()) { if (!read.has(at)) read.set(at, shownOf(docs[stocksOf(at)] as Table, docs[sidesOf(at)] as Table)); const { all, broker } = read.get(at)!;
@@ -39,5 +42,15 @@ export const brokerPnl: Page = {
         // of a state: 0 days since it was on, and no day it last happened on
         for (const [b, m] of o.b ? broker : [['', all.get(o.s.who as string)!] as const]) out.push([b ? brokerKey(key, b) : key, pick ? 2 : 1, new Map(tickers.flatMap((t, k) => { const r = m.get(t), v = r ? figure(r) : NaN; return Number.isFinite(v) ? [[k, pick ? [v, NaN] : [v]] as [number, number[]]] : [] }))]) } }
     return out;
+  },  /** Each broker's own rows of that file, its two kinds of clients apart: what it holds of a stock, at what price, and what it made (holders.ts). The indicators above keep a broker's name for one asked for by it; a table whose rows are the brokers needs all of them (ERRORS M1878) */
+  beside(inds, docs, tickers) {
+    const place = new Map(tickers.map((t, k) => [t, k])), col = HELD.map(h => SIDES.indexOf(h)), at = (c: string) => SIDES.indexOf(c), [T, B, W] = [at('ticker'), at('broker'), at('investor_type')], series: Series[] = [], from: Record<string, string | null> = {};
+    for (const p of new Set(inds.flatMap(periods))) {
+      const doc = docs[sidesOf(p)] as Table | undefined; if (!doc) continue; from[p] = doc.from ?? null; const by = new Map<string, Map<number, number[]>>();
+      for (const r of doc.rows) { const k = place.get(r[T] as string); if (k === undefined) continue; const b = r[B] as string; let m = by.get(b); if (!m) by.set(b, m = new Map()); let v = m.get(k); if (!v) m.set(k, v = new Array(2 * HELD.length).fill(NaN)); const o = r[W] === 'F' ? 0 : HELD.length; col.forEach((c, j) => { const y = r[c]; v![o + j] = typeof y === 'number' && Number.isFinite(y) ? y : NaN }) }
+      for (const [b, m] of by) series.push([heldKey(p, b), 2 * HELD.length, new Map([...m].sort((x, y) => x[0] - y[0]))]);
+    }
+    // a split the broker data is not yet counted anew for: across it the lots and their price are of different shares, and the page marks the stock (its check C1207-G04)
+    const open = (docs[META] as { open?: unknown } | undefined)?.open; return { series, meta: { held: from, ...(open ? { held_open: open } : {}) } };
   },
 };

@@ -1676,6 +1676,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
 | M1877 | On a touch screen the mark of the open tab stood over its word | KS-08 |
+| M1878 | Brokers can be ranked by net buying alone, though the loss of each is kept | KS-24 |
+| M1879 | One timeframe for all conditions of a mark; daily read on the chart's own candles without a word | KS-24, KS-44 |
+| M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
+| M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
+| M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
 | M1890 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1891 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
 | M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |
