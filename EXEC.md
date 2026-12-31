@@ -32290,9 +32290,9 @@ saved (CVX 30 Dec 09:00, not new to the AI's engine), and a second signal two ca
 
 **The check of 2026-12-31 (the user's order, model and effort theirs):** "Assign 5 sub-agent Sonnet 5.6, effort high, untuk mengecek Strategy Monitor di beta: 15 baris strategi AI (UD1120) dan Merah A, C, D, E. Fokus: integritas, akurasi, kecepatan, visual." What must not happen, in the order's words: "1. Sinyal muncul tetapi trade
 Paper tidak dibuka tanpa alasan yang sah. 2. Waktu, arah, atau harga entry yang diberitahukan salah. 3. Pemberitahuan entry terlambat. 4. SL, TP, ukuran, atau batas waktu tidak sesuai spek strateginya. 5. Halaman, database, dan Telegram menampilkan hal yang berbeda." Five parts (signal to entry; time, price and speed; stops, targets, size and
-ends; robustness; look and messages), read and test only; every finding verified by the main agent, the proven ones fixed on the branch with their tests; "Jangan dipasang ke beta sebelum saya setuju." The agents' shared material: `verification/strategy_monitor/check_20261231/`. The main agent's own pass before it found ERRORS M1890.
+ends; robustness; look and messages), read and test only; every finding verified by the main agent, the proven ones fixed on the branch with their tests; "Jangan dipasang ke beta sebelum saya setuju." The agents' shared material: `verification/strategy_monitor/check_20261231/`. The main agent's own pass before it found ERRORS M1927.
 
-Result (run `agents_20261231-strategy`): 28 findings, 18 different problems; none was refuted, one was a suspicion the main agent then proved on made-up data (M1909). Six of the 28 are one thing, M1891. Fixed on the branch with their tests, ERRORS M1891 to M1909, M1905 found by the main agent (CI). What was right: every signal of Merah and of the AI strategies that could be held against the count of the
+Result (run `agents_20261231-strategy`): 28 findings, 18 different problems; none was refuted, one was a suspicion the main agent then proved on made-up data (M1909). Six of the 28 are one thing, M1928. Fixed on the branch with their tests, ERRORS M1892 to M1909 and M1928, M1905 found by the main agent (CI). What was right: every signal of Merah and of the AI strategies that could be held against the count of the
 past, 4 of 4 and 32 of 32 entries (price and minute) against the raw candles, 24 and 90 trades computed anew without the engine (stop, target, size, end, result: no difference), 420 candles with each machine stopped and started (no signal lost, no trade doubled). The fixes were tested by their author only, and on the real market by `check_20261231/entry_open.py` (13:15 UTC, a copy of the worker at `e5b193fdf`): the entry of all seven coins known 7 to 41 s after its candle opened (median 12.5), at the price the candle still had once it closed; the 15 rows' signals of 26 days equal to the count of the past (9 of 9). A second round needs the user's yes.
 Changed by the order itself: every reason a signal is not taken is told, late and too-far ones too. To be deployed with the user's go: edge-bff, the asset-indicator-worker, the migration `20261231_160` (the figures of "Pantulan funding", M1906).
 
@@ -32309,9 +32309,9 @@ Changed by the order itself: every reason a signal is not taken is told, late an
 | P6: a quiet coin gone in at hours later | true, fixed by the count's own rule | M1913 |
 | P7: two measures of R; RAY without its sums | true, fixed; migration `20261231_180` | M1919 |
 | P8, K4: stacked trades in a past | true, was fixed already; migration `20261231_160` | M1906 |
-| P9: the memory at 20 coins | true, measured on the real files; the limit is @LIMIT coins | M1924 |
+| P9: the memory at 20 coins | true, measured on the real files; 200 of 256 MB at 16 coins, 221 at 20; the limit is 16 coins now, 11 are read | M1924 |
 | P10: 64 rows over 100 ms | true, fixed | M1923 |
-| M1887 to M1891, M1894, M1895, M1899 of the file | were fixed here already (M1890, M1891, M1899 to M1901, M1903, M1907, M1909); two parts were not: | M1917, M1918 |
+| M1887 to M1891, M1894, M1895, M1899 of the file | were fixed here already (M1927, M1928, M1899 to M1901, M1903, M1907, M1909); two parts were not: | M1917, M1918 |
 | M1892, M1893, M1896 to M1898 of the file | true in part here, fixed | M1914 to M1916, M1922, M1926 |
 | section 5: EDGE itself away is told by nobody | true, fixed: told when it is back | M1921 |
 | section 5: a slow engine holds the other up | true, bounded: ten seconds, once | M1904 |

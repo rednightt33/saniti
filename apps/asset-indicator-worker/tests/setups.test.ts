@@ -77,7 +77,7 @@ test('between two closes a row is read on the candle that runs: its price is the
     const [first, then] = told.conditions; assert.ok(first.met && first.grp === 'On one candle, in the last 6' && first.at === x.b.t[low] + 3600); assert.equal(then.met, false); assert.equal(then.needs, `over ${x.b.h[low].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   }
 });
-test('an entry is told while its candle still runs, at the price it opened at, and is the one the count of the past takes (ERRORS M1891)', async () => {
+test('an entry is told while its candle still runs, at the price it opened at, and is the one the count of the past takes (ERRORS M1928)', async () => {
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), r = rule('ema', '1h', [fig('ema', 'ema', 'crosses_above', 0)]), sig = ((await Q.exchange({ rules: [r], trades: [], since: now - 30 * DAY })) as any).signals.at(-1);
   // a signal that closed at C goes in at C + 5 minutes. The clock stands on the hour the candle of `go` opens
   const five = q.room.coins.get(A)!.frames.get('5m')!.bars, C = five.t.at(-1)! + STEP, go = C + STEP, trade = { id: '1', ticker: A, setup: 'ema', signal_t: C - STEP, atr: sig.atr, extreme: five.c.at(-1)!, held: null }, ask = (t: any = trade) => Q.exchange({ rules: [r], trades: [t], since: now }) as any;
@@ -86,7 +86,7 @@ test('an entry is told while its candle still runs, at the price it opened at, a
   const held = { ...trade, held: { side: 'long', entry_t: go, stop: e.entry.stop, target: e.entry.target, until: e.entry.until } }; assert.deepEqual((await ask(held)).trades, [{ id: '1' }], 'held at a candle that runs: no end and no error');
   q.set(go + STEP + 20); await q.look(); assert.deepEqual((await ask()).trades[0].entry, e.entry, 'the same once the candle closed');
 });
-test('the open a trade waits for is looked for at every look, not at the next close (ERRORS M1891)', async () => {
+test('the open a trade waits for is looked for at every look, not at the next close (ERRORS M1928)', async () => {
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), r = rule('ema', '1h', [fig('ema', 'ema', 'crosses_above', 0)]), five = q.room.coins.get(A)!.frames.get('5m')!.bars, C = five.t.at(-1)! + STEP, go = C + STEP;
   const ask = () => Q.exchange({ rules: [r], trades: [{ id: '1', ticker: A, setup: 'ema', signal_t: C - STEP, atr: 1, extreme: five.c.at(-1)!, held: null }], since: now }) as any; await ask();
   // the candle before it is there and closed, its own first trade has not come yet

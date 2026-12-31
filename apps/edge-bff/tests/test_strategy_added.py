@@ -63,7 +63,7 @@ class Engine:
             a, rule = {'id': t['id'], **({} if t['held'] else {'by': t['signal_t'] + 300 + 3600})}, next((r for r in body['rules'] if r['id'] == t['setup']), None)
             if t['held'] is None and self.quiet >= 3600 and self.worker.now >= t['signal_t'] + 600 + self.quiet:
                 a['none'] = True
-            elif t['held'] is None and self.worker.now >= t['signal_t'] + 600 + self.quiet:            # the first candle that opens 5 minutes after the close, from its first moment (ERRORS M1891)
+            elif t['held'] is None and self.worker.now >= t['signal_t'] + 600 + self.quiet:            # the first candle that opens 5 minutes after the close, from its first moment (ERRORS M1928)
                 u = -1 if rule['entry']['side'] == 'short' else 1
                 a['entry'] = {'t': t['signal_t'] + 600 + self.quiet, 'price': self.price, 'stop': self.price * (1 - .01 * u), 'target': self.price * (1 + .05 * u), 'emergency': None, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 600 + 48 * 3600, 'close_tf': 'touch'}
                 a['entry'].update(self.broken.get(t['ticker'].split(':')[1], {}))

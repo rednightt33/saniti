@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M1890 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M1927 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px
@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1891 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+- **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1928 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1692,8 +1692,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
 | M1890 | No axis of a lightweight-charts chart could be stretched by a finger | KS-24, KS-29 |
 | M1891 | On a tall phone the Terminal's price column was wide again | KS-05, KS-29 |
-| M1890 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
-| M1891 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
 | M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |
 | M1893 | One entry price in a message for two strategies that went in at two; no message with a time | KS-21, KS-24 |
 | M1894 | An order filled at its own price where the price had jumped over it | KS-23 |
@@ -1712,6 +1710,25 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1907 | A trade no longer followed where its entry candle is missing from the data | KS-19 |
 | M1908 | A pause between a signal and its entry that did not stop the purchase | KS-24 |
 | M1909 | A close judged on another coin's candle of before | KS-24, KS-45 |
+| M1910 | A rule's "one trade a coin" that Paper never read | KS-24 |
+| M1911 | A signal gone before its entry, bought all the same | KS-24 |
+| M1912 | A declined signal that waited for another's price | KS-24 |
+| M1913 | An entry hours after its signal on a quiet coin | KS-23 |
+| M1914 | One broken row that stopped every strategy | KS-14 |
+| M1915 | Rows gone, a message lost and a taken-off strategy bought when something came back | KS-20, KS-45 |
+| M1916 | A message id made of names | KS-20 |
+| M1917 | A coin two engines read, shown as the stopped one has it | KS-27, KS-45 |
+| M1918 | A stop told when its candle closed | KS-45 |
+| M1919 | Two measures of R side by side | KS-23 |
+| M1920 | The risk an AI chose, read by nobody | KS-24 |
+| M1921 | EDGE's own absence, told by nobody | KS-45 |
+| M1922 | A press lost to a redraw | KS-10 |
+| M1923 | A table measured anew for every letter typed | KS-13 |
+| M1924 | A limit of coins measured on an older build | KS-39 |
+| M1925 | A limit checked in another transaction than the write | KS-22 |
+| M1926 | Words made for one strategy told of all | KS-21, KS-35 |
+| M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
+| M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
 
 ### Checker findings with no ERRORS entry
 

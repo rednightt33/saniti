@@ -33,8 +33,9 @@ type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<str
 export const WARM = 3000;
 export const keepOf = (tf: string) => windowOf(tf) + WARM;
 export const SETTLE = 1500;
-/** the most coins under the heap of the Dockerfile */
-export const MOST_COINS = 20;
+/** the most coins under the heap of the Dockerfile: with sixty rows of the Setups table on them it holds 200 of its 256 MB at 16 coins, 214 at 18 and 221 at 20, before an alarm is judged or a rule rehearsed (on the real files 2026-12-31,
+    verification/strategy_monitor/check_20261231/coins_memory.ts; ERRORS M1924). More of them: measure again, and a larger heap first */
+export const MOST_COINS = 16;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for; SPOT_TRADED: what was traded on spot by the contract's own feed, null where that has no spot of the coin */
@@ -44,7 +45,7 @@ const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, /** the feed asks once m
 export const contractRead = (c: Coin | undefined): number | null => { const l = c?.live?.rows ?? []; for (let i = l.length - 1; i >= 0; i--) if (typeof l[i][OI] === 'number' && typeof l[i][ACCOUNTS] === 'number') return l[i][0]; return null };
 /** how long a candle is waited for that closes with another: a coin nobody traded has none */
 export const WAIT_S = 120;
-/** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1891, M1918) */
+/** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1928, M1918) */
 function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.next = running(x) } }
 const HOLD_MS = 25, pause = () => new Promise(ok => setImmediate(ok));
 
@@ -74,7 +75,7 @@ export class Room {
   private down(source: 'list' | 'files' | 'live', e: unknown, now: number) { this.gates[source].fail(e, now, l => { const { error, retry_in_ms } = JSON.parse(l); this.log('warn', 'source_unreadable', { source, error, message: (e as Error).message, retry_in_ms }) }) }
   private async look(now: number) {
     if ((!this.coins.size || now - this.listedAt >= HOUR * 1000) && this.gates.list.open(now)) try {
-      // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: well at 20 coins, dead at 30)
+      // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: dead at 30 coins)
       const all = await this.src.tickers(), list = [...all.filter(t => this.coins.has(t)), ...all.filter(t => !this.coins.has(t))].slice(0, MOST_COINS), out = all.filter(t => !list.includes(t)); this.gates.list.ok(); this.listedAt = now;
       if (out.join() !== this.leftOut.join()) this.log(out.length ? 'error' : 'info', 'coins_left_out', { most: MOST_COINS, tickers: out }); this.leftOut = out;
       for (const t of list) if (!this.coins.has(t)) { this.coins.set(t, { ticker: t, published: null, past: {}, first: {}, reach: {}, askedAt: 0, seen: '', readAt: 0, frames: new Map(), loaders: [], due: 0, rows: new Map(), error: 'starting', refused: false }); this.log('info', 'coin_added', { ticker: t }) }

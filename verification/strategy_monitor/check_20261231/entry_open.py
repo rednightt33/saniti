@@ -1,4 +1,4 @@
-"""After the fixes of the check of 2026-12-31, on the real market and before a deploy (ERRORS M1891, M1897): a copy of the asset-indicator-worker of this commit reads the published candles and Redis-Assets, and paper trades that wait for
+"""After the fixes of the check of 2026-12-31, on the real market and before a deploy (ERRORS M1928, M1897): a copy of the asset-indicator-worker of this commit reads the published candles and Redis-Assets, and paper trades that wait for
 their entry are put to it. Says, for every coin of the 15 rows, how many seconds after a 5-minute candle opened its entry was known, and whether that price is still the candle's open once it closed; then the 15 rows' signals beside the count
 of the past, and how old each contract's figures are. Changes nothing: the database is read once, for the rules.
 Since the findings the user handed in: a stop touched in the candle that runs is told then and is the same after its close (ERRORS M1918); the sums of every row's past, for the one coin stored without (M1919); the coins that fit the heap (M1924, coins_memory.ts)."""
