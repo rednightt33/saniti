@@ -17,6 +17,7 @@ import { Said } from './api.ts';
 import { makeChart, type View } from './chart.ts';
 import { bandOf, ended, health, hhmm, howNear, left, ordersOf, overFar, SCORE_BANDS, ratio, sg, stamp, ud, usd, usdSigned, waits, whyNot, type Order } from './model.ts';
 import { openSettings } from './settings.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
 import { openLink, telegramRow } from './telegram.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Switched, Telegram, Ticker, Trade } from './types.ts';
@@ -281,5 +282,7 @@ export function start(api: Api & AiApi) {
   makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') resized(() => { drawSetups(); const r = S!.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) }); else drawTrades() } }, SPLIT);
   let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(() => holding($(st.tab === 'trades' ? '#tabTrades' : '#tw'), draw)) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
   document.addEventListener('visibilitychange', () => { if (seen()) void poll() }); controls(); void poll();
+  /* on a phone EDGE's bar draws the title, whether it is live and that it is paper (EXEC-MOBILE-LOOK stage 5) */
+  ownHead({ watch: $('.head'), about: () => 'The setups that are watched, how far each one is, and its paper trades.', pills: () => [$('#pmode'), $('#pill'), $('#aiPill')] });
   return { redraw: draw };
 }

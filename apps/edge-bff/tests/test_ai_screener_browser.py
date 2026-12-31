@@ -913,6 +913,7 @@ def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
         page.wait_for_timeout(200)
         assert card.evaluate(shape)['open'], 'drawn again for another width it stays open'
         page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_timeout(200)                               # drawn again 80 ms after the width changed: what was read before that is another chart
     # the pointer reads the candles, as on every chart of the page
     c = card.locator('.kx-c')
     c.scroll_into_view_if_needed()

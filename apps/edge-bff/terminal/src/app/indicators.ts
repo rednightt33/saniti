@@ -79,6 +79,7 @@ import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../share
 import { giveRoom, PANE_TOP, paneTop } from './paneRoom';
 import { refTestWords } from '../../../shared/alert-words';
 import { REF_TESTS } from '../calc/flow';
+import { phoneHooks } from './phoneMode';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 /** the brokers highlighted as the last build ended, and its ticker and timeframe (the page built again for a live candle takes them) */
@@ -3054,6 +3055,7 @@ export function initIndicators(ctx: Ctx) {
     openFor = inst; closeOpen = close; back.hidden = false; paint(); paintMeaning();
     /* EXEC-FL-UPDATE: box A's first broker choice is a first field too (the scope's pill above it stays in view) */
     ([...body.querySelectorAll('input:not([type=checkbox]),select,.fl-btn,.btp-seg button.on,.btp-add')].find((x: any) => x.offsetParent) as any || back.querySelector('.idlg-btn.pri')).focus();
+    phoneHooks.settings?.({ host:back, row:inst.row, moves:inst.moveBox, alert:Ind.addAlert && alertable(inst) ? () => Ind.addAlert?.(`${list.indexOf(inst)}:`) : null });
   }
 
   /* ---- wiring ---- */

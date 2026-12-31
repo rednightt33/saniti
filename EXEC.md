@@ -33062,3 +33062,84 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 ### Tidak termasuk
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
+
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, tahap 4, AI Screener, dan tahap 5, enam halaman lain, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+
+**Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
+penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
+"kotak merah bisa nggak didesain supaya pindah kotak biru"; "Untuk terminal kalau bisa pentok kiri aja"; "liat design edge dulu supaya jangan jomplang dengan tab2 lain"; "Hide names dan kolom hiddennya ... dibikin compact";
+"untuk filtersnya bisa nggak dibuat lebih rapi"; lalu "Ok gas", atas pertanyaan "Boleh saya mulai menerapkan desain ini ke kode, dari bar atas dan Sector Analysis dulu, di branch terpisah dan tanpa memasangnya ke beta atau live?"
+
+**Mockup yang disetujui:** `verification/mobile_look/mockup_final_v2.html` (angka karangan).
+
+### Tahap
+
+| Tahap | Isi | Status |
+|---|---|---|
+| 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | dibangun 2026-12-31 di branch |
+| 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
+| 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | dibangun 2026-12-31 di branch (go user: "Tahap 3") |
+| 4 | AI Screener | dibangun 2026-12-31 di branch (go user: "lanjut tahap 4 AI Screener") |
+| 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor | dibangun 2026-12-31 di branch (go user: "tahap 5 branch") |
+
+### Tahap 1
+
+- **Satu pintu untuk semua halaman:** halaman mengatakan judulnya sendiri (`apps/edge-bff/shared/phone-head.ts`) dan kerangka EDGE menggambarnya (`static/edge-app.js`, "edge-head"); kerangka tidak menyimpan daftar halaman. Halaman yang
+  belum ikut tampil dengan namanya di bar dan tetap memakai judulnya sendiri.
+- **Yang hilang dari bar HP:** kotak pencarian "Coming soon" (tidak punya fungsi). **Yang pindah ke menu:** akun, Contact support, Sign out.
+- **Tambahan di luar mockup:** tombol Sign in untuk pengunjung (M1864); keterangan kecil di kotak angka Sector tetap ada (mockup meringkasnya); urutan nama sektor di atas grafik tetap seperti sekarang (mockup menaruh yang aktif dulu).
+- **Diuji:** `tests/test_phone_bar_browser.py` di kerangka asli (360 dan 390 px), tes HP yang sudah ada disesuaikan dengan tata letak baru. **Belum:** iPhone sungguhan, HP mendatar, huruf sistem yang diperbesar.
+
+### Tahap 2
+
+- **Filter tidak ditulis ulang:** `apps/edge-bff/shared/phone-filters.ts` menata kontrol halaman yang sudah ada: satu baris (tombol Filters dan satu tombol per filter), lalu jendela dari bawah dengan satu filter per baris. Yang dilakukan tiap tombol tetap milik
+  halaman; filter baru di halaman ikut tampil tanpa mengubah berkas ini. Kontrol yang tidak muat di samping namanya (diukur, bukan didaftar) menjadi tombol yang membuka daftarnya.
+- **Filter dengan jendela sendiri** (Broker: Chosen, tanggal Custom, Universe): jendelanya seperti semula, dan jendela Filters memberi tempat.
+- **Judul:** tanggal harga dan broker di bar; catatan data dibaca utuh di balik nama halaman (sebelumnya hanya lewat tooltip); Leaderboard: "Open in Terminal" di sana juga, mati sampai satu saham dipilih, seperti sekarang.
+- **Baru di Leaderboard:** "Reset filters" (di mockup; Broker P&L sudah punya Reset, yang tidak mengubah Period, dan itu dipertahankan).
+- **Tab:** "Nego + Cash Transaction" menjadi "Nego + Cash" di HP, nama lengkapnya tetap dibacakan pembaca layar.
+- **Diuji:** `verification/mobile_look/filters_check.mjs` (kedua halaman, 390 px terang dan 360 px gelap, juga bahwa desktop kembali seperti semula), `tests/test_phone_bar_browser.py` di kerangka asli. **Belum:** iPhone sungguhan.
+
+### Tahap 3
+
+- **Tidak ada tombol baru yang bekerja sendiri:** `apps/edge-bff/terminal/src/app/phone.ts` menekan tombol toolbar dan tombol baris indikator yang sudah ada, dan daftarnya dibaca dari sana saat dibuka. Yang ditambahkan ke toolbar atau ke baris
+  indikator ikut ada di HP tanpa mengubah berkas ini. Hanya berlaku saat bar EDGE menggambar judul (`html[data-head=bar]`): desktop, jendela sempit sendiri dan grafik ganda tidak berubah.
+- **Lebar grafik:** kolom harga selebar harga terpanjangnya (minimum 112 px hanya untuk desktop, tempat alat gambar), dan sumbu kanan hanya tampil bila ada garis di grafik harga yang memakainya. Pada 390 px, bidang grafik menjadi sekitar 335 px
+  dari 196 px. Angka panel (RSI, MACD) dibaca di judulnya; angka di sumbunya tidak tampil di HP.
+- **Bar bawah:** saham, timeframe, Draw, Indicators, More. Alat gambar satu baris di atasnya, hanya saat Draw menyala.
+- **Nama indikator:** satu baris per nama, tanpa tombol; mengetuknya membuka daftar. Yang disembunyikan tidak ditulis, jumlahnya di samping tanggal. Judul panel melipat panelnya.
+- **Settings indikator:** jendela yang sama, dari bawah; penjelasan dua baris lalu More; angka dengan − dan +; Add alert, Move up/down dan Remove di dalamnya. Ketukan di luar tetap berarti Ok, seperti di desktop.
+- **Flow Timeline:** satu baris judul dengan net hari di bawah jari (diam: hari terakhir yang ada datanya); angka, filter dan Cumulative di balik satu tombol.
+- **Bersama untuk tahap berikutnya:** `apps/edge-bff/shared/phone-sheet.ts` (jendela dari bawah).
+- **Tidak dibawa:** Statistics (di layar 900 px ke bawah memang sudah tidak tampil sebelum ini). Terminal tetap tanpa tema gelap, seperti sebelumnya.
+- **Diuji:** `verification/mobile_look/terminal_check.mjs` (390 dan 360 px, desktop 1440 px, data gagal dimuat, bar dimatikan dan dinyalakan lagi), `tests/test_phone_bar_browser.py` di kerangka asli, dan pemeriksaan Terminal yang lama.
+  **Belum:** iPhone sungguhan.
+
+### Tahap 4
+
+- **Layar penuh:** percakapan memakai seluruh layar, tanpa kartu, bingkai dan judul "Ask the Screener". Tabel dari tepi ke tepi: 390 px, sebelumnya 332.
+- **Bar:** New question menjadi tombol + di bar (`HeadAct.bar`, baru di `shared/phone-head.ts`: untuk yang ditekan terus-menerus). Riwayat dan kalimat tentang AI ada di balik nama halaman. Tanggal yang tidak muat di bar tidak ditulis sepotong,
+  hanya ada di balik nama (berlaku untuk semua halaman, `static/index.html` `.page-name small`).
+- **Kotak tanya:** satu baris berisi kolom tulis, tingkat berpikir dan Send; tumbuh mengikuti tulisan, dan garis untuk menarik tingginya tetap ada. Nama model hanya di jendelanya, yang muncul dari bawah.
+- **"Understood as"** tidak ditulis di HP (sesuai mockup), tetap dibacakan pembaca layar.
+- **Berkas sendiri** (`ai_screener/src/phone.ts`, 5 KB), karena skrip utama halaman hampir di batas ukurannya. Kalau berkas itu gagal datang, halaman memakai judul dan tombolnya sendiri.
+- **Diuji:** `tests/test_ai_screener_phone_browser.py` (390 px terang, 360 px gelap, dua belas jenis jawaban), `tests/test_phone_bar_browser.py` di kerangka asli. Gaya khusus iPhone untuk kolom tulis diperiksa dengan memaksanya menyala di Chromium
+  (ukurannya sama). **Belum:** iPhone sungguhan.
+
+### Tahap 5
+
+- **Kepala halaman dibaca apa adanya:** `apps/edge-bff/shared/phone-own-head.ts` membaca pil di kepala halaman ("Prices to Fri 27 Nov") dan menuliskannya di bar EDGE. Pil baru di halaman ikut tampil tanpa mengubah berkas ini. Pil satu kata tanpa titik
+  ("Paper") adalah keadaan, ditulis di bar dan dijelaskan di balik nama; pil berisi kalimat ("Status as of today, ...") hanya dibaca di balik nama.
+- **Pindah ke balik nama:** pilihan tanggal dan Open in Terminal (Overview), pilihan hari hasil (Radar). Tombol kerja tetap di halaman: Indicators dan Add ticker, Screen dan Detection settings, Pause trades dan Trading settings. Halaman satu filter
+  Radar tetap memakai judul filternya dan Follow; hanya tanggalnya yang pindah.
+- **Radar dan Corporate Actions:** filternya satu baris, seperti Broker P&L. `phone-filters.ts` diperluas: pencarian di balik satu tombol (tulisannya terlihat di tombol itu), centang beberapa sekaligus (`.pf-many`, "2 of 3"), pilihan `select` sebagai daftar,
+  bagian halaman yang di desktop berdiri di tempat lain (`also`), dan jendela kecil halaman yang muncul dari bawah (`.pf-win`). Di Corporate Actions, Sort ikut di baris filter dan Reset filters mengembalikannya juga.
+- **Tepi halaman** 16 px di keenam halaman.
+- **Diuji:** `verification/mobile_look/pages_check.mjs` (keenam kepala halaman, 390 px terang dan 360 px gelap), `filters_check.mjs` (sekarang juga Radar dan Corporate Actions), `overview/tests/own-head.test.ts`, dan pemeriksaan tampilan lama tiap halaman.
+  **Belum:** iPhone sungguhan.
+- **Belum dirombak** (tidak ada di mockup): Screener, Alerts, Monitor, Backtest dan halaman admin. Di HP mereka memakai bar baru dengan namanya, dan kepala halamannya sendiri tetap tampil.
+
+### Menunggu user
+
+- Izin memasang tahap 1 sampai 5 ke beta.
+- Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).
