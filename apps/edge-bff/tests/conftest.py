@@ -251,7 +251,7 @@ def database():
             # EXEC-STRATEGY-ENGINE UD1120: the strategies of the AI traders on the Setups table. Of their journal (schema ai_trader) only what the view reads stands here
             c.execute('''CREATE SCHEMA ai_trader; CREATE TABLE ai_trader.strategy (strategy_id bigint PRIMARY KEY, trader text NOT NULL, name text NOT NULL, version integer NOT NULL, status text NOT NULL, entry jsonb, hold_hours double precision, UNIQUE (trader, name, version));
                 CREATE TABLE ai_trader.replay (strategy_id bigint PRIMARY KEY REFERENCES ai_trader.strategy, counted_at timestamptz, figures jsonb)''')
-            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261231_140_edge_bff_strategy_added.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261231_150_edge_bff_strategy_added.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

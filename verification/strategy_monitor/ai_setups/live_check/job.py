@@ -1,7 +1,7 @@
 """Before the deploy of UD1120: the engine that judges the AI traders' strategies for the Setups table, on the real market, beside what the AI traders' own engine wrote down. Changes nothing: a copy of the asset-indicator-worker of this commit runs
 here on the published candles and Redis-Assets, the database is read, and the migration is rehearsed and rolled back.
 
-1. MIGRATION   20261231_140 applied in a transaction that is rolled back: its five strategies are there, nothing is left of it.
+1. MIGRATION   20261231_150 applied in a transaction that is rolled back: its five strategies are there, nothing is left of it.
 2. SIGNALS     every signal the AI traders' engine wrote of a rule (ai_trader.signal, since the version was saved) beside the new engine's of the same rule and coin: MATCH, ONLY_AI, ONLY_NEW.
 3. PAST        the 15 rows' signals of the last 26 days beside the trades POST /v1/replay counts of the same rules.
 4. ROWS        the 15 rows as the page will read them, how long an exchange takes, and the memory of the process.
@@ -29,7 +29,7 @@ def memory(pid):
 
 
 def rehearse():
-    sql = (HERE / '20261231_140_edge_bff_strategy_added.sql').read_text()
+    sql = (HERE / '20261231_150_edge_bff_strategy_added.sql').read_text()
     sql = re.sub(r'^(BEGIN|COMMIT);$', '', sql, flags=re.M)
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row) as c:
         c.execute(sql)

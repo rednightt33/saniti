@@ -7,4 +7,4 @@ git archive HEAD $paths | tar -x -C "$T"
 mkdir "$T/old"; [ -z "${OLD:-}" ] || git archive "$OLD" $paths | tar -x -C "$T/old"
 echo "${CASES:-{\}}" > "$T/params.json"; W=asset-indicator-worker
 RUN_JOB_IMAGE=node RUN_JOB_POLL_ROUNDS=90 RUN_JOB_EXTRA_VARS="INDICATOR_WORKER_KEY=\${{$W.INDICATOR_WORKER_KEY}} TERMINAL_URL=\${{$W.TERMINAL_URL}} TERMINAL_PROXY_KEY=\${{$W.TERMINAL_PROXY_KEY}} INDICATOR_FILE_ORIGIN=\${{$W.INDICATOR_FILE_ORIGIN}} ASSET_REDIS_URL=\${{$W.ASSET_REDIS_URL}}" \
-  scripts/onboarding/run_job.sh $H/${2:-job.py} "$T/params.json" "$1" "$T/apps" "$T/old" database/migrations/20261231_140_edge_bff_strategy_added.sql apps/asset-indicator-worker/tests/setups_rules.json
+  scripts/onboarding/run_job.sh $H/${2:-job.py} "$T/params.json" "$1" "$T/apps" "$T/old" database/migrations/20261231_150_edge_bff_strategy_added.sql apps/asset-indicator-worker/tests/setups_rules.json

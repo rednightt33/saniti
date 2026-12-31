@@ -3,6 +3,7 @@ real one in test_the_real_engine_and_edge_bff_agree. Prices and figures are made
 import dataclasses
 import importlib.util
 import json
+import os
 from pathlib import Path
 import random
 import shutil
@@ -11,6 +12,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 import httpx
+import psycopg
 import pytest
 
 from app import counted as C
@@ -320,6 +322,27 @@ def test_the_figures_are_those_the_ai_trader_page_counts():
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node runs the worker')
+def test_the_migration_takes_a_strategy_that_moved_from_the_ai_it_is_at_now(store):
+    """claude-4 rests since 2026-12-31 and its strategies are claude-7's: the row stands as that one's, with the same rule; one that is another rule, or whose own AI still has it, stays what was chosen"""
+    sql = '\n'.join(q for q in (ROOT / 'database/migrations/20261231_150_edge_bff_strategy_added.sql').read_text().splitlines() if q not in ('BEGIN;', 'COMMIT;'))
+    picked = [(366, 'claude-7', 'b14_long_short_menyerah', 2), (163, 'claude-9', 'pantulan4h_funding_negatif', 4), (354, 'claude-1', 'tembus_20hari_ramai', 2), (288, 'claude-8', 'long_short_bayar_di_dasar', 3), (336, 'claude-4', 'short_long_baru_eth_cvx', 2)]
+    other = json.dumps({**ENTRY, 'stop_atr': 9})
+    with psycopg.connect(os.environ['EDGE_TEST_POSTGRES_URL'].rsplit('/', 1)[0] + '/' + store.url.rsplit('/', 1)[1]) as c:
+        c.execute('DROP TABLE edge_bff.strategy_added; DROP VIEW edge_bff.ai_trader_rules; DELETE FROM ai_trader.replay; DELETE FROM ai_trader.strategy')
+        put = lambda i, trader, name, version, status='active', entry=json.dumps({**ENTRY, 'one_at_a_time': 'strategy'}): c.execute('INSERT INTO ai_trader.strategy VALUES (%s, %s, %s, %s, %s, %s, 48)', (i, trader, name, version, status, entry))      # noqa: E731
+        for q in picked:
+            put(*q)
+        put(401, 'claude-4', 'short_long_baru_eth_cvx', 3, 'retired')
+        put(402, 'claude-7', 'short_long_baru_eth_cvx', 1, entry=json.dumps({**ENTRY, 'one_at_a_time': 'coin'}))      # moved: the same rule
+        put(403, 'claude-1', 'tembus_20hari_ramai', 3, 'retired')
+        put(404, 'claude-2', 'tembus_20hari_ramai', 1, entry=other)                                                 # another rule of the same name
+        put(405, 'claude-3', 'pantulan4h_funding_negatif', 1)                                                       # the same rule at another AI, while its own still has it
+        c.execute(sql)
+        rows = {r[0]: r[1:] for r in c.execute('SELECT setup, trader, version, title FROM edge_bff.strategy_added')}
+        assert rows == {'ai_366': ('claude-7', 2, 'Short menyerah'), 'ai_163': ('claude-9', 4, 'Pantulan funding'), 'ai_354': ('claude-1', 2, 'Tembus 20 hari'), 'ai_288': ('claude-8', 3, 'Short bayar'), 'ai_402': ('claude-7', 1, 'Long terjebak')}
+        c.rollback()
+
+
 def test_the_engine_holds_as_many_rows_as_may_be_added():
     assert f'export const MOST_ROWS = {A.MOST_ROWS},' in (ROOT / 'apps/asset-indicator-worker/src/setups.ts').read_text()
 

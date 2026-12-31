@@ -1,4 +1,4 @@
-"""The strategies of the AI traders the owner put on the Setups table (EXEC-STRATEGY-ENGINE UD1120, the user 2026-12-31; migration 20261231_140). A row of edge_bff.strategy_added is one version of a strategy as it was when it was chosen:
+"""The strategies of the AI traders the owner put on the Setups table (EXEC-STRATEGY-ENGINE UD1120, the user 2026-12-31; migration 20261231_150). A row of edge_bff.strategy_added is one version of a strategy as it was when it was chosen:
 its entry rule, the coins it is watched on, and what EDGE counted of it there. What its AI writes later does not change it, and its own account is not touched.
 
 Who judges them is the asset-indicator-worker (INDICATOR_WORKER_URL, INDICATOR_WORKER_KEY; its src/setups.ts), with the judge the AI traders' rules have; `Rules.exchange` asks it as app/strategy.py asks the strategy-worker, and the answer

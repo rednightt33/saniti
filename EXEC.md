@@ -32264,13 +32264,15 @@ The user: "arahnya adalah kita mau tambahkan strategi yg dipakai AI ke menu kita
 | Part | Where |
 |---|---|
 | The judge: how near, the score, the signals, the end of a trade, the chart | `apps/asset-indicator-worker/src/setups.ts`, `setup-words.ts` (`POST /v1/setups`); the rule itself is `alarm.ts`, the one judge of the AI traders' rules |
-| What stands on the table | `edge_bff.strategy_added`, read through the view `edge_bff.ai_trader_rules` (migration `20261231_140`, the 15 rows and the limit of 6 in it) |
+| What stands on the table | `edge_bff.strategy_added`, read through the view `edge_bff.ai_trader_rules` (migration `20261231_150`, the 15 rows and the limit of 6 in it) |
 | Choosing, counting a coin, adding, changing, removing | `apps/edge-bff/app/strategy_added.py`, `counted.py`; two engines as one table: `app/strategy.py` `merged`, `stale` |
 | The page | `apps/edge-bff/strategy_monitor/src/ai-add.ts` (the window), `ai.ts`, `app.ts`, `steps.ts`, `view.ts` |
 | The figures in plain Indonesian | `STRATEGY_FORMULAS.md` section 9 |
 
 **The user, 2026-12-31, while this was tested:** "Untuk sekarang kalau mau nambah strategi, lewat AI kamu secara manual OK, nnt buat saja prosedurnya. Untuk menambah strategi otomatis, I think itu fase selanjutnya deh. Terlalu banyak komponen kompleks yang terlibat." So the 15 rows go to the beta and the window "+ Setups" does not: it is built, tested and shut
 (`app/strategy_added.py` `WINDOW = False`; its four routes answer 503), FUTURE_PLAN.md holds it. Until then: `apps/strategy-worker/README.md` "A strategy of an AI trader", `scripts/strategy/ai_strategy.sh`.
+
+**Claude 4 rests since the same day** (`20261231_140_ai_trader_claude_4_to_7`): its strategies are Claude 7's, with the same rules. "Long terjebak" was chosen at Claude 4 and stands on the table as Claude 7's: the migration takes a strategy that moved from the AI it is at now, where the rule is the same.
 
 **On the real market before the deploy** (2026-12-31, `verification/strategy_monitor/ai_setups/live_check`, orc-test-runner, reads only; the migration rehearsed and rolled back: 5 strategies, 15 rows, the limit 3 to 6): of 131 signals the AI traders' engine had written since 29 December 129 are the new engine's too. The other five differences
 were looked at one by one, with the version before the memory fix and the count of the past beside it, and those three agree in every case: open interest and the long/short figures corrected by their source after the AI had read them (CVX 31 Dec 01:00, HYPE 30 Dec 07:00), the AI's services being deployed at that minute (XMR 30 Dec 06:00), a rule that was true already when it was

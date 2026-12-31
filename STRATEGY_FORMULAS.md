@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=df60b515290a25cacc65a343ecb468ed, asset-indicator-worker/src/setups.ts=0787bfdf2c574282e49ba8da370f0be0, app/strategy_added.py+counted.py=fb2af0e67c81bd4bc33aa9f635e5148e -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=df60b515290a25cacc65a343ecb468ed, asset-indicator-worker/src/setups.ts=0787bfdf2c574282e49ba8da370f0be0, app/strategy_added.py+counted.py=0b369349d029623a65af818e674e2975 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -207,6 +207,6 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `df60b515290a25cacc65a343ecb468ed` |
 | `asset-indicator-worker/src/setups.ts` | `0787bfdf2c574282e49ba8da370f0be0` |
-| `app/strategy_added.py+counted.py` | `fb2af0e67c81bd4bc33aa9f635e5148e` |
+| `app/strategy_added.py+counted.py` | `0b369349d029623a65af818e674e2975` |
 
 <!-- strategy-live:end -->
