@@ -116,7 +116,7 @@ ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartb
 # derivatives.py) but their last, the top traders', which Binance gives a day later, so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
 # indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
 # indicators is served (lab: the beta's owner; nobody on the live site)
-DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 21))        # every id of app/lab/deriv/registry.json (tests/test_live_assets.py); not listed: lab
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 22))        # every id of app/lab/deriv/registry.json (tests/test_live_assets.py); not listed: lab
 DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv')    # tp: never live
 DERIVATIVES_POLL_SECONDS = 10
 DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 6      # the length of a candle; the most days the service keeps, today included

@@ -3,6 +3,7 @@
    (vite.config.ts). */
 import './deriv.css';
 import '../shares/index';
+import '../shares/breakoutAbsorption';
 import { byPrice, PUBLISHED_DAYS, RATIO_TOP, rolling, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
 import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';

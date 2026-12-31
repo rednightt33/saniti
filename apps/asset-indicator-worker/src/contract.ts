@@ -24,6 +24,7 @@ export const CONTRACT: Record<string, Said> = {
   dv_strength: { fut: ['How lopsided the takers are, futures (times the usual, above zero: buyers)', 'figure'], spot: ['How lopsided the takers are, spot (times the usual, above zero: buyers)', 'figure'], up_s: null, up_f: null, dn_s: null, dn_f: null, pf: null, ps: null },
   dv_absorption: { took_l: ['Selling absorbed (USDT)', 'figure'], took_s: ['Buying absorbed (USDT, written below zero)', 'figure'], big: ['A large flow the price did not follow', 'flag'], net: ['Net taker flow, futures (USDT)', 'figure'], ret: null, usual: null },
   dv_exhaustion: {},                                         // a count of signs that stand here by themselves (flow, absorption, open interest, liquidations, funding): not told a second time, to the AI traders nor to the AI chat over a coin
+  dv_breakout: {},                                           // the same: a count of figures that stand here by themselves, on the candle that closes beyond a level
   dv_bubbles: {},                                            // the large ones of dv_absorption, drawn on the price
 };
 /** where the line of a chart stands for the output a sheet gives, where that is counted otherwise than what is drawn: a part in percent is even at 50, not at the 0 of the points from half or the 1 of longs per short (audit 2026-12-30: "crossed above 0" of a part of 90%) */

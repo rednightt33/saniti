@@ -31,4 +31,15 @@ describe('a count on the price', () => {
     expect(on([{ i:3, v:-4, color:'red' }, { i:4, v:-3, color:'red' }], BADGE).paint().some(c => c[0] === 'fillText')).toBe(false);
     const four = on([{ i:20, v:3, color:'green' }], { style:'Boxes', of:4 }).paint(), rects = four.filter(c => c[0] === 'roundRect'); expect(rects).toHaveLength(4); expect(four.filter(c => c[0] === 'fill').map(c => c.at(-1))).toEqual(['green', 'green', 'green', '#fff']); expect(rects.map(r => r[2])).toEqual([...rects.map(r => r[2])].sort((a, b) => a - b)); expect(rects[0][2]).toBeGreaterThan(y(bars[20].low));
   });
+  it('fewer than the limit is an outline, a word can stand for the number, and a warning is a small sign of its own beside the badge', () => {
+    const pale = on([{ i:3, v:-2, color:'red', pale:true }], BADGE).paint(); expect(pale.filter(c => c[0] === 'arc')).toHaveLength(2); expect(pale.filter(c => c[0] === 'fillText').map(c => [c[1], c[4]])).toEqual([['2', 'red']]);
+    expect(on([{ i:3, v:5e9, color:'green', text:'CC' }], BADGE).paint().filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['CC']); const warned = on([{ i:20, v:4, color:'green', warn:true }], BADGE).paint(); expect(warned.filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['4', '!']); expect(on([{ i:20, v:4, color:'green', warn:true }], BOXES).paint().filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['!']);
+  });
+  it('a level runs from the candle that made it to its end, a retest after it goes on to its candle and is named; the next one carries its name; nothing out of view is drawn', () => {
+    const lines = (levels: any[], spacing = 10) => { const { p, paint } = on([], BADGE, spacing); p.set([], BADGE as any, levels); return paint() }, base = { from:2, to:9, price:100, color:'green', strong:true, end:1, up:true };
+    expect(lines([base]).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(0, 2).map(c => c.slice(0, 3))).toEqual([['moveTo', 25, 200.5], ['lineTo', 95, 200.5]]);
+    const back = lines([{ ...base, retest:{ at:14, ok:true } }]); expect(back.filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✓']); expect(back.some(c => c[0] === 'lineTo' && c[1] === 145)).toBe(true); expect(back.filter(c => c[0] === 'arc').map(c => c.slice(1, 3))).toEqual([[145, 200.5]]);
+    expect(lines([{ ...base, end:-1, retest:{ at:5, ok:false } }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✕']); expect(lines([{ ...base, end:0, next:'Resistance 100' }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['Resistance 100']);
+    expect(lines([{ ...base, from:60, to:70 }]).filter(c => c[0] === 'lineTo')).toEqual([]);
+  });
 });

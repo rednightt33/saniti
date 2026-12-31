@@ -1,2 +1,2 @@
 /* its filters always on a line of their own: the sentence over them is long on some days and short on others, and under a moving pointer nothing may move */
-.ind-row.in-pane[data-def="FL901"] .ind-flt{flex-basis:100%;margin-left:0}
+.ind-row.in-pane:is([data-def="FL901"],[data-def="FL902"],[data-def="FL903"]) .ind-flt{flex-basis:100%;margin-left:0}
