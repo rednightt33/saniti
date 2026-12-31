@@ -18,27 +18,31 @@ export function halfWidths(x: readonly number[], up: readonly boolean[]): number
   return out;
 }
 
+/** the marks of several indicators on one price, in the order they came: a later one stands beyond an earlier one it would lie on */
+const ON = new WeakMap<object, SignMarks[]>();
 export class SignMarks implements LWC.ISeriesPrimitive<LWC.Time> {
   private marks: SignMark[] = []; private levels: LevelLine[] = []; private look: MarkLook = { style:'Badge', of:5 }; private chart: LWC.IChartApiBase<LWC.Time> | null = null; private series: LWC.ISeriesApi<any> | null = null; private req: (() => void) | null = null;
   private readonly view: LWC.IPrimitivePaneView = { zOrder:() => 'top', renderer:() => ({ draw:t => this.paint(t) }) };
-  attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.chart = p.chart; this.series = p.series as any; this.req = p.requestUpdate }
-  detached() { this.chart = this.series = this.req = null }
+  attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.chart = p.chart; this.series = p.series as any; this.req = p.requestUpdate; ON.set(p.series, [...(ON.get(p.series) ?? []), this]) }
+  detached() { if (this.series) ON.set(this.series, (ON.get(this.series) ?? []).filter(x => x !== this)); this.chart = this.series = this.req = null }
+  private before(): SignMarks[] { const all = this.series ? ON.get(this.series) ?? [] : []; return all.slice(0, Math.max(0, all.indexOf(this))) }
   set(marks: SignMark[], look: MarkLook, levels: LevelLine[] = []) { this.marks = marks; this.look = look; this.levels = levels; this.req?.() }
   paneViews() { return [this.view] }
   /** the candle's edge on a mark's side: its low or high, a line's own value */
   private edge(i: number, up: boolean): number | null { const d = this.series?.dataByIndex(i) as any; return d ? (up ? d.high : d.low) ?? d.value ?? null : null }
   autoscaleInfo(from: LWC.Logical, to: LWC.Logical): LWC.AutoscaleInfo | null {
-    let lo = Infinity, hi = -Infinity, above = 0, below = 0; const h = markHeight(this.look) + 2;
-    for (const m of this.marks) { if (m.i < from || m.i > to) continue; const e = this.edge(m.i, m.v < 0); if (e === null) continue; lo = Math.min(lo, e); hi = Math.max(hi, e); if (m.v < 0) above = h; else below = h }
+    let lo = Infinity, hi = -Infinity, above = 0, below = 0; const h = markHeight(this.look) + 2, near = 2 * R / (this.chart?.timeScale().options().barSpacing || 2 * R), under = this.before();
+    for (const m of this.marks) { if (m.i < from || m.i > to) continue; const e = this.edge(m.i, m.v < 0); if (e === null) continue; lo = Math.min(lo, e); hi = Math.max(hi, e); const all = under.reduce((a, o) => a + (o.marks.some(x => x.v < 0 === m.v < 0 && Math.abs(x.i - m.i) < near) ? markHeight(o.look) : 0), h); if (m.v < 0) above = Math.max(above, all); else below = Math.max(below, all) }
     return hi < lo ? null : { priceRange:{ minValue:lo, maxValue:hi }, margins:{ above, below } };
   }
   /** where each mark in view is drawn: its middle, the edge it stands off, its half width (also what a check reads) */
   placed(): { x: number; y: number; up: boolean; n: number; half: number; color: string; pale?: boolean; text?: string; warn?: boolean }[] {
     const s = this.series, ts = this.chart?.timeScale(), seen = ts?.getVisibleLogicalRange(); if (!s || !ts || !seen) return [];
     const px = ts.options().barSpacing, list = this.marks.filter(m => m.i >= seen.from - 2 && m.i <= seen.to + 2).map(m => ({ m, x:ts.logicalToCoordinate(m.i as LWC.Logical) as number | null })).filter((q): q is { m: SignMark; x: number } => q.x !== null).sort((a, b) => a.x - b.x);
-    const half = halfWidths(list.map(q => q.x), list.map(q => q.m.v < 0));
+    const half = halfWidths(list.map(q => q.x), list.map(q => q.m.v < 0)), taken = this.before().flatMap(o => o.placed().map(q => ({ ...q, h:o.look.style === 'Boxes' ? markHeight(o.look) : GAP + TIP + 2 * q.half })));
     return list.flatMap(({ m, x }, k) => { const up = m.v < 0, near = Math.ceil(half[k] / px); let y: number | null = null;
       for (let i = m.i - near; i <= m.i + near; i++) { const e = this.edge(i, up), c = e === null ? null : s.priceToCoordinate(e) as number | null; if (c !== null) y = y === null ? c : up ? Math.min(y, c) : Math.max(y, c) }
+      if (y !== null) for (const q of taken) if (q.up === up && Math.abs(q.x - x) < q.half + half[k]) y = up ? Math.min(y, q.y - q.h) : Math.max(y, q.y + q.h);
       return y === null ? [] : [{ x, y, up, n:Math.round(Math.abs(m.v)), half:half[k], color:m.color, pale:m.pale, text:m.text, warn:m.warn }] });
   }
   private paint(target: Parameters<LWC.IPrimitivePaneRenderer['draw']>[0]) {

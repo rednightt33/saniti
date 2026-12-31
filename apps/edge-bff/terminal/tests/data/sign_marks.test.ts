@@ -42,4 +42,10 @@ describe('a count on the price', () => {
     expect(lines([{ ...base, end:-1, retest:{ at:5, ok:false } }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✕']); expect(lines([{ ...base, end:0, next:'Resistance 100' }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['Resistance 100']);
     expect(lines([{ ...base, from:60, to:70 }]).filter(c => c[0] === 'lineTo')).toEqual([]);
   });
+  it('the marks of a second indicator stand beyond those of the first where they would lie on them, and only there; the scale leaves room for both, and the first gone they come back', () => {
+    const series: any = { dataByIndex:(i: number) => bars[i] ?? null, priceToCoordinate:y }, chart: any = { timeScale:() => ({ getVisibleLogicalRange:() => ({ from:0, to:40 }), options:() => ({ barSpacing:10 }), logicalToCoordinate:(i: number) => 5 + i * 10 }) }, put = (marks: SignMark[]) => { const p = new SignMarks(); p.attached({ chart, series, requestUpdate:() => {} } as any); p.set(marks, BADGE as any); return p };
+    const one = put([{ i:3, v:-3, color:'red' }, { i:20, v:4, color:'green' }]), first = one.placed(), two = put([{ i:4, v:-2, color:'blue' }, { i:12, v:-1, color:'blue' }, { i:20, v:1, color:'blue' }]), q = two.placed(), h = markHeight(BADGE as any); expect(one.placed()).toEqual(first);
+    expect(q[0].y).toBe(first[0].y - h); expect(q[1].y).toBe(Math.min(...[11, 12, 13].map(i => y(bars[i].high)))); expect(q[2].y).toBe(first[1].y + h); expect(two.autoscaleInfo(0 as any, 39 as any)!.margins).toEqual({ above:2 * h + 2, below:2 * h + 2 }); expect(two.autoscaleInfo(10 as any, 14 as any)!.margins).toEqual({ above:h + 2, below:0 });
+    one.detached(); expect(two.placed()[2].y).toBe(first[1].y);
+  });
 });
