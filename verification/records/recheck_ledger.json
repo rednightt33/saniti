@@ -81707,11 +81707,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81734,11 +81734,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81761,11 +81761,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81788,11 +81788,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81815,11 +81815,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81842,11 +81842,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81869,11 +81869,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81896,11 +81896,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81923,11 +81923,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81950,11 +81950,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -81977,11 +81977,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82004,11 +82004,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82031,11 +82031,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82058,11 +82058,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82085,11 +82085,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82112,11 +82112,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82139,11 +82139,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82166,11 +82166,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   },
@@ -82193,11 +82193,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-EXHAUSTION",
    "area": "Terminal: indikator futures koin",
    "fix_commits": [
-    "f2802bf23"
+    "8175bd564"
    ],
    "from": "fix"
   }

@@ -1,0 +1,67 @@
+/* MOCK-UP ONLY (EXEC-EXHAUSTION, shares; the user 2026-12-31: "lanjut mockup saham"): Exhaustion for a share, on the Terminal's own trade flow and broker rows. The five signs of a rise (a fall is
+   its mirror): HAKA/HAKI fading, buying held back (absorption), unusual volume, the chosen brokers fading, the foreigners fading. The count, the dots and what cannot be told as DV20 (exhaustion.ts). */
+import { absorbed, measure, rolled } from './formulas';
+
+type Col = (number | null)[]; type P = Record<string, any>;
+export const SIGNS = 5, ON = ['on_fade', 'on_held', 'on_vol', 'on_brok', 'on_foreign'] as const;
+const OUT = ['buy', 'sell', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'big_b', 'big_s', 'c0', 'c1', 'c2', 'c3', 'c4', 'dotted', 'far', 'signs_b', 'signs_s', 'past_b', 'past_s', 'dist', 'miss', 'net', 'ret', 'usual'];
+export const asked = (p: P) => ON.filter(k => p[k] !== false).length, markOf = (p: P) => Math.max(1, Math.floor(+p.mark || 3)), toldOf = (bits: number, p: P) => { let k = asked(p); for (; bits; bits &= bits - 1) k--; return k };
+export const isFar = (z: number, p: P) => z >= (+p.far_sd || 2) - 1e-6;
+const whole = (v: any, or: number, least: number) => Math.max(least, Math.floor(Number.isFinite(+v) ? +v : or));
+const lately = (v: Int8Array, m: number) => { let last = -m, gap = -m; return v.map((x, i) => { if (x === 1) last = i; else if (x < 0) gap = i; return i - last < m ? 1 : i - gap < m ? -1 : 0 }) };
+
+/** c: the flow context (its close, high, low, volume, trade); pushed(s): the Rupiah the chosen brokers pushed the price with over the rolling days, foreign: the foreigners' net a day */
+export function stockExhaustion(c: any, p: P, pushed: (s: 1 | -1) => Col, foreign: Col) {
+  const n = c.close.length, C = c.close as Col, H = (c.high ?? C) as Col, L = (c.low ?? C) as Col, T = c.trade, out: Record<string, Col> = Object.fromEntries(OUT.map(k => [k, new Array(n).fill(null)]));
+  const A = whole(p.avg_len, 50, 2), R = whole(p.window, 5, 1), M = whole(p.seen, 5, 1), N = whole(p.usual_len, 120, 5), TR = whole(p.trend, 20, 2), mark = markOf(p), on = ON.map(k => p[k] !== false), need = Math.min(mark, asked(p));
+  const net: Col = Array.from({ length:n }, (_, i) => T?.has[i] ? T.bv[i] - T.sv[i] : null), z = new Float64Array(n).fill(NaN);
+  for (let i = A - 1; i < n; i++) { let m = 0, ok = true; for (let j = i - A + 1; j <= i; j++) { if (C[j] === null) { ok = false; break } m += C[j]! } if (!ok) continue; m /= A; let q = 0; for (let j = i - A + 1; j <= i; j++) q += (C[j]! - m) ** 2; const sd = Math.sqrt(q / A); z[i] = sd > 0 ? (C[i]! - m) / sd : 0 }
+  const flow = rolled(net, R), D: any = { fu:net, c:C }, held = on[1] ? absorbed(D, { roll:whole(p.held_days, 1, 1), moved:p.held_moved, big_pct:p.held_pct, big_len:N }, n) : null;
+  const worth: Col = C.map((x, i) => x === null || c.volume[i] == null ? null : x * c.volume[i]), many = on[2] ? measure(worth, { ref:'Percentile', ref_pct:p.vol_pct, ref_len:N }) : null, abroad = rolled(foreign, R);
+  /** a new extreme came in the last M candles, and the flow of the side that made it is down to `left` % of its best in the move */
+  const fade = (f: Col, s: number, left: number, i: number): number => { if (i < TR || f[i] === null) return -1; const best = s > 0 ? H : L; let top = i - TR + 1, most = 0, gap = false;
+    for (let j = top; j <= i; j++) { if (best[j] !== null && s * (best[j]! - best[top]!) >= 0) top = j; const x = f[j]; if (x === null) gap = true; else if (s * x > most) most = s * x } return i - top >= Math.min(M, TR) ? 0 : most > 0 && s * f[i]! <= most * left / 100 ? 1 : gap ? -1 : 0 };
+  const sides = ([1, -1] as const).map(s => { const near = new Int8Array(n), sign = ON.map(() => new Int8Array(n)), own = on[3] ? pushed(s) : null;
+    for (let i = 0; i < n; i++) { near[i] = +isFar(s * z[i], p);
+      if (on[0]) sign[0][i] = fade(flow, s, +p.fade_left, i); if (held) sign[1][i] = held.big[i] === null ? -1 : +(held.big[i] === 1 && s * held.net[i]! > 0);
+      if (many) sign[2][i] = many.up[i] === null ? -1 : +(many.st[i] === 1 && C[i]! !== null && i > 0 && s * (C[i]! - (C[Math.max(0, i - M)] ?? C[i]!)) > 0);
+      if (own) sign[3][i] = fade(own, s, +p.brok_left, i); if (on[4]) sign[4][i] = fade(abroad, s, +p.foreign_left, i) }
+    return { near:lately(near, M), now:sign, sign:sign.map((v, k) => k === 1 || k === 2 ? lately(v, M) : v) } }), [rise, fall] = sides;
+  const rows = p.show === 'signs'; let i = 0, farUp = -1, farDown = -1, uUp = -1, uDown = -1; while (i < n && net[i] === null) i++;
+  for (; i < n; i++) { if (Number.isNaN(z[i])) continue; let b = 0, w = 0, eb = 0, es = 0, mb = 0, ms = 0, pb = 0, ps = 0;
+    for (let k = 0; k < SIGNS; k++) { if (!on[k]) continue; const x = rise.sign[k][i], y = fall.sign[k][i], bit = 1 << k; if (x === 1) { eb |= bit; b++; if (rise.now[k][i] !== 1) pb |= bit } else if (x < 0) mb |= bit; if (y === 1) { es |= bit; w++; if (fall.now[k][i] !== 1) ps |= bit } else if (y < 0) ms |= bit }
+    if (isFar(z[i], p)) farUp = i; if (isFar(-z[i], p)) farDown = i; if (!rise.near[i]) b = 0; if (!fall.near[i]) w = 0; const side = !rise.near[i] && !fall.near[i] ? 0 : farUp > farDown ? 1 : -1;
+    out.up[i] = mark; out.lo[i] = -mark; if (toldOf(mb, p) >= need) { out.buy[i] = b; out.big_b[i] = +(b >= mark) } if (toldOf(ms, p) >= need) { out.sell[i] = -w || 0; out.big_s[i] = +(w >= mark) }
+    out.far[i] = side; out.signs_b[i] = eb; out.signs_s[i] = es; out.past_b[i] = pb; out.past_s[i] = ps; out.dist[i] = z[i]; out.miss[i] = side > 0 ? mb : side < 0 ? ms : mb | ms; out.dotted[i] = 0;
+    if (out.sell[i] !== null) { if (w < mark) uDown = uDown < 0 ? M : uDown + 1; else { if (uDown >= M) { out.dot[i] = w; out.dotted[i] = 1 } uDown = 0 } } if (out.buy[i] !== null) { if (b < mark) uUp = uUp < 0 ? M : uUp + 1; else { if (uUp >= M) { out.dot[i] = -b; out.dotted[i] = 1 } uUp = 0 } }
+    if (held) { out.net[i] = held.net[i]; out.ret[i] = held.ret[i]; out.usual[i] = held.usual[i] }
+    if (rows) for (let k = 0; k < SIGNS; k++) { if (!on[k]) continue; const x = eb >> k & 1, y = es >> k & 1; if (!x && !y && out.miss[i]! >> k & 1) continue; out[`r${k}`][i] = SIGNS - 1 - k + .9; out[`c${k}`][i] = x && (side >= 0 || !y) ? rise.near[i] ? 1 : 0 : y ? fall.near[i] ? 3 : 2 : 4 } }
+  return out;
+}
+
+const RED = ['#f8b4ba', '#f23645'], GREEN = ['#a5d8cf', '#089981'], five = [...RED, ...GREEN, '#f1f1f1'], state = (k: string) => ({ k, label:k, r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'single_line', cond:'' });
+const bar = (k: string, label: string, colors: string[], more: any = {}) => ({ k, label, r:'histogram', role:'histogram_bars', vis:true, w:2, rule:'single_line', cond:'', color:colors[1], colors, noBadge:true, ...more });
+const line = (k: string, label: string) => ({ k, label, r:'line', role:'boundary_line', vis:true, w:1, rule:'single_line', cond:'', color:'#000000', colors:['#000000'], lineStyle:'Dashed', mute:true, opacity:70, noBadge:true });
+const ROWS = ['HAKA/HAKI fading', 'Buying/selling absorbed', 'Unusual volume', 'Brokers fading', 'Foreign fading'];
+export const OUTS: any[] = [bar('buy', 'Buyer exhaustion', RED, { palette:RED, paletteFrom:'big_b', paletteLabels:['Below the mark', 'At the mark or more'] }), bar('sell', 'Seller exhaustion', GREEN, { palette:GREEN, paletteFrom:'big_s', paletteLabels:['Below the mark', 'At the mark or more'] }), line('up', 'Mark line'), line('lo', 'Mark line below zero'),
+  ...ROWS.map((label, k) => bar(`r${k}`, label, RED, { palette:five, paletteFrom:`c${k}`, paletteFixed:true, base:SIGNS - 1 - k + .1, ...(k ? {} : { axisNames:['Fading', 'Absorbed', 'Volume', 'Brokers', 'Foreign'] }) })),
+  { k:'dot', label:'Mark on the price', r:'bubble', role:'bubble', vis:true, w:1, rule:'single_line', cond:'', color:'#089981', color2:'#f23645', colors:['#089981', '#f23645'], on:'dotted', every:true, count:true, paletteLabels:['Seller exhaustion', 'Buyer exhaustion'] },
+  ...['big_b', 'big_s', 'c0', 'c1', 'c2', 'c3', 'c4', 'dotted', 'far', 'signs_b', 'signs_s', 'past_b', 'past_s', 'dist', 'miss', 'net', 'ret', 'usual'].map(state)];
+export const outsFor = (p: P) => OUTS.filter(o => o.r === 'state' || (o.mute ? p.show !== 'signs' : o.r === 'bubble' ? p.marks !== false : (p.show === 'signs') === (o.base !== undefined)));
+
+const SAID = [['HAKA fading', 'buying absorbed', 'unusual volume', 'brokers buying less', 'foreigners buying less'], ['HAKI fading', 'selling absorbed', 'unusual volume', 'brokers selling less', 'foreigners selling less']], FROM = ['HAKA/HAKI', 'absorption', 'volume', 'broker flow', 'foreign flow'];
+const inBits = (bits: number, names: string[]) => names.filter((_, k) => bits >> k & 1).join(', '), ink = (up: boolean, t: string) => `<b style="color:var(--${up ? 'green' : 'red'})">${t}</b>`;
+const rp = (v: number) => { const a = Math.abs(v); return `Rp ${a >= 1e12 ? (a / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : (a / 1e6).toFixed(0) + 'M'}` }, pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}%`;
+/** the sentence of the pane; `took`: who stood on the other side of a flow held back on candle i (the brokers of the filters) */
+export function sayStock(i: number, raw: any, p: P, took: (i: number, s: 1 | -1) => [string, number][]): string {
+  if (!raw?.far || raw.far[i] === null || raw.far[i] === undefined) return ''; if (!asked(p)) return 'No sign is switched on'; const side = raw.far[i], up = side > 0, few = () => `Only ${toldOf(raw.miss[i], p)} of ${asked(p)} signs can be told on this candle, too few to count · not known: ${inBits(raw.miss[i], FROM)}`;
+  const x = raw.net[i], tell = x !== null && !!(x > 0 ? raw.signs_b[i] & 2 && !(raw.past_b[i] & 2) : raw.signs_s[i] & 2 && !(raw.past_s[i] & 2));
+  const part = (u: boolean, of: number) => { const k = u ? 'b' : 's', bits = raw[`signs_${k}`][i], past = raw[`past_${k}`][i], names = SAID[u ? 0 : 1], now = inBits(bits & ~past & ~(tell ? 2 : 0), names), before = inBits(bits & past, names); return `${ink(!u, `${u ? 'Buyer' : 'Seller'} exhaustion ${Math.abs((u ? raw.buy : raw.sell)[i])} of ${of}`)}${now || before ? ' · ' : ''}${[now, before && `earlier: ${before}`].filter(Boolean).join(' · ')}` };
+  const w = `${up ? 'above' : 'below'} its average`, count = side ? (up ? raw.buy : raw.sell)[i] : null, head = side ? count === null ? few() : count ? part(up, toldOf(raw.miss[i], p)) + (isFar(side * raw.dist[i], p) ? '' : ' · price is no longer far') : isFar(side * raw.dist[i], p) ? `Price is far ${w}, no sign yet` : `Price is no longer far ${w}, no sign` : raw.buy[i] === null || raw.sell[i] === null ? few() : 'Price is near its average';
+  /* absorption is said whether the price is far or not: what was bought or sold, what the price did, and who took it */
+  if (!tell) return head;
+  const who = took(i, x > 0 ? 1 : -1).map(([b, v]) => `${b} ${rp(v)}`).join(', ');
+  return `${head} · ${ink(x < 0, `${x > 0 ? 'Buying' : 'Selling'} absorbed`)}: net ${x > 0 ? 'HAKA' : 'HAKI'} ${rp(x)}, price ${pct(raw.ret[i])}, usually ${pct(raw.usual[i])}${who ? ` · ${x > 0 ? 'sold' : 'bought'} by ${who}` : ''}`;
+}
+export const legendOf = (p: P): [string, number, string][] => p.show === 'signs' ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat, merah atau hijau: harga belum jauh, tidak dihitung'], ['r0', 4, 'Tidak ada tanda (kosong: belum bisa diketahui)']]
+  : [['buy', 1, `Pembeli mulai habis, ${markOf(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${markOf(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']];

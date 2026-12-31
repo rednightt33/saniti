@@ -700,7 +700,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 8 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION | 21 | 0 | 2 | 19 | 0 | 0 |
+| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION | 21 | 0 | 21 | 0 | 0 | 0 |
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
@@ -4096,25 +4096,25 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1568` | A hover changed the colours of bars that stand on each other | `a555eb175` | beta | M1568 | 0 |
 | `session_20261230-futures/M1717` | The futures' Reference line without the contrast colour of the stocks' indicators | `5b9df6fc5` | beta | M1717 | 0 |
-| `agents_20261230-exhaustion/A-F1` | "Unusual liquidations" fires on any liquidation, even a few cents | `f2802bf23` | branch | M1825 | 0 |
-| `agents_20261230-exhaustion/A-F2` | "Crowded" names a side the number contradicts | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/A-F3` | "Short covering" on the buyer side is a coin flip by the takers' own attribution | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/A-F4` | A hole can read as "no" instead of "not known" | `f2802bf23` | branch | M1824 | 0 |
-| `agents_20261230-exhaustion/A-F5` | An exact "2 standard deviations" is decided by rounding | `f2802bf23` | branch | M1824 | 0 |
-| `agents_20261230-exhaustion/A-F7` | Alerts may not wait for flow or liquidations | `f2802bf23` | branch | M1827 | 0 |
-| `agents_20261230-exhaustion/B-F1` | "Price is far above its average" when it is not | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F2` | "shorts crowded" while longs pay and long accounts outnumber shorts | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F3` | Old signs read as present | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F4` | Alert refused with a false reason | `f2802bf23` | branch | M1827 | 0 |
-| `agents_20261230-exhaustion/B-F5` | Exhaustion alert answers "no" when it cannot know | `f2802bf23` | branch | M1827 | 0 |
-| `agents_20261230-exhaustion/B-F6` | "Too little data before this candle" when this candle's readings are missing | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F7` | Bars, rows and sentence disagree when the price was far both ways | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F8` | "Unknown", "none", "off" and "not far" can be mistaken for each other | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F9` | The dot's words, and a second dot after a hole | `f2802bf23` | branch | M1824 | 0 |
-| `agents_20261230-exhaustion/B-F10` | Settings that say something else or do nothing | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F11` | The board's "0 of 5" hides the state | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F12` | Alert wording: "begins appears" | `f2802bf23` | branch | M1826 | 0 |
-| `agents_20261230-exhaustion/B-F13` | The running candle is told like a closed one | `f2802bf23` | branch | M1826 | 0 |
+| `agents_20261230-exhaustion/A-F1` | "Unusual liquidations" fires on any liquidation, even a few cents | `8175bd564` | beta | M1825 | 0 |
+| `agents_20261230-exhaustion/A-F2` | "Crowded" names a side the number contradicts | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/A-F3` | "Short covering" on the buyer side is a coin flip by the takers' own attribution | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/A-F4` | A hole can read as "no" instead of "not known" | `8175bd564` | beta | M1824 | 0 |
+| `agents_20261230-exhaustion/A-F5` | An exact "2 standard deviations" is decided by rounding | `8175bd564` | beta | M1824 | 0 |
+| `agents_20261230-exhaustion/A-F7` | Alerts may not wait for flow or liquidations | `8175bd564` | beta | M1827 | 0 |
+| `agents_20261230-exhaustion/B-F1` | "Price is far above its average" when it is not | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F2` | "shorts crowded" while longs pay and long accounts outnumber shorts | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F3` | Old signs read as present | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F4` | Alert refused with a false reason | `8175bd564` | beta | M1827 | 0 |
+| `agents_20261230-exhaustion/B-F5` | Exhaustion alert answers "no" when it cannot know | `8175bd564` | beta | M1827 | 0 |
+| `agents_20261230-exhaustion/B-F6` | "Too little data before this candle" when this candle's readings are missing | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F7` | Bars, rows and sentence disagree when the price was far both ways | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F8` | "Unknown", "none", "off" and "not far" can be mistaken for each other | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F9` | The dot's words, and a second dot after a hole | `8175bd564` | beta | M1824 | 0 |
+| `agents_20261230-exhaustion/B-F10` | Settings that say something else or do nothing | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F11` | The board's "0 of 5" hides the state | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F12` | Alert wording: "begins appears" | `8175bd564` | beta | M1826 | 0 |
+| `agents_20261230-exhaustion/B-F13` | The running candle is told like a closed one | `8175bd564` | beta | M1826 | 0 |
 
 ### Database (1)
 

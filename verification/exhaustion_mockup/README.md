@@ -5,3 +5,5 @@ Drawn by the Terminal's own code from real rows of HYPE (1h) and BBRI (days); th
 - `proto.py`, `proto2.py`, `make.py`: the signs and the score. `data.py`: both instruments, the stock with four choices of its broker filters, written as `exh.json`. They read files of a session's scratch folder.
 - `terminal.patch`, `registry_entries.json`: what the scratch copy of the Terminal had more (`exhMock.ts`, two entries). `exh_shot.mjs` in the patch takes the pictures, `sheet.mjs` puts them on three sheets.
 - The one HTML file for coins: `exhMock.ts` counts the signs in the page; `web.py` writes the rows, `pack.mjs` packs the file, `qa.mjs` and `qa2.mjs` try it without a network, `cross.mjs` compares its count with `data.py`'s. `sheet.mjs` and `exh_shot.mjs` belong to the first pictures, which had the stock too.
+- `shares/`: the mock-up for a share (2026-12-31): `exhStock.ts.txt`, `registry_entry.json` and `terminal.patch` go into a scratch copy of the Terminal; `pack.mjs` packs the file, `qa.mjs` and `qa2.mjs` use it as a person would, `cross.mjs` and `count.py` count it twice.
+- `marks/`: ten ways to mark Exhaustion on the price, drawn on the same candles (UD1096).
