@@ -83,6 +83,15 @@ test('a stretch the question counts back is what is counted, where the form left
   assert.ok(!(await says('kapan net buy asing 5 hari terakhir di atas nol', { ...bare, conditions: [{ ...C('fnet', 'above', 0), set: ['window=5 days'] }] })).measure.from); assert.ok(!(await says(`${q} 1 minggu terakhir dibanding 3 minggu terakhir`, bare)).measure.from);
 });
 
+test('"the largest days" are the largest, three of them, and not the newest on which it was above nothing (ERRORS M1955)', async () => {
+  const form = (op: string) => ({ ...P('when', null, { per: 'period' }), conditions: [{ ...C('fnet', op, 0), set: ['window=1 day'] }], note: '"Paling besar" tidak diberi ambang angka.' }), at = S().at(t0());
+  for (const [op, q, sign] of [['above', 'tandai hari asing beli paling besar 1 bulan terakhir dan kasih remark', -1], ['below', 'tandai hari asing jual terbesar 1 bulan terakhir dan kasih remark', 1]] as const) {
+    const r = await says(q, form(op)); assert.equal(r.kind, 'measure', JSON.stringify(r).slice(0, 300)); assert.deepEqual([r.measure.tell, r.measure.per ?? null, r.ask.conds.length, r.note], [op === 'above' ? 'highest' : 'lowest', null, 0, '']); const c = S().ask({ conds: [], uni: { only: [t0()] }, cols: [{ id: 'k1', i: 'fnet', f: 'n1', tf: 'daily', p: { window: 0, board: 0 } }] } as any).cols![0], by = S().sumsByDay(c), own = S().bars!.days.filter(d => d >= r.measure.from && d <= S().flows!.last).map(d => [d, by.of(at, d)] as const).filter(x => Number.isFinite(x[1])).sort((a, b) => sign * (a[1] - b[1])).slice(0, 3).map(x => x[0]);
+    assert.deepEqual(r.beside.marks.map((m: any) => m.from), own, q); assert.equal(r.beside.remarks.id.length, 3) }
+  // a threshold of its own, or no such word: as it is written
+  assert.equal((await says('tandai hari asing beli di atas 5 miliar yang paling besar', { ...form('above'), conditions: [{ ...C('fnet', 'above', 5), set: ['window=1 day'] }] })).measure.tell, 'when'); assert.equal((await says('kapan saja asing beli bersih', form('above'))).measure.tell, 'when');
+});
+
 test('a setting that says which figure it is stands beside the name also where it is the usual one: "Buy/sell ratio 83%" is the foreigners\' share of the buying (ERRORS M1954)', async () => {
   const s = S(); let n = 0; for (const i of (s as any).inds.values()) { const f = i.f.find((f: any) => f.kind === 'number'); if (!f) continue; for (const p of i.p) if (/^(?:ratio|side|measure|line)$/.test(p.k)) { n++; const c = { id: 'c1', i: i.id, f: f.k, op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(i.p.map((q: any) => [q.k, q.d])), sh: 0, br: '', two: 0, pick: '', tf: 'daily' } as any; for (const x of [headOf(c, i).sub, titleOf(c, i)]) assert.ok(x.includes(p.o[p.d].t), `${i.id}: ${x}`) } } assert.ok(n >= 5, String(n));
 });
