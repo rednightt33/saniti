@@ -82982,6 +82982,60 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1858",
+   "finding_id": "M1858",
+   "title": "Three indicators of a coin that a share has too could not be added from the Indicators window",
+   "errors": [
+    "M1858"
+   ],
+   "finding": "The user, on XMRUSDT (crypto): \"Exhaustion could not be added\", \"Breakout Quality could not be added\" in the Terminal's Indicators window.",
+   "fix_note": "ERRORS M1858, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 25 (every row of the menu pressed on a coin, a coin without a spot pair and a share), `derivatives_view.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1858",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "780cb01d0"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1859",
+   "finding_id": "M1859",
+   "title": "The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows",
+   "errors": [
+    "M1859"
+   ],
+   "finding": "The user, on a share's Breakout V2 with Show = Signs: the names at the right (HAKA/HAKI, High volume, Clear break, Brokers join, Foreign joins, Retest) are too large, and \"HAKA/HAKI\" is cut.",
+   "fix_note": "ERRORS M1859, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 26 (the letters and the rows read from the drawing, two pane heights), `strip_blocks.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1859",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "780cb01d0"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1104",
    "finding_id": "UD1104",
    "title": "Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption",
@@ -83003,6 +83057,31 @@
    "area": "Alert: indikator koin dan saham (lab)",
    "fix_commits": [
     "30e4ad206"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1107",
+   "finding_id": "UD1107",
+   "title": "Breakout Quality: the days (candles) without a breakout filled with thin bars",
+   "errors": [],
+   "finding": "The setting \"Days without a breakout\" (coins: \"Candles\") of the view Signs: each thin bar against the day's own figures, its colour, the rows that stay grey or empty, the legend, a saved layout, a phone; score, marks and alerts unchanged.",
+   "fix_note": "EXEC UD1107",
+   "author_test": "By its author only: `breakout.test.ts`, `shares.py` on 12 shares, `derivatives_check.mjs` path 27.",
+   "recheck_action": "Count the five supports of days without a breakout apart, on real days of a share and candles of a coin; press the setting on a laptop and a phone; take a layout saved before and after it.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1107",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "780cb01d0"
    ],
    "from": "feature"
   },

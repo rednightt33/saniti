@@ -6,8 +6,10 @@ import { F, type Params } from '../../../calc/indicators';
 import type { Col } from './formulas';
 import { count, markOf } from './exhaustion';
 
+/** how high a bar stands in its row on a candle without a breakout; a breakout's fills its row (.9) */
+const THIN = .34;
 export const SUPPORTS = 5, BREAK_ON = ['on_flow', 'on_vol', 'on_clear', 'on_oi', 'on_spot'] as const;
-export const BREAKOUT: Params = { show:'Score', mark:3, marks:'All', mark_style:'Badge', level:true, next:true, level_by:'V2 Structure', len:20, smi_k_length:14, smi_d_length:5, smi_ema_length:5, smi_threshold:20, one_signal_per_level:true, retest:true, retest_within:20, retest_atr:.1, retest_away:.5, fund:true, fund_pct:80, hold:5, on_flow:true, flow_pct:80, on_vol:true, vol_pct:80, on_clear:true, clear_atr:.5, on_oi:true, oi_pct:70, on_spot:true, spot_pct:70, usual_len:300 };
+export const BREAKOUT: Params = { show:'Score', quiet:'Empty', mark:3, marks:'All', mark_style:'Badge', level:true, next:true, level_by:'V2 Structure', len:20, smi_k_length:14, smi_d_length:5, smi_ema_length:5, smi_threshold:20, one_signal_per_level:true, retest:true, retest_within:20, retest_atr:.1, retest_away:.5, fund:true, fund_pct:80, hold:5, on_flow:true, flow_pct:80, on_vol:true, vol_pct:80, on_clear:true, clear_atr:.5, on_oi:true, oi_pct:70, on_spot:true, spot_pct:70, usual_len:300 };
 export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'dotted', 'pale', 'tone', 'c0', 'c1', 'c2', 'c3', 'c4', 'side', 'bits', 'miss', 'level', 'play', 'origin', 'state', 'age', 'hi', 'low', 'dist', 'rec_k', 'rec_n', 'hi_from', 'low_from', 'r5', 'r6', 'c5', 'c6', 're', 're_i', 're_at', 're_age', 're_s', 'was', 'was_s', 'hot', 'rate'];
 /** V2: the levels are the last confirmed swing high (resistance) and swing low (support) of EDGE Price Structure V2, each broken once; V1: the high and low of the last candles */
 export const byStructure = (p: Params): boolean => String(p.level_by).startsWith('V2');
@@ -51,6 +53,10 @@ export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLik
     const tie = 1e-9 * a; if (i > q.i) { if (beyond < 0) { if (!q.left) { w = null; return } /* it never left the level: no retest, the breakout failed (M1846) */ if (q.res !== 1 || i - q.i <= hold) { q.res = -1; q.k = i } else { w = null; return } } else if (!q.res) { if (q.left && q.s * ((q.s > 0 ? L : H)[i] - q.at) <= touch * a + tie) { q.res = 1; q.k = i } else if (beyond >= away * a - tie) q.left = true } }
     out.re[i] = q.res; out.re_i[i] = q.i; out.re_at[i] = q.at; out.re_age[i] = i - q.i; out.re_s[i] = q.s; if (rows) { out.r5[i] = -.5; out.c5[i] = !q.res ? 4 : (q.s > 0 ? 2 : 0) + +(q.res > 0) }
     if (q.res < 0 || (q.res ? i >= Math.max(q.i + hold, q.k + 2) : i - q.i >= within)) w = null };
+  /* a candle without a breakout, where the reader asks for it (UD1107): which supports there are, by that candle alone, a thin bar in each one's row: green to the buying side, red to the selling side. What is large
+     to either side (volume) takes the side of the price of that candle; a clear break needs a level that was broken */
+  const thin = rows && p.quiet === 'Thin bars', quiet = (i: number) => supports.forEach((f, k) => { if (!on[k]) return; const u = f(i, 1, -Infinity), d = f(i, -1, -Infinity); if (u < 0) return;
+    const way = u > 0 && d > 0 ? Math.sign(C[i] - C[i - 1]) : u > 0 ? 1 : d > 0 ? -1 : 0; out[`r${k}`][i] = SUPPORTS - 1 - k + THIN; out[`c${k}`][i] = way > 0 ? 3 : way < 0 ? 1 : 4 });
   let known = false;      // from the first level on
   for (let i = src.start; i < n; i++) {
     const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null;
@@ -64,7 +70,7 @@ export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLik
       now = { i, s, at:hit[1], from:hit[2], q, bits, miss, far }; rec = [...record[kind(now)] ?? [0, 0]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
     if (back) { if (now?.i === i) w = { i, s:now.s, at:now.at, left:now.far >= away - 1e-9, res:0, k:-1 }; retest(i) }
     if (now?.i === i && crowded && p.fund !== false) { hot = crowded(i, now.s, now.far); if (hot > 0) out.hot[i] = 1 }
-    if (s) last[s] = i; if (!now) continue;
+    if (s) last[s] = i; if (!now) { if (thin && known) quiet(i); continue }
     if (crowded && p.fund !== false && hot >= 0) { out.rate[i] = hot; if (rows) { out.r6[i] = -1.5; out.c6[i] = hot } }
     const age = i - now.i, failed = now.s * (C[i] - now.at) < 0, held = !failed && age >= hold, up = now.s > 0, strong = now.q >= mark;
     out.side[i] = now.s; out.bits[i] = now.bits; out.miss[i] = now.miss; out.level[i] = now.at; out.play[i] = now.i; out.origin[i] = now.from; out.age[i] = age; out.dist[i] = now.far; out.rec_k[i] = rec[0]; out.rec_n[i] = rec[1]; out.state[i] = failed ? -1 : held ? 1 : 0; out.bar[i] = now.s * now.q; out.tone[i] = failed ? 4 : (up ? 2 : 0) + +strong;

@@ -385,7 +385,7 @@
   "own_gaps": true,
   "id": "FL902",
   "name": "Breakout Quality",
-  "tip": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah hari terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di hari itu. Hijau ke atas: tembus ke atas. Merah ke bawah: tembus ke bawah. Batangnya berjalan sampai diketahui hasilnya: bertahan kalau sekian hari berikutnya tidak ada yang ditutup kembali ke dalam, gagal (abu-abu) kalau ada. Lencana penuh: dukungannya mencapai batas. Lencana kosong: di bawah batas. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran satu hari biasanya). Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker. Menggambarkan keadaan, bukan kepastian harga lanjut.",
+  "tip": "Breakout Quality menilai penutupan yang menembus resistance atau support. V1: harga tertinggi dan terendah sejumlah hari terakhir. V2: swing high dan swing low terakhir yang sudah dikonfirmasi di EDGE Price Structure V2, satu kali per level. Yang dinilai: berapa dari lima dukungan yang ada di hari itu. Hijau ke atas: tembus ke atas. Merah ke bawah: tembus ke bawah. Batangnya berjalan sampai diketahui hasilnya: bertahan kalau sekian hari berikutnya tidak ada yang ditutup kembali ke dalam, gagal (abu-abu) kalau ada. Lencana penuh: dukungannya mencapai batas. Lencana kosong: di bawah batas. Clear break: ditutup cukup jauh dari level, dalam ATR (ukuran satu hari biasanya). Di luar skor: Retest, harga kembali ke level lalu ditutup di sisi tembusnya. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker. Menggambarkan keadaan, bukan kepastian harga lanjut. Hari tanpa breakout: kosong, atau garis tipis yang menunjukkan dukungan apa yang ada di hari itu (hijau: sisi beli, merah: sisi jual; volume ikut arah harga).",
   "params": [
    {
     "key": "show",
@@ -406,6 +406,31 @@
     "segment": true,
     "hint": "How many supports there are, or which ones",
     "drawn": true
+   },
+   {
+    "key": "quiet",
+    "label": "Days without a breakout",
+    "status": "DECIDED",
+    "kind": "select",
+    "default": "Empty",
+    "options": [
+     [
+      "Empty",
+      "Empty"
+     ],
+     [
+      "Thin bars",
+      "Thin bars"
+     ]
+    ],
+    "segment": true,
+    "hint": "Thin bars: which supports there are on such a day, by that day alone. Green to the buying side, red to the selling side",
+    "drawn": true,
+    "when": {
+     "show": [
+      "signs"
+     ]
+    }
    },
    {
     "key": "mark",
