@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px
@@ -222,7 +222,7 @@ names what to measure.
   a dot over 11 sectors at four widths, M578). A list over a plot (M1143, the Terminal's indicator legend): look_check11 "legend" reads each row's height and
   pitch, its words' size, its veil's colour, shown and hidden, and whether a row under the pointer moves another; "pane title" (M1149)
   reads that a pane's title row has no veil of its own and its words have.
-- **Examples.** M1149 (the veil of a pane's title row, as wide as the pane, over the bars that rose into it), M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
+- **Examples.** M1834 (a level's name under another level's line; mended first by moving it away from what it names), M1149 (the veil of a pane's title row, as wide as the pane, over the bars that rose into it), M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+- **Examples.** M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1646,6 +1646,27 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1827 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
 | M1829 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
 | M1830 | Two checks of main red for most of a day: a commit made on live alone, a key left in a list | KS-29, KS-31 |
+| M1833 | A breakout that ended on the very candle another began was not told, nor counted | KS-24, KS-14 |
+| M1834 | The name of the next resistance stood under a broken level's line and tick, or under a badge | KS-08 |
+| M1835 | On a phone the sentence of a share's three panes was cut in the middle of a figure | KS-01 |
+| M1836 | A day whose second file came after the next day's was never read | KS-45, KS-14 |
+| M1837 | An alert only written down held back the real one | KS-45 |
+| M1838 | A coin's alert made while a candle ran rang at once for the candle before | KS-45, KS-21 |
+| M1839 | An alert of a price and a day's figure was taken for one on a line | KS-24, KS-21 |
+| M1840 | An alert's email told "Value: 1, Compared with: 0.5" | KS-35 |
+| M1841 | "Weak ones before it" counted breakouts whose strength could not be known | KS-14, KS-21 |
+| M1842 | "0.19 ATR above resistance" of a price that was below it | KS-21 |
+| M1843 | A resistance below the price (V2) | KS-21 |
+| M1844 | "No usual move to compare with yet" after years of data | KS-21, KS-14 |
+| M1845 | Exactly half an ATR was away or not by the rounding of a sum | KS-15 |
+| M1846 | "Retest failed" of a price that never left its level | KS-21 |
+| M1847 | A day without broker rows counted as a day without trades | KS-14 |
+| M1848 | The breakout of a running candle followed the futures figures, not the price | KS-45, KS-24 |
+| M1849 | A retest still waited for had the colour of "this support is not there" | KS-21 |
+| M1850 | "So is the price beside it." in an alert window without a price beside it | KS-21 |
+| M1851 | The colour legend's close button stood alone on a second line | KS-36 |
+| M1852 | A share's count drawn in 15 px when three panes stand together | KS-02 |
+| M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
 
 ### Checker findings with no ERRORS entry
 
