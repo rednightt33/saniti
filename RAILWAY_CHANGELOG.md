@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-MOBILE-LOOK stages 1 to 5: EDGE on a phone (the bar, the menu, the filters, the Terminal, the AI Screener and the other pages); `edge-bff` `77329668` on `e3db4e023`
+
+- **The user's go:** "Ok", to "Mau saya pasang tahap 1 sampai 5 ke beta sekarang?" (asked with what each page changes, what was tested and what was not, the seven conditions they had not approved, and that the live site does not change).
+- **Sync:** `main` moved to `9c1653eef` (an AI trader that does not open its account) after the go; merged, `edge-bff`'s part of it already ran on the beta (`f337312f`). This branch's ERRORS M1876 became M1877.
+- **`main` `9c1653eef` to `e3db4e023`: `edge-bff` `77329668`** (it was `f337312f`) SUCCESS 13:04 UTC, `/version` read back, `/ready` 200, the new files served. No migration, no variable, no other service (all others skipped).
+- **Before it:** every page built from the commit with only the files the Dockerfile copies; the unit tests of the pages, the server's tests that touch them, `filters_check`, `pages_check` and `terminal_check` pass; the pages' older look checks give what the version before gives; the generated-file checks and the record tests pass.
+- **Not seen:** the pages on the beta behind the sign-in, and a real iPhone.
+- **Way back:** `f337312f`.
+
 ## 2026-12-31 — EXEC-ASSET-DERIVATIVES: the futures indicators full beyond the reference line and pale within it, no orange (EXEC UD1121); `edge-bff` `8f49fd2c` on `6a8076373`
 
 - **The user's go:** "Pasang ke beta" (asked with what changes, two things to know, what was tested and by whom, and that the beta alone is reached).
