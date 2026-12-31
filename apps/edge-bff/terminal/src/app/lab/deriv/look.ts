@@ -95,8 +95,8 @@ const words = (coin: string, tf: string): Record<string, any> => {
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
     dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Absorption (${inUsdt(p)}, futures, Binance)` },
     /* its sentence says how many signs and which; the axis counts them, on either side of zero */
-    dv_exhaustion:{ noteOnly:true, markOf:asked, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 : 0, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
-    dv_breakout:{ noteOnly:true, markOf:(p: any) => asked(p, BREAK_ON), levelsOf:levels, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 + 17 * (+(p.retest !== false) + +(p.fund !== false)) : 0, format:(v: number) => String(Math.round(Math.abs(v))), minMove:1, axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signsOf(p) ? 'which supports' : 'number of supports'}, Binance)` },
+    dv_exhaustion:{ noteOnly:true, markOf:asked, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 : BARS_NEED, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
+    dv_breakout:{ noteOnly:true, markOf:(p: any) => asked(p, BREAK_ON), levelsOf:levels, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 + 17 * (+(p.retest !== false) + +(p.fund !== false)) : BARS_NEED, format:(v: number) => String(Math.round(Math.abs(v))), minMove:1, axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signsOf(p) ? 'which supports' : 'number of supports'}, Binance)` },
     dv_bubbles:{ format:(v: number) => amount(Math.abs(v)), title:(p: any) => `Absorption Bubbles (${['USDT', total(p), 'futures', 'Binance'].filter(Boolean).join(', ')})` },
   };
 };
@@ -141,6 +141,8 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
   dv_absorption:(raw, i, p) => took(raw, i, raw.big[i] === 1, p), dv_bubbles:(raw, i, p) => raw.shown[i] === 1 ? took(raw, i, true, p) : '',
 };
 /** five rows, each as high as its name on the axis (17 px: closer, the names are pushed off their rows), and the legend under them; the title's lines come on top */
+/** a count drawn as bars: under its name and over its colours 60 px of drawing, so its steps can be told apart (ERRORS M1852); a share's has the row of its filters too */
+export const BARS_NEED = 104;
 export const ROWS_NEED = Math.ceil((SIGNS + .6) * 17) + 32;
 /** Exhaustion: which of its two views, what each sign is called for a buyer and for a seller, and what it is counted from */
 const signsOf = (p: any) => p.show === 'Signs';
@@ -149,10 +151,13 @@ const SIGN_SAID = [['HAKA fading', 'buying held back', 'positions closing', 'sho
 const inBits = (bits: number, names: readonly string[]) => names.filter((_, k) => bits >> k & 1).join(', ');
 /** the sentence of a candle. `keys`: the switches of the signs, `said`: what each is called for a buyer and for a seller, `from`: what it is counted from; `tell`: signs that a longer sentence of their own
     follows, left out of the list of this candle's. On a candle where too few signs can be told for the mark to be reached there is no number, and that is said */
+/** a phone's pane: its sentence has some 85 px at 360 beside the button of the filters, so it says one thing, whole (KS-01, ERRORS M1835); the marks on the price say the rest */
+export const narrow = (): boolean => typeof document !== 'undefined' && document.documentElement.classList.contains('ind-narrow');
 export const exhaustionSays = (keys: readonly string[], said: readonly (readonly string[])[], from: readonly string[], tell: (raw: any, i: number) => number = () => 0) => (raw: any, i: number, p: any): string => {
-  if (!asked(p, keys)) return 'No sign is switched on'; const side = raw.far[i], up = side > 0, count = (b: boolean) => (b ? raw.buy : raw.sell)[i], miss = raw.miss[i], of = toldOf(miss, p, keys);
-  if (side ? count(up) === null : raw.buy[i] === null || raw.sell[i] === null) return `Only ${of} of ${asked(p, keys)} signs can be told on this candle, too few to count · not known: ${inBits(miss, from)}`;
-  if (!side) return 'Price is near its average';
+  if (!asked(p, keys)) return 'No sign is switched on'; const side = raw.far[i], up = side > 0, count = (b: boolean) => (b ? raw.buy : raw.sell)[i], miss = raw.miss[i], of = toldOf(miss, p, keys), small = narrow();
+  if (side ? count(up) === null : raw.buy[i] === null || raw.sell[i] === null) return small ? 'Too few signs' : `Only ${of} of ${asked(p, keys)} signs can be told on this candle, too few to count · not known: ${inBits(miss, from)}`;
+  if (!side) return small ? 'Near average' : 'Price is near its average';
+  if (small) { const two = count(up) && count(!up), short = (b: boolean) => ink(!b, `${two ? b ? 'B' : 'S' : b ? 'Buyers' : 'Sellers'} ${Math.abs(count(b))}/${of}`); return count(up) ? [short(up), two ? short(!up) : ''].filter(Boolean).join(' · ') : 'Far, no sign' }
   /** the count of one side: of the signs that can be told, those of this candle first and apart from them ("earlier") those of the candles before that still count */
   const one = (b: boolean, n: number): string => { const k = b ? 'b' : 's', bits = raw[`signs_${k}`][i], past = raw[`past_${k}`][i], names = said[b ? 0 : 1], now = inBits(bits & ~past & ~tell(raw, i), names), before = inBits(bits & past, names);
     return [ink(!b, `${b ? 'Buyer' : 'Seller'} exhaustion ${Math.abs(count(b))} of ${n}`), now, before && `earlier: ${before}`].filter(Boolean).join(' · ') };
@@ -167,19 +172,19 @@ export const exhaustionKeys = (p: any, signs: boolean): Key[] => signs ? [['r0',
     whether the price came back to the level and held there, and whether funding is crowded to that side. A phone has room for how many and how it ended; the rows show which */
 export const breakoutSays = (keys: readonly string[], said: readonly (readonly string[])[], from: readonly string[], price: (v: number) => string) => (raw: any, i: number, p: any): string => {
   if (raw.bar[i] === null) return '';
-  const small = typeof document !== 'undefined' && document.documentElement.classList.contains('ind-narrow'), side = raw.side[i], up = side > 0, state = raw.state[i], age = raw.age[i], back = raw.re?.[i] ?? null, crowded = raw.rate?.[i] === 1;
+  const small = narrow(), side = raw.side[i], up = side > 0, state = raw.state[i], age = raw.age[i], back = raw.re?.[i] ?? null, crowded = raw.rate?.[i] === 1;
   const retest = back === null ? '' : back > 0 ? `<b>retest of ${price(raw.re_at[i])} held</b>` : back < 0 ? (side === null ? `<b>retest of ${price(raw.re_at[i])} failed</b>` : '') : raw.re_age[i] ? `retest of ${price(raw.re_at[i])}: not yet, ${raw.re_age[i]} of ${Math.max(1, Math.floor(+p.retest_within || 20))}` : '';
   if (side === null) { const h = raw.hi[i], l = raw.low[i], none = 'broken already, the next one is not formed yet';
-    if (small) return [back > 0 ? 'Retest held' : back < 0 ? 'Retest failed' : '', `Next ${h === null ? '–' : price(h)} / ${l === null ? '–' : price(l)}`].filter(Boolean).join(' · ');
+    if (small) return back > 0 ? 'Retest held' : back < 0 ? 'Retest failed' : 'No breakout';      // the levels stand on the price by their names
     return [retest, 'No breakout', h === null && l === null ? `resistance and support ${none}` : `resistance ${h === null ? none : price(h)} · support ${l === null ? none : price(l)}`].filter(Boolean).join(' · ') }
   const of = toldOf(raw.miss[i], p, keys), many = Math.abs(raw.bar[i]);
-  if (small) return [ink(up, `${up ? 'Up' : 'Down'} ${many}/${of}`), state < 0 ? 'failed' : state > 0 ? 'held' : 'open', back > 0 ? 'retest held' : '', crowded ? 'funding !' : ''].filter(Boolean).join(' · ');
+  if (small) return `${ink(up, `${up ? 'Up' : 'Dn'} ${many}/${of}`)} ${state < 0 ? 'failed' : state > 0 ? 'held' : 'open'}`;
   const bits = raw.bits[i], on = keys.reduce((b, k, j) => p[k] !== false ? b | 1 << j : b, 0), left = on & ~bits & ~raw.miss[i], far = raw.dist[i];
-  return [ink(up, `Breakout ${up ? 'up' : 'down'} ${many} of ${of}`), inBits(bits, said[up ? 0 : 1]), left ? `without: ${inBits(left, from)}` : '', `${far === null || Number.isNaN(far) ? '' : `${far.toFixed(2)} ATR `}${up ? 'above resistance' : 'below support'} ${price(raw.level[i])}`,
-    state < 0 ? `<b>failed: closed back ${up ? 'below' : 'above'} it after ${age}</b>` : state > 0 ? `<b>held for ${age}</b>` : age ? `${age} of ${Math.max(1, Math.floor(+p.hold || 5))} to hold` : 'this candle', raw.miss[i] ? `not known: ${inBits(raw.miss[i], from)}` : '', retest,
+  return [ink(up, `Breakout ${up ? 'up' : 'down'} ${many} of ${of}`), inBits(bits, said[up ? 0 : 1]), left ? `without: ${inBits(left, from)}` : '', `closed beyond ${up ? 'resistance' : 'support'} ${price(raw.level[i])}${far === null || Number.isNaN(far) ? '' : ` by ${far.toFixed(2)} ATR`}`,
+    state < 0 ? `<b>failed: closed back ${up ? 'below' : 'above'} it after ${age}</b>` : state > 0 ? `<b>held for ${age}</b>` : age ? `${age} of ${Math.max(1, Math.floor(+p.hold || 5))} to hold` : 'this candle', raw.was?.[i] ? `the breakout ${raw.was_s[i] > 0 ? 'up' : 'down'} before it <b>${raw.was[i] > 0 ? 'held' : 'failed'}</b>` : '', raw.miss[i] ? `not known: ${inBits(raw.miss[i], from)}` : '', retest,
     crowded ? `<b style="color:var(--amber,#b45309)">funding crowded: ${up ? 'longs' : 'shorts'} pay</b>` : '', raw.rec_n[i] >= 10 ? `${many >= markOf(p) ? 'strong' : 'weak'} ones before it on this chart: ${raw.rec_k[i]} of ${raw.rec_n[i]} held` : ''].filter(Boolean).join(' · ') };
 SAYS.dv_breakout = breakoutSays(BREAK_ON, [['HAKA large', 'volume high', 'clear break', 'new positions', 'spot buying'], ['HAKI large', 'volume high', 'clear break', 'new positions', 'spot selling']], ['HAKA/HAKI', 'volume', 'a clear break', 'new positions', 'spot'], priceText);
-export const breakoutKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 3, 'Mendukung breakout naik'], ['r0', 1, 'Mendukung breakout turun'], ['r0', 4, 'Dukungan ini tidak ada'], ['r0', 2, 'Pucat: harga kembali masuk (gagal)'], ...(p.fund !== undefined && p.fund !== false ? [['r6', 1, 'Funding terlalu ramai (di luar skor)'] as Key] : [])]
+export const breakoutKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 3, 'Mendukung breakout naik'], ['r0', 1, 'Mendukung breakout turun'], ['r0', 4, 'Tidak ada, atau belum terjadi'], ['r0', 2, 'Pucat: harga kembali masuk (gagal)'], ...(p.fund !== undefined && p.fund !== false ? [['r6', 1, 'Funding terlalu ramai (di luar skor)'] as Key] : [])]
   : [['bar', 3, `Tembus ke atas, ${markOf(p)} dukungan atau lebih`], ['bar', 2, 'Kurang dari itu'], ['bar', 1, `Tembus ke bawah, ${markOf(p)} dukungan atau lebih`], ['bar', 0, 'Kurang dari itu'], ['bar', 4, 'Gagal: harga kembali masuk']];
 SAYS.dv_short_interest = (raw, i, p) => SAYS.dv_long_short(raw, i, { ...p, show:'Short %' });
 SAYS.dv_cvd_futures = SAYS.dv_cvd_spot = (raw, i, p) => { const b = raw.buyers[i], up = b >= 50, far = p.show === 'Per candle' ? (p.ref === 'Average' ? '' : raw.st[i] === (up ? 1 : -1) ? ', unusual' : isLit(p) && raw.st[i] === (up ? -1 : 1) ? ', unusually weak' : '') : '';

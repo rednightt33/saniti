@@ -49,6 +49,8 @@ export interface Evaluated {
   touch?: ReadonlyMap<number, Touch>;
   /** the forming candle now */
   forming?: Began | null;
+  /** a candle runs that is not among these (a coin's, read on whole candles alone) and what is asked for happens on one candle: on the newest closed one it has been, not now (ERRORS M1838) */
+  past?: boolean;
 }
 export interface AlertState {
   v: 1;
@@ -56,6 +58,8 @@ export interface AlertState {
   fired?: string;
   at?: number;
   day?: string;
+  /** candles before `day` whose broker data had not come when a later day was read: read when it comes (ERRORS M1836) */
+  open?: string[];
   /** the candle that was forming when the alert was first read, as it stood then: its high and low before that are no touch (touch.ts, UD1071) */
   began?: Began;
   /** which life of the alert this state is of (edge-bff `fresh_state`): it goes with the state and ends with it */
@@ -79,12 +83,15 @@ export const LOG_ONLY_MS = 60 * 60_000;
 export const CATCH_UP_MS = 24 * 3600_000;
 export const MAX_FIRINGS = 50;
 export const MINUTE_MS = 60_000;
+/** how many candles without their broker data are waited for */
+export const OPEN_MAX = 10;
 
 /** A state as edge-bff hands it back (anything else reads as no state: the alert's first reading). */
 export function stateOf(x: unknown): AlertState | null {
   if (!x || typeof x !== 'object' || Array.isArray(x) || (x as { v?: unknown }).v !== 1) return null;
   const s = x as Record<string, unknown>, out: AlertState = { v: 1 };
   for (const k of ['seen', 'fired', 'day', 'arm'] as const) if (typeof s[k] === 'string') out[k] = s[k] as string;
+  if (Array.isArray(s.open) && s.open.length && s.open.every(x => typeof x === 'string')) out.open = (s.open as string[]).slice(-OPEN_MAX);
   if (typeof s.at === 'number' && Number.isFinite(s.at)) out.at = s.at;
   const b = s.began as Began | undefined; if (b && typeof b === 'object' && typeof b.k === 'string' && [b.h, b.l, b.c].every(x => typeof x === 'number' && Number.isFinite(x))) out.began = { k: b.k, h: b.h, l: b.l, c: b.c };
   if (s.prev && typeof s.prev === 'object' && !Array.isArray(s.prev)) {
@@ -102,6 +109,17 @@ export function stateOf(x: unknown): AlertState | null {
 
 const minuteOf = (ms: number) => new Date(ms).toISOString().slice(0, 16);
 
+/** The candles with broker data that are to be read now, in order: the ones after `day`, and the earlier ones that had none when they were passed (`open`). `s` is moved on: a candle passed now without its data is noted, the newest
+    OPEN_MAX of them (ERRORS M1836: the files of a day come apart, and one that came after the next day's was lost for good). */
+function unread(e: Evaluated, s: AlertState, newest: number): number[] {
+  const day = s.day!, open = new Set(s.open ?? []), out: number[] = [], still: string[] = [];
+  for (let i = 0; i <= newest; i++) { const k = e.keys[i]; if (k <= day && !open.has(k)) continue; if (e.dataDays![i]) out.push(i); else still.push(k) }
+  if (e.keys[newest] > day) s.day = e.keys[newest];
+  if (still.length) s.open = still.slice(-OPEN_MAX); else delete s.open;
+  return out;
+}
+const dataState = (s: AlertState): Partial<AlertState> => ({ ...(s.day !== undefined ? { day: s.day } : {}), ...(s.open ? { open: s.open } : {}) });
+
 export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertState | null, now: number, current = true): { firings: Firing[]; state: AlertState } {
   const n = e.keys.length, s: AlertState = state ? { ...state } : { v: 1 }, firings: Firing[] = [], alertId = s.arm ? `${id}:${s.arm}` : id;
   if (!n) return { firings, state: s };
@@ -111,7 +129,9 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
   let done = false;
   const fire = (i: number, extra: Partial<Firing> = {}, fid = `${alertId}:${e.keys[i]}`) => {
     if (done || firings.length >= MAX_FIRINGS) return;
-    s.fired = e.keys[i]; s.at = now;
+    // ERRORS M1837: a log-only firing told nobody: the day's own reading of the same candle, when its broker data comes, is not held back by it (and has its own id)
+    const only = !!extra.log_only && !!e.intraday && !!e.dataDays; if (only) fid += ':late'; else s.fired = e.keys[i];
+    s.at = now;
     firings.push({ firing_id: fid, alert_id: id, arm: s.arm ?? null, bar_time: e.keys[i], late: false, values: e.values(i), detected_at: now, ...extra, state: { ...s } });
     // ERRORS T-04: a log-only firing (a bar closed over an hour before, read after an outage) is recorded but does not
     // spend a "once only" alert: it goes on reading the bars after it and the live one
@@ -129,13 +149,8 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
       if (e.signal[newest]) { fire(newest, { data_date: e.keys[newest], at_creation: true }); for (const f of firings) f.state = { ...f.state, day: s.day } }
       return { firings, state: s };
     }
-    for (let i = 0; i <= newest && !done; i++) {
-      if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
-      s.day = e.keys[i];
-      if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] });
-    }
-    s.day = e.keys[newest] > s.day ? e.keys[newest] : s.day;
-    for (const f of firings) f.state = { ...f.state, day: s.day };
+    for (const i of unread(e, s, newest)) { if (done) break; if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] }) }
+    for (const f of firings) f.state = { ...f.state, ...dataState(s) };
     return { firings, state: s };
   }
 
@@ -151,7 +166,7 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
        market closed), the newest closed candle is the price now: when it already meets every condition the alert fires
        once at once, dated by that candle; a line that starts after it (B) has no value on it, so nothing fires. With a
        candle forming, that candle is judged (above), as it is the price now. */
-    else if (!live && newestClosed >= 0 && e.signal[newestClosed]) fire(newestClosed, { at_creation: true });
+    else if (!live && !e.past && newestClosed >= 0 && e.signal[newestClosed]) fire(newestClosed, { at_creation: true });
     // an alert on the bars and the broker data marks its newest data date too: nothing published before it fires
     if (e.intraday && e.dataDays) for (let i = n - 1; i >= 0; i--) if (e.dataDays[i]) { s.day = e.keys[i]; break }
     for (const f of firings) f.state = { ...f.state, seen: s.seen, ...(s.day !== undefined ? { day: s.day } : {}) };
@@ -166,6 +181,7 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
     const key = e.keys[i];
     if (key <= s.seen) continue;
     const age = now - (e.closeMs[i] ?? now);                      // a candle that others follow has closed, whatever its mark says (it was passed over, unread)
+    if (e.intraday && age > LOG_ONLY_MS && e.dataDays?.[i] && s.day !== undefined && key > s.day) continue;      // its broker data is here: read with them below, and told (M1837)
     if (age > CATCH_UP_MS || !e.signal[i] && (trigger === 'bar_close' || !e.touch?.has(i))) continue;
     if (trigger !== 'bar_close' && s.fired === key) continue;     // fired while it was forming
     cand.push({ i, old: age > LOG_ONLY_MS, late: age > LATE_MS });
@@ -189,14 +205,10 @@ export function step(id: string, trigger: Trigger, e: Evaluated, state: AlertSta
     if (newest >= 0) {
       if (s.day === undefined) s.day = e.keys[newest];
       else {
-        for (let i = 0; i <= newest && !done; i++) {
-          if (!e.dataDays[i] || e.keys[i] <= s.day) continue;
-          if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] });
-        }
-        if (e.keys[newest] > s.day) s.day = e.keys[newest];
+        for (const i of unread(e, s, newest)) { if (done) break; if (e.signal[i] && s.fired !== e.keys[i]) fire(i, { data_date: e.keys[i] }) }
       }
     }
   }
-  for (const f of firings) f.state = { ...f.state, seen: s.seen, ...(s.day !== undefined ? { day: s.day } : {}) };
+  for (const f of firings) f.state = { ...f.state, seen: s.seen, ...dataState(s) };
   return { firings, state: s };
 }

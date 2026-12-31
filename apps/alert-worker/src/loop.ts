@@ -12,7 +12,7 @@
      computed when its alerts are read (conditions.ts releaseCalc). */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
-import { dataDaysOf, readCondition, readingLabel, releaseCalc } from './conditions.ts';
+import { dataDaysOf, momentary, readCondition, readingLabel, releaseCalc, tellsAFlag } from './conditions.ts';
 import type { AlertCondition, ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import { readsPrice, touched } from './touch.ts';
@@ -52,6 +52,8 @@ export function tailOf(keys: readonly string[], closeMs: readonly (number | null
   while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] > floor) hi = m; else lo = m + 1 }
   // UD470 B: a Flow alert's first reading may fire its newest data date (engine.ts step), so that date's values are kept
   if (dataDays && state?.day === undefined && data !== undefined) { const i = keys.indexOf(data); if (i >= 0 && i < lo) lo = i }
+  // the candles whose broker data is still waited for (ERRORS M1836)
+  if (dataDays) for (const k of state?.open ?? []) { const i = keys.indexOf(k); if (i >= 0 && i < lo) lo = i }
   return { from: lo, floor };
 }
 
@@ -73,7 +75,7 @@ function keptValues(alertId: string, from: number, tail: readonly Values[]): (i:
     an alert again when its state went back. */
 export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limits?: GrammarLimits, before?: Began | null): { e: Evaluated; prev: AlertState['prev']; floor: string; dark: boolean; never: boolean } {
   const c: Calc = f.calc, n = c.n, prev = { ...(state?.prev ?? {}) };
-  const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
+  const keys = f.keys, dataDays = a.reads_flow ? dataDaysOf(c, a.reads_day) : null, { from, floor } = tailOf(keys, f.closeMs, dataDays, state);
   // each condition's signal on the bars from `from` (conditions.ts ReadContext.from), and their AND there
   const reads = a.conditions.map((cond, k) => readCondition(c, cond, `conditions[${k}]`, { limits, prev, from }));
   let signal: Uint8Array;
@@ -82,9 +84,13 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
     signal = new Uint8Array(n);
     for (let i = from; i < n; i++) { let on = 1; for (let k = 0; k < reads.length; k++) if (reads[k].signal[i] !== 1) { on = 0; break } signal[i] = on }
   }
+  // a futures indicator, and one of a share, is read when its candle has closed: a coin's frame holds no other (coins.ts), a share's has the candle of the running day
+  if (a.reads_contract) for (let i = from; i < n; i++) if (f.closeMs[i] === null) signal[i] = 0;
   const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
-  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
+  // what holds or happens has no figure to tell: its 1 beside 0.5 said nothing (ERRORS M1840)
+  const flag = tellsAFlag(a.conditions[0]);
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first && !flag ? at(first.value, i) : null, target: first && !flag ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
   /* a price alert keeps the bars its state has not read and the one before them (step names the newest closed one), not the frame's whole list: with hundreds of (ticker, timeframe) those lists were most of what the engine
      held (ERRORS M1764). An alert that reads the broker data looks for its data dates further back and keeps them all */
   const last = n - 1, live = n > 0 && f.closeMs[last] === null, b = c.bars, forming: Began | null = live && [b.H[last], b.L[last], C[last]].every(Number.isFinite) ? { k: keys[last], h: b.H[last], l: b.L[last], c: C[last] } : null;
@@ -96,7 +102,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
       const t = touched(a.conditions, f, i, (minute ? before : state.began)!, limits); if (t) touch.set(i, t);
     }
   const cut = dataDays ? 0 : Math.max(0, from - 1), part = <T>(x: ArrayLike<T> & { slice(a: number): unknown }) => cut ? x.slice(cut) as typeof x : x;
-  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark), never: !a.reads_flow && reads.some(r => r.never) };
+  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(a.reads_contract && isAsset(a.ticker) && a.conditions.some(momentary) ? { past: true } : {}), ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark), never: !a.reads_flow && reads.some(r => r.never) };
 }
 
 /** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not
@@ -122,11 +128,12 @@ export class Evaluator {
   /** Whether an alert that is about to be made can ever ring on what there is (ERRORS M1769): null when it can, or when that cannot be known now (a source is away); else why not, in words for the person. */
   async lacking(ticker: string, timeframe: string, conditions: readonly AlertCondition[]): Promise<string | null> {
     const now = (this.o.now ?? Date.now)(), h = heldOf({ alert_id: `a_${'0'.repeat(20)}`, ticker, timeframe, trigger: 'bar_close', conditions, state: null }, undefined, this.o.limits), name = ticker.split(':').pop();
-    if (!h || h.error || h.reads_flow) return null;
+    if (!h || h.error || h.reads_flow && !h.reads_day) return null;
     let f: Frame | null;
-    try { f = isAsset(ticker) ? this.coins ? await this.coins.frame(ticker, timeframe, h.reads_contract, now, new Map()) : null : await buildFrame(ticker, timeframe, false, this.src, this.live, now) }
+    try { f = isAsset(ticker) ? this.coins ? await this.coins.frame(ticker, timeframe, h.reads_contract, now, new Map()) : null : await buildFrame(ticker, timeframe, h.reads_flow, this.src, this.live, now, new Map(), false, h.reads_day) }
     catch (e) { const why = e instanceof BlindError ? e.why : null; return why === 'no_contract' ? `${name} has no futures contract whose figures are recorded, so an alert on them could never ring.` : why === 'no_data' ? `There are no ${timeframe} candles of ${name} to read.` : null }
     if (!f) return isAsset(ticker) ? null : `There are no ${timeframe} candles of ${name} to read.`;
+    if (h.reads_day && !dataDaysOf(f.calc, true).some(x => x === 1)) { for (const c of f.built()) releaseCalc(c); return `${name} has no day with both its brokers and its HAKA/HAKI published, so this alert could never ring.` }
     const n = f.keys.length, r = evaluate(h, f, null, this.o.limits); for (const c of f.built()) releaseCalc(c);
     return !r.never ? null : `${name} has ${n.toLocaleString('en-US')} candles on ${timeframe}, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's settings.`;
   }
@@ -141,14 +148,14 @@ export class Evaluator {
     this.startedAt = t0;                // check round r2 L-02: a reading still running is seen (/health, the watchdog)
     const report: CycleReport = { alerts: 0, pairs: 0, read: 0, firings: 0, failed: 0, ms: 0 };
     try {
-      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; contract: ContractNeed | null; items: [Site, HeldAlert][] }>();
+      const groups = new Map<string, { ticker: string; timeframe: string; flow: boolean; mixed: boolean; contract: ContractNeed | null; day: boolean; items: [Site, HeldAlert][] }>();
       for (const site of SITES) for (const a of this.sites.alerts(site)) {
         if (a.error) continue;
         // a frame per (ticker, timeframe, what its alerts read): the bars with the live bar; the broker data without it; both,
         // the live bar against the latest published Flow values (market.ts buildFrame `mixed`)
-        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}|${a.reads_contract}`;
+        const mixed = a.reads_flow && a.reads_bars, k = `${a.ticker}|${a.timeframe}|${a.reads_flow}|${mixed}|${a.reads_contract}|${a.reads_day}`;
         let g = groups.get(k);
-        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, contract: a.reads_contract, items: [] });
+        if (!g) groups.set(k, g = { ticker: a.ticker, timeframe: a.timeframe, flow: a.reads_flow, mixed, contract: a.reads_contract, day: a.reads_day, items: [] });
         g.items.push([site, a]);
         report.alerts++;
       }
@@ -159,7 +166,7 @@ export class Evaluator {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed) }
+          try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed, g.day) }
           catch (e) { report.failed++; this.unread(g.items, e instanceof BlindError ? e.why : 'failed', now(), e as Error); log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
           if (!f) { this.unread(g.items, 'no_data', now()); continue }
           for (const [site, a] of g.items) {

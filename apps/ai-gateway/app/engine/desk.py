@@ -125,7 +125,6 @@ class Desk:
         self.judged = {}                                    # {(alarm id, coin): the close it was last judged at}
         self.coins = ()                                     # every coin the indicator service reads or is about to (main.py prices)
         self.newest = {}                                    # {coin: when its newest 5-minute candle closed}
-        self.wholes = {}                                    # {strategy: (when EDGE counted it, what all its coins make together)} (state.py wholes)
         self.shifted = {}                                   # {coin that is held: what became very unusual at its newest 15-minute close} (main.py shifted)
         self.failed = set()                                 # what does not work now: (trader, part of a look), ('trade', its id)
         self.study, self.sub_agents = Study(self), ()       # sub_agents: those whose task has them divide their research, for the page

@@ -38,11 +38,11 @@ for K,app in A.items():
             if j>=nxt: break
             if s*(C[j]-lev)<0: end=-1; break
             if j-i==5: end=1
-        r,k=0,None; left=a is not None and s*(C[i]-lev)>=.5*a
+        r,k=0,None; left=a is not None and s*(C[i]-lev)>=(.5-1e-9)*a
         for j in range(i+1,min(i+21,N,nxt)):
-            if s*(C[j]-lev)<0: r,k=-1,j-i; break
-            if left and s*((L if s>0 else H)[j]-lev)<=.1*(a or 0): r,k=1,j-i; break
-            left|=a is not None and s*(C[j]-lev)>=.5*a
+            if s*(C[j]-lev)<0: r,k=(-1,j-i) if left else (0,None); break      # it never left the level: no retest to lose (ERRORS M1846)
+            if left and s*((L if s>0 else H)[j]-lev)<=(.1+1e-9)*(a or 0): r,k=1,j-i; break
+            left|=a is not None and s*(C[j]-lev)>=(.5-1e-9)*a
         return [bits,miss,end,r,k]
     ev=[]; now=None; lst={1:-9**9,-1:-9**9}
     for i in range(20,N):

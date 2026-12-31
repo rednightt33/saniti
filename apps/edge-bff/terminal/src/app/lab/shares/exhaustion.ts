@@ -38,6 +38,12 @@ export function windows(R: FlowRows, W: number, keep: (k: number) => boolean, at
   const net = new Float64Array(R.brokers.length), add = (t: number, s: number) => { for (let q = first[t]; q < first[t + 1]; q++) { const k = order[q]; net[R.b[k]] += s * (R.bv[k] - R.sv[k]) } };
   for (let t = 0; t < R.N; t++) { add(t, 1); if (t >= W) add(t - W, -1); at(t, net) }
 }
+/** whether the brokers of the W days up to t are known: the last of them has its rows (the broker file is a day behind the price), they lie within the file, and none that traded is without its rows: summed as nothing it made a
+    wrong total (ERRORS M1847) */
+export function windowKnown(c: Days, W: number): (t: number) => boolean {
+  const R = c.rows, from = R.has.findIndex(x => x === 1), gaps = new Int32Array(R.N + 1); for (let t = 0; t < R.N; t++) gaps[t + 1] = gaps[t] + +(from >= 0 && t > from && R.has[t] !== 1 && (c.volume[t] ?? 0) > 0);
+  return t => R.has[t] === 1 && from >= 0 && t - W + 1 >= from && gaps[t + 1] === gaps[Math.max(0, t - W + 1)];
+}
 /** the largest n of s x net, the ones above zero */
 export const largest = (net: Float64Array, s: number, n: number): number[] => { const ids: number[] = []; for (let b = 0; b < net.length; b++) { const v = s * net[b]; if (!(v > 0) || ids.length === n && v <= s * net[ids[n - 1]]) continue; let j = ids.length; while (j > 0 && s * net[ids[j - 1]] < v) j--; ids.splice(j, 0, b); if (ids.length > n) ids.pop() } return ids };
 
@@ -49,8 +55,7 @@ export function shareExhaustion(c: Days, p: Params): Record<string, Col> & { _to
   const worth: Col = C.map((x, i) => c.volume[i] === null || c.volume[i] === undefined ? null : x * c.volume[i]!), many = on[2] ? measure(worth, { ref:'Percentile', ref_pct:p.vol_pct, ref_len:N }) : null;
 
   const investors = (p.investors as string[]) ?? INVESTORS, both = p.scope === 'all' && investors.length > 1, top = count(p.top, 3, 1), bought: Col = new Array(n).fill(null), sold: Col = new Array(n).fill(null), abroad: Col = new Array(n).fill(null);
-  /** a window is known where its last candle has rows (the broker file is a day behind the price) and it lies within the file */
-  const from = R.has.findIndex(x => x === 1), known = (t: number) => R.has[t] === 1 && from >= 0 && t - W + 1 >= from;
+  const known = windowKnown(c, W);
   if (on[3] && !both) windows(R, W, chosen(c, p, investors), (t, x) => { if (!known(t)) return; if (p.scope === 'topn') { const sum = (ids: number[]) => ids.reduce((a, b) => a + x[b], 0); bought[t] = sum(largest(x, 1, top)); sold[t] = sum(largest(x, -1, top)) } else bought[t] = sold[t] = x.reduce((a, b) => a + b, 0) });
   if (on[4]) windows(R, W, chosen(c, { ...p, scope:'all' }, ['Foreign']), (t, x) => { if (known(t)) abroad[t] = x.reduce((a, b) => a + b, 0) });
 
