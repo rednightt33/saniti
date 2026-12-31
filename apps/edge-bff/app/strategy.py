@@ -355,6 +355,7 @@ class Keeper:
         """`enqueue`, `link`, `missed`: of the bot that carries the messages (telegram_alerts.TelegramStore); None without one."""
         self.store, self.enqueue, self.owner, self.clock, self.link, self.missed = store, enqueue, owner, clock, link, missed
         self.unfollowed = set()          # the trades whose error is logged already
+        self.lost = {}                   # {trade_id: since when its engine cannot follow it}
         self.waited = set()              # the signals told without what paper did
         self.dull = {}                   # {ticker: the close its contract's newest figures are of}: told that they do not come
 
@@ -373,10 +374,11 @@ class Keeper:
             known = self.known(c, got, setups, signals, unread, now, since)
             settled = self.follow(c, got, setups, settings, sides, now, notes)
             self.signals(c, got, signals, {k: r for k, r in known.items() if r['trade_id'] not in settled}, known, setups, settings, sides, started, now, notes)
-            waited = {i for n in notes for i in n.pop('waited', ())}
+            waited, lost = {i for n in notes for i in n.pop('waited', ())}, {n.pop('lost') for n in notes if 'lost' in n}
             for n in notes:
                 self.tell(c, n)
             answer = {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], **self.reach(c), **self.totals(c, settings, now)}
+        self.lost.update(dict.fromkeys(lost, math.inf))
         self.waited |= waited            # once it is written: a message that was taken back with it goes out at the next exchange (ERRORS M1915)
         return answer
 
@@ -560,6 +562,13 @@ class Keeper:
                 t = c.execute(f'''UPDATE edge_bff.strategy_trades SET status = 'open', entry_at = %s, entry = %s, stop = %s, target = %s, emergency = %s, until_at = %s, close_tf = %s, size_usd = %s, risk_usd = %s, leverage = %s
                     WHERE trade_id = %s AND status = 'entering' RETURNING {TRADE}''', (when(e['t']), e['price'], e['stop'], e['target'], e['emergency'], when(e['until']), e['close_tf'], size, risk, size / settings['balance'], t['trade_id'])).fetchone()
                 met.append((t, None))
+            if t['status'] == 'open' and a.get('error') and settings['telegram']['stopped']:       # its stop and target are watched by nobody meanwhile: not only a line in the log (ERRORS M1914)
+                since = self.lost.setdefault(t['trade_id'], now_)
+                if now_ - since > STOPPED_SECONDS:                                   # `inf` once told: never again
+                    ended.append({'id': f'strategy:lost:{t["trade_id"]}', 'lost': t['trade_id'], 'ticker': (symbols.get(t['ticker']) or {}).get('symbol') or t['ticker'], 'name': f'{name_of(setups, t["setup"], t["title"])}: open trade not followed',
+                                  'text': f'Its stop and target have not been read since {clock_words(when(since))}: {str(a["error"])[:160]}. It is caught up as soon as they are read again.'})
+            elif not a.get('error'):
+                self.lost.pop(t['trade_id'], None)
             if t['status'] != 'open' or not z:
                 return
             q = 1 if t['side'] == 'long' else -1
@@ -1116,6 +1125,6 @@ class StrategyLoop:
                     said = type(e).__name__
                     logger.warning(json.dumps({'event': 'strategy_keep_failed', 'error': said}))
             try:
-                await asyncio.wait_for(self.stopping.wait(), timeout=SOON_SECONDS if self.strategy.due() else EXCHANGE_SECONDS)
+                await asyncio.wait_for(self.stopping.wait(), timeout=min(SOON_SECONDS, EXCHANGE_SECONDS) if self.strategy.due() else EXCHANGE_SECONDS)
             except asyncio.TimeoutError:
                 pass

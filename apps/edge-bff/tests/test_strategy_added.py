@@ -40,7 +40,7 @@ class Engine:
     """The asset-indicator-worker's answers, moved by hand beside the strategy-worker's."""
 
     def __init__(self, worker):
-        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None
+        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck, self.lost = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None, {}
 
     def signal(self, setup, ticker, side='long', t=None, version=1, dist=1.0):
         self.signals.append({'ticker': ticker, 'setup': setup, 'version': version, 'side': side, 't': t or self.worker.candle, 'close': self.price, 'extreme': self.price, 'atr': .5, 'dist_pct': dist, 'too_far': False,
@@ -67,7 +67,9 @@ class Engine:
                 u = -1 if rule['entry']['side'] == 'short' else 1
                 a['entry'] = {'t': t['signal_t'] + 600 + self.quiet, 'price': self.price, 'stop': self.price * (1 - .01 * u), 'target': self.price * (1 + .05 * u), 'emergency': None, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 600 + 48 * 3600, 'close_tf': 'touch'}
                 a['entry'].update(self.broken.get(t['ticker'].split(':')[1], {}))
-            if t['setup'] in self.ends:
+            if t['ticker'].split(':')[1] in self.lost:
+                a = {'id': t['id'], 'error': self.lost[t['ticker'].split(':')[1]]}
+            elif t['setup'] in self.ends:
                 a['end'] = self.ends[t['setup']]
             out.append(a)
         coins = {k for r in body['rules'] for k in r['coins']} | {t['ticker'] for t in body['trades']}
@@ -407,6 +409,21 @@ def test_figures_the_table_refuses_cost_no_other_trade_no_signal_and_no_message(
     engine.once()
     t = next(t for t in trades(store) if t['ticker'] == ETH and t['setup'] == 'ai_354')
     assert (t['status'], t['skipped_for']) == ('skipped', 'late'), 'it gives its place back'
+
+
+def test_an_open_trade_nobody_can_follow_is_told_after_a_quarter_of_an_hour(engine, worker, rules, store, told):
+    """ERRORS M1914: its stop and target were watched by nobody, and only the log said so"""
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine)
+    told.clear()
+    rules.lost = {'ETH': 'its 5-minute candles are not there'}
+    for _ in range(6):
+        step(worker, engine)
+    assert [(p['name'], p['text'].split(':')[-1]) for _, p in told] == [('Tembus 20 hari: open trade not followed', ' its 5-minute candles are not there. It is caught up as soon as they are read again.')]
+    rules.lost, rules.ends['ai_354'] = {}, {'t': worker.candle, 'price': 49.5, 'why': 'stop'}
+    step(worker, engine)
+    assert trades(store)[0]['status'] == 'closed'
 
 
 def test_a_message_of_a_transaction_that_was_taken_back_is_not_lost(engine, worker, rules, store, told):
@@ -774,6 +791,14 @@ def test_the_migration_takes_a_strategy_that_moved_from_the_ai_it_is_at_now(stor
         now = dict(c.execute('SELECT setup, figures FROM edge_bff.strategy_added'))
         assert {k for k in now if now[k] != was[k]} == {'ai_163'} and {t: f['all'][0] for t, f in now['ai_163'].items()} == {'CRYPTO:ETH': 45, 'CRYPTO:BTC': 25, 'CRYPTO:RAY': 12}
         assert all(f['tier'] == C.tier(f['all'], f['sums']) == 80 for f in now['ai_163'].values())
+        # the one coin that was stored without its sums (ERRORS M1919): as on the beta, where the strategy is ai_457
+        c.execute("UPDATE edge_bff.strategy_added SET setup = 'ai_457' WHERE setup = 'ai_402'")
+        before = C.pooled(now['ai_402'], ['CRYPTO:CVX', 'CRYPTO:ETH', 'CRYPTO:RAY'])
+        c.execute('\n'.join(q for q in (ROOT / 'database/migrations/20261231_180_edge_bff_strategy_figures_ray.sql').read_text().splitlines() if q not in ('BEGIN;', 'COMMIT;')))
+        ray, = c.execute("SELECT figures FROM edge_bff.strategy_added WHERE setup = 'ai_457'").fetchone()
+        after = C.pooled(ray, ['CRYPTO:CVX', 'CRYPTO:ETH', 'CRYPTO:RAY'])
+        assert before['expectancy'] is None and round(after['expectancy'], 3) == .584 and after['profit_factor'] == pytest.approx(before['profit_factor'], rel=.01)
+        assert C.tier(ray['CRYPTO:RAY']['all'], ray['CRYPTO:RAY']['sums']) == ray['CRYPTO:RAY']['tier'] == 80
         c.rollback()
 
 

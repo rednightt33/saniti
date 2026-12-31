@@ -32296,6 +32296,33 @@ Result (run `agents_20261231-strategy`): 28 findings, 18 different problems; non
 past, 4 of 4 and 32 of 32 entries (price and minute) against the raw candles, 24 and 90 trades computed anew without the engine (stop, target, size, end, result: no difference), 420 candles with each machine stopped and started (no signal lost, no trade doubled). The fixes were tested by their author only, and on the real market by `check_20261231/entry_open.py` (13:15 UTC, a copy of the worker at `e5b193fdf`): the entry of all seven coins known 7 to 41 s after its candle opened (median 12.5), at the price the candle still had once it closed; the 15 rows' signals of 26 days equal to the count of the past (9 of 9). A second round needs the user's yes.
 Changed by the order itself: every reason a signal is not taken is told, late and too-far ones too. To be deployed with the user's go: edge-bff, the asset-indicator-worker, the migration `20261231_160` (the figures of "Pantulan funding", M1906).
 
+**A second list of findings, handed in by the user (2026-12-31):** "Selain yang kamu temukan, coba tinjau juga temuan terlampir apakah memang benar. Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas." The file `STRATEGY_MONITOR_MASALAH.md` is another session's check of the same page
+(five agents, its own fixes on `claude/loving-thompson-hngr6i`, never deployed; its ERRORS numbers M1887 to M1899 and its ledger keys stand on that branch alone). Each finding was made again on this branch before it was taken: its fixes are here, written for this code, and that branch is not merged. This is also the go for the deploy to the beta.
+
+| In the file | What it was on this branch | ERRORS |
+|---|---|---|
+| P1, K6: a long and a short of one AI on one coin | true, fixed: the AI's own rule is followed | M1910 |
+| P2, K1: 2% risk for every AI strategy | true, fixed: its AI's risk, by coin (the check order names `entry` as the spec of the size) | M1920 |
+| P3, K3: a signal taken back is bought | true, fixed: not bought | M1911 |
+| P4: a declined signal waits for another's price | true, fixed | M1912 |
+| P5: stop and target told at the candle's close | true; the stop is told at once, the target at the close by design | M1918 |
+| P6: a quiet coin gone in at hours later | true, fixed by the count's own rule | M1913 |
+| P7: two measures of R; RAY without its sums | true, fixed; migration `20261231_180` | M1919 |
+| P8, K4: stacked trades in a past | true, was fixed already; migration `20261231_160` | M1906 |
+| P9: the memory at 20 coins | true, measured on the real files; the limit is @LIMIT coins | M1924 |
+| P10: 64 rows over 100 ms | true, fixed | M1923 |
+| M1887 to M1891, M1894, M1895, M1899 of the file | were fixed here already (M1890, M1891, M1899 to M1901, M1903, M1907, M1909); two parts were not: | M1917, M1918 |
+| M1892, M1893, M1896 to M1898 of the file | true in part here, fixed | M1914 to M1916, M1922, M1926 |
+| section 5: EDGE itself away is told by nobody | true, fixed: told when it is back | M1921 |
+| section 5: a slow engine holds the other up | true, bounded: ten seconds, once | M1904 |
+| section 7: two added at once pass 60 rows | true, fixed | M1925 |
+| K2: a pause between signal and entry | was fixed already: it stops the entry | M1908 |
+| K5: a message at the candle's close too | not built: one message, as UD1003 has it | |
+
+On the real market (`check_20261231/entry_open.py`, 15:33 to 16:05 UTC, a copy of the worker at `3e48036a4`): the entry of the seven coins known 4.3 to 15.7 s after its candle opened (median 5.8; 12.5 before), at the price the candle had once it closed; a stop touched in the running candle told 17 s into it and the same after its close, 7 of 7; the 15 rows' signals of
+26 days equal to the count of the past (9 of 9); the sums of the 14 rows stored with them the same to the fourth decimal.
+Still true and told to the user: a target is told up to five minutes after it was touched; what no one has checked (Telegram's own drawing of the messages, a real AI signal from its close to its message) waits for the first real signal.
+
 Not applied, told to the user: "average win rate per average loss. Paling sedikit 2 kali" (cut off, not sent again): five of the 15 are under 2 (Pantulan funding ETH 1.53, BTC 1.08, RAY 1.91; Tembus 20 hari ETH 1.82; Short bayar ETH 1.77).
 Left for later: a strategy that goes in by a waiting order, or whose stop or target follows a line, is refused with the reason.
 
