@@ -82982,6 +82982,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1857",
+   "finding_id": "M1857",
+   "title": "Three indicators of a coin that a share has too could not be added from the Indicators window",
+   "errors": [
+    "M1857"
+   ],
+   "finding": "The user, on XMRUSDT (crypto): \"Exhaustion could not be added\", \"Breakout Quality could not be added\" in the Terminal's Indicators window.",
+   "fix_note": "ERRORS M1857, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 25 (every row of the menu pressed on a coin, a coin without a spot pair and a share), `derivatives_view.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1857",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "7f99962ba"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1104",
    "finding_id": "UD1104",
    "title": "Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption",

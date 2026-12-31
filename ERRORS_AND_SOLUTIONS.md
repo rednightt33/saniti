@@ -28578,6 +28578,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1857 — "Exhaustion could not be added" on XMRUSDT: a coin's three indicators that a share has too could not be added from the Indicators window (found 2026-12-31 by the user, with pictures; fixed in `7f99962ba`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, on XMRUSDT: "Saya menambahkan indikator exhaustion, tapi kok nggak bisa ditambahin? Di crypto. Breakout quality juga". Absorption too. On the beta since `400eaf4ad` (Exhaustion, 02:53 UTC) and `37961e9fb` (the other two, 05:50 UTC). Not on the live site, which has none of them. One already on the chart stayed and was drawn.
+- **Verified root cause:** the window looked an indicator up by its name (`Ind.byName`, `indicators.ts`), a list where the last of two with one name wins: the share's (FL901, FL902, FL903) stood after the coin's (DV20, DV21, DV16). A coin cannot have a share's indicator, so nothing was added. On the beta's build: 3 of a coin's 87 rows refused, 0 of a share's 128.
+- **General class:** a thing found by the name it shows; a second one with that name takes its place. The count "1 on chart" was read the same way.
+- **Solution (permanent):** the window adds and counts a row by the id the chart holds it under (`chartId`, `indMenu.ts`). The list by name is made for the fixture's old popover alone.
+- **Covers:** any two indicators of one name, on any instrument. **Searched for elsewhere:** presets, layouts, alerts, the Screener and the Backtest find an indicator by its id. **Not:** the names themselves stay the same for a coin and a share, as decided with the user.
+- **Why it was not seen:** the checks put an indicator on the chart by a saved list and read only that the menu lists it; nobody pressed Add on a coin after the share's came.
+- **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
+- **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
+
 ### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
 
 - **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
