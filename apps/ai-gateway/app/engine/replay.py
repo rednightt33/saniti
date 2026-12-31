@@ -157,7 +157,7 @@ class Replay:
 
 async def shown(c, trader, name, version):
     """what the page shows of one version of a strategy: EDGE's figures with its AI's own beside them. None: there is no such version"""
-    s = await (await c.execute('''SELECT s.entry, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
+    s = await (await c.execute('''SELECT s.strategy_id AS id, s.entry, s.launched, s.launched_on::text[] AS launched_on, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
     if s is None:
         return None
     out = {'timeframe': (s['entry'] or {}).get('timeframe'), 'counted_at': s['counted_at'] and int(s['counted_at'].timestamp()), 'wrong': s['wrong'], 'figures': None}
@@ -165,6 +165,9 @@ async def shown(c, trader, name, version):
         test, coins = s['figures']['test'], s['figures']['coins']
         own = [r for r in await (await c.execute(OWN, tuple(test))).fetchall() if r['ticker'] in coins] if test else []
         out['figures'] = beside(s['figures'], own)
+    if s['launched'] and s['launched_on'] is not None:      # its signals on the coins it is not launched on: followed to their end, and no position was opened (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
+        out['aside'] = await (await c.execute('''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal
+            WHERE strategy_id = %s AND why_not = 'not_launched' AND ticker::text <> ALL(%s) ORDER BY signal_id DESC''', (s['id'], s['launched_on']))).fetchall()
     return out
 
 

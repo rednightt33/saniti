@@ -70,14 +70,31 @@ def cut(v):
     return math.floor(round(100 * v, 6)) / 100
 
 
+def lacking(x):
+    """what of a proof is short of the least figures: [(which of its figures, in words)]"""
+    if x is None:
+        return [('trades', 'not counted there with these sums: have it counted again with count_entry')]
+    if x['low'] is None:
+        out = [('trades', f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known')]
+    elif x['mean'] <= 0:
+        out = [('mean', 'the expectancy is not above 0')]
+    else:
+        out = [('above', f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%')] if x['above'] < LEAST_ABOVE else []
+    return out + ([('factor', f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}')] if x['low'] is not None and x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+
+
 def unproven(x):
     """what of a proof is short of the least figures, in words"""
-    if x is None:
-        return ['not counted there with these sums: have it counted again with count_entry']
-    if x['low'] is None:
-        return [f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known']
-    return (['the expectancy is not above 0'] if x['mean'] <= 0 else [f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%'] if x['above'] < LEAST_ABOVE else []) \
-        + ([f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+    return [words for _, words in lacking(x)]
+
+
+def whole(sums):
+    """a strategy with all its coins counted together, and the coins that meet the least figures by themselves, as the page shows it. `sums`: {coin: its sums}; None: none is counted. What it is launched on is judged coin by coin and not by this"""
+    parts = {t: v for t, v in sums.items() if v}
+    if not parts:
+        return None
+    x, two = proof([sum(v) for v in zip(*parts.values())]), lambda v: None if v is None else round(v, 4)      # noqa: E731
+    return {'trades': x['trades'], **{k: two(x[k]) for k in ('mean', 'above', 'factor')}, 'coins': len(parts), 'short': [k for k, _ in lacking(x)], 'lacks': unproven(x), 'met': [t for t, v in parts.items() if not unproven(proof(v))]}
 
 
 def proof_said(x):
