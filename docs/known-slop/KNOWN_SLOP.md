@@ -1689,6 +1689,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
 | M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
 | M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
+| M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
 | M1890 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1891 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
 | M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |

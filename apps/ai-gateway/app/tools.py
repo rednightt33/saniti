@@ -325,9 +325,13 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins) if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
             cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 900)] if s['entry'] and counts is not None else [])]))
-    share = RULES_CHARS // max(1, min(many, len(active)))
+    share, kept = RULES_CHARS // max(1, min(many, len(active))), sum(s['launched'] or s['name'] in held for s in active)
     for least in (260, 220, 180, 140, 100, 60, 20):
         rows = [row(s, share, least) for s in active[:many]]
+        if least == 100:                                    # words cut shorter than this say nothing: those that neither run nor hold a position stand by their name instead
+            while len(rows) > kept and sum(map(len, rows)) > room:
+                rows.pop()
+            many = min(many, len(rows))
         if sum(map(len, rows)) <= room:
             break
         share = share * 2 // 3
@@ -348,51 +352,78 @@ def untried_text(named, catalog):
             f'Your tests by timeframe: {", ".join(f"{t} {(named["frames"] or {}).get(t, 0)}" for t in catalog["timeframes"])}')
 
 
+# a full journal gives way from its first of these to its last: the theme, the last handover, the owner's words, what there is to judge and what runs are not among them. How each is read otherwise stands beside it
+GIVES_WAY = {'untried': '', 'almost': ': read_journal with find opens an experiment by its number', 'holds': ': read_journal with find opens an experiment by its number', 'points': ': count_entry with point opens one', 'before': FIND,
+             'retired': ': read_journal with strategy "NAME" shows one', 'shared': FIND, 'tests': FIND, 'notes': FIND, 'decisions': FIND, 'talk': '', 'files': '', 'strategies': ': read_journal with strategy "NAME" shows one'}
+
+
+def shorter(text, most, how):
+    """a part of the journal in `most` characters: its heading, the first of its rows, and the way to the rest"""
+    if len(text) <= most:
+        return text
+    (head, *rows), tail = re.split(r'\n(?=- )', text), f'\n(The journal is full: the rest is left out{how}.)'
+    out = head if len(head) + len(tail) <= most else cut(head.split('\n')[0], 160)
+    for r in rows:
+        if len(out) + 1 + len(r) + len(tail) > most:
+            break
+        out += '\n' + r
+    return out + tail
+
+
+def fitted(parts, most=MOST_CHARACTERS - 200):
+    """the journal as one text that always fits: four AI traders could not open theirs, and two worked without their theme (2026-12-31, ERRORS M1887)"""
+    over = lambda: len('\n\n'.join(parts.values())) - most        # noqa: E731
+    for k, how in GIVES_WAY.items():
+        if (n := over()) > 0 and k in parts:
+            parts[k] = shorter(parts[k], max(0, len(parts[k]) - n), how)
+    return cut('\n\n'.join(parts.values()), most)
+
+
 def journal_text(j, now=(), catalog=None, address=lambda f: ''):
     """`now`: the figures the last handoff named, as they are; `address`: where a file is fetched"""
     c, (last, *before) = j['counts'], j['handoffs'] or [None]
-    out = [theme_text(j['themes'], last)]
-    out.append(handoff_text(last, now, catalog) if last else '# What your last call handed over\nNothing: this is your first call, or none before it handed over.')
+    parts = {'theme': theme_text(j['themes'], last)}
+    left = lambda: MOST_CHARACTERS - sum(map(len, parts.values()))      # noqa: E731
+    parts['last'] = (handoff_text(last, now, catalog) if last else '# What your last call handed over\nNothing: this is your first call, or none before it handed over.')
     if before:
-        out.append('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
+        parts['before'] = ('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
     if j['owner']:
-        out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
+        parts['owner'] = ('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
     if (j.get('named') or {}).get('told') and (catalog or {}).get('indicators'):
-        out.append(untried_text(j['named'], catalog))
+        parts['untried'] = (untried_text(j['named'], catalog))
     if j['files']:
-        out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
+        parts['files'] = (f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
-    out.append(strategies_text(active, j, catalog, min(STRATEGIES_CHARS, MOST_CHARACTERS - 21_000 - sum(map(len, out)))))
+    parts['strategies'] = (strategies_text(active, j, catalog, min(STRATEGIES_CHARS, left() - 21_000)))
     if any(not s['entry'] for s in active):
-        out.append('# NO ENTRY RULE: EDGE cannot tell when these come true, so it can neither launch nor follow them. Save each again with entry\n' + cut(', '.join(s['name'] for s in active if not s['entry']), 400))
+        parts['no_rule'] = ('# NO ENTRY RULE: EDGE cannot tell when these come true, so it can neither launch nor follow them. Save each again with entry\n' + cut(', '.join(s['name'] for s in active if not s['entry']), 400))
     if retired:
         retired.sort(key=lambda s: s['created_at'], reverse=True)
-        out.append('# Retired strategies, newest first\n' + '\n'.join(f'- {s["name"]} v{s["version"]} ({when(s["created_at"])}): {cut(s["reason"], 160)}' for s in retired[:RETIRED_SHOWN])
+        parts['retired'] = ('# Retired strategies, newest first\n' + '\n'.join(f'- {s["name"]} v{s["version"]} ({when(s["created_at"])}): {cut(s["reason"], 160)}' for s in retired[:RETIRED_SHOWN])
                    + (f'\n({len(retired) - RETIRED_SHOWN} older ones are left out.)' if len(retired) > RETIRED_SHOWN else ''))
     if j['to_judge']:
-        out.append('# Trades to judge: they ended and you said nothing of them, or their three days after are known since. Say with write_note, kind lesson, trade and cause, why each ended so (read_cases shows one whole)\n'
+        parts['to_judge'] = ('# Trades to judge: they ended and you said nothing of them, or their three days after are known since. Say with write_note, kind lesson, trade and cause, why each ended so (read_cases shows one whole)\n'
                    + '\n'.join(f'- {"Its three days after are known. " if "after" in t["moments"] else ""}Trade {t["trade_id"]}: {t["side"]} {t["ticker"]}, {cases.ended(t, ENDS)}, {t["result_r"]:+.2f} R. {cases.way_text(t, t["moments"])}' for t in j['to_judge']))
     if j['milestones']:
-        out.append('# Strategies to judge: they made their 10th or 20th trade. After 10 say how it looks, after 20 decide: proven, changed or retired. A note that names the strategy settles it\n'
+        parts['milestones'] = ('# Strategies to judge: they made their 10th or 20th trade. After 10 say how it looks, after 20 decide: proven, changed or retired. A note that names the strategy settles it\n'
                    + '\n'.join(f'- {m["name"]} v{m["version"]}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}' for m in j['milestones']))
     if j['holds']:
-        out.append(f'# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED ({THREE}). By the figures of your own test, in percent; a launch asks the same of those EDGE counts, in R. For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
+        parts['holds'] = (f'# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED ({THREE}). By the figures of your own test, in percent; a launch asks the same of those EDGE counts, in R. For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
     if j['almost']:
-        out.append('# ALMOST: two of the three figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
+        parts['almost'] = ('# ALMOST: two of the three figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
     if j['shared']:
-        out.append('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
-                   + shared_text(j['shared'], max(400, min(7_000, (MOST_CHARACTERS - 9_000 - sum(map(len, out))) // 5))))
+        parts['shared'] = ('# What the AI traders say to avoid, read by all of them. It is what one of them saw: test it before you lean on it; one that is wrong is corrected by a note that replaces it\n'
+                   + shared_text(j['shared'], max(400, min(7_000, (left() - 9_000) // 5))))
     if j['talk']:
-        out.append('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}{f" ({checks.seen(s)})" if s["by"] == "owner" and checks.seen(s) else ""}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 6))))
+        parts['talk'] = ('# What you and your owner said in your last talks, oldest first. What is said there is for the talk: what holds from now on goes into your notes or your strategies\n' + section([f'- {when(s["at"])} (talk {s["talk_id"]}) {"your owner" if s["by"] == "owner" else "you"}{f" ({checks.seen(s)})" if s["by"] == "owner" and checks.seen(s) else ""}: {cut(s["words"], 700)}' for s in j['talk'][::-1]], max(400, min(5_000, (left() - 3_000) // 6))))
     if j['points']:
-        out.append('# Ways of going in EDGE counted for you, newest first (count_entry with point: all of it)\n' + section([f'- Point {p["point_id"]} ({when(p["created_at"])}), {p["entry"]["side"]} {p["ticker"].split(":")[1]} {p["entry"]["timeframe"]}: {cut("; ".join(alarms.rule_said(p["entry"], catalog)), 260)}; in {alarms.enter_said(p["entry"], catalog)}. {cut(replayed.point_said(p), 420)}' for p in j['points']], max(400, min(2_400, (MOST_CHARACTERS - 6_000 - sum(map(len, out))) // 6))))
-    room = max(400, min(SECTION_CHARS, (MOST_CHARACTERS - 3_000 - sum(map(len, out))) // 3))         # what these three may take of what is left
-    out.append(f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin')
-    if j['experiments']:
-        out.append(section(list(map(test_line, j['experiments'])), room, min(ENTRY_CHARS, room), FIND))
-    out.append('# Decisions, newest first\n' + (section(list(map(decision_line, j['decisions'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
-    out.append('# Notes, newest first\n' + (section(list(map(note_line, j['notes'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
-    return '\n\n'.join(out)
+        parts['points'] = ('# Ways of going in EDGE counted for you, newest first (count_entry with point: all of it)\n' + section([f'- Point {p["point_id"]} ({when(p["created_at"])}), {p["entry"]["side"]} {p["ticker"].split(":")[1]} {p["entry"]["timeframe"]}: {cut("; ".join(alarms.rule_said(p["entry"], catalog)), 260)}; in {alarms.enter_said(p["entry"], catalog)}. {cut(replayed.point_said(p), 420)}' for p in j['points']], max(400, min(2_400, (left() - 6_000) // 6))))
+    room = max(400, min(SECTION_CHARS, (left() - 3_000) // 3))         # what these three may take of what is left
+    parts['tests'] = (f'# Experiments: {c["all"]} registered, {c["finished"]} finished, {c["supported"]} of them with a rule that holds on some coin'
+                      + ('\n' + section(list(map(test_line, j['experiments'])), room, min(ENTRY_CHARS, room), FIND) if j['experiments'] else ''))
+    parts['decisions'] = ('# Decisions, newest first\n' + (section(list(map(decision_line, j['decisions'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
+    parts['notes'] = ('# Notes, newest first\n' + (section(list(map(note_line, j['notes'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
+    return fitted(parts)
 
 
 def result_text(r):

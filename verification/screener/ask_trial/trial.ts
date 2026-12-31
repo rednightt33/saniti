@@ -6,6 +6,8 @@ import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-tab
 import { bookOf, coinOf, isCoin, questionOfCoin, turnsOfCoin } from '../../../apps/screener-table/src/coin.ts';
 import { FORM, WRITES, explain } from '../../../apps/screener-table/src/explain.ts';
 import { MODELS, ModelError, callSoon, type Reply } from '../../../apps/screener-table/src/model.ts';
+import { PERIOD } from '../../../apps/screener-table/src/holders.ts';
+import { heldKey } from '../../../apps/screener-table/src/page-pnl.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
 import { Bars } from '../../../apps/screener-table/src/prices.ts';
 import { Flows } from '../../../apps/screener-table/src/flows.ts';
@@ -15,7 +17,8 @@ import { saidOf } from './questions.mjs';
 // which questions: a file of this folder (questions, wide, like)
 const { Q } = await import(`./${process.env.TRIAL_SET || 'questions'}.mjs`) as { Q: any[] };
 const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
-const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names.stocks ?? []).map(([ticker, name, sector, industry]: string[]) => ({ ticker, name, sector, industry, remarks: [] })), same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map((names.stocks ?? []).map((x: [string, string], k: number) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { has: () => true, names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
+const HELD_OVER = Object.keys(PERIOD);
+const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names.stocks ?? []).map(([ticker, name, sector, industry]: string[]) => ({ ticker, name, sector, industry, remarks: [] })), same: {}, waiting: {}, empty: [], held: Object.fromEntries(HELD_OVER.map(p => [p, null])) /* what each broker holds is there, by its periods alone (holders.ts) */, ...names.meta }, index: Object.fromEntries(HELD_OVER.map(p => [heldKey(p, 'YP'), 0])) }, at: new Map((names.stocks ?? []).map((x: [string, string], k: number) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { has: () => true, names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
 // the broker sums and the prices are there by their days alone, as in the service: two days and whose clients can be asked; no figure is read here
 const dated = (proto: object, days: unknown[]) => Object.assign(Object.create(proto), { k: { days } }); S.flows = dated(Flows.prototype, (names.flow_days ?? []).map((date: string) => ({ date }))) as any; S.bars = dated(Bars.prototype, names.price_days ?? []) as any;
 // two versions of the text are compared at one provider alone, one call a question: the provider by itself doubles the words thought and the time (M1545; EXEC UD1082: 800 against 2,080 for the same text)
