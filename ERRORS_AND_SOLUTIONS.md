@@ -25977,7 +25977,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1833 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch; two short jobs ran with it on Railway, one of thousands of lines did not yet)
+### M1870 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch; two short jobs ran with it on Railway, one of thousands of lines did not yet)
 
 - **Symptom:** After a read-only job of 2,300 lines (`5980569c`, 04:07 UTC) every start on `orc-test-runner` said "RUNNER_BUSY ... its job has not finished", though it had ended within seconds. The same after the test of a first fix (`05a7ee25`, 04:15 UTC).
 - **Verified root cause (the deployment's log):** "Railway rate limit of 500 logs/sec reached for replica ... Messages dropped: 4428". `JOB_EXIT`, the line `runner_guard.sh` waits for, is among those dropped, and the guard has no other sign that the latest job ended. A pause of 3 seconds before that line (the first fix) did not save it: lines were still dropped some 15 seconds after the burst.
@@ -25987,7 +25987,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
 
-### M1834 — The Trading settings window of the Strategy Monitor does not show its setups (found 2026-12-31 by its author while making mockup v13; fixed in `0b57b803f`, on the branch)
+### M1871 — The Trading settings window of the Strategy Monitor does not show its setups (found 2026-12-31 by its author while making mockup v13; fixed in `0b57b803f`, on the branch)
 
 - **Symptom:** the window opens with the exchange, the balance, the limits and Telegram; the rows of the setups (Signals only or Paper, risk, most leverage) are missing. Since 2026-12-28, on the beta (measured there on this branch's build: five rows of 1 by 1 pixel).
 - **Root cause (verified):** one class name with two uses. `.sr` was a row of that window (`page.css`, 2026-12-27); `6c0faec4` (UD991) gave the same name to the words for a screen reader in the list of conditions, with a rule that takes whatever wears it out of sight. The checks passed: they read the fields with `textContent` and `fill`, which reach what nobody sees.
@@ -28596,6 +28596,216 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not cover:** any later job on a large answer that is added to `pattern_parts.JOBS`. Not the answers of the Leaderboard's and Broker P&L's workers (up to 3 MB; no step seen in the metrics) nor the examples of visitors: they stay in the server. The live site keeps the old behaviour until its next move; it was started again at 04:36 UTC (870 → about 150 MB).
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
+
+### M1853 — The next resistance named on a running candle was the one of the candle after it (found 2026-12-31 by the agent while mending M1848; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA (made up), a running day in a falling market: "Resistance 12,225" stood on the chart, the price closed over it and no breakout came; the day itself had to pass 12,350.
+- **Verified root cause:** V1 takes the high of the 20 candles before; the name told of the newest candle was made with that candle in it, which is the level of the next one. The oldest of the 20 leaves with each candle, so in a falling (rising) market the two always differ (`lab/deriv/breakout.ts` `range().next`).
+- **General class:** a figure told of now that was made for what comes next.
+- **Solution (permanent):** the page says whether the newest candle still runs (a coin: its end; a share: 16:30, a Friday, a month's last weekday, `stillRuns`), and then the levels are those from before it.
+- **Covers:** V1 and V2, coins and shares, the lines on the price and the sentence. **Not:** a holiday Friday: a share's week counts as running until 16:30 of that day.
+- **Verified:** `tests/calc/breakout.test.ts` (a price that falls a step a candle), `breakout_absorption.test.ts` (`stillRuns`), `derivatives_check.mjs` path 24 (the price over the named level breaks out).
+- **Lesson:** a level is tried by the price going through it.
+
+### M1852 — A share's count drawn in 15 px when three panes stand together (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA, Breakout, Absorption and Exhaustion at 1440x1000: filters and colour legend left some 15 px for −5 to +5.
+- **Verified root cause:** only the view of named rows asked for a height of its own (`minPane`); the bars got their share of the chart.
+- **General class:** room asked for one view of a pane and not for the other.
+- **Solution (permanent):** the bars ask for 104 px, a share's 136 px with its row of filters (`BARS_NEED`); the price keeps at least 40 % of the chart.
+- **Covers:** Breakout, Exhaustion (coins and shares), Absorption of a share. **Not:** more panes than the chart has room for: each then gets the same part of what it asked.
+- **Verified:** the pictures at 1440, 1280 and 1152 px; `derivatives_check.mjs` paths 19 to 23.
+- **Lesson:** every view of a pane says what it needs.
+
+### M1851 — The colour legend's close button stood alone on a second line (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTCUSDT 1h, Breakout, 1152 px: "×" under the legend, beside nothing; in the rows' view the eye and the "×".
+- **Verified root cause:** the words and the two buttons were siblings in one wrapping row (`indicators.ts` `placeKeys`).
+- **General class:** a wrapping row whose last parts belong together and are not one group (KS-36's rule).
+- **Solution (permanent):** the last words, the eye and the × are one group that wraps as a whole.
+- **Covers:** every futures and lab pane with a colour legend. **Not:** the legend itself, which takes a second line where it needs one.
+- **Verified:** the probe at six widths and `derivatives_check.mjs` path "the colour legends".
+- **Lesson:** buttons at the end of a list wrap with its last item.
+
+### M1850 — "So is the price beside it." in an alert window without a price beside it (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Add alert on Breakout: "a breakout is a close beyond the level. So is the price beside it."; read as if the price were a close beyond the level.
+- **Verified root cause:** the second sentence, about a price condition added to the alert, was shown always (`alertDialog.ts`).
+- **General class:** a sentence about something that is not on the screen.
+- **Solution (permanent):** it is shown only where a price condition stands in the alert, and says so: "The price condition is read then too."; and "A touch counts" is offered only where a touch is read.
+- **Covers:** coins and shares, new and edited alerts. **Not:** the note of a price against a Flow line, which is about that line.
+- **Verified:** `derivatives_check.mjs` paths 13 and 14 read the window of every output.
+- **Lesson:** a note names only what is there.
+
+### M1849 — A retest still waited for had the colour of "this support is not there" (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Breakout, Show = Signs: the Retest row grey for up to 20 candles while the sentence says "not yet, n of 20"; the only grey of the legend read "Dukungan ini tidak ada".
+- **Verified root cause:** the row took the grey of the supports without words of its own (`lab/deriv/look.ts` `breakoutKeys`).
+- **General class:** one colour, two meanings, one of them told.
+- **Solution (permanent):** the grey reads "Tidak ada, atau belum terjadi", which holds for the supports, the retest and the funding row.
+- **Covers:** coins and shares. **Not:** a colour of its own for a waiting retest.
+- **Verified:** `derivatives_check.mjs` paths 21 and 22.
+- **Lesson:** each colour of a row is looked up in the legend.
+
+### M1848 — The breakout of a running candle followed the futures figures, not the price (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTCUSDT 5m, live: the price over the resistance, the sentence, the badge and the bar 5 to 10 seconds later; with the contract's figures standing still, never: 26 seconds over the level and still "No breakout", 26 seconds back under it and still "Breakout up".
+- **Verified root cause:** a live price recounts the price indicators and leaves out what needs the futures (`indicators.ts` `liveIndicators`, `reg.needs`), rightly for those that read nothing else; Breakout and Exhaustion read the candles too. A share's two were never recounted while its day ran.
+- **General class:** a rule by where the data comes from, applied to what reads two sources.
+- **Solution (permanent):** an indicator says that it follows the price (`followsPrice`, for the futures read from its own formula: `READS_CANDLES`), a share's gets the running day's high, low and volume (`flowPricesMoved`); what is usual is kept until the figures change, so a new price costs the breakouts alone.
+- **Covers:** Breakout and Exhaustion, coins and shares. **Not:** Absorption of a share (its HAKA/HAKI comes after the close) and a share's daily figures on an intraday chart.
+- **Verified:** `derivatives_check.mjs` path 24, red on the code before: over the level, back and over it again within 0.2 to 3 s with the figures standing still; a share's running day as well.
+- **Lesson:** what a pane is made of is asked of its formula; each source is moved alone.
+
+### M1847 — A day without broker rows counted as a day without trades (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BBCA with the rows of 30 November 2026 taken out: the brokers' and foreigners' supports of 2 December were told as known. No share of the 17 has such a gap; latent.
+- **Verified root cause:** the sum of five days asked only that the last one has rows (`lab/shares/breakout.ts`, `exhaustion.ts`).
+- **General class:** a hole summed as zero.
+- **Solution (permanent):** `windowKnown`: a day that traded and has no rows makes every window that holds it unknown.
+- **Covers:** Breakout and Exhaustion of a share, page and alerts. **Not:** a day without trades, which has no rows by right.
+- **Verified:** the 17 shares give the same figures as before (`final/shares.py`, 0 differ).
+- **Lesson:** a sum over days asks for each of its days.
+
+### M1846 — "Retest failed" of a price that never left its level (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** BTC 1h V1: "retest of 64565 failed" for a breakout that had been at most 0.48 ATR away; 12 of 245 such sentences; the Retest row drew it 5,073 times of 6,656 on coins.
+- **Verified root cause:** every close back inside ended the retest as lost, also where there had been none (`breakout.ts`).
+- **General class:** an end told of what never began.
+- **Solution (permanent):** a retest fails only after the price had been half an ATR away; before that the breakout failed and nothing is said of a retest.
+- **Covers:** the sentence, the row and the price, coins and shares. **Not:** the retests that held, which are the same ones.
+- **Verified:** `tests/calc/breakout.test.ts`; HYPE 1h V2: failed retests 81 before, 44 now.
+- **Lesson:** a state is ended only if it was entered.
+
+### M1845 — Exactly half an ATR was away or not by the rounding of a sum (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** CVX 1h V2, 18 December 2026 21:00 UTC, exactly 0.5 ATR beyond: with all of 2026 loaded the retest was told 17 candles later than with 100 candles fewer.
+- **Verified root cause:** the ATR is a running sum, so its last digit depends on where it began; the support "clear break" had a tolerance, the retest had none.
+- **General class:** floating point read as exact.
+- **Solution (permanent):** the same tolerance (a billionth of an ATR) in both.
+- **Covers:** the retest and the support. **Not:** the first 300 candles of a chart, where fewer are known to compare with.
+- **Verified:** `tests/calc/breakout.test.ts`: the same candles after 0 to 400 others say the same.
+- **Lesson:** one comparison, one tolerance, in every place of it.
+
+### M1844 — "No usual move to compare with yet" after years of data (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** FISH, 23 December 2026, 425 days of HAKA/HAKI behind it: "no usual move to compare with yet"; 157 of its 305 days.
+- **Verified root cause:** the same words for two reasons: too few days, and a price that had not gone with the flow, whose line through zero does not rise (`breakoutAbsorption.ts`).
+- **General class:** one message for "not yet" and "not so".
+- **Solution (permanent):** the second is told as it is: "the price did not follow the flow in the days before: no usual move to compare with".
+- **Covers:** Absorption of a share. **Not:** the coins', which said so already.
+- **Verified:** FISH counted again: 157 of 305 days have the new words.
+- **Lesson:** an empty figure names its own reason.
+
+### M1843 — A resistance below the price (V2) (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** HYPE 1h, close 65.317: "No breakout · resistance 61.598"; 73 of its candles of 2026.
+- **Verified root cause:** a swing high that is confirmed after the price has passed it is open for the indicator, which waits for a crossing from below; it was told as the next resistance all the same.
+- **General class:** a level told without looking on which side of it the price stands.
+- **Solution (permanent):** a level the close already stands beyond is not named; it is again when the price is back within.
+- **Covers:** V2 on coins and shares (V1 cannot have one). **Not:** which breakouts there are: they are those of EDGE Price Structure V2, unchanged.
+- **Verified:** HYPE 1h: 73 candles before, 0 now; the breakouts equal I64's in the test.
+- **Lesson:** a word like "resistance" is held against the price beside it.
+
+### M1842 — "0.19 ATR above resistance" of a price that was below it (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** HYPE 1h, 1 December 2026, close 67.62, level 67.81: "0.19 ATR above resistance 67.81 · failed: closed back below it"; so on every candle after the breakout's own.
+- **Verified root cause:** the distance is the breakout candle's, the sentence read as the present one (`look.ts`).
+- **General class:** a figure of then in words of now.
+- **Solution (permanent):** "closed beyond resistance 67.81 by 0.19 ATR".
+- **Covers:** coins and shares. **Not:** the distance now, which the price shows.
+- **Verified:** `tests/calc/breakout.test.ts`.
+- **Lesson:** a sentence that stays for some candles is read on the last of them.
+
+### M1841 — "Weak ones before it" counted breakouts whose strength could not be known (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** ANTM 30 December 2026: "weak ones before it on this chart: 48 of 91 held"; 84 of the 91 were of years without HAKA/HAKI or brokers, where three supports could not be reached.
+- **Verified root cause:** strong was "as many as the mark", and everything else weak, the supports not known among it.
+- **General class:** "not known" counted as "no" one step further on.
+- **Solution (permanent):** one that lacks supports to be told stands in neither count.
+- **Covers:** coins and shares. **Not:** the badge, which is an outline wherever fewer than the mark are there: it says how many.
+- **Verified:** `tests/calc/breakout.test.ts`; ANTM: 7 weak ones instead of 92.
+- **Lesson:** "not known" is carried to the last figure made of it.
+
+### M1840 — An alert's email told "Value: 1, Compared with: 0.5" (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** an alert on a new breakout or a new exhaustion: the email's rows "Value 1" and "Compared with 0.5".
+- **Verified root cause:** what holds or happens is a 1 beside the 0.5 the window writes for it, and both went out as figures (`apps/alert-worker/src/loop.ts`).
+- **General class:** an inner code told as a figure.
+- **Solution (permanent):** such a condition tells no value and no target; a message that asks for {{value}} there shows a dash.
+- **Covers:** every indicator's states and events, coins and shares. **Not:** the close and the time, which stay.
+- **Verified:** `apps/alert-worker/tests/shares.test.ts`.
+- **Lesson:** each row of a message is read for each kind of condition.
+
+### M1839 — An alert of a price and a day's figure was taken for one on a line (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "New breakout and strong breakout", or a price and a strong breakout: counted against the plan's line alerts and explained as "checked through the day against the Flow line"; a weekly breakout stood as "Flow · Daily" on the Alerts page; "Once per minute" was refused with the words of the futures.
+- **Verified root cause:** the engine told that such an alert reads both the candles and the brokers, which until now only a price against a Flow line did; the Alerts page took every "Flow" for daily.
+- **General class:** a new kind of alert sorted by a rule that knew the old ones.
+- **Solution (permanent):** it is read with the day's files, all of its conditions on that day's candle; the page shows the interval it has; the refusal names no market.
+- **Covers:** every condition beside a share's figure of the day. **Not:** a price against a Flow line, which is what it was.
+- **Verified:** `apps/alert-worker/tests/shares.test.ts`, `apps/edge-bff/alerts/tests/model.test.ts`.
+- **Lesson:** a new kind goes through every place that sorts the kinds.
+
+### M1838 — A coin's alert made while a candle ran rang at once for the candle before (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "New breakout up", 1 hour, made at 01:51: it rang for the candle of 00:00; a weekly one could ring for a breakout a week old.
+- **Verified root cause:** an alert rings at once when its condition holds already (UD470 B); a futures alert's frame has no running candle, so the engine took the market for closed and the last closed candle for now.
+- **General class:** "holds" and "happened" judged by one rule.
+- **Solution (permanent):** while another candle runs, what happens on one candle (a new breakout, a crossing) does not ring for the last one; what holds since its close (funding above a number, long buildup) still rings at once.
+- **Covers:** every futures alert of a coin. **Not:** a share after its close, where the newest closed candle is the newest there is (UD470 B).
+- **Verified:** `apps/alert-worker/tests/coins.test.ts`; the auditor's own cases ring no more.
+- **Lesson:** the first reading of an alert is tried on every kind of condition, with a candle running.
+
+### M1837 — An alert only written down held back the real one (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** a price and a day's figure, the engine away from the close until 21:00: the firing was logged and never sent, though the day's brokers were in.
+- **Verified root cause:** a candle closed more than an hour ago is written to the log only (UD330 3A); that marked it as fired, and the reading of the same day with its broker data was then taken for a second firing (`engine.ts`).
+- **General class:** a record of "not told" that counts as told.
+- **Solution (permanent):** a log-only firing marks nothing and has an id of its own; with the day's data there the candle is left to that reading.
+- **Covers:** every alert that reads the price and the brokers, the ones on a Flow line too. **Not:** a price alert alone, for which UD330 3A stands.
+- **Verified:** `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`.
+- **Lesson:** what is not sent leaves no trace that stops what should be.
+
+### M1836 — A day whose second file came after the next day's was never read (found 2026-12-31 by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** Absorption of a share: HAKA/HAKI of the 12th missing while the 13th was whole, then filled: the pane marked the 12th and no alert came.
+- **Verified root cause:** a Flow alert remembered only the newest day it had read, and a day before it was not looked at again (`engine.ts`). With two files a day the hole is likelier; FISH has 5 such days, BLTZ 1.
+- **General class:** a pointer that passes what is not there yet.
+- **Solution (permanent):** days passed without their data are remembered (the newest ten) and read when it comes, for that day, once.
+- **Covers:** every alert on broker data, the older Flow alerts too. **Not:** figures of a day that are corrected later, and a day more than ten candles back.
+- **Verified:** `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`, and the auditor's two cases.
+- **Lesson:** files are taken away and given back in every order, not only later.
+
+### M1835 — On a phone the sentence of a share's three panes was cut in the middle of a figure (found 2026-12-31 by the agent with the KNOWN SLOP probe; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** at 390 and 360 px: "Next 12,350 / 1…", "Price is near its …", "Price followed · …".
+- **Verified root cause:** the short sentence for phones was written for a coin's pane, without a "Filters" button; beside it a share's sentence has 95 px at 390 px and 85 px at 360 px, and two of the three indicators had no short one.
+- **General class:** a text fitted to the roomiest of the places it is shown in.
+- **Solution (permanent):** on a phone a pane says one thing in at most 13 letters ("Up 3/5 held", "Near average", "Sell absorbed"); the levels stand on the price by their names.
+- **Covers:** Breakout, Exhaustion, Absorption, coins and shares. **Not:** the other futures panes, which have no such button.
+- **Verified:** the probe at six widths: no text cut; `breakout_absorption.test.ts` reads every sentence over 520 days.
+- **Lesson:** a sentence is measured in the narrowest pane that shows it, with its buttons.
+
+### M1834 — The name of the next resistance stood under a broken level's line and tick, or under a badge (found 2026-12-31 by the agent before the audit, and by the audit of three agents (Sonnet 5.6, medium); fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** "Resistance 12,350" with a dashed line and a tick through it; the first mend put it on candles, left of its own line.
+- **Verified root cause:** each level drew its own line and name in turn, at a place counted from its own line alone (`signMarks.ts`).
+- **General class:** a label placed without looking at what is placed already.
+- **Solution (permanent):** `nameAt`: the names are drawn last, over the beginning of their line; where that is taken, a little to the right or lifted off the line, last on its other side.
+- **Covers:** every indicator that marks levels on the price. **Not:** a chart with no free place near the line: it stands over the beginning as before.
+- **Verified:** `tests/data/sign_marks.test.ts` and the pictures at six widths.
+- **Lesson:** a label looks at what is already there, and stays with what it names.
+
+### M1833 — A breakout that ended on the very candle another began was not told, nor counted (found 2026-12-31 by the agent while writing its alerts; fixed in `30e4ad206`, on the beta; tested by its author only)
+
+- **Symptom:** up through the high, then a close below the low of 20 candles: the pane went on with the breakout down and never said that the one up had failed; an alert on "failed" would have stayed silent there, the case it is made for.
+- **Verified root cause:** `lab/deriv/breakout.ts` replaced the running breakout by the new one before asking how the old one stood. On real rows: 12 failures of 7,164 breakouts (V1), 1 failure and 1 held of 2,127 (V2).
+- **General class:** a state that is replaced before its end is written down.
+- **Solution (permanent):** the running one is settled first: `was` and `was_s` say how it ended, the record counts it, the sentence names it, the alerts read it.
+- **Covers:** coins and shares, V1 and V2. **Not:** one overtaken by a new breakout to the same side before it held or failed (N7 of the audit, 1 of 11,980): it has no end of its own, and the new one goes on.
+- **Verified:** `tests/calc/breakout.test.ts`; the audit counted 62 such candles apart, 0 differ.
+- **Lesson:** what one thing's beginning does to another's end is asked for every pair of states.
 
 ### M1832 — The AI traders were told two rules under one name: the label "meets your owner's three figures" asked something else than the launch (found 2026-12-31 by EXEC-AI-TRADER while checking that every AI knows the new rule)
 

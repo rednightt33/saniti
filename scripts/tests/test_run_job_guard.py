@@ -165,7 +165,7 @@ def test_a_job_waits_for_the_clean_up_of_the_one_before(tmp_path, minutes, names
 
 
 def test_a_job_that_prints_a_lot_is_handed_on_slowly_and_whole(tmp_path):
-    """ERRORS M1833: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
+    """ERRORS M1870: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
     import sys
     import time
     run = lambda code: subprocess.run([sys.executable, '-u', str(ONBOARDING / 'declare_job.py'), sys.executable, '-u', '-c', code], capture_output=True, text=True, timeout=60, env={'PATH': os.environ['PATH']})  # noqa: E731

@@ -1,4 +1,4 @@
-/* Mockup v13 (UD1104): a made-up market for the AI traders' strategies on the Setups table. The rules are the real ones (entry of the version counted 2026-12-31), the prices and the derivatives are not:
+/* Mockup v13 (UD1120): a made-up market for the AI traders' strategies on the Setups table. The rules are the real ones (entry of the version counted 2026-12-31), the prices and the derivatives are not:
    every figure a row, its list and its chart show is computed from the one series made here, so they agree with each other. */
 import type { BarsAnswer, ChartAnswer, CondRow, Nn, PaneAnswer, Plan, Row, Side } from '../types.ts';
 

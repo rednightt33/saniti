@@ -1,4 +1,4 @@
-/* The page's style sheets read as text: a class that takes something out of sight is used for nothing else (ERRORS M1834: `.sr` was a row of the settings window and, since UD991, also the words for a screen reader, so the rows went). */
+/* The page's style sheets read as text: a class that takes something out of sight is used for nothing else (ERRORS M1871: `.sr` was a row of the settings window and, since UD991, also the words for a screen reader, so the rows went). */
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 

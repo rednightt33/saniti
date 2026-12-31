@@ -36,7 +36,7 @@ for i, n in NAME.items():
         q, a = count(net), count(alone) if alone else [0] * 8; lo, hi = ends(net, Z); late = [x[1] for x in v if x[0] > T_END - 2 * 365 * 86400] if (T_END := max(x[0] for w in T.values() for x in w)) else []; t, ta = tier(net, none), tier(alone, none)
         rows.append((t, lo, f'   {t or "--"} {c}: n {q[0]} win {q[1]} aw {q[2]} al {q[3]} exp {q[4]} ci95 {lo:.2f} {hi:.2f} pf {q[7]} above {above(net):.0f}% | without the signal {none} | one at a time {ta or "--"} n {a[0]} exp {a[4]} ci95 {a[5]} {a[6]} | last 2 years {len(late)} {sum(late) / len(late) if late else 0:.2f} | from {time.strftime("%Y-%m", time.gmtime(v[0][0]))} | {"own coin" if c in ON[i] else "not launched there"}'))
     for r in sorted(rows, key=lambda r: (-r[0], -r[1])): print(r[2])
-# the coins proposed of each strategy (UD1104), together
+# the coins proposed of each strategy (UD1120), together
 PICK = {'b14_long_short_menyerah': ['ETH', 'BTC'], 'pantulan4h_funding_negatif': ['ETH', 'BTC', 'RAY'], 'tembus_20hari_ramai': ['ETH', 'PEPE', 'GRAM'], 'long_short_bayar_di_dasar': ['RAY', 'ETH', 'PEPE', 'HYPE'], 'short_long_baru_eth_cvx': ['CVX', 'ETH', 'RAY']}
 HOURS = {'b14_long_short_menyerah': 168, 'pantulan4h_funding_negatif': 48, 'tembus_20hari_ramai': 48, 'long_short_bayar_di_dasar': 48, 'short_long_baru_eth_cvx': 168}
 last = max(x[0] for w in T.values() for x in w); every = []

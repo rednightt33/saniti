@@ -11,7 +11,7 @@ or is stopped never leaves it behind.
 No DATABASE_URL, or a connection that fails: the job still runs, and the line JOB_NOT_DECLARED says it was not declared.
 The job's exit code is returned unchanged (the image's wrapper prints JOB_EXIT after it, ERRORS M322).
 
-What the job prints is handed on at PER_SECOND lines a second at most (ERRORS M1833): Railway drops what a container writes beyond 500 lines a
+What the job prints is handed on at PER_SECOND lines a second at most (ERRORS M1870): Railway drops what a container writes beyond 500 lines a
 second, for some 15 seconds after such a burst, and JOB_EXIT went with it, so the runner looked busy to every session for good.
 """
 import os

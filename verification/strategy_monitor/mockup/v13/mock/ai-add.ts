@@ -1,4 +1,4 @@
-/* Mockup v13 (UD1104): the window that puts a strategy of an AI trader on the Setups table: which coins, under which name, with what risk. Every coin shows what the rule made there on past candles. */
+/* Mockup v13 (UD1120): the window that puts a strategy of an AI trader on the Setups table: which coins, under which name, with what risk. Every coin shows what the rule made there on past candles. */
 import { num } from '../../shared/fmt.ts';
 import { aiLogo, logo } from './logo.ts';
 import { allCoins, chosenOf, ofId, pastOf, suggestion, type Choice, type Past } from './mock/api.ts';

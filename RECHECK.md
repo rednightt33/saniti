@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 316 item
+## Fitur baru menunggu cek pertama: 317 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -341,8 +341,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | beta |
 | Terminal: indikator saham (lab) | `feature/UD1097` | Exhaustion for shares, and its marks as a badge or five boxes | `400eaf4ad` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1102` | Breakout Quality for coins and shares, and Absorption for shares | `37961e9fb` | beta |
+| Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 
-## Menunggu uji ulang: 1823 item
+## Menunggu uji ulang: 1846 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -714,6 +715,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 85 | 0 | 85 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
+| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 16 | 0 | 16 | 0 | 0 | 0 |
+| Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 1 | 0 | 0 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4087,7 +4090,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1575` | "Buy signal" for the signals of every setup | `95573e28` | beta | M1575 | 0 |
 | `errors/M1586` | Two "Trade" switches turned one after the other: the second stood on again for a moment | `a3e2abea6` | beta | M1586 | 0 |
 | `errors/M1587` | The AI Trader's page kept three view choices in the browser that the storage registry did not know | `24e9a1e2f` | beta | M1587 | 0 |
-| `errors/M1834` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | branch | M1834 | 0 |
+| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | branch | M1871 | 0 |
 
 ### AI Trader: the indicator sheet of the coins (a private service) (1)
 
@@ -4369,17 +4372,50 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261230-indicator-board/M1800` | After a tap that also chose something the crosshair was gone | `4275e5612`, `2c8bbd7e1`, `60df3eabf` | beta | M1800 | 0 |
 | `agent_20261230-indicator-board/M1801` | On a phone a window opened from the Terminal's right panel lay under that panel | `60df3eabf` | beta | M1801 | 0 |
 
+### Terminal: indikator koin dan saham (lab) (16)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1833` | A breakout that ended on the very candle another began was not told, nor counted | `30e4ad206` | beta | M1833 | 0 |
+| `agents_20261231-breakout/V4` | The name of the next resistance stood under a broken level's line and tick, or under a badge | `30e4ad206` | beta | M1834 | 0 |
+| `errors/M1835` | On a phone the sentence of a share's three panes was cut in the middle of a figure | `30e4ad206` | beta | M1835 | 0 |
+| `agents_20261231-breakout/N1` | "Weak ones before it" counted breakouts whose strength could not be known | `30e4ad206` | beta | M1841 | 0 |
+| `agents_20261231-breakout/N2` | "0.19 ATR above resistance" of a price that was below it | `30e4ad206` | beta | M1842 | 0 |
+| `agents_20261231-breakout/N3` | A resistance below the price (V2) | `30e4ad206` | beta | M1843 | 0 |
+| `agents_20261231-breakout/N4` | "No usual move to compare with yet" after years of data | `30e4ad206` | beta | M1844 | 0 |
+| `agents_20261231-breakout/N5` | Exactly half an ATR was away or not by the rounding of a sum | `30e4ad206` | beta | M1845 | 0 |
+| `agents_20261231-breakout/N6` | "Retest failed" of a price that never left its level | `30e4ad206` | beta | M1846 | 0 |
+| `agents_20261231-breakout/N8` | A day without broker rows counted as a day without trades | `30e4ad206` | beta | M1847 | 0 |
+| `agents_20261231-breakout/V1` | The breakout of a running candle followed the futures figures, not the price | `30e4ad206` | beta | M1848 | 0 |
+| `agents_20261231-breakout/V2` | A retest still waited for had the colour of "this support is not there" | `30e4ad206` | beta | M1849 | 0 |
+| `agents_20261231-breakout/V3` | "So is the price beside it." in an alert window without a price beside it | `30e4ad206` | beta | M1850 | 0 |
+| `agents_20261231-breakout/V5` | The colour legend's close button stood alone on a second line | `30e4ad206` | beta | M1851 | 0 |
+| `agents_20261231-breakout/V6` | A share's count drawn in 15 px when three panes stand together | `30e4ad206` | beta | M1852 | 0 |
+| `errors/M1853` | The next resistance named on a running candle was the one of the candle after it | `30e4ad206` | beta | M1853 | 0 |
+
+### Alert: indikator koin dan saham (lab) (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261231-breakout/A1` | A day whose second file came after the next day's was never read | `30e4ad206` | beta | M1836 | 0 |
+| `agents_20261231-breakout/A2` | An alert only written down held back the real one | `30e4ad206` | beta | M1837 | 0 |
+| `agents_20261231-breakout/A5` | A coin's alert made while a candle ran rang at once for the candle before | `30e4ad206` | beta | M1838 | 0 |
+| `agents_20261231-breakout/A3` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A4` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
+| `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
+
 ### Mesin uji bersama (orc-test-runner) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1833` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | branch | M1833 | 0 |
+| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | branch | M1870 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1823 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1846 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4387,9 +4423,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 316 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 317 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 125 |
-| **Total** | | **3001** |
+| **Total** | | **3025** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -82363,17 +82363,663 @@
   {
    "key": "errors/M1833",
    "finding_id": "M1833",
-   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
+   "title": "A breakout that ended on the very candle another began was not told, nor counted",
    "errors": [
     "M1833"
    ],
-   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
+   "finding": "up through the high, then a close below the low of 20 candles: the pane went on with the breakout down and never said that the one up had failed; an alert on \"failed\" would have stayed silent there, the case it is made for.",
    "fix_note": "ERRORS M1833, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts`; the audit counted 62 such candles apart, 0 differ.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1833",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V4",
+   "finding_id": "V4",
+   "title": "The name of the next resistance stood under a broken level's line and tick, or under a badge",
+   "errors": [
+    "M1834"
+   ],
+   "finding": "BBCA D, 1440x1000: \"Resistance 12,350\" stands wholly left of where its dotted line begins (pushed past the badge \"2\"), on a white box over candles; the room above the line to the right is empty.",
+   "fix_note": "ERRORS M1834, Solution",
+   "author_test": "By its author only: `tests/data/sign_marks.test.ts` and the pictures at six widths.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1834",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1835",
+   "finding_id": "M1835",
+   "title": "On a phone the sentence of a share's three panes was cut in the middle of a figure",
+   "errors": [
+    "M1835"
+   ],
+   "finding": "at 390 and 360 px: \"Next 12,350 / 1…\", \"Price is near its …\", \"Price followed · …\".",
+   "fix_note": "ERRORS M1835, Solution",
+   "author_test": "By its author only: the probe at six widths: no text cut; `breakout_absorption.test.ts` reads every sentence over 520 days.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1835",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A1",
+   "finding_id": "A1",
+   "title": "A day whose second file came after the next day's was never read",
+   "errors": [
+    "M1836"
+   ],
+   "finding": "FL903 large_l with HAKA/HAKI of 2026-01-12 missing while 01-13 is complete, then filled: nothing fires and state.day is 2026-01-13; the pane marks the day. Missing broker rows do the same (FL901 mark_b 2025-11-26).",
+   "fix_note": "ERRORS M1836, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`, and the auditor's two cases.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1836",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A2",
+   "finding_id": "A2",
+   "title": "An alert only written down held back the real one",
+   "errors": [
+    "M1837"
+   ],
+   "finding": "Engine back at 21:00: \"price AND day output\" gives log_only for both triggers and nothing is sent; strong_up alone is sent.",
+   "fix_note": "ERRORS M1837, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/engine.test.ts`, `shares.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1837",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A5",
+   "finding_id": "A5",
+   "title": "A coin's alert made while a candle ran rang at once for the candle before",
+   "errors": [
+    "M1838"
+   ],
+   "finding": "new_up 1h made at 01:51 rang for the 00:00 candle; new_dn 4h made at 15:01 rang for the 08:00 candle; a state on 1W made on a Thursday rang for the week before.",
+   "fix_note": "ERRORS M1838, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/coins.test.ts`; the auditor's own cases ring no more.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1838",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A3",
+   "finding_id": "A3",
+   "title": "An alert of a price and a day's figure was taken for one on a line",
+   "errors": [
+    "M1839"
+   ],
+   "finding": "FL902 new_up 1W and held_up 1M both show \"Flow\" and \"Daily\" on the Alerts page.",
+   "fix_note": "ERRORS M1839, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/shares.test.ts`, `apps/edge-bff/alerts/tests/model.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1839",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A4",
+   "finding_id": "A4",
+   "title": "An alert of a price and a day's figure was taken for one on a line",
+   "errors": [
+    "M1839"
+   ],
+   "finding": "\"Price AND day output\" and \"new AND strong breakout\" are stored as line alerts: they count against terminal.line_alerts_max, and the edit window explains a line that is not there.",
+   "fix_note": "ERRORS M1839, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/shares.test.ts`, `apps/edge-bff/alerts/tests/model.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1839",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A7",
+   "finding_id": "A7",
+   "title": "An alert of a price and a day's figure was taken for one on a line",
+   "errors": [
+    "M1839"
+   ],
+   "finding": "A share breakout with \"Once per minute\" (API only) is refused with \"futures figures are read when their candle has closed ... (right: 1h, ...)\".",
+   "fix_note": "ERRORS M1839, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/shares.test.ts`, `apps/edge-bff/alerts/tests/model.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1839",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/A6",
+   "finding_id": "A6",
+   "title": "An alert's email told \"Value: 1, Compared with: 0.5\"",
+   "errors": [
+    "M1840"
+   ],
+   "finding": "A breakout or exhaustion firing carries value 1 and target 0.5, and the email prints \"Value: 1\" and \"Compared with: 0.5\".",
+   "fix_note": "ERRORS M1840, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/shares.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1840",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N1",
+   "finding_id": "N1",
+   "title": "\"Weak ones before it\" counted breakouts whose strength could not be known",
+   "errors": [
+    "M1841"
+   ],
+   "finding": "ANTM 1D, FL902 defaults, 2026-12-30: \"weak ones before it on this chart: 48 of 91 held\", 84 of those 91 had fewer than 3 supports knowable; FISH 45 of 54, BBCA 81 of 97.",
+   "fix_note": "ERRORS M1841, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts`; ANTM: 7 weak ones instead of 92.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1841",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N2",
+   "finding_id": "N2",
+   "title": "\"0.19 ATR above resistance\" of a price that was below it",
+   "errors": [
+    "M1842"
+   ],
+   "finding": "HYPE 1h V2, 2026-12-01 00:00 UTC, close 67.62: \"0.19 ATR above resistance 67.81 · failed: closed back below it after 1\"; 6,249 of 6,253 failed candles carry such a distance.",
+   "fix_note": "ERRORS M1842, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1842",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N3",
+   "finding_id": "N3",
+   "title": "A resistance below the price (V2)",
+   "errors": [
+    "M1843"
+   ],
+   "finding": "HYPE 1h candle 3963 of 2026: close 65.317, \"resistance 61.598\"; HYPE 5m 33/133 of 8,052 candles, BTC 5m 80/50, HYPE 1h 73/0, BBCA 81/1.",
+   "fix_note": "ERRORS M1843, Solution",
+   "author_test": "By its author only: HYPE 1h: 73 candles before, 0 now; the breakouts equal I64's in the test.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1843",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N4",
+   "finding_id": "N4",
+   "title": "\"No usual move to compare with yet\" after years of data",
+   "errors": [
+    "M1844"
+   ],
+   "finding": "FISH 2026-12-23, 425 earlier days of HAKA: \"no usual move to compare with yet\"; the regression slope over the last 120 days is zero or negative; FISH 157 of 306 days, BLTZ 117 of 279, BBCA 11 of 661.",
+   "fix_note": "ERRORS M1844, Solution",
+   "author_test": "By its author only: FISH counted again: 157 of 305 days have the new words.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1844",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N5",
+   "finding_id": "N5",
+   "title": "Exactly half an ATR was away or not by the rounding of a sum",
+   "errors": [
+    "M1845"
+   ],
+   "finding": "CVX 1h V2, breakout 2026-12-18 21:00 UTC, level 0.902, close 0.908, ATR 0.012: far = 0.4999999999999987 with all of 2026, 0.5 with 100 candles cut; the retest held at another candle; 28 of 5,443 breakouts sit exactly at 0.5 ATR.",
+   "fix_note": "ERRORS M1845, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts`: the same candles after 0 to 400 others say the same.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1845",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N6",
+   "finding_id": "N6",
+   "title": "\"Retest failed\" of a price that never left its level",
+   "errors": [
+    "M1846"
+   ],
+   "finding": "BTC 1h V1, 2026-06-18 02:00 UTC: \"retest of 64565 failed · No breakout\", the farthest it had been was 0.48 ATR; 12 of 245 sentences, 5,073 of 6,656 failed retests in the row.",
+   "fix_note": "ERRORS M1846, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts`; HYPE 1h V2: failed retests 81 before, 44 now.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1846",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/N8",
+   "finding_id": "N8",
+   "title": "A day without broker rows counted as a day without trades",
+   "errors": [
+    "M1847"
+   ],
+   "finding": "Blanking BBCA 2026-11-30 leaves miss = 0 on the breakout of 2026-12-02; shares/breakout.ts checks only the last day of the window.",
+   "fix_note": "ERRORS M1847, Solution",
+   "author_test": "By its author only: the 17 shares give the same figures as before (`final/shares.py`, 0 differ).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1847",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V1",
+   "finding_id": "V1",
+   "title": "The breakout of a running candle followed the futures figures, not the price",
+   "errors": [
+    "M1848"
+   ],
+   "finding": "BTCUSDT 5m, live feed: the sentence, badge and bar change only at the next change of the contract's figures, 4.9 to 9.3 s later; with those unchanged, price at 88,403 for 26 s still reads \"No breakout · resistance 88,253\", back at 88,103 still \"Breakout up 1 of 5\".",
+   "fix_note": "ERRORS M1848, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 24, red on the code before: over the level, back and over it again within 0.2 to 3 s with the figures standing still; a share's running day as well.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1848",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V2",
+   "finding_id": "V2",
+   "title": "A retest still waited for had the colour of \"this support is not there\"",
+   "errors": [
+    "M1849"
+   ],
+   "finding": "BBCA D, Show = Signs, Retest row: grey for up to 20 candles while the sentence says \"retest of 12,450: not yet\"; the only grey in the legend is \"Dukungan ini tidak ada\". The Funding row's grey has no entry either.",
+   "fix_note": "ERRORS M1849, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` paths 21 and 22.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1849",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V3",
+   "finding_id": "V3",
+   "title": "\"So is the price beside it.\" in an alert window without a price beside it",
+   "errors": [
+    "M1850"
+   ],
+   "finding": "\"Add alert on Breakout\", no extra condition: \"So is the price beside it.\" with no price condition on screen.",
+   "fix_note": "ERRORS M1850, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` paths 13 and 14 read the window of every output.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1850",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V5",
+   "finding_id": "V5",
+   "title": "The colour legend's close button stood alone on a second line",
+   "errors": [
+    "M1851"
+   ],
+   "finding": "BTCUSDT 1h, Breakout Score view, 1152x720: \"×\" sits alone on a second line; in the Signs view the eye and \"×\" wrap together.",
+   "fix_note": "ERRORS M1851, Solution",
+   "author_test": "By its author only: the probe at six widths and `derivatives_check.mjs` path \"the colour legends\".",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1851",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261231-breakout/V6",
+   "finding_id": "V6",
+   "title": "A share's count drawn in 15 px when three panes stand together",
+   "errors": [
+    "M1852"
+   ],
+   "finding": "BBCA D, FL902 + FL903 + FL901, 1440x1000: filters and legend leave about 15 px of plot for −5..+5, and the axis shows only \"0\".",
+   "fix_note": "ERRORS M1852, Solution",
+   "author_test": "By its author only: the pictures at 1440, 1280 and 1152 px; `derivatives_check.mjs` paths 19 to 23.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1852",
+   "run": "agents_20261231-breakout",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1853",
+   "finding_id": "M1853",
+   "title": "The next resistance named on a running candle was the one of the candle after it",
+   "errors": [
+    "M1853"
+   ],
+   "finding": "BBCA (made up), a running day in a falling market: \"Resistance 12,225\" stood on the chart, the price closed over it and no breakout came; the day itself had to pass 12,350.",
+   "fix_note": "ERRORS M1853, Solution",
+   "author_test": "By its author only: `tests/calc/breakout.test.ts` (a price that falls a step a candle), `breakout_absorption.test.ts` (`stillRuns`), `derivatives_check.mjs` path 24 (the price over the named level breaks out).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1853",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1104",
+   "finding_id": "UD1104",
+   "title": "Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption",
+   "errors": [],
+   "finding": "Each output of DV21, FL901, FL902 and FL903 as an alert: the candle it rings on, once, with every trigger, a second condition, the engine away, files late; the window, the message, the Alerts page.",
+   "fix_note": "EXEC EXEC-BREAKOUT-ALERTS",
+   "author_test": "By its author; audited by three agents before the mends (run agents_20261231-breakout).",
+   "recheck_action": "Replay real candles and sessions through the engine and count the firings apart; take the files away and give them back in every order; make each alert in the window on a phone and a laptop, share and coin.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-BREAKOUT-ALERTS; verification/terminal_api/alerts/share_replay, coin_replay",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "30e4ad206"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1870",
+   "finding_id": "M1870",
+   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
+   "errors": [
+    "M1870"
+   ],
+   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
+   "fix_note": "ERRORS M1870, Solution",
    "author_test": "By its author only: test_run_job_guard.py (38), here; on Railway two short jobs, 2026-12-31, each with its JOB_EXIT.",
    "recheck_action": "Run a job of 6,000 lines through run_job.sh: every line and JOB_EXIT are in its log, and the next job starts.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1833",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1870",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -82388,19 +83034,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1834",
-   "finding_id": "M1834",
+   "key": "errors/M1871",
+   "finding_id": "M1871",
    "title": "The Trading settings window of the Strategy Monitor does not show its setups",
    "errors": [
-    "M1834"
+    "M1871"
    ],
    "finding": "The window opens without the rows of the setups (Signals only or Paper, risk, most leverage): they are 1 by 1 pixel.",
-   "fix_note": "ERRORS M1834, Solution",
+   "fix_note": "ERRORS M1871, Solution",
    "author_test": "By its author only: tests/styles.test.mjs and the look check (round1, widths, lists, words, frames, kinds), here.",
    "recheck_action": "Open Trading settings at 1440 and 390 px in both themes: a row for every setup, each control in sight, and a changed risk is saved.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1834",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1871",
    "run": "",
    "open_row": "",
    "recheck": [],

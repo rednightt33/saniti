@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, "Below criteria" and the signals that were not traded, in the tab Strategies; `ai-trader-engine` `3dc17290`, `ai-gateway` `e69df0e0`, `edge-bff` `c2cfc66c` on `bc574da0a`
+
+- **The user's go (2026-12-31 WIB):** "Agree with draft", to the pictures of both parts. The live site is untouched.
+- **1. `ai-trader-engine` `3dc17290`** (it was `4eaca3f2`) and **`ai-gateway` `e69df0e0`** (it was `69095341`), CLI uploads of `bc574da0a`, both SUCCESS 07:23 UTC, `/health` ok. **2. `main` `30e4ad206` to `bc574da0a`: `edge-bff` `c2cfc66c`** (it was `5d7bfb36`, another session's) SUCCESS, `/version` read back. No migration, no variable. **3.** `/v1/state` and `/v1/replay` read back on dev: 28 strategies below the criteria, 21 launched ones with a coin that is out, no signal on those coins yet.
+- **Rollback:** the three deployments named; an older page leaves out what it does not know.
+- **The report of the AI traders** (scheduled task of this session) comes every 4 hours in place of every hour (the user: "hourly rate jadi 4 hours read").
+
+## 2026-12-31 — EXEC-BREAKOUT-ALERTS: alerts on a breakout and on a share's Exhaustion and Absorption, and the audit of three agents mended (EXEC UD1104; ERRORS M1833 to M1853); `edge-bff` `5d7bfb36` and `alert-worker` `77782ebe`, both on `30e4ad206`
+
+- **The user's go (2026-12-31 WIB):** "Setiap temuan, kamu validasi kembali dan kamu benarkan. Unless ada yang perlu saya konfirmasi, langsung di-deploy.", with the order for the alerts and the audit. The live site's pages are untouched (`f2f7c047d`); it shares the alert engine and holds no alert.
+- **Sync:** `main` moved to `11f29ba7b` meanwhile (the AI traders', another session's); joined before the push; nothing WAITING or BUILDING, nothing else staged on Railway.
+- **1. `main` `11f29ba7b` to `30e4ad206`: `edge-bff` `5d7bfb36`** (it was `895c1842` on `5105fbd7b`) SUCCESS, `/version` and `/ready` read back 07:19 UTC.
+- **2. `alert-worker` `77782ebe`** (it was `00b02f3a` on `8175bd564`) SUCCESS 07:20 UTC, pinned to `30e4ad206`, its watch paths with `lab/shares`; both sites' alerts read (beta 1, live 0), none unreadable. No migration, no variable.
+- **Asked after the install** (`verification/terminal_api/alerts/coins_install/breakout_ask.log`): it takes every one of the 40 alerts asked for (a coin's breakout on two timeframes, a share's three indicators) and refuses five that could never ring, each with its reason; the same code on what is published of 13 shares:
+  each output is known on the newest day with brokers and HAKA/HAKI, but Absorption on BBCA, TLKM and FISH, where the price has not followed the flow for 120 days and there is no usual move to compare with (the pane says so; the script counts these three as "not all"). The slowest share takes 333 ms for its 20 outputs.
+- **The data:** brokers and HAKA/HAKI reach 23 December 2026, prices 30 December: an alert on a day's files comes when that day is published.
+- **Rollback:** `alert-worker`: its source to `8175bd564`; `edge-bff` `895c1842`. An alert on a breakout or on a share's indicator is then held unread by the older engine.
+
 ## 2026-12-31 — EXEC-AI-TRADER, the label of a test asks what a launch asks (ERRORS M1832); `ai-gateway` `69095341`, `ai-trader-engine` `4eaca3f2`, `edge-bff` `895c1842` on `5105fbd7b`
 
 - **The user's go (2026-12-31 WIB):** "Ok". The live site is untouched.
