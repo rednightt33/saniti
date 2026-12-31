@@ -29079,9 +29079,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a module that takes one kind of pointer from a library whose switch covers every kind. It can meet every option of the library that names no pointer (`handleScale`, `handleScroll`), and every chart that takes the module.
 - **Why it was not seen:** CHART_INTERACTIONS C12 said "a finger does on every chart of the module what it does on the Terminal's main chart", and `finger_check.mjs` leaves that very chart out ("has its own").
 - **Solution (permanent, in the shared module):** a finger on an axis is the module's: up and down stretches a price axis, sideways the dates', at the mouse's own speed; two taps give the axis back; with an axis set by hand a finger in the plot moves the prices too where nothing around the chart scrolls. In the plot touch stays the library's.
-- **Covers:** the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart (card and window) and every chart that takes the module later. **Not:** the charts of `shared/chart-zoom.ts` (Sector Analysis, Pattern Scan, Leaderboard, Overview, the Strategy Monitor), where up and down is the page's scroll by rule C12: a question for the user. A pane whose scale is hidden on a phone (RSI, MACD) has no axis to drag.
+- **Covers:** the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart (card and window) and every chart that takes the module later. The charts of `shared/chart-zoom.ts` (Sector Analysis, Pattern Scan, Leaderboard, Overview, Broker P&L, the Strategy Monitor, the Terminal's small ones), where rule C12 kept up and down for the page: the user's "chart lainnya samakan juga", done in `cf2612dad`, on the beta since `7c5f4dff9`. **Not:** a pane whose scale is hidden on a phone (RSI, MACD) has no axis to drag.
 - **Verified:** `verification/charts/axis_finger.mjs`, used by `verification/mobile_look/terminal_check.mjs` (390 x 844 and 360 x 640) and `verification/charts/axis_check.mjs` (Broker P&L): the span after a finger's drag is the mouse's, to 2 %.
-- **Status:** on the branch.
+- **Status:** on the beta (`edge-bff` `5290f1df`, 2026-12-31).
+- **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
 ### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
@@ -29092,7 +29093,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** on a phone an amount on a Flow axis is written without "Rp" (its title says it), as short as it is, whole from 100 up (`context.ts` `axisRupiah`). When the phone is turned, the words are written anew and the column is measured again once the page has settled: the library keeps words of before for about a tenth of a second.
 - **Covers:** the Flow Timeline and those of compared assets. **Not:** a price longer than eight characters (a coin in millionths), whose column is as wide as the price.
 - **Verified:** `terminal_check.mjs` at 390 x 844: 56 to 60 px, also after a week's candles and after turning the phone and back.
-- **Status:** on the branch.
+- **Status:** on the beta (`edge-bff` `5290f1df`, 2026-12-31).
 - **Lesson:** a phone's look is checked at a short and at a tall height, not at two widths only.
 
 ### M1885 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61`, on the beta since `67eadccce`; tested by the author only)

@@ -80,7 +80,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   }
   const F = (): DWin => ({ x0: LEFT, x1: last() + RIGHT, y0: 0, y1: 1, r0: -1e12, r1: 1e12 }), atHome = () => { const h = newest(); return auto && Math.abs(z.x0 - h.x0) < .01 && Math.abs(z.x1 - h.x1) < .01 };
   /* once: bound again with a live price, a drag or a box that is under way would lose its beginning */
-  let bound = false; const bind = () => { if (bound) { zoomSync(host); return } bound = true; dateZoom(host as any, { view: () => (D ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return last() }, keep: 3 }, autoY: () => auto, home: () => ({ y0: 0, y1: 1, ...newest(), ...ext(fit(z.x0, z.x1)) }), atDefault: atHome, toDefault: () => { auto = true; return { ...z, ...newest() } }, paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host) };
+  let bound = false; const bind = () => { if (bound) { zoomSync(host); return } bound = true; dateZoom(host as any, { view: () => (D ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return last() }, keep: 3 }, autoY: () => auto, home: () => ({ y0: 0, y1: 1, ...newest(), ...ext(fit(z.x0, z.x1)) }), atDefault: atHome, toDefault: () => { auto = true; return { ...z, ...newest() } }, byHand: () => { if (auto) Object.assign(z, ext([lo, hi])); auto = false }, paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host) };
 
   /** a picture of the worker. The view stays where it was put; one that stood at the newest candle goes with it */
   function draw(d: Drawn | null): void {

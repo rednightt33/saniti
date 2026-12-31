@@ -505,7 +505,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       openRight: { last: s.last, keep: 3 },
       // a double-click on the dates gives the pattern's dates back; on the prices every candle in view (fitY)
       home: () => { const fit = fitY(s.lo, s.hi, s.z.x0, s.z.x1) || [s.H.y0, s.H.y1]; return { x0: s.H.x0, x1: s.H.x1, y0: fit[0], y1: fit[1] } },
-      atDefault, toDefault: () => { s.yAuto = false; s.fy = null; return { ...s.H } },
+      atDefault, toDefault: () => { s.yAuto = false; s.fy = null; return { ...s.H } }, byHand: () => { syncY(); s.yAuto = false; s.fy = null },
       paint: () => paint(), hover: (mx, my) => { s.hover = [mx, my]; showHover() }, leave: () => { s.hover = null; showHover() },
     });
     zoomSync(host);
