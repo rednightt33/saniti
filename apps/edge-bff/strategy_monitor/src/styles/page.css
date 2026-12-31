@@ -172,5 +172,10 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 @media (max-width:760px){.pg6{grid-template-columns:repeat(4,auto)}.addd .fl{grid-template-columns:1fr}.tfl.fw-k #bySet{margin-left:0}}
 .cdl{align-content:start}/* without the score's room: rows of one height or a little more, their heads as they are */
 .nosc .cdl{display:flex;flex-direction:column}.nosc .cdl li:not(.hd){flex:0 1 48px}.nosc .cdl .hd{flex:none}
-.setg .bd .sr{min-height:30px}
+.setg .bd{grid-auto-rows:max-content}.setg .bd .sr{min-height:30px}   /* as high as what a row holds: on a phone its choices and its size stand under its name, and a row of 30 px lay over the next one */
 #stip .t1 span{white-space:nowrap}#stip{max-width:340px}
+/* before the check of 2026-12-31 (KS-01, KS-36): the words under the table take a second line on a phone; a setup's head keeps its switch beside its name; the five figures of Trades keep their words whole in a small laptop's column */
+@media (max-width:760px){.hl .ex{flex-wrap:wrap;gap:4px 14px}.past .fr{display:block}.past .fr>span{display:block;white-space:normal;padding-bottom:2px}}
+@container (max-width:400px){.swh .cond .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}.swh .cond .ph .dsw{grid-area:1/2}.swh .cond .ph>.n{grid-area:2/1/3/3}}
+@container (max-width:740px){.kp{gap:6px}.kc{padding:10px 8px}}
+@media (min-width:1011px){@container (max-width:640px){.kp{grid-template-columns:1.05fr repeat(4,minmax(0,1fr))}}}
