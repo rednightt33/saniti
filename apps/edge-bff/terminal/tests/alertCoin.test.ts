@@ -35,7 +35,7 @@ describe('an alert on a futures indicator', () => {
   });
   it('Absorption against Bollinger Bands is named by the band, and is the same reading: an alert follows the pane into the band and out of it (UD1146)', () => {
     for (const [id, more, off] of [['DV16', { ref:'Bollinger Bands' }, { ref:'Standard deviation' }], ['DV17', { ref:'Bollinger Bands' }, {}], ['FL903', { band:'Bollinger Bands' }, {}]] as const) { const at = (q: any) => A.outputs(id, A.share(id) ? A.params(id, q) : { ...defaults(id), ...q }).filter(x => /^large_/.test(x.k)).map(x => [x.k, x.label]);
-      expect(at(more), id).toEqual([['large_l', 'Selling absorbed above the band'], ['large_s', 'Buying absorbed below the band']]); expect(at(off), id).toEqual([['large_l', 'Large selling absorbed'], ['large_s', 'Large buying absorbed']]) }
+      expect(at(more), id).toEqual([['large_l', 'Spike in selling absorbed'], ['large_s', 'Spike in buying absorbed']]); expect(at(off), id).toEqual([['large_l', 'Large selling absorbed'], ['large_s', 'Large buying absorbed']]) }
     expect(A.params('FL903', { band:'Bollinger Bands', band_sd:2.5 })).toMatchObject({ band:'Bollinger Bands', band_len:20, band_sd:2.5 });
   });
   it('a percent move is offered of a size, never of a figure that can be zero or below', () => {

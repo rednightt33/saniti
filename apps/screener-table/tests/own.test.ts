@@ -83,4 +83,7 @@ test('a trader who says that absorption left its band gets the filter of that si
   const of = (q: string) => heardIn(q, '', S as never, cat as never, () => true).filter(x => /band|bollinger|spike|melonjak/.test(x.said)).map(x => `${x.xs[0].i}.${x.xs[0].c.f}`).join();
   for (const [q, f] of [['saham dengan absorption tembus bollinger', 's3'], ['saham yang absorptionnya tembus bollinger hari ini', 's3'], ['absorption yang menembus bollinger band', 's3'], ['cari absorption spike 5 hari terakhir', 's3'], ['absorption menembus band bawah bollinger', 's4'], ['saham yang beli diserap melonjak minggu ini', 's4'], ['absorption di bawah bollinger', 's4']]) assert.equal(of(q), `FL903.${f}`, q);
   assert.equal(of('saham yang harganya menembus bollinger atas'), '');
+  /* and one who knows none of these words says what is seen */
+  const plain = (q: string) => heardIn(q, '', S as never, cat as never, () => true).map(x => `${x.xs[0].i}.${x.xs[0].c.f}`)[0];
+  for (const [q, f] of [['saham apa yang banyak dijual tapi harganya ga turun?', 's1'], ['cari yang dijual terus tapi harga tidak turun', 's1'], ['saham yang jualannya ditampung hari ini', 's1'], ['banyak yang beli tapi harga nggak naik', 's2'], ['saham yang jualan ditampung besar-besaran', 's3'], ['beli ditampung lebih dari biasanya', 's4']]) assert.equal(plain(q), `FL903.${f}`, q);
 });
