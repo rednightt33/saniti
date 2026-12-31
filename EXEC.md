@@ -33165,12 +33165,12 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Menu kiri (user: "gimana caranya kita bisa mendisplay panel ini agar tidak terlihat terlalu flat", sepuluh opsi, lalu "1 aja"):** opsi 1, "Grup berjudul": Market, Stocks, Brokers, AI and signals; yang terbuka ditandai garis, tebal dan tinta. Kelompoknya di
   `static/edge-app.js` `PAGE_GROUPS`; tab lab menyebut kelompoknya di `catalog/lab_tabs.json` (`group`); halaman tanpa kelompok muncul terakhir di bawah "More". Beda dari gambar: tinggi baris 44 px (gambar 40), karena aturan sentuh 44 px (UD72). Panah kecil di atas
   baris bawah diganti ujung daftar yang memudar. Menu desktop tidak berubah.
-- **Status:** di branch, belum di beta.
+- **Status:** di beta sejak 2026-12-31 (`27a1de024`; go user: "ok pasang ke beta, chart lainnya samakan juga").
+- **Chart buatan EDGE sendiri** (user: "chart lainnya samakan juga"): sumbu harganya sekarang ikut jari dengan aturan yang sama, 34 chart dicoba dengan sentuhan sungguhan (`cf2612dad`). Di branch, belum di beta.
 
 ### Menunggu user
 
-- Izin memasang perbaikan sumbu dan menu berkelompok ke beta.
-- Sumbu harga dengan jari di chart buatan EDGE sendiri (Sector Analysis, Pattern Scan, Leaderboard, Overview, Strategy Monitor): sekarang naik-turun di sana adalah gulir halaman.
+- Izin memasang sumbu chart buatan EDGE sendiri ke beta.
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
 - Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).

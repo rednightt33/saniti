@@ -724,7 +724,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 14 | 0 | 13 | 1 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 14 | 0 | 14 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4441,7 +4441,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `user_20261231-ask/M1880` | The figure asked for stood out of sight and the sentence told another | `b3a180b21`, `7078c5d4f` | beta | M1880 | 0 |
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | beta | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | beta | M1884 | 0 |
-| `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563` | branch | M1889 | 0 |
+| `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563` | beta | M1889 | 0 |
 
 ## Hitungan per status
 

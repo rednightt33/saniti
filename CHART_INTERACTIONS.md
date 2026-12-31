@@ -185,15 +185,16 @@ semua chart EDGE"): a finger does on every chart of the module what it does on t
 - **Two fingers** zoom what is between them: the dates of a date chart, both axes of a scatter (C2).
 - A finger that **rests a moment** first (240 ms, the Terminal's own) takes the crosshair along and leaves the view.
 - A **tap** shows the crosshair there and keeps it, also when the tap chose a line, a dot, a day or a broker and the chart, or its whole card, was drawn again.
-- **Up and down is the page's scroll**, always. Where there is nothing to move (the whole of it is in view) a slide reads, as before.
-- **A lightweight-charts chart** (the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart; `apps/edge-bff/shared/smooth-nav.ts`; the user 2026-12-31: "y axis tidak
-  bisa ke kecilin/ besari", ERRORS M1890): a finger **up or down on a value axis** stretches it as the mouse does (C4), sideways on the dates' axis stretches the dates, and **two
-  taps** on an axis give it back (C5). Once a value axis is set by hand, a finger up or down in the plot moves the prices too, unless the page or a window around the chart scrolls.
-  Check: `verification/charts/axis_finger.mjs`.
-- Not by a finger, on a chart of `chart-zoom.ts`: a value axis stretched (up and down is the scroll; the pinch, or Reset), a Ctrl box, a range picked by a drag (C14 B: the
+- **Up and down in the plot is the page's scroll**, always. Where there is nothing to move (the whole of it is in view) a slide reads, as before.
+- A finger **up or down on a value axis** stretches it, as the mouse does (C4), and **two taps** on an axis give it back (C5), on every chart that zooms (the user 2026-12-31: "y axis tidak
+  bisa ke kecilin/ besari", then "chart lainnya samakan juga"; ERRORS M1890). The page does not scroll from a value axis: it scrolls from the plot and from beside the chart.
+- **A lightweight-charts chart** (the Terminal's main chart, the Flow Timelines, Broker P&L's stock chart; `apps/edge-bff/shared/smooth-nav.ts`): once a value axis is set by hand, a finger up
+  or down in the plot moves the prices too, unless the page or a window around the chart scrolls.
+- Not by a finger: a Ctrl box, a range picked by a drag (C14 B: the
   slide moves, as Shift + drag). The Leaderboard's rank chart keeps its own: a slide picks a range of ranks.
 A chart that offers a menu by a held finger (Pattern Scan, the Strategy Monitor's Indicators tab) opens it at 550 ms, while the finger is still.
-Module: `fingers` in `chart-zoom.ts`, bound by `dateZoom` and `scatterZoom`; a page adds nothing. Checks: section 4.
+Module: `fingers` in `chart-zoom.ts`, bound by `dateZoom` and `scatterZoom`; a page adds nothing, but a chart that keeps an automatic value axis of its own ends it in `byHand`. Checks:
+`verification/charts/finger_check.mjs` (every chart of six pages), `terminal_look/finger_check.mjs`, `verification/charts/axis_finger.mjs`; section 4.
 
 A chart that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures. A tap that also picks a line or a dot
 draws the chart again and the crosshair comes back at the tapped point (SECTOR-QA-20261214 F-05). The Sector expand

@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — ERRORS M1890 and M1891, a finger on the axes of the TradingView charts, and the phone's menu in groups (EXEC-MOBILE-LOOK); `edge-bff` `5290f1df` on `27a1de024`
+
+- **The user's go:** "ok pasang ke beta, chart lainnya samakan juga", to "Boleh saya pasang perbaikan sumbu chart dan menu kiri opsi 1 ke beta sekarang?" (asked with what changes, five conditions not yet approved, and that the live site is not touched).
+- **`main` `2329d96d0` to `27a1de024`: `edge-bff` `5290f1df`** (it was `514b1dd0` on `67eadccce`) SUCCESS 15:56 UTC, `/version` read back, `/ready` 200, the new shell served. No migration, no variable, no other service.
+- **Before it:** the Terminal's 2,889 and Broker P&L's 194 unit tests, `terminal_check`, `axis_check`, `smooth_nav` (a mouse, as before), the phone's browser tests, the generated-file checks; the two registry checks of 17 minutes were not run again, none of their files changed since CI passed them on `67eadccce`.
+- **Way back:** `514b1dd0`.
+
 ## 2026-12-31 — ERRORS M1885 and M1886, the checks of CI after EXEC-MOBILE-LOOK; `edge-bff` `514b1dd0` on `67eadccce`
 
 - **The user's go:** "kirim perbaikan ke main", to "Boleh saya kirim perbaikan ini ke versi utama (`main`), yang memulai ulang beta, setelah pemeriksaan di branch hijau?" (every check of the branch had ended green).
