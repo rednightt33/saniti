@@ -98,6 +98,17 @@ test('a trade whose entry candle a later publication does not hold is followed o
   const whole = await ask(); assert.ok(whole.end); for (const c of ['t', 'o', 'h', 'l', 'c', 'v'] as const) b[c].splice(k, 1); const got = await ask(); assert.equal(got.error, undefined); assert.deepEqual(got.end, whole.end); assert.ok(p > 0);
   assert.match((await ask({ ...trade, held: { ...trade.held, entry_t: b.t[0] - STEP } })).error, /not held any more/);
 });
+test('a close is judged when every candle that closes with it is there, another coin\'s too (ERRORS M1909)', async () => {
+  const of = (level: number) => rule('both', '1h', [fig('rsi', 'rsi', 'crosses_above', level), fig('ema', 'ema', 'above', -1000, { ticker: BTC, timeframe: '4h' })]);
+  // a signal at the close of a 4-hour candle that no publication holds yet: one of the levels gives it
+  const [r, at] = Array.from({ length: 60 }, (_, i) => of(20 + i)).map(r => [r, counted(r, end).at.filter(t => t % 14400 === 0).at(-1)] as const).find(x => x[1])! as [AskRule, number]; assert.ok(at, 'the made-up walk has such a close');
+  // both coins read before the close, then the coin alone, as in the moment between the two: BTC stands at its candle before
+  const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at - 10); await q.look(); const src = (q.room as any).src, live = src.live, was = await live(BTC); q.set(at + 5); src.live = (t: string) => t === BTC ? was : live(t); await q.look();
+  const Q = new Setups(q.room), rang = async () => (await Q.exchange({ rules: [r], trades: [], since: at - DAY }) as any).signals.map((x: any) => x.t + STEP).includes(at); assert.equal(await rang(), false, 'not judged on the candle before'); assert.equal(await rang(), false);
+  src.live = live; for (const c of q.room.coins.values()) c.seen = ''; await q.look(at + 10); assert.equal(await rang(), true, 'read once it is there');
+  // one that never comes, for nobody traded it, is waited for two minutes
+  const p = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at + 130), key = `asset:bars:4h:${BTC}`; for (const t of [at - 14400, at]) delete p.r.h[key][String(t)]; await p.look(); const P = new Setups(p.room); assert.ok((await P.exchange({ rules: [r], trades: [], since: at - DAY }) as any).signals.some((x: any) => x.t + STEP === at));
+});
 test('it says how old the figures of a contract are, and which rows read them (ERRORS M1897)', async () => {
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), rules = [rule('ema', '1h', [fig('ema', 'ema', 'above', 0)]), rule('oi', '1h', [fig('dv_open_interest', 'change', 'below', 0)]), rule('btc', '1h', [fig('ema', 'ema', 'above', 0), fig('dv_open_interest', 'change', 'below', 0, { ticker: BTC })])];
   const ask = async () => { const x = await Q.exchange({ rules, trades: [], since: now }) as any; return { t: x.contracts, c: Object.fromEntries(x.rows.map((r: any) => [r.setup, r.contracts])) } }, open = Math.floor(now / STEP) * STEP - STEP;

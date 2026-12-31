@@ -15,7 +15,7 @@ import type { Item } from './catalog.ts';
 import { place, pointAt } from './relative.ts';
 import { ATR, laid, ruleOf } from './replay.ts';
 import type { Rule, Terms } from './replay.ts';
-import { contractRead } from './room.ts';
+import { contractRead, WAIT_S } from './room.ts';
 import type { Room } from './room.ts';
 import { figures, FLAG_OF, flagEdge, LINE_OF, named, out, sentence, span } from './setup-words.ts';
 
@@ -103,9 +103,12 @@ export class Setups {
     if (had && had.back <= back && had.sides.length === sides.length && had.sides.every((x, i) => x === sides[i])) { had.read.ask = ask; had.read.five = five.bars; return had.read }
     const held = new Map<string, Past>(); for (const [k, outs] of need) { const [t, tf] = k.split('|'), p = this.past(k, outs); if (!p) return `${t.split(':').pop()} has no ${tf} candles right now.`; held.set(k, p) }
     const own = held.get(`${coin}|${a.timeframe}`)!, b = own.bars, s = TF_S[a.timeframe], pasts = all(a).map(c => { const p = placeOf(a, c, coin), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past });
-    const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back);
+    const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), T = b.t.at(-1)! + s;
+    // another coin, or a longer timeframe, whose candle closes at this moment too and is not computed yet: the close is judged when it is (Room.check does the same), not on the candle before it (ERRORS M1909)
+    const waits = [...held.values()].some(p => { const w = TF_S[p.tf]; return p.bars.t.at(-1)! + w < Math.floor(T / w) * w }) && Math.max(...[...this.room.coins.values()].map(c => c.readAt)) < (T + WAIT_S) * 1000;
+    const signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back && !(waits && t === T));
     const read: Read = { ask, coin, rule, a, spots: spotsOf(a), b, five: five.bars, pasts, tracks, atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
-    this.reads.set(id, { sides, back, read }); return read;
+    if (waits) this.reads.delete(id); else this.reads.set(id, { sides, back, read }); return read;
   }
 
   /** the rule at the moment T: the candle that runs then, or with `closed` the one that had closed last. `price`: of that moment, else the close of the 5 minutes before it */
