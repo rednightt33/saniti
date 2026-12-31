@@ -1101,6 +1101,9 @@ only, like every loop switch), `EDGE_EMAIL_FROM`, `RESEND_API_KEY`, `RESEND_WEBH
 channel. Each site has its own bot; never the operations bot's token (its webhook would be taken over).
 `TELEGRAM_STRATEGY_BOT_TOKEN` (EXEC-STRATEGY-ENGINE UD970): the strategy signals' own bot, only on the site that runs the
 strategy engine; empty = the alert bot carries the signals. Never the alert bot's token: edge-bff refuses to start with it.
+`INDICATOR_WORKER_URL` and `INDICATOR_WORKER_KEY` (EXEC-STRATEGY-ENGINE UD1120): the asset-indicator-worker, which judges the AI traders'
+strategies on the Setups table (`app/strategy_added.py`); set together or not at all. Empty = the page has no "+ Setups" button and asks nothing of it;
+the strategy-worker's own setups go on.
 
 Preferences (`app/preferences.py`, contract 4b, user 2026-11-16): an account's preferences and saved items that the
 pages kept only in the browser come back on any device. `GET /api/v1/preferences` gives every key of the principal's

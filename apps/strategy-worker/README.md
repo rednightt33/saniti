@@ -4,7 +4,9 @@ A private service that reads each watched ticker's 5-minute candles and says, on
 trade's own prices end it. It computes only: it has no database, sends no message and knows no balance or person. edge-bff (`apps/edge-bff/app/strategy.py`) is its one caller: it stores the
 signals and the paper trades, sizes them, holds the limits and the pause and tells Telegram. The page is `apps/edge-bff/strategy_monitor`. The figures in plain Indonesian: `STRATEGY_FORMULAS.md`.
 
-**Not deployed yet** (2026-12-27, on the branch): "Deploy" below holds the steps of S3, each with the user's go.
+**Deployed in `dev`** since 2026-12-27, for the beta alone (RAILWAY_CHANGELOG.md): "Deploy" below holds the steps of S3, each with the user's go.
+
+The strategies of the AI traders on the same table (UD1120) are not judged here: their conditions are those of the asset-indicator-worker, whose `POST /v1/setups` answers in the shape of `/v1/exchange`; edge-bff asks both and makes one table of them.
 
 ## What it does
 
