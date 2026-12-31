@@ -14,6 +14,7 @@ def seen(said):
     return ''.join(f'open on their page: {a["said"]}' for a in (said.get('about') or [])[:1] if a.get('said'))
 
 
+SEEKERS = {1: 'the start of the theme', 2: 'a new angle', 3: 'what follows'}                              # what each of the three looks at (task/seekers.md)
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
@@ -82,6 +83,13 @@ def laid(e, price, atr, lines):
 
 
 HELD_MINUTES = 240                                          # with a position open its AI is called this long after its last handoff at the latest (the user 2026-12-30: "Pemeriksaan nggak apa-apa 4 jam")
+
+
+def sought(h):
+    """what the Seekers of a call brought, a line each; or why its research was left"""
+    if h.get('research_skipped'):
+        return [f'Research left this once: {h["research_skipped"]}']
+    return [f'Seeker {r["seeker"]}, {SEEKERS[r["seeker"]]} ({r["tried"]:,} tried in {r["rounds"]} round{"s" * (r["rounds"] != 1)}): {r["idea"]} Best: {r["best"]} Why: {r["why"]} Next: {r["next"]}' for r in h.get('research') or []]
 
 
 def proven(p, asked=False):

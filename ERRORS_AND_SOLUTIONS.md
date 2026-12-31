@@ -24808,6 +24808,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
 - **Status.** Fixed.
 - **Again 2026-12-30** (`758e0fdf7`, the branch of the AI Screener, `docs/known-slop/KNOWN_SLOP.md` alone, put right minutes later): the list of the conflicted files was printed by the same command that joined one of them and committed. Neither the catalogue's test nor the ledger's sees the marks. A merge that conflicts ends the command; the files are joined, then `git diff --check` and the commit in the next.
+- **Again 2026-12-31** (`3a531f88f`, the branch of Exhaustion, four record files, put right minutes later in `befba697b`): the joining script stopped at its own check and `git commit` after it ran. A rule in words did not hold three times, so a test reads it now: `scripts/tests/test_no_conflict_marks.py`, in the workflow of the records on every push. It does not stop a commit; it makes one seen.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
 ### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
@@ -25976,7 +25977,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1831 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch, not tried on Railway yet)
+### M1833 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch, not tried on Railway yet)
 
 - **Symptom:** After a read-only job of 2,300 lines (`5980569c`, 04:07 UTC) every start on `orc-test-runner` said "RUNNER_BUSY ... its job has not finished", though it had ended within seconds. The same after the test of a first fix (`05a7ee25`, 04:15 UTC).
 - **Verified root cause (the deployment's log):** "Railway rate limit of 500 logs/sec reached for replica ... Messages dropped: 4428". `JOB_EXIT`, the line `runner_guard.sh` waits for, is among those dropped, and the guard has no other sign that the latest job ended. A pause of 3 seconds before that line (the first fix) did not save it: lines were still dropped some 15 seconds after the burst.
@@ -25985,6 +25986,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `test_run_job_guard.py` (1,000 lines whole and paced, the exit code, a process left running). Not yet: a run on Railway.
 - **Status:** fixed on the branch; tested by its author only. The runner's latest job is still `05a7ee25` without its end line, so it reads as busy until a deployment replaces it.
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
+
+### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `37961e9fb`, on the beta; tested by its author only)
+
+- **Symptom:** on the beta, CVD Futures with "Cumulative" chosen kept asking for "Rolling candles", which it does not read, until its settings were closed and opened again; the other way round the setting it does read was not there.
+- **Verified root cause:** a field drawn as buttons changed its value and nothing else (`indicators.ts` `segField`), where a switch and a list draw the settings again when another field appears or goes (D25). Seen on `main` `89ecf9ca6` with the same check that is green on the branch.
+- **General class:** one rule of a form written for each kind of field, and left out of the kind that came later.
+- **Solution (permanent):** the buttons follow the rule of the switch: where the fields shown change, the settings are drawn again and the pressed button keeps the focus.
+- **Covers:** every indicator with a choice of buttons, coins and shares. **Not:** fields outside the indicator's settings window.
+- **Verified:** `derivatives_check.mjs` path 20 compares the settings after the choice with the settings when they are opened again (CVD: Cumulative), and both ways for V1 and V2 of a breakout.
+- **Lesson:** a new kind of field is tried with a setting that depends on it.
 
 ### M1830 — Two checks of `main` stood red for most of a day, so a new fault in them would not have been seen (found 2026-12-31 by the agent in the one reading of CI; fixed the same day in `4651a09be` and `35ed95c72`, on the beta since 2026-12-31 (`85d6d8ff3`); tested by its author only)
 
@@ -28576,6 +28587,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not cover:** any later job on a large answer that is added to `pattern_parts.JOBS`. Not the answers of the Leaderboard's and Broker P&L's workers (up to 3 MB; no step seen in the metrics) nor the examples of visitors: they stay in the server. The live site keeps the old behaviour until its next move; it was started again at 04:36 UTC (870 → about 150 MB).
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
+
+### M1832 — The AI traders were told two rules under one name: the label "meets your owner's three figures" asked something else than the launch (found 2026-12-31 by EXEC-AI-TRADER while checking that every AI knows the new rule)
+
+- **Symptom:** `read_journal` listed tests of 2 to 4 trades as meeting the owner's figures (5 of claude-8's 20), while a launch refused them; tests whose interval began a little below zero were called unclear, while a launch took them.
+- **Verified root cause:** the rule stood in four places: the launch (`replayed.py`), the label (`cases.judged`), the list ALMOST (written out again in SQL, `store.py`) and in words (the texts of the ten AIs, the tool, the page's tip). "20/80 per coin" changed the first alone.
+- **General class:** a rule written down more than once drifts at its first change. It can hit every figure of the owner that is asked in code and told in words: the least Risk Reward, the most risk, the costs (those are filled in from `config` and `checks` already), and the gates of other pages.
+- **Solution (permanent):** the figures stand in `replayed.py` alone (`LEAST_ABOVE`, `LEAST_FACTOR`, `LEAST_CI`), with their words (`LEAST_SAID`). The label judges a test by the function a launch is judged by (`cases.weak` calls `replayed.unproven`); ALMOST asks that function too (`cases.near`); the tool and the page (`/v1/state` `passes`) say those words; the texts name SYARAT WAJIB STRATEGI BARU in place of a copy. The stored verdicts were judged again (`verification/ai_trader/judged/again.py`), to be run at every later change.
+- **Covers:** the label, ALMOST, "x of y passed" and the tip of the page. **Not:** "better than without the signal", which stands on the AI's own test (EDGE does not count it); the label reads percent a trade as the AI reports it, a launch R as EDGE counts it, so the two may still differ where their counts do; the 95% interval of the Strategies tab, which is a figure and no gate.
+- **Status:** FIXED 2026-12-31 (the user: "Ok"). Test: `test_the_label_of_a_test_and_a_launch_ask_the_same`, 3,000 random sets of trades through both.
+- **Lesson:** a rule that changes is looked for everywhere it is told, not only where it is enforced.
+
+### M1718 — A runner job that had ended kept the runner locked for every session: Railway had dropped its end line (found 2026-12-31 by EXEC-AI-TRADER, whose approved migration waited 78 minutes)
+
+- **Symptom:** every start on orc-test-runner answered `RUNNER_BUSY 05a7ee25: its job has not finished; wait for JOB_EXIT` from 04:16 to 05:29 UTC. No job ran.
+- **Verified root cause:** that job (another session's) printed thousands of long lines at once. Railway keeps 500 lines a second of a service and said so in the log ("Messages dropped: 4428"); the wrapper's `JOB_EXIT` was among the dropped. The guard knew only the log. Railway itself said of the deployment `deploymentStopped: true`, its container `EXITED`.
+- **General class:** a check that takes the log for the job (M322: a job without `JOB_DONE`; M341, M415: lines in another order; M372: lines held back). It can hit every script that starts or waits for a runner job, whatever the job prints.
+- **Solution (permanent):** `runner_guard.sh` `stopped`: `railway service status --json` says whether the latest deployment's container has stopped, and `runner_free` believes that beside the log. `run_job.sh` and `run_terminal_check.sh` stop waiting on it too, and `run_job.sh` says `JOB_END_LOST` where a log has no end line. Watched on a job of 27 seconds: `INITIALIZING` to `DEPLOYING` read stopped true with another status, the running job `SUCCESS` with stopped false (15 times of 15), the ended one `SUCCESS` with stopped true; so both are asked for.
+- **Covers:** every job whose end line is missing, for whatever reason. **Not:** the dropped lines themselves (a job that prints much numbers its lines, and its reader checks that they are whole), and a session that runs the older script until it merges `main`.
+- **Status:** FIXED 2026-12-31 (the user: "ok, perbaiki pengamannya"). Tests: `scripts/tests/test_run_job_guard.py`.
+- **Lesson:** what somebody waits for is asked of the one who knows it. A wait that goes on is looked into after minutes, not after an hour.
 
 ### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on `main` since 2026-12-30 (`44d3e9935`): the engine takes it with an upload made after that; tested by its author only)
 

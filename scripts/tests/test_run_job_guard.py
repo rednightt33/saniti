@@ -81,6 +81,7 @@ FAKE_RAILWAY = """#!/bin/bash
 case "$1 $2" in
   "deployment list") printf '%s' "$FAKE_LIST" ;;
   "variable list") printf '%s' "$FAKE_VARS" ;;
+  "service status") printf '%s' "$FAKE_STATUS" ;;
   logs*) printf '%s' "$FAKE_LOG" ;;
 esac
 """
@@ -101,6 +102,23 @@ def test_runner_free_reads_the_latest_deployment(tmp_path, status, log, free):
     assert (run.returncode == 0) is free, run.stdout
     if not free:
         assert run.stdout.startswith('RUNNER_BUSY dep-1')
+
+
+@pytest.mark.parametrize('said, free', [
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS', 'stopped': True}, True),       # Railway dropped its end line; its container has stopped
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS', 'stopped': False}, False),     # still running
+    ({'deploymentId': 'dep-2', 'status': 'SUCCESS', 'stopped': True}, False),      # said of another deployment
+    ({'deploymentId': 'dep-1', 'status': 'SUCCESS'}, False),                       # a CLI that does not tell
+    (None, False),                                                                 # no answer
+])
+def test_a_job_whose_end_line_was_dropped_does_not_lock_the_runner(tmp_path, said, free):
+    """ERRORS M1718: 05a7ee25 printed over 500 lines a second; its JOB_EXIT was dropped, and every session waited for over an hour."""
+    (tmp_path / 'railway').write_text(FAKE_RAILWAY)
+    (tmp_path / 'railway').chmod(0o755)
+    env = {**os.environ, 'PATH': f'{tmp_path}:{os.environ["PATH"]}', 'FAKE_LIST': json.dumps([{'id': 'dep-1', 'status': 'SUCCESS'}]),
+           'FAKE_LOG': 'Starting Container\nOUT line 1\n', 'FAKE_STATUS': json.dumps(said) if said else ''}
+    run = subprocess.run(['bash', '-c', f'. "{GUARD}"; runner_free p e s'], env=env, capture_output=True, text=True)
+    assert (run.returncode == 0) is free, run.stdout
 
 
 def test_every_runner_script_uses_the_shared_guard():
@@ -147,7 +165,7 @@ def test_a_job_waits_for_the_clean_up_of_the_one_before(tmp_path, minutes, names
 
 
 def test_a_job_that_prints_a_lot_is_handed_on_slowly_and_whole(tmp_path):
-    """ERRORS M1831: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
+    """ERRORS M1833: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
     import sys
     import time
     run = lambda code: subprocess.run([sys.executable, '-u', str(ONBOARDING / 'declare_job.py'), sys.executable, '-u', '-c', code], capture_output=True, text=True, timeout=60, env={'PATH': os.environ['PATH']})  # noqa: E731

@@ -23,6 +23,7 @@ const CLASSES = { CRYPTO:{ name:'Crypto', benchmark:'CRYPTO:BTC' }, METAL:{ name
 /* [class, code, the asset's own symbol, name, exchange, quote, last price, a day's move, rank, the decimals its exchange writes a price with] */
 const ALL = [
   ['CRYPTO', 'BTC', 'BTC', 'Bitcoin', 'Binance', 'USDT', 88000, .022, 1, 2], ['CRYPTO', 'ETH', 'ETH', 'Ethereum', 'Binance', 'USDT', 3000, .03, 2, 2],
+  ['CRYPTO', 'HYPE', 'HYPE', 'Hyperliquid', 'Binance', 'USDT', 26, .05, 13, 3],
   ['CRYPTO', 'XRP', 'XRP', 'XRP', 'Binance', 'USDT', 1.9, .04, 3, 4], ['CRYPTO', 'BNB', 'BNB', 'BNB', 'Binance', 'USDT', 840, .025, 4, 2],
   ['CRYPTO', 'SOL', 'SOL', 'Solana', 'Binance', 'USDT', 125, .04, 5, 2], ['CRYPTO', 'DOGE', 'DOGE', 'Dogecoin', 'Binance', 'USDT', .13, .05, 6, 5],
   ['CRYPTO', 'TRX', 'TRX', 'TRON', 'Binance', 'USDT', .28, .02, 7, 4], ['CRYPTO', 'ADA', 'ADA', 'Cardano', 'Binance', 'USDT', .37, .045, 8, 4],

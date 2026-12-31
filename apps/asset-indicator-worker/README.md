@@ -26,7 +26,7 @@ candles and set beside the coin's own last 30 days. It is what an AI trader read
 - **What stands out** (`src/sheet.ts`): the figures in the outer 2 % of their window, and of each indicator the most telling flag that began in the last 2 candles, or ended. Only an indicator's own figure stands there (`src/catalog.ts` `aside`, from the registry's order and its word for an output): bands and slow averages drawn beside it were "unusual" on up to 60 % of all
   candles. Now an indicator is named on 6 % of them (it was 9 %; BTC, ETH and PUMP, 2026-12-28), and one family stands there together: the text says so. An amount written below zero is ranked by its size.
 
-Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. DV20 (Exhaustion) counts signs of figures that stand in the sheet by themselves and is not told a second time. Average Daily Range (I34) stands in the daily frame alone.
+Two indicators are not read per candle: DV12 (Futures & Spot Loaders) counts a period and stands above the sheet for 7 and 30 days, DV17 draws the large ones of DV16. DV20 (Exhaustion) and DV21 (Breakout Quality) count figures that stand in the sheet by themselves and are not told a second time. Average Daily Range (I34) stands in the daily frame alone.
 
 ## Routes
 
@@ -38,6 +38,7 @@ GET but the two of the alarms; every route except `/health` needs `x-indicator-w
 | `/v1/catalog` | the indicators and how each output is read; `marks`: the conditions EDGE itself calls unusual (`MARKS`), from which the AI traders' gateway knows an extreme |
 | `/v1/became?tickers=A,B&tf=15m` | what became very unusual at the newest close of each coin and was not at the one before (`src/sheet.ts` `became`): an indicator's own figure 3 deviations or past percentile 99 or 1 of its own last candles, or a flag that marks an extreme; `waits` while the contract of that close is not there. What calls an AI trader for a coin it holds |
 | `/v1/map[?as=text]` | every coin: its changes, what stands out per timeframe, and `heard_at`, the end of the newest 5 minutes anything of it came for (a coin nobody trades has no candle, and is not late) |
+| `/v1/price?ticker=CRYPTO:BTC` | the price of this moment, read anew from Redis: that of a sheet is as old as the candle or the contract's figure that came last. The engine goes in at it |
 | `/v1/sheet?ticker=CRYPTO:BTC[&tf=1h,4h][&as=text]` | the whole sheet |
 | `/v1/unusual?tf=15m` | what can stand outside its own habit (`MARKS` of `src/catalog.ts`, made from the catalog: its flags, its reference lines, the two ends of a figure with none), how often it begins on a day over all coins (counted once a day, a timeframe at a time and behind the rehearsals, from the start on; none until then) and the coins it is so for now |
 | `POST /v1/check` `{alarms}` | at most 200 alarms at the newest close of each of their coins that can be judged, and at those since `after`: true or not, which conditions, the numbers they compare; `waits`: a later close is on its way (`ai-trader-engine`, every 10 seconds) |

@@ -16,7 +16,7 @@ const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
 describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19', 'DV20']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19', 'DV20', 'DV21']);
     for (const r of rows) {
       expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
@@ -33,7 +33,7 @@ describe('the indicators', () => {
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
       const base = { ...Object.fromEntries(r.params.map((x: any) => [x.k, x.def])), ref_len:60, big_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : q.k === 'ref_of' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
-      if (q.k !== 'plot' && q.k !== 'legend' && r.key !== 'dv_exhaustion' /* its own: exhaustion.test.ts */ && !(q.k === 'show' && /taker|trap/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
+      if (q.k !== 'plot' && q.k !== 'legend' && !/^dv_(exhaustion|breakout)$/.test(r.key) /* their own: exhaustion.test.ts, breakout.test.ts */ && !(q.k === 'show' && /taker|trap/.test(r.key))) for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' || q.k === 'big_pct' ? 80 : q.k === 'big_len' ? 25 : q.k === 'moved' ? 1e4 : q.k === 'days' ? 5 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
   it('the buyers\' part of the volume, both sides in USDT, and how strong futures and spot are against their own usual', () => {

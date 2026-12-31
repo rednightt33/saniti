@@ -7,7 +7,9 @@
 #     job whatever the job prints (M322, user go 2026-11-01). Since 2026-11-01 the runner never restarts a job (restart
 #     policy NEVER, user "OK"), so a failed job (JOB_EXIT non-zero) has finished too;
 #   - or, for a job started before the wrapper, JOB_DONE, a Traceback or an orc-test-runner suite's OTR "done";
-#   - or its deployment ended (FAILED, CRASHED, REMOVED, SKIPPED).
+#   - or its deployment ended (FAILED, CRASHED, REMOVED, SKIPPED);
+#   - or Railway itself says that its container has stopped (`stopped` below), whatever its log holds: above 500 lines a second
+#     Railway drops lines, the end line too, and the runner stayed locked for every session (ERRORS M1718).
 
 # the log lines from the latest "Starting Container" on (the whole log when there is none). A "Starting Container" that
 # is the log's last line, with a JOB_EXIT line after the start before it, is the start of that same job logged late, not
@@ -53,6 +55,7 @@ runner_free() {
     FAILED|CRASHED|REMOVED|SKIPPED) return 0 ;;
     SUCCESS)
       timeout 60 railway logs "$last_id" -p "$1" -s "$3" -e "$2" --deployment --lines 5000 2>&1 | finished && return 0
+      stopped "$1" "$2" "$3" "$last_id" && return 0
       echo "RUNNER_BUSY $last_id: its job has not finished; wait for JOB_EXIT (ERRORS M210/M227/M322)"; return 5 ;;
     *) echo "RUNNER_BUSY $last_id ($last_status): wait until it finishes (ERRORS M210/M227)"; return 5 ;;
   esac
@@ -71,4 +74,11 @@ held() {
 replaced() {
   timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
     | python3 -c "import sys,json;d=json.load(sys.stdin);sys.exit(0 if any(x['id']==sys.argv[1] and x['status']=='REMOVED' for x in d) else 1)" "$4" 2>/dev/null
+}
+# ERRORS M1718: the log is what Railway kept of a job, not the job. stopped <project> <environment> <service> <deployment>: returns 0
+# when Railway says the container of that deployment, the service's latest, has stopped. An answer without it (another CLI, no
+# answer) says nothing, and the log alone decides
+stopped() {
+  timeout 60 railway service status -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
+    | python3 -c "import sys,json;d=json.load(sys.stdin);sys.exit(0 if d.get('deploymentId')==sys.argv[1] and d.get('status')=='SUCCESS' and d.get('stopped') is True else 1)" "$4" 2>/dev/null
 }

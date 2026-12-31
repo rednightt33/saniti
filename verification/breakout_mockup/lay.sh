@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/880491391793/scratchpad; cd $S/wt_bq/apps/edge-bff/terminal && npx vite build --mode lab 2>&1 | grep -iE "error|built"; D=$S/wt_bq/apps/edge-bff/static/terminal-app-lab; rm -rf $S/bq/build; mkdir -p $S/bq/build/lab $S/bq/build/assets; cp -r $D/. $S/bq/build/lab/; cp $D/index.html $S/bq/build/; cp $D/assets/* $S/bq/build/assets/

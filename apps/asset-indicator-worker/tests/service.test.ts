@@ -34,6 +34,11 @@ test('a coin that cannot be computed is tried once per candle, not at every look
   s.set(T + STEP + 90); await s.look(); assert.match(c.error!, /./); const failed = () => s.logs.filter(l => l.event === 'coin_failed').length; assert.equal(failed(), 1); await s.look(T + STEP + 95); await s.look(T + STEP + 100); assert.equal(failed(), 1);
   c.published = kept; s.set(T + 2 * STEP + 90); await s.look(); assert.equal(c.error, null); assert.equal(s.room.sheet(A)!.frames[0].closed_at, T + 2 * STEP);
 });
+test('the price of this moment is that of the candle that runs, read anew, not the one of the sheet', async () => {
+  const s = await stand([mkt(A), mkt(B, { contract: null })], T + 90); await s.look(); const was = s.room.sheet(A, ['5m'])!.price, k = `asset:bars:5m:${A}`, put = (p: number) => { s.r.h[k][T] = JSON.stringify([was, p, was, p, 5, false, 9, T - STEP]) };
+  put(was * 1.01); assert.deepEqual(await s.room.price(A), { ticker: A, price: was * 1.01, candle: T }); put(was * 1.02); assert.equal((await s.room.price(A))!.price, was * 1.02);
+  delete s.r.h[k][T]; assert.equal((await s.room.price(A))!.candle, T - STEP, 'nobody has traded it since: the close stands'); assert.equal(await s.room.price('CRYPTO:NONE'), null);
+});
 test('nothing new: nothing is read or computed again', async () => { const f = s1.room.coins.get(A)!.frames.get('5m'); await s1.look(T + 95); assert.equal(s1.room.coins.get(A)!.frames.get('5m'), f) });
 test('a contract that is late is not summed from a part of the candle: the frame says until when it reads, the candle\'s own stand', async () => {
   const N = T + 3600; s1.set(N + 5, 60); await s1.look(N + 5); assert.equal(s1.room.sheet(A)!.frames[2].closed_at, N); const of = () => s1.room.sheet(A)!.frames[2].contract_at, was = fig(s1.room, '1h', 'dv_cvd_futures', 'delta').v; assert.equal(of(), T); assert.equal(fig(s1.room, '1h', 'rsi', 'rsi').late, undefined);

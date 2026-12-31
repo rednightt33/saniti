@@ -21,7 +21,7 @@ export interface Days { rows: FlowRows; close: (number | null)[]; high?: (number
 export type Took = (t: number, s: 1 | -1) => [string, number][];
 
 /** what a row of the broker file counts for with these filters */
-function chosen(c: Days, p: Params, investors: readonly string[]): (k: number) => boolean {
+export function chosen(c: Days, p: Params, investors: readonly string[]): (k: number) => boolean {
   const R = c.rows;
   const boards = new Set(((p.boards as string[]) ?? BOARDS).map(b => (BOARDS as readonly string[]).indexOf(b))), kinds = new Set(investors.map(i => (INVESTORS as readonly string[]).indexOf(i)));
   if (p.scope !== 'selected') return k => boards.has(R.brd[k]) && kinds.has(R.inv[k]);
@@ -31,7 +31,7 @@ function chosen(c: Days, p: Params, investors: readonly string[]): (k: number) =
   return k => boards.has(R.brd[k]) && !!own.get(R.b[k])?.has(R.inv[k]);
 }
 /** each broker's net of the last W candles, candle by candle: `at` is called with the sums of the window that ends there */
-function windows(R: FlowRows, W: number, keep: (k: number) => boolean, at: (t: number, net: Float64Array) => void) {
+export function windows(R: FlowRows, W: number, keep: (k: number) => boolean, at: (t: number, net: Float64Array) => void) {
   /* the kept rows, day by day: counted and then put in their places, for a large share has 80,000 of them and sorting takes most of the time */
   const first = new Int32Array(R.N + 1), kept = new Uint8Array(R.n); let many = 0; for (let k = 0; k < R.n; k++) if (keep(k)) { kept[k] = 1; first[R.t[k] + 1]++; many++ } for (let t = 0; t < R.N; t++) first[t + 1] += first[t];
   const order = new Int32Array(many), next = first.slice(); for (let k = 0; k < R.n; k++) if (kept[k]) order[next[R.t[k]]++] = k;
@@ -39,7 +39,7 @@ function windows(R: FlowRows, W: number, keep: (k: number) => boolean, at: (t: n
   for (let t = 0; t < R.N; t++) { add(t, 1); if (t >= W) add(t - W, -1); at(t, net) }
 }
 /** the largest n of s x net, the ones above zero */
-const largest = (net: Float64Array, s: number, n: number): number[] => { const ids: number[] = []; for (let b = 0; b < net.length; b++) { const v = s * net[b]; if (!(v > 0) || ids.length === n && v <= s * net[ids[n - 1]]) continue; let j = ids.length; while (j > 0 && s * net[ids[j - 1]] < v) j--; ids.splice(j, 0, b); if (ids.length > n) ids.pop() } return ids };
+export const largest = (net: Float64Array, s: number, n: number): number[] => { const ids: number[] = []; for (let b = 0; b < net.length; b++) { const v = s * net[b]; if (!(v > 0) || ids.length === n && v <= s * net[ids[n - 1]]) continue; let j = ids.length; while (j > 0 && s * net[ids[j - 1]] < v) j--; ids.splice(j, 0, b); if (ids.length > n) ids.pop() } return ids };
 
 export function shareExhaustion(c: Days, p: Params): Record<string, Col> & { _took: Took } {
   const R = c.rows, n = R.N, C = c.close.map((x, i, a) => x ?? a[i - 1] ?? 0) as number[], H = (c.high ?? C).map((x, i) => x ?? C[i]) as number[], L = (c.low ?? C).map((x, i) => x ?? C[i]) as number[], T = c.trade;

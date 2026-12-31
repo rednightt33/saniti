@@ -3,6 +3,7 @@ a trade reads none of it.
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
 import bisect
+import math
 from datetime import date, datetime, timezone
 
 LEAST_GRID = 30                                             # trades below which stops and targets are not compared
@@ -39,37 +40,58 @@ def sums(rows, net):
     return [len(r), *(round(v, 4) for v in (sum(r), sum(x * x for x in r), sum(v for v in net if v > 0), -sum(v for v in net if v < 0)))]
 
 
-# the least figures of its owner for what is new (the user 2026-12-31: "yang kita tambahkan adalah 1, 2, 3. Empat."; the fourth, better than without the signal, stands on the AI's own tests: EDGE does not count it)
-LEAST_STRENGTH, LEAST_FACTOR = 3, 1.3
+# the least figures of its owner for what is new, asked of each coin by itself (the user 2026-12-31: "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "20 80"): an average above 0 with at least
+# LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3, and a profit factor. The last, better than without the signal, stands on the AI's own tests: EDGE does not count it
+LEAST_ABOVE, LEAST_FACTOR = 80, 1.3
+# the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
+# A verdict is stored with its test: whoever changes these judges the tests again (verification/ai_trader/judged/again.py)
+LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades; a profit factor of at least {LEAST_FACTOR}'
 
 
-def proof(parts):
-    """{trades, mean, low, strength, factor} of the sums of some coins together, in R after costs; None: one of them has none, for it was counted before there were any"""
-    if not parts or any(p is None for p in parts):
+def above_zero(mean, low):
+    """the percent of an interval around `mean`, from `low` on, that is above 0"""
+    high = 2 * mean - low
+    return 100 if low > 0 else 0 if high <= 0 else 100 * high / (high - low)
+
+
+def proof(sums):
+    """{trades, mean, low, high, above, factor} of the sums of one coin, in R after costs; above: the percent of the 90% interval that is above 0. None: it has none, for it was counted before there were any, or not at all"""
+    if not sums:
         return None
-    n, s, q, won, lost = (sum(v) for v in zip(*parts))
+    n, s, q, won, lost = sums
     mean = s / n if n else None
-    wide = (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
-    return {'trades': n, 'mean': mean, 'low': None if wide is None else mean - student(n - 1, Z90) * wide, 'strength': mean / wide if wide and wide > 1e-6 else None, 'factor': won / lost if lost else None}
+    wide = student(n - 1, Z90) * (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
+    low, high = (None, None) if wide is None else (mean - wide, mean + wide)
+    return {'trades': n, 'mean': mean, 'low': low, 'high': high, 'above': None if wide is None else above_zero(mean, low), 'factor': won / lost if lost else None}
+
+
+def cut(v):
+    """two decimals, never rounded up: a figure short of what is asked does not read as if it were there ("3.0, not 3", claude-8 2026-12-31)"""
+    return math.floor(round(100 * v, 6)) / 100
 
 
 def unproven(x):
     """what of a proof is short of the least figures, in words"""
+    if x is None:
+        return ['not counted there with these sums: have it counted again with count_entry']
     if x['low'] is None:
-        return [f'{x["trades"]} trades, too few to tell how sure the expectancy is']
-    return (['the expectancy is not above 0'] if x['mean'] <= 0 else ['the lower end of the expectancy is not above 0'] if x['low'] <= 0 else []) \
-        + (['the strength of the evidence cannot be told: every trade made the same'] if x['strength'] is None else [f'the strength of the evidence is {x["strength"]:.1f}, not {LEAST_STRENGTH}'] if x['strength'] < LEAST_STRENGTH else []) \
-        + ([f'the profit factor is {x["factor"]:.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+        return [f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known']
+    return (['the expectancy is not above 0'] if x['mean'] <= 0 else [f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%'] if x['above'] < LEAST_ABOVE else []) \
+        + ([f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
 
 
 def proof_said(x):
-    if x is None:
-        return 'not told: it was counted before these were asked for, so have it counted again with count_entry'
-    if x['low'] is None:
-        return f'NOT MET: {unproven(x)[0]}'
     lacks = unproven(x)
-    figures = f'expectancy {x["mean"]:+.2f} R after costs, {x["low"]:+.2f} R at its lower end (90%); strength of the evidence {"-" if x["strength"] is None else format(x["strength"], ".1f")} (at least {LEAST_STRENGTH}); profit factor {"-" if x["factor"] is None else format(x["factor"], ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
+    if x is None or x['low'] is None:
+        return f'NOT MET: {lacks[0]}'
+    figures = f'expectancy {cut(x["mean"]):+.2f} R after costs, its 90% interval {cut(x["low"]):+.2f} to {cut(x["high"]):+.2f} R, {math.floor(x["above"])}% of it above 0 (at least {LEAST_ABOVE}%); profit factor {"-" if x["factor"] is None else format(cut(x["factor"]), ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
     return f'NOT MET ({"; ".join(lacks)}): {figures}' if lacks else f'MET: {figures}'
+
+
+def coins_said(proofs):
+    """which coins meet the least figures and what the others lack. `proofs`: {coin: its proof}"""
+    met, short = [t for t, x in proofs.items() if not unproven(x)], {t: unproven(x) for t, x in proofs.items() if unproven(x)}
+    return f'MET on {", ".join(t.split(":")[1] for t in met) or "none"}.' + (f' NOT MET on {"; ".join(f"{t.split(":")[1]} ({', '.join(w)})" for t, w in short.items())}.' if short else '')
 
 
 def grid_of(rows):
