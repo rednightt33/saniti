@@ -37,6 +37,10 @@ def is_added(setup):
     return setup.startswith('ai_')
 
 
+def too_many(others):
+    return invalid('coins', f'Setups holds at most {MOST_ROWS} rows of the AI traders\' strategies, one a coin. {others} others stand on it now: choose fewer coins, or remove a strategy first.')
+
+
 def title_of(name):
     """a first name for the table: the strategy's own, as many of its words as fit"""
     out = ''
@@ -71,6 +75,10 @@ class AddedStore:
     def put(self, rule, coins, title, figures):
         """the strategy on the table with these coins and this name; one taken off before comes back"""
         with self.store.connect() as c:
+            c.execute("SELECT pg_advisory_xact_lock(hashtext('edge_bff.strategy_added'))")          # two at once would each count the rows without the other's, and the engine refuses a table that is too long as a whole (ERRORS M1925)
+            others = c.execute('SELECT coalesce(sum(cardinality(coins)), 0) AS n FROM edge_bff.strategy_added WHERE removed_at IS NULL AND setup <> %s', (rule['setup'],)).fetchone()['n']
+            if others + len(coins) > MOST_ROWS:
+                raise too_many(others)
             return c.execute(f"""INSERT INTO edge_bff.strategy_added(setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT (setup) DO UPDATE SET title = excluded.title, coins = excluded.coins, figures = excluded.figures, changed_at = now(), removed_at = NULL RETURNING {COLUMNS}""",
                              (rule['setup'], rule['trader'], rule['name'], rule['version'], title, rule['entry']['side'], rule['entry']['timeframe'], rule['hold_hours'], Jsonb(rule['entry']), coins, Jsonb(figures))).fetchone()
@@ -201,7 +209,7 @@ class Rules:
         for c in coins:
             if c not in figures or figures[c]['tier'] < 0:
                 raise invalid('coins', f'{c.split(":")[-1]} has too few trades on past candles, or is not counted yet.')
-        others = sum(len(q['coins']) for q in self.store.watched() if q['setup'] != rule['setup'])
+        others = sum(len(q['coins']) for q in self.store.watched() if q['setup'] != rule['setup'] and not q.get('removed_at'))
         if others + len(coins) > MOST_ROWS:
-            raise invalid('coins', f'Setups holds at most {MOST_ROWS} rows of the AI traders\' strategies, one a coin. {others} others stand on it now: choose fewer coins, or remove a strategy first.')
+            raise too_many(others)
         return rule, coins, title, figures

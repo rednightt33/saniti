@@ -315,7 +315,7 @@ def test_an_engine_that_takes_long_holds_the_other_up_no_longer_than_an_exchange
     engine.once()
     assert [t['setup'] for t in trades(store)] == ['merah_a'] and len(asked) == 1 and engine.state()['silent'] == ['the strategies of the AI traders']
     gate.set()
-    engine.flying['asset-indicator-worker'].result(5)
+    engine.flying['asset-indicator-worker'][0].result(5)
     engine.once()
     assert [t['setup'] for t in trades(store)] == ['merah_a', 'ai_354'] and engine.state()['reachable']
 
@@ -505,6 +505,30 @@ def test_an_engine_whose_candles_stand_still_is_told_though_the_other_reads_the_
     rules.stuck = None
     step(worker, engine)
     assert engine.state()['behind'] == [] and [p['name'] for _, p in told if p['ticker'] == 'HYPE'][1:] == ['Strategy engine runs again']
+
+
+def test_two_added_at_once_never_pass_the_most_rows(engine, store, monkeypatch):
+    """ERRORS M1925: each was counted against the table without the other; the engine then refuses the whole table"""
+    monkeypatch.setattr(A, 'MOST_ROWS', 5)
+    rows, said = engine.rules.store, []
+    db(store, "INSERT INTO ai_trader.strategy VALUES (401, 'claude-2', 'a', 1, 'active', %s, 24), (402, 'claude-2', 'b', 1, 'active', %s, 24)", json.dumps(ENTRY), json.dumps(ENTRY))
+
+    def put(n):
+        try:
+            rows.put({'setup': f'ai_{n}', 'trader': 'claude-2', 'name': 'ab'[n - 401], 'version': 1, 'entry': ENTRY, 'hold_hours': 24}, [ETH], 'Satu', {})
+        except A.LayoutError as e:
+            said.append(e)
+    both = [threading.Thread(target=put, args=(n,)) for n in (401, 402)]
+    [t.start() for t in both]
+    [t.join(10) for t in both]
+    assert len(said) == 1 and sum(len(q['coins']) for q in rows.watched()) == 5
+
+
+def test_a_coin_counted_without_its_sums_leaves_the_profit_factor(engine):
+    """the rows of 20261231_150 held one: the strategy stood without its figures beside paper"""
+    f = {ETH: fig(40, .1, [40, 20.0, 24.0, 200.0, 100.0]), BTC: {**fig(20, .1), 'sums': None}}
+    got = C.pooled(f, [ETH, BTC])
+    assert got['expectancy'] is None and got['profit_factor'] == pytest.approx((200 + 20 * .54 * 6) / (100 + 20 * .46 * 3))
 
 
 def test_that_edge_itself_was_away_is_told_once(engine, worker, rules, store, told):

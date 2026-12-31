@@ -453,9 +453,10 @@ class Keeper:
                 continue
             c.execute('UPDATE edge_bff.strategy_engine SET stopped_told_at = %s WHERE ticker = %s', (when(now) if stopped else None, t['ticker']))
             if settings['telegram']['stopped']:
-                mine, at = [k for k in since if k.split(':')[0] in slow.get('setups', ())], clock_words(when(read))
+                # the candle by its opening time, as the page's pill names it
+                mine, at = [k for k in since if k.split(':')[0] in slow.get('setups', ())], clock_words(when(read if candle is None else read - CANDLE_SECONDS))
                 notes.append({'id': f'strategy:engine:{t["ticker"]}:{candle}:{"stopped" if stopped else "back"}', 'ticker': t['symbol'], 'name': 'Strategy engine stopped' if stopped else 'Strategy engine runs again',
-                              'text': (f'The last candle it read closed {at}.' if candle is not None else f'It has read no candle since {at}.') + (f' No new signal of {self.names(c, mine, setups)} until its engine answers again; their open paper trades wait too.' if mine and len(mine) < len(since) else ' No new signal is read until candles come in again; open paper trades wait too.') if stopped else f'It read the candle that closed {at}.'})
+                              'text': (f'The last candle it read is that of {at}.' if candle is not None else f'It has read no candle since {at}.') + (f' No new signal of {self.names(c, mine, setups)} until its engine answers again; their open paper trades wait too.' if mine and len(mine) < len(since) else ' No new signal is read until candles come in again; open paper trades wait too.') if stopped else f'It read the candle of {at}.'})
         # every coin at once went on many candles later, and nobody had told a stop: EDGE itself was away (a quiet coin alone jumps too)
         if jumps and all(j and j[1] - j[0] > STOPPED_SECONDS for j in jumps) and settings['telegram']['stopped']:
             last, now_ = max(j[0] for j in jumps), max(j[1] for j in jumps)
@@ -816,15 +817,15 @@ class Strategy:
                 except BaseException as e:                       # noqa: BLE001 - raised where the answer is taken
                     f.set_exception(e)
             threading.Thread(target=run, daemon=True).start()
-            return f
+            return f, time.monotonic() + ANSWER_SECONDS                  # waited for once: one that takes a minute does not cost every exchange of that minute ten seconds
         for name, ask in engines.items():
             if name not in self.flying:
                 self.flying[name] = fly(name, ask)
-        until, out = time.monotonic() + ANSWER_SECONDS, {}
+        out = {}
         for name in engines:
-            f = self.flying[name]
+            f, until = self.flying[name]
             wait([f], timeout=max(0, until - time.monotonic()))
-            out[name] = self.flying.pop(name).result() if f.done() else None
+            out[name] = self.flying.pop(name)[0].result() if f.done() else None
         return out
 
     def once(self):

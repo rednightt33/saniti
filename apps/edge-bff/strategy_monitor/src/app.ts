@@ -105,7 +105,8 @@ export function start(api: Api & AiApi) {
     const el = $('#tw'), tab = $('#tabSetups'), card = $('.tabc', tab), c = $('.cond', tab), at = el.scrollTop, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = c.style.height = ''; tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return;
     for (const q of el.querySelectorAll<HTMLElement>('tbody tr')) q.style.height = ''; el.scrollTop = 0;
     if (narrow) { if (rowsShown > FEW) capList(el, 8) } else {
-      const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), one = (li && parseFloat(getComputedStyle(li).minHeight)) || 36, two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + strip() + (n + 1) * one + (two ? one : 0);
+      const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), pn = $('#scw').parentElement!, hid = pn.classList.contains('nosc'), one = (pn.classList.remove('nosc'), (li && parseFloat(getComputedStyle(li).minHeight)) || 36),      // the height of a condition as it is beside the score, also where the last row left that no room
+         two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + strip() + (n + 1) * one + (two ? one : 0); pn.classList.toggle('nosc', hid);
       const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
       if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)), room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
     }
@@ -143,7 +144,7 @@ export function start(api: Api & AiApi) {
   }
 
   /* ---- Trades ---- */
-  const tk = (t: Trade) => `${logo(t.ticker, 18)}<b>${esc(sym(t.ticker))}</b> <span class="mut sn">${esc(setupName(t.setup))}</span>`, when = (t: number) => stamp(t).replace(/ (\d\d:\d\d)$/, ' <span class="tm">$1</span>'), narrow = (el: HTMLElement) => el.classList.toggle('nar', el.clientWidth < 430), sortOf = (k: Sorted_) => ({ get: () => st.keys[k], set: (v: SortKey[]) => { st.keys[k] = v; drawTrades() } });
+  const tk = (t: Trade) => `${logo(t.ticker, 18)}<b>${esc(sym(t.ticker))}</b> ${way(t)}<span class="mut sn">${esc(setupName(t.setup))}</span>`, when = (t: number) => stamp(t).replace(/ (\d\d:\d\d)$/, ' <span class="tm">$1</span>'), narrow = (el: HTMLElement) => el.classList.toggle('nar', el.clientWidth < 430), sortOf = (k: Sorted_) => ({ get: () => st.keys[k], set: (v: SortKey[]) => { st.keys[k] = v; drawTrades() } });
   /** where the price is between the stop and the target, the entry marked */
   function track(t: Trade) {
     const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, top = t.target ?? (q > 0 ? Math.max(t.entry! + 3 * (t.entry! - t.stop!), last) : Math.min(t.entry! - 3 * (t.stop! - t.entry!), last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);

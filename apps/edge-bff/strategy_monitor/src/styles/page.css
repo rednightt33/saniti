@@ -177,7 +177,7 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 .setg .bd{grid-auto-rows:max-content}/* a row is never lower than what it holds, however little room the window has: with nine strategies the rows gave way (a minimum of 30 px put three lines of a phone in one, ERRORS M1890) */
 /* the two prices of a bar never touch: without their words, then on a longer bar; the direction beside the strategy where its column has no room */
 #ot.bare .trl i{display:none}#ot .trl i{font-style:normal}#ot .trk,#ot .trl{width:var(--trk,176px)}@container (max-width:740px){#ot .trk,#ot .trl{width:var(--trk,156px)}}@media (max-width:760px){#ot .trk,#ot .trl{width:var(--trk,128px)}}
-#ot .wy{display:none;margin-right:4px;font-style:normal;font-size:9px}#ot.nodir .wy{display:inline}.wy.up{color:var(--green-tag)}.wy.dn{color:var(--red-tag)}
+#ot .wy{display:none}.wy{margin-right:4px;font-style:normal;font-size:9px}#ot.nodir .wy{display:inline}.wy.up{color:var(--green-tag)}.wy.dn{color:var(--red-tag)}
 /* a phone: the strategy under its coin, the hour under its day */
 #lt.nar :is(.sn,.tm){display:block;font-size:12px;line-height:15px;color:var(--text-3)}#lt.nar td{padding-top:5px;padding-bottom:5px}
 #ot.two .trk,#ot.two .trl{width:112px}#ot.two .trl{display:grid;white-space:nowrap}#ot.two.bare .trk,#ot.two.bare .trl{width:86px}
