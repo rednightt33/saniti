@@ -105,6 +105,10 @@ class Worker:
     async def sheet(self, ticker, timeframes):
         return self._json(await self._get('/v1/sheet', ticker=ticker, tf=','.join(timeframes)))
 
+    async def price(self, ticker):
+        """the price of this moment, read anew; that of a sheet is as old as the candle or the contract's figure that came last"""
+        return self._json(await self._get('/v1/price', ticker=ticker))['price']
+
     async def history(self, ticker, timeframe, keys, candles=None):
         """`candles`: the newest alone"""
         return self._json(await self._get('/v1/history', ticker=ticker, tf=timeframe, keys=','.join(keys), candles=candles))

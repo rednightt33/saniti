@@ -145,6 +145,11 @@ export class Room {
     return { ticker, tf, seconds: TF_S[tf], t: b.t.slice(a), open: b.o.slice(a), high: b.h.slice(a), low: b.l.slice(a), close: b.c.slice(a), volume: b.v.slice(a).map(v => sig(v)), failed: got.failed.map(x => x.key),
       columns: Object.fromEntries(items.flatMap(x => x.outs.filter(o => !o.late && got.values.get(x.key)?.[o.k]).map(o => [`${x.key}.${o.k}`, got.values.get(x.key)![o.k].slice(a).map(round)]))) };
   }
+  /** the price of this moment, asked for anew: that of a sheet is as old as the candle or the contract's figure that came last. candle: the open of the 5 minutes it is of */
+  async price(ticker: string): Promise<{ ticker: string; price: number; candle: number } | null> {
+    if (!this.coins.get(ticker)?.published) return null; const x = (await this.src.live(ticker)).bars['5m']?.at(-1);
+    return x ? { ticker, price: x.row[3], candle: x.b } : null;
+  }
   /** the readings of a coin as they stood at a moment of the past, per timeframe: at the last candle that had closed by then, from the candles before it alone. A timeframe whose candles do not reach that far back is left out */
   async then(ticker: string, at: number, tfs: readonly string[]) {
     const c = this.coins.get(ticker); if (!c?.published) return null;
