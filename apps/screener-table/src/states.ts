@@ -3,6 +3,7 @@
    the chart, then the indicator's own two levels, then its own band, then the Terminal's usual band, one standard deviation of the 120 candles before. A figure drawn on the prices, or one that adds up without end, is read by how far it stands from its line. */
 import FLOW from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type: 'json' };
+import { listed } from './own.ts';
 import { refOf } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { flowEntry, outputKind } from '../../edge-bff/screener/src/core/flowmetrics.ts';
@@ -11,7 +12,7 @@ import type { SeriesDef } from './calc.ts';
 import type { Ind } from './keys.ts';
 
 type Params = Record<string, unknown>; type Reg = { id: string; unit?: string; guides?: number[]; params: { k?: string; key?: string; def?: unknown; default?: unknown }[]; outs?: { k: string }[]; outputs?: string[] };
-const list = (x: unknown): Reg[] => (Array.isArray(x) ? x : (x as { indicators: Reg[] }).indicators) as Reg[]; export const REG: ReadonlyMap<string, Reg> = new Map([...list(IND), ...list(FLOW)].map(r => [r.id, r]));
+const list = (x: unknown): Reg[] => (Array.isArray(x) ? x : (x as { indicators: Reg[] }).indicators) as Reg[]; export const REG: ReadonlyMap<string, Reg> = new Map([...list(IND), ...list(FLOW), ...list([...listed.values()])].map(r => [r.id, r]));
 /** what the Terminal opens an indicator with */
 export const defaultsOf = (id: string): Params => Object.fromEntries((REG.get(id)?.params ?? []).flatMap(q => { const v = q.def ?? q.default; return v === undefined || v === null ? [] : [[q.k ?? q.key!, v]] }));
 /** what the Terminal calls a choice of a setting ("Top gross buyers"), by its registry */
@@ -51,7 +52,7 @@ export const mainOf = (i: Ind, params: Params): SeriesDef | null => MAIN[i.id] ?
 /* ---- the settings it has on the chart ---- */
 /** the settings a formula takes, of all that the chart keeps: how it is drawn is none of them */
 export function known(id: string, p: Params): Params {
-  const r = (BY_ID as Record<string, { params: { key: string }[] } | undefined>)[id]; let keys: string[]; if (r) keys = r.params.map(q => q.key); else try { keys = flowEntry(id, id).params.filter(q => q.condition && q.default !== undefined && !(q as { screener?: unknown }).screener && q.key !== 'ref' && !('ref' in ((q as { when?: object }).when ?? {}))).map(q => q.key) } catch { return {} }
+  const r = (BY_ID as Record<string, { params: { key: string }[] } | undefined>)[id]; let keys: string[]; const its = listed.get(id); if (r) keys = r.params.map(q => q.key); else if (its) keys = its.params.filter(q => !q.drawn).map(q => q.key); else try { keys = flowEntry(id, id).params.filter(q => q.condition && q.default !== undefined && !(q as { screener?: unknown }).screener && q.key !== 'ref' && !('ref' in ((q as { when?: object }).when ?? {}))).map(q => q.key) } catch { return {} }
   const out: Params = {}; for (const k of keys) if (p[k] !== undefined && p[k] !== null) { if (r) try { resolveParams(r as never, { [k]: p[k] }) } catch { continue } out[k] = p[k] } return out;
 }
 /** indicators read from a day the person picks: the chat reads them from so many days before each day, not from that one */
@@ -59,7 +60,7 @@ export const anchored = (id: string): boolean => !!REG.get(id)?.params.some(q =>
 /** A series with an indicator's settings as they are on the chart, but for those named (`not`): every place in it where the indicator is read */
 export function drawnAs(def: SeriesDef, id: string, params: Params, not: ReadonlySet<string> = new Set()): SeriesDef {
   const own = Object.fromEntries(Object.entries(known(id, params)).filter(([k]) => !not.has(k))); if (!Object.keys(own).length) return def; const out = structuredClone(def) as any, outs = (REG.get(id)?.outputs ?? []) as string[];
-  const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || x.kind === 'flow' && x.metric === id) { x.params = { ...x.params, ...own }; if (outs.includes(own.side as string) && outs.includes(x.output)) x.output = own.side /* the selling of a figure that has both is another line of it */ } Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
+  const walk = (x: any): void => { if (!x || typeof x !== 'object') return; if (x.kind === 'indicator' && x.indicator === id || (x.kind === 'flow' || x.kind === 'own') && x.metric === id) { x.params = { ...x.params, ...own }; if (outs.includes(own.side as string) && outs.includes(x.output)) x.output = own.side /* the selling of a figure that has both is another line of it */ } Object.values(x).forEach(walk) }; walk(out); return { ...out, key: `${def.key} ${JSON.stringify(own)}` };
 }
 const UNITS: Record<string, string> = { IDR: 'Rp B', lot: 'lots', '%': '%', brokers: 'brokers', sd: 'SD', x: '×' };
 /** the same of a figure in a list, by the settings it has beside its choices: 47 brokers stood there as "47%" (ERRORS M1747) */

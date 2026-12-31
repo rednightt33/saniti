@@ -1,6 +1,7 @@
 /* What the page may ask (CONTRACT.md), answered from the table in use. A condition reads one block of the table: which
    stocks pass, their figure, and how many trading days ago. Every refusal says which part of the request it is about and
    how to put it right. */
+import { byBrokers } from './own.ts';
 import { DAY, NOBODY, PAST_WHEN, WITHIN, atTf, brokerKey, fits, pastKey, seriesKey, unitOf, type Catalog, type Filter, type FrameInfo, type Ind, type Past, type PastKind } from './keys.ts';
 import { USUAL_PAST, askedFor, exactly, nearestOf, type Exact } from './exact.ts';
 import { defOf, seriesAt } from './series-at.ts';
@@ -143,7 +144,7 @@ export class Screener {
       adjusted, within the days a figure of prices reaches over: its own two days, the length of a price change, a year of any other, all there are of longer candles */
   private untrue(cs: readonly Cond[]): (k: number) => Aside | null {
     const M = this.table.file.meta, now = M.price as string, all = cs.flatMap(c => c.with ? [c, c.with.c] : [c]), live = all.some(c => !c.dates), t0 = Date.parse(now), back = (n: number) => Number.isNaN(t0) ? '' : new Date(t0 - n * 864e5).toISOString().slice(0, 10);
-    const over = all.flatMap((c): [string, string][] => { const i = this.inds.get(c.i)!; if (i.g === 'Flow' || M.kinds?.market?.includes(c.i)) return []; if (c.dates) return [[c.dates.from, c.dates.to]]; if (i.g === 'Price & size') return [[now, now]]; const n = c.i === CHANGED ? Number(i.p[0].o[c.p[i.p[0].k]].t) : NaN; const B = this.bars; return [[c.tf in LONG ? '' : n && B && c.tf === DAY ? B.days[Math.max(0, B.dayAt(now) - n + 1)] : back(n ? Math.ceil(n * 1.5) + 4 : 365), now]] });
+    const over = all.flatMap((c): [string, string][] => { const i = this.inds.get(c.i)!; if (byBrokers(i, c.f) || M.kinds?.market?.includes(c.i)) return []; if (c.dates) return [[c.dates.from, c.dates.to]]; if (i.g === 'Price & size') return [[now, now]]; const n = c.i === CHANGED ? Number(i.p[0].o[c.p[i.p[0].k]].t) : NaN; const B = this.bars; return [[c.tf in LONG ? '' : n && B && c.tf === DAY ? B.days[Math.max(0, B.dayAt(now) - n + 1)] : back(n ? Math.ceil(n * 1.5) + 4 : 365), now]] });
     return k => { const r = this.rows[k]; if (live && r.stale) return { t: r.ticker, why: 'trade', day: r.last_bar }; const x = over.length ? r.remarks.find((y: any) => y.code === 'PRICE_BREAK' && y.kind !== 'uncertain' && over.some(([a, z]) => y.ex_date >= a && y.ex_date <= z)) : undefined; return x ? { t: r.ticker, why: 'price', day: x.ex_date } : null };
   }
   /** a figure no stock has at all is refused with the reason, never answered with "no stock matches": too few days before a past day, too few weeks or months for the length asked, data that has not come */
@@ -474,7 +475,7 @@ export class Screener {
   back(t: string, c: Pick<Cond, 'i' | 'tf'>, day: string): number { const k = this.at(t); for (let d = 0; d < DAYS_KEPT; d++) { const x = this.dayOf(k, c, d); if (x !== null && x <= day) return d } return DAYS_KEPT - 1 }
   /** the day a stock's figure of `d` days before its newest is of; null for a shorter timeframe, and for days older than are listed */
   dayOf(k: number, c: Pick<Cond, 'i' | 'tf'> & Partial<Cond>, d: number): string | null {
-    if (this.bySums(c)) return this.flows?.day(d) ?? null; const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; if (M.kinds?.broker?.includes(c.i)) return days[(M.last?.flow ?? 0) + d] ?? null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.cal?.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.cal?.pos;
+    if (this.bySums(c)) return this.flows?.day(d) ?? null; const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; if (M.kinds?.broker?.includes(c.i)) return days[(M.last?.flow ?? 0) + d] ?? null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : M.kinds?.own?.includes(`${c.i}.${c.f}`) ? 'own' : '', from = g ? r.cal?.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.cal?.pos;
     if (!pos || M.kinds?.market?.includes(c.i)) return days[from + d] ?? null; const a = pos.findIndex(p => p < 0 || p >= from), p = a < 0 ? -1 : pos[a + d] ?? -1; return p < 0 ? null : days[p];
   }
   /** the groups a stock is in, of the kind an average or a place is of */
@@ -530,8 +531,8 @@ export class Screener {
     const x = this.rows[k], cells: Record<string, Cell> = {}, num = (v: number) => Number.isFinite(v) ? Number(v.toPrecision(7)) : null; a.conds.forEach((c, j) => { const q = r.cols[j], v = q.v[k], none = Number.isNaN(v), line = this.inds.get(c.i)!.f.find(f => f.k === c.f)!.kind; cells[c.id] = { ok: !!q.ok[k], v: line === 'signal' ? null : num(v), ago: q.ago[k] < 0 ? null : q.ago[k], ...(none && !q.ok[k] ? { na: 1 as const } : {}), ...(q.lim && (c.past || c.avg?.k.startsWith('own')) ? { lim: num(q.lim[k]) } : {}), ...(q.at?.[k] ? { at: q.at[k] } : {}), ...(q.held ? { held: q.held[k] } : {}), ...(q.pat?.has(x.ticker) ? { pat: q.pat.get(x.ticker)! } : {}) } });
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
     // its own data may end before the day the page names: told only when a condition reads that data
-    const day0 = [...new Set([...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? []), ...figuresOf(a)].map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
-    const gap = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => this.inds.get(c.i)!.g !== 'Flow') ? this.gap(k) : null;
+    const day0 = [...new Set([...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? []), ...figuresOf(a)].map(c => c.tf !== DAY ? c.tf : byBrokers(this.inds.get(c.i), c.f) ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
+    const gap = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => !byBrokers(this.inds.get(c.i), c.f)) ? this.gap(k) : null;
     return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0, gap && `Did not trade for long: its last ${DAYS_KEPT} trading days go back to ${gap}`].filter(Boolean).join('. '), met: r.met[k], near: !r.hit[k] && r.near !== null && almost(r.met[k], r.near), ...(this.on ? { since: x.last && x.now ? num((x.now / x.last - 1) * 100) : null } : {}), ...(x.late ? { late: x.late } : {}), cells, ...(r.topics.length ? { topics: cellsOf(r.topics, k) } : {}), radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid, a.uni.radar_day).includes(k)])) };
   }
   /** which stocks match, and which the narrowing leaves, by their place in the table (groups.ts) */
@@ -602,7 +603,9 @@ export class Screener {
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += r.hit[k]; return n }
   /** what a stock that is here today is told as of a day before its first one */
   /** of broker data, or of the trades of a day */
-  ofBrokers(c: Pick<Cond, 'i'>): boolean { const K = this.table.file.meta.kinds; return !!K && [...K.flow ?? [], ...K.trade ?? []].includes(c.i) }
+  ofBrokers(c: Pick<Cond, 'i'> & Partial<Cond>): boolean { const K = this.table.file.meta.kinds; return !!K && ([...K.flow ?? [], ...K.trade ?? []].includes(c.i) || this.ofBoth(c)) }
+  /** a figure that reads the brokers' trades and HAKA/HAKI together: it is of the last day that has both (own.ts) */
+  ofBoth(c: Pick<Cond, 'i'> & Partial<Cond>): boolean { return !!this.table.file.meta.kinds?.own?.includes(`${c.i}.${c.f}`) }
   /** The day a stock's own figure of broker data is of, where that is not the newest day of the prices: broker data comes later, and a stock that did not trade on its last day has it of a day before (VOKS, back on 28 December, "Big-trade day, today" of the 10th; ERRORS M1684) */
   brokerDay(c: Pick<Cond, 'i'>, ticker: string): string | null {
     const M = this.table.file.meta, to = M.kinds?.trade?.includes(c.i) ? M.trade : M.kinds?.flow?.includes(c.i) ? M.broker : null; if (!to) return null; const own = this.rows[this.at(ticker)].late?.broker, day = own && own < to ? own : to; return day < M.price! ? day : null;

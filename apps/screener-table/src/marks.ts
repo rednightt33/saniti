@@ -10,6 +10,7 @@ import { numberOf } from './exact.ts';
 import { refOf } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { DAY, type Ind } from './keys.ts';
 import { lengthsOnly } from './said-in.ts';
+import { listed as listed1 } from './own.ts';
 import { choiceOf, anchored, defaultsOf, known, limitsOf, mainOf, REG, USUAL, type Row } from './states.ts';
 import type { SaidCond } from './chat.ts';
 import { Refused, type Cond } from './screen.ts';
@@ -27,7 +28,7 @@ const MIRROR: Partial<Record<State, State>> = { extreme_high: 'extreme_low', ext
 
 /** the settings a condition is read with, in the names of the Terminal: its defaults, the choices written, and what the chart has */
 export function paramsOf(i: Ind, c: Pick<Cond, 'p' | 'x' | 'as' | 'br'>): Params { return { ...defaultsOf(i.id), ...Object.assign({}, ...i.p.map(q => { const o = q.o[c.p[q.k]] as { s: Params; b?: 1 } | undefined, x = c.x?.[q.k]; return !o ? {} : x !== undefined ? { [Object.keys(o.s)[0]]: x } : o.b ? { ...o.s, brokers: [c.br] } : o.s })), ...c.as } }
-const flowOf = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>, listed = (v: unknown): string => (Array.isArray(v) ? v.map(String) : String(v ?? '').split(',').map(x => x.trim())).sort().join(','), same = (a: unknown, b: unknown) => a === b || listed(a) === listed(b);
+const flowOf = new Map([...(FLOW as any).indicators, ...listed1.values()].map((r: any) => [r.id, r])) as Map<string, any>, listed = (v: unknown): string => (Array.isArray(v) ? v.map(String) : String(v ?? '').split(',').map(x => x.trim())).sort().join(','), same = (a: unknown, b: unknown) => a === b || listed(a) === listed(b);
 /** a figure that is bought less sold, whoever's */
 const NET = /\b(?:net|buys? − sells|buyers minus sellers|minus retail|buyers vs sellers|buy vs sell)\b/i, isNet = (i: Entry): boolean => /^FL/.test(i.id) && NET.test(`${i.n} ${i.f.map(f => (f as { l?: string }).l ?? '').join(' ')}`);
 /** a class of brokers with the person's own list of them */
@@ -138,17 +139,18 @@ export function onOne(i: Entry, c: Cond, set: readonly string[], shown: readonly
 }
 
 /* ---- the words of a question ---- */
-export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string }; /** the other reading, as a question that goes on */ or?: { id: string; en: string } }
+export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; /** the same of a coin, where it is another: what reads the word of a stock may be no figure of a coin */ ck?: Term['k']; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string }; /** the other reading, as a question that goes on */ or?: { id: string; en: string } }
 export const TERMS_ALL = (TERMS as unknown as { words: Term[] }).words, READS = (TERMS as unknown as { reads: Record<string, string> }).reads;
 export const plainWords = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}%&]+/gu, ' ').trim()} `;
 const plain = plainWords, BY = TERMS_ALL.flatMap(t => t.as.map(a => [` ${a} `, t] as const)).sort((a, b) => b[0].length - a[0].length);
 const ALIAS = new Set<string>(BY.map(([a]) => a));
 /** the traders' words a question holds, the longest first, none inside another; the code of a stock is none ("CUAN") */
-export const termsIn = (q: string, isStock: (t: string) => boolean): Term[] => [...new Set(wordsIn(q, isStock).map(([, t]) => t))];
+export const termsIn = (q: string, isStock: (t: string) => boolean, coin = false): Term[] => [...new Set(wordsIn(q, isStock, coin).map(([, t]) => t))];
+const COINS = new Map(TERMS_ALL.filter(t => t.ck).map(t => [t, { ...t, k: t.ck! }] as const));
 /** each as it stands in the question */
-export function wordsIn(q: string, isStock: (t: string) => boolean): [string, Term][] {
+export function wordsIn(q: string, isStock: (t: string) => boolean, coin = false): [string, Term][] {
   let w = plain(/[a-z]/.test(q) ? q.replace(/\b[A-Z]{4}\b/g, t => isStock(t) ? ' ; ' : t) : q).replace(/ /g, '  ') /* two words side by side share no space */; const out: [string, Term][] = []; w = ` ${w.trim().split(/\s+/).join(' ')} `;
-  const look = () => { for (const [a, t] of BY) if (w.includes(a)) { w = w.replaceAll(a, ' ; '); if (!out.some(x => x[1] === t)) out.push([a.trim(), t]) } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return out;
+  const look = () => { for (const [a, t] of BY) if (w.includes(a)) { w = w.replaceAll(a, ' ; '); if (!out.some(x => x[1] === t)) out.push([a.trim(), t]) } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return coin ? out.map(([a, t]) => [a, COINS.get(t) ?? t]) : out;
 }
 export interface Item { id: string; f?: string; pick?: string; /** settings the word itself names, by their choices in the catalog: whose buying "ritel beli" is */ set?: [string, string][]; /** its side: the high one, the low one, or as the question says */ side: 1 | -1 | 0; /** a signal of its own; a turn */ sig?: 1; turn?: 1 }
 /** one of a word's indicators, as terms.json writes it. Of a coin's contract the figure is part of the id ("DV05.long") */

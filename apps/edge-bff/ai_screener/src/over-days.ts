@@ -2,7 +2,8 @@
    reader's browser, from the candles and the broker rows it already holds. The reading is the service's own (shared/every-bar.ts, which its table is made with), so a day told here is the day the Screener would have told. A file of its own
    (cards-load.ts): it brings the formulas, and comes with the first answer that needs it. */
 import '@edge-lab';
-import { bindAll, everyBar, holdsOn, oneBroker, reader, type Bound, type OnDays, type SeriesDef } from '../../shared/every-bar.ts';
+import { everyBar, holdsOn, oneBroker, reader, type Bound, type OnDays, type SeriesDef } from '../../shared/every-bar.ts';
+import { bindAll } from '../../shared/own-bar.ts';
 import { holds } from '../../shared/screen-parts.ts';
 import { stateOn, type Limits, type State } from '../../shared/states.ts';
 import { BOARDS, INVESTORS, type FlowRows } from '../../terminal/src/calc/flow.ts';
