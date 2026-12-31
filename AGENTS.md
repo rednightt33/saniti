@@ -302,7 +302,8 @@ A question that only makes sense to someone who has read the earlier turns or EX
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
    - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
-     `trades.ts`), of `apps/strategy-worker/setups.json` or of `apps/edge-bff/app/strategy.py` updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `trades.ts`), of `apps/strategy-worker/setups.json`, of `apps/edge-bff/app/strategy.py`, or of what judges, chooses and counts the AI traders' strategies on its table (`apps/asset-indicator-worker/src/setups.ts`,
+     `apps/edge-bff/app/strategy_added.py`, `counted.py`; UD1120) updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
      `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,

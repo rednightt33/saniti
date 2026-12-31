@@ -3,7 +3,8 @@
 are explained in plain Indonesian and never fall behind the code).
 
 The engine's figures live in apps/strategy-worker/src (the conditions, the stages, the nearness and score, the trades), its setups in
-apps/strategy-worker/setups.json, the paper account's rules in apps/edge-bff/app/strategy.py. Nothing is calculated in the database.
+apps/strategy-worker/setups.json, the paper account's rules in apps/edge-bff/app/strategy.py. The strategies of the AI traders on the table (UD1120) are judged by
+apps/asset-indicator-worker/src/setups.ts, and chosen and counted by app/strategy_added.py and app/counted.py. Nothing is calculated in the database.
 
 STRATEGY_FORMULAS.md has two parts: the explanation, written by hand, whose line `<!-- explained-for: ... -->` names the version it explains;
 and the section between `<!-- strategy-live:start -->` and `<!-- strategy-live:end -->`, written by this script from the repository.
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / 'STRATEGY_FORMULAS.md'
 WORKER, API = ROOT / 'apps/strategy-worker', ROOT / 'apps/edge-bff/app/strategy.py'
 START, END = '<!-- strategy-live:start -->', '<!-- strategy-live:end -->'
+ADDED, ADDS = ROOT / 'apps/asset-indicator-worker/src/setups.ts', ('strategy_added.py', 'counted.py')
 ENGINE = ('bars.ts', 'engine.ts', 'kinds.ts', 'nearness.ts', 'trades.ts')
 CONSTANTS = (('LATE_SECONDS', 'sinyal yang baru terbaca sesudah sekian detik tidak dibeli'), ('STOPPED_SECONDS', 'candle terakhir setua ini: mesin dianggap berhenti (detik)'),
              ('FEE_SIDE_PCT', 'biaya tiap sisi trade Paper (%)'), ('LOOK_BACK_SECONDS', 'sinyal yang dibandingkan lagi dengan yang tersimpan (detik)'))
@@ -36,7 +38,8 @@ def md5(*paths):
 
 
 def fingerprints():
-    return {'strategy-worker/src': md5(*(WORKER / 'src' / f for f in ENGINE)), 'setups.json': md5(WORKER / 'setups.json'), 'app/strategy.py': md5(API)}
+    return {'strategy-worker/src': md5(*(WORKER / 'src' / f for f in ENGINE)), 'setups.json': md5(WORKER / 'setups.json'), 'app/strategy.py': md5(API),
+            'asset-indicator-worker/src/setups.ts': md5(ADDED), 'app/strategy_added.py+counted.py': md5(*(API.parent / f for f in ADDS))}
 
 
 def assigned(names):
