@@ -58,6 +58,11 @@ for K,app in A.items():
         for q,e in enumerate(E):
             nxt=E[q+1][0] if q+1<len(E) else 10**9; w=judge(e[0],e[1],e[2],nxt); n+=1; seen[name]+=1; seen['retest held']+=e[6]>0
             if w!=e[3:]: bad+=1; print(K,name,px[e[0]][0],e,w) if bad<9 else None
+    # the days without a breakout (UD1107): each support by that day alone, 1 to the buying side, -1 to the selling side, a large volume to the side of the day's price
+    for i,x in app['quiet']:
+        way=lambda v,q:None if far(v,i,1,q) is None else 1 if far(v,i,1,q) else -1 if far(v,i,-1,q) else 0; w=last(worth,i); d=C[i]-C[i-1]
+        want=[way(net,80),None if worth[i] is None or w is None else 0 if worth[i]<=pc(w,80) else (d>0)-(d<0),0 if atr(i) is not None else None,way(brok,70),way(fo,70)]; n+=1; seen['quiet days']+=1; seen['their supports']+=sum(1 for y in want if y)
+        if want!=x: bad+=1; print(K,'quiet',px[i][0],x,want) if bad<9 else None
     got=[]; ret=[None]+[C[i]/C[i-1]-1 if C[i-1] else None for i in range(1,N)]
     for i in range(1,N):
         if net[i] is None: continue

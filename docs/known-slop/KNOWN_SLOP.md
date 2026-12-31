@@ -466,7 +466,7 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
+- **Examples.** M1858 (a share's indicator came with the name of a coin's, and the menu, which found one by its name, refused the coin's), M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it), M1500 (candle keys turned into numbers on one of the chart library's two ways to make a series: `apps/edge-bff/terminal/src/data/chartTime.ts`, check `strip_intraday_check.mjs`).
@@ -1669,6 +1669,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
 | M1854 | Three indicators on the Terminal that the Screener, the AI and the connector knew nothing of | KS-24, KS-29 |
 | M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
+| M1858 | Three indicators of a coin that could not be added: the window found an indicator by its name, and a share's has the same one | KS-24, KS-29 |
+| M1859 | Names beside rows larger than the title, and pushed onto the row of another | KS-02, KS-21 |
 | M1860 | Two lines of the AI's rules called a thing not there that another line teaches | KS-23, KS-30 |
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
