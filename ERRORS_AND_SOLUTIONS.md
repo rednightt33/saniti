@@ -25976,6 +25976,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1828 — The first answer read on a chart stood without its sentence, the name of the model on top of it (found 2026-12-31 by GitHub's run on `main`, `test_an_answer_of_a_coin_stands_until_it_is_updated`; fixed the same day in `9d73af6df`, on the branch; the beta has it still; tested by its author only)
+
+- **Symptom:** "level" over the chart of BTC as the first question of an opened page: the table of the levels with "Model · High · 0.9 s" above it and no sentence, until the file of the calculator (27 kB) had come; then the whole answer in its order. The test read the answer in between, on the run of `48e6e0c8f` and once on a loaded machine the day before; asked again both passed.
+- **Verified root cause:** an answer of kind `days` waits for `measure-*.js` (`draw0`, `apps/edge-bff/ai_screener/src/page.ts`) and stood meanwhile as "Drawing…" and the line of the model, the one kind of the five without the paragraph of its sentence. What reads the chart (`beside-chart.ts`) does not wait: it writes its sentence into that paragraph and its card after it, found none, and put the card after the first thing there was, the line of the model. Held back by hand, the file gives the same picture every time.
+- **General class:** a card drawn in two steps by two files, the second of which takes for granted what only the finished first step has.
+- **Solution (permanent):** the paragraph is there from the first step, empty and without a gap; every kind of answer now begins with one.
+- **Covers:** every answer read on a chart, of shares and of coins, and every file that writes a sentence into an answer still being drawn. **Not:** the plain page, which shows "Drawing…" for that moment as before.
+- **Verified:** `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way` holds the file back: red before, green after; the 33 tests beside a chart, the 56 of the page.
+- **Lesson:** a test that is red once and green when asked again is read to its cause: it had seen what a person on a slow line sees.
+
 ### M1827 — An alert on Exhaustion stayed silent when a sign could not be told just before the mark, and one was refused for a reason that was not its own (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, B-F4, B-F5, A-F7; fixed 2026-12-31 in `8175bd564`, on the beta; tested by its author only)
 
 - **Symptom:** "Buyer exhaustion starts" on none, not known, reached (0, –, 1) did not ring at all. With two signs switched on and a mark of three, or with open interest missing on the newest candles only, a new alert was refused with "HYPE has 753 candles on 1D, too few".

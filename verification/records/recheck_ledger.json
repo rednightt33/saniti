@@ -81689,6 +81689,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1823"
   },
   {
+   "run": "agent_20261231-ci",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1828"
+   ],
+   "key": "agent_20261231-ci/M1828",
+   "finding_id": "M1828",
+   "title": "The first answer over a chart whole from the start",
+   "finding": "\"level\" as the first question over the chart of a coin: the levels without a sentence and the line of the model above them, until the file of the calculator had come.",
+   "fix_commits": [
+    "9d73af6df"
+   ],
+   "fix_note": "ERRORS M1828, Solution",
+   "author_test": "By its author only: tests/test_ai_screener_beside_chart.py, the file held back.",
+   "recheck_action": "The first question of an opened page over a share and over a coin on a slow line, of each kind of answer; an answer opened again from the history.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1828"
+  },
+  {
    "key": "agents_20261230-exhaustion/A-F1",
    "finding_id": "A-F1",
    "title": "\"Unusual liquidations\" fires on any liquidation, even a few cents",
