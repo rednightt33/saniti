@@ -25976,6 +25976,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1828 — A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert (found 2026-12-31 by the agent before the new marks were on any site; fixed with them in `400eaf4ad`, on the beta; tested by its author only)
+
+- **Symptom:** none on a site. With the setting Mark style on the page and the engine of `8175bd564`, every new alert on Exhaustion would have been refused: `DV20 has no setting "mark_style"`.
+- **Verified root cause:** the window sends every setting of a futures indicator (`indicators.ts` `alertSources`). The engine leaves out the ones its own registry marks `drawn` and refuses the ones it does not know (`contract.ts` `checkContract`), and it is installed apart from the page, from a commit of its own.
+- **General class:** a page newer than the engine it speaks to. The Flow indicators had it on 2026-12-23 (`alertParams`), mended for them alone.
+- **Solution (permanent):** the page leaves out what its registry marks `drawn` (`alertModel.ts` `undrawn`), so how a thing looks never reaches the engine.
+- **Covers:** every indicator with a registry entry, coins and technical ones. **Not:** a new setting that changes the figure: the engine must know it first, and goes first.
+- **Verified:** `exhaustion.test.ts` "what only draws is no part of an alert"; `derivatives_check.mjs` path 13 reads the bodies the window sends.
+- **Lesson:** a new setting of an indicator with an alert is tried against the engine that runs, not the one beside it.
+
 ### M1827 — An alert on Exhaustion stayed silent when a sign could not be told just before the mark, and one was refused for a reason that was not its own (found 2026-12-30 by a checker, run `agents_20261230-exhaustion`, B-F4, B-F5, A-F7; fixed 2026-12-31 in `8175bd564`, on the beta; tested by its author only)
 
 - **Symptom:** "Buyer exhaustion starts" on none, not known, reached (0, –, 1) did not ring at all. With two signs switched on and a mark of three, or with open interest missing on the newest candles only, a new alert was refused with "HYPE has 753 candles on 1D, too few".

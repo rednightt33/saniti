@@ -82200,6 +82200,58 @@
     "8175bd564"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "400eaf4ad"
+   ],
+   "area": "Terminal: indikator futures koin",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1828"
+   ],
+   "key": "errors/M1828",
+   "finding_id": "M1828",
+   "title": "A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert",
+   "finding": "With Mark style on the page and the engine of 8175bd564, every new alert on Exhaustion would have been refused: DV20 has no setting \"mark_style\".",
+   "fix_note": "ERRORS M1828, Solution",
+   "author_test": "By its author only: exhaustion.test.ts, derivatives_check path 13",
+   "recheck_action": "Make an alert on each futures and technical indicator of a coin and a share from the page, and hand it to the engine that runs; look for other settings a page can be ahead with.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1828"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-EXHAUSTION",
+   "tested_out_by": "none",
+   "fix_commits": [
+    "400eaf4ad"
+   ],
+   "area": "Terminal: indikator saham (lab)",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1097",
+   "finding_id": "UD1097",
+   "title": "Exhaustion for shares, and its marks as a badge or five boxes",
+   "finding": "FL901 on a share: five signs of the day (HAKA/HAKI fading, absorbed, unusual volume, brokers fading, foreign fading) with the filters Broker, N, Board, Investor and Rolling days; what it says of a day, who took what was absorbed, what it cannot know. The marks on the price of coins and shares: Mark style Badge or Boxes.",
+   "fix_note": "EXEC UD1097",
+   "author_test": "By its author only.",
+   "recheck_action": "Count the signs apart on shares of each kind (large, seldom traded, new, suspended, after a split), D, W, M and intraday; each filter alone and together; the names and Rupiah of an absorption against the broker table; both marks where many stand close, on a phone, in the dark theme and in several charts.",
+   "evidence": "verification/exhaustion_mockup/shares/, terminal/tests/lab/shares/"
   }
  ]
 }
