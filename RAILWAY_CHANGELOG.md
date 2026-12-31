@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1146, Bollinger Bands on Absorption (shares and coins, in the chart, the alerts, the coins' board and the new Screener; ERRORS M1941); `screener-table-beta` `75eed039`, `edge-bff` `d175c7a0` and `alert-worker` `c3c53d13` on `8e1331b64`
+
+- **The user's go:** "Pasang ke beta", to "Mau saya pasang Bollinger Bands ke beta sekarang, termasuk mesin alert dan mesin Screener beta?" (asked with the three services, that the alert engine is shared with the live site, and that the live pages do not change).
+- **Sync:** `main` stood at `debe50c98`, held by the branch; nothing BUILDING or WAITING, nothing staged. `screener-table-beta` ran `53634c85` of 15:29 UTC (another session's CLI upload, not recorded): the commits of its hour (`98843a63b`, `5e9c39563`, `d93ecf5c3`) are on `main`, so nothing of it is lost; the later work of that session is not on `main` and was never deployed.
+- **1. `screener-table-beta` `75eed039`** (CLI upload; it was `53634c85`) SUCCESS, listening 18:29:30 UTC with the table it had; the table made again in 56 s (`2026-12-30-75cb36c6e346`, 24,142 series, 6 more; the engine's name `f7953d8d20835dab` unchanged, only the Terminal's own indicators worked out again), in use 18:30:49.
+- **2. `main` `debe50c98` to `8e1331b64`: `edge-bff` `d175c7a0`** (it was `0206d325`) SUCCESS, `/version` read back 18:37 UTC, `/ready` 200. **3. `alert-worker` `c3c53d13`** (it was `77782ebe` on `30e4ad206`) SUCCESS 18:38 UTC, pinned to `8e1331b64`; both sites' alerts read (beta 1, live 0), none unreadable. No migration, no variable. The live site (`f2f7c047d`) is not touched.
+- **Before it:** the Terminal's suite 2,893 pass; `alert-worker` 116; the Screener's service, every file of its suite; the pages of the Screener and the Strategy Monitor; `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 28 pass; the panes the mock-up's to the pixel, and with the band off the beta's to the pixel.
+- **Read back on the beta** (the connector): "Selling absorbed above band" in the last 5 days gives 12 of 92 liquid stocks, ANTM 3 days and UNTR 2 days before the newest day of the data, as in the Terminal's pane; of sums of 3 days 5 stocks, UNTR 4 days before, as counted on its real rows.
+- **Way back:** `screener-table-beta` `53634c85`, `edge-bff` `0206d325`, `alert-worker`: its source to `30e4ad206`. An alert set against the band would then be read by the two limits: remove it first.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE, the eleven findings of the code review (ERRORS M1930 to M1940); `asset-indicator-worker` `5aaacec2` and `edge-bff` `0206d325`, both on `568c5c0d5`
 
 - **The user's go:** "Pasang ke beta", to "Mau saya pasang 11 perbaikan ini ke beta?" (asked with the order, that both start again for a moment, that the live site does not change and the database needs nothing).

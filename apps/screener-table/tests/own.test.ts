@@ -14,6 +14,7 @@ import { bindAll } from '../../edge-bff/shared/own-bar.ts';
 import { loadConfig } from '../src/config.ts';
 import { WITHIN, seriesKey } from '../src/keys.ts';
 import { nameOf } from '../src/marks.ts';
+import { heardIn } from '../src/heard.ts';
 import { readOf } from '../src/on-chart.ts';
 import { FROM, listed, ownDefs, ownInds, startOf } from '../src/own.ts';
 import { Publication, type Docs } from '../src/publication.ts';
@@ -77,4 +78,9 @@ test('with the settings of a chart it is read with them, and told by the names t
 test('the day told is that of the figure: the newest with both files for what reads the brokers, the close for what reads prices alone', () => {
   const cond = (f: string) => ({ id: 'a', i: 'FL902', f, op: 'in', v: null, v2: null, n: 5, p: { level: 0 }, sh: 0, br: '', two: 0, pick: 'up', tf: 'daily' }), own = S.table.file.meta as any; assert.equal(own.days[own.last.own], M.days.at(-1), 'two days after the newest close, as the broker files are'); assert.deepEqual([S.ofBoth(cond('s1')), S.ofBoth(cond('s2')), S.ofBrokers(cond('s1')), S.ofBrokers(cond('s2'))], [true, false, true, false]);
   assert.throws(() => S.ask({ conds: [{ ...cond('s2'), tf: '4h' }], uni: {} } as never), /Breakout Quality is worked out from the day’s prices, brokers and trades: it is read on the day's candles only/); assert.equal(S.meta(false).day_only.FL903, 'worked out from the day’s prices, brokers and trades');
+});
+test('a trader who says that absorption left its band gets the filter of that side (UD1146)', () => {
+  const of = (q: string) => heardIn(q, '', S as never, cat as never, () => true).filter(x => /band|bollinger|spike|melonjak/.test(x.said)).map(x => `${x.xs[0].i}.${x.xs[0].c.f}`).join();
+  for (const [q, f] of [['saham dengan absorption tembus bollinger', 's3'], ['saham yang absorptionnya tembus bollinger hari ini', 's3'], ['absorption yang menembus bollinger band', 's3'], ['cari absorption spike 5 hari terakhir', 's3'], ['absorption menembus band bawah bollinger', 's4'], ['saham yang beli diserap melonjak minggu ini', 's4'], ['absorption di bawah bollinger', 's4']]) assert.equal(of(q), `FL903.${f}`, q);
+  assert.equal(of('saham yang harganya menembus bollinger atas'), '');
 });
