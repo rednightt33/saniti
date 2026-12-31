@@ -287,6 +287,10 @@ def test_the_journal_shows_what_runs_first_and_says_it_from_the_rule(gateway, da
     assert 'Your words: Risk 2% of the balance, 72 hours.' in runs and 'where your words say otherwise, they are out of date' in part
     assert 'Tested coin by coin as Z: held on BTC +1.23% a trade in 44. On 1 other coin of that test it does not run on, 1 held; over all 2 coins together +1.78% a trade in 88.' in runs and 'HYPE' not in runs and 'Open: trade ' in runs, 'the trade of the version before too'
     assert mine['zz_withdrawn'].startswith('zz_withdrawn v1 (NOT LAUNCHED, ') and 'the least position there may be' in mine['zz_withdrawn'] and 'a second one beside it' in mine['zz_withdrawn']
+    # one that came here from another AI stands on the tests of that one, and they are told (the user 2026-12-31: those of claude-4 went to claude-7)
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, experiments, experiment_rules) VALUES ('claude-ten', 'came_over', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s, '{Z}')", (rule(), tests[:1]))
+    assert 'Tested coin by coin as Z: held on BTC +1.23% a trade in 44.' in says(gateway, 'read_journal', trader='claude-ten')
     held = j[j.index("# MEETS YOUR OWNER'S THREE FIGURES"):].split('\n\n')[0]
     assert held.count(', rule Z, ') == 1 and f'Experiment {tests[1]}, rule Z, HYPE' in held and 'BTC' not in held, 'BTC is launched, under the number of the other test; HYPE is told once'
     assert 'its stop 106 and target 91 are laid from there' in j
