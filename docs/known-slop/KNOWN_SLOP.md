@@ -1729,7 +1729,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1926 | Words made for one strategy told of all | KS-21, KS-35 |
 | M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
-| M1929 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
 | M1930 | A question for the bullish patterns of a stock on 15m and 1h was answered with its whole card, daily and bearish ones too | KS-44 |
 | M1931 | A text chosen in an older answer was sent without that answer, and the question was answered from the newest list | KS-41, KS-44 |
 | M1932 | One broker's foreign clients at a loss: refused in a list of stocks, though the table by broker has the same figure | KS-24 |
@@ -1737,6 +1736,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1934 | Trade flow known to the calculator and not to the test of the past; the refusal does not say so | KS-24, KS-26 |
 | M1935 | A word of an indicator's own name taken for a stock (EDGE Support/Resistance, the stock EDGE) | KS-24 |
 | M1936 | How far an indicator moved answered with how far the price moved, without a word | KS-44 |
+| M1937 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
 
 ### Checker findings with no ERRORS entry
 

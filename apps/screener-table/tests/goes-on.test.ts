@@ -1,4 +1,4 @@
-/* A question that goes on from the answer above (free-said.ts `standing`, `pointing`; ERRORS M1929, the user's two pictures of 2026-12-31): conditions, stocks, a ranking, a likeness and topics put to its stocks alone or together, on an invented market and against lists made by hand. What stood above is a list, a
+/* A question that goes on from the answer above (free-said.ts `standing`, `pointing`; ERRORS M1937, the user's two pictures of 2026-12-31): conditions, stocks, a ranking, a likeness and topics put to its stocks alone or together, on an invented market and against lists made by hand. What stood above is a list, a
    ranking, a table of stocks or an answer over time; a table of sectors has no stocks of its own. And what the program says of a question whose words an answer does not hold. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';

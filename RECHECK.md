@@ -4486,7 +4486,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | beta | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | beta | M1884 | 0 |
 | `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563`, `94e0952e7` | beta | M1889 | 0 |
-| `agent_20261231-review/M1929` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1929 | 0 |
+| `agent_20261231-review/M1937` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1937 | 0 |
 | `user_20261231/M1930` | The whole card in place of the patterns asked for | `eafd07808` | branch | M1930 | 0 |
 | `user_20261231/M1931` | A chosen text without its answer | `eafd07808` | branch | M1931 | 0 |
 | `user_20261231/M1932` | A broker’s foreign clients at a loss | `eafd07808` | branch | M1932 | 0 |

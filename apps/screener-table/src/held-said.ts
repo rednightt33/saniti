@@ -90,7 +90,7 @@ export function holdersForm(q0: string, S: Screener): Pick<Said, 'answer' | 'tab
   const period = periodIn(q, S), first = many ? 0 : Number(FIRST.exec(q)?.[1] ?? 0); return { answer: 'table', table: { shape: 'groups', by: 'broker', and: many || EACH_STOCK.test(q) ? 'stock' : null, figures: [{ i: took ? 'pnl_taken' : 'pnl_held', f: took ? 'n1' : cost ? 'n3' : PCT.test(q) ? 'n1' : 'n2', set: period ? [`period=${PERIOD[period][1]}`] : [], broker: many ? names.join('+') : null }], first: first || null, order: side === 'loss' ? 'lowest' : 'highest' } } as unknown as Pick<Said, 'answer' | 'table'>;
 }
 export function toldHolders(form: ReturnType<typeof holdersForm>, q: string): string {
-  if (!form) return ''; const type = TYPE_Q.find(([, re]) => re.test(q))?.[0], c = whose(q); // what the program reads is said, so that what it does not read can be written (ERRORS M1929)
+  if (!form) return ''; const type = TYPE_Q.find(([, re]) => re.test(q))?.[0], c = whose(q); // what the program reads is said, so that what it does not read can be written (ERRORS M1937)
   return `[What brokers hold: ${JSON.stringify(form)}, of the stocks the question names. Read from the question by the program, and not to be written: ${type ? `the type of broker, ${type}` : 'every type of broker'}, and ${c ? `${c.toLowerCase()} clients` : 'all clients'}. Where the question means another type or other clients, write them in set ("who=Retail", "clients=Foreign"): neither is missing. What else the question says goes before this.]\n`;
 }
 /** The form handed over is the answer's where the model says "table" and leaves the table out: it was asked once more for what the program had told it itself (ERRORS M1889). `same` goes on from an answer, and there is none before the first question */
