@@ -75,7 +75,7 @@ export function initPhone(ctx: Ctx): void {
   const eyeOf = (r: HTMLElement) => r.querySelector<HTMLButtonElement>(':scope > [data-act=eye], :scope > .ind-eye[aria-pressed]:not([data-act])');
   const seen = (r: HTMLElement) => eyeOf(r)?.getAttribute('aria-pressed') !== 'false';
   const words = (r: HTMLElement) => { const k = r.querySelector('.ind-k'), set = k?.querySelector('.ind-set')?.textContent?.trim() ?? ''; return { name: (set ? k!.querySelector('.ind-own')?.textContent : k?.textContent)?.trim() ?? '', set: set.replace(/^\((.*)\)$/, '$1') } };
-  const ink = (r: HTMLElement) => { const s = r.querySelector<HTMLElement>(':scope > b > span[style*="color"]'); return s && !/--text/.test(s.style.color) ? s.style.color : r.style.getPropertyValue('--ink') };
+  const ink = (r: HTMLElement) => { const s = r.querySelector<HTMLElement>(':scope > b > span[style*="color"]'); return s && !/--text-/.test(s.style.color) ? s.style.color : r.style.getPropertyValue('--ink') };
   function indicators(): void {
     let list: HTMLElement;
     const lines = () => rows().map((r, i) => {

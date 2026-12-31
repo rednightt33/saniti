@@ -38,7 +38,7 @@ async function phone(w, h) {
   say('five buttons of 44 px at the foot, on the screen', await f.evaluate(() => { const q = [...document.querySelectorAll('.ph-bar button')].map(e => e.getBoundingClientRect()); return q.length === 5 && q.every(r => r.height === 44 && r.right <= innerWidth && r.bottom <= innerHeight) }));
   // indicators: through the list to the window as it was
   await tap(f, foot(4)); await f.locator('.ps-btn.pri').tap(); await f.locator('.im-search input').waitFor();
-  for (const n of ['EDGE Price Structure V2', 'Exponential Moving Average', 'EDGE Price Action BUY', 'Relative Strength Index', 'MACD']) { await f.fill('.im-search input', n); await sleep(250); await f.evaluate(n => document.querySelector(`.im-list [aria-label="Add ${n}"]`).click(), n); await sleep(250) }
+  for (const n of ['Exponential Moving Average', 'EDGE Price Structure V2', 'EDGE Price Action BUY', 'Relative Strength Index', 'MACD']) { await f.fill('.im-search input', n); await sleep(250); await f.evaluate(n => document.querySelector(`.im-list [aria-label="Add ${n}"]`).click(), n); await sleep(250) }
   await f.evaluate(() => document.querySelector('.im-x').click()); await sleep(700); await shot('names');
   const names = await f.evaluate(() => [...document.querySelectorAll('.chart-legend .ind-row')].map(r => { const b = r.getBoundingClientRect(), k = r.querySelector('.ind-k'); return { t: k.textContent, h: b.height, r: b.right, cut: k.scrollWidth > k.clientWidth + 1, buttons: [...r.querySelectorAll('button')].filter(x => x.offsetWidth).length } }));
   say('a name is one line without buttons, inside the screen; a short one whole', names.length === 4 && names.every(n => n.h === 22 && n.r <= w && !n.buttons) && names.filter(n => /^(Volume|EMA)/.test(n.t)).every(n => !n.cut), JSON.stringify(names));
@@ -47,15 +47,17 @@ async function phone(w, h) {
   await f.locator('.ind-row.in-pane .ind-k').first().tap(); await sleep(600); const low = await pane(); await f.locator('.ind-row.in-pane .ind-k').first().tap(); await sleep(600);
   say('a pane folds and opens by its name', low < high && low < 40 && await pane() > low, `${high} ${low}`);
   await tap(f, '.chart-legend .ind-row .ind-k'); await shot('list'); say('a name on the chart opens the list, all six in it', await f.locator('.ph-ind').count() === 6);
+  const inks = await f.evaluate(() => [...document.querySelectorAll('.ind-row')].map((r, i) => { const s = r.querySelector(':scope > b > span[style*=color]'); return !s || /--text-/.test(s.style.color) || getComputedStyle(s).color === getComputedStyle(document.querySelectorAll('.ph-ind i')[i]).backgroundColor }));
+  say('each stands beside the colour of its line, a black one too', inks.every(Boolean), inks.join());
   await tap(f, '.ph-ind:nth-child(4) [data-eye]'); say('its eye hides it', await f.evaluate(() => document.querySelectorAll('.ph-ind.off').length === 1 && getComputedStyle(document.querySelector('.ind-row[data-def=price_action_buy]')).display === 'none' && document.querySelector('.ph-hid').textContent === '1'));
   await tap(f, '.ph-ind:nth-child(4) [data-eye]'); say('and shows it again', await f.evaluate(() => !document.querySelector('.ph-ind.off') && document.querySelector('.ph-hid').hidden));
   // the settings: a draft until Ok, the way back, what the line's other buttons do
   const len = () => f.evaluate(() => document.querySelector('.ind-row[data-def=ema] .ind-set').textContent);
-  await tap(f, '.ph-ind:nth-child(3) .ph-name'); await shot('settings');
+  await tap(f, '.ph-ind:nth-child(2) .ph-name'); await shot('settings');
   say('the settings come from below, no keyboard, whole on the screen', await f.evaluate(() => { const r = document.querySelector('.idlg').getBoundingClientRect(); return Math.round(r.bottom) === innerHeight && r.left === 0 && r.width === innerWidth && !document.activeElement.matches('input') }) && !(await whole(f)).length, (await whole(f)).join());
   await tap(f, '.ph-step button:last-child'); say('+ changes the number on the chart', /\(21, /.test(await len()), await len());
   await tap(f, '.ph-back'); say('back leaves it as it was and shows the list', /\(20, /.test(await len()) && await f.locator('.ph-ind').count() === 6, await len());
-  await tap(f, '.ph-ind:nth-child(3) .ph-ib'); await tap(f, '.ph-step button:first-child'); await tap(f, '.idlg-foot [data-act=ok]'); say('Ok keeps it', /\(19, /.test(await len()), await len());
+  await tap(f, '.ph-ind:nth-child(2) .ph-ib'); await tap(f, '.ph-step button:first-child'); await tap(f, '.idlg-foot [data-act=ok]'); say('Ok keeps it', /\(19, /.test(await len()), await len());
   await tap(f, foot(4)); await tap(f, '.ph-ind:nth-child(6) .ph-name'); const acts = await f.evaluate(() => [...document.querySelectorAll('.ph-acts button')].map(x => x.textContent.trim())); say('a pane\'s settings hold Move up and Remove', acts.includes('Move up') && acts.at(-1) === 'Remove', acts.join());
   await f.evaluate(() => [...document.querySelectorAll('.ph-acts button')].at(-1).click()); await sleep(500); say('Remove takes it off', await f.evaluate(() => !document.querySelector('.ind-row[data-def=macd]')));
   // timeframe, more, draw, flow
