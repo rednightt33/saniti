@@ -156,7 +156,8 @@ export class Setups {
   private now(coin: string): { t: number; close: number; price: number } { const f = this.room.coins.get(coin)!.frames.get('5m')!, n = f.bars.t.length - 1; return { t: f.bars.t[n], close: f.bars.c[n], price: f.forming ?? f.bars.c[n] } }
   private planOf(r: Read, price: number, i: number) { const atr = r.atr[i]; if (!atr) return null; const far = laid(r.rule, price, atr, {}, TERMS); if (!far) return null; const u = r.rule.up; return { price, stop: price - u * far.stop[0], dist_pct: far.stop[0] / price * 100, target: price + u * far.target[0], emergency: null, too_far: false } }
   row(r: Read) {
-    const now = this.now(r.coin), T = now.t + STEP, signal = r.signals.at(-1) === T, m = this.moment(r, T, signal, signal ? undefined : now.price), x = this.told(r, m), scores: { t: number; v: number }[] = [];
+    // the close of the newest 5 minutes, or of the rule's own candle where nobody traded the pair in its last minutes
+    const now = this.now(r.coin), T = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), signal = r.signals.at(-1) === T, m = this.moment(r, T, signal, signal ? undefined : now.price), x = this.told(r, m), scores: { t: number; v: number }[] = [];
     for (let t = Math.ceil((T - SCORE_SPAN) / SCORE_EVERY) * SCORE_EVERY; t < T; t += SCORE_EVERY) { let v = r.scores.get(t); if (v === undefined) { const rang = r.signals.includes(t); v = closedBy(r.b.t, r.s, t) < windowOf(r.a.timeframe) / 2 ? 0 : rang ? 100 : this.told(r, this.moment(r, t)).score; r.scores.set(t, v) } scores.push({ t, v }) }
     for (const t of r.scores.keys()) if (t < T - SCORE_SPAN) r.scores.delete(t); scores.push({ t: T, v: x.score });
     return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours };
@@ -189,15 +190,15 @@ export class Setups {
   /* ---- the answers ---- */
   private ticker(coin: string) {
     const c = this.room.coins.get(coin), i = c?.published?.instrument, f = c?.frames.get('5m'), n = (f?.bars.t.length ?? 0) - 1, price = n >= 0 ? f!.forming ?? f!.bars.c[n] : null;
-    return { ticker: coin, symbol: i?.symbol ?? coin.split(':').pop(), name: i?.name ?? coin, pair: i?.pair ?? '', venue: i?.venue ?? '', decimals: price === null ? 2 : decimalsOf(f!.bars.c[n]), candle_t: n >= 0 ? f!.bars.t[n] : null, first_t: n >= 0 ? f!.bars.t[0] : null, price, forming: null, live: !!f && !f.gap && !c!.error, error: c ? c.error : 'it is not read' };
+    return { ticker: coin, symbol: i?.symbol ?? coin.split(':').pop(), name: i?.name ?? coin, pair: i?.pair ?? '', venue: i?.venue ?? '', decimals: price === null ? 2 : decimalsOf(f!.bars.c[n]), candle_t: n >= 0 ? f!.bars.t[n] : null, heard_t: n >= 0 ? Math.max(f!.bars.t[n], (c!.live?.through ?? 0) - STEP) : null, first_t: n >= 0 ? f!.bars.t[0] : null, price, forming: null, live: !!f && !f.gap && !c!.error, error: c ? c.error : 'it is not read' };
   }
   /** every row, the signals of the closes since `since`, and what became of the running trades */
-  async exchange(body: any): Promise<{ tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string> }> {
+  async exchange(body: any): Promise<{ tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }> {
     const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || rules.length > MOST_SETUPS || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins) || r.coins.length > MOST_COINS_OF_ONE)) throw new Wrong(`rules is a list of at most ${MOST_SETUPS}, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.`);
     const rows: unknown[] = [], signals: unknown[] = [], errors: Record<string, string> = {}, coins = new Set([...rules.flatMap(r => r.coins), ...trades.map(t => t.ticker)]), live = new Set<string>();
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => this.follow(t, rules.find(r => r.id === t.setup))), errors };
+    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => this.follow(t, rules.find(r => r.id === t.setup))), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {
@@ -221,7 +222,7 @@ export class Setups {
   /** whether a condition has a pane of its own under the candles; null: it is read on them */
   private paned(c: Condition, coin: string): 'figure' | 'flag' | null { const o = out(c); if (!o || o.kind === 'line' && !(c.ticker && c.ticker !== coin)) return null; if (LINE_OF[`${c.indicator}.${c.output}`] && (!c.ticker || c.ticker === coin)) return null; return o.kind === 'flag' && FLAG_OF[`${c.indicator}.${c.output}`] ? 'flag' : 'figure' }
   chart(ask: AskRule, coin: string, to: Nn, trade: boolean): unknown | null {
-    const r = this.read(ask, coin, Infinity); if (typeof r === 'string') return null; const now = this.now(coin), T = to === null ? now.t + STEP : Math.min(to, now.t + STEP), rang = to === null && this.reads.get(`${ask.id}|${ask.version}|${coin}`)?.read.signals.at(-1) === T, m = this.moment(r, T, rang, rang || to !== null ? undefined : now.price), x = this.told(r, m), start = r.five.t[0];
+    const r = this.read(ask, coin, Infinity); if (typeof r === 'string') return null; const now = this.now(coin), newest = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), T = to === null ? newest : Math.min(to, newest), rang = to === null && this.reads.get(`${ask.id}|${ask.version}|${coin}`)?.read.signals.at(-1) === T, m = this.moment(r, T, rang, rang || to !== null ? undefined : now.price), x = this.told(r, m), start = r.five.t[0];
     const panes: unknown[] = [], lines: unknown[] = [], levels: { n: number; active?: true; v: number; word: string }[] = [], S = steps(r.a), dec = r.decimals, cut = (v: Nn, d: number): Nn => v === null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
     r.spots.forEach((s, i) => {
       const c = x.conditions[i], q = r.pasts[s.q], w = TF_S[q.tf], t = q.bars.t, j0 = Math.max(0, closedBy(t, w, start)), j1 = closedBy(t, w, T), act = s.active ? { active: true as const } : {}, base = S.slice(0, s.d).reduce((n, z) => n + z.conditions.flatMap(either).length, 0), mine = !s.c.ticker || s.c.ticker === coin, line = out(s.c)?.kind === 'line' ? s.c.output! : LINE_OF[`${s.c.indicator}.${s.c.output}`];

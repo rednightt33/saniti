@@ -228,6 +228,9 @@ class Settings:
     # AI_TRADER_NOT_READY). The beta only, where the Strategy Monitor's lab tab is served
     ai_trader_engine_url: str = ''
     ai_trader_engine_key: str = field(default='', repr=False)
+    # EXEC-STRATEGY-ENGINE UD1120 (app/strategy_added.py): the private asset-indicator-worker, which judges the AI traders' strategies the owner put on the Setups table, and its key (both empty = none can be added). The beta only
+    indicator_worker_url: str = ''
+    indicator_worker_key: str = field(default='', repr=False)
     pattern_worker_url: str = ''
     pattern_worker_key: str = field(default='', repr=False)
     pattern_scan_loop_enabled: bool = True
@@ -389,6 +392,8 @@ class Settings:
                 strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
                 ai_trader_engine_url=os.environ.get('AI_TRADER_ENGINE_URL', '').strip().rstrip('/'),
                 ai_trader_engine_key=os.environ.get('AI_TRADER_ENGINE_KEY', ''),
+                indicator_worker_url=os.environ.get('INDICATOR_WORKER_URL', '').strip().rstrip('/'),
+                indicator_worker_key=os.environ.get('INDICATOR_WORKER_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -562,6 +567,13 @@ class Settings:
         if self.strategy_worker_url and self.environment != 'local' and (
                 problem := backend_problem(self.strategy_worker_url, 'strategy-worker', self.site)):
             raise ValueError(f'STRATEGY_WORKER_URL must use the Railway private strategy-worker endpoint: it {problem}')
+        if bool(self.indicator_worker_url) != bool(self.indicator_worker_key):
+            raise ValueError('INDICATOR_WORKER_URL and INDICATOR_WORKER_KEY are set together or not at all')
+        if self.indicator_worker_key and len(self.indicator_worker_key) < 32:
+            raise ValueError('INDICATOR_WORKER_KEY must be at least 32 characters')
+        if self.indicator_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.indicator_worker_url, 'asset-indicator-worker', self.site)):
+            raise ValueError(f'INDICATOR_WORKER_URL must use the Railway private asset-indicator-worker endpoint: it {problem}')
         if bool(self.ai_trader_engine_url) != bool(self.ai_trader_engine_key):
             raise ValueError('AI_TRADER_ENGINE_URL and AI_TRADER_ENGINE_KEY are set together or not at all')
         if self.ai_trader_engine_key and len(self.ai_trader_engine_key) < 32:
