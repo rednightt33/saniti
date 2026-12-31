@@ -20,7 +20,7 @@ import type { StockDone } from './calc-thread.ts';
 import { bindOwn } from '../../edge-bff/shared/own-bar.ts';
 import { ownDefs } from './own.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
-import { DAY_ONLY, PAGES, pageInds, pageSeries } from './pages.ts';
+import { DAY_ONLY, PAGES, pageBeside, pageInds, pageSeries } from './pages.ts';
 import { pastSeries } from './past.ts';
 import { withPast } from './with-past.ts';
 import type { Docs, RadarDocs } from './publication.ts';
@@ -83,7 +83,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const files = { ...docs.files }; for (const u of docs.unreadable) if (u.later) files[u.file] = 'not read'; const id = `${E}-${sha(JSON.stringify([files, engine, ROWS])).slice(0, 12)}`, dir = path.join(o.dir, 'tables', `${id}.tmp`), file = path.join(o.dir, 'tables', id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const T = new TableWriter(path.join(dir, 'table.bin')), widths = (g: GroupName, broker: boolean) => of(g).filter(b => !!b.def.broker === broker).map(b => ({ key: b.def.key, width: b.width })), used: string[] = [];
   const { own, lines } = ownFigures(desc); for (const [k, v] of own) T.put(k, 1, Uint16Array.from(v.keys()), Float32Array.from(v));
-  const page = pageSeries(readCatalog(), docs.pages, tickers); docs.pages = {}; for (const [k, w, v] of page) T.put(k, w, Uint16Array.from(v.keys()), Float32Array.from([...v.values()].flat()));
+  const page = pageSeries(readCatalog(), docs.pages, tickers), beside = pageBeside(readCatalog(), docs.pages, tickers); docs.pages = {}; for (const [k, w, v] of [...page, ...beside.series]) T.put(k, w, Uint16Array.from(v.keys()), Float32Array.from([...v.values()].flat()));
   const covered: Record<string, number> = {};
   for (const g of groups) { const xs = tickers.map(t => done.get(`${g} ${t}`)); covered[g] = xs.filter(Boolean).length; if (!covered[g]) continue; const plain = widths(g, false), broker = widths(g, true), P = plain.reduce((a, b) => a + b.width, 0), B = broker.reduce((a, b) => a + b.width, 0), before = T.figures;
     // two and a half thousand open files at most: one group at a time
@@ -97,7 +97,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const calendar = calendarOf(desc, rows.map(r => at.get(r.ticker)!), series, t => done.get(`flow ${t}`)?.last ?? null, t => done.get(`own ${t}`)?.last ?? null, own1s.series);
   const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
     engine, same: { ...same, ...own1s.same }, day: { ...day, ...own1s.day, ...Object.fromEntries(pageInds(readCatalog()).map(i => [i.id, DAY_ONLY])) }, frames: Object.fromEntries(short.map(x => [x.tf, infoOf(x.view.desc)])), published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: base.data.broker_window?.first ?? null, broker_days: base.data.broker_window?.sessions ?? 0, past_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, evaluation_date: E,
-    ...calendar.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), /* a key of its own: its `last` is a day, the row's is the price (ERRORS M1486) */ cal: calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: basisSince(desc.flowBasis, base.data.broker_window?.first), lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+    ...calendar.meta, ...beside.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), /* a key of its own: its `last` is a day, the row's is the price (ERRORS M1486) */ cal: calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: basisSince(desc.flowBasis, base.data.broker_window?.first), lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
   fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
   writeCurrent(o.dir, { id, files: { ...files, engine, rows: ROWS }, published_at: state.finished_at, bytes, stocks: rows.length });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)

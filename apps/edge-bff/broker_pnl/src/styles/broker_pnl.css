@@ -9,6 +9,8 @@
 /* EXEC-UI-CONSISTENCY (the user 2026-12-12): the one expand window (decision 4) and the one chart legend (decision 10) */
 @import '../../../shared/expand-window.css';
 @import '../../../shared/legend.css';
+@import '../../../shared/phone-head.css';
+@import '../../../shared/phone-filters.css';
 
 /* ---------- the frame: the page scrolls inside the shell's frame ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
@@ -621,3 +623,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 @media (prefers-reduced-motion:reduce){.es-skel i{animation:none}.fw-cx i,.fw-split::after,.fw-vsplit::after{transition:none}.sp-dlg{animation:none}.sp-trk,.sp-knob{transition:none}}
 /* UD169: the faint dots' labels, muted under the top N's */
 svg text.lbl.faint{fill:var(--text-3);font-weight:500}
+
+/* EXEC-MOBILE-LOOK stage 2: on a phone EDGE's bar draws the head and the filters are one row under it (shared/phone-filters.ts) */
+html[data-head=bar] :is(.page,.page:has(.crow)){padding-top:0}
+html[data-head=bar] .frz{display:contents}
+html[data-head=bar] .pf-row{margin:0 -16px 16px}

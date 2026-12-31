@@ -185,3 +185,5 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 @container (max-width:400px){.trk,.trl{width:88px}}#lt td:has(small){height:auto;padding-top:5px;padding-bottom:5px;line-height:16px}
 @container (max-width:600px){#ot td{padding-top:6px;padding-bottom:6px}}@container (max-width:350px){:is(#ot,#lt) td .slg{display:none}.way{margin-left:-2px}}
 @media (min-width:905px) and (max-width:1100px){.kc small{white-space:normal}}
+/* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
+html[data-head=bar] .hl .ex{flex-wrap:wrap;row-gap:4px}html[data-head=bar] .pg{padding-top:12px}html[data-head=bar] .head{margin-bottom:12px}

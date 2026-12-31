@@ -321,6 +321,10 @@ export interface Ctx {
   extraFlowCharts?: () => LWC.IChartApi[];
   extraFlowHeight?: () => number;
   axisWidths?: { left: number; right: number };
+  /** the right axis shown or not, as the screen has room (app/axis.ts) */
+  fitSides?: () => void;
+  /** the left axis at its least room again, for this screen (app/flow.ts) */
+  fitLeft?: () => void;
   refitFlow?: () => void;
   /** RF44: the Flow Timeline's cumulative line sets its waiting points once it can be seen (flow.ts drawCum) */
   drawFlowCum?: () => void;

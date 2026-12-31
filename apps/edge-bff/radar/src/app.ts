@@ -15,6 +15,8 @@ import {
   foundBy, inWords, metBits, monthOf, nameOf, runs, stockFacts, type Column, type Row, runFacts,
 } from './model.ts';
 import { mark } from './marks.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
+import { phoneFilters } from '../../shared/phone-filters.ts';
 import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIndex } from './types.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as unknown as T;
@@ -234,7 +236,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   function dropdown(btn: HTMLElement, items: any[], onPick: (v: string) => void, opts: { w?: number } = {}) {
     closeMenus();
     const r = btn.getBoundingClientRect(), m = document.createElement('div') as HTMLDivElement & { _btn?: HTMLElement };
-    m.className = 'pop menu'; m.setAttribute('role', 'listbox');
+    m.className = 'pop menu pf-win'; m.setAttribute('role', 'listbox');
     m.style.cssText = `position:fixed;left:${Math.max(8, Math.min(r.left, innerWidth - (opts.w || 260) - 12))}px;top:${r.bottom + 6}px;width:${opts.w || 260}px;max-height:${Math.max(160, innerHeight - r.bottom - 24)}px;overflow:auto;z-index:var(--z-pop)`;
     m.innerHTML = items.map(it => it.title ? `<div class="menu-title">${it.title}</div>` : it.note ? `<div class="menu-note">${it.note}</div>`
       : `<button class="menu-item ${it.on ? 'on' : ''}" role="option" aria-selected="${!!it.on}" ${it.disabled ? 'disabled' : ''} data-v="${esc(it.v)}"><span>${it.label}</span>${it.right ? `<span class="mr">${it.right}</span>` : ''}</button>`).join('');
@@ -257,13 +259,20 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       { note: words('Narrows the results shown. Ranks across stocks (S2, S3) stay computed on every stock that passes the gate.') }], v => { ST.uni = v; after() }, { w: 270 });
   }
   const uniBtn = (cls = 'btn uni', compact = false) => { const u = uniLabel(); return `<button class="${cls}" data-act="uni" aria-haspopup="listbox" aria-expanded="false" aria-label="Universe: ${esc(u[0])}">${compact ? '' : ic('search')}<span class="uv"><b>${esc(u[0])}</b>${compact ? '' : `<span>${u[1]}</span>`}</span>${ic('chev')}</button>` };
-  const seg = (key: string, opts: [string | number, string, string?][], lbl: string) => `<div class="f"><span class="lbl" id="${key}L">${lbl}</span><div class="seg sm" role="radiogroup" aria-labelledby="${key}L" data-seg="${key}">${opts.map(([v, l, t]) => `<button role="radio" aria-checked="${String((ST as any)[key]) === String(v)}" class="${String((ST as any)[key]) === String(v) ? 'on' : ''}" data-v="${v}"${t ? ` title="${esc(t)}"` : ''}>${l}</button>`).join('')}</div></div>`;
+  const seg = (key: string, opts: [string | number, string, string?][], lbl: string, note = '') => `<div class="f g"><span class="lbl plab" id="${key}L">${lbl}</span><div class="seg sm" role="radiogroup" aria-labelledby="${key}L" data-seg="${key}">${opts.map(([v, l, t]) => `<button role="radio" aria-checked="${String((ST as any)[key]) === String(v)}" class="${String((ST as any)[key]) === String(v) ? 'on' : ''}" data-v="${v}"${t ? ` title="${esc(t)}"` : ''}>${l}</button>`).join('')}</div>${note}</div>`;
   const statusPills = () => {
     const behind = !!(days.prices_through && days.broker_through && days.broker_through < days.prices_through);
     return `<span class="pill" title="Daily prices loaded to EDGE"><span class="dot"></span>Prices to ${dayLabel(days.prices_through)}</span><span class="pill ${behind ? 'warn' : ''}" title="Broker data arrives after the price data. Results use the last date both sources have."><span class="dot"></span>Broker data to ${dayLabel(days.broker_through)}</span>`;
   };
+  const ABOUT = 'Stocks picked up by the screener library, and which filters found them. Candidates to study, not buy or sell signals.';
+  /* on a phone EDGE's bar draws the title, the dates and the day of the results (EXEC-MOBILE-LOOK stage 5) */
+  let afterDate: () => void = () => {};
+  const tellHead = ownHead({ about: () => ABOUT, pills: () => $$('.head .pill', view),
+    acts: () => (ST.date ? [{ id: 'date', label: 'Choose the results', icon: 'date' as const, value: dayLabel(ST.date), options: [...days.boards].reverse().map(d => ({ id: d, label: `${dayLabel(d)} · after close`, on: d === ST.date })) }] : []),
+    on: (_, v) => { if (v) pickDate(v).then(afterDate, e => toast((e as Error).message)) } });
   const dateBtn = () => `<button class="btn" data-act="date" aria-haspopup="listbox" aria-expanded="false">${ic('cal')}Results for ${dayLabel(ST.date)}${ic('chev')}</button>`;
   function bindDate(after: () => void) {
+    afterDate = after; tellHead();
     const b = $('[data-act=date]');
     if (b) b.onclick = e => dropdown(e.currentTarget as HTMLElement, [...[...days.boards].reverse().map(d => ({ v: d, label: `${dayLabel(d)} · after close`, on: d === ST.date })),
       { note: 'A date has results once prices and broker data for it are both loaded.' }], v => { pickDate(v).then(after, e => toast((e as Error).message)) }, { w: 300 });
@@ -276,11 +285,10 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   /* ---------- board (R10 renderRadar / drawKanban) ---------- */
   function renderRadar() {
     document.title = 'EDGE — Radar';
-    view.innerHTML = `<div class="head"><div><h1>Radar</h1><p class="muted">Stocks picked up by the screener library, and which filters found them. Candidates to study, not buy or sell signals.</p></div>
+    view.innerHTML = `<div class="head" data-page-head><div><h1>Radar</h1><p class="muted">${ABOUT}</p></div>
      <div class="actions">${statusPills()}${dateBtn()}</div></div>
-    <div class="card bar-t">${uniBtn()}
-     ${seg('gate', [['broad', 'Broad', `Drops the 50% of stocks with the smallest buying over 5 sessions. On ${dayLabel(ST.date, false)}: at least ${gateCut('broad')} over 5 sessions`], ['liquid', 'Liquid', `Drops the 80% of stocks with the smallest buying over 5 sessions. On ${dayLabel(ST.date, false)}: at least ${gateCut('liquid')} over 5 sessions`]], 'Gate')}
-     <span class="gh muted">≥ ${gateCut(ST.gate)} / 5 days</span>
+    <div class="card bar-t tb"><div class="g uni-g"><span class="plab">Universe</span>${uniBtn()}</div>
+     ${seg('gate', [['broad', 'Broad', `Drops the 50% of stocks with the smallest buying over 5 sessions. On ${dayLabel(ST.date, false)}: at least ${gateCut('broad')} over 5 sessions`], ['liquid', 'Liquid', `Drops the 80% of stocks with the smallest buying over 5 sessions. On ${dayLabel(ST.date, false)}: at least ${gateCut('liquid')} over 5 sessions`]], 'Gate', `<span class="gh muted acc-note">≥ ${gateCut(ST.gate)} / 5 days</span>`)}
      ${seg('lv', LEVEL_LABEL.map((l, i) => [i, l] as [number, string]), 'Level')}
      ${seg('show', [['all', 'All hits'], ['new', 'New today'], ['multi', 'In 2+ filters']], 'Show')}
      <span class="sp"></span><label class="srch">${ic('search')}<input id="rq" placeholder="Find a ticker in results" value="${esc(ST.q)}" aria-label="Find a ticker in results"></label></div>
@@ -293,6 +301,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     q.oninput = () => { ST.q = q.value.trim().toLowerCase(); drawKanban() };
     q.onkeydown = e => { if (e.key === 'Escape') { q.value = ''; ST.q = ''; drawKanban() } };
   }
+  const resetAll = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
+  phoneFilters({ view, bar: '.bar-t', changed: g => { const k = $('[data-seg]', g)?.dataset.seg; return k === 'gate' ? ST.gate !== 'broad' : k === 'lv' ? ST.lv !== 1 : k === 'show' ? ST.show !== 'all' : ST.uni !== 'all' }, reset: resetAll });
   function drawKanban() {
     const kb = $('#kb'); if (!kb) return;
     let tot = 0;
@@ -316,7 +326,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       })) || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
     }).join('');
     if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
-    const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
+    const r = $('#rst'); if (r) r.onclick = resetAll;
     // EXEC-RADAR-VIEW R-V1 (UD86 "1A"): a filter is a row, its stock cards scroll sideways; a fade marks the side with more
     $$('.kl', kb).forEach(l => {
       sideCue(l); keepFocusClear(l);
@@ -388,7 +398,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const sel = rows.find(r => r.t === stock) || nr.find(r => r.t === stock) || rows[0] || nr[0];
     const sets = hitSets();
     view.innerHTML = `<div class="head"><div><p class="crumb"><button class="lk" data-go="#/radar">${ic('chevl')}Radar</button></p><h1 style="display:flex;align-items:center;gap:var(--s-5)">${mk(c, 24)}${esc(f.name)}</h1><p class="muted">${words(f.question)}</p></div>
-     <div class="actions">${statusPills()}${dateBtn()}<button class="btn" data-act="follow">${ic('saved')}Follow</button></div></div>
+     <div class="actions"><span class="hds" data-page-head>${statusPills()}${dateBtn()}</span><button class="btn" data-act="follow">${ic('saved')}Follow</button></div></div>
     <div class="note-read card">${ic('info')}<span><b>How to read it.</b> ${words(f.warning)} ${f.own_levels ? 'This filter uses its own levels, so the Level switch does not change it.' : ''}</span></div>
     <div class="top3"><div class="card"><div class="card-h chart-h"><h3>Stocks found per day</h3><span class="grow"></span><span class="hint">Last ${days.dates.length} sessions · select a bar to see that day</span></div><div class="hlg" id="h60lg">${histLegend()}</div><div class="hist" id="h60"></div></div>
      <div class="card tdy" id="tdy"></div></div>

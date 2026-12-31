@@ -1,5 +1,8 @@
-/* The AI Screener's look: the EDGE design system, copied as it is from its assets (tests/styles.test.mjs), then the one expand window's (list.ts), then the page's own rules. */
+/* The AI Screener's look: the EDGE design system, copied as it is from its assets (tests/styles.test.mjs), then the one expand window's (list.ts), then the page's own rules; last a phone's, while EDGE's bar draws the page's head (they stand outside the layer, so they win). */
 @import './spec-v1.2.css' layer(page);
 @import './edge-canonical.css' layer(page);
 @import '../../../shared/expand-window.css' layer(page);
 @import './page.css' layer(page);
+@import '../../../shared/phone-sheet.css' layer(page);
+@import '../../../shared/phone-head.css';
+@import './phone.css';

@@ -10,6 +10,7 @@ import { earlyRead, newestListed } from '../../shared/early-read.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';   // EXEC-UI-CONSISTENCY decision 10: the one chart legend
 import { atAxis, axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
 import { amount, cls, num, pct, rp, sign } from '../../shared/fmt.ts';   // EXEC-UI-CONSISTENCY decision 7: the shared number formats
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
 
@@ -133,6 +134,11 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       (md ? `Broker data to ${esc(M.dateLabel(md, true))}` : 'No broker data yet') + '</span>';
     $('#dlab').textContent = M.dateLabel(day.date, true) + DOT + 'Close';
   }
+  /* on a phone EDGE's bar draws the head (EXEC-MOBILE-LOOK stage 5) */
+  ownHead({ watch: $('.head'), about: () => $('.head p').textContent!, pills: () => $('#pills').children,
+    acts: () => ST.date ? [{ id: 'date', label: 'Choose the date', icon: 'date', value: M.dateLabel(ST.date, true), options: dayDates().slice().reverse().map(d => ({ id: d, label: M.dateLabel(d, true), on: d === ST.date })) },
+      { id: 'terminal', label: 'Open in Terminal', icon: 'terminal' }] : [],
+    on: (id, v) => { if (id === 'terminal') openTerminal(ST.sel); else if (v) void pickDate(v) } });
   function dateMenu(open: boolean) {
     const pop = $('#datepop'), btn = $('#datebtn');
     pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));

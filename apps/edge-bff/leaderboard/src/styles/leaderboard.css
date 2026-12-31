@@ -6,6 +6,8 @@
    (D-10, D-11: no sideways scroll at 1440, 1280 or 390 px; the filter bar sticks only where it leaves room). */
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
+@import '../../../shared/phone-head.css';
+@import '../../../shared/phone-filters.css';
 
 /* the muted marks of the charts (the scatters' other dots, the rank chart's unlisted bars, the previous window of p2): a
    themed grey from the text and surface tokens, light about the old --gray-300, dim on the dark surface (C1207-D06: the
@@ -402,3 +404,11 @@ body.fw-on .page{overflow:hidden}
   .kpi b{font-size:var(--fs-md)}
 }
 @media (max-width:420px){.lbb{grid-template-columns:minmax(0,1fr)}.kpis3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* EXEC-MOBILE-LOOK stage 2: on a phone EDGE's bar draws the head, the tabs stand under it and the filters are one row (shared/phone-filters.ts) */
+.tabs .narrow{display:none}
+html[data-head=bar] .page{padding-top:0}
+html[data-head=bar] .lbhead{display:contents}
+html[data-head=bar] .tabs{margin:0 -16px;padding:0 16px}
+html[data-head=bar] .tabs :is(.ic,.wide){display:none}html[data-head=bar] .tabs .narrow{display:inline}
+html[data-head=bar] .pf-row{margin:0 -16px 16px}

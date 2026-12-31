@@ -34,6 +34,7 @@ import { poleStore } from './poles.ts';
 import { makeSplit } from './split.ts';
 import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, wibTime, waiting, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
 import type { Bars, PatternScanApi, Profile, Result, Row, Shares, Tf } from './types.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -215,6 +216,9 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const e = $(id); e.hidden = !open; $(id + 'B').setAttribute('aria-expanded', String(open)); if (!open) return;
     POPS[id]?.(); popIn(e); if (id === 'fSt') e.querySelector<HTMLElement>('.on')?.focus({ preventScroll: true });
   };
+
+  /* on a phone EDGE's bar draws the title and the date (EXEC-MOBILE-LOOK stage 5) */
+  ownHead({ watch: document.querySelector<HTMLElement>('.head')!, about: () => document.querySelector<HTMLElement>('.head h1')!.title, pills: () => [$('pPrice')] });
 
   /* ---------- the header's facts (the price pill and its tooltip: the last screen's facts) ---------- */
   function pill() {

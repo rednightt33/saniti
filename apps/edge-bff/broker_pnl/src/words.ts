@@ -14,6 +14,7 @@ export const W = {
   pills: {
     prices: (d: string) => `Prices to ${d}`,
     pricesTip: 'The newest final daily close of the market.',
+    pricesName: 'Prices', brokerName: 'Broker', to: (d: string) => `to ${d}`,
     broker: (d: string) => `Broker data to ${d}`,
     brokerTip: 'Every figure on this page ends on this broker date: the closes are read on the same sessions.',
     notes: (n: number) => `${n} data note${n === 1 ? '' : 's'}`,

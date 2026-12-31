@@ -144,14 +144,15 @@ def test_a_visitor_is_asked_to_sign_in_and_an_account_sends_its_message_with_ima
             assert not page.locator('.support-dialog').count()
             assert db(site.store, 'SELECT count(*) AS n FROM edge_bff.support_tickets')[0]['n'] == 2
 
-            # a phone (390 and 360 px): the EDGE bar's mailbox opens the same dialog, inside the screen
+            # a phone (390 and 360 px): the mailbox under the pages opens the same dialog, inside the screen
             for width in (390, 360):
                 phone = browser.new_context(viewport={'width': width, 'height': 800}, ignore_https_errors=True,
                                             storage_state=page.context.storage_state())      # the same account
                 phone.route('https://fonts.*/*', lambda route: route.abort())
                 mobile = phone.new_page()
                 mobile.goto(site.origin + '/terminal')
-                mobile.locator('.topbar button[aria-label="Contact support"]').click()
+                mobile.locator('.topbar .pages-btn').click()
+                mobile.locator('.pages-foot button[aria-label="Contact support"]').click()
                 mobile.locator('.support-dialog').wait_for()
                 assert mobile.evaluate('() => document.documentElement.scrollWidth <= innerWidth'), width
                 box = mobile.locator('.support-dialog').bounding_box()

@@ -15,9 +15,11 @@ import { clearDays, distsSelect, raiseTile, scattersSelect } from './charts.ts';
 import { tablesSelect } from './table.ts';
 import { keepFocus } from './focus.ts';
 import { source, type Source } from './data.ts';
-import { esc, dDay } from './fmt.ts';
+import { esc, dDay, dShort } from './fmt.ts';
 import { clearViews } from '../../shared/chart-zoom.ts';
 import { snapRange } from './model.ts';
+import { phoneFilters } from '../../shared/phone-filters.ts';
+import { phoneHead } from '../../shared/phone-head.ts';
 import { W } from './words.ts';
 import type { Cls, Inv } from './types.ts';
 
@@ -44,13 +46,21 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     return `<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(b.pricesThrough))}</span><span class="pill warn" title="${esc(W.pills.brokerTip)}"><span class="dot"></span>${esc(W.pills.broker(b.brokerDate))}</span>${lag ? `<span class="pill" title="${esc(W.pills.lagTip)}">${esc(W.pills.lag(lag))}</span>` : ''}`;
   }
   function frame() {
-    view.innerHTML = `<header class="head"><div><h1>${esc(W.title)}</h1><p>${esc(W.purpose)}</p></div><div class="actions"><span class="pills" role="status" aria-live="polite">${pills()}</span><button type="button" class="btn primary" id="openT"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-terminal"/></svg>${esc(W.openTerminal)}</button></div></header>
-      <div class="lbhead"><div class="tabs" role="tablist" aria-label="${esc(W.title)}">${(['flow', 'who', 'blk'] as Tab[]).map(t => `<button type="button" role="tab" id="tab-${t}" aria-controls="tp" aria-selected="${t === S.tab}" tabindex="${t === S.tab ? 0 : -1}"${t === S.tab ? ' class="on"' : ''} data-tab="${t}"><svg class="ic ic-sm" aria-hidden="true"><use href="#${ICON[t]}"/></svg>${esc(W.tabs[t])}</button>`).join('')}</div>
+    view.innerHTML = `<header class="head" data-page-head><div><h1>${esc(W.title)}</h1><p>${esc(W.purpose)}</p></div><div class="actions"><span class="pills" role="status" aria-live="polite">${pills()}</span><button type="button" class="btn primary" id="openT"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-terminal"/></svg>${esc(W.openTerminal)}</button></div></header>
+      <div class="lbhead"><div class="tabs" role="tablist" aria-label="${esc(W.title)}">${(['flow', 'who', 'blk'] as Tab[]).map(t => `<button type="button" role="tab" id="tab-${t}" aria-controls="tp" aria-selected="${t === S.tab}" tabindex="${t === S.tab ? 0 : -1}"${t === S.tab ? ' class="on"' : ''} data-tab="${t}"><svg class="ic ic-sm" aria-hidden="true"><use href="#${ICON[t]}"/></svg>${W.tabsPhone[t] ? `<span class="wide">${esc(W.tabs[t])}</span><span class="narrow" aria-label="${esc(W.tabs[t])}">${esc(W.tabsPhone[t])}</span>` : esc(W.tabs[t])}</button>`).join('')}</div>
       <div class="card tb" role="toolbar" aria-label="${esc(W.bar.filters)}"></div></div>
       <div id="tp" role="tabpanel" aria-labelledby="tab-${S.tab}"></div>`;
     markOpen();
   }
-  function markOpen() { const b = $('#openT', view) as HTMLButtonElement | null; if (!b) return; b.disabled = !S.sel; b.title = W.openTerminalTip(S.sel) }
+  function markOpen() { const b = $('#openT', view) as HTMLButtonElement | null; if (!b) return; b.disabled = !S.sel; b.title = W.openTerminalTip(S.sel); sayHead() }
+  /* on a phone EDGE's bar draws the head (shared/phone-head.ts) and the filter bar is one row (shared/phone-filters.ts): EXEC-MOBILE-LOOK stage 2 */
+  const say = phoneHead(id => { if (id === 'terminal' && S.sel) nav('terminal', S.sel) });
+  function sayHead() {
+    const b = C.okOf(S.base); if (!b) return;
+    const lag = b.ihsg.dates.filter(d => d > b.brokerDate && d <= b.pricesThrough).length, d = (name: string, iso: string, tone: 'pos' | 'warn', more = '') => ({ name, at: W.pills.to(iso) + more, short: `${name} ${dShort(iso)}`, tone });
+    say({ about: W.purpose, dates: [d(W.pills.pricesName, b.pricesThrough, 'pos'), d(W.pills.brokerName, b.brokerDate, 'warn', lag ? ` · ${W.pills.lagShort(lag)}` : '')],
+      acts: [{ id: 'terminal', label: W.openTerminal, icon: 'terminal', value: S.sel ?? W.pickFirst, off: !S.sel }] });
+  }
   /* ---------------- the filter bar ---------------- */
   const seg = (key: string, label: string, opts: [string, string, string?][], on: string, dis: (v: string) => string = () => '') =>
     `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-f="${key}">${opts.map(([v, t, tt]) => { const d = dis(v); return `<button type="button" data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}"${d ? ` disabled title="${esc(d)}"` : tt ? ` title="${esc(tt)}"` : ''}>${esc(t)}</button>` }).join('')}</div></span>`;
@@ -105,6 +115,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   function fill() {
     const b = C.okOf(S.base);
     const pl = $('.pills', view); if (pl) pl.innerHTML = pills();
+    sayHead();
     if (!b) return;
     bar();
     for (const id of [...P.ORDER[S.tab], ...(S.tab === 'who' ? P.SIDE_TABLES : [])]) fillCard(id);
@@ -258,6 +269,12 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     S.base = v as never;
     render();
   }
+  /* what the filters open with, for the phone's "Reset filters" and its marks */
+  const D0 = { gate: S.gate, who: { ...S.who }, blk: { ...S.blk } }, isSet: Record<string, () => boolean> = {
+    inv: () => S.who.brk !== 'sel' && S.who.inv !== D0.who.inv, brk: () => S.who.brk !== D0.who.brk, cls: () => S.who.cls !== D0.who.cls, gate: () => S.gate !== D0.gate,
+    board: () => S.blk.board !== D0.blk.board, floor: () => S.blk.floor !== D0.blk.floor, bbrk: () => S.blk.brk !== D0.blk.brk, bcls: () => S.blk.cls !== D0.blk.cls };
+  phoneFilters({ view, bar: '.lbhead .tb', changed: g => { const k = $('.seg[data-f]', g)?.dataset.f; return k ? !!isSet[k]?.() : [S.uni.sec, S.uni.ind, S.uni.idx].some(x => x.length > 0) },
+    reset: () => { S.gate = D0.gate; S.who = { ...D0.who, sel: [] }; S.blk = { ...D0.blk, sel: [] }; S.uni = { sec: [], ind: [], idx: [] }; changed(); markOpen() } });
   return { boot, rerender: () => { clearViews(); fill(); if (S.win) drawWin() }, reset: () => { Object.assign(S.w, W0); Object.assign(S.scope, SCOPE0) }, baseGroup };
 }
 export { dDay };

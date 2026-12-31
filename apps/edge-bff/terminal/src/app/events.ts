@@ -6,6 +6,7 @@ import type { Ctx } from './context';
 import { $, keyOf, store } from './context';
 import { holdView, watchEvery } from './firstView';
 import type { MarketEvent } from '../data/types';
+import { onPhone } from './phoneMode';
 
 export const EVENT_TYPES = [
   { id:'dividend',     label:'Dividend',      letter:'D',  color:'#089981' },
@@ -89,7 +90,7 @@ export function initEvents(ctx: Ctx) {
   function layout() {
     raf = 0;
     if(inFrame) return;
-    if(railed) wrapEl.classList.toggle('ev-rail', pref.on && !eventsLocked);
+    if(railed) wrapEl.classList.toggle('ev-rail', pref.on && !eventsLocked && (EVENTS.length > 0 || !onPhone()));   // a phone's chart keeps the room where the stock has no event at all
     const ts = chart.timeScale(), pane = chart.panes()[0];
     const left = chart.priceScale('left').width(), H = pane ? pane.getHeight() : 0, W = ts.width();
     const rng = ts.getVisibleLogicalRange();
