@@ -6,7 +6,7 @@ import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
 import { breakoutKeys, breakoutSays, narrow, BARS_NEED, ROWS_NEED } from '../deriv/look';
-import { BANDS } from '../deriv/formulas';
+import { BANDS, lineOver } from '../deriv/formulas';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
 import { BREAK_SHARE_ON as ON, shareBreakout, stillRuns } from './breakout';
@@ -36,8 +36,8 @@ export function absorbSays(i: number, raw: any, p: any): string {
   if (narrow()) return raw.usual[i] === null ? raw.few?.[i] === 0 ? 'No usual move' : 'Too few yet' : raw.big[i] === 1 ? `<b style="color:var(--${net > 0 ? 'red' : 'green'})">${net > 0 ? 'Buy' : 'Sell'} absorbed</b>` : Math.abs(raw.took[i]) > .5 * Math.abs(net) ? 'Partly taken' : 'Followed';
   const up = net > 0, flow = `net ${up ? 'HAKA' : 'HAKI'} ${rp(net)}, price ${pct(ret)}`; if (raw.usual[i] === null) return `${flow} · ${raw.few?.[i] === 0 ? 'the price did not follow the flow in the days before: no usual move to compare with' : 'no usual move to compare with yet'}`;
   const big = raw.big[i] === 1, partly = Math.abs(raw.took[i]) > .5 * Math.abs(net), t = raw._taken(raw.day[i]), who = t.names.map(([b, v]: [string, number]) => `${b} ${rp(v)}`).join(', ');
-  return [big ? `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed</b>` : `<b>${partly ? 'Partly absorbed' : 'Price followed'}</b>`, `${flow}, usually ${pct(raw.usual[i])}`,
-    who && (big || partly) ? `${up ? 'sold' : 'bought'} by ${who} (${Math.round(100 * t.part)}% of all net ${up ? 'selling' : 'buying'})` : big && p.scope === 'selected' ? 'none of your brokers took it in' : ''].filter(Boolean).join(' · ');
+  return [big ? `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed${p.band === BANDS ? ', beyond the band' : ''}</b>` : `<b>${partly ? 'Partly absorbed' : 'Price followed'}</b>`, `${flow}, usually ${pct(raw.usual[i])}`,
+    who && (big || partly) ? `${up ? 'sold' : 'bought'} by ${who} (${Math.round(100 * t.part)}% of all net ${up ? 'selling' : 'buying'})` : big && p.scope === 'selected' ? 'none of your brokers took it in' : '', p.band === BANDS && raw.up[i] === null ? `no band yet: it needs ${lineOver({ ref:BANDS, ref_avg:p.band_len })} days` : ''].filter(Boolean).join(' · ');
 }
 
 const LINE: Record<string, string> = { [BREAK]:'Berapa kuat dukungan sebuah breakout, dan apakah bertahan.', [ABSORB]:'Beli atau jual besar yang ditampung, dan broker yang menampungnya.' }, was = { line:flowLab.line!, def:flowLab.def! };

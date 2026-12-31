@@ -4,7 +4,7 @@ import type { Kind } from './catalog.ts';
 
 /** a contract's outputs in words; null: it only drives the drawing, or repeats another output */
 export type Said = Record<string, [string, Kind] | null>;
-export const DRAWING: Said = { up: null, lo: null, bar: null, hit: null, tone: null, st: null, px: null };
+export const DRAWING: Said = { up: null, lo: null, mid: null, bar: null, hit: null, tone: null, st: null, px: null };
 export const CONTRACT: Record<string, Said> = {
   dv_cvd_futures: { cvd: ['CVD, futures (coins)', 'running'], delta: ['Taker buy minus sell, futures (coins)', 'figure'] },
   dv_cvd_spot: { cvd: ['CVD, spot (coins)', 'running'], delta: ['Taker buy minus sell, spot (coins)', 'figure'] },
