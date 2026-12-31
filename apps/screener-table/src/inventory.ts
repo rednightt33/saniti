@@ -1,4 +1,4 @@
-/* Broker inventory: what each broker built up or let go of in one stock, a line a broker under the candles (EXEC UD1151, the user 2026-12-31: "di bawahnya [...] adalah indikator flow-nya. Misalkan broker inventory kah [...] value-nya sudah ada
+/* Broker inventory: what each broker built up or let go of in one stock, a line a broker under the candles (EXEC UD1152, the user 2026-12-31: "di bawahnya [...] adalah indikator flow-nya. Misalkan broker inventory kah [...] value-nya sudah ada
    di terminal, kita tinggal display saja"). The lines are the Terminal's own indicator (FL23): its formula and its market. Where no broker is named they are those that bought and sold most since that day, for that is what is asked: the Terminal's own pick is those that move the
    price, and left out the second largest buyer. Its number in a list ("Position") adds up the three largest over some days and
    is another thing, so the question is known here by its word and not from the model's choice of a filter. Asked for remarks, the days on which one of them traded most are marked. */

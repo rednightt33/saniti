@@ -84661,7 +84661,7 @@
     "94e0952e7"
    ],
    "fix_note": "ERRORS M1889, Solution",
-   "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs); five questions on the beta, right at once, 6 to 32 s. The seconds are open (EXEC UD1146).",
+   "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs); five questions on the beta, right at once, 6 to 32 s. The seconds are open (EXEC UD1147).",
    "recheck_action": "Ten questions for brokers at a loss or in profit, by type and clients: the seconds, the tries, and whether any is first \"cannot\"; five about stocks and brokers that are no such question.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1889"
   },
@@ -84678,20 +84678,20 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1937"
+    "M1948"
    ],
-   "key": "agent_20261231-review/M1937",
-   "finding_id": "M1937",
+   "key": "agent_20261231-review/M1948",
+   "finding_id": "M1948",
    "title": "Right answers turned away, second answers unchecked, words taken for others",
    "finding": "\"dari saham itu mana yang RSInya dibawah 50 1hour dan daily sedang uptrend\" was answered from 521 stocks and not from the ten above; \"saham yang paling banyak di akum broker ZP-F\" began with AMOR (Rp 54.9M a day). With them: a table of stocks \"without stocks\", the answer above judged by the new question, a count or a unit asked for again, \"di luar kebiasaan\" as \"kecuali\", \"tahun ini\" as 5 days, \"1 tahun\" as 3 months, \"retel\" as every broker, \"4 hr\" as four hours, Low asked twice.",
    "fix_commits": [
     "ab89dbea5",
     "762c238f0"
    ],
-   "fix_note": "ERRORS M1937, Solution",
+   "fix_note": "ERRORS M1948, Solution",
    "author_test": "By its author only: tests/goes-on.test.ts, chat, holders, audit3; 43 cases with the answers of a model written by hand, before and after, on the data of 23 December. No question to the model itself.",
    "recheck_action": "Go on from ten kinds of answers with a condition, a trend, a sector and a ranking, alone and two at once: are they the stocks above? Then twenty questions with a number, a unit, a broker, a period, \"atau\", \"selain\": is anything of them lost without a word, and how many calls were made?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1937"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1948"
   },
   {
    "run": "user_20261231",
@@ -84706,19 +84706,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1930"
+    "M1941"
    ],
-   "key": "user_20261231/M1930",
-   "finding_id": "M1930",
+   "key": "user_20261231/M1941",
+   "finding_id": "M1941",
    "title": "The whole card in place of the patterns asked for",
    "finding": "\"pattern nya ada apa saja yang bullish timeframme 15m dan 1h\" of BBCA: the whole card, with the daily patterns and a bearish one.",
    "fix_commits": [
     "eafd07808"
    ],
-   "fix_note": "ERRORS M1930",
+   "fix_note": "ERRORS M1941",
    "author_test": "By its author only: tests/goes-on.test.ts, on scans written by hand. No question to the model itself.",
    "recheck_action": "Patterns of five stocks by timeframe and direction, against Pattern Scan’s own page; then \"yang bearish?\" and \"kalau 4 jam?\".",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1930"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1941"
   },
   {
    "run": "user_20261231",
@@ -84733,19 +84733,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1931"
+    "M1942"
    ],
-   "key": "user_20261231/M1931",
-   "finding_id": "M1931",
+   "key": "user_20261231/M1942",
+   "finding_id": "M1942",
    "title": "A chosen text without its answer",
    "finding": "The text of an older answer chosen as context, with one more filter, was answered from the newest list.",
    "fix_commits": [
     "eafd07808"
    ],
-   "fix_note": "ERRORS M1931",
+   "fix_note": "ERRORS M1942",
    "author_test": "By its author only: tests/test_ai_screener_browser.py (1440 and 390 px), tests/goes-on.test.ts. No question to the model itself.",
    "recheck_action": "Eight questions about different things, then a text of the second, the fifth and the last answer chosen, with a filter: are the stocks of that answer?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1931"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1942"
   },
   {
    "run": "user_20261231",
@@ -84760,19 +84760,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1932"
+    "M1943"
    ],
-   "key": "user_20261231/M1932",
-   "finding_id": "M1932",
+   "key": "user_20261231/M1943",
+   "finding_id": "M1943",
    "title": "A broker’s foreign clients at a loss",
    "finding": "\"Filter saham yang ZP-Fnya sekarang sedang rugi\" was not read.",
    "fix_commits": [
     "eafd07808"
    ],
-   "fix_note": "ERRORS M1932",
+   "fix_note": "ERRORS M1943",
    "author_test": "By its author only: tests/holders.test.ts, against the page’s rows added up by hand. No question to the model itself.",
    "recheck_action": "Five brokers with -F and -D, at a loss and in profit, with a sector and an RSI beside it, against the Broker P&L page.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1932"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1943"
   },
   {
    "run": "user_20261231",
@@ -84787,19 +84787,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1933"
+    "M1944"
    ],
-   "key": "user_20261231/M1933",
-   "finding_id": "M1933",
+   "key": "user_20261231/M1944",
+   "finding_id": "M1944",
    "title": "A refusal that offers a refused question",
    "finding": "\"kapan terakhir mereka punya pattern tersebut\" was refused with \"kapan terakhir Bullish Flag di BBCA?\" as the way.",
    "fix_commits": [
     "eafd07808"
    ],
-   "fix_note": "ERRORS M1933",
+   "fix_note": "ERRORS M1944",
    "author_test": "By its author only: tests/goes-on.test.ts. No question to the model itself.",
    "recheck_action": "Ask each example a refusal gives: is it answered?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1933"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1944"
   },
   {
    "run": "agent_20261231-ind",
@@ -84814,19 +84814,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1935"
+    "M1946"
    ],
-   "key": "agent_20261231-ind/M1935",
-   "finding_id": "M1935",
+   "key": "agent_20261231-ind/M1946",
+   "finding_id": "M1946",
    "title": "An indicator’s name read as a stock",
    "finding": "\"detail EDGE Support/Resistance untuk BBCA\" was asked twice, for the stock EDGE.",
    "fix_commits": [
     "e138ddf41"
    ],
-   "fix_note": "ERRORS M1935",
+   "fix_note": "ERRORS M1946",
    "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
    "recheck_action": "Ask for each indicator whose name begins with EDGE: one call?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1935"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1946"
   },
   {
    "run": "agent_20261231-ind",
@@ -84841,19 +84841,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1936"
+    "M1947"
    ],
-   "key": "agent_20261231-ind/M1936",
-   "finding_id": "M1936",
+   "key": "agent_20261231-ind/M1947",
+   "finding_id": "M1947",
    "title": "The move of an indicator told as the move of the price",
    "finding": "\"berapa peningkatan broker institusi dari 3 Des\" as a change of the calculator: \"AMRT naik 2,4%\".",
    "fix_commits": [
     "e138ddf41"
    ],
-   "fix_note": "ERRORS M1936",
+   "fix_note": "ERRORS M1947",
    "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
    "recheck_action": "The change since a day of ten flow figures and three price figures, against the indicator’s own values on the two days.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1936"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1947"
   },
   {
    "key": "handed_20261231-strategy/M1910",

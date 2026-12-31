@@ -1,4 +1,4 @@
-/* What is marked on the chart of one stock, and the remarks under it (EXEC UD1151). The user, 2026-12-31, of ten ways to bring something out on the chart: "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia tinggal tambahin komennya sama
+/* What is marked on the chart of one stock, and the remarks under it (EXEC UD1152). The user, 2026-12-31, of ten ways to bring something out on the chart: "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia tinggal tambahin komennya sama
    seperti opsi 10". So there is one way: a band over the day, or the days, through the candles and the panel, with a number; where a remark was asked for, a line under the chart for each number.
    Which days are marked comes from the answer itself: the rows of its table, in its order (`marksOf`). A chart that answers with no days ("detail net asing AMRT") is marked only where the question asks for it, on the days its figure turned and stood
    furthest out (`notable`). The remarks are written by the program from the figures of the chart: no model, no cost, and no figure that does not stand there. They tell what was, never why, and advise nothing. */

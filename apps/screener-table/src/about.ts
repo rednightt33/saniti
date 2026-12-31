@@ -46,7 +46,7 @@ export function about(S: Screener, cat: any, ticker: string): About {
 }
 const STAGE = ['awaiting', 'confirmed', 'forming'], ACTIVES = new Set(STAGE), TFS = [DAY, '4h', '1h', '15m'];
 
-/* ---- its chart patterns alone ("pattern nya ada apa saja yang bullish timeframe 15m dan 1h"): the whole card stood under it, with the daily ones and the bearish, and no word of the candles asked for (the user's picture of 2026-12-31, ERRORS M1930) ---- */
+/* ---- its chart patterns alone ("pattern nya ada apa saja yang bullish timeframe 15m dan 1h"): the whole card stood under it, with the daily ones and the bearish, and no word of the candles asked for (the user's picture of 2026-12-31, ERRORS M1941) ---- */
 const PATTERN = /\b(?:pola|patterns?|formasi)(?:\s?nya)?\b/i, UP = /\b(?:bullish|naik|up(?:side|ward)?s?)\b/i, DOWN = /\b(?:bearish|turun|down(?:side|ward)?s?)\b/i, ELSE = /\b(?:filter|preset|radar|sinyal|signals?|menarik|kelebihan)\b/i;
 /** What such a question asks for, "15m,1h|up": the candles it names (`tfs`) and the direction; what it leaves out is of the answer above, where that was of patterns too. Null: it is about something else */
 export function patternsAsked(q: string, tfs: readonly string[], above?: string): string | null {

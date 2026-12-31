@@ -29,7 +29,7 @@ export function oneOfThem(S: Screener, x: any): { t: string; cs: Cond[]; /** tol
   if (x.kind === 'days') return { t: x.stock, cs: of(a!) }; if (x.data) return x.data.shape === 'time' && x.data.rows.length === 1 ? { t: x.data.rows[0].t, cs: x.table.figures } : null;
   return x.answer?.rows.length === 1 && !a!.like ? { t: x.answer.rows[0].t, cs: of(a!), ...(a!.topics ? { topic: true as const } : {}) } : null;
 }
-/** The chart of an answer about days with those days on it, numbered as its table has them, and a remark of each where the question asks for one (EXEC UD1151) */
+/** The chart of an answer about days with those days on it, numbered as its table has them, and a remark of each where the question asks for one (EXEC UD1152) */
 function marked(D: Drawing, x: any): Drawing {
   if (x.kind !== 'measure') return D; const { pack, names, measure: m } = x as MeasureTold & { measure: MeasureAsk }, marks = marksOf(D, pack, names); if (!m.remark) return marks.length ? { ...D, marks } : D;
   return marks.length && !pack.moved ? { ...D, marks, remarks: remarksOf(D, marks) } : remarked(D, marks[0]?.from) /* of a stretch that was named its own turns */;

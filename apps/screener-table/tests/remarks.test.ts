@@ -1,4 +1,4 @@
-/* Days brought out on the chart of one stock, the remarks under it, and brokers' inventory (EXEC UD1151, the user 2026-12-31: "maksimal satu saja. Lebih dari satu, sudah pakai table", "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia
+/* Days brought out on the chart of one stock, the remarks under it, and brokers' inventory (EXEC UD1152, the user 2026-12-31: "maksimal satu saja. Lebih dari satu, sudah pakai table", "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia
    tinggal tambahin komennya sama seperti opsi 10"), on an invented market: what is marked is what the answer's own table says, every remark is worked out by hand here, and none of it reaches the connector. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';

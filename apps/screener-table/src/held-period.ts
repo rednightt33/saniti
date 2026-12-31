@@ -1,4 +1,4 @@
-/* The periods the Broker P&L page counts over, 1, 3 or 6 months or since the first of January, against a stretch as a question or a form writes it. The nearest is taken, and said where it is another than was asked for (ERRORS M1937: "1 tahun terakhir" was three months without a word, and
+/* The periods the Broker P&L page counts over, 1, 3 or 6 months or since the first of January, against a stretch as a question or a form writes it. The nearest is taken, and said where it is another than was asked for (ERRORS M1948: "1 tahun terakhir" was three months without a word, and
    every "year" was "this year", which in January is a few days). */
 import { inDigits } from './said-in.ts';
 

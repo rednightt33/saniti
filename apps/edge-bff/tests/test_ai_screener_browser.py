@@ -685,7 +685,7 @@ def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
 
 
 def test_a_text_chosen_in_an_older_answer_takes_the_question_back_to_that_answer(page):
-    """The user's pictures of 2026-12-31 (ERRORS M1931): banks, then other sectors, then the text of the banks' answer chosen
+    """The user's pictures of 2026-12-31 (ERRORS M1942): banks, then other sectors, then the text of the banks' answer chosen
     again; the question was answered from the newest list, for the text went along without the answer it stands in."""
     for q in ('saham bank', 'saham teknologi', 'saham energi', 'saham tambang', 'saham properti', 'saham ritel'):
         ask(page, q)
