@@ -28631,6 +28631,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1880 — A figure asked for after a list stands out of sight, and the sentence tells another one (found 2026-12-31 by the user, with a picture: "berapa harga rata2 asingnya" on the beta; OPEN, waits for the user's go, EXEC UD1141)
+
+- **Symptom:** the table has the average price as its last columns, behind the scroll, and the sentence names the stocks with the highest "Sector gain vs IHSG", the first column.
+- **Verified root cause:** in the one table a new column goes to the end (`changed` in `src/free-said.ts`) and the sentence tells the first column unless the table is sorted (`t.sort ?? 0`, `src/free.ts`). Put as a column of a list, the same question gets the right sentence (tried on the figures of 23 December).
+- **General class:** what the question adds is not what the answer leads with; any figure added to any table.
+- **Solution proposed:** the figures the question asks for lead: first after the stock, and told in the sentence.
+
+### M1879 — Marks on a chart know its own candles alone: "RSI di bawah 30 weekly" on a daily chart is refused, and "RSI harian" on a 1-hour chart is read on 1-hour candles without a word (found 2026-12-31 by the user, with a picture, and by the agent; OPEN, waits for the user's go, EXEC UD1141)
+
+- **Symptom:** refused at `conditions[0].f` ("The days of a stock are looked for in its daily figures"), told as "EDGE tidak dapat menjawab pertanyaan ini". Tried with no model for every pair of 1h, 4h, daily, weekly: the chart's own candles work; every other is refused, except daily, which is taken for the chart's own and not said. On a 1-hour chart "1 jam" is read right, and the note says it is read on daily candles.
+- **Verified root cause:** `readOf` (`src/on-chart.ts`) hands the page one timeframe for all conditions (`DaysRead.tf`); a condition of the chart's candles is written as "daily" (`hereOn`, `src/chat.ts`), so one that is really daily cannot be told from it.
+- **General class:** one timeframe for a whole request where each condition has its own; two conditions of different candles ("RSI weekly di bawah 40 dan RSI harian di bawah 30") are the same case.
+- **Solution proposed:** each condition carries its candles to the page, which works weeks and months out of the days it holds, and fetches shorter candles where they are not there; a condition of longer candles counts from their close.
+
+### M1878 — "Broker mana yang nyangkut": no answer, though the loss of every broker is in the engine (found 2026-12-31 by the user, with a picture: three questions, three refusals; OPEN, waits for the user's go, EXEC UD1141)
+
+- **Symptom:** "keluarin top 3 broker yang nyangkut" (refused at `table.figures[2].set[1]`), "broker mana saja yang nyangkut" (`figures[0].i`), "broker asing institusi yang paling banyak nyangkut di saham telco" (`conditions[0].set[0]`); then "cannot".
+- **Verified root cause:** the shape of the tables. A figure is a column of a stock. Brokers as rows know net buying alone (`by-broker.ts` `daysOf`: "By broker is told of net buying, and X is none"), the names beside a stock are ranked by net buying alone (`top-brokers.ts`: side buyers or sellers), and brokers with average prices are told of one stock at a time (`figures.ts`). What each broker holds, at what price and with what loss (`pnl_held`, by broker) is worked out in the engine, but only for one broker named beforehand; and it knows foreign, domestic or one broker, not a type of broker.
+- **General class:** a figure that is kept for each broker and can only be asked by the broker's name: average price, floating loss in % and rupiah, profit taken, net buying over months.
+- **Solution proposed:** brokers as rows, and as names beside a stock, take any figure kept by broker, and are ranked by it; for one stock, several, or a sector.
+
 ### M1877 — Buttons under a table that say the wrong language or change nothing: Indonesian ones under an English answer, "Pakai median" under medians, "Kalau per sektor?" under brokers (found 2026-12-31 by the agent, pressing each of them for EXEC UD1140; fixed the same day in `b11adc79d`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** (1) under a table of groups, of weeks or months, of the season and of what is unusual the buttons were Indonesian whatever the answer's language. (2) "Pakai median" stood under a table whose figures are medians, and pressing it changes nothing. (3) Under the brokers that bought several stocks "Kalau per sektor?" led to what foreigners bought of each sector: nobody had asked of foreigners, and of all brokers together a sector's net is 0. (4) "Kalau per industri?" under sectors by size lost the sizes.
