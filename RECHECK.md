@@ -344,7 +344,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1121` | Futures indicators: full beyond the reference line, pale within it, no orange | `6a8076373` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1146` | Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener | `8e1331b64`, `691976974` | beta |
-| Terminal: indikator koin dan saham (lab) | `feature/UD1155` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `fc4bd6479` | tanpa commit |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1155` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `fc4bd6479` | branch |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
@@ -727,7 +727,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 19 | 0 | 19 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 26 | 0 | 23 | 0 | 2 | 1 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 26 | 0 | 23 | 1 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4511,7 +4511,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ind/M1948` | The move of an indicator told as the move of the price | `2bcf74aa2` | beta | M1948 | 0 |
 | `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | beta | M1950 | 0 |
 | `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | beta | M1951 | 0 |
-| `errors/M1953` | A share of money at a loss was written "+98%" in the Screener's table | `8c43b56ab` | tanpa commit | M1953 | 0 |
+| `errors/M1953` | A share of money at a loss was written "+98%" in the Screener's table | `8c43b56ab` | branch | M1953 | 0 |
 | `errors/M1954` | The Screener's service test spent one person's limit on a quick machine | `f3d820395` | bukan kode | M1954 | 0 |
 | `errors/M1952` | CI's Backtest page smoke measured the clock | `0582a1682` | bukan kode | M1952 | 0 |
 

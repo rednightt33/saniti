@@ -85763,7 +85763,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "none",
+   "runs_on": "branch",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
@@ -85817,7 +85817,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "none",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [

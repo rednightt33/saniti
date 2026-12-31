@@ -29159,14 +29159,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1954 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1155; a test alone, fixed on the branch, tested by its author only)
+### M1954 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1155; a test alone, fixed in `f3d820395`, on the branch, tested by its author only)
 
 - **Symptom:** `apps/screener-table/tests/service.test.ts` "the prices since the first day are kept beside the table" ended with RATE_LIMITED "Too many questions in a short time" in two runs of four; the same tree passed it in the others, and so did `main`.
 - **Root cause (verified in the code and by the runs):** a call that names nobody is asked by "shared", and one person may spend 3,000 units in 10 seconds (`server.ts` `OWNER_BUDGET`, `OWNER_WINDOW_MS`); a test over the years costs 600. How many fall in one window depends on the machine.
 - **Class:** KS-29, a test that holds the service to a time of the machine (M1952 is another).
 - **Solution (permanent):** each question of the test that names nobody is another person's. The limit keeps the test of its own, which names its person.
 
-### M1953 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1155; fixed on the branch, not deployed, tested by its author only)
+### M1953 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1155; fixed in `8c43b56ab`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** the column "Trapped" of the new Screener said "+55.9%" for 55.9% of the money at a loss: read as a gain. The same plus stood before every percent of the page: "Brokers at a loss +50.0%", "Net buying days +60.0%", ATR and band widths.
 - **Root cause (verified in the code):** `apps/edge-bff/screener2/src/page.ts` `FMT` writes every percent as a change (`pct_signed`); nothing told the page which percents can be below nothing. The tables of the AI answers already derive it from their figures (`free.ts` `figure`).
