@@ -97,7 +97,7 @@ const pastOf = (id: string, t: string) => { const c = COUNTS[id.slice(3)].coins[
 async function withAdded(s: State): Promise<State> {
   if (!set.added) return s; const got = await addedNow(), have = new Set(s.tickers.map(t => t.ticker));
   for (const [id, q] of stood) settings!.setups[id] ??= { mode: q.mode, risk_pct: q.risk_pct, max_leverage: 3 };
-  return { ...s, adds: set.added !== 'shut', tickers: [...s.tickers, ...got.tickers.filter((t: any) => !have.has(t.ticker)).map((t: any) => ({ ...t, stopped: false }))], setups: [...s.setups, ...[...stood].map(([id, q]) => ({ id, name: q.title, side: RULES.find(x => x.id === id).entry.side, overshoot: 1, backtest: null, ai: { trader: OF[id][0], key: OF[id][1], version: RULES.find(x => x.id === id).version } }))],
+  return { ...s, adds: set.added !== 'shut', tickers: [...s.tickers, ...got.tickers.filter((t: any) => !have.has(t.ticker)).map((t: any) => ({ ...t, stopped: false }))], setups: [...s.setups, ...[...stood].map(([id, q]) => ({ id, name: q.title, side: RULES.find(x => x.id === id).entry.side, overshoot: 1, enters_after: 300, backtest: null, ai: { trader: OF[id][0], key: OF[id][1], version: RULES.find(x => x.id === id).version } }))],
     rows: [...s.rows, ...got.rows.map((r: any) => ({ ...r, trade: trades_(r.ticker, r.setup), ...(r.signal ? { skipped_for: null } : {}), ai: { trader: OF[r.setup][0], key: OF[r.setup][1], version: RULES.find(x => x.id === r.setup).version }, past: pastOf(r.setup, r.ticker), plan: r.plan && { ...r.plan, size_usd: Math.min(20 / r.plan.dist_pct * 100, 3000), risk_usd: 20 } }))] };
 }
 await make();

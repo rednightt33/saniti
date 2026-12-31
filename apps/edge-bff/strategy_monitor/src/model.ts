@@ -8,6 +8,8 @@ export const day = (t: number) => { const d = new Date((t + WIB) * 1000); return
 export const stamp = (t: number) => `${day(t)} ${hhmm(t)}`;
 export const sg = (v: number, d = 2) => (Number(v.toFixed(d)) > 0 ? '+' : '') + num(v, d);
 export const usd = (v: number, d = 2) => (v < 0 && Number(v.toFixed(d)) !== 0 ? MINUS : '') + '$' + num(Math.abs(v), d);
+/** a dollar amount as the Telegram messages write it (app/strategy.py dollars): cents under $100, unless there are none */
+export const usdShort = (v: number) => usd(v, Math.abs(v) >= 100 || Number(v.toFixed(2)) === Math.round(v) ? 0 : 2);
 export const usdSigned = (v: number, d = 2) => (Number(v.toFixed(d)) > 0 ? '+' : '') + usd(v, d);
 /** the average win over the average loss of a count; null: it has none of one */
 export const ratio = (all: Counted['all']): number | null => all[2] !== null && all[3] ? all[2] / -all[3] : null;
@@ -28,8 +30,8 @@ export function typed(text: string, thousands: boolean): number {
 /** a distance over its limit: rounded up, so 2.0047% does not read as the 2% that is allowed */
 export const overFar = (d: number): string => num(Math.ceil(d * 100 - 1e-9) / 100, 2);
 /** why a signal was not bought, as a sentence */
-export const whyNot = (why: Skip, dist: number, side: Side = 'long'): string => { const s = ({ signals_only: 'Not bought: its trade was switched off', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
-  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: new trades were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why]; return side === 'long' ? s : s.replace('Not bought', 'Not sold') };
+export const whyNot = (why: Skip, dist: number, side: Side = 'long'): string => { const s = ({ signals_only: 'Not bought: its trade was switched off', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this strategy still had an open trade on this coin', max_open: 'Not bought: the most open trades was reached',
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: new trades were paused', late: 'Not bought: it was read more than 10 minutes late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why]; return side === 'long' ? s : s.replace('Not bought', 'Not sold') };
 /** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
 export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} so far, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */
@@ -40,7 +42,7 @@ export interface Order { id: string; t: number; at: number; trade: Trade; order:
 export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
   return trades.filter(t => t.status !== 'skipped').flatMap(t => {
     const buy = t.side === 'long' ? 'Buy' : 'Sell', out: Order[] = [], add = (n: number, at: number, order: string, type: string, price: number, status: Order['status']) => out.push({ id: `${t.id}-${n}`, t: at * 10 + n, at, trade: t, order, type, price, status });
-    if (t.status === 'entering') { add(0, t.signal_t + 300, buy, 'Market', t.close, 'Sending'); return out }
+    if (t.status === 'entering') { add(0, t.due ?? t.signal_t + 300, buy, 'Market', t.close, 'Sending'); return out }
     const rest = (by: End): Order['status'] => t.status === 'open' ? 'Waiting' : t.ended_by === by ? 'Filled' : 'Cancelled';
     add(0, t.entry_t!, buy, 'Market', t.entry!, 'Filled');
     if (t.target !== null) add(1, t.entry_t!, 'Take profit', 'Limit, reduce only', t.target, rest('target'));

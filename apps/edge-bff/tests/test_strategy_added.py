@@ -432,3 +432,53 @@ def test_the_real_engine_and_edge_bff_agree(engine, worker, rules, store):
     r = s['rows'][0]
     assert r['conditions'] and r['plan']['size_usd'] > 0 and r['past'] and all(t['stopped'] is False for t in s['tickers'] if t['ticker'] != HYPE)
     assert json.loads(__import__('gzip').decompress(engine.candles('/v1/chart', ETH, 'ai_354', None)[0]))['panes']
+
+
+@pytest.mark.parametrize('away', ['asset-indicator-worker', 'strategy-worker'])
+def test_what_an_engine_that_is_away_has_set_is_not_lost_by_a_save(engine, worker, rules, store, away):
+    """ERRORS M1884: EDGE starts while one engine is away; the settings window is saved and a switch is turned; the engine comes back to what the owner had set."""
+    engine.trades.save({**engine.kept['settings'], 'setups': {**engine.kept['settings']['setups'], 'ai_336': {'mode': 'signals', 'risk_pct': .5, 'max_leverage': 2}, 'merah_a': {'mode': 'signals', 'risk_pct': .7, 'max_leverage': 2}}}, 0)
+    engine.once()
+    engine.trades.switch(ETH, 'ai_354', False, engine.got['setups'])
+    n = S.Strategy(engine.settings, engine.keeper.store, transport=engine.client.transport, rules_transport=engine.rules.transport, clock=engine.clock)
+    n.keeper.enqueue, n.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
+    gone, other = (rules, 'merah_d') if away == 'asset-indicator-worker' else (worker, 'ai_354')
+    gone.down = True
+    n.once()
+    seen = [q for q in n.got['setups'] if q['watched']]
+    n.trades.save(S.checked_settings({**n.kept['settings'], 'balance': 2000}, seen), n.kept['revision'])
+    n.once()
+    n.trades.switch(BTC if other == 'ai_354' else HYPE, other, False, n.got['setups'])
+    gone.down = False
+    n.once()
+    now = n.kept['settings']
+    assert now['balance'] == 2000 and now['setups']['ai_336'] == {'mode': 'signals', 'risk_pct': .5, 'max_leverage': 2} and now['setups']['merah_a'] == {'mode': 'signals', 'risk_pct': .7, 'max_leverage': 2}
+    on = {(r['ticker'], r['setup']): r['trade'] for r in n.state()['rows']}
+    assert not on[ETH, 'ai_354'] and not on[CVX, 'ai_336'] and on[BTC, 'ai_354'] is (other != 'ai_354')
+
+
+def test_a_new_version_waits_for_the_trade_of_the_one_before_it(engine, worker, rules, store, told):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    step(worker, engine, 2)
+    engine.rules.store.remove('ai_354')
+    with store.connect() as c:
+        c.execute("INSERT INTO edge_bff.strategy_added(setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures) SELECT 'ai_355', trader, name, 2, title, side, timeframe, hold_hours, entry, coins, figures FROM edge_bff.strategy_added WHERE setup = 'ai_354'")
+    engine.once()
+    db(store, "UPDATE edge_bff.strategy_engine SET setups = setups || jsonb_build_object('ai_355:2', %s::bigint)", T0 - 86400)
+    worker.step()
+    rules.signal('ai_355', ETH, version=2)
+    engine.once()
+    assert [(t['setup'], t['status'], t['skipped_for']) for t in trades(store)] == [('ai_354', 'open', None), ('ai_355', 'skipped', 'already_open')] and 'this strategy still has an open trade on this coin' in told[-1][1]['text']
+
+
+def test_a_signal_the_engine_cannot_follow_gives_its_place_back(engine, worker, rules, store, told):
+    rules.signal('ai_354', ETH)
+    engine.once()
+    real = rules.handler
+    engine.rules.transport = httpx.MockTransport(lambda q: httpx.Response(200, json={**json.loads(real(q).content), 'trades': [{'id': t['id'], 'error': 'its 5-minute candles are not there'} for t in json.loads(q.content)['trades']]}))
+    step(worker, engine, 2)
+    assert trades(store)[0]['status'] == 'entering'
+    step(worker, engine, 2)
+    t, = trades(store)
+    assert (t['status'], t['skipped_for']) == ('skipped', 'late') and told[-1][1]['text'] == 'Paper did not buy: no price of its entry at 28 Dec 11:05 WIB could be read.' and engine.state()['totals']['open'] == 0
