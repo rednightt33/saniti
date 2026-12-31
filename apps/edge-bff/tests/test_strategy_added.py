@@ -170,14 +170,14 @@ def test_one_engine_away_leaves_the_other_at_work(engine, worker, rules, store, 
     assert {r['ticker']: r['setups'] for r in db(store, 'SELECT ticker, setups FROM edge_bff.strategy_engine')} == since and n.state()['rows'] == []
     rules.down, worker.down = False, True
     engine.once()
-    # twenty minutes later its price has passed: not bought at it now, and said (ERRORS M1880)
+    # twenty minutes later its price has passed: not bought at it now, and said (ERRORS M1890)
     t = next(t for t in trades(store) if t['setup'] == 'ai_354')
     assert (t['status'], t['skipped_for'], t['entry']) == ('skipped', 'late', None) and [p['text'] for _, p in told if p['name'] == 'Tembus 20 hari: buy signal'][-1] == 'Paper did not buy: it was read more than 10 minutes late, its entry was at 28 Dec 11:05 WIB.'
     assert sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine runs again') == ['BTC', 'CVX', 'ETH']
 
 
 def test_a_coin_two_engines_read_follows_the_one_that_goes_on(engine, worker, rules, store, told):
-    """The strategy-worker reads HYPE too: its silence froze the price of an AI trade of HYPE, said that it had stopped, and changed the digits HYPE is written with (ERRORS M1881)."""
+    """The strategy-worker reads HYPE too: its silence froze the price of an AI trade of HYPE, said that it had stopped, and changed the digits HYPE is written with (ERRORS M1891)."""
     db(store, "UPDATE edge_bff.strategy_added SET coins = %s, figures = figures || %s WHERE setup = 'ai_354'", [HYPE, ETH], json.dumps({HYPE: fig(60, .2)}))
     engine.once()
     db(store, "UPDATE edge_bff.strategy_engine SET setups = setups || jsonb_build_object('ai_354:1', %s::bigint) WHERE ticker = %s", T0 - 86400, HYPE)
@@ -436,7 +436,7 @@ def test_the_real_engine_and_edge_bff_agree(engine, worker, rules, store):
 
 @pytest.mark.parametrize('away', ['asset-indicator-worker', 'strategy-worker'])
 def test_what_an_engine_that_is_away_has_set_is_not_lost_by_a_save(engine, worker, rules, store, away):
-    """ERRORS M1884: EDGE starts while one engine is away; the settings window is saved and a switch is turned; the engine comes back to what the owner had set."""
+    """ERRORS M1894: EDGE starts while one engine is away; the settings window is saved and a switch is turned; the engine comes back to what the owner had set."""
     engine.trades.save({**engine.kept['settings'], 'setups': {**engine.kept['settings']['setups'], 'ai_336': {'mode': 'signals', 'risk_pct': .5, 'max_leverage': 2}, 'merah_a': {'mode': 'signals', 'risk_pct': .7, 'max_leverage': 2}}}, 0)
     engine.once()
     engine.trades.switch(ETH, 'ai_354', False, engine.got['setups'])
@@ -484,7 +484,7 @@ def test_a_signal_the_engine_cannot_follow_gives_its_place_back(engine, worker, 
     assert (t['status'], t['skipped_for']) == ('skipped', 'late') and told[-1][1]['text'] == 'Paper did not buy: no price of its entry at 28 Dec 11:05 WIB could be read.' and engine.state()['totals']['open'] == 0
 
 
-# ---- the check of 2026-12-31, agent 4 (ERRORS M1885 to M1887) ----
+# ---- the check of 2026-12-31, agent 4 (ERRORS M1895 to M1897) ----
 
 def answers(engine, rules, edit):
     """The asset-indicator-worker's answer as `edit` leaves it."""

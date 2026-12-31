@@ -197,7 +197,7 @@ export class Room {
     return { spot, raw, than, point, there: (T, now) => came(t[end] + s, s, own, T, now) && (!other || other.there(T, now)) };
   }
   /** whether all that the rule reads at the close T of a coin has come: every timeframe and every other coin of it. What the coins of a close bring comes over some seconds; a rule judged in between reads the older candle of the one that
-      is behind (the check of 2026-12-31, ERRORS M1879) */
+      is behind (the check of 2026-12-31, ERRORS M1889) */
   come(a: Alarm, coin: string, T: number, now = Date.now() / 1000): boolean {
     const one = (ticker: string, tf: string, own: boolean) => { const f = this.coins.get(ticker)?.frames.get(tf), last = f?.bars.t.at(-1); if (!f || last === undefined || f.gap) return false; const s = TF_S[tf]; return own ? f.contractAt !== null && came(f.contractAt, s, true, T, now) : came(last + s, s, false, T, now) };
     return all(a).every(c => { const p = placeOf(a, c, coin), o = c.than?.ticker; return one(p.ticker, p.tf, ofContract(c) || !!c.than && !o && ofContract(c.than)) && (!o || one(o, p.tf, ofContract(c.than!))) });
@@ -324,7 +324,7 @@ async function side(mark: string, items: readonly Item[], q: Input, end = q.bars
 const tailOf = (v: Col | undefined, end: number, n: number): Col => Float64Array.from((v ?? []).slice(Math.max(0, end + 1 - n), end + 1), x => x ?? NaN) as unknown as Col;
 /** whether the candle of `s` seconds that had closed by T is there, the newest there is having closed at `got`; `own`: it is of the contract, whose every candle comes */
 const came = (got: number, s: number, own: boolean, T: number, now: number): boolean => { const due = Math.floor(T / s) * s; return got >= due || !own && now >= T + WAIT_S && got >= due - s };
-/** the 5 minutes that run, as they stand at this look: the price, and the open a paper trade goes in at. A coin is read whole when a candle of it closed; until the next one its price stood still (the check of 2026-12-31, ERRORS M1878) */
+/** the 5 minutes that run, as they stand at this look: the price, and the open a paper trade goes in at. A coin is read whole when a candle of it closed; until the next one its price stood still (the check of 2026-12-31, ERRORS M1888) */
 function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.running = { t: x.b, o: x.row[0] } } }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }

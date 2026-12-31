@@ -200,7 +200,7 @@ def checked_settings(value, setups):
 
 
 def settings_with_defaults(stored, setups):
-    """The stored settings, and the defaults for what they do not hold yet (a setup added since). Those of a setup that is not in `setups` stay: its engine may only be away (the check of 2026-12-31, ERRORS M1884)."""
+    """The stored settings, and the defaults for what they do not hold yet (a setup added since). Those of a setup that is not in `setups` stay: its engine may only be away (the check of 2026-12-31, ERRORS M1894)."""
     kept = stored or {}
     return {**{k: kept.get(k, v) for k, v in DEFAULTS.items() if k != 'telegram'}, 'sides': {k: (kept.get('sides') or {}).get(k, True) for k in SIDES}, 'off': kept.get('off') or [], 'telegram': {**DEFAULTS['telegram'], **kept.get('telegram', {})},
             'setups': {**(kept.get('setups') or {}), **{s['id']: (kept.get('setups') or {}).get(s['id']) or {'mode': 'paper', **s['paper']} for s in setups}}}
@@ -390,7 +390,7 @@ class Keeper:
             tickers = [{'ticker': k, 'symbol': k.split(':')[1], 'candle_t': None} for k, r in rows.items() if r['setups']]
         else:
             held = lambda row: {k: v for k, v in row['setups'].items() if away(k.split(':')[0])}      # noqa: E731
-            for t in tickers:                                         # a coin another engine goes on reading, whose own has not answered since this edge-bff started: it stands where it was read last (the check of 2026-12-31, ERRORS M1885)
+            for t in tickers:                                         # a coin another engine goes on reading, whose own has not answered since this edge-bff started: it stands where it was read last (the check of 2026-12-31, ERRORS M1895)
                 row = rows.get(t['ticker'])
                 if row and row['candle_at'] and held(row) and not any(e.get('away') for e in t.get('engines', ())):
                     t['engines'] = t.get('engines', []) + [{'candle_t': secs(row['candle_at']), 'heard_t': None, 'names': ['the setups that are not shown now'], 'away': True}]
@@ -439,7 +439,7 @@ class Keeper:
                 c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'late' WHERE trade_id = %s AND status = 'entering'", (t['trade_id'],))
                 met.append((t, f'Paper did not {"buy" if t["side"] == "long" else "sell"}: no price of its entry at {moment(when(due))} could be read.'))
                 return
-            if t['status'] == 'entering' and e and clock - e['t'] > LATE_SECONDS:       # an engine or EDGE was away between the signal and its entry: that price has passed (the check of 2026-12-31, ERRORS M1880)
+            if t['status'] == 'entering' and e and clock - e['t'] > LATE_SECONDS:       # an engine or EDGE was away between the signal and its entry: that price has passed (the check of 2026-12-31, ERRORS M1890)
                 c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'late' WHERE trade_id = %s AND status = 'entering'", (t['trade_id'],))
                 met.append((t, f'{skip_words("late", t["side"])[:-1]}, its entry was at {moment(when(e["t"]))}.'))
                 return
@@ -472,7 +472,7 @@ class Keeper:
             t = running.get(a.get('id'))
             if t is None:
                 continue
-            # each trade by itself: figures the table refuses, or that are not whole, cost no other trade, no signal and no message (the check of 2026-12-31, ERRORS M1886)
+            # each trade by itself: figures the table refuses, or that are not whole, cost no other trade, no signal and no message (the check of 2026-12-31, ERRORS M1896)
             for answer in (a, {'id': a['id'], 'error': 'its figures cannot be written'}):
                 mine = [], []
                 try:
@@ -676,7 +676,7 @@ def stale(part):
 
 
 def merged(parts, away):
-    """The answers of the engines as one. A ticker two of them read is told by the first, or by the other where the first is silent or more than a candle behind (the check of 2026-12-31, ERRORS M1881); it keeps the digits the first
+    """The answers of the engines as one. A ticker two of them read is told by the first, or by the other where the first is silent or more than a candle behind (the check of 2026-12-31, ERRORS M1891); it keeps the digits the first
     writes it with, and `engines`: how far each of them has read it, for which setups. `away`: whether a setup is of an engine that gave no answer."""
     tickers = {}
     for p in parts:

@@ -80,7 +80,7 @@ function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
 }
 
 interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
-/** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1886) */
+/** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1896) */
 const ruled = (ask: AskRule): Rule | string => { try { return ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }) } catch (e) { return `It cannot be read: ${(e as Error).message}` } };
 export class Setups {
   private readonly room: Room; private readonly reads = new Map<string, { sides: (object | null)[]; /** its signals are read from here on */ back: number; read: Read }>();
@@ -195,7 +195,7 @@ export class Setups {
     const five = this.room.coins.get(t.ticker)?.frames.get('5m'), f = five?.bars, run = five?.running; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
     if (!h) {
       const rule = ask && ruled(ask); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
-      // the first candle that opens 5 minutes after the close or later: its price is there once it has opened, not when it is over (ERRORS M1878)
+      // the first candle that opens 5 minutes after the close or later: its price is there once it has opened, not when it is over (ERRORS M1888)
       const go = t.signal_t + 2 * STEP, i = closedBy(f.t, 1, go) + 1, open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : run && run.t >= go ? { t: run.t, price: run.o } : null; if (!open) return { id: t.id };
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
       h = { side: rule.up > 0 ? 'long' : 'short', entry_t: open.t, stop, target, until: open.t + rule.hours * 3600 }; entry = { t: open.t, price: open.price, stop, target, emergency: null, until: h.until, close_tf: AT_TOUCH, dist_pct: Math.abs(open.price - stop) / open.price * 100, too_far: false };

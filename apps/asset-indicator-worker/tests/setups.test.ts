@@ -88,7 +88,7 @@ test('a signal is on the page until the next five minutes, with what was there w
   const wait = (await Q.exchange({ rules: [r], since: close, trades: [{ id: '1', ticker: A, setup: r.id, signal_t: sig.t, atr: sig.atr, extreme: sig.extreme, held: null }] }) as any).trades[0]; assert.deepEqual(wait, { id: '1' }, 'the candle it goes in at has not opened');
   q.set(close + STEP + 20); await q.look(); const b = await one(); assert.equal(b.rows[0].signal, false); assert.equal(b.signals.at(-1).t, close - STEP);
 });
-test('a trade is in as soon as the candle it goes in at has opened, at the price that candle keeps, and is followed though that candle is gone later (ERRORS M1878)', async () => {
+test('a trade is in as soon as the candle it goes in at has opened, at the price that candle keeps, and is followed though that candle is gone later (ERRORS M1888)', async () => {
   const [r, close] = OFTEN.filter(x => !x.entry.setup).flatMap(x => counted(x, end + 2 * 3600).at.map(t => [x, t] as const))[0], q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], close + 20), Q = new Setups(q.room), five = () => q.room.coins.get(A)!.frames.get('5m')!; await q.look();
   const sig = (await Q.exchange({ rules: [r], trades: [], since: close - 1 }) as any).signals.at(-1), ask = async (held: unknown = null) => (await Q.exchange({ rules: [r], since: close, trades: [{ id: '1', ticker: A, setup: r.id, signal_t: sig.t, atr: sig.atr, extreme: sig.extreme, held }] }) as any).trades[0];
   assert.deepEqual(await ask(), { id: '1' }); q.set(close + STEP + 6); await q.look(); const { entry, ...rest } = await ask(); assert.equal(entry.t, close + STEP); assert.deepEqual(rest, { id: '1' }, 'in, and nothing else to say of it yet');
@@ -98,7 +98,7 @@ test('a trade is in as soon as the candle it goes in at has opened, at the price
   const held = { side: r.entry.side, entry_t: entry.t, stop: entry.price * (r.entry.side === 'long' ? 1 : 2), target: r.entry.side === 'long' ? 1e9 : 1e-9, until: entry.until }, b = five().bars, k = b.t.indexOf(entry.t); for (const c of Object.values(b)) (c as number[]).splice(k, 1); b.l[k] = entry.price / 2;
   const gone = await ask(held); assert.equal(gone.error, undefined); assert.equal(gone.end.why, 'stop');
 });
-test('a close is judged once every coin and timeframe the rule reads has come, not on the older candle of the one that is behind (ERRORS M1879)', async () => {
+test('a close is judged once every coin and timeframe the rule reads has come, not on the older candle of the one that is behind (ERRORS M1889)', async () => {
   const [r, close] = OFTEN.filter(x => !x.entry.setup).map(x => ({ ...x, entry: { ...x.entry, conditions: [...x.entry.conditions, fig('ema', 'ema', 'above', -90, { ticker: BTC })] } })).flatMap(x => counted(x, end + 2 * 3600).at.map(t => [x, t] as const))[0], markets = [coin(BTC, 100, 500), coin(A, 101, 20)], q = await stand(markets, close + 20); let now_ = close + 20; const Q = new Setups(q.room, () => now_), got = async () => { const x = await Q.exchange({ rules: [r], trades: [], since: close - 1 }) as any; return [x.signals.map((y: any) => y.t + STEP), x.rows[0].signal] };
   Object.assign(q.r.h, hashes(markets[0], close - 30, { contractLate: 0 })); await q.look(); assert.deepEqual(await got(), [[], false], 'BTC is behind');
   now_ = close + 130; assert.equal((await got())[0].length <= 1, true); now_ = close + 30; q.set(close + 30); await q.look(); assert.deepEqual(await got(), [[close], true]);
@@ -127,7 +127,7 @@ test('the door: a rule that cannot be followed says so and costs no other, a wro
   assert.equal((await ask('/v1/setups', {}, 'x'))[0], 401); assert.equal((await ask('/v1/setups', { rules: 1 }))[0], 422); assert.equal((await ask('/v1/setups/none', {}))[0], 404); assert.equal((await ask('/v1/setups/bars', { ticker: 'CRYPTO:NONE' }))[0], 404);
   const order = { ...OFTEN[0], id: 'order', entry: { ...OFTEN[0].entry, enter: { away_atr: -1, within: 4 } } }, [status, x] = await ask('/v1/setups', { rules: [order, { ...OFTEN[0], coins: ['CRYPTO:NONE', A] }], trades: [], since: now - DAY });
   assert.equal(status, 200); assert.deepEqual(Object.keys(x.errors), [`${A}|order`, 'CRYPTO:NONE|ema']); assert.match(x.errors[`${A}|order`], /waiting order/); assert.equal(x.rows.length, 1); assert.deepEqual(x.tickers.map((t: any) => [t.ticker, t.error]), [[A, null], ['CRYPTO:NONE', 'it is not read']]);
-  // one that is broken costs no other row, and no trade of another (ERRORS M1886)
+  // one that is broken costs no other row, and no trade of another (ERRORS M1896)
   const broken = { ...OFTEN[0], id: 'broken', entry: { ...OFTEN[0].entry, conditions: [null] } }, wait = (id: string) => ({ id, ticker: A, setup: id, signal_t: now - DAY, atr: 1, extreme: 1, held: null }), [fine, y] = await ask('/v1/setups', { rules: [broken, OFTEN[0]], trades: [wait('broken'), wait(OFTEN[0].id)], since: now - DAY });
   assert.equal(fine, 200); assert.deepEqual(Object.keys(y.errors), [`${A}|broken`]); assert.equal(y.rows.length, 1); assert.ok(y.trades[0].error && !y.trades[0].entry); assert.ok(y.trades[1].entry);
   const [, bars] = await ask('/v1/setups/bars', { ticker: A }); assert.equal(bars.n, bars.c.length); assert.equal(bars.step, STEP);

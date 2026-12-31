@@ -248,7 +248,7 @@ export function start(api: Api & AiApi) {
     else { void history(); if (trades || !same('settings')) drawTrades(); else { if (!same('totals')) drawKpis(); if (!same('running')) { holding($('#ot'), drawOpen); const t = allTrades().find(q => String(q.id) === st.trade); if (t?.status === 'open') facts(null, t) } } if (trades || candle || broken) void chosen() }
     if (!candle && shownKey) { const f = tick(shownKey)?.forming; if (f) chart.tick(f) }
   }
-  /* a list drawn anew under a finger or a pressed button takes the press with it (KS-10, ERRORS M1883): a state that comes meanwhile waits until it is let go, at most PRESS_MS */
+  /* a list drawn anew under a finger or a pressed button takes the press with it (KS-10, ERRORS M1893): a state that comes meanwhile waits until it is let go, at most PRESS_MS */
   const PRESS_MS = 8000; let pressing = 0, letGo: (() => void) | null = null; const lists = '#tw,#ot,#lt,.cond';
   document.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest?.(lists)) pressing = Date.now() }, true); for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (pressing) setTimeout(() => { pressing = 0; letGo?.(); letGo = null }, 0) }, true);
   const released = () => !pressing ? Promise.resolve() : new Promise<void>(ok => { letGo = ok; setTimeout(ok, Math.max(0, PRESS_MS - (Date.now() - pressing))) });
