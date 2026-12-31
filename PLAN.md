@@ -46,6 +46,12 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 - **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the active alerts of a site pass 3,000 (`/health` `alerts`), or
   the Telegram `slow` event on the evening publish.
 
+## ALERT-LINE-TOO-WIDE — an alert on a Flow indicator against a standard deviation of too few days (ERRORS M1941; found 2026-12-31)
+
+- **What is open:** the coins' indicators and Absorption refuse an alert whose line in standard deviations no candle can pass (`lab/deriv/alertOutputs.ts` `tooWide`). The Flow indicators with a Reference line (FL.., `calc/flow.ts` `refRead`, "Standard deviations" over "SD over the last (sessions)") have the same arithmetic: of n days one lies at most the root of (n - 1) deviations from their mean. With their first values (1 deviation of 120 days) it cannot happen; 2 deviations of 5 days can never ring.
+- **To do:** the same refusal in `apps/alert-worker/src/conditions.ts`, derived from the settings, with a test.
+- **Owner and trigger:** the Terminal's session; with the next change of `alert-worker`.
+
 ## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
 
 - **What:** only a sloped line with a point drawn after the last candle (a trend line into the future): its price on a

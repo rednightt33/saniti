@@ -85424,6 +85424,58 @@
     "76af13c48"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/UD1146",
+   "finding_id": "UD1146",
+   "title": "Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener",
+   "errors": [],
+   "finding": "FL903 on a share, DV16 and DV17 on a coin: the band (average of 20, 2 standard deviations, this candle counted in) against a plain count; which bars are full and marked; the two limits rest while the band is on; the words, the colour legend, a phone; an alert that follows the band and is named by it; the coins' board; the Screener's \"Selling absorbed above band\" and \"Buying absorbed below band\" against the pane, over 1, 3 and 5 days, and what is said of a stock with too few days.",
+   "fix_note": "EXEC UD1146",
+   "author_test": "By its author only: `derivatives_reference.test.ts`, `breakout_absorption.test.ts`, `alertCoin.test.ts`, `board.test.ts`, `apps/alert-worker/tests`, `apps/screener-table/tests/own.test.ts`, `derivatives_check.mjs` path 28.",
+   "recheck_action": "Read the pane of a share and of a coin on real figures against a count of its own; make an alert with the band and turn the band off and on; ask the Screener for the spike of a stock and look at its pane.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1146",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "8e1331b64"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1941",
+   "finding_id": "M1941",
+   "title": "An alert against a line in standard deviations that no candle can pass was taken and could never ring",
+   "errors": [
+    "M1941"
+   ],
+   "finding": "An alert \"beyond its reference line\" with Reference line Standard deviation, 2 deviations over the last 5 candles, was created like any other and stayed silent for good.",
+   "fix_note": "ERRORS M1941, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/coins.test.ts`, `shares.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1941",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "8e1331b64"
+   ],
+   "from": "fix"
   }
  ]
 }
