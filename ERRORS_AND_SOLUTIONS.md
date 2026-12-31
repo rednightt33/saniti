@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1718 — A runner job that had ended kept the runner locked for every session: Railway had dropped its end line (found 2026-12-31 by EXEC-AI-TRADER, whose approved migration waited 78 minutes)
+
+- **Symptom:** every start on orc-test-runner answered `RUNNER_BUSY 05a7ee25: its job has not finished; wait for JOB_EXIT` from 04:16 to 05:29 UTC. No job ran.
+- **Verified root cause:** that job (another session's) printed thousands of long lines at once. Railway keeps 500 lines a second of a service and said so in the log ("Messages dropped: 4428"); the wrapper's `JOB_EXIT` was among the dropped. The guard knew only the log. Railway itself said of the deployment `deploymentStopped: true`, its container `EXITED`.
+- **General class:** a check that takes the log for the job (M322: a job without `JOB_DONE`; M341, M415: lines in another order; M372: lines held back). It can hit every script that starts or waits for a runner job, whatever the job prints.
+- **Solution (permanent):** `runner_guard.sh` `stopped`: `railway service status --json` says whether the latest deployment's container has stopped, and `runner_free` believes that beside the log. `run_job.sh` and `run_terminal_check.sh` stop waiting on it too, and `run_job.sh` says `JOB_END_LOST` where a log has no end line. Watched on a job of 27 seconds: `INITIALIZING` to `DEPLOYING` read stopped true with another status, the running job `SUCCESS` with stopped false (15 times of 15), the ended one `SUCCESS` with stopped true; so both are asked for.
+- **Covers:** every job whose end line is missing, for whatever reason. **Not:** the dropped lines themselves (a job that prints much numbers its lines, and its reader checks that they are whole), and a session that runs the older script until it merges `main`.
+- **Status:** FIXED 2026-12-31 (the user: "ok, perbaiki pengamannya"). Tests: `scripts/tests/test_run_job_guard.py`.
+- **Lesson:** what somebody waits for is asked of the one who knows it. A wait that goes on is looked into after minutes, not after an hour.
+
 ### M1716 — After a move of `live` the Screener's engine made its table without the figures of three pages: it asked while the older terminal-api still answered (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the engine's log, two minutes after the move; the live site put right by a second start; fixed in `2c441ecbb`, on `main` since 2026-12-30 (`44d3e9935`): the engine takes it with an upload made after that; tested by its author only)
 
 - **Symptom:** `screener-table` on `4355db7fa`, 17:22:41 UTC: "The Broker P&L file index: terminal-api answered 403 (gateway_only)", the same for Sector Analysis and the Leaderboard; the table in use at 17:23:31 has 17,730 series, as before, and none of the 18 new indicators has a figure. Ten and twelve minutes later nothing more was asked.

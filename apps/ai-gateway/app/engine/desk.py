@@ -538,7 +538,7 @@ class Desk:
 
     async def signals(self, c, acc, a, closed, coins, catalog):
         """the entry rule of a strategy came true: one signal a coin, with the figures it was judged on, and the engine's own decision to go in, which the next look carries out as it does the AI's (`open`).
-        One its AI has not launched is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
+        One its AI has not launched, or not on that coin, is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
         s = await self.one(c, 'SELECT * FROM ai_trader.strategy WHERE strategy_id = %s', a['strategy_id'])
         e, d = s['entry'], rules.sign(s['entry']['side'])
         rows, lines = [], alarms.lines_of(e)
@@ -558,8 +558,9 @@ class Desk:
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
             # the gate: only what came true at this very close, and only while EDGE can still go in when its tests do
             kept_out = 'not_new' if x['was'] else None if in_time(self.now(), closed) else 'edge_late'
-            held = not kept_out and s['launched'] and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
-            if kept_out or not room or not s['launched'] or held:
+            on = s['launched'] and (s['launched_on'] is None or t in s['launched_on'])
+            held = not kept_out and on and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
+            if kept_out or not room or not on or held:
                 await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", (kept_out or ('no_room' if not room else 'held' if held else 'not_launched'), self.now(), signal))
                 continue
             if not atr:                                     # the ring stays untold, so its AI is called for it
