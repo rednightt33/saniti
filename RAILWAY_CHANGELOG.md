@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE, the eleven findings of the code review (ERRORS M1930 to M1940); `asset-indicator-worker` `5aaacec2` and `edge-bff` `0206d325`, both on `568c5c0d5`
+
+- **The user's go:** "Pasang ke beta", to "Mau saya pasang 11 perbaikan ini ke beta?" (asked with the order, that both start again for a moment, that the live site does not change and the database needs nothing).
+- **Sync:** `main` at `36c6fc68e` (the AI trader engine's session, its services recorded below), merged before; the beta ran `7c5f4dff9` (`9cb1584e`); nothing was waiting.
+- **1. `asset-indicator-worker` `5aaacec2`** (it was `e577c99a`), CLI upload, SUCCESS 17:20 UTC. **2. `main` to `568c5c0d5`: `edge-bff` `0206d325`** (it was `9cb1584e`), SUCCESS 17:21 UTC, `/version` read back, `/ready` 200. Every other service skipped the push; the live site
+  (`f2f7c047d`) is not touched. No migration, no variable.
+- **Before it:** 76 tests of the two services' seam and 17 of the worker's rows on the merged code, 122 of the page, its look check; the worker on the real files and Redis-Assets, read only: 15 rows without an error, the futures figures of the 13 that read any 0.3 to 5.3 minutes old, and no figure
+  missing in 1,643 candles of 5 minutes of each of the seven coins.
+- **Read back 17:23 UTC:** the seven coins at the candle of 17:15, no engine told as stopped; every row read since 17:21:51 (the worker had started two minutes before); the four stored trades unchanged, none marked as taken back; no message of a strategy sent.
+- **Way back:** `e577c99a` and `9cb1584e`, both together.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a launched coin is judged with every count, not at the launch alone (ERRORS M1929); `ai-trader-engine` `b58b6dab` and `ai-gateway` `2d6c9e04` on `931b6a7ad`
 
 - **The user's go:** "Ok, buat dan pasang pemeriksaan 20/80 harian", to "Boleh saya buat dan pasang pemeriksaan 20/80 harian ini di `ai-trader-engine` dan keterangannya di jurnal AI (`ai-gateway`), keduanya di dev?" (asked with the cause, what it covers and does not, the risks and how it would be tested).

@@ -26021,7 +26021,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
-### M1940 — A drag on the chart was cut when a new state came (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1940 — A drag on the chart was cut when a new state came (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** moving or stretching the chart of the Strategy Monitor stopped under the pointer at the next state, five seconds at most; the button was still down.
 - **Root cause (verified: the test below fails without the fix):** `chart.show` bound the shared gestures anew at every drawing (`shared/chart-zoom.ts` `dateZoom`), and the new binding knows nothing of a drag under way. Since ERRORS M1928 the price of every AI coin moves at every state, so the chart is drawn again every five seconds and not only at a candle's close.
@@ -26030,7 +26030,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** look check part `drags` (on the code before, the chart stood still after the new state); `terminal/tests/data/date_zoom_auto.test.ts`
 - **Not covered:** the date charts of the other pages, should their data ever change every few seconds.
 
-### M1939 — Trading settings showed too low a risk for a coin (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1939 — Trading settings showed too low a risk for a coin (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** with 8% saved, 3 typed read "3.75% on ETH", and a trade would have risked 5%.
 - **Root cause (verified: the test below fails without the fix):** the server sent the coin's share after the most of a setting (10%) had cut it, and the page counted on with it.
@@ -26039,7 +26039,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_the_risk_of_a_trade_is_the_one_its_ai_chose_for_that_coin`
 - **Not covered:** nothing known.
 
-### M1938 — An open trade nobody could follow was told once and never again (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1938 — An open trade nobody could follow was told once and never again (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** followed again and lost once more, its stop was watched by nobody and nothing said so.
 - **Root cause (verified: the test below fails without the fix):** the message had one id a trade, and the outbox keeps one message of an id.
@@ -26048,7 +26048,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_an_open_trade_nobody_can_follow_is_told_after_a_quarter_of_an_hour`
 - **Not covered:** an EDGE that starts again while a trade is lost tells it once more.
 
-### M1937 — A row its engine could not read stood with old figures for ever (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1937 — A row its engine could not read stood with old figures for ever (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** its score, its price and even its "Buy" stayed for as long as the engine could not judge it, and the page said "Live".
 - **Root cause (verified: the test below fails without the fix):** ERRORS M1915 kept the last row for an engine that has just started, without an end.
@@ -26057,7 +26057,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_row_that_cannot_be_read_right_now_stands`, `strategy_monitor/tests/view.test.ts`, look check part `held`
 - **Not covered:** Telegram does not tell it.
 
-### M1936 — "Futures figures are back" was told when there were none left (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1936 — "Futures figures are back" was told when there were none left (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** a contract whose rows had left Redis-Assets altogether was told as back, and the page's warning went.
 - **Root cause (verified: the test below fails without the fix):** the worker answered null, "it has none", and `contracts()` took whatever was not late for good.
@@ -26066,7 +26066,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_futures_figures_that_are_gone_altogether_are_not_back`, `tests/setups.test.ts` ("gone from Redis-Assets")
 - **Not covered:** a contract that never had a figure its rule reads: the rule gives no signal, and nobody says so.
 
-### M1935 — The futures warning did not ask which figures a rule reads (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1935 — The futures warning did not ask which figures a rule reads (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** with the long/short accounts of ETH away for 15 minutes a strategy that reads funding alone was said to give no signal, though it could; funding away was not told at all.
 - **Root cause (verified: the test below fails without the fix):** one moment was kept for a coin's whole contract, of the newest candle that had both open interest and the accounts.
@@ -26075,7 +26075,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/setups.test.ts` ("how old the futures figures are that its own rule reads", "seen from its own formula"), `test_only_the_rule_whose_own_figures_stopped_is_named`
 - **Not covered:** the spot takers: a coin may stand without a spot trade for a while, and that is not told apart from a feed that stopped.
 
-### M1934 — That futures figures stopped could be lost with a failed write (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1934 — That futures figures stopped could be lost with a failed write (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** the database refused the exchange that was to tell it, and the message never came.
 - **Root cause (verified: the test below fails without the fix):** `contracts()` remembered what it told before the transaction was written: what ERRORS M1915 had corrected for two other messages.
@@ -26084,7 +26084,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_that_futures_figures_stopped_is_told_again_where_its_write_was_taken_back`
 - **Not covered:** nothing known.
 
-### M1933 — A feed that stood still was told as "nobody traded the coin" (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1933 — A feed that stood still was told as "nobody traded the coin" (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** where the candles stopped after a signal, Telegram and the table said that nobody had traded the coin in the minutes after it, which nobody knew.
 - **Root cause (verified: the test below fails without the fix):** the reason was taken from the clock alone: no entry and no error is also what an engine answers whose candles do not come.
@@ -26093,16 +26093,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_a_feed_that_stops_after_a_signal_is_not_a_coin_nobody_trades`, `test_a_coin_nobody_trades_after_its_signal_is_not_bought_hours_later`
 - **Not covered:** the strategy-worker does not say how far its feed goes on without a trade, so a HYPE nobody trades for 20 minutes is told as not read.
 
-### M1932 — Merah's signals were marked as taken back while its engine started (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1932 — Merah's signals were marked as taken back while its engine started (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** after every start of the strategy-worker its signals of the last three days were written as taken back, until it had read its candles; the page said that the candles were corrected.
 - **Root cause (verified: the test below fails without the fix):** `known()` judged by the coin as it is shown, which another engine reads since ERRORS M1917, and an engine that has read nothing gives no signals.
 - **Class:** KS-27. The same on the page: the minute an AI strategy goes in was counted from the shown candle.
 - **Solution (permanent):** a signal is judged by the candle of the engine its setup is of (`own`), and so is the minute it goes in.
 - **Test:** `test_an_engine_that_answers_without_a_candle_stands_where_it_stood`, `test_when_a_signal_goes_in_is_told_by_its_own_engines_candle`
-- **Not covered:** nothing known. A mark set that way is taken off by the first reading that gives the signal again; the rows of the beta were not read for it.
+- **Not covered:** nothing known. A mark set that way is taken off by the first reading that gives the signal again; none stood on the four trades of the beta on 2026-12-31 17:22 UTC.
 
-### M1931 — An engine that answered without a candle was never told as stopped (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1931 — An engine that answered without a candle was never told as stopped (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** a strategy-worker that had started again and could not read its files answered with no candle; Telegram said nothing, while the other engine read HYPE on.
 - **Root cause (verified: the test below fails without the fix):** `Keeper.engine` left out the engines without a candle when it looked for the one that is behind.
@@ -26111,7 +26111,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_an_engine_that_answers_without_a_candle_stands_where_it_stood`
 - **Not covered:** nothing known.
 
-### M1930 — No chart of HYPE could be drawn while Merah's engine was silent (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the branch; tested by its author only)
+### M1930 — No chart of HYPE could be drawn while Merah's engine was silent (found 2026-12-31 by a review of its own code the user ordered (`/code-review`); fixed in `76af13c48`, on the beta since 2026-12-31 17:21 UTC (`568c5c0d5`); tested by its author only)
 
 - **Symptom:** with the strategy-worker away every chart of HYPE said that the candles could not be read, those of the AI strategies and their trades too, though their own engine went on.
 - **Root cause (verified: the test below fails without the fix):** `candles()` asked the strategy-worker for the candles of every coin Merah watches; since ERRORS M1917 the coin's candle moves on with the other engine, so the kept answer was no longer the one asked for.
