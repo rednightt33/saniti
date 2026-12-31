@@ -32544,6 +32544,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Jurnal AI selalu muat (user 2026-12-31: "Ok", untuk perbaikan jurnal di `ai-gateway`)
+
+- [x] `ai-gateway`: bagian jurnal dijumlahkan di satu tempat; bagian yang paling tidak penting mengalah lebih dulu dan menyebut cara membuka sisanya (ERRORS M1887), `1eaf0747a`
+- [x] Tema, serah terima terakhir, kata pemilik, trade yang harus dinilai, dan tonggak tidak pernah mengalah
+- [x] Uji: 260 lulus, empat di antaranya jurnal yang sangat penuh; terpasang `cd01174b` (dev)
+- [x] Jurnal Claude 2, 6, 8, 9 dibuka utuh dari akunnya masing-masing
+
 ### Refleksi trade, wajib dan oleh AI utama (user 2026-12-31: "Lebih baik di-enforce saja di prompt biar main AI agent yang melakukan ibaratnya refleksi"; "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE")
 
 - **Asalnya:** ke-23 trade yang selesai sudah punya catatan, setengahnya dalam 2 menit, tetapi diminta hanya dalam satu baris. Dari 13 yang rugi, 5 berujung pada versi baru strateginya. Trade 14 mula-mula dicatat "arahnya salah"; sesudah pemilik minta tinjau ulang, ternyata stopnya terlalu dekat.

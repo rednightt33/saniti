@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, a journal of an AI trader always fits an answer (ERRORS M1887); `ai-gateway` `cd01174b` on `1eaf0747a`
+
+- **The user's go:** "Ok", to "Boleh saya buat dan pasang perbaikan jurnal itu di pintu AI (`ai-gateway`, dev)?" (asked with the cause, what gives way first, what never does, and how it would be tested).
+- **1. `ai-gateway` `cd01174b`** (it was `b56c276e`), CLI upload of `1eaf0747a`, SUCCESS 15:20 UTC, `/health` ok. No migration, no variable, no text of a scheduled task, no other service, no added cost.
+- **Before it:** the gateway's and the engine's 260 tests pass, four of them journals of 44 to 85 long rules.
+- **Read back:** the journals of Claude 2, 6, 8 and 9, all four refused earlier that day, open in full at the size asked by default, each with its theme, last handover, owner's words and launched strategies.
+- **Way back:** `b56c276e`.
+
 ## 2026-12-31 — ERRORS M1883, brokers named over several stocks as rows, and no note against its own table; `screener-table-beta` `9788515f` on `5025dcf13`
 
 The user: "boleh" (asked with what changes, and that the fix of the red CI goes to `main` with it).
