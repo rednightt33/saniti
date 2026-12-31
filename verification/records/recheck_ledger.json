@@ -83005,6 +83005,60 @@
     "30e4ad206"
    ],
    "from": "feature"
+  },
+  {
+   "run": "agent_20261231-own",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1854"
+   ],
+   "key": "agent_20261231-own/M1854",
+   "finding_id": "M1854",
+   "title": "Three indicators of the Terminal unknown to the Screener, the AI and the connector",
+   "finding": "Exhaustion, Breakout Quality and Absorption stood on the chart of a share and nowhere else: the Screener did not list them, the AI read other indicators for their words, the connector found nothing.",
+   "fix_commits": [
+    "6402a9c66"
+   ],
+   "fix_note": "ERRORS M1854, Solution",
+   "author_test": "By its author only: nine readings of 833 stocks against the Terminal's functions, tests/own.test.ts, the pages with real figures.",
+   "recheck_action": "For ten stocks, big and thin, the figure of each filter against the pane of the Terminal on the same day and settings; the words of traders in the AI Screener, in the chat over a chart with other settings and in the connector; a stock with a short history.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1854"
+  },
+  {
+   "run": "agent_20261231-own",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1855"
+   ],
+   "key": "agent_20261231-own/M1855",
+   "finding_id": "M1855",
+   "title": "A ranking beside its own event; a refusal that named another cause",
+   "finding": "\"Saham likuid yang jualannya paling banyak diserap hari ini\" gave no stock; \"kapan terakhir BBRI breakout terus breakoutnya bertahan?\" ended in \"cannot\".",
+   "fix_commits": [
+    "ec0bcc5e2"
+   ],
+   "fix_note": "ERRORS M1855, Solution",
+   "author_test": "By its author only: the refusal through the service with the model's own answer; tests/chat.test.ts, measure.test.ts.",
+   "recheck_action": "\"Yang paling ...\" of ten indicators that have an event and a number; \"kapan terakhir ..., lalu ...\" of one stock.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1855"
   }
  ]
 }

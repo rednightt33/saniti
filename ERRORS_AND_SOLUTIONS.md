@@ -28578,6 +28578,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** (1) asked for the stocks whose selling was absorbed most, the AI ranked by the amount and asked beside it for the event of the day: no stock of the 97 had both, where ten could have been told. (2) Asked when BBRI last broke out and held, it wrote the breakout and then the one that held, was refused twice with "ask for days with a filter of the kind number", and ended in "cannot".
+- **Verified root cause, two:** (1) the word is told to the model as its event ("diserap": `FL903.s1`), and no rule said that what is ranked needs no condition. (2) The calculator refused for "one after the other", the second reader for another reason, and the second one's words were sent (`src/chat.ts`): the model put right what was not wrong.
+- **General class:** (1) a superlative of anything that has both an event and a number (a volume spike, a squeeze, a divergence). (2) A refusal that names another cause than the one that stands in the way.
+- **Solution (permanent):** (1) the rule of `rank`: what is ranked gets no condition of its own, but one the question says; of no indicator by name. (2) The refusal of the calculator goes back where the condition is an event, and says the way out: the last thing that happened, alone.
+- **Covers:** every indicator with an event and a number; every condition over days that only the calculator can tell. **Not:** two different events in their order over the days of one stock, which stay asked of many stocks.
+- **Verified:** the refusal as the model gets it, through the service with the model's own first answer; `tests/chat.test.ts`, `measure.test.ts`. The two questions asked of the model again: see EXEC UD1105.
+- **Lesson:** a word that is an event must still be asked as "the most". Try each new indicator with "paling" and with "kapan terakhir".
+
+### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** Exhaustion, Breakout Quality and Absorption stood on the chart of a share on the beta. The new Screener did not list them; asked for "exhaustion", "fake breakout" or "retest", the AI read other indicators, and the connector's `find_indicators` found nothing.
+- **Verified root cause:** the three lie in a list of their own (`terminal/src/app/lab/shares/registry.json`), made so that the Terminal's beta changes nothing else. The Screener's catalog is another list, filled by hand, and no test held the one against the other.
+- **General class:** a list that must follow another one, and nothing that says so when it does not. The same was open for `indRegistry.json` and `flowRegistry.json`: six indicators there had no entry and no reason written.
+- **Solution (permanent):** one door for that whole list: an entry of `apps/screener-table/catalog.json` with `from: "terminal"`, read by the Terminal's own functions and the readings of its alerts (`shared/own-bar.ts`), in a group of figures with a name of its own, so the others are not worked out again. `scripts/tests/test_terminal_indicators_decided.py` fails for an indicator of any of the Terminal's lists for shares that has neither an entry nor a reason, and for a list it does not know. INDICATOR_BETA_TO_LIVE.md Part D is the procedure.
+- **Covers:** every indicator the Terminal gets for shares from now on, in any list. **Not:** the coins (DV20, DV21 are not asked of the chat over a coin's chart; asked of the user in EXEC UD1105), the live site (they are lab).
+- **Verified:** nine readings of 833 stocks of 23 December against the Terminal's functions: 0 different; 40 to 46 stocks with too few days have no figure; the name of the old figures is the same before and after (`f7953d8d20835dab`); `tests/own.test.ts` (7 tests).
+- **Lesson:** when a list gets a neighbour, write the test that compares them in the same commit.
+
 ### M1853 — The next resistance named on a running candle was the one of the candle after it (found 2026-12-31 by the agent while mending M1848; fixed in `30e4ad206`, on the beta; tested by its author only)
 
 - **Symptom:** BBCA (made up), a running day in a falling market: "Resistance 12,225" stood on the chart, the price closed over it and no breakout came; the day itself had to pass 12,350.
