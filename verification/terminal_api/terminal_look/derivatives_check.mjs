@@ -553,6 +553,19 @@ const paths = {
       feed.push([day(top + 100)]); const rose = await wait(/Breakout up/); feed.push([day(top - 200)]); const fell = await wait(/No breakout/); console.log(`     a share: over the level ${rose} ms, back ${fell} ms`); check('a share\'s breakout follows its running day', top > 0 && [rose, fell].every(x => x !== null && x < 4000), [calm, fell, rose, await told()]); check('no error on the page (a share\'s live breakout)', !q.errors.length, q.errors); await q.context.close();
     } finally { feed.on = false; state.extra = kept }
   },
+  /* ERRORS M1857: a coin's Exhaustion and a share's have one name, and the menu took the other one. Every row the menu offers is pressed, on a coin and on a share: what comes on the chart is that row's own indicator */
+  async 'every row of the menu can be added'() {
+    await Promise.all([['CRYPTO:BTC', 'a coin'], ['CRYPTO:TRX', 'a coin without a Binance spot pair'], ['BBRI', 'a share']].map(async ([ticker, of]) => {
+      const { page, errors, context } = await open({ ticker, tf:'D', list:[] }); await page.click('#indBtn'); await page.waitForSelector('#indMenu:not([hidden])'); await page.click('#indMenu [data-g="all"]');
+      const rows = await page.evaluate(() => [...new Set([...document.querySelectorAll('.im-row:not(.na) [data-add]')].map(b => b.dataset.add))].filter(id => id !== 'VOL'));
+      const seen = []; for (const id of rows) { seen.push(await page.evaluate(async id => { const on = () => [...document.querySelectorAll('.ind-row[data-def]')], was = new Set(on()), n = () => document.querySelector(`.im-row[data-id="${id}"] em`)?.textContent ?? '';
+        document.querySelector(`.im-row[data-id="${id}"] [data-add]`).click(); const now = on().filter(r => !was.has(r)), said = document.querySelector('.im-toast').textContent, count = n(), name = document.querySelector(`.im-row[data-id="${id}"] .nmt`).textContent;
+        const def = now.map(r => r.dataset.def).join(); now.forEach(r => r.querySelector('[data-act="del"]')?.click()); for (let k = 0; k < 20 && on().length > was.size; k++) await new Promise(ok => setTimeout(ok, 10)); return { id, name, said, count, def, left:on().length - was.size } }, id)); }
+      const bad = seen.filter(x => x.said !== `${x.name} added` || x.count !== '1 on chart' || !x.def || x.left), by = Object.fromEntries(seen.map(x => [x.id, x.def]));
+      check(`${of}: each of its ${rows.length} rows comes on the chart when it is pressed`, rows.length > 60 && !bad.length, bad.slice(0, 6));
+      check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? by.FL901 === 'FL901' && by.FL902 === 'FL902' && by.FL903 === 'FL903' : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
+      check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
+  },
 };
 const only = process.env.PATHS?.split(',').map(Number);
 const run = Object.entries(paths).filter((_, i) => !only || only.includes(i));

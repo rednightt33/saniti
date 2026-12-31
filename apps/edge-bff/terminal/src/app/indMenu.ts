@@ -26,6 +26,9 @@ import { FLOW_TEXTS } from '../data/flowMeaning';
 /** na: listed but not available on this instrument, with the words that say why: the row is muted and nothing on it can be
     pressed (EXEC-CRYPTO-PAGES T2, the user 2026-12-25) */
 export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[]; key?: string; outs?: string[]; na?: string; why?: string }
+/** ERRORS M1857: the id the chart holds a row's indicator under (indicators.ts DEFS): a Flow indicator's own code, any other's registry key. Never its name: a coin's
+    Exhaustion (DV20) and a share's (FL901) have the same one, and the menu added whichever stood last in the list */
+export const chartId = (i: { id: string; key?: string }): string => i.key || i.id;
 /** an instrument without broker data (a coin, a bond): what its Flow rows, families and headings say */
 export const NO_FLOW = 'IDX stocks only';
 export const NO_FLOW_WHY = 'Broker flow data exists for IDX stocks only.';
@@ -184,7 +187,7 @@ export function initIndMenu(ctx: Ctx) {
   const countEl = dlg.querySelector('.im-count') as HTMLElement;
   const tip = document.createElement('div'); tip.className = 'im-tip'; tip.hidden = true; document.body.appendChild(tip);
 
-  const onChart = (i: MenuItem) => i.kind === 'Base' ? (volCtl.removed ? 0 : 1) : Ind.byName[i.name] ? Ind.countOf(Ind.byName[i.name]) : 0;
+  const onChart = (i: MenuItem) => i.kind === 'Base' ? (volCtl.removed ? 0 : 1) : Ind.countOf(chartId(i));
   const view = (g: string, q: string) => g === 'chart' && !q.trim() ? items.filter(i => onChart(i) > 0) : visibleItems(items, g, q, favs);
   const navHtml = () => {
     const b = (id: string, label: string, n: number, cls = '', ico = '', off = '') => off
@@ -333,8 +336,7 @@ export function initIndMenu(ctx: Ctx) {
     // track guest (decision 1 of 2026-11-19): an indicator the principal does not hold opens the box (locked.ts)
     if (locked(i)) { askLocked({ kind:i.kind === 'Flow' ? 'flow_indicator' : 'indicator', id:i.id, name:i.name }); return }
     if (i.kind === 'Base') { if (volCtl.removed) volCtl.setRemoved(false); note(volCtl.removed ? `${i.name} could not be added` : `${i.name} is on the chart`) }
-    else if (Ind.byName[i.name]) { const before = Ind.countOf(Ind.byName[i.name]); Ind.add(Ind.byName[i.name]);
-      note(Ind.countOf(Ind.byName[i.name]) > before ? `${i.name} added` : `${i.name} could not be added`) }
+    else { const id = chartId(i), before = Ind.countOf(id); Ind.add(id); note(Ind.countOf(id) > before ? `${i.name} added` : `${i.name} could not be added`) }
     render();
     (list.querySelector(`.im-row[data-id="${CSS.escape(i.id)}"]`) as HTMLElement | null)?.focus({ preventScroll:true });
   };
