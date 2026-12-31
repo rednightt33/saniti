@@ -5,6 +5,8 @@ import { SAME, isOwnFig, measureOf, type MeasureAsk } from './measure.ts';
 import { readOf, type DaysRead, type On, type ReadCond } from './on-chart.ts';
 import { ownOf } from './listed.ts';
 import { DAY } from './keys.ts';
+import { countedBack, daysOfIt, firstOf, unread } from './said-in.ts';
+import { lengthOf, settingsIn } from './sums.ts';
 import type { Words } from './marks.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
 import { OF_DAYS, OWN_FIGS, PERS, TELLS, WHICHES, type OwnFig, type Tell } from '../../edge-bff/shared/measure.ts';
@@ -37,8 +39,14 @@ export function readMeasure(said: Said, cat: Cat, S: Screener, heard: string, o:
   // beside conditions, or by the week, "change" is how far the price moved, and an indicator was taken for it without a word (ERRORS M1948); by itself it is the way of that figure
   if (tell === 'change' && F && !Object.hasOwn(SAME, F.i) && (conds.length || !blank(m.per) || !blank(m.against))) no('measure.tell', `"change" is how far the price moved, and ${(cat.indicators.find(x => x.id === F.i) as { n?: string } | undefined)?.n ?? F.i} is written in figure. How far that figure moved is told of all its days as one: write conditions [] and per and against null. Or take tell "last", "average", "lowest" or "highest" for it, or figure null for the price.`);
   if (!own && !F && !one && !OF_DAYS.has(tell) && !['change', 'together', 'last'].includes(tell) && TELLS.includes(tell)) no('measure.figure', `The ${tell} of what? Write in figure the number that is measured: {"i":"I13","f":"n1","set":[],"broker":null}, or i "price", "volume", "value", "from_peak".`);
-  const picked = on?.from && on.to && !o.timed && blank(m.from) && blank(m.to) ? { from: on.from, to: on.to } : {}, measure = measureOf({ of, fig: tell === 'last' && !F && !own && !one ? { own: 'price' } : fig, tell, per: blank(m.per) ? null : String(m.per).trim().toLowerCase(), which: blank(m.which) ? null : String(m.which).trim().toLowerCase(), from: blank(m.from) ? null : m.from, to: blank(m.to) ? null : m.to, against: blank(m.against) ? null : name(m.against, 'measure.against'), ...(whose ? { whose } : {}), ...picked }, ask, S);
-  const read1 = over ? hereRead(S, ask, measure, over.tf) : null; return { ask, measure, note: all.note, ...(read1 ? { read: read1 } : {}) };
+  const picked = on?.from && on.to && !o.timed && blank(m.from) && blank(m.to) ? { from: on.from, to: on.to } : {}, back = Object.keys(picked).length || !blank(m.from) || !blank(m.to) ? null : stretchOf(S, o.q, [...conds, ...(isOwnFig(fig) ? [] : [fig])]), measure = measureOf({ of, fig: tell === 'last' && !F && !own && !one ? { own: 'price' } : fig, tell, per: blank(m.per) ? null : String(m.per).trim().toLowerCase(), which: blank(m.which) ? null : String(m.which).trim().toLowerCase(), from: blank(m.from) ? null : m.from, to: blank(m.to) ? null : m.to, against: blank(m.against) ? null : name(m.against, 'measure.against'), ...(whose ? { whose } : {}), ...picked, ...(back ? { from: back.from } : {}) }, ask, S);
+  const read1 = over ? hereRead(S, ask, measure, over.tf) : null; return { ask, measure, note: back ? unread(all.note, back.said) : all.note, ...(read1 ? { read: read1 } : {}) };
+}
+/** A stretch of time the question counts back ("3 bulan terakhir") and the form was not given: "hari asing beli paling besar di BBCA 3 bulan terakhir" was counted since 2025, under a note that three months were read as 20 days (ERRORS M1952). Not where a figure or a condition
+    is itself of about so many days, for then it is said of that one */
+function stretchOf(S: Screener, q: string, cs: readonly Cond[]): { said: NonNullable<ReturnType<typeof countedBack>>; from: string } | null {
+  const said = countedBack(q); if (!said || !S.bars) return null; const n = daysOfIt(said), near = (x: number | undefined) => !!x && x > 1 && Math.abs(x - n) <= Math.max(0.1 * n, said.unit === 'day' ? 0 : 1); if (cs.some(c => c.dates || c.with?.c.dates || near(c.n) || near(c.w) || near(lengthOf(settingsIn(S.ind(c.i), c))))) return null;
+  const last = cs.some(c => S.ofBrokers(c) || S.summed(c)) && S.flows ? S.flows.last : S.bars.days.at(-1)!; return { said, from: firstOf(said, S.bars.days, last) };
 }
 const EMPTY = { v2: null, within: null, second: null, pick: null, change: 0, average_of: null, value_of: null, by: null, past: null, group: null, dates: null, minus: null, per: null, times: null, after: null, ago: null };
 const kindOf = (S: Screener, c: Cond): string => (S.ind(c.i) as any).f.find((f: any) => f.k === c.f).kind;

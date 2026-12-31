@@ -2,7 +2,7 @@
    tinggal tambahin komennya sama seperti opsi 10"), on an invented market: what is marked is what the answer's own table says, every remark is worked out by hand here, and none of it reaches the connector. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { after, test } from 'node:test';
 import { setLogSink } from '../../screener-worker/src/log.ts';
-import { loadConfig } from '../src/config.ts'; import { createService } from '../src/server.ts'; import { notable, onlyRemark, remarkIn, remarked, remarksOf } from '../src/remarks.ts'; import { sinceIn } from '../src/inventory.ts';
+import { loadConfig } from '../src/config.ts'; import { createService } from '../src/server.ts'; import { notable, onlyRemark, remarkIn, remarked, remarksOf } from '../src/remarks.ts'; import { sinceIn } from '../src/inventory.ts'; import { headOf, titleOf } from '../src/words.ts';
 import { market } from './market.ts'; import { KEY, envFor, startTerminal } from './terminal.ts';
 
 setLogSink(() => {}); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-remarks-')), M = market({ stocks: 8, brokerDays: 60, bars: 260, tradeDays: 60 }), term = await startTerminal(M.files), env = envFor(term.url, dir); Object.assign(process.env, env); fs.mkdirSync(path.join(dir, 'tables')); Object.assign(env, { OPENROUTER_API_KEY: 'k'.repeat(20), SCREENER_TABLE_ASK_USD: '1' });
@@ -66,4 +66,23 @@ test('brokers\' inventory: each line is that broker\'s lots bought minus sold on
 test('none of it is told by the connector: no inventory by its form, nor by a table sent back to it', async () => {
   const t = t0(), r = await says(`broker inventory ${t}`, T([t], F('FL23'))), x = await post('/v1/said/measure', { ask: r.ask, table: r.table }); assert.equal(x.status, 400); assert.doesNotMatch(JSON.stringify(x.body), /"lines"|"chart"/); const y = await post('/v1/said/measure', { ask: r.ask, table: { shape: 'figures', figures: r.table.figures, inventory: { codes: ['YP'] } } }); assert.equal(y.status, 400);
   const m = await says('kapan asing beli paling besar, kasih remark', P('highest', F('fnet', ['window=1 day']))), z = await post('/v1/said/measure', { ask: m.ask, measure: m.measure }); assert.equal(z.status, 200); assert.doesNotMatch(JSON.stringify(z.body), /"marks"|"remarks"|"beside"/);
+});
+
+test('whose clients are asked about has its panel too: the two sides add up to everybody\'s, read from other files; never the averages of the price in its place without a word (ERRORS M1953)', async () => {
+  const of = async (clients: string) => says(`tunjukkan ${clients} lewat institusi`, P('when', null, { per: 'period' }) && { ...P('when', null, { per: 'period' }), conditions: [C('FL11', 'above', 0)].map(c => ({ ...c, set: ['who=Institutions', 'window=1 day', ...(clients ? [`clients=${clients}`] : [])] })) }), [all, foreign, domestic] = [await of(''), await of('Foreign clients'), await of('Domestic clients')], pane = (r: any) => { assert.equal(r.kind, 'measure', JSON.stringify(r).slice(0, 400)); assert.equal(r.beside.panes.length, 1); assert.equal(r.beside.over.length, 0); return new Map(r.beside.d.map((d: string, k: number) => [d, r.beside.panes[0].lines[0].v[k]] as const)) };
+  assert.match(foreign.beside.panes[0].s, /Institutions, Foreign clients/); const [a, f, d] = [pane(all), pane(foreign), pane(domestic)] as Map<string, number | null>[]; let n = 0, told = 0; for (const [day, x] of a) { const y = f.get(day), z = d.get(day); if (typeof x !== 'number' || typeof y !== 'number' || typeof z !== 'number') continue; n++; if (Math.abs(y - x) > 0.01) told++; assert.ok(Math.abs(x - y - z) < 2e-3 * Math.max(1, Math.abs(y), Math.abs(z)), `${day}: ${x} is not ${y} + ${z}`) } assert.ok(n > 40, String(n)); assert.ok(told > 20, 'a side is not everybody');
+  // the days it marks are days on which that very panel stands above 0
+  for (const m of foreign.beside.marks) assert.ok((f.get(m.to) as number) > 0, m.to);
+});
+
+test('a stretch the question counts back is what is counted, where the form left it out; its note tells no other one (ERRORS M1952)', async () => {
+  const q = 'tandai hari asing beli bersih di saham ini', bare = { ...P('when', null, { per: 'period' }), conditions: [{ ...C('fnet', 'above', 0), set: ['window=1 day'] }], note: 'Hari ditandai saat net buy asing positif; 2 minggu terakhir dibaca 20 hari terakhir.' }, last = S().flows!.last, back = (n: number) => new Date(Date.parse(last) - n * 864e5).toISOString().slice(0, 10);
+  const two = await says(`${q} 2 minggu terakhir`, bare); assert.equal(two.measure.from, back(13)); assert.equal(two.note, 'Hari ditandai saat net buy asing positif.'); assert.ok(two.names[0].m.groups.every((g: any) => g.to >= back(13))); const D = S().bars!.days.filter(d => d <= last);
+  assert.equal((await says(`${q} 7 hari terakhir`, bare)).measure.from, D.at(-7)); assert.ok(!(await says(q, bare)).measure.from, 'nothing is named'); assert.equal((await says(`${q} selama 2 minggu terakhir`, { ...bare, measure: { ...bare.measure, from: D.at(-20) } })).measure.from, D.at(-20), 'the form has its own');
+  // said of the figure itself, or of two stretches held together: left as it is
+  assert.ok(!(await says('kapan net buy asing 5 hari terakhir di atas nol', { ...bare, conditions: [{ ...C('fnet', 'above', 0), set: ['window=5 days'] }] })).measure.from); assert.ok(!(await says(`${q} 1 minggu terakhir dibanding 3 minggu terakhir`, bare)).measure.from);
+});
+
+test('a setting that says which figure it is stands beside the name also where it is the usual one: "Buy/sell ratio 83%" is the foreigners\' share of the buying (ERRORS M1954)', async () => {
+  const s = S(); let n = 0; for (const i of (s as any).inds.values()) { const f = i.f.find((f: any) => f.kind === 'number'); if (!f) continue; for (const p of i.p) if (/^(?:ratio|side|measure|line)$/.test(p.k)) { n++; const c = { id: 'c1', i: i.id, f: f.k, op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(i.p.map((q: any) => [q.k, q.d])), sh: 0, br: '', two: 0, pick: '', tf: 'daily' } as any; for (const x of [headOf(c, i).sub, titleOf(c, i)]) assert.ok(x.includes(p.o[p.d].t), `${i.id}: ${x}`) } } assert.ok(n >= 5, String(n));
 });

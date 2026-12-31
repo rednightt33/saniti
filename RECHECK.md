@@ -348,8 +348,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1141` | What each broker holds, and a row for each broker in each stock | `b3a180b21`, `7078c5d4f`, `b2c151152` | beta |
-| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | branch |
-| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | beta |
+| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 
 ## Menunggu uji ulang: 1932 item
 
@@ -726,7 +726,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 19 | 0 | 19 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 23 | 0 | 14 | 9 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 23 | 0 | 23 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4501,15 +4501,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | beta | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | beta | M1884 | 0 |
 | `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563`, `94e0952e7` | beta | M1889 | 0 |
-| `agent_20261231-review/M1949` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1949 | 0 |
-| `user_20261231/M1942` | The whole card in place of the patterns asked for | `eafd07808` | branch | M1942 | 0 |
-| `user_20261231/M1943` | A chosen text without its answer | `eafd07808` | branch | M1943 | 0 |
-| `user_20261231/M1944` | A broker’s foreign clients at a loss | `eafd07808` | branch | M1944 | 0 |
-| `user_20261231/M1945` | A refusal that offers a refused question | `eafd07808` | branch | M1945 | 0 |
-| `agent_20261231-ind/M1947` | An indicator’s name read as a stock | `e138ddf41` | branch | M1947 | 0 |
-| `agent_20261231-ind/M1948` | The move of an indicator told as the move of the price | `2bcf74aa2` | branch | M1948 | 0 |
-| `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | branch | M1950 | 0 |
-| `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | branch | M1951 | 0 |
+| `agent_20261231-review/M1949` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | beta | M1949 | 0 |
+| `user_20261231/M1942` | The whole card in place of the patterns asked for | `eafd07808` | beta | M1942 | 0 |
+| `user_20261231/M1943` | A chosen text without its answer | `eafd07808` | beta | M1943 | 0 |
+| `user_20261231/M1944` | A broker’s foreign clients at a loss | `eafd07808` | beta | M1944 | 0 |
+| `user_20261231/M1945` | A refusal that offers a refused question | `eafd07808` | beta | M1945 | 0 |
+| `agent_20261231-ind/M1947` | An indicator’s name read as a stock | `e138ddf41` | beta | M1947 | 0 |
+| `agent_20261231-ind/M1948` | The move of an indicator told as the move of the price | `2bcf74aa2` | beta | M1948 | 0 |
+| `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | beta | M1950 | 0 |
+| `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | beta | M1951 | 0 |
 
 ## Hitungan per status
 
