@@ -21,7 +21,7 @@ const marked = (of: Col, mark: Col | undefined, on: (v: number | null) => boolea
 const lined = (p: P) => !!p.ref && p.ref !== 'Off', unitOf = (p: P) => p.unit === 'USDT' ? 'USDT' : 'coins';
 /** a line in standard deviations over a few candles that nothing passes: one figure lies at most the root of (candles - 1) deviations from the mean it is part of (5 candles: 2) */
 const tooWide = (p: P): string | null => (p.ref === BANDS || p.ref === 'Standard deviation') && (+p.ref_sd || 2) >= Math.sqrt(lineOver(p) - 1) ? `is read against ${+p.ref_sd || 2} standard deviations of only ${lineOver(p)} candles, which no candle can pass, so this could never ring: take more candles, or fewer standard deviations` : null;
-const pastBand = (side: number) => side > 0 ? 'Selling absorbed above the band' : 'Buying absorbed below the band';
+const pastBand = (side: number) => side > 0 ? 'Spike in selling absorbed' : 'Spike in buying absorbed';
 /** a figure with one measure: above its line and, where it has one on either side, below it */
 const sides = (of: (p: P) => string): AlertOut[] => [
   { k:'above', label:'Above its reference line', unit:'flag', kind:'state', when:lined, refusal:tooWide, from:(o, p) => marked(o[of(p)], o.st, v => v === 1) },

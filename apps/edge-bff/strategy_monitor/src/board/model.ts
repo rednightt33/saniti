@@ -79,7 +79,7 @@ export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
   switch (kindOf(c.key, p)) {
     case 'percentile': return away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles${own}`;
     case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`;
-    case 'bands': return `beyond its Bollinger Bands: ${figureOf(c).k === 'took_s' ? 'below' : 'above'} the average of its last ${p.ref_avg} candles by more than ${p.ref_sd} standard deviations`;
+    case 'bands': return `far more than usual: outside its Bollinger Bands (${p.ref_avg} candles, ${p.ref_sd} standard deviations)`;
     case 'flow': return `more than the ${nth(p.big_pct)} percentile of its last ${p.big_len} candles, while the price moved less than ${p.moved}% of the usual`;
     case 'usual': return `${or('above', 'below')} its usual of ${p.days} days by more than ${p.sd} standard deviations`;
     case 'count': return `at ${p.mark} signs or more`;
