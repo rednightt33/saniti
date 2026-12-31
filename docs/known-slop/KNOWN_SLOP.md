@@ -1667,6 +1667,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1851 | The colour legend's close button stood alone on a second line | KS-36 |
 | M1852 | A share's count drawn in 15 px when three panes stand together | KS-02 |
 | M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
+| M1854 | Three indicators on the Terminal that the Screener, the AI and the connector knew nothing of | KS-24, KS-29 |
+| M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
 
 ### Checker findings with no ERRORS entry
 

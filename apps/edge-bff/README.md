@@ -658,6 +658,15 @@ python -m venv /tmp/edge-venv
 EDGE_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:55432/postgres /tmp/edge-venv/bin/python -m pytest -q
 ```
 
+Without that address every test that needs the database is "skipped", which says nothing about the change (ERRORS M1856). A cloud session holds Postgres 16 and needs no download:
+
+```bash
+PB=/usr/lib/postgresql/16/bin; D=$(mktemp -d); chown postgres $D
+su postgres -s /bin/bash -c "$PB/initdb -D $D/data -A trust -U postgres && $PB/pg_ctl -D $D/data -o '-p 55432 -k $D -c listen_addresses=127.0.0.1' -l $D/log -w start"
+```
+
+To check a change, add `EDGE_TEST_REQUIRE_NODE=1` too: a test that leaves itself out then fails with its reason. A changed text is looked for in `tests/` before the commit.
+
 Browser tests use installed Chromium `/usr/bin/chromium` (set `EDGE_TEST_CHROMIUM` for another path); install
 Chromium locally or use Playwright's verified browser installer. They launch a local BFF/worker with real local
 Postgres and a deterministic Orc substitute. The separate contract test obtains JSON from actual Orc HTTP/storage

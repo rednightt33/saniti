@@ -4,7 +4,7 @@ A checklist an agent follows literally, step by step, for a new technical indica
 `apps/edge-bff/terminal/src/data/indRegistry.json`) that the Terminal draws, the Screener screens and the Backtest tests.
 Part A puts it on the beta only (the `lab` stage); Part B releases it to the live site when the user says so; Part C,
 when the user asks for it, puts it on the live site for the admin only first (the `preview` stage), and Part B then
-releases it from there.
+releases it from there. Part D brings an indicator of the Terminal to the new Screener, the AI and the connector for Claude.
 
 The user, 2026-11-23: "Ok untuk indicator beta to live MD, masukan ke agents md beserta 2 docs sebelumnya agar AI bisa
 refer that" and "Cabut tes penjaga lab". The plan behind it (the user, 2026-11-22): 10 to 20 new indicators built and
@@ -289,8 +289,9 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
 
 ## A lab Flow indicator (FL..)
 
-**On the Terminal's beta alone, and nowhere else** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901, then FL902 and FL903): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
-`calc/` and `src/lab/` stay as they are, so the Screener, the Backtest and the alert engine neither offer it nor change version. Ids of 900 and more are of this list. It has no alert (`noAlert`): for that, and for the Screener and the Backtest, it enters by the steps below.
+**On the Terminal's beta alone first** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901, then FL902 and FL903): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
+`calc/` and `src/lab/` stay as they are, so the old Screener and the Backtest neither offer it nor change version. Ids of 900 and more are of this list. Its alerts read `lab/deriv/alertOutputs.ts`. **The new Screener, the AI and the connector take it from this same list by Part D**, in the same piece of
+work or with a reason why not: a test fails for one that has neither. For the old Screener and the Backtest it enters by the steps below.
 
 Built 2026-11-23, step 3 of the user's sequence ("Satu batasan yang masih ada: indikator Flow (FL) baru belum bisa
 dijadikan lab ... Kalau Anda mau menambah FL khusus beta, bagian itu perlu dibangun dulu"; "Oke, mulai"). Proven by a dry
@@ -416,6 +417,95 @@ the preview stage; LIVE_PROMOTION.md §7), so the first preview item's promotion
 **From preview to released** (Part B, when the user says so): the formula is already public, so Part B step 2 is only
 its `releases.json` stage `released`; the tripwire reads nothing that changes, so `npm run tripwire` passes without a
 record (`--record-release` answers "there is no release to record"); then Part B steps 3-8.
+
+## Part D: from the Terminal to the new Screener, the AI and the connector
+
+The user, 2026-12-31: "We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP ... Ini juga perlu nanti dibuatkan dokumen setelah proses ini, dan yang goalnya adalah kalau ada indikator baru, kira-kira proses onboardingnya seperti
+apa, sama seperti standard operating procedure." Written from the run that brought Exhaustion, Breakout Quality and Absorption there (EXEC UD1105), step by step as it was done, with what stood in the way (D10).
+
+**One entry serves all five places.** The new Screener, the AI Screener, the chat beside a chart, the connector for Claude and the calculator ("kapan terakhir ...") read one list, `apps/screener-table/catalog.json`. An indicator that has its entry there is in all of them; one that has none is in none, however well
+the Terminal draws it. `scripts/tests/test_terminal_indicators_decided.py` fails for an indicator of the Terminal's lists for shares with neither an entry nor a line in the catalog's `left_out`, so it cannot be forgotten in silence (ERRORS M1854).
+
+### D0. Decide, before any code
+
+- [ ] The user's words, in `EXEC.md`. **What a person would look for with it**: each filter is a sentence ("stocks whose breakout failed this week"), not an output of the formula. A line that only helps to draw is no filter.
+- [ ] Which filters are numbers and which are events or states, and what is the usual setting: the Terminal's own default, always.
+- [ ] Is it there already under another name (`GET /v1/said/find?q=`, or the connector's `find_indicators`)? "Buang yang kembar": two that say the same stay one, with the reason in `left_out`.
+- [ ] From which data, and from which day: prices alone (since 2018, known at the close) or the brokers' and HAKA/HAKI files (160 days, sometimes days late). How many days it looks back over; stocks with fewer get **no figure**, never a "no".
+- [ ] May the connector tell it? A figure made of several brokers may; a broker's name, average price or single day may not ("Saya tidak mau data raw broker summary bisa ditarik melalui konektor").
+- [ ] Not wanted there: its line in `left_out`, with a reason a stranger understands. Done.
+
+### D1. Which door
+
+| The indicator stands in | Its entry | What is worked out again after the deploy |
+|---|---|---|
+| `lab/shares/registry.json` (beta first, FL901 and up) | `from: "terminal"`; filters name the reading (`o`) | **its own group alone**: 59 ms a stock, 18 s for 862 stocks on 4 threads, 1 MB more on the disk (2026-12-31) |
+| `data/indRegistry.json`, `data/flowRegistry.json` (released) | without `from`; then `node scripts/build-series.mjs` | everything the Screener keeps: 9 to 15 minutes, 3 to 4 GB. **Tell the user first** |
+| another EDGE page's file | `apps/screener-table/src/pages.ts` | that page's figures, taken anew each round |
+
+The first door exists so that a new indicator costs nothing of the old figures: they bear the name of the code they were worked out with (`src/engine.ts`), and `shared/every-bar.ts`, `calc.ts`, `past.ts`, `keys.ts` and `series.json` are in that name. **Do not touch them for a new indicator.** Print `engineOf()` before and after: it must be the same
+16 letters (`apps/screener-table/tests/engine.test.ts`; `src/build.ts` `ownEngine` is the name of the first door's own figures).
+
+### D2. The entry (`apps/screener-table/catalog.json`)
+
+- `id`, `n` (the Terminal's name), `h` and `s` (short), `y` (words it is found by), `g` and `sub` (its part of the list), `desc` (one sentence: the model reads it with **every** question), `how` (how to read it: the "why" balloon and the connector), `fix` (what is fixed).
+- `p`, the settings: a few choices, the Terminal's default marked by `d`, each with the settings it stands for in the Terminal's own names (`s`). **Every filter reads every setting**: a choice that changes nothing would be told beside a figure it has no part in. A new choice goes at the end of its list, for saved screens name it by its place.
+- `f`, the filters: `kind` signal or number, `l` (short: it is a column's head, two lines at most), `pick` (up, down), `u` (unit), `whole: 1` for a count. For the first door `o`: `read` (a number), `on` (an event), `now` (a state), by the names of the Terminal's alerts (`lab/deriv/alertOutputs.ts`; `*` stands for the pick), and `price: 1` where the prices alone decide.
+- A function the first door has not yet: one line in `OF` of `apps/edge-bff/shared/own-bar.ts`. **No formula is written for the Screener**, only its name.
+- Its settings, written down in `apps/screener-table/tests/places.json`: a saved screen names a choice by its place.
+- Its phrase in `apps/screener-table/src/say.json`, for "What you are looking for"; `apps/edge-bff/screener2/tests/say.test.ts` fails without.
+
+### D3. The words of traders (`apps/screener-table/terms.json`)
+
+- Its line in `reads`. Then every word a trader uses for it, Indonesian and English, misspelt too: `"fake breakout"` is `FL902.s3=up!`. Look for a word that stood for something nearer until now ("breakout palsu" was "nothing reads it", "tenaga habis" was a divergence) and move it.
+- A word with two sides is two words ("pembeli habis", "penjual habis"). Of a coin the reading may be another or none: `c`, and `ck: "near"` where nothing reads it.
+- These cost nothing with a question that has none of them; a rule in the prompt costs with every question. **A word first, a rule only for a class of words.**
+
+### D4. The prompt stays under 87,000 characters
+
+`tests/chat.test.ts` holds the limit. The three entries cost 870 characters and 20 were free, so the room came from what the text said twice: the changes of a state are told by their states ("from>to, two of s1"), `[daily only]` stands at a part's name. **Make room by saying a thing once, never by raising the limit** (each 1,000 characters are paid for with every question).
+
+### D5. The day, the dates and the settings of a chart
+
+- `kinds` of the table says of which data each filter is (`src/build.ts` `calendarOf`); the answer then tells that day. One indicator may have both: a breakout that held is known at the close, its supports with the broker files.
+- Over a chart its settings are the chart's: `src/states.ts`, `src/marks.ts` read the Terminal's list, and name a setting as it does there ("strong from 4 supports", not "mark 4").
+- Longer candles, a past day, a test over the years: they work by themselves for `price: 1`, and are refused with the reason for the rest.
+
+### D6. The image
+
+Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watched in `.railway/railway.ts` (`scripts/tests/test_image_imports.py`, `test_railway_ts_patterns.py`). The file is never applied whole (ERRORS M1807).
+
+### D7. Tests
+
+- `apps/screener-table/tests/own.test.ts` takes a new entry of the first door by itself: its settings are the Terminal's, its readings exist, each figure of the table is the Terminal's own function on that stock, nothing is known before its day, a stock with too few days has none, the browser reads the same days. Change the number of series it expects.
+- `table`, `chat`, `marks`, `said`, `on-chart`, `engine`, `history` of the same folder; the type check; the page's build and budgets (`apps/edge-bff/ai_screener`, `screener2`); the Terminal's `chat_check.mjs`.
+- **The real market once**: the figures of all stocks against the Terminal's functions. 833 stocks, nine readings, 0 different on 2026-12-31. Look at the stocks it finds: none at all, or half the market, is a wrong setting.
+
+### D8. Ask it as a trader
+
+- Its words over the whole market without a model (`heardIn`): each gives the filter meant.
+- At most 5 paid questions (`verification/screener/ask_trial`, a set like `own.mjs`): a plain one, one with another condition, a ranking, one that does not name it, one over time. Read what was asked for, not only that something came back.
+- The pages at 1440, dark and 390, with real figures: the head of its column, its chip, its sentence. Send the pictures.
+
+### D9. Deploy and records
+
+1. Commit, sync with `main`, the generated-file tests; then **ask the user**, with what moves and how long the first round takes.
+2. The engine first (`screener-table-beta`, a CLI upload; never `screener-table`), read its log to `table_in_use` and `listening`; then `main`. The other order gives a page that names what the engine does not know.
+3. On the beta: one screen, one question, one call of the connector; the figure of one stock against its pane on the Terminal.
+4. It is the admin's on the beta alone as long as `releases.json` has no entry for it (unlisted is lab). The live site takes it by Part B.
+5. EXEC, ERRORS, RAILWAY_CHANGELOG, `deployed_commits.json`, the re-check ledger (`from` feature, `to_check`), KNOWN SLOP, and a line in D10 for what was new.
+
+### D10. What stood in the way (add yours)
+
+| What happened | What it was | What to do |
+|---|---|---|
+| The indicator is on the chart and the AI knows nothing of it | nothing told that the Screener's list had no entry (M1854) | the test above; decide in the same piece of work |
+| "3 signs" beside a figure that does not read it | a filter that has no use for a setting of its indicator | fewer settings; `own.test.ts` fails for one |
+| The head of a column of three lines | the label said the sign as well ("Absorbed, + selling, − buying") | a short label; what the sign means goes into `desc` and `how` |
+| A thin stock said "no" | the Terminal's functions leave a sign out that cannot be told yet | no figure before the days it looks back over (`ownNeed`) |
+| "Yang paling banyak diserap": no stock | the model asked for the event of the day and ranked what was left (M1855) | what is ranked gets no condition of its own; the rule holds for every indicator |
+| "Breakout, lalu bertahan" of one stock: "cannot" | the refusal told of another thing than what could be put right (M1855) | a refusal names its own reason and the way out |
+| "Exhaustion 5D" | the length of the brokers' sums was taken for the indicator's own | settings are named by the Terminal's labels |
 
 ## Notes
 

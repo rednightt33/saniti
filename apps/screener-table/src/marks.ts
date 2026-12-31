@@ -10,6 +10,7 @@ import { numberOf } from './exact.ts';
 import { refOf } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { DAY, type Ind } from './keys.ts';
 import { lengthsOnly } from './said-in.ts';
+import { listed as listed1, settingT } from './own.ts';
 import { choiceOf, anchored, defaultsOf, known, limitsOf, mainOf, REG, USUAL, type Row } from './states.ts';
 import type { SaidCond } from './chat.ts';
 import { Refused, type Cond } from './screen.ts';
@@ -27,7 +28,7 @@ const MIRROR: Partial<Record<State, State>> = { extreme_high: 'extreme_low', ext
 
 /** the settings a condition is read with, in the names of the Terminal: its defaults, the choices written, and what the chart has */
 export function paramsOf(i: Ind, c: Pick<Cond, 'p' | 'x' | 'as' | 'br'>): Params { return { ...defaultsOf(i.id), ...Object.assign({}, ...i.p.map(q => { const o = q.o[c.p[q.k]] as { s: Params; b?: 1 } | undefined, x = c.x?.[q.k]; return !o ? {} : x !== undefined ? { [Object.keys(o.s)[0]]: x } : o.b ? { ...o.s, brokers: [c.br] } : o.s })), ...c.as } }
-const flowOf = new Map((FLOW as any).indicators.map((r: any) => [r.id, r])) as Map<string, any>, listed = (v: unknown): string => (Array.isArray(v) ? v.map(String) : String(v ?? '').split(',').map(x => x.trim())).sort().join(','), same = (a: unknown, b: unknown) => a === b || listed(a) === listed(b);
+const flowOf = new Map([...(FLOW as any).indicators, ...listed1.values()].map((r: any) => [r.id, r])) as Map<string, any>, listed = (v: unknown): string => (Array.isArray(v) ? v.map(String) : String(v ?? '').split(',').map(x => x.trim())).sort().join(','), same = (a: unknown, b: unknown) => a === b || listed(a) === listed(b);
 /** a figure that is bought less sold, whoever's */
 const NET = /\b(?:net|buys? − sells|buyers minus sellers|minus retail|buyers vs sellers|buy vs sell)\b/i, isNet = (i: Entry): boolean => /^FL/.test(i.id) && NET.test(`${i.n} ${i.f.map(f => (f as { l?: string }).l ?? '').join(' ')}`);
 /** a class of brokers with the person's own list of them */
@@ -35,12 +36,12 @@ const chosen = (what: string) => (v: any): string => !Array.isArray(v) ? '' : `$
 const SAID: Record<string, (v: any) => string> = { inst: chosen('institutions'), retail: chosen('retail'), boards: v => listed(v).split(',').join(' + '), investors: v => listed(v).includes(',') ? 'all clients' : listed(v), brokers: v => (xs => xs.length > 4 ? `${xs.length} brokers` : xs.join(', '))([v].flat()), window: v => `${v}D`, top: v => `Top ${v}`, side: v => v === 'sell' ? 'selling' : 'buying', ma_type: v => String(v), source: v => String(v) };
 const LENGTH = /^(?:window|length|lookback|period|k_length|rsi_length|kama_length|sma_length|lookback_length|di_length)$/, DRAWN = /^(?:bb_mult|ma_length|slow_window|unit|scope|rank|lag|even)$/;
 /** the kind of average of a line drawn over the figure is no setting of the figure: "RSI 10 (EMA)" is the RSI 10 */
-const smoothing = (own: Params, k: string): boolean => k === 'ma_type' && 'ma_length' in own && 'bb_mult' in own, sayOf = (id: string, k: string, v: any): string => /^(?:rank|unit|measure)$/.test(k) ? (t => !t ? String(v) : k === 'rank' && !/^top/i.test(t) ? `ranked by ${t.toLowerCase()}` : k === 'unit' ? `in ${t.toLowerCase()}` : t[0].toLowerCase() + t.slice(1))(choiceOf(id, k, v)) : SAID[k] ? SAID[k](v) : typeof v === 'boolean' ? '' : typeof v === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${v}` : String([v].flat().join(' + '));
+const smoothing = (own: Params, k: string): boolean => k === 'ma_type' && 'ma_length' in own && 'bb_mult' in own, sayOf = (id: string, k: string, v: any): string => settingT(id, k, v) ?? (/^(?:rank|unit|measure)$/.test(k) ? (t => !t ? String(v) : k === 'rank' && !/^top/i.test(t) ? `ranked by ${t.toLowerCase()}` : k === 'unit' ? `in ${t.toLowerCase()}` : t[0].toLowerCase() + t.slice(1))(choiceOf(id, k, v)) : SAID[k] ? SAID[k](v) : typeof v === 'boolean' ? '' : typeof v === 'number' ? `${k.replace(/_/g, ' ').replace(/ length$/, '')} ${v}` : String([v].flat().join(' + ')));
 /** the name of a flow indicator, without the family every one of its kind carries */
 const legend = (n: string): string => n.replace(/^Trade Flow · /, '');
 /** An indicator as its legend calls it, with its length and what of its settings is another than usual: "Institutional vs Retail Net 20D (Nego)", "RSI 14" */
 export function nameOf(i: Entry, p: Params, /** settings told whatever they are: those two of them differ by */ all: ReadonlySet<string> = new Set()): string {
-  const own = known(i.id, p), usual = known(i.id, defaultsOf(i.id)), r = flowOf.get(i.id), base = r ? legend(String(r.name)) : /^DV/.test(i.id) ? i.n /* futures and spot are told apart */ : (i.s ?? i.h ?? i.n), len = Object.keys(own).find(k => LENGTH.test(k) && typeof own[k] === 'number'), brokers = Array.isArray(own.brokers) && own.brokers.length ? SAID.brokers(own.brokers) : '';
+  const own = known(i.id, p), usual = known(i.id, defaultsOf(i.id)), r = flowOf.get(i.id), base = r ? legend(String(r.name)) : /^DV/.test(i.id) ? i.n /* futures and spot are told apart */ : (i.s ?? i.h ?? i.n), len = listed1.has(i.id) ? undefined /* several lengths, none of them its own */ : Object.keys(own).find(k => LENGTH.test(k) && typeof own[k] === 'number'), brokers = Array.isArray(own.brokers) && own.brokers.length ? SAID.brokers(own.brokers) : '';
   const other = Object.keys(own).filter(k => k !== len && k !== 'brokers' && (all.has(k) || !DRAWN.test(k) && !smoothing(own, k) && !same(own[k], usual[k]))).map(k => sayOf(i.id, k, own[k])).filter(Boolean), more = [brokers, ...other].filter(Boolean).slice(0, Math.max(4, all.size));
   if (!REG.has(i.id) && typeof p.window === 'number') return `${base} ${p.window}D` /* one the Terminal has not: "Foreign net" of how many days */;
   return `${base}${len ? ` ${r ? `${own[len]}D` : own[len]}` : ''}${more.length ? ` (${more.join(', ')})` : ''}`;
@@ -52,18 +53,19 @@ export const apartBy = (i: Ind, a: Params, b: Params): Params => Object.fromEntr
 export const unsaid = (s: Params, as: Params): boolean => Object.entries(s).some(([k, v]) => as[k] !== undefined && !LENGTH.test(k) && listed(as[k]) !== listed(v));
 /** that choice in the words of the chart: "Top 6", "Top 3, Foreign", "Nego" */
 export function saidInstead(i: Ind, s: Params, as: Params): string {
+  if (listed1.has(i.id)) return Object.keys(s).filter(k => as[k] !== undefined && listed(as[k]) !== listed(s[k])).map(k => sayOf(i.id, k, as[k])).join(', ');
   const m = { ...defaultsOf(i.id), ...s, ...as }, few = listed(m.investors), of = choiceOf(i.id, 'rank', m.rank); if ('scope' in s) return [m.scope === 'topn' ? /^top /i.test(of ?? '') ? of!.replace(/^top (?:net (?=buyers))?/i, `Top ${m.top} `) : SAID.top(m.top) : m.scope === 'selected' ? SAID.brokers(m.brokers) : '', few && !few.includes(',') ? few : m.scope === 'all' ? 'all clients' : ''].filter(Boolean).join(', ');
   return Object.keys(s).map(k => SAID[k] ? SAID[k](m[k]) : String(m[k])).filter(Boolean).join(', ');
 }
 /** settings of a chart that no choice of the catalog names, where they are another than usual: "high" of an RSI of the highs */
 export function besides(i: Ind, as: Params): string[] {
-  const own = known(i.id, as), usual = known(i.id, defaultsOf(i.id)), told = toldBy(i); return Object.keys(own).filter(k => !told.has(k) && !LENGTH.test(k) && !DRAWN.test(k) && !smoothing(usual, k) && !same(own[k], usual[k])).map(k => sayOf(i.id, k, own[k])).filter(Boolean).slice(0, 3);
+  const own = known(i.id, as), usual = known(i.id, defaultsOf(i.id)), told = toldBy(i); return Object.keys(own).filter(k => !told.has(k) && (listed1.has(i.id) || !LENGTH.test(k)) && !DRAWN.test(k) && !smoothing(usual, k) && !same(own[k], usual[k])).map(k => sayOf(i.id, k, own[k])).filter(Boolean).slice(0, 3);
 }
 const toldBy = (i: Ind): Set<string> => new Set(i.p.flatMap(q => q.o.flatMap(o => Object.keys(o.s))));
 /** a choice stands for a number of the chart that is not the usual one, so it is told although the choice itself is the first of the catalog: "Stochastic below 20" was of 10 candles (ERRORS M1747) */
 export const anotherThan = (id: string, s: Params, as: Params): boolean => { const usual = defaultsOf(id); return Object.keys(s).some(k => as[k] !== undefined && usual[k] !== undefined && !same(as[k], usual[k])) };
 /** its length where no choice of the catalog is one: "ATR above Rp 50" was of 21 days, and only the note said so (ERRORS M1747) */
-export function lengthBeside(i: Ind, as: Params): string { const told = toldBy(i), k = Object.keys(known(i.id, as)).find(k => LENGTH.test(k) && typeof as[k] === 'number' && !told.has(k)); return k ? String(as[k]) : '' }
+export function lengthBeside(i: Ind, as: Params): string { if (listed1.has(i.id)) return ''; const told = toldBy(i), k = Object.keys(known(i.id, as)).find(k => LENGTH.test(k) && typeof as[k] === 'number' && !told.has(k)); return k ? String(as[k]) : '' }
 
 /* ---- the reading ---- */
 export interface Read1 { def: SeriesDef; st: Marked; row: Row; /** the filter its figure is of, for its unit; null where it is a mark alone */ f: string | null }
@@ -138,17 +140,18 @@ export function onOne(i: Entry, c: Cond, set: readonly string[], shown: readonly
 }
 
 /* ---- the words of a question ---- */
-export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string }; /** the other reading, as a question that goes on */ or?: { id: string; en: string } }
+export interface Term { w: string; as: string[]; k: 'clear' | 'pick' | 'near' | 'shown' | 'list' | 'none'; /** the same of a coin, where it is another: what reads the word of a stock may be no figure of a coin */ ck?: Term['k']; s?: 'x' | 'p'; i?: string[]; c?: string[]; /** in a list of stocks, where the word is a kind of stock and no state of one day: the filter itself */ l?: Record<string, unknown>; m: string; en?: string; no?: string; /** what the person is told with it, where the reading is not the word itself; {w} the word as it was asked */ say?: { id: string; en: string }; /** the other reading, as a question that goes on */ or?: { id: string; en: string } }
 export const TERMS_ALL = (TERMS as unknown as { words: Term[] }).words, READS = (TERMS as unknown as { reads: Record<string, string> }).reads;
 export const plainWords = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}%&]+/gu, ' ').trim()} `;
 const plain = plainWords, BY = TERMS_ALL.flatMap(t => t.as.map(a => [` ${a} `, t] as const)).sort((a, b) => b[0].length - a[0].length);
 const ALIAS = new Set<string>(BY.map(([a]) => a));
 /** the traders' words a question holds, the longest first, none inside another; the code of a stock is none ("CUAN") */
-export const termsIn = (q: string, isStock: (t: string) => boolean): Term[] => [...new Set(wordsIn(q, isStock).map(([, t]) => t))];
+export const termsIn = (q: string, isStock: (t: string) => boolean, coin = false): Term[] => [...new Set(wordsIn(q, isStock, coin).map(([, t]) => t))];
+const COINS = new Map(TERMS_ALL.filter(t => t.ck).map(t => [t, { ...t, k: t.ck! }] as const));
 /** each as it stands in the question */
-export function wordsIn(q: string, isStock: (t: string) => boolean): [string, Term][] {
+export function wordsIn(q: string, isStock: (t: string) => boolean, coin = false): [string, Term][] {
   let w = plain(/[a-z]/.test(q) ? q.replace(/\b[A-Z]{4}\b/g, t => isStock(t) ? ' ; ' : t) : q).replace(/ /g, '  ') /* two words side by side share no space */; const out: [string, Term][] = []; w = ` ${w.trim().split(/\s+/).join(' ')} `;
-  const look = () => { for (const [a, t] of BY) if (w.includes(a)) { w = w.replaceAll(a, ' ; '); if (!out.some(x => x[1] === t)) out.push([a.trim(), t]) } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return out;
+  const look = () => { for (const [a, t] of BY) if (w.includes(a)) { w = w.replaceAll(a, ' ; '); if (!out.some(x => x[1] === t)) out.push([a.trim(), t]) } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return coin ? out.map(([a, t]) => [a, COINS.get(t) ?? t]) : out;
 }
 export interface Item { id: string; f?: string; pick?: string; /** settings the word itself names, by their choices in the catalog: whose buying "ritel beli" is */ set?: [string, string][]; /** its side: the high one, the low one, or as the question says */ side: 1 | -1 | 0; /** a signal of its own; a turn */ sig?: 1; turn?: 1 }
 /** one of a word's indicators, as terms.json writes it. Of a coin's contract the figure is part of the id ("DV05.long") */

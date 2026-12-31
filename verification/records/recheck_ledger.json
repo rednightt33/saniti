@@ -1602,6 +1602,141 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1873",
+   "finding_id": "M1873",
+   "title": "A job on the shared runner starts without its extra variables",
+   "errors": [
+    "M1873"
+   ],
+   "finding": "KeyError of a variable that had just been set: the clean-up of the job before took it off after DATABASE_URL, whose absence tells the next job that the runner is free.",
+   "fix_note": "ERRORS M1873, Solution",
+   "author_test": "By its author only: scripts/tests/test_run_job_guard.py (44).",
+   "recheck_action": "Start a job with two extra variables in the minute another one with the same names ends, five times: each has all of its variables.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1873",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "6450317c8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1870",
+   "finding_id": "M1870",
+   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
+   "errors": [
+    "M1870"
+   ],
+   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
+   "fix_note": "ERRORS M1870, Solution",
+   "author_test": "By its author only: test_run_job_guard.py (38), here; on Railway two short jobs, 2026-12-31, each with its JOB_EXIT.",
+   "recheck_action": "Run a job of 6,000 lines through run_job.sh: every line and JOB_EXIT are in its log, and the next job starts.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1870",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "c9f2d1f74"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1874",
+   "finding_id": "M1874",
+   "title": "The score's history of an AI strategy knew how a candle would end",
+   "errors": [
+    "M1874"
+   ],
+   "finding": "The score of the last 24 hours of a strategy of an AI trader, computed again after a start, is another number than the one shown at that hour, for conditions of a contract's figure.",
+   "fix_note": "ERRORS M1874, Solution",
+   "author_test": "By its author only: tests/setups.test.ts, 102 rules before and after.",
+   "recheck_action": "Keep the scores of every row for a day, start the worker anew, and hold the two histories together; the same for a chart of a moment of the past.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1874",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "50903bd66"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1872",
+   "finding_id": "M1872",
+   "title": "Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker",
+   "errors": [
+    "M1872"
+   ],
+   "finding": "Asked for the entry rules of the AI traders as rows of the Setups table, the worker ends after some fifty different rows: JavaScript heap out of memory.",
+   "fix_note": "ERRORS M1872, Solution",
+   "author_test": "By its author only: 102 rules answered equal to the byte before and after, tests/setups.test.ts, tests/test_strategy_added.py; a copy on real data.",
+   "recheck_action": "Put 60 rows on a copy of the worker with 11 and with 20 coins under the heap of its Dockerfile, change strategies every hour for a day of candles, and read the heap; ask twice at once; ask for 61.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1872",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "e51366959"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1871",
+   "finding_id": "M1871",
+   "title": "The Trading settings window of the Strategy Monitor does not show its setups",
+   "errors": [
+    "M1871"
+   ],
+   "finding": "The window opens without the rows of the setups (Signals only or Paper, risk, most leverage): they are 1 by 1 pixel.",
+   "fix_note": "ERRORS M1871, Solution",
+   "author_test": "By its author only: tests/styles.test.mjs and the look check (round1, widths, lists, words, frames, kinds), here.",
+   "recheck_action": "Open Trading settings at 1440 and 390 px in both themes: a row for every setup, each control in sight, and a changed risk is saved.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1871",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0b57b803f"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1780",
    "finding_id": "M1780",
    "title": "Every alert on a futures indicator made in the window was refused by the server",
@@ -83034,139 +83169,58 @@
    "from": "feature"
   },
   {
-   "key": "errors/M1873",
-   "finding_id": "M1873",
-   "title": "A job on the shared runner starts without its extra variables",
-   "errors": [
-    "M1873"
-   ],
-   "finding": "KeyError of a variable that had just been set: the clean-up of the job before took it off after DATABASE_URL, whose absence tells the next job that the runner is free.",
-   "fix_note": "ERRORS M1873, Solution",
-   "author_test": "By its author only: scripts/tests/test_run_job_guard.py (44).",
-   "recheck_action": "Start a job with two extra variables in the minute another one with the same names ends, five times: each has all of its variables.",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1873",
-   "run": "",
+   "run": "agent_20261231-own",
    "open_row": "",
    "recheck": [],
-   "tested_out_by": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-PG-EVICT",
-   "area": "Mesin uji bersama (orc-test-runner)",
-   "fix_commits": [
-    "6450317c8"
+   "from": "fix",
+   "errors": [
+    "M1854"
    ],
-   "from": "fix"
+   "key": "agent_20261231-own/M1854",
+   "finding_id": "M1854",
+   "title": "Three indicators of the Terminal unknown to the Screener, the AI and the connector",
+   "finding": "Exhaustion, Breakout Quality and Absorption stood on the chart of a share and nowhere else: the Screener did not list them, the AI read other indicators for their words, the connector found nothing.",
+   "fix_commits": [
+    "6402a9c66"
+   ],
+   "fix_note": "ERRORS M1854, Solution",
+   "author_test": "By its author only: nine readings of 833 stocks against the Terminal's functions, tests/own.test.ts, the pages with real figures.",
+   "recheck_action": "For ten stocks, big and thin, the figure of each filter against the pane of the Terminal on the same day and settings; the words of traders in the AI Screener, in the chat over a chart with other settings and in the connector; a stock with a short history.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1854"
   },
   {
-   "key": "errors/M1870",
-   "finding_id": "M1870",
-   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
-   "errors": [
-    "M1870"
-   ],
-   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
-   "fix_note": "ERRORS M1870, Solution",
-   "author_test": "By its author only: test_run_job_guard.py (38), here; on Railway two short jobs, 2026-12-31, each with its JOB_EXIT.",
-   "recheck_action": "Run a job of 6,000 lines through run_job.sh: every line and JOB_EXIT are in its log, and the next job starts.",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1870",
-   "run": "",
+   "run": "agent_20261231-own",
    "open_row": "",
    "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-PG-EVICT",
-   "area": "Mesin uji bersama (orc-test-runner)",
-   "fix_commits": [
-    "c9f2d1f74"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1874",
-   "finding_id": "M1874",
-   "title": "The score's history of an AI strategy knew how a candle would end",
-   "errors": [
-    "M1874"
-   ],
-   "finding": "The score of the last 24 hours of a strategy of an AI trader, computed again after a start, is another number than the one shown at that hour, for conditions of a contract's figure.",
-   "fix_note": "ERRORS M1874, Solution",
-   "author_test": "By its author only: tests/setups.test.ts, 102 rules before and after.",
-   "recheck_action": "Keep the scores of every row for a day, start the worker anew, and hold the two histories together; the same for a chart of a moment of the past.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1874",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-STRATEGY-ENGINE",
-   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
-   "fix_commits": [
-    "50903bd66"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1872",
-   "finding_id": "M1872",
-   "title": "Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker",
+   "from": "fix",
    "errors": [
-    "M1872"
+    "M1855"
    ],
-   "finding": "Asked for the entry rules of the AI traders as rows of the Setups table, the worker ends after some fifty different rows: JavaScript heap out of memory.",
-   "fix_note": "ERRORS M1872, Solution",
-   "author_test": "By its author only: 102 rules answered equal to the byte before and after, tests/setups.test.ts, tests/test_strategy_added.py; a copy on real data.",
-   "recheck_action": "Put 60 rows on a copy of the worker with 11 and with 20 coins under the heap of its Dockerfile, change strategies every hour for a day of candles, and read the heap; ask twice at once; ask for 61.",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1872",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-STRATEGY-ENGINE",
-   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "key": "agent_20261231-own/M1855",
+   "finding_id": "M1855",
+   "title": "A ranking beside its own event; a refusal that named another cause",
+   "finding": "\"Saham likuid yang jualannya paling banyak diserap hari ini\" gave no stock; \"kapan terakhir BBRI breakout terus breakoutnya bertahan?\" ended in \"cannot\".",
    "fix_commits": [
-    "e51366959"
+    "ec0bcc5e2"
    ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1871",
-   "finding_id": "M1871",
-   "title": "The Trading settings window of the Strategy Monitor does not show its setups",
-   "errors": [
-    "M1871"
-   ],
-   "finding": "The window opens without the rows of the setups (Signals only or Paper, risk, most leverage): they are 1 by 1 pixel.",
-   "fix_note": "ERRORS M1871, Solution",
-   "author_test": "By its author only: tests/styles.test.mjs and the look check (round1, widths, lists, words, frames, kinds), here.",
-   "recheck_action": "Open Trading settings at 1440 and 390 px in both themes: a row for every setup, each control in sight, and a changed risk is saved.",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1871",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-STRATEGY-ENGINE",
-   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
-   "fix_commits": [
-    "0b57b803f"
-   ],
-   "from": "fix"
+   "fix_note": "ERRORS M1855, Solution",
+   "author_test": "By its author only: the refusal through the service with the model's own answer; tests/chat.test.ts, measure.test.ts.",
+   "recheck_action": "\"Yang paling ...\" of ten indicators that have an event and a number; \"kapan terakhir ..., lalu ...\" of one stock.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1855"
   }
  ]
 }
