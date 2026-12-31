@@ -1685,7 +1685,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
 | M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
 | M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
-| M1887 | The dictionary the model reads says less than the table can do, so the first answer is "cannot" | KS-23 |
+| M1887 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
 
 ### Checker findings with no ERRORS entry
 
