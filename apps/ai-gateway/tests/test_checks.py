@@ -172,11 +172,9 @@ def test_ten_slots_of_which_some_are_empty_or_half_filled():
             config.load_engine({**ENGINE, **change})
 
 
-def test_a_journal_can_be_read_whatever_was_written_into_it():
-    """nothing in it can be deleted: 22 retired strategies made it longer than an answer may be, for good (2026-12-28)"""
+def full_journal():
+    """a journal into which as much was written as each part of it takes"""
     from datetime import datetime, timezone
-
-    from app.tools import MOST_CHARACTERS, journal_text
     t = datetime(2026, 12, 28, tzinfo=timezone.utc)
     s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None, 'launched': False}      # noqa: E731
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.', 'by_rule': None, 'ended_by_rule': None,
@@ -193,12 +191,37 @@ def test_a_journal_can_be_read_whatever_was_written_into_it():
              holds=[held] * 20, almost=[{**held, 'trades': 12}] * 10, shared=[{'note_id': 10_000, 'created_at': t, 'trader': 'claude-10', 'kind': 'avoid', 'ticker': 'CRYPTO:COIN1', 'text': 'Paruh kedua rugi. ' + 'a' * 580}] * 500,
              milestones=[{'name': f'idea_{i}', 'version': 1, 'trades': 20, 'won': 9, 'average_r': .1, 'usd': 10.} for i in range(5)],
              to_judge=[{'trade_id': 1000, 'side': 'long', 'ticker': 'CRYPTO:COIN1', 'ended_by': 'ai', 'by_rule': False, 'result_r': -1., 'moments': {'exit': {'way': way}, 'after': {'h24': 1., 'h48': 1., 'h72': 1., 'best_r': 1., 'worst_r': 1., 'target_hours': 9.}}}] * 5)
+    return j
+
+
+def test_a_journal_can_be_read_whatever_was_written_into_it():
+    """nothing in it can be deleted: 22 retired strategies made it longer than an answer may be, for good (2026-12-28)"""
+    from app.tools import MOST_CHARACTERS, journal_text
+    j = full_journal()
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert len(text) < MOST_CHARACTERS and 'Trades to judge' in text and 'read_journal with strategy "idea_1"' in text and 'older ones are left out' in text and 'o' * 2000 in text, 'the last handoff is whole'
     assert 'older ones are left out: read_journal with find opens any of them' in text and text.count('10000 COIN1: Paruh kedua rugi.') > 1, 'the notes to avoid that do not fit are named, as many as there is room for'
     j['strategies'] = j['strategies'][:2]
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert 'r' * 6000 in text and 'What became of it: in at 100, out at 95: stop, -$101.50 (-1.0' in text
+
+
+@pytest.mark.parametrize('launched, watched, said', [(4, 40, 4000), (12, 26, 4000), (26, 30, 4000), (45, 40, 9000)])
+def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched, said):
+    """what EDGE runs by was never cut, so the more an AI launched and watched the longer its journal grew, until none of it was given: four could not open theirs, two worked without their theme (2026-12-31)"""
+    from app.tools import MOST_CHARACTERS, journal_text
+    j = full_journal()
+    entry = {'side': 'long', 'coins': [f'CRYPTO:COIN{i}' for i in range(11)], 'timeframe': '1h', 'match': 'all', 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'percentile', 'op': 'above', 'level': 95., 'within': 24}] * 7, 'stop_atr': 2., 'target_atr': 4., 'risk_pct': 1.}
+    one = j['strategies'][1]
+    j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'status': 'active', 'entry': entry, 'launched': i < launched, 'launched_on': None} for i in range(launched + watched)] + [s for s in j['strategies'] if s['status'] == 'retired']
+    j['handoffs'] = [{**h, 'saw': 's' * said} for h in j['handoffs']]
+    text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
+    assert len(text) < MOST_CHARACTERS
+    assert 'w' * 2000 in text and 's' * said in text and 'o' * 2000 in text and '# What your owner told you' in text and 'Trades to judge' in text, 'the theme, the last handover, the owner and what is to be judged stand whole'
+    if launched <= 12:
+        assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)) and text.count('EDGE runs: long COIN0') >= launched, 'and every rule that runs'
+        assert '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text, 'with something of the rest'
+    assert 'read_journal with strategy "NAME" shows' in text and 'rule_' in text.split('are in use and not launched')[-1] if launched <= 12 else 'The journal is full' in text
 
 
 def test_a_number_that_is_none_is_no_argument():
