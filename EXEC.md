@@ -32531,6 +32531,15 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Aturan sub-agent kembali seperti sebelum siang 31 Desember (user 2026-12-31: "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", lalu "Ok pasang, daftar indikatornya tetap tampil sebagai informasi")
+
+- **Asalnya:** user bertanya apa yang membuat pemakaiannya boros. Diukur dari satu panggilan sebelum dan satu sesudah aturan tiga Seeker, di Claude 2, 6, 7, 8 dan 9: sub-agent dari rata-rata 2 menjadi 5,2 dan satu panggilan 2,3 kali lebih berat. Sesudahnya 44% ada di sub-agent dan 56% di AI utamanya, yang membaca ulang percakapannya setiap kali sebuah laporan datang. Dari 72 panggilan dalam 24 jam, 34 hanya karena waktunya habis.
+- **Dikembalikan persis** (`task/text.py`, `task/subagents.md` dari sebelum `2f46118e8`; `task/seekers.md` dihapus): Claude 6-10 memakai sub-agent untuk riset tanpa jumlah dan tanpa jumlah putaran; Claude 2-4 hanya wajib Statistician; 1 dan 5 bebas. Riset kembali menjadi salah satu pilihan sesudah posisi beres.
+- **EDGE:** `must_seek` mati, jadi serah terima tidak lagi ditolak tanpa laporan tiga Seeker.
+- **Tetap:** daftar NOT TRIED YET di `read_journal`, sebagai informasi ("nothing asks you to try them"), untuk AI yang tidak bebas. Statistician wajib, 20/80 per koin, dan mandat Claude 7 tidak berubah.
+- **Belum dinilai:** apakah tiga Seeker memberi hasil lebih baik. Aturannya hanya berjalan sekitar lima jam.
+- **Ditunda (user):** penggabungan Claude 3 ke 9.
+
 ### Mandat baru Claude 7, dan strategi Claude 4 pindah ke Claude 7 (user 2026-12-31: "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)")
 
 - **Mandat:** "Trapped Extremes & Long/Short Give Up", kata pemilik (`task/briefing_7.md`), menggantikan briefing lama. Section 1 ikut arah tekanan, Section 2 berbalik sesudah tekanannya habis. Enam pertentangan yang ditemukan saat ditinjau diperbaiki di naskah yang dilihat dan disetujui user. Tema di EDGE diganti supaya sama.
@@ -32555,6 +32564,8 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Koin yang tidak lolos** tetap di strateginya: halaman menyebut namanya dan angkanya di By coin; sinyalnya dicatat (`not_launched`) dan dibaca AI, tetapi tidak ditampilkan di halaman.
 
 ### Tiga Seeker di setiap panggilan Claude 2-4 dan 6-10 (user 2026-12-31: "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.")
+
+**Dicabut hari itu juga:** lihat "Aturan sub-agent kembali seperti sebelum siang 31 Desember".
 
 - **Asalnya:** dalam 24 jam sampai 31 Des 05:47 UTC, Claude 6-10 bekerja sekitar 11% dari harinya, Seeker disebut di 13 dari 46 serah terima, dan 43 dari 82 indikator belum disebut di uji AI mana pun.
 - **Isinya** (`task/seekers.md`): Seeker 1 titik awal tema, Seeker 2 sudut baru, Seeker 3 kelanjutannya. Arah long atau short mengikuti tema dan datanya, tidak ditentukan di awal (koreksi user). Minimal tiga putaran. Lebih dari separuh trade sama dengan AI lain = ide kembar, tidak dihitung temuan baru. Pemeta, Tester dan Risk Manager tetap hanya untuk 6-10 (`task/subagents.md`). Claude 1 dan 5 tetap bebas.

@@ -27,6 +27,13 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 - **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
 - **Way back:** `445a4f76`.
 
+## 2026-12-31 — EXEC-AI-TRADER, sub-agents are asked for as before midday; `ai-gateway` `58db22c8` on `b0f65592b`
+
+- **The user's go (2026-12-31 WIB):** "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", then "Ok pasang, daftar indikatornya tetap tampil sebagai informasi". The live site, the beta's page and `ai-trader-engine` are untouched.
+- **1. `ai-gateway` `58db22c8`** (it was `562b66f5`), CLI upload of `b0f65592b`, SUCCESS 11:00 UTC, `/health` ok. **2.** Migration `20261231_150` (DATABASE_CHANGELOG.md). No variable.
+- **Scheduled tasks (claude.ai, not Railway):** the texts of Claude 2, 3 and 6 to 10, read back letter for letter. Claude 1, 4 and 5 are as they were.
+- **Rollback:** the deployment named, `must_seek` true for those seven, and the texts of `cd2504007`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a test is read by its number, whoever ran it; `ai-trader-engine` `2428e4bc`, `ai-gateway` `562b66f5` on `a9580ff68`
 
 - **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)". The live site and the beta's page are untouched.
