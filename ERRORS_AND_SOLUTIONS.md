@@ -28639,7 +28639,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
 - **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
 
-### M1885 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after the model has said that it cannot (found 2026-12-31 by the agent, reading the answers after a deploy; OPEN, EXEC UD1144)
+### M1887 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after the model has said that it cannot (found 2026-12-31 by the agent, reading the answers after a deploy; OPEN, EXEC UD1144)
 
 - **Symptom:** asked twice on the beta: 25 and 33 seconds, four tries, US$ 0.014 to 0.015; other questions of the same kind take 2 to 15 seconds. The log has `refused_at=["missing"]`: the first answer is "cannot", the program's check (`gives.ts`) says that it is here, and the model is asked again, at a lower level the second time.
 - **Verified:** the line of `pnl_held` in the dictionary the model reads has "who: All brokers | Foreign | Domestic | One broker", for that is what the indicator has beside a stock. That brokers as rows take a type of broker too is told by one example elsewhere in the rules. What the model wrote the first time is not in the log, so that this line is what misleads it is **suspected, not verified**; the check: the same question asked with the line changed.
