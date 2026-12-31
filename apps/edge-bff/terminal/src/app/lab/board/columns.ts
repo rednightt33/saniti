@@ -16,19 +16,24 @@ type Row = { id: string; key: string; name: string; short: string; params: Param
 const all = (r: unknown) => (Array.isArray(r) ? r : Object.values(r as any).find(Array.isArray)) as Row[], contract = all(CONTRACT), priced = all(INDICATORS);
 /** the technical indicators of the board ("indikator technical tidak perlu ditambahkan semua": Price Structure V2, EDGE Volatile, EDGE Price Action, EDGE Extract, EDGE Stochastic; "EMA juga
     tambahin ya, across time frame. Stochastic juga, RSI juga") */
-export const TECHNICAL = ['alpha_price_structure_v2', 'alpha_volatile', 'price_action_buy', 'alpha_extract', 'alpha_stochastic', 'stochastic', 'rsi', 'ema'] as const;
+export const TECHNICAL = ['alpha_price_structure_v2', 'price_structure_break', 'alpha_volatile', 'price_action_buy', 'alpha_extract', 'alpha_stochastic', 'stochastic', 'rsi', 'ema'] as const;
 /** the contract's indicators without a figure per candle to put in a cell, and why */
 export const NOT_A_COLUMN: Record<string, string> = { dv_entry:'counted from a point the user picks on the chart', dv_inventory:'counted from a point the user picks on the chart', dv_inventory_price:'counted from a point the user picks on the chart',
   dv_bubbles:'the figures of Absorption, drawn on the price', dv_breakout:'something that happens on one candle in many, told on the chart by its level' };
 
 const rowsByKey = new Map<string, Row>([...contract, ...priced].map(r => [r.key, r]));
+/** a second column of an indicator that says two things: how far its levels are, and that one was broken (the user 2026-12-31: "Y kalau dia break swing high N candles back"). Its formula, its
+    settings and their names are the indicator's own */
+const structure = rowsByKey.get('alpha_price_structure_v2')!; rowsByKey.set('price_structure_break', { ...structure, key:'price_structure_break', name:`${structure.name} Break` });
 export const isContract = (key: string) => key.startsWith('dv_');
 export const rowOf = (key: string): Row => { const r = rowsByKey.get(key); if (!r) throw new Error(`The board has no indicator "${key}".`); return r };
 /** every indicator a column can hold: a contract's indicator is one unless NOT_A_COLUMN says why not, so a new one is here by itself, or board/columns.test.ts fails for want of its figure */
 export const COLUMNS: string[] = [...contract.map(r => r.key).filter(k => !NOT_A_COLUMN[k]), ...TECHNICAL];
 
 /** says Y or N (Extract: BULL or BEAR): something that happened on a candle, not a size */
-export const SIGNALS = new Set(['alpha_volatile', 'price_action_buy', 'alpha_extract']);
+export const SIGNALS = new Set(['alpha_volatile', 'price_action_buy', 'price_structure_break', 'alpha_extract']);
+/** a signal whose side is chosen by its Direction */
+export const DIRECTED = new Set(['price_action_buy', 'price_structure_break']);
 /** the price's distance from a line of the indicator, in %, read against its own last candles by the Reference line */
 export const DISTANCES = new Set(['alpha_price_structure_v2', 'ema']);
 /** the outer two of the levels the Terminal draws */
@@ -40,6 +45,7 @@ const reference = () => rowOf('dv_short_interest').params.filter(q => /^ref/.tes
 const OWN: Record<string, () => Param[]> = {
   alpha_price_structure_v2:() => [choice('show', 'Show', ['Resistance', 'Support'], 'Which level the distance is to: the last confirmed swing high, or the last confirmed swing low'), ...reference()],
   ema:reference,
+  price_structure_break:() => [choice('dir', 'Break of', ['Swing High', 'Swing Low', 'Both'], 'A close beyond the last confirmed swing high or swing low, as the Terminal marks it: Break Swing High is its Bullish Entry, Break Swing Low its Bearish Entry')],
   price_action_buy:() => [choice('dir', 'Direction', ['Up', 'Down', 'Both'], 'Up: above the levels of EDGE Price Action BUY. Down: below those of EDGE Price Action SELL'), choice('level', 'Breakout of', ['A or B', 'A', 'B', 'Candle 1'], 'A and B are the breaks the Terminal marks with an arrow')],
 };
 for (const key of LEVELLED) OWN[key] = () => { const at = rowOf(key).guides; return [['over', 'Overbought above', Math.max(...at)], ['under', 'Oversold below', Math.min(...at)]].map(([k, label, def]) => ({ k, label, type:'number', def, min:0, max:100, step:1 }) as Param) };
@@ -74,7 +80,7 @@ const FIGURES: Record<string, (p: Params) => Figure[]> = {
   dv_absorption:() => [{ k:'took_l', name:'Selling absorbed', one:true }, { k:'took_s', name:'Buying absorbed', one:true }],
   dv_exhaustion:() => [{ k:'buy', name:'Buyer exhaustion', one:true }, { k:'sell', name:'Seller exhaustion', one:true }],
   alpha_price_structure_v2:p => [{ k:'away', name:p.show === 'Support' ? 'Support distance' : 'Resistance distance' }], ema:p => [{ k:'away', name:`Price vs EMA ${p.length}` }],
-  alpha_volatile:() => [{ k:'signal', name:'' }], price_action_buy:() => [{ k:'signal', name:'EDGE Price Action' }], alpha_extract:() => [{ k:'signal', name:'' }],
+  price_structure_break:p => [{ k:'signal', name:`Break ${p.dir === 'Both' ? 'Swing High/Low' : p.dir}` }], alpha_volatile:() => [{ k:'signal', name:'' }], price_action_buy:() => [{ k:'signal', name:'EDGE Price Action' }], alpha_extract:() => [{ k:'signal', name:'' }],
   alpha_stochastic:() => [{ k:'wt1', name:'' }], stochastic:() => [{ k:'k', name:'Stochastic' }], rsi:() => [{ k:'rsi', name:'RSI' }],
 };
 /** the figures a cell of this indicator can hold with these settings, the first one unless another is chosen */

@@ -6,7 +6,7 @@ import { code, columnOf, type Ctx } from './ctx.ts';
 import { ago, choosesSide, coloured, type Column, FORMS, formOf, formsOf, hasLine, kindOf, limitText, nameOf, ownOf, ruleOf, setParam, sidesOf, signal, TFS, VIEW, yesNo } from './model.ts';
 import { choice, item, type makeMenu } from './ui.ts';
 
-const SHORT: Record<string, string> = { Average: 'Avg', Percentile: 'Pct', 'Standard deviation': 'SD' }, QUICK: Record<string, string[]> = { alpha_price_structure_v2: ['show'], price_action_buy: ['dir', 'level'] };
+const SHORT: Record<string, string> = { Average: 'Avg', Percentile: 'Pct', 'Standard deviation': 'SD' }, QUICK: Record<string, string[]> = { alpha_price_structure_v2: ['show'], price_action_buy: ['dir', 'level'], price_structure_break: ['dir'] };
 const near = (L: number[], v: number): [number, number][] => (L.includes(v) ? L : [...L, v].sort((a, b) => a - b)).map(n => [n, n]), line = (words: string, control: string) => `<div class="r"><span>${esc(words)}</span>${control}</div>`;
 export const sideChoice = (c: Column): [string, string][] => [['high', sidesOf(c)[0]], ['low', sidesOf(c)[1]], ['both', 'Both']];
 export const keepWords = (c: Column) => yesNo(c) ? 'Y up to (candles ago)' : signal(c) ? 'New up to (candles ago)' : 'Stay coloured (candles)';

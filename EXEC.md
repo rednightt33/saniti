@@ -33129,9 +33129,18 @@ deviation ... percentile, display as ratio", dan "minta opsi untuk save layout. 
 - **Diuji:** data asli HYPE, semua kolom awal, 200 candle: setiap candle berwarna lebih dari 1×; semua indikator dengan band pada data buatan; dua perangkat lewat shell, server dan database sungguhan
   (`test_strategy_browser.py`); `board.mjs` bagian forms dan layouts. Beban satu gambar tabel naik 1 sampai 2 ms dari 9 sampai 10 ms.
 
+### Kolom Break Swing (user 2026-12-31: "Buat di branch", untuk "Y kalau dia break swing high N candles back")
+
+Di branch `claude/indicator-board`, **belum dipasang**. Kolom sendiri, "EDGE Price Structure V2 Break" (`price_structure_break`), memakai rumus dan setting EDGE Price Structure V2 apa adanya (`break_high`, `break_low`); kolom jaraknya tidak berubah.
+
+- **Y** bila ada break dalam N candle ("Y up to"), selain itu N; "–" sebelum ada swing yang terkonfirmasi. Break of: Swing High (bawaan), Swing Low, Both. High hijau, Low merah. Chart menandai candle-nya dan garis swing-nya.
+- **Aturannya milik Terminal:** penutupan yang menembus swing terakhir yang sudah terkonfirmasi, satu tanda per level (setting "One Signal per Swing Level"). Candle yang masih berjalan bisa kembali N.
+- **Jarang terjadi:** HYPE asli, berkas ringkas: 12 dari 866 candle 5m, 6 dari 496 di 15m, 7 dari 424 di 1h, 5 dari 406 di 4h, kedua arah. Riwayat yang seperdelapan lebih pendek tidak mengubah 100 candle terakhir.
+- **"Only if also" pada sinyal berarah** (Price Action, Break Swing) kini dibaca dua arah: sisi Low dulu tidak pernah terpenuhi karena sinyalnya hanya melihat ke atas.
+
 ### Menunggu user
 
-- Izin memasang "Show as" dan layout ke beta.
+- Izin memasang "Show as", layout dan Break Swing ke beta.
 - Dicoba user di iPhone: geser dan zoom chart, tekan lama satu sel, buka satu jendela dari panel kanan Terminal.
 - Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.

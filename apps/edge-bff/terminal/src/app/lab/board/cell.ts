@@ -69,11 +69,16 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   return out(SIGNED.has(k) ? ownSide(v, raw.st) : sides(v, i => raw.st[i]));
 }
 
-/** Y and N: what happened on a candle. EDGE Volatile: the dot is outside its band. Price Action: a break of the chosen level. Extract: 1 the last signal was BULL, -1 BEAR */
+/** Y and N: what happened on a candle. EDGE Volatile: the dot is outside its band. Price Action: a break of the chosen level. Price Structure V2: a close beyond its last confirmed swing. Extract: 1 the last signal was BULL, -1 BEAR */
 function ofSignal(key: string, p: Params, B: Bars): Series {
   const q = asked(p), n = B.C.length, side = new Int8Array(n);
   if (key === 'alpha_volatile') { const raw = run(key, B, q); return { v:raw.outside_any.map((x, i) => x === null ? null : side[i] = raw.outside_up[i] === 1 ? 1 : raw.outside_down[i] === 1 ? -1 : 0), side, up:null, lo:null, raw } }
   if (key === 'alpha_extract') { const raw = run(key, B, q); let last: number | null = null; return { v:raw.bull.map((x, i) => { if (x === 1) side[i] = last = 1; else if (raw.bear[i] === 1) side[i] = last = -1; return last }), side, up:null, lo:null, raw } }
+  if (key === 'price_structure_break') {
+    /* N once there is a swing to break; before the first one is confirmed nothing is known */
+    const raw = run('alpha_price_structure_v2', B, q), high = p.dir !== 'Swing Low', low = p.dir !== 'Swing High', known = (x: number | null | undefined) => x !== null && x !== undefined;
+    return { v:B.C.map((_, i) => !(high && known(raw.swing_high[i]) || low && known(raw.swing_low[i])) ? null : side[i] = high && raw.break_high[i] === 1 ? 1 : low && raw.break_low[i] === 1 ? -1 : 0), side, up:null, lo:null, raw };
+  }
   const buy = run('price_action_buy', B, q), sell = run('price_action_sell', B, { ...q, break_source:q.break_source === 'Close' ? 'Close' : 'Low (wick)' });
   const keys = p.level === 'A or B' ? ['break_a', 'break_b'] : [{ A:'break_a', B:'break_b', 'Candle 1':'break_1' }[p.level as string]!], hit = (r: Record<string, Col>, i: number) => keys.some(k => r[k][i] === 1), known = (i: number) => buy.break_1[i] !== null;      // enough candles; a level the last ones do not have cannot be broken: N, not unknown
   const v = B.C.map((_, i) => !known(i) ? null : side[i] = p.dir !== 'Down' && hit(buy, i) ? 1 : p.dir !== 'Up' && hit(sell, i) ? -1 : 0);

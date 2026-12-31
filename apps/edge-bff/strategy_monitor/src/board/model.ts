@@ -1,6 +1,6 @@
 /* EXEC-INDICATOR-BOARD stage 3 (the agreed mockup v17): what a column of the Indicators tab is, and its settings in words. A column's settings are every ticker's; `own` holds the tickers
    with settings of their own ("Setting for specific coin"). Which settings there are, their first values and what they mean is the Terminal's (terminal/src/app/lab/board). */
-import { defaultsOf, DISTANCES, type Figure, figuresOf, isContract, LEVELLED, type Params, rowOf, SIGNALS } from '../../../terminal/src/app/lab/board/columns.ts';
+import { defaultsOf, DIRECTED, DISTANCES, type Figure, figuresOf, isContract, LEVELLED, type Params, rowOf, SIGNALS } from '../../../terminal/src/app/lab/board/columns.ts';
 import { banded, middleOf, type Side } from '../../../terminal/src/app/lab/board/cell.ts';
 
 export type Ink = 'g' | 'r' | 'a' | 'v';
@@ -71,13 +71,13 @@ const levels = (c: Pick<Column, 'key' | 'p'>): [number, number] => LEVELLED.has(
 export function limitText(c: Pick<Column, 'key' | 'p'>, narrow = false): string {
   const p = c.p, pct = narrow ? 'P' : 'Pct ', [a, b] = levels(c);
   switch (kindOf(c.key, p)) { case 'percentile': return pct + p.ref_pct; case 'deviation': return `${p.ref_sd} SD`; case 'average': return `Avg ${p.ref_avg}`; case 'off': return 'Off'; case 'flow': return pct + p.big_pct; case 'usual': return `${p.sd} SD`; case 'count': return narrow ? `${p.mark}+` : `${p.mark}+ signs`; case 'levels': return a === -b ? `±${b}` : `${a}/${b}`;
-    default: return c.key === 'alpha_volatile' ? `${p.z_multiplier} SD` : c.key === 'price_action_buy' ? `${ARROW[p.dir]} ${p.level === 'A or B' ? 'A, B' : p.level === 'Candle 1' ? '1' : p.level}` : 'Signal' }
+    default: return c.key === 'alpha_volatile' ? `${p.z_multiplier} SD` : c.key === 'price_action_buy' ? `${ARROW[p.dir]} ${p.level === 'A or B' ? 'A, B' : p.level === 'Candle 1' ? '1' : p.level}` : c.key === 'price_structure_break' ? ({ 'Swing High': '▲', 'Swing Low': '▼' } as Record<string, string>)[p.dir] ?? '▲▼' : 'Signal' }
 }
 const SIDES: Record<string, [string, string]> = { alpha_price_structure_v2: ['Far', 'Near'], alpha_volatile: ['Above', 'Below'], alpha_extract: ['BULL', 'BEAR'] };
 /** what its high and its low side are called */
 export const sidesOf = (c: Pick<Column, 'key'>): [string, string] => SIDES[c.key] ?? ['High', 'Low'];
-/** has a side to choose: Price Action has its direction for that */
-export const choosesSide = (c: Pick<Column, 'key' | 'k' | 'p'>) => coloured(c) && twoSided(c) && c.key !== 'price_action_buy';
+/** has a side to choose: a signal with a direction has that for it */
+export const choosesSide = (c: Pick<Column, 'key' | 'k' | 'p'>) => coloured(c) && twoSided(c) && !DIRECTED.has(c.key);
 export const ago = (n: number) => n ? `now or up to ${n} ${n > 1 ? 'candles' : 'candle'} ago` : 'now';
 
 /** when a figure of the column is extreme, after "is" */
@@ -93,10 +93,11 @@ export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
     case 'count': return `at ${p.mark} signs or more`;
     case 'levels': return or(`above ${b}`, `below ${a}`);
     default: return c.key === 'alpha_volatile' ? `outside its band of ${p.z_multiplier} standard deviations: ${s === 'high' ? 'above it' : s === 'low' ? 'below it' : 'above or below it'}`
-      : c.key === 'price_action_buy' ? `breaking ${{ Up: 'above', Down: 'below', Both: 'above or below' }[p.dir as string]} ${p.level === 'Candle 1' ? 'the level of Candle 1' : `level ${p.level}`}` : `giving a ${s === 'high' ? 'BULL' : s === 'low' ? 'BEAR' : 'BULL or BEAR'} signal`;
+      : c.key === 'price_structure_break' ? `closing ${{ 'Swing High': 'above its last confirmed swing high', 'Swing Low': 'below its last confirmed swing low' }[p.dir as string] ?? 'above its last confirmed swing high or below its last confirmed swing low'}` : c.key === 'price_action_buy' ? `breaking ${{ Up: 'above', Down: 'below', Both: 'above or below' }[p.dir as string]} ${p.level === 'Candle 1' ? 'the level of Candle 1' : `level ${p.level}`}` : `giving a ${s === 'high' ? 'BULL' : s === 'low' ? 'BEAR' : 'BULL or BEAR'} signal`;
   }
 }
-export const alsoColumn = (w: Also): Column => { const c = column(w.key, w.k, w.tf, hasLine(w.key) ? { ref: 'Percentile', ref_pct: w.n } : {}); return { ...c, k: w.k } };
+/** the condition's own side is asked of it, so a signal with a direction is read in both: its low side was never true while it looked up alone */
+export const alsoColumn = (w: Also): Column => { const c = column(w.key, w.k, w.tf, hasLine(w.key) ? { ref: 'Percentile', ref_pct: w.n } : DIRECTED.has(w.key) ? { dir: 'Both' } : {}); return { ...c, k: w.k } };
 export const hasLine = (key: string) => 'ref' in defaultsOf(key);
 export const alsoText = (w: Also) => hasLine(w.key) ? `${w.side === 'low' ? 'lowest' : 'highest'} ${rest(w.n)}%` : w.side === 'low' ? 'extreme low' : 'extreme high';
 /** a column's rule as a sentence, [text, strong] in turn. `who`: one ticker; `others`: some have settings of their own */
