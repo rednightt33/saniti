@@ -248,7 +248,7 @@ def test_the_journal_says_what_edge_counted_beside_its_own_test(gateway, databas
         made = {'test': [n, 'A'], 'since': 1, 'all': [89, 41.57, 7.02, -5.43, -.26, -1.65, 1.18, .92], 'same': [89, 41.57, 7.02, -5.43, -.26, -1.65, 1.18, .92], 'from': 1}
         c.execute('INSERT INTO ai_trader.replay VALUES (%s, now(), now(), %s, NULL), (%s, now(), NULL, NULL, %s)', (ids[3], Jsonb({**made, 'coins': {BTC: {k: v for k, v in made.items() if k != 'test'}}}), ids[2], 'BTC: no files'))
     j = says(gateway, 'read_journal', trader='claude-beside')
-    assert '# Strategies, the newest version of each: those with an open position' in j and HEAD in j and 'Your own count is the main one: no trade is held back because of EDGE' in HEAD
+    assert '# Strategies, the newest version of each: those with an open position' in j and HEAD in j and 'Your own count is the main one for what you decide.' in HEAD
     assert 'Counted by EDGE: 89 trades, 42% won, -0.26% a trade (95% CI -1.65 to +1.18, profit factor 0.92, average win +7.02%, average loss -5.43%). On the data you fetched for your test ' + f'{n} it goes in 89 times (-0.26% a trade), you counted 52 (+0.76%). THEY DIFFER, most on BTC 89 for 52.' in j
     assert j.count('EDGE has not counted it yet.') == 1 and 'EDGE could not count it: BTC: no files' in j, 'of one without an entry rule nothing is said'
     one_ = says(gateway, 'read_journal', trader='claude-beside', strategy='both')
@@ -1475,6 +1475,14 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
     assert 'must_be_proven v2 (LAUNCHED on BTC, NOT on HYPE (' in says(gateway, 'read_journal', trader=t) and 'launched on BTC, NOT on HYPE (' in says(gateway, 'read_account', trader=t)
     count(proven_by(BTC=(10, 90), HYPE=(1, 10)))
     assert 'LAUNCHED on BTC, NOT on HYPE' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)) and held() == (True, [BTC]), 'what is launched goes on'
+    # its count of a later day falls short on the coin it is launched on: it is told wherever the strategy is, and of the next version too, which is not counted yet
+    count({**proven_by(BTC=(1, 0), HYPE=(1, 10)), 'short': {BTC: ['1 trade, too few'], 'CRYPTO:HYPE': ['the expectancy is not above 0']}})
+    back = 'on no coin now, NOT on HYPE (the least figures are not met: signals only written down), HELD BACK on BTC (1 trade, too few)'
+    for tool, more in (('read_journal', {}), ('read_journal', dict(strategy='must_be_proven')), ('read_account', {}), ('save_strategy', dict(s, entry=dict(risk_pct=2))), ('read_journal', {})):
+        words = says(gateway, tool, **{'trader': t, **more})
+        assert back in words and words.count('HELD BACK on') == 1, words
+    assert held() == (True, [BTC])
+    says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
     # a coin that is new to a launched rule is judged as a new rule is, and one that has come to meet them joins when its AI saves it again
     says(gateway, 'save_strategy', **s, entry=dict(tickers=[BTC]))
     count(proven_by(BTC=(10, 90), HYPE=(30, 70)))
