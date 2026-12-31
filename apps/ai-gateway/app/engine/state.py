@@ -1,6 +1,6 @@
 """What the page of the owner shows of every trader (edge-bff asks for it, /v1/state). Read only."""
 from .. import alarms
-from ..checks import HANDED
+from ..checks import HANDED, sought
 from .desk import LATEST, midnight
 from .rules import open_value
 
@@ -79,7 +79,7 @@ async def reasons(c, trader, now, catalog, shown=()):
 
 def handed(h, catalog):
     """a handoff as one text, with the figures it named"""
-    out = [f'{title}: {h[k]}' for k, title in HANDED if h[k]]
+    out = [*(f'{title}: {h[k]}' for k, title in HANDED if h[k]), *sought(h)]
     if h['watch']:
         out.append('Figures: ' + '; '.join(figures(h['watch'], catalog)))
     return '\n'.join(out)

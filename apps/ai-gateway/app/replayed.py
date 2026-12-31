@@ -43,6 +43,15 @@ def sums(rows, net):
 # the least figures of its owner for what is new, asked of each coin by itself (the user 2026-12-31: "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "20 80"): an average above 0 with at least
 # LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3, and a profit factor. The last, better than without the signal, stands on the AI's own tests: EDGE does not count it
 LEAST_ABOVE, LEAST_FACTOR = 80, 1.3
+# the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
+# A verdict is stored with its test: whoever changes these judges the tests again (verification/ai_trader/judged/again.py)
+LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades; a profit factor of at least {LEAST_FACTOR}'
+
+
+def above_zero(mean, low):
+    """the percent of an interval around `mean`, from `low` on, that is above 0"""
+    high = 2 * mean - low
+    return 100 if low > 0 else 0 if high <= 0 else 100 * high / (high - low)
 
 
 def proof(sums):
@@ -53,7 +62,7 @@ def proof(sums):
     mean = s / n if n else None
     wide = student(n - 1, Z90) * (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
     low, high = (None, None) if wide is None else (mean - wide, mean + wide)
-    return {'trades': n, 'mean': mean, 'low': low, 'high': high, 'above': None if wide is None else 100 if low > 0 else 0 if high <= 0 else 100 * high / (high - low), 'factor': won / lost if lost else None}
+    return {'trades': n, 'mean': mean, 'low': low, 'high': high, 'above': None if wide is None else above_zero(mean, low), 'factor': won / lost if lost else None}
 
 
 def cut(v):
@@ -66,7 +75,7 @@ def unproven(x):
     if x is None:
         return ['not counted there with these sums: have it counted again with count_entry']
     if x['low'] is None:
-        return [f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)']
+        return [f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known']
     return (['the expectancy is not above 0'] if x['mean'] <= 0 else [f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%'] if x['above'] < LEAST_ABOVE else []) \
         + ([f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}'] if x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
 

@@ -11,8 +11,8 @@ from .pool import pool
 READY = ('SELECT experiment_id FROM ai_trader.experiment LIMIT 0', 'SELECT verdict FROM ai_trader.experiment_result LIMIT 0', 'SELECT version FROM ai_trader.strategy LIMIT 0',
          'SELECT confirmed_by FROM ai_trader.decision LIMIT 0', 'SELECT kind FROM ai_trader.note LIMIT 0', 'SELECT characters FROM ai_trader.call LIMIT 0',
          'SELECT tested, close_from, hold_hours FROM ai_trader.trade LIMIT 0', 'SELECT least_leverage FROM ai_trader.account LIMIT 0', 'SELECT words FROM ai_trader.handled LIMIT 0',
-         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm, must_extreme, must_statistician, must_prove FROM ai_trader.account LIMIT 0',
-         'SELECT watch FROM ai_trader.handoff LIMIT 0', 'SELECT size FROM ai_trader.file LIMIT 0',
+         'SELECT quiet_minutes FROM ai_trader.alarm LIMIT 0', 'SELECT run_id FROM ai_trader.alarm_ring LIMIT 0', 'SELECT owner FROM ai_trader.run LIMIT 0', 'SELECT calls_per_day, must_confirm, must_extreme, must_statistician, must_prove, must_seek FROM ai_trader.account LIMIT 0',
+         'SELECT watch, research, research_skipped FROM ai_trader.handoff LIMIT 0', 'SELECT size FROM ai_trader.file LIMIT 0',
          'SELECT verdict, ci_low_pct FROM ai_trader.experiment_coin LIMIT 0', 'SELECT figures FROM ai_trader.trade_moment LIMIT 0', 'SELECT cause, replaces FROM ai_trader.note LIMIT 0', 'SELECT words FROM ai_trader.theme LIMIT 0',
          'SELECT hold_hours, trades FROM ai_trader.strategy LIMIT 0', 'SELECT high_pct FROM ai_trader.ring_after LIMIT 0',
          'SELECT rule FROM ai_trader.experiment_coin LIMIT 0', 'SELECT experiment_rules FROM ai_trader.strategy LIMIT 0', 'SELECT by_rule FROM ai_trader.decision LIMIT 0', 'SELECT by_rule FROM ai_trader.trade LIMIT 0',
@@ -39,8 +39,8 @@ NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')})
 OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.experiment_id, x.rule, x.ticker::text AS ticker, x.verdict, x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct, x.average_win_pct, x.average_loss_pct, x.ci_low_pct, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
 # what holds by the owner's three figures and is not launched, the best rule of each test on each coin; and what lacks one of the three. Told, no more: what is launched is the AI's to decide
 HOLDS = f"SELECT * FROM (SELECT DISTINCT ON (ticker, trades, round(average_net_pct::numeric, 2)) * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY ticker, trades, round(average_net_pct::numeric, 2), experiment_id DESC) q ORDER BY average_net_pct DESC LIMIT 20"
-ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + coalesce(x.ci_low_pct > 0, false)::int = 2 AND {NOT_TRADED}
-    ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades DESC LIMIT 10'''
+# those that gained and hold not: which of them lack one figure alone is told by the rule itself (cases.near), and not written here a second time
+GAINED = f"SELECT x.* FROM ({OF_TESTS.replace('DISTINCT ON (x.experiment_id, x.ticker) ', '')} x.rule <> '' AND x.verdict <> 'supported' AND x.average_net_pct > 0 AND {NOT_TRADED}) x ORDER BY average_net_pct DESC"
 # what the entry rule of each strategy made, whatever its AI did with it
 # newest: the version in use now, where that is another; its signals before are those of a rule that was changed since
 SIGNALS_MADE = '''SELECT s.name, s.version, (SELECT max(n.version) FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name) AS newest, count(*) FILTER (WHERE room) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed' AND room) AS passed, count(g.ended_by) FILTER (WHERE room) AS ended, count(*) FILTER (WHERE g.result_r > 0 AND room) AS won,
@@ -71,6 +71,15 @@ def brief(asked):
     """what a tool was asked for, in a few words: the names in it, not its long texts"""
     words = [str(x) for k, v in (asked or {}).items() if k != 'call' for x in (v if isinstance(v, list) else [v]) if isinstance(x, (str, int)) and not isinstance(x, bool) and len(str(x)) <= 40]
     return ', '.join(words)[:120]
+
+
+def almost(gained, most=10):
+    """what lacks one of the three figures: the best rule of each test on each coin, the most trades first, and those whose interval nobody wrote down (tests until 30 Dec 2026) last. `gained`: the rows of GAINED, the best average first"""
+    best = {}
+    for r in gained:
+        if (r['experiment_id'], r['ticker']) not in best and cases.near(r):
+            best[r['experiment_id'], r['ticker']] = r
+    return sorted(best.values(), key=lambda r: (r['ci_low_pct'] is None, -r['trades']))[:most]
 
 
 class Store:
@@ -179,7 +188,7 @@ class Store:
         for name, statement, own, number, texts in (
                 ('avoid', SHARED, (), 'n.note_id', ('n.text', 'n.ticker::text', 'n.trader::text')), ('tests', TESTS, (trader,), 'e.experiment_id', ('e.hypothesis', 'e.rules', 'r.note', 'e.tickers::text', 'e.timeframe')),
                 ('notes', OWN_NOTES, (trader,), 'n.note_id', ('n.text', 'n.ticker::text', 'n.kind')), ('decisions', DECISIONS, (trader,), 'd.decision_id', ('d.reasons', 'd.ticker::text', 's.name', 'd.action', 'd.side')),
-                ('handoffs', HANDOFFS, (trader,), 'h.handoff_id', ('h.saw', 'h.positions', 'h.waiting_for', 'h.ruled_out'))):
+                ('handoffs', HANDOFFS, (trader,), 'h.handoff_id', ('h.saw', 'h.positions', 'h.waiting_for', 'h.ruled_out', 'h.research::text'))):
             more, args = where(number, *texts)
             out[name] = await self._all(statement.format(where=more) + ' LIMIT %s', (*own, *args, most))
         return out
@@ -228,8 +237,8 @@ class Store:
                                 (trader, d['candle_closed_at'], Jsonb(d['confirmed_by']) if d.get('confirmed_by') else None, *(d.get(k) for k in self.DECISION))))['decision_id']
 
     async def add_handoff(self, trader, h):
-        return (await self._one('INSERT INTO ai_trader.handoff (trader, saw, positions, waiting_for, ruled_out, watch, next_check_minutes) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING handoff_id',
-                                (trader, h['saw'], h['positions'], h['waiting_for'], h['ruled_out'], Jsonb(h['watch']), h['next_check_minutes'])))['handoff_id']
+        return (await self._one('INSERT INTO ai_trader.handoff (trader, saw, positions, waiting_for, ruled_out, watch, next_check_minutes, research, research_skipped) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING handoff_id',
+                                (trader, h['saw'], h['positions'], h['waiting_for'], h['ruled_out'], Jsonb(h['watch']), h['next_check_minutes'], Jsonb(h['research']) if h['research'] else None, h['research_skipped'])))['handoff_id']
 
     async def add_file(self, trader, name, about, body):
         return (await self._one('INSERT INTO ai_trader.file (trader, name, about, body) VALUES (%s, %s, %s, %s) RETURNING file_id', (trader, name, about, body)))['file_id']
@@ -246,7 +255,7 @@ class Store:
 
     async def terms(self, trader):
         """what a strategy of it is held to; a slot the engine has not begun yet has no account and nothing is traded for it"""
-        return await self._one('SELECT hold_hours, must_extreme, must_statistician, must_prove FROM ai_trader.account WHERE trader = %s', (trader,)) or {'hold_hours': 168, 'must_extreme': False, 'must_statistician': False, 'must_prove': False}
+        return await self._one('SELECT hold_hours, must_extreme, must_statistician, must_prove, must_seek FROM ai_trader.account WHERE trader = %s', (trader,)) or {'hold_hours': 168, 'must_extreme': False, 'must_statistician': False, 'must_prove': False, 'must_seek': False}
 
     async def add_point(self, trader, ticker, entry, hold_hours):
         return (await self._one('INSERT INTO ai_trader.point (trader, ticker, entry, hold_hours) VALUES (%s, %s, %s, %s) RETURNING point_id', (trader, ticker, Jsonb(entry), hold_hours)))['point_id']
@@ -332,11 +341,15 @@ class Store:
             'decisions': await self._all(DECISIONS.format(where='') + ' LIMIT %s', (trader, newest)),
             'notes': await self._all("SELECT note_id, created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind <> 'avoid' ORDER BY note_id DESC LIMIT %s", (trader, newest)),
             'themes': await self._all('SELECT created_at, name, words, retired FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 2', (trader,)),
+            # what the tests of all AIs and the rules of this one name: a test that asked for every indicator at once says of none that it was tried
+            'named': await self._one('''SELECT (SELECT must_seek FROM ai_trader.account WHERE trader = %(t)s) AS seeks, array_agg(DISTINCT i) FILTER (WHERE trader = %(t)s) AS own, array_agg(DISTINCT i) AS any,
+                (SELECT jsonb_object_agg(timeframe, n) FROM (SELECT timeframe, count(*) AS n FROM ai_trader.experiment WHERE trader = %(t)s GROUP BY timeframe) q) AS frames
+                FROM ai_trader.experiment CROSS JOIN LATERAL unnest(indicators) AS i WHERE cardinality(indicators) < 60''', {'t': trader}),
             'tested': await self.tested(trader), 'traded': await self.traded(trader), 'hold_hours': (await self._one('SELECT hold_hours FROM ai_trader.account WHERE trader = %s', (trader,)) or {}).get('hold_hours'),
             # what no later note corrected
             'points': await self.points(trader, 5),
             'shared': await self._all(SHARED.format(where='') + ' LIMIT 500'),
-            'holds': await self._all(HOLDS, {'t': trader}), 'almost': await self._all(ALMOST, {'t': trader}), 'to_judge': await self._all(TO_JUDGE, (trader,)), 'milestones': await self._all(MILESTONES, {'t': trader}),
+            'holds': await self._all(HOLDS, {'t': trader}), 'almost': almost(await self._all(GAINED, {'t': trader})), 'to_judge': await self._all(TO_JUDGE, (trader,)), 'milestones': await self._all(MILESTONES, {'t': trader}),
         }
 
     async def account(self, trader):

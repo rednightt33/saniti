@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import alarms
+from . import alarms, replayed
 from .checks import Refused
 from .reading import plain
 
@@ -17,8 +17,8 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 # two groups are compared once each has this many trades; what stands out must be rarer than CHANCE
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
-# what the owner calls passed (`judged`). How many trades are enough is no part of it since 2026-12-31 (the user: "dari sisi kita tidak ada minimum kriteria, tapi AI yang decide"): with few of them the interval is wide, and a rule must do better to stay above zero
-THREE = 'a gain after costs, more than without the signal, and an average above zero for sure (the lower end of its 90% confidence interval)'
+# what the owner calls passed: the least figures a launch asks for (replayed.unproven), read from what the AI reports of its test, and better than without the signal (the user 2026-12-31: "Ok", to one rule for the label and the launch)
+THREE = f'{replayed.LEAST_SAID}; and more than without the signal'
 WANTED = 2                                                  # what the owner looks for: an average win so many times the average loss. An aim, no condition (2026-12-30)
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
@@ -80,17 +80,37 @@ def rule_of(e, name):
     return name or (names[0] if names else '')
 
 
-def judged(trades, net, other, low):
+def measured(r):
+    """the figures of a test on one coin as replayed.unproven reads those EDGE counts: here in percent a trade, there in R. low None: too few trades, or not told; factor None: it never lost, or not told"""
+    n, net, low = r['trades'], r['average_net_pct'], r['ci_low_pct'] if r['trades'] >= replayed.LEAST_CI else None
+    won, lost = (r['win_rate_pct'] or 0) * (r['average_win_pct'] or 0), (100 - (r['win_rate_pct'] or 0)) * -(r['average_loss_pct'] or 0)
+    return {'trades': n, 'mean': net, 'low': low, 'above': None if low is None else replayed.above_zero(net, low), 'factor': won / lost if lost else None}
+
+
+def weak(r):
+    """which of the owner's three figures a rule lacks on a coin, by the very rule a launch is judged by"""
+    if not r['trades']:
+        return ['no trade']
+    net, other, lost = r['average_net_pct'], r['without_signal_pct'], r['win_rate_pct'] < 100
+    asked = [w if r['ci_low_pct'] is not None or r['trades'] < replayed.LEAST_CI else 'ci_low_pct is not known: count it from the same trades again' for w in replayed.unproven(measured(r))]
+    return asked + ['average_loss_pct is not known'] * (lost and r['average_loss_pct'] is None and r['ci_low_pct'] is not None) + (['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net <= other))
+
+
+def near(r):
+    """a rule that gained on a coin and lacks one of the three"""
+    return bool(r['trades']) and r['average_net_pct'] > 0 and len(weak(r)) == 1
+
+
+def judged(r):
     """the verdict of a rule on a coin, by the owner's three figures and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
-    without the signal; unclear, anything between. The last was a gain without the best 5% of the trades until 2026-12-30 (the user: "diganti dengan batas bawah confidence interval"): of 1,508 results 824 had fallen by that alone, most of them few big wins,
-    which is what a far target makes. Tests of before keep their verdict"""
-    if trades > 1 and None not in (net, other, low) and net > 0 and net > other and low > 0:
+    without the signal; unclear, anything between"""
+    if not weak(r):
         return 'supported'
-    return 'rejected' if trades > 0 and (net <= 0 or other is not None and net <= other) else 'unclear'
+    return 'rejected' if r['trades'] and (r['average_net_pct'] <= 0 or r['without_signal_pct'] is not None and r['average_net_pct'] <= r['without_signal_pct']) else 'unclear'
 
 
 def verdict_of(c):
-    return judged(c.trades, c.average_net_pct, c.without_signal_pct, c.ci_low_pct)
+    return judged(c.model_dump())
 
 
 def overall(results):
@@ -104,14 +124,6 @@ def holds_on(verdict, holds, pairs):
     """the verdict in words. A test counts as supported when one rule holds on one coin; of many tried some do by chance, so it is said of how many (the user 2026-12-30: "lolos di 3 dari 33 kombinasi"). `pairs`: rules times coins; none of them
     are kept of the oldest tests"""
     return f'the three figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
-
-
-def weak(r):
-    """which of the three figures a rule lacks on a coin"""
-    net, other, low = r['average_net_pct'], r['without_signal_pct'], r['ci_low_pct']
-    said = ['no gain after costs'] * (net is None or net <= 0)
-    said += ['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net is not None and net <= other)
-    return said + (['ci_low_pct is not known (a test from before it was asked for: count it from the same trades again)' if r.get('average_win_pct') is None and net is not None else 'ci_low_pct is not given'] if low is None else ['its average may still be zero: the lower end of its 90% interval is not above it'] * (low <= 0))
 
 
 def payoff(rows):

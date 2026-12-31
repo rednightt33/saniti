@@ -1,5 +1,17 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: every result of a test judged again by the rule of a launch (ERRORS M1832)
+
+- **The user's go (2026-12-31 WIB):** "Ok", to "Boleh saya samakan label … dengan aturan 20/80 per koin, lalu memasangnya di dev dan beta?".
+- **`verification/ai_trader/judged/again.py`** on orc-test-runner, DRYRUN, then APPLY after the gateway and the engine of this change (06:33 UTC); the same numbers both times. `ai_trader.experiment_coin.verdict`, 16,838 results: 898 unclear to supported, 915 supported to unclear (880 of them tests until 30 Dec 2026 that hold no interval), 15,025 as before; now 1,391 supported. `ai_trader.experiment_result.verdict`: 165 of 309 tests moved; now 90 supported. No migration; nothing that is launched or traded reads a verdict.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
+## 2026-12-31 — EXEC-AI-TRADER: what the three Seekers of a call brought
+
+- **The user's go (2026-12-31 WIB):** "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga. Ya, coba.", to the draft shown to them.
+- **`20261231_130_ai_trader_seekers.sql`** (sha256 `78cf7cc7…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (06:11 UTC), before the engine and the gateway of this change. `ai_trader.account` + `must_seek` (true; false for `claude-1`, `claude-5`, `claude-5-old`); `ai_trader.handoff` + `research jsonb` (a list, at most 16,000 bytes) and `research_skipped text`, both empty on the 213 handovers there were.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: a strategy is launched on the coins that meet the least figures by themselves; four strategies stopped
 
 - **The user's go (2026-12-31 WIB):** "Ok hentikan empat strategi tsb saja"; "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "ok, perbaiki pengamannya, lalu pasang 20/80 per koin".
