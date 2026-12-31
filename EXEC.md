@@ -32532,6 +32532,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Refleksi trade, wajib dan oleh AI utama (user 2026-12-31: "Lebih baik di-enforce saja di prompt biar main AI agent yang melakukan ibaratnya refleksi"; "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE")
+
+- **Asalnya:** ke-23 trade yang selesai sudah punya catatan, setengahnya dalam 2 menit, tetapi diminta hanya dalam satu baris. Dari 13 yang rugi, 5 berujung pada versi baru strateginya. Trade 14 mula-mula dicatat "arahnya salah"; sesudah pemilik minta tinjau ulang, ternyata stopnya terlalu dekat.
+- **Teks** (`task/common.md`, REFLEKSI TRADE, untuk semua AI, disetujui user): dikerjakan AI utama sendiri, sesudah posisi beres dan sebelum riset, untung atau rugi. Lima pertanyaan: dugaan awal, letak masalahnya (strategi, waktu masuk, stop atau target, keputusan selama berjalan, pasar, kebetulan), apa yang lebih baik dengan angkanya, tanda yang sudah terlihat, langkah berikutnya. Tiga hari kemudian diperiksa lagi.
+- **Yang dijaga EDGE:** `hand_over` ditolak selama ada trade AI itu yang sudah selesai tanpa satu pun catatan (`store.UNJUDGED`). Yang diperiksa hanya ada atau tidaknya catatan, bukan mutunya. Pemeriksaan ulang sesudah tiga hari hanya diingatkan di jurnal, tidak menahan serah terima.
+- **Claude 2:** enam kalimat yang bukan kata pemilik diringkas supaya muat (`task/text.py` `SHORT`).
+
 ### Aturan sub-agent kembali seperti sebelum siang 31 Desember (user 2026-12-31: "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", lalu "Ok pasang, daftar indikatornya tetap tampil sebagai informasi")
 
 - **Asalnya:** user bertanya apa yang membuat pemakaiannya boros. Diukur dari satu panggilan sebelum dan satu sesudah aturan tiga Seeker, di Claude 2, 6, 7, 8 dan 9: sub-agent dari rata-rata 2 menjadi 5,2 dan satu panggilan 2,3 kali lebih berat. Sesudahnya 44% ada di sub-agent dan 56% di AI utamanya, yang membaca ulang percakapannya setiap kali sebuah laporan datang. Dari 72 panggilan dalam 24 jam, 34 hanya karena waktunya habis.

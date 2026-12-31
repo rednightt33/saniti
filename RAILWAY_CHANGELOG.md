@@ -44,6 +44,13 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 - **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
 - **Way back:** `445a4f76`.
 
+## 2026-12-31 — EXEC-AI-TRADER, a handover waits for the word on every trade that ended; `ai-gateway` `e120225e` on `a43fc38e8`
+
+- **The user's go (2026-12-31 WIB):** "Lebih baik di-enforce saja di prompt biar main AI agent yang melakukan ibaratnya refleksi"; "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE". The live site, the beta's page and `ai-trader-engine` are untouched.
+- **1. `ai-gateway` `e120225e`** (it was `58db22c8`), CLI upload of `a43fc38e8`, SUCCESS 11:13 UTC, `/health` ok. No migration, no variable.
+- **Scheduled tasks (claude.ai, not Railway):** the texts of Claude 1 to 3 and 5 to 10, read back letter for letter. Claude 4 is off and as it was.
+- **Rollback:** the deployment named, and the texts of the commit before `a43fc38e8`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, sub-agents are asked for as before midday; `ai-gateway` `58db22c8` on `b0f65592b`
 
 - **The user's go (2026-12-31 WIB):** "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", then "Ok pasang, daftar indikatornya tetap tampil sebagai informasi". The live site, the beta's page and `ai-trader-engine` are untouched.
