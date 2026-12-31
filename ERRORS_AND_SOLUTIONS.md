@@ -28981,7 +28981,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
 - **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
 
-### M1889 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after half a minute and a first answer of "cannot" (found 2026-12-31 by the agent, reading the answers after a deploy; fixed the same day in `98843a63b` and `5e9c39563`, on the branch, not deployed; tested by its author only)
+### M1889 — "Broker asing institusi yang paling banyak nyangkut di saham telco" is answered right, but only after half a minute and a first answer of "cannot" (found 2026-12-31 by the agent, reading the answers after a deploy; fixed the same day in `98843a63b` and `5e9c39563`, on the beta: in its commit `6f7451a3c`, and its engine `screener-table-beta` was uploaded after them, `53634c85`, 15:29 UTC; tested by its author only)
 
 - **Symptom:** asked twice on the beta: 25 and 33 seconds, four tries, US$ 0.014 to 0.015; other questions of the same kind take 2 to 15 seconds. The log has `refused_at=["missing"]`.
 - **Verified root cause (the model's own words, read through `ask_trial`, five questions, US$ 0.010):** (1) on Low, whose answer comes first, it wrote "cannot", missing "data broker asing", with the stocks filled in rightly. The rules told it to: point 5 (`context.ts`) had "broker asing" beside another kind of broker as "cannot", while the user had agreed that it is that type of broker for foreign clients (EXEC UD1141). (2) The refusal that sent it back named figures of another kind (FL11, FL26), so the second answer was no table either and was put right by the program. (3) On High it answers right, after 6,947 tokens of thought and 30 s.
@@ -29072,7 +29072,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
 - **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
-### M1890 — On a phone no axis of a lightweight-charts chart could be stretched, and the check of the rule had left that chart out (found 2026-12-31 by the user on the beta, on an iPhone: "y axis tidak bisa ke kecilin/ besari khusus charr termian, dan chart lainnya juga sptnya yg tradingview"; fixed on the branch `claude/mobile-look-1798704306`, `c43cf1549`; tested by the author only)
+### M1890 — On a phone no axis of a lightweight-charts chart could be stretched, and the check of the rule had left that chart out (found 2026-12-31 by the user on the beta, on an iPhone: "y axis tidak bisa ke kecilin/ besari khusus charr termian, dan chart lainnya juga sptnya yg tradingview"; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
 
 - **Symptom:** a finger dragged along the price axis, or along the dates' axis, did nothing. A mouse did both.
 - **Verified root cause (code, measured with real touches):** `shared/smooth-nav.ts` takes the mouse from the library and turns the library's own axis drag off for it; that option is one for mouse and finger. The module took presses of a mouse only, so an axis answered to nobody under a finger. It was so since the module came (2026-12-12).
@@ -29084,7 +29084,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
-### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed on the branch `claude/mobile-look-1798704306`, `c43cf1549`; tested by the author only)
+### M1891 — On a tall phone the Terminal's price column was 98 px wide again, the blank space the user had asked away (found 2026-12-31 by the agent while measuring M1890; fixed in `c43cf1549`, on the beta since 2026-12-31 15:55 UTC, `27a1de024`; tested by the author only)
 
 - **Symptom:** at 390 x 760 px and taller, as an iPhone is, the chart began 98 px from the left; at 390 x 700 and shorter 56 px.
 - **Verified root cause (measured):** the charts share one column, as wide as the widest word on it. On a tall screen the Flow Timeline stands under the chart, its figures "−Rp 491.5B" filled up to ten characters. EXEC-MOBILE-LOOK stage 3 was checked at 716 and 640 px of height, where the Flow Timeline has no room, and said "the chart starts right after its prices".
