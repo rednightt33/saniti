@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=8cec37b6cbeae71cf8ca93c856366e8b549241c4700c7d4444112039a1311adc by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=0f441a970053d8a6ac433d6aa2c8df4569fc1fb990c78adfce8467762052df59 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -182,6 +182,8 @@ var EdgeSession = (() => {
     { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
     { key: "aiscrn.drawn", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "how the drawings of the last 40 conversations beside a chart were left: shown, cleared or kept" },
     { key: "edge.board", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the tickers and columns of its table, with their settings" },
+    { key: "edge.board_layouts", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the other tables a person made for it, each with its name" },
+    { key: "edge.board_open", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "which of those tables is open in this browser" },
     { key: "aitr.sort", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the order of its list" },
     { key: "aitr.folded", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the parts of its lists that are folded" },
     { key: "aitr.text", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the text size of its reading window" },

@@ -33076,7 +33076,7 @@ bersama semua chart, `shared/chart-zoom.ts`).
 
 ### Sembilan perbaikan sesudah audit (user 2026-12-30: "Ok" untuk "Boleh saya kerjakan sembilan perbaikan itu di branch, tanpa memasangnya dulu ke beta?")
 
-Di branch `claude/indicator-board`, **belum dipasang di mana pun**; pemasangan ke beta (`edge-bff` saja) menunggu izin terpisah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
+**Di beta sejak 2026-12-30 13:23 UTC** (`edge-bff` `de30fd85`, `f70276fbc`; go user: "Ok"). Situs live tidak berubah. Commit `41dd99fcc` dan `f77b71e5b`. Setiap perilaku lama dikembalikan sekali untuk melihat tesnya gagal.
 
 | No | Yang diminta | Sekarang | ERRORS |
 |---|---|---|---|
@@ -33100,7 +33100,7 @@ paling lama 5 detik menunggu semua berkas sebelum stream dibuka lagi. Isian angk
 
 ### Chart digeser dengan jari di HP (user 2026-12-30: "Kerjakan 6 dulu / Chart apa saja yang akan kena?")
 
-Pilihan 6 dari audit, dikerjakan di branch yang sama, **belum dipasang di mana pun**. Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
+Pilihan 6 dari audit, **di beta sejak 2026-12-30 13:23 UTC** bersama sembilan perbaikan (`f70276fbc`). Aturannya satu untuk semua chart (`CHART_INTERACTIONS.md` C12), disamakan dengan chart candle utama Terminal: geser ke samping memindahkan chart, dua jari zoom, jari yang diam sebentar (240 milidetik) lalu digeser membaca angka, ketukan
 memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 - **Yang kena** (modul `shared/chart-zoom.ts`): Overview (Sector Performance, % Above EMA); Sector (Cumulative return, saham, pair ratio, Breadth vs price, Momentum, Rotation map, Market map, Beta; kartu dan jendela); Leaderboard (peta titik dan chart per sesi); Broker P&L (Who holds the inventory, Depth vs size); Terminal (Institutional vs
@@ -33112,9 +33112,37 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
   (Broker P&L, M1800); panel dan jendela kecil Terminal diuji ulang dengan mouse: tidak berubah.
 - **Diuji:** 29 chart di enam halaman, 6 di Terminal, dan chart setup, dengan sentuhan browser di 390 px (`verification/charts/finger_check.mjs`). Tidak dilihat di iPhone sungguhan.
 
+### Seberapa jauh keluar dari band, dan layout (user 2026-12-30: "Buat keduanya di branch")
+
+Di branch `claude/indicator-board`, **belum dipasang di mana pun**. Mockup disetujui dulu: bentuk A ("2.2× 9c") lalu "klik kanan either di kolom header atau specific cell kita bisa display as a raw value ... standard
+deviation ... percentile, display as ratio", dan "minta opsi untuk save layout. Layout isinya table-table saja".
+
+- **Yang ditulis sel:** candle yang **paling jauh** keluar band dalam "Stay coloured", dengan umurnya (`9c`); tanpa itu angka sekarang, abu-abu. "Show last close" menulis angka sekarang dan penutupan terakhir.
+- **Show as**, per kolom atau satu ticker: Value, SD, Percentile, Ratio. SD dan Percentile terhadap jendela Reference line kolom itu (300 bila tidak ada), dengan hitungan garisnya sendiri. Ratio hanya bila ada
+  batas: 1× = di garis, dihitung dari tengah band, atau dari nol untuk besaran (likuidasi, posisi rugi). Bawaan: Ratio bila ada batas, selain itu Value. Y/N dan BULL/BEAR tidak punya.
+- **Warna:** makin jauh makin pekat, dari 1× sampai 3× ke atas, apa pun bentuk angkanya; umur tidak lagi memudarkan (Y/N tetap). Urutan sortir mengikuti angka yang tampil, dalam bentuk kolomnya.
+- **Selling/Buying absorbed** (batasnya pada arus bersih, bukan angka di sel): Ratio = arus terhadap batas arus besar. Sel abu-abu di atas 1× berarti arusnya besar tetapi harga mengikuti.
+- **"Stay coloured (candles)"** ada di klik kanan (Now, 3, 10, 20); bawaannya tetap 3.
+- **Layout:** nama di kiri atas tabel; New, Save as new, Rename, Delete (dengan Undo). Tersimpan sendiri di layout yang terbuka. Isinya hanya tabel. Tabel lama tetap di `edge.board` sebagai **Main** (halaman versi
+  lama tetap membacanya); yang lain bersama di `edge.board_layouts`, item demi item, jadi `mergeById` berlaku juga. Yang terbuka milik browser itu (`edge.board_open`).
+- **Batas yang sudah ada dan kena:** 64 KB per data akun, jadi selain Main muat sekitar 12 layout seukuran tabel awal (17 kolom, 11 ticker). Lewat dari itu tab memberitahu. Tidak ada batas baru.
+- **Dihapus di satu perangkat selagi diubah di perangkat lain:** terhapus utuh, dan perangkat lain diberi tahu lalu membuka layout pertama.
+- **Diuji:** data asli HYPE, semua kolom awal, 200 candle: setiap candle berwarna lebih dari 1×; semua indikator dengan band pada data buatan; dua perangkat lewat shell, server dan database sungguhan
+  (`test_strategy_browser.py`); `board.mjs` bagian forms dan layouts. Beban satu gambar tabel naik 1 sampai 2 ms dari 9 sampai 10 ms.
+
+### Kolom Break Swing (user 2026-12-31: "Buat di branch", untuk "Y kalau dia break swing high N candles back")
+
+Di branch `claude/indicator-board`, **belum dipasang**. Kolom sendiri, "EDGE Price Structure V2 Break" (`price_structure_break`), memakai rumus dan setting EDGE Price Structure V2 apa adanya (`break_high`, `break_low`); kolom jaraknya tidak berubah.
+
+- **Y** bila ada break dalam N candle ("Y up to"), selain itu N; "–" sebelum ada swing yang terkonfirmasi. Break of: Swing High (bawaan), Swing Low, Both. High hijau, Low merah. Chart menandai candle-nya dan garis swing-nya.
+- **Aturannya milik Terminal:** penutupan yang menembus swing terakhir yang sudah terkonfirmasi, satu tanda per level (setting "One Signal per Swing Level"). Candle yang masih berjalan bisa kembali N.
+- **Jarang terjadi:** HYPE asli, berkas ringkas: 12 dari 866 candle 5m, 6 dari 496 di 15m, 7 dari 424 di 1h, 5 dari 406 di 4h, kedua arah. Riwayat yang seperdelapan lebih pendek tidak mengubah 100 candle terakhir.
+- **"Only if also" pada sinyal berarah** (Price Action, Break Swing) kini dibaca dua arah: sisi Low dulu tidak pernah terpenuhi karena sinyalnya hanya melihat ke atas.
+
 ### Menunggu user
 
-- Izin memasang chart dengan jari dan sembilan perbaikan ini di beta.
+- Izin memasang "Show as", layout dan Break Swing ke beta.
+- Dicoba user di iPhone: geser dan zoom chart, tekan lama satu sel, buka satu jendela dari panel kanan Terminal.
 - Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
 

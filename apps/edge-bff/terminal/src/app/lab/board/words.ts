@@ -60,6 +60,7 @@ export function paneOf(key: string, coin: string, tf: string, p: Params, k = '')
   /* the bars of the one figure the column holds, against its own line (cell.ts) */
   if (key === 'dv_strength' && p.ref !== 'Off') { const T = ['#a5d8cf', '#089981', '#f8b4ba', '#f23645']; return { under:[{ k:k || 'fut', bars:true, color:T[1], palette:T, from:'own' }, { k:'up', bars:false, color:INK, limit:true }, { k:'lo', bars:false, color:INK, limit:true }], over:[], guides:[], legend:p.legend === 'Hide' ? [] : [['HAKA, luar biasa', 1], ['HAKA', 0], ['HAKI, luar biasa', 3], ['HAKI', 2]].map(([words, i]) => ({ words:words as string, color:T[i as number] })) } }
   const lines = outs.map(line); if (key === 'price_action_buy') return { under:[], over:lines, guides:[], legend:[] };
+  if (key === 'price_structure_break') return { under:[], over:lines.filter(o => p.dir === 'Both' || o.k === (p.dir === 'Swing Low' ? 'swing_low' : 'swing_high')), guides:[], legend:[] };
   if (LEVELLED.has(key)) return { under:lines, over:[], guides:[+p.under, +p.over], legend:[] };
   if (!isContract(key)) return { under:lines, over:[], guides:(rowOf(key) as any).guides ?? [], legend:[] };
   const d = defOf(key, coin, tf), at = (rowOf(key) as any).guides ?? [];
