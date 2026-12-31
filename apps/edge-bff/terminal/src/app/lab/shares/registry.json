@@ -1,0 +1,375 @@
+[
+ {
+  "id": "FL901",
+  "name": "Exhaustion",
+  "family": "Trade Flow",
+  "place": "pane",
+  "unit": "count",
+  "needs_frequency": false,
+  "needs": "trade_flow",
+  "params": [
+   {
+    "key": "show",
+    "label": "Show",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "score",
+      "Score"
+     ],
+     [
+      "signs",
+      "Signs"
+     ]
+    ],
+    "default": "score",
+    "hint": "How many signs there are, or which ones",
+    "segment": true
+   },
+   {
+    "key": "mark",
+    "label": "Mark from (signs)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 3,
+    "min": 1,
+    "max": 5,
+    "hint": "Full colour, and a mark on the price, from this many signs"
+   },
+   {
+    "key": "marks",
+    "label": "Marks on the price",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many days as a sign counts"
+   },
+   {
+    "key": "mark_style",
+    "label": "Mark style",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Badge",
+      "Badge"
+     ],
+     [
+      "Boxes",
+      "Boxes"
+     ]
+    ],
+    "default": "Badge",
+    "segment": true,
+    "hint": "A badge with the number of signs, or a box for each sign: filled where it is there",
+    "when": {
+     "marks": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "scope",
+    "label": "Broker scope",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "All brokers"
+     ],
+     [
+      "selected",
+      "Selected brokers"
+     ],
+     [
+      "topn",
+      "Top-N cohort"
+     ]
+    ],
+    "default": "topn",
+    "group": "Broker filters",
+    "hint": "Whose buying and selling Brokers fading reads, and who is named beside an absorption"
+   },
+   {
+    "key": "brokers",
+    "label": "Brokers",
+    "status": "DECIDED",
+    "kind": "brokers",
+    "default": [],
+    "typed": true,
+    "hint": "The brokers it reads"
+   },
+   {
+    "key": "top",
+    "label": "Top N",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 3,
+    "min": 1,
+    "max": 20,
+    "hint": "The largest net buyers in a rise, the largest net sellers in a fall, ranked anew every day"
+   },
+   {
+    "key": "boards",
+    "label": "Market board",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Regular",
+     "Nego",
+     "Cash"
+    ],
+    "default": [
+     "Regular"
+    ],
+    "hint": "For the brokers and the foreigners. HAKA/HAKI is of the Regular board alone"
+   },
+   {
+    "key": "investors",
+    "label": "Investor type",
+    "status": "PROPOSED",
+    "kind": "multi",
+    "options": [
+     "Foreign",
+     "Domestic"
+    ],
+    "default": [
+     "Foreign",
+     "Domestic"
+    ],
+    "hint": "For the brokers. HAKA/HAKI is not known by investor type"
+   },
+   {
+    "key": "window",
+    "label": "Rolling days",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "min": 1,
+    "max": 250,
+    "hint": "HAKA/HAKI, the brokers and the foreigners: this many days together"
+   },
+   {
+    "key": "avg_len",
+    "label": "Average price of the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 50,
+    "min": 2,
+    "max": 500,
+    "hint": "What the price is far from",
+    "group": "Price"
+   },
+   {
+    "key": "far_sd",
+    "label": "Far from it (standard deviations)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 2,
+    "min": 0.5,
+    "max": 10,
+    "hint": "Signs are counted while the price is this far, and as many days after as a sign counts"
+   },
+   {
+    "key": "on_fade",
+    "label": "HAKA/HAKI fading",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "A new high came, and the net aggressive buying is well under its best; the mirror at a new low",
+    "group": "Signs"
+   },
+   {
+    "key": "fade_left",
+    "label": "Net flow left (% of its best)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "hint": "50: half of the strongest of this move, or less",
+    "when": {
+     "on_fade": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "on_held",
+    "label": "Buying/selling absorbed",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "A large net HAKA or HAKI that hardly moves the price. The brokers of the filters that took it are named beside it"
+   },
+   {
+    "key": "held_pct",
+    "label": "Large flow: above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 90,
+    "min": 50,
+    "max": 99.9,
+    "hint": "90: among the largest 10 % of the days before",
+    "when": {
+     "on_held": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "held_moved",
+    "label": "Price moved less than (% of usual)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "hint": "50: half of the move such a flow usually makes, or less",
+    "when": {
+     "on_held": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "held_days",
+    "label": "Absorption over (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 1,
+    "min": 1,
+    "max": 60,
+    "hint": "1: day by day. More: the flow and the price of these days together",
+    "when": {
+     "on_held": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "on_vol",
+    "label": "Unusual volume",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The value traded is unusually large while the price goes the way of the move"
+   },
+   {
+    "key": "vol_pct",
+    "label": "Value traded above percentile",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 95,
+    "min": 50,
+    "max": 99.9,
+    "hint": "95: among the largest 5 % of the days",
+    "when": {
+     "on_vol": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "on_brok",
+    "label": "Brokers fading",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "A new high came, and the brokers of the filters buy well under their best; the mirror at a new low"
+   },
+   {
+    "key": "brok_left",
+    "label": "Their net left (% of its best)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "hint": "50: half of the strongest of this move, or less",
+    "when": {
+     "on_brok": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "on_foreign",
+    "label": "Foreign fading",
+    "status": "DECIDED",
+    "kind": "bool",
+    "default": true,
+    "hint": "The same of all foreign buying and selling"
+   },
+   {
+    "key": "foreign_left",
+    "label": "Foreign net left (% of its best)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "hint": "50: half of the strongest of this move, or less",
+    "when": {
+     "on_foreign": [
+      "true"
+     ]
+    }
+   },
+   {
+    "key": "trend",
+    "label": "Move over the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 20,
+    "min": 2,
+    "max": 500,
+    "hint": "Where the new high or low and the strongest flow are looked for",
+    "group": "Days"
+   },
+   {
+    "key": "seen",
+    "label": "A sign counts for (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 5,
+    "min": 1,
+    "max": 60,
+    "hint": "How long a far price, an absorption and unusual volume still count, and how fresh a new high or low must be"
+   },
+   {
+    "key": "usual_len",
+    "label": "Usual over the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 120,
+    "min": 5,
+    "max": 1000,
+    "hint": "What unusual is measured against, never later days. A week or a month chart has fewer candles: take a shorter one there"
+   },
+   {
+    "key": "legend",
+    "label": "Colour legend",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Show",
+      "Show"
+     ],
+     [
+      "Hide",
+      "Hide"
+     ]
+    ],
+    "default": "Show",
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "segment": true
+   }
+  ],
+  "tip": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Tanda di harga muncul saat batas tercapai. Harga jauh, absorption, dan volume besar masih dihitung beberapa hari sesudah muncul (A sign counts for). HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker dan nama yang menampung. Menggambarkan keadaan, bukan kepastian harga berbalik.",
+  "own_gaps": true
+ }
+]

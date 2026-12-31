@@ -1,6 +1,6 @@
-# the share's five signs from the owner's definitions, counted apart from the page (exhStock.ts), on BBRI's own rows
+# the share's five signs from the owner's definitions, counted apart from the page (page.mjs), on a share's real rows: python3 count.py <TICKER> <FOLDER of rows.py>
 import json,collections,numpy as np
-S='/tmp/claude-0/s/880491391793/scratchpad/exs/'; rd=lambda f:json.load(open(S+'data/'+f))['rows']
+import sys; K=sys.argv[1]; S=sys.argv[2]+'/'; rd=lambda f:json.load(open(S+''+K+'/'+f.replace('BBRI',K)))['rows']
 px=rd('px_BBRI.json'); T=[r[0] for r in px]; n=len(T); at={d:i for i,d in enumerate(T)}; H,L,C,V=(np.array([r[k] for r in px],float) for k in (2,3,4,5)); net=np.full(n,np.nan)
 for d,b,s,*_ in rd('tfd_BBRI.json'):
     if d in at: net[at[d]]=b-s
@@ -39,7 +39,7 @@ for j,t in enumerate(known):
 for t in range(119,n): vol[t]=int(val[t]>np.percentile(val[t-119:t+1],95))
 z=np.full(n,np.nan)
 for t in range(49,n): w=C[t-49:t+1]; z[t]=(C[t]-w.mean())/w.std()
-page=json.load(open(S+'page.json')); flow=roll(net,5); fr=roll(fo,5)
+page=json.load(open(S+''+K+'/page.json')); flow=roll(net,5); fr=roll(fo,5)
 for name,top,inv in (('base',3,('Foreign','Domestic')),('ten',10,('Foreign','Domestic')),('foreign',3,('Foreign',)),('all',0,('Domestic',))):
     off=0; cells=0; first=[]
     for s,k,q in ((1,'b','eb'),(-1,'s','es')):

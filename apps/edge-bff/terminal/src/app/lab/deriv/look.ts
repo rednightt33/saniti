@@ -91,14 +91,14 @@ const words = (coin: string, tf: string): Record<string, any> => {
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
     dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:(p: any) => `Absorption (${inUsdt(p)}, futures, Binance)` },
     /* its sentence says how many signs and which; the axis counts them, on either side of zero */
-    dv_exhaustion:{ noteOnly:true, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
+    dv_exhaustion:{ noteOnly:true, markOf:asked, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 : 0, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
     dv_bubbles:{ format:(v: number) => amount(Math.abs(v)), title:(p: any) => `Absorption Bubbles (${['USDT', total(p), 'futures', 'Binance'].filter(Boolean).join(', ')})` },
   };
 };
 /** the rate a contract pays when nobody is in a hurry: 0.01 % each 8 hours, 0.005 % each 4, a year of it */
 const NORMAL = 10.95;
 /** the settings only the chosen measure reads */
-const WHEN: Record<string, (p: any) => boolean> = { ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average', ref_avg:p => p.ref === 'Average', roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off', ref_color:p => (p.ref ?? 'Off') !== 'Off',
+const WHEN: Record<string, (p: any) => boolean> = { ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average', ref_avg:p => p.ref === 'Average', roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off', ref_color:p => (p.ref ?? 'Off') !== 'Off',
   /* a limit of Exhaustion is asked while its sign is counted */ fade_left:p => p.on_fade !== false, held_pct:p => p.on_held !== false, held_moved:p => p.on_held !== false, close_pct:p => p.on_close !== false, liq_pct:p => p.on_liq !== false, crowd_pct:p => p.on_crowd !== false,
   /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', moved:p => (p.ref ?? 'Off') === 'Off' };
 /** the line of these is of both parts together, which their line form does not draw: no reference line there */
@@ -135,21 +135,29 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
   dv_strength:(raw, i, p) => [['Futures', raw.fut[i], raw.pf[i]], ['Spot', raw.spot[i], raw.ps[i]]].map(([name, v, b]) => v === null ? `${name} –` : `${name} ${ink(v >= 0, `${v >= 0 ? 'HAKA' : 'HAKI'} ${times(v)}`)} (${b.toFixed(0)}% buy)`).concat(lineless('dv_strength', p) ? [] : bothFar(raw, i, p, 'HAKA', 'HAKI') || []).join(' · '),
   dv_absorption:(raw, i, p) => took(raw, i, raw.big[i] === 1, p), dv_bubbles:(raw, i, p) => raw.shown[i] === 1 ? took(raw, i, true, p) : '',
 };
+/** five rows, each as high as its name on the axis (17 px: closer, the names are pushed off their rows), and the legend under them; the title's lines come on top */
+export const ROWS_NEED = Math.ceil((SIGNS + .6) * 17) + 32;
 /** Exhaustion: which of its two views, what each sign is called for a buyer and for a seller, and what it is counted from */
 const signsOf = (p: any) => p.show === 'Signs';
 /** what was read, not what it may mean: "shorts crowded" was said while most accounts were long, "short covering" while the longs closed as much (the check of 2026-12-31, ERRORS M1826) */
 const SIGN_SAID = [['HAKA fading', 'buying held back', 'positions closing', 'shorts liquidated', 'more long than usual'], ['HAKI fading', 'selling held back', 'positions closing', 'longs liquidated', 'less long than usual']], SIGN_FROM = ['HAKA/HAKI', 'flow held back', 'open interest', 'liquidations', 'funding and accounts'];
-const inBits = (bits: number, names: string[]) => Array.from({ length:SIGNS }, (_, k) => k).filter(k => bits >> k & 1).map(k => names[k]).join(', ');
-/** on a candle where too few signs can be told for the mark to be reached there is no number; what is said there */
-const fewTold = (raw: any, i: number, p: any): string => `Only ${toldOf(raw.miss[i], p)} of ${asked(p)} signs can be told on this candle, too few to count · not known: ${inBits(raw.miss[i], SIGN_FROM)}`;
-/** the count of one side: of the signs that can be told, those of this candle first and apart from them ("earlier") those of the candles before that still count */
-const sideSaid = (raw: any, i: number, p: any, up: boolean, of: number): string => { const k = up ? 'b' : 's', bits = raw[`signs_${k}`][i], past = raw[`past_${k}`][i], names = SIGN_SAID[up ? 0 : 1], now = inBits(bits & ~past, names), before = inBits(bits & past, names);
-  return `${ink(!up, `${up ? 'Buyer' : 'Seller'} exhaustion ${Math.abs((up ? raw.buy : raw.sell)[i])} of ${of}`)} · ${[now, before && `earlier: ${before}`].filter(Boolean).join(' · ')}` };
-SAYS.dv_exhaustion = (raw, i, p) => { const side = raw.far[i], up = side > 0, count = (b: boolean) => (b ? raw.buy : raw.sell)[i]; if (!asked(p)) return 'No sign is switched on';
-  if (side ? count(up) === null : raw.buy[i] === null || raw.sell[i] === null) return fewTold(raw, i, p); if (!side) return 'Price is near its average';
-  const now = farBy(side * raw.dist[i], p), where = `${up ? 'above' : 'below'} its average`, unknown = raw.miss[i] ? `not known here: ${inBits(raw.miss[i], SIGN_FROM)}` : '';
-  return [count(up) ? sideSaid(raw, i, p, up, toldOf(raw.miss[i], p)) : now ? `Price is far ${where}, no sign yet` : `Price is no longer far ${where}, no sign`, count(up) && !now ? 'price is no longer far' : '',
-    count(!up) ? sideSaid(raw, i, p, !up, asked(p)) : '', asked(p) < markOf(p) ? `the mark of ${markOf(p)} cannot be reached with ${asked(p)} switched on` : '', unknown].filter(Boolean).join(' · ') };
+const inBits = (bits: number, names: readonly string[]) => names.filter((_, k) => bits >> k & 1).join(', ');
+/** the sentence of a candle. `keys`: the switches of the signs, `said`: what each is called for a buyer and for a seller, `from`: what it is counted from; `tell`: signs that a longer sentence of their own
+    follows, left out of the list of this candle's. On a candle where too few signs can be told for the mark to be reached there is no number, and that is said */
+export const exhaustionSays = (keys: readonly string[], said: readonly (readonly string[])[], from: readonly string[], tell: (raw: any, i: number) => number = () => 0) => (raw: any, i: number, p: any): string => {
+  if (!asked(p, keys)) return 'No sign is switched on'; const side = raw.far[i], up = side > 0, count = (b: boolean) => (b ? raw.buy : raw.sell)[i], miss = raw.miss[i], of = toldOf(miss, p, keys);
+  if (side ? count(up) === null : raw.buy[i] === null || raw.sell[i] === null) return `Only ${of} of ${asked(p, keys)} signs can be told on this candle, too few to count · not known: ${inBits(miss, from)}`;
+  if (!side) return 'Price is near its average';
+  /** the count of one side: of the signs that can be told, those of this candle first and apart from them ("earlier") those of the candles before that still count */
+  const one = (b: boolean, n: number): string => { const k = b ? 'b' : 's', bits = raw[`signs_${k}`][i], past = raw[`past_${k}`][i], names = said[b ? 0 : 1], now = inBits(bits & ~past & ~tell(raw, i), names), before = inBits(bits & past, names);
+    return [ink(!b, `${b ? 'Buyer' : 'Seller'} exhaustion ${Math.abs(count(b))} of ${n}`), now, before && `earlier: ${before}`].filter(Boolean).join(' · ') };
+  const now = farBy(side * raw.dist[i], p), where = `${up ? 'above' : 'below'} its average`;
+  return [count(up) ? one(up, of) : now ? `Price is far ${where}, no sign yet` : `Price is no longer far ${where}, no sign`, count(up) && !now ? 'price is no longer far' : '',
+    count(!up) ? one(!up, asked(p, keys)) : '', asked(p, keys) < markOf(p) ? `the mark of ${markOf(p)} cannot be reached with ${asked(p, keys)} switched on` : '', miss ? `not known here: ${inBits(miss, from)}` : ''].filter(Boolean).join(' · ') };
+SAYS.dv_exhaustion = exhaustionSays(ON, SIGN_SAID, SIGN_FROM);
+/** what its colours mean, for a coin and a share */
+export const exhaustionKeys = (p: any, signs: boolean): Key[] => signs ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat, merah atau hijau: harga belum jauh, tidak dihitung'], ['r0', 4, 'Tidak ada tanda (kosong: belum bisa diketahui)']]
+  : [['buy', 1, `Pembeli mulai habis, ${markOf(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${markOf(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']];
 SAYS.dv_short_interest = (raw, i, p) => SAYS.dv_long_short(raw, i, { ...p, show:'Short %' });
 SAYS.dv_cvd_futures = SAYS.dv_cvd_spot = (raw, i, p) => { const b = raw.buyers[i], up = b >= 50, far = p.show === 'Per candle' ? (p.ref === 'Average' ? '' : raw.st[i] === (up ? 1 : -1) ? ', unusual' : isLit(p) && raw.st[i] === (up ? -1 : 1) ? ', unusually weak' : '') : '';
   return [b === null ? '' : ink(up, `${up ? 'Buyers' : 'Sellers'} ${(up ? b : 100 - b).toFixed(0)}% of volume${far}`), p.show === 'Per candle' && p.ref !== 'Average' ? '' : odd(raw, i, p)].filter(Boolean).join(' · ') };
@@ -172,7 +180,7 @@ export const NEEDS: Record<string, (p: any) => number> = { dv_cvd_futures:p => p
 /** by the price a candle is one of the four, and what made it so is said beside it (the contract's own price, from close to close: the candle drawn is the spot's, and can have the other colour, A3-1-F3); the total of several candles can hold all four */
 const oneState = (p: any) => byPrice(p) && rolling(p) === 1, WAYS: [string, string][] = [['xl', 'futures price up, open interest up'], ['xs', 'futures price down, open interest up'], ['yl', 'futures price down, open interest down'], ['ys', 'futures price up, open interest down']];
 /** a candle with its data and yet no figure: another one of the rolling ones is not known, or the price went against the flow over all the candles it is compared with */
-export const lacking = (key: string, i: number, raw: any, p: any, last = false): string => key === 'dv_trap' && raw?.trap_l?.[i] === 0 && raw.trap_s[i] === 0 ? 'Nobody' : key === 'dv_absorption' && (raw?.net?.[i] ?? null) !== null && (raw.ret[i] ?? null) !== null ? 'Price did not follow the flow in the candles before: no usual move to compare with' : key === 'dv_exhaustion' && (raw?.far?.[i] ?? null) !== null ? fewTold(raw, i, p)
+export const lacking = (key: string, i: number, raw: any, p: any, last = false): string => key === 'dv_trap' && raw?.trap_l?.[i] === 0 && raw.trap_s[i] === 0 ? 'Nobody' : key === 'dv_absorption' && (raw?.net?.[i] ?? null) !== null && (raw.ret[i] ?? null) !== null ? 'Price did not follow the flow in the candles before: no usual move to compare with' : key === 'dv_exhaustion' && (raw?.far?.[i] ?? null) !== null ? SAYS.dv_exhaustion(raw, i, p)
   : !last && NEEDS[key] && p.roll > 1 && p.show !== 'Cumulative' ? `Part of the last ${rolling(p)} candles is not known` : '';
 /** the words after the value on candle i: what it says, or why there is none */
 export function said(key: string, i: number, raw: any, p: any, last: number, state: string, late: boolean, why = ''): string {
@@ -198,8 +206,7 @@ const KEYS: Record<string, (p: any) => Key[]> = {
   dv_trap:p => trapView(p) ? p.plot === 'Line' ? LINE([`${trapView(p)}_l`, trapView(p) === 'share' ? 'Porsi long yang terjebak' : 'Long dibagi short']) : middle(p, trapView(p)!, 'Lebih banyak long terjebak', 'Lebih banyak short terjebak') : p.plot === 'Line' ? LINE(['trap_l_l', 'Long terjebak'], ['trap_s_l', 'Short terjebak']) : sides(p, ['trap_l', 'Long terjebak'], ['trap_s', 'Short terjebak']),
   dv_taker_futures:p => takerKeys(p), dv_taker_spot:p => takerKeys(p),
   dv_strength:p => p.plot === 'Line' ? LINE(['fut', 'Futures'], ['spot', 'Spot']) : LINE(['up_f', 'Futures HAKA'], ['up_s', 'Spot HAKA'], ['dn_f', 'Futures HAKI'], ['dn_s', 'Spot HAKI']),
-  dv_exhaustion:p => signsOf(p) ? [['r0', 1, 'Tanda pembeli mulai habis'], ['r0', 3, 'Tanda penjual mulai habis'], ['r0', 0, 'Pucat, merah atau hijau: harga belum jauh, tidak dihitung'], ['r0', 4, 'Tidak ada tanda (kosong: belum bisa diketahui)']]
-    : [['buy', 1, `Pembeli mulai habis, ${markOf(p)} tanda atau lebih`], ['buy', 0, 'Kurang dari itu'], ['sell', 1, `Penjual mulai habis, ${markOf(p)} tanda atau lebih`], ['sell', 0, 'Kurang dari itu']],
+  dv_exhaustion:p => exhaustionKeys(p, signsOf(p)),
   dv_absorption:p => p.plot === 'Line' ? LINE(['took_l_l', 'Jual ditahan pembeli'], ['took_s_l', 'Beli ditahan penjual']) : p.ref && p.ref !== 'Off' ? sides(p, ['took_l', 'Jual ditahan pembeli', 'Jual ditahan'], ['took_s', 'Beli ditahan penjual', 'Beli ditahan']) : [['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan'], ['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan']],
 };
 /** what the pale colour says: within the line, and also a candle that has none yet, for the line needs its candles first (check round 2026-12-30, A3-1-F1: the largest liquidation of HYPE's
