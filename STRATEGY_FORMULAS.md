@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=6eac6f6d3e044a690a7bc7b4adace9b2, asset-indicator-worker/src/setups.ts=c24d77095b84d3cc3941cf24ae3ffeaf, app/strategy_added.py+counted.py=fd570e0ba5bc562ab411fa2397d937b1 -->
+<!-- explained-for: strategy-worker/src=021acbbf8ca694628a647266437b8d94, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=6eac6f6d3e044a690a7bc7b4adace9b2, asset-indicator-worker/src/setups.ts=b2c52c874da895d846d582f4b5b0ed68, app/strategy_added.py+counted.py=fa70542015d7b79905ce146de3ba09b5 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -155,6 +155,8 @@ sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa sa
 
 **Mengeluarkan strategi** dari tabel tidak menutup trade yang sudah terbuka: stop, target dan batas waktunya tetap jalan.
 
+**Paling banyak 60 baris** strategi AI (satu baris per koin), karena mesin penilainya dipakai bersama semua AI Trader. Lebih dari itu ditolak dengan alasannya.
+
 Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan targetnya mengikuti garis di chart, belum bisa ditaruh di Setups. Halaman mengatakannya kalau dicoba.
 
 ## 10. Nilai yang berlaku sekarang
@@ -204,7 +206,7 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 | `strategy-worker/src` | `021acbbf8ca694628a647266437b8d94` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `6eac6f6d3e044a690a7bc7b4adace9b2` |
-| `asset-indicator-worker/src/setups.ts` | `c24d77095b84d3cc3941cf24ae3ffeaf` |
-| `app/strategy_added.py+counted.py` | `fd570e0ba5bc562ab411fa2397d937b1` |
+| `asset-indicator-worker/src/setups.ts` | `b2c52c874da895d846d582f4b5b0ed68` |
+| `app/strategy_added.py+counted.py` | `fa70542015d7b79905ce146de3ba09b5` |
 
 <!-- strategy-live:end -->

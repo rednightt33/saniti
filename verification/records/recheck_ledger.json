@@ -83061,6 +83061,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1872",
+   "finding_id": "M1872",
+   "title": "Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker",
+   "errors": [
+    "M1872"
+   ],
+   "finding": "Asked for the entry rules of the AI traders as rows of the Setups table, the worker ends after some fifty different rows: JavaScript heap out of memory.",
+   "fix_note": "ERRORS M1872, Solution",
+   "author_test": "By its author only: 102 rules answered equal to the byte before and after, tests/setups.test.ts, tests/test_strategy_added.py; a copy on real data.",
+   "recheck_action": "Put 60 rows on a copy of the worker with 11 and with 20 coins under the heap of its Dockerfile, change strategies every hour for a day of candles, and read the heap; ask twice at once; ask for 61.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1872",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "e51366959"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1871",
    "finding_id": "M1871",
    "title": "The Trading settings window of the Strategy Monitor does not show its setups",
