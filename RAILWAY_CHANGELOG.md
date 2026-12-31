@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, what EDGE goes in for goes in at once, the figures of a proof with two decimals, and the least figures for Claude 1 and 5; `asset-indicator-worker` `f0380b95`, `ai-trader-engine` `522ad897`, `ai-gateway` `3ec0a34c`
+
+- **The user's go (2026-12-31 WIB):** "ok benar, jalankan prompt A, solusi 1 dan solusi 2". The live site is untouched; no page changed.
+- **1.** `20261231_100_ai_trader_proof_for_all.sql` (DATABASE_CHANGELOG) and the texts of the scheduled tasks of claude-1 and claude-5, read back letter for letter. **2. `ai-gateway` `7bf00a59`**, then `3ec0a34c` (it was `a05c63ff`), `/health` ok. **3. `asset-indicator-worker` `f0380b95`** (it was `55144e3c`), after the 4h close of 04:00 UTC was judged: `/v1/price`. **4. `ai-trader-engine` `522ad897`** (it was `1e3d9e1f`), SUCCESS 04:05 UTC.
+- **Rollback:** the deployments named, the engine before the indicator service; `must_prove` false for the two and their texts of before.
+
 ## 2026-12-31 — The first answer over a chart whole from the start, and two red checks of `main` (ERRORS M1829, M1830); `edge-bff` `75491579` on `85d6d8ff3`
 
 - **The user's go (2026-12-31):** "Ok, bereskan dan pasang ke beta", to "Boleh saya bereskan dua catatan itu, lalu pasang semuanya ke beta?" (asked with what each is and that only the beta's page changes).
