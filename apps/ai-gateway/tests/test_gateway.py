@@ -95,6 +95,8 @@ def test_the_tools_say_what_they_do(gateway, mode):
             return (await c.list_tools()).tools, c.instructions
     tools, words = asyncio.run(run())
     assert 'You remember nothing' in words
+    # the words told what a launch refuses since 2026-12-31 (the user: "Boleh.")
+    assert 'untested one may be launched' not in words and 'EDGE refuses it where none does: save it with launch false' in words
     reads = {t.name for t in tools if t.annotations.read_only_hint}
     assert reads == {'read_market', 'read_unusual', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal', 'read_account', 'read_cases'} and len(tools) == 20
     for t in tools:
