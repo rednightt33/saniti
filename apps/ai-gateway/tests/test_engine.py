@@ -1293,6 +1293,44 @@ def test_no_answer_and_a_call_that_is_not_taken(stand):
     assert stand.step() is None and stand.step() is not None and stand.rows('SELECT trouble FROM ai_trader.engine WHERE trader = %s', stand.trader)[0]['trouble'] is None
 
 
+def test_a_call_whose_account_is_not_opened_is_told_after_three_minutes(stand):
+    """two AIs were given the connector of a third: they were called, and never opened their own account (the user 2026-12-31: "Ok pasang", to a word on Telegram after 3 minutes)"""
+    def used(who=stand.trader):
+        stand.sql("INSERT INTO ai_trader.call (trader, created_at, name, asked, ok, ms, characters) VALUES (%s, to_timestamp(%s), 'read_journal', '{}', true, 5, 5)", who, stand.m.now)
+    def told(seconds=0):
+        stand.m.now += seconds
+        with stand.page() as page:
+            return page('/v1/state')[1]['traders'][0]['unopened']
+    assert told() is None, 'nobody was called yet'
+    used()
+    heard = int(stand.m.now)
+    stand.m.now += 100
+    with stand.page() as page:
+        page('/v1/call', {'trader': stand.trader})
+    assert stand.look()
+    called = int(stand.m.now)
+    used('claude-another')                                  # what another account is asked is no word of this one
+    assert told(170) is None, 'its session may still be starting'
+    assert told(20) == {'since': called, 'last': heard}
+    assert told(40 * 60) == {'since': called, 'last': heard}, 'the same outage while it lasts'
+    stand.m.now += 30 * 60
+    assert stand.look() and len(stand.claude.calls) == 2, 'it is called again an hour later'
+    assert told(200) == {'since': called, 'last': heard}, 'a further call that is not opened begins no other outage'
+    with stand.page() as page:
+        page('/v1/pause', {'trader': stand.trader, 'paused': True})
+        paused = page('/v1/state')[1]['traders'][0]['unopened']
+        page('/v1/pause', {'trader': stand.trader, 'paused': False})
+    assert paused is None, 'nobody waits for a paused one'
+    used()
+    again = int(stand.m.now)
+    assert told(3600) is None, 'it opened its account, and may work for as long as it takes'
+    stand.hand(check=5)
+    stand.m.now += 3600
+    assert stand.look()
+    called = int(stand.m.now)
+    assert told(181) == {'since': called, 'last': again}, 'the next outage is another'
+
+
 def test_what_a_silent_call_was_for_is_told_again(stand):
     stand.decide('open', side='long', stop=95., check=10_000)
     stand.taken()

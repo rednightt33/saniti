@@ -116,6 +116,10 @@ def messages(state, now):
                 late[x] = min(t['prices_late']['since'], late.get(x, now))
         elif t['read_at'] and now - t['read_at'] > SILENT_SECONDS:
             out.append((f'ai:{who}:still:{t["read_at"] // 3600}', stopped(t['read_at'])))
+        shut = t.get('unopened')                                # it was called and never opened its account: told at once, and once until it is heard of again
+        if shut:
+            out.append((f'ai:{who}:unopened:{shut["last"] or 0}', {'ticker': '', 'name': f'AI Trader {who} did not open its account',
+                        'text': f'It was called at {wib(shut["since"])} and has not opened its account on EDGE since. Look whether its own connector is on at claude.ai. Open trades keep their stop and target.'}))
         if t['trouble'] and t.get('silent', 0) > 1:            # its session does not reach EDGE, or stops half way: once a day while it lasts
             out.append((f'ai:{who}:silent:{int(now // 86400)}', {'ticker': '', 'name': f'AI Trader {who} gives no answer', 'text': f'{t["trouble"][0].upper()}{t["trouble"][1:]}. Open trades keep their stop and target.'}))
         elif t['trouble'] and t['hold_until'] and t['hold_until'] > now:
