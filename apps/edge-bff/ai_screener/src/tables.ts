@@ -83,7 +83,7 @@ export function table(m: Tabled, o: O): string {
   const s = x.shape === 'time' ? x : x.shape === 'groups' ? x.sheet : undefined; if (!s || o.wide || s.spans.length < 4 || !r.all.length) return g; const all = `<div class="rt-f"><button type="button" class="btn sm" data-a="all" aria-haspopup="dialog">Show all ${int(r.all.length)} ${of(m)[r.all.length === 1 ? 0 : 1]}, ${s.spans.length} ${s.every}s</button></div></div>`; return g.replace(/<div class="rt-f">[\s\S]*$|<\/div>$/, all);
 }
 /** all of it, in the window */
-export const all = (m: Tabled, q: string, o: O, second = false): Lay => lay({ ...rowsOf(m, { ...o, whole: true }, second), ...(q ? { keep: (r: any) => `${r.t ?? ''} ${r.name}`.toLowerCase().includes(q) } : {}) }, o.sort);
+export const all = (m: Tabled, q: string, o: O, second = false): Lay => lay({ ...rowsOf(m, { ...o, whole: true }, second), flat: true, ...(q ? { keep: (r: any) => `${r.t ?? ''} ${r.name}`.toLowerCase().includes(q) } : {}) }, o.sort);
 /** the first five rows by name, as they stand: what "the top one" of the next question is */
 export const top = (m: Tabled, o: O): string[] => { const r = rowsOf(m, o); return sorted(r.all, r.cols, o.sort ?? []).slice(0, 5).map(x => x.t || x.name).filter(Boolean) };
 /** what a row is, one and more */

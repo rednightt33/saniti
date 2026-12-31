@@ -95,6 +95,9 @@ def of_one(q):
     return {**base, 'kind': 'stock', 'stock': 'AAXX', 'part': facts['part'], 'facts': facts}
 
 
+SECTORS = [('Energy', 12.5, 2), ('Consumer Non-Cyclicals', 3.25, 2), ('Moon', -1.0, 1)] + [(f'Sector {k}', -2.0 - k, 3) for k in range(14)]
+
+
 def side_by_side(q):
     """One stock drawn with its indicators, or figures of some stocks side by side (UD1013, UD1014): made-up figures."""
     n, tf = 60, '1h' if '1 jam' in q else 'daily'
@@ -106,6 +109,10 @@ def side_by_side(q):
                  'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
                                                                                   pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
         return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    if 'terbuka' in q:
+        y = tabled('figures', [], {'free': {'by': 'sector', 'cols': []}}, kind=['sector', 'sectors'], open=1, cols=[{'h': 'Net', 's': '3 days', 'u': 'Rp B', 'c': 1}, {'h': 'Stocks', 's': '', 'u': 'stocks'}], rows=[{'t': '', 'name': n, 'v': [v, k]} for n, v, k in SECTORS], of=len(SECTORS), next={'id': [], 'en': []}, notes=[])
+        y['data']['figures'] = [FIGURE]
+        return y | {'says': {'id': 'Per sektor.', 'en': 'x'}}
     if 'satu kolom' in q:
         y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': 'PT ' + 'Nama Yang Panjang ' * 2, 'last': 1030}, cols=[{'h': 'Net', 's': '', 'u': 'Rp B', 'c': 1}], rows=[{'t': c, 'name': '', 'v': [k - 1.5]} for k, c in enumerate(('YU', 'BK', 'SQ'))], of=3, next={'id': [], 'en': []}, notes=[])
         y['data']['figures'] = [FIGURE]
@@ -209,6 +216,8 @@ def serve(route):
             return route.fulfill(json={'items': [{'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
         if path.endswith('/screen'):
             SCREENS.append(json.loads(req.post_data))
+            if 'row' in SCREENS[-1]:
+                return route.fulfill(json={'rows': [{'t': r['t'], 'name': r['name'], 'last': 1, 'v': [k - 1.5, None]} for k, r in enumerate(ROWS[:2])], 'of': 2}) if SCREENS[-1]['row'] != ['Moon'] else route.fulfill(status=400, json={'error': {'code': 'INVALID_SCREEN', 'message': 'There is no row "Moon".'}})
             if 'measure' in SCREENS[-1]:
                 return route.fulfill(json=measured(SCREENS[-1]['measure']))
             if 'cols' in SCREENS[-1]:
@@ -984,6 +993,43 @@ def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_t
     ask(page, 'angka satu kolom')
     w = page.locator('.an').last.evaluate("e => { const t = e.querySelector('.rt table'), b = t.closest('.rt'); return [t.getBoundingClientRect().width, b.clientWidth, b.querySelector('.kx-h').getBoundingClientRect().width] }")
     assert abs(w[0] - w[1]) <= 1 and abs(w[1] - w[2]) <= 1, w
+
+
+def test_a_row_of_several_stocks_opens_in_its_place(page):
+    """EXEC UD1154 (the user 2026-12-31: "1 sahamnya dibuatkan opsi, jadi bisa langsung kelihatan kalau diklik"): asked of the service once, no model; closed and opened again without it; the window of all rows does the same."""
+    rows = "e => [...e.querySelectorAll('tbody tr:not(.sz)')].filter(r => r.cells.length > 1).map(r => r.querySelector('b').textContent + (r.ariaExpanded === 'true' ? ' open' : ''))"
+    ask(page, 'angka terbuka')
+    card, n = page.locator('.an').last, page.locator('.an').count()
+    SCREENS.clear()
+    first = card.locator('tr[data-c="Consumer Non-Cyclicals"]')
+    first.focus()
+    page.keyboard.press('Enter')
+    card.locator('tr.sb0').first.wait_for()
+    assert card.evaluate(rows)[:5] == ['Energy', 'Consumer Non-Cyclicals open', ROWS[1]['t'], ROWS[0]['t'], 'Moon'] or card.evaluate(rows)[:5] == ['Energy', 'Consumer Non-Cyclicals open', ROWS[0]['t'], ROWS[1]['t'], 'Moon']
+    sent, = SCREENS
+    assert sent['row'] == ['Consumer Non-Cyclicals'] and {'ask', 'table'} <= set(sent) and page.locator('.an').count() == n
+    assert page.evaluate('document.activeElement.dataset.c') == 'Consumer Non-Cyclicals', 'the focus stays on the row'
+    look = card.evaluate("""e => { const b = x => x.getBoundingClientRect(), p = e.querySelector('tr[aria-expanded=true]'), c = e.querySelector('tr.sb0'), name = b(p.querySelector('b')), chev = p.querySelector('.gn0'); return { one: name.height < 20 && b(p).height <= 44, in: b(c.querySelector('.fc')).left - name.left, logo: !!c.querySelector('.fc'), page: document.documentElement.scrollWidth - innerWidth, under: b(c).top - b(p).bottom, small: b(c).height <= b(p).height, pad: parseFloat(getComputedStyle(chev).paddingLeft) } }""")
+    assert look['one'] and abs(look['in']) <= 1 and look['logo'] and look['page'] <= 0 and abs(look['under']) <= 1 and look['small'] and look['pad'] == 19, look
+    first.click()
+    assert card.locator('tr.sb0').count() == 0
+    first.click()
+    assert card.locator('tr.sb0').count() == 2 and len(SCREENS) == 1, 'they stay with the answer'
+    # a refusal is said and the row is shut again
+    card.locator('tr[data-c="Moon"]').click()
+    page.locator('#toast', has_text='no row').wait_for()
+    assert card.locator('tr[data-c="Moon"]').get_attribute('aria-expanded') == 'false'
+    # the window of all rows: it counts sectors, opens a row there, and the list stays where it is
+    card.locator('[data-a="all"]').click()
+    page.locator('.lw tr[data-t]').first.wait_for()
+    assert page.locator('.lw [role=status]').inner_text() == '17 sectors'
+    page.locator('.lw tr[data-c="Energy"]').click()
+    page.wait_for_function('document.querySelectorAll(".lw tr.sb0").length === 4')
+    assert page.locator('.lw [role=status]').inner_text() == '17 sectors'
+    assert page.locator('.lw').evaluate("e => new Set([...e.querySelectorAll('tbody tr[data-t]')].map(r => Math.round(r.getBoundingClientRect().height))).size") == 1
+    page.keyboard.press('Escape')
+    page.wait_for_function('!document.querySelector(".lw")')
+    assert card.locator('tr.sb0').count() == 4
 
 
 def test_no_table_leaves_its_logos_out(page, monkeypatch):

@@ -34,7 +34,7 @@ export function openList(v: { title: string; sub: string; chips: (wide: boolean)
   const w = openExpandWindow({ title: v.title, sub: v.sub, cls: 'lw', width: 1080, height: 760, keepEsc: 'input:not(:placeholder-shown)', onResize: () => draw(), onClose: v.closed }), wide = () => w.body.clientWidth > 700;
   if (v.find) w.tools.innerHTML = `<label class="hy-s">${FIND}<input type="search" placeholder="Find a stock" aria-label="Find a stock in this list" autocomplete="off"></label>`;
   w.body.innerHTML = `<div class="lw-c"></div><div class="rt" tabindex="-1"><div class="rt-w"><table><thead></thead><tbody></tbody></table></div><p class="lw-0" hidden></p></div><div class="lw-f"><span role="status"></span><span class="lw-s"></span><span class="grow"></span>${v.foot}</div>`;
-  const q = w.tools.querySelector('input'), at = <T extends HTMLElement>(s: string) => w.body.querySelector<T>(s)!, box = at('.rt'), t = at<HTMLTableElement>('table'), head = at('thead'), tb = at('tbody'), none = at('.lw-0'), total = v.lay('', true).n; let l: Lay, rh = 0, own = 0, from = 0, to = 0, laid = 0;
+  const q = w.tools.querySelector('input'), at = <T extends HTMLElement>(s: string) => w.body.querySelector<T>(s)!, box = at('.rt'), t = at<HTMLTableElement>('table'), head = at('thead'), tb = at('tbody'), none = at('.lw-0'), total = (l => l.n - (l.in ?? 0))(v.lay('', true)); let l: Lay, rh = 0, own = 0, from = 0, to = 0, laid = 0;
   /** a row takes the widths of the heads: what was measured is kept, so nothing moves while the list scrolls */
   const dress = (r: Element) => { const s = tb.querySelector<HTMLTableRowElement>('.sz')!; [...(r as HTMLTableRowElement).cells].forEach((c, i) => { c.style.cssText = s.cells[i].style.cssText; c.hidden = s.cells[i].hidden; if (rh) c.style.height = rh + 'px' }) };
   const make = (a: number, b: number): HTMLTableRowElement[] => { const e = document.createElement('tbody'); let h = ''; for (let k = a; k < b; k++) h += l.line(k); e.innerHTML = h; return [...e.rows] };
@@ -64,7 +64,7 @@ export function openList(v: { title: string; sub: string; chips: (wide: boolean)
   q?.addEventListener('input', () => { l = v.lay(q.value.trim().toLowerCase(), wide()); box.scrollTop = 0; rows(true); found(); fit() });
   box.addEventListener('scroll', () => rows(), { passive: true });
   draw();
-  return { wide, order: k => { box.scrollTop = 0; draw(); (k ? head.querySelector<HTMLElement>(`[data-s="${CSS.escape(k)}"]`) : head.querySelector<HTMLElement>('.hs'))?.focus({ preventScroll: true }) } };
+  return { wide, order: k => { const at = k[0] === '+' /* a row opened or closed: the list stays where it is */; if (!at) box.scrollTop = 0; draw(); (at ? tb.querySelector<HTMLElement>(`[data-t="${CSS.escape(k)}"]`) : k ? head.querySelector<HTMLElement>(`[data-s="${CSS.escape(k)}"]`) : head.querySelector<HTMLElement>('.hs'))?.focus({ preventScroll: true }) } };
 }
 /** the title of the window: how many, of what */
 export const titleOf = (n: number, of: [string, string]) => `${int(n)} ${of[n === 1 ? 0 : 1]}`;

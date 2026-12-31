@@ -3,8 +3,8 @@
 import type { Reply } from './api.ts';
 import { tableM, type TableM } from './measure-words.ts';
 import { esc, face, svg } from './view.ts';
-/** what the page tells of single days: a condition only the table keeps, for its newest 21 (the calculator tells the others); here, for few answers are of it */
-export { allDays, daysSentence, daysTable } from './view.ts';
+/** what the page tells of single days: a condition only the table keeps, for its newest 21 (the calculator tells the others), and what a thing means; here, for few answers are of it */
+export { allDays, daysSentence, daysTable, explained } from './view.ts';
 
 export type Measured = Extract<Reply, { kind: 'measure' }>; export type Part = Measured['parts'][number]; export type Choice = Part['menu'][number];
 /** rows seen before "Show all" */
