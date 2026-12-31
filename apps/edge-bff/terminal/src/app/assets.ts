@@ -15,7 +15,7 @@ import type { Ctx, FilterApi } from './context';
 import { ColorBoxHost } from './colorPicker';
 import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
-import { $, brokerEnd, cls, hasLogos, labelOf, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
+import { $, axisRupiah, brokerEnd, cls, hasLogos, labelOf, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
 import { lifeId } from './life';
 import { holdView, restTimers, sayWhenLate } from './firstView';
@@ -473,7 +473,7 @@ export function initAssets(ctx: Ctx) {
     /* the smooth navigation of the main chart (app/smoothNav.ts, the user 2026-12-12); its dates are the chart's */
     const nav = attachSmoothNav(fc, host, { bars:() => ctx.dates.length, home:() => ctx.navHome?.() ?? null, blocked:drawToolArmed, pickBox:r => ctx.pickDrawings?.(r) });
     if (DAY_OF) fc.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
-    const axisText = (v: number, n = 10) => rupiah(v).padStart(n, ' ');
+    const axisText = (v: number, n = 10) => axisRupiah(v, n, ' ');
     const bars = fc.addSeries(L.HistogramSeries, { priceScaleId:'right', priceLineVisible:false, lastValueVisible:false,
       priceFormat:{ type:'custom', formatter:(v: number) => axisText(v, 8), minMove:1 } });
     const cum = fc.addSeries(L.LineSeries, { priceScaleId:'left', color:'#171717', lineWidth:2, priceLineVisible:false, lastValueVisible:false,

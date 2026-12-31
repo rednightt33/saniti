@@ -1,6 +1,7 @@
 /* Shared state of the terminal page. The reference page (03-terminal-right-panel.html) keeps it in one closure; here it
    is one object every section module receives, with the same names. Values that the reference reassigns
    (displayMode, chartStyle, axisLabel, onDisplayMode, COMBOS, lastTipIdx …) live on it so every module sees the change. */
+import { onPhone } from './phoneMode';
 import { flagOf } from './flags';
 import { codeText } from '../../../shared/instrument-code';
 import type { FlowRows } from '../calc/flow';
@@ -64,6 +65,9 @@ export const visibleBars = (r: { from: number; to: number } | null, N: number): 
 export const minus = (s: string) => s.replace(/(^|[\s(>:=~≤≥|])-(?=\d|Rp|\.\d)/g, '$1−');
 /** EXEC-TERMINAL-REFINE R10 (UD280): the one rupiah short form of the Terminal (data/specFormat.ts idr), "Rp 774.3M" */
 export const rupiah = (n: number) => idr(n);
+/** an amount on the axis of a Flow Timeline, `n` characters wide. On a phone without "Rp", which its title says, and as narrow as it is: the charts share one
+    price column, and "−Rp 491.5B" made it 98 px where the prices need 56 (ERRORS M1891) */
+export const axisRupiah = (v: number, n = 10, pad = '\u2007') => onPhone() ? rupiah(v).replace(/Rp\s*/, '').replace(/(\d{3})\.\d(?=\D*$)/, '$1').replace(/\.0(?=\D*$)/, '') : rupiah(v).padStart(n, pad);
 export const keyOf = (t: any): string | null => typeof t === 'string' ? t
   : typeof t === 'number' ? fromChart(t)                    // an intraday candle (data/chartTime.ts)
   : (t && typeof t === 'object' ? `${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}` : null);

@@ -10024,17 +10024,21 @@ html .app .topbar div.page-name{height:24px;padding-left:10px}
 .pages-back{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35)}
 .pages-side{position:absolute;inset:0 auto 0 0;width:min(284px,82vw);display:flex;flex-direction:column;background:var(--surface,var(--background));color:var(--text);touch-action:pan-y;user-select:none;-webkit-user-select:none;animation:pages-in .2s cubic-bezier(0,0,.2,1);transition:transform .15s ease-in}
 @keyframes pages-in{from{transform:translateX(-100%)}}
-.pages-head{flex:none;display:flex;align-items:center;gap:8px;height:52px;padding:0 4px 0 12px;border-bottom:1px solid var(--border)}
+.pages-head{flex:none;display:flex;align-items:center;gap:8px;height:52px;padding:0 4px 0 12px}
 .pages-head strong{flex:1;font-size:13px;font-weight:700;letter-spacing:.14em}
 .pages-head .icon-btn{width:44px;height:44px;border:0;background:none;box-shadow:none;color:var(--text-2)}
-.pages-menu{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px 16px;scrollbar-width:none}
-.pages-menu>button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text,var(--foreground));font:400 14px/1.2 var(--sans,inherit);text-align:left;cursor:pointer}
-.pages-menu>button:hover{background:var(--hover,var(--secondary))}
-.pages-menu>button.active{background:var(--sel,var(--secondary));font-weight:600}
+.pages-menu{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 16px;scroll-padding:40px 0;scrollbar-width:none;--fade-t:0px;--fade-b:0px;-webkit-mask:linear-gradient(transparent,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent);mask:linear-gradient(transparent,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent)}
+/* pages stand past the last one shown, or before the first: the list fades there */
+.pages-menu[data-more]{--fade-b:40px}.pages-menu[data-less]{--fade-t:40px}
+/* option 1 of ten (the user 2026-12-31, "1 aja"): titled groups; the pages are quiet and the open one stands out by its ink, its weight and a bar */
+.pages-title{padding:14px 12px 4px;font-size:11.5px;line-height:16px;font-weight:600;color:var(--text-3)}
+.pages-group>button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text-2);font:500 14px/1.2 var(--sans,inherit);text-align:left;cursor:pointer}
+.pages-group>button .icon{color:var(--text-3)}
+@media(hover:hover){.pages-group>button:hover{background:var(--hover,var(--secondary))}}
+.pages-group>button.active{background:var(--sel,var(--secondary));font-weight:650}
+.pages-group>button.active,.pages-group>button.active .icon{color:var(--text)}
+.pages-group>button.active::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
 .pages-foot{flex:none;position:relative;display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface,var(--background))}
-/* pages stand below the last one shown: the foot casts a shadow on the list and points down */
-.pages-menu[data-more]+.pages-foot{box-shadow:0 -10px 14px -6px rgba(0,0,0,.16)}
-.pages-menu[data-more]+.pages-foot::before{content:"";position:absolute;left:calc(50% - 4px);top:-9px;width:7px;height:7px;border:solid var(--text-3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
 .pages-foot>button{flex:1;min-width:0;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:var(--r-md,8px);background:none;box-shadow:none;color:var(--text);font:400 12px/16px var(--sans,inherit);cursor:pointer}
 .pages-foot>button:active{background:var(--sel)}
 .dialog-backdrop:has(.phone-sheet){z-index:200;place-items:end stretch;padding:0}

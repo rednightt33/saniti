@@ -10,7 +10,7 @@ import { inputsOf } from '../data/inputs';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import type { Ctx, FilterApi } from './context';
-import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
+import { $, axisRupiah, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { PIN_KEY, startsFolded } from '../data/flowFold';
 import { AXIS_LEAST, onPhone } from './phoneMode';
@@ -186,7 +186,7 @@ export function initFlow(ctx: Ctx) {
   // ERRORS M326 (F5): an intraday Flow axis reads the candles' time like the main chart's, not the same day repeated
   if(ctx.M.intraday) flowChart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   // axis text is padded to a fixed length with figure spaces so every axis label / badge box has the same width
-  const axisText = (v: number, n=10) => rupiah(v).padStart(n, ' ');
+  const axisText = axisRupiah;
   // the top BAND px of the plot is reserved for the legend: scale margin keeps data below it, and tick labels that would land inside it are blanked
   /* EXEC-TERMINAL-REFINE R19, R20: the band is the legend's own height and 8 px (44 on one row): on a phone the legend wraps
      to two rows (terminal.css) and the plot starts below them */
@@ -194,7 +194,7 @@ export function initFlow(ctx: Ctx) {
   let band = LEGEND_BAND;
   const badgeVals = new Set<number>();                      // current values of the hover badges — these must always keep their text
   const axisTextFor = (get: () => any, v: number, n=10) => {
-    try{ const y = get().priceToCoordinate(v); if(y !== null && y < band - 2 && !badgeVals.has(v)) return ''.padStart(n, ' ') }catch(e){}
+    try{ const y = get().priceToCoordinate(v); if(y !== null && y < band - 2 && !badgeVals.has(v)) return onPhone() ? '' : ''.padStart(n, '\u2007') }catch(e){}
     return axisText(v, n);
   };
   const flowBars: any = flowChart.addSeries(L.HistogramSeries, {
@@ -522,7 +522,22 @@ export function initFlow(ctx: Ctx) {
     });
     document.documentElement.style.setProperty('--ax-l', (axisW.left + (onPhone() ? 4 : 8)) + 'px'); document.documentElement.style.setProperty('--ax-r', axisW.right + 'px'); document.documentElement.style.setProperty('--lab-l', Math.max(10, axisW.left - 64) + 'px');   // left edge of the Y-axis labels   // overlays (legend, tooltip) sit just right of the left axis
   };
-  ctx.fitLeft = () => { axisW.left = axisLeast(); widest.left = widest.right = 0; aligned().forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } })); requestAnimationFrame(() => requestAnimationFrame(syncAxisWidths)) };
+  /* the phone stood up or laid down: the figures of the Flow axes are written anew, with "Rp" or without (axisRupiah). The library keeps the words it has, also those
+     of a badge that is hidden, whose width it still counts: such a badge is shown while the charts are drawn once, and hidden again */
+  const wordsAnew = () => {
+    const hidden: any[] = []; aligned().forEach(c => c.clearCrosshairPosition());
+    aligned().slice(1).forEach(c => c.panes().forEach((pn: any) => pn.getSeries().forEach((s: any) => {
+      const o = s.options(); if(o.priceFormat?.type === 'custom') s.applyOptions({ priceFormat:{ ...o.priceFormat } });
+      s.priceLines().forEach((l: any) => { if(!l.options().axisLabelVisible) hidden.push(l); l.applyOptions({ axisLabelVisible:true }) });
+    })));
+    return () => hidden.forEach(l => l.applyOptions({ axisLabelVisible:false }));
+  };
+  /* measured again once the page has its other form: for about a tenth of a second the charts still hold words of before, and a width of that moment was kept as needed */
+  const frames = (n: number, then: () => void): unknown => n ? requestAnimationFrame(() => frames(n - 1, then)) : then();
+  ctx.fitLeft = () => {
+    const anew = () => { axisW.left = axisLeast(); widest.left = widest.right = 0; aligned().forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } })); frames(2, syncAxisWidths) };
+    const hide = wordsAnew(); anew(); frames(3, hide); frames(20, anew);
+  };
   [chart,flowChart].forEach(c => { c.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(syncAxisWidths)) });
   [chart,flowChart].forEach(c => { c.timeScale().subscribeSizeChange(() => { try{ (['left','right'] as const).forEach(side => { widest[side] = Math.max(widest[side], c.priceScale(side).width()) }) }catch(e){ /* the chart is gone */ } }) });
 

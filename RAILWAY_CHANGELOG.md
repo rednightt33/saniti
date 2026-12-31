@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-31 — ERRORS M1885 and M1886, the checks of CI after EXEC-MOBILE-LOOK; `edge-bff` `514b1dd0` on `67eadccce`
+
+- **The user's go:** "kirim perbaikan ke main", to "Boleh saya kirim perbaikan ini ke versi utama (`main`), yang memulai ulang beta, setelah pemeriksaan di branch hijau?" (every check of the branch had ended green).
+- **`main` `5025dcf13` to `67eadccce`: `edge-bff` `514b1dd0`** SUCCESS 14:50 UTC, `/version` read back, `/ready` 200. Tests, records and one guide only: no page, migration or variable changed, no other service.
+- **Way back:** none needed; the pages are those of `49911ae36`.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a journal of an AI trader always fits an answer (ERRORS M1887); `ai-gateway` `cd01174b` on `1eaf0747a`
 
 - **The user's go:** "Ok", to "Boleh saya buat dan pasang perbaikan jurnal itu di pintu AI (`ai-gateway`, dev)?" (asked with the cause, what gives way first, what never does, and how it would be tested).

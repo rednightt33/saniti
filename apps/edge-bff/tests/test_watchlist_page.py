@@ -191,7 +191,7 @@ def test_a_phone_reaches_the_watchlist_through_the_pages_menu(settings, store, f
                 button.wait_for()
                 button.tap()
                 items = page.locator('.pages-menu [role=menuitem]')
-                assert items.all_text_contents()[:4] == ['Overview', 'Sector Analysis', 'Watchlist', 'Monitor']
+                assert items.all_text_contents()[:5] == ['Overview', 'Sector Analysis', 'Corporate Actions', 'Terminal', 'Watchlist']
                 assert page.locator('.pages-menu .pages-watchlist').bounding_box()['height'] >= 44
                 page.locator('.pages-menu [role=menuitem]', has_text='Watchlist').tap()
                 page.wait_for_url(local.origin + '/watchlist')
