@@ -1671,7 +1671,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
 | M1858 | Three indicators of a coin that could not be added: the window found an indicator by its name, and a share's has the same one | KS-24, KS-29 |
 | M1859 | Names beside rows larger than the title, and pushed onto the row of another | KS-02, KS-21 |
-| M1860 | On a touch screen the mark of the open tab stood over its word | KS-08 |
+| M1860 | Two lines of the AI's rules called a thing not there that another line teaches | KS-23, KS-30 |
+| M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
+| M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
+| M1863 | On a touch screen the mark of the open tab stood over its word | KS-08 |
 
 ### Checker findings with no ERRORS entry
 
