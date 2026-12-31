@@ -49,7 +49,7 @@ export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLik
     if (q.res < 0 || (q.res ? i >= Math.max(q.i + hold, q.k + 2) : i - q.i >= within)) w = null };
   let known = false;      // from the first level on
   for (let i = src.start; i < n; i++) {
-    const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null; if (known) { out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark }
+    const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null; if (known) { out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark; if (rows) { out.r0[i] = SUPPORTS - .1; out.c0[i] = 5 /* no colour: between two breakouts a row is empty, and a pane with nothing in view has no scale to put the names of its rows on */ } }
     /* V1: a run of new highs is one breakout: the next one counts after as many candles without a close beyond as it takes to hold, or once this one has failed. V2: a level is broken once */
     if (hit && s && (v2 || !(now && now.s === s) && i - last[s] > hold)) { let bits = 0, miss = 0; const far = s * (C[i] - hit[1]) / atr[i]; supports.forEach((f, k) => { if (!on[k]) return; const x = f(i, s, far); if (x > 0) bits |= 1 << k; else if (x < 0) miss |= 1 << k }); let q = 0; for (let x = bits; x; x &= x - 1) q++;
       now = { i, s, at:hit[1], from:hit[2], q, bits, miss, far }; rec = [...record[+(q >= mark)]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }

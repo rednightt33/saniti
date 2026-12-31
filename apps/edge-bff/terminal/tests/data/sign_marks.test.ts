@@ -4,7 +4,7 @@ import { halfWidths, markHeight, SignMarks, type SignMark } from '../../src/app/
 
 const bars = Array.from({ length:40 }, (_, i) => ({ high:100 + (i % 7) * 2 + 3, low:100 - (i % 5) * 2 - 3 })), y = (p: number) => 400 - 2 * p;
 function on(marks: SignMark[], look: any, spacing = 10, data: any[] = bars) {
-  const calls: any[] = [], c: any = new Proxy({ globalAlpha:1 }, { get:(t: any, k: string) => k in t ? t[k] : (...a: any[]) => { calls.push([k, ...a, t.fillStyle]) }, set:(t: any, k: string, v) => (t[k] = v, true) });
+  const calls: any[] = [], c: any = new Proxy({ globalAlpha:1, measureText:(t: string) => ({ width:6 * t.length }) }, { get:(t: any, k: string) => k in t ? t[k] : (...a: any[]) => { calls.push([k, ...a, t.fillStyle]) }, set:(t: any, k: string, v) => (t[k] = v, true) });
   const p = new SignMarks(), chart: any = { timeScale:() => ({ getVisibleLogicalRange:() => ({ from:0, to:data.length }), options:() => ({ barSpacing:spacing }), logicalToCoordinate:(i: number) => 5 + i * spacing }) }; let asked = 0;
   p.attached({ chart, series:{ dataByIndex:(i: number) => data[i] ?? null, priceToCoordinate:y } as any, requestUpdate:() => { asked++ } } as any); p.set(marks, look); const paint = () => { calls.length = 0; (p.paneViews()[0].renderer() as any).draw({ useMediaCoordinateSpace:(f: any) => f({ context:c, mediaSize:{ width:400, height:400 } }) }); return calls }; return { p, paint, asked:() => asked };
 }

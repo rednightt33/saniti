@@ -53,6 +53,7 @@ describe('the supports', () => {
   });
   it('one that cannot be known is not counted as missing, and one that is switched off is not there', () => {
     const o = run({ level_by:'V1 Range', show:'Signs' }, { ...D, su:line(() => null) }), i = begins(o).find(k => k > 330)!; expect([o.miss[i], o.r4[i], o.r0[i]]).toEqual([16, null, 4.9]); expect(said('dv_breakout', i, o, P, N - 1, 'ready', false)).toMatch(/of 4<.*not known: spot/);
+    /* between two breakouts the first row has a figure without a colour: a pane with none in view keeps its scale, and the names of its rows their order */ const idle = o.r0.findIndex((x, k) => k > 330 && x !== null && o.side[k] === null); expect([o.c0[idle], row.outs.find((x: any) => x.k === 'r0').palette[5]]).toEqual([5, 'rgba(255,255,255,0)']);
     const off = run({ level_by:'V1 Range', show:'Signs', on_vol:false }); expect(off.r1.every(x => x === null)).toBe(true); expect(off.bits.every(b => b === null || !(b & 2))).toBe(true);
   });
 });

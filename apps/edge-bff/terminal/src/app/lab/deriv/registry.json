@@ -5127,7 +5127,8 @@
 "#f23645",
 "#a5d8cf",
 "#089981",
-"#f1f1f1"
+"#f1f1f1",
+"rgba(255,255,255,0)"
 ],
 "paletteFrom": "c0",
 "paletteFixed": true,
