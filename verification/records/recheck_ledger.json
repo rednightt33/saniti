@@ -83061,6 +83061,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/UD1107",
+   "finding_id": "UD1107",
+   "title": "Breakout Quality: the days (candles) without a breakout filled with thin bars",
+   "errors": [],
+   "finding": "The setting \"Days without a breakout\" (coins: \"Candles\") of the view Signs: each thin bar against the day's own figures, its colour, the rows that stay grey or empty, the legend, a saved layout, a phone; score, marks and alerts unchanged.",
+   "fix_note": "EXEC UD1107",
+   "author_test": "By its author only: `breakout.test.ts`, `shares.py` on 12 shares, `derivatives_check.mjs` path 27.",
+   "recheck_action": "Count the five supports of days without a breakout apart, on real days of a share and candles of a coin; press the setting on a laptop and a phone; take a layout saved before and after it.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1107",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ALERTS",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "688f52609"
+   ],
+   "from": "feature"
+  },
+  {
    "run": "agent_20261231-own",
    "open_row": "",
    "recheck": [],
