@@ -1,7 +1,5 @@
 # Railway changelog
 
-<<<<<<< HEAD
-=======
 ## 2026-12-31 — The first answer over a chart whole from the start, and two red checks of `main` (ERRORS M1829, M1830); `edge-bff` `75491579` on `85d6d8ff3`
 
 - **The user's go (2026-12-31):** "Ok, bereskan dan pasang ke beta", to "Boleh saya bereskan dua catatan itu, lalu pasang semuanya ke beta?" (asked with what each is and that only the beta's page changes).
@@ -10,7 +8,6 @@
 - **Not touched:** the live site (`f2f7c047d`), `screener-table-beta`, `screener-table`, every other service.
 - **Way back:** `cba23deb`.
 
->>>>>>> origin/main
 ## 2026-12-31 — EXEC UD1096 and UD1097 on the beta: Exhaustion for shares, and its marks as a badge or five boxes; `edge-bff` `cba23deb` on `400eaf4ad`
 
 - **The user's go (2026-12-31):** "Ok", to "Boleh saya pasang tanda baru dan Exhaustion saham ke beta?" (asked with what moves, the tests, and that the live site, the alert engine and the Screener stay).

@@ -25976,8 +25976,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-<<<<<<< HEAD
-=======
 ### M1830 — Two checks of `main` stood red for most of a day, so a new fault in them would not have been seen (found 2026-12-31 by the agent in the one reading of CI; fixed the same day in `4651a09be` and `35ed95c72`, on the beta since 2026-12-31 (`85d6d8ff3`); tested by its author only)
 
 - **Symptom:** "Record statuses" failed two tests on every commit of `main`, the suite of `edge-bff` one (`test_every_registry_entry_is_used`: `aitr.result`).
@@ -25998,7 +25996,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way` holds the file back: red before, green after; the 33 tests beside a chart, the 56 of the page.
 - **Lesson:** a test that is red once and green when asked again is read to its cause: it had seen what a person on a slow line sees.
 
->>>>>>> origin/main
 ### M1828 — A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert (found 2026-12-31 by the agent before the new marks were on any site; fixed with them in `400eaf4ad`, on the beta; tested by its author only)
 
 - **Symptom:** none on a site. With the setting Mark style on the page and the engine of `8175bd564`, every new alert on Exhaustion would have been refused: `DV20 has no setting "mark_style"`.
