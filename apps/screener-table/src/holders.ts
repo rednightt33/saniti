@@ -26,15 +26,15 @@ export function openAt(S: Screener, k: number, period: string): { ex: string; na
   const M = S.table.file.meta as any, t = S.stock(k).ticker, from = heldFrom(S, period) ?? '', x = M.held_open ? (M.held_open[t] ?? []).find((y: any) => y.ex > from && y.ex <= M.price) : ((d?: string) => d && { ex: d, type: '' })((M.basis?.[t] ?? []).find((d: string) => d > from)); return x ? { ex: x.ex, name: ACTION[x.type] ?? (x.type ? String(x.type).toLowerCase().replaceAll('_', ' ') : 'corporate action') } : null;
 }
 
-/** a broker over the stocks asked for: rupiah of the shares it holds at what it paid, what they stand above or below that, what it made on those it sold, and bought minus sold; `of`: each stock it holds, with its own part of the second */
-export interface Holding { code: string; lots: number; paid: number; floating: number; taken: number; net: number; of: { k: number; lots: number; paid: number; floating: number }[] }
+/** a broker over the stocks asked for: rupiah of the shares it holds at what it paid, what they stand above or below that, what it made on those it sold, and bought minus sold; `of`: the same of each stock it has traded */
+export interface Holding { code: string; lots: number; paid: number; floating: number; taken: number; net: number; of: { k: number; lots: number; paid: number; floating: number; taken: number; net: number }[] }
 /** the shares of a lot */
 const LOT = 100;
-export function holdings(S: Screener, ks: readonly number[], o: { period: string; clients?: Clients; type?: string }): Holding[] {
+export function holdings(S: Screener, ks: readonly number[], o: { period: string; clients?: Clients; type?: string; codes?: readonly string[] }): Holding[] {
   const T = S.table, want = new Uint8Array(S.n + 1), cls = S.classes(), pre = heldKey(o.period, ''), n = HELD.length, sides = o.clients ? [o.clients === 'Foreign' ? 0 : 1] : [0, 1], out: Holding[] = []; for (const k of ks) want[k] = 1; charge(20);
   for (const code of codesIn(S, pre)) {
-    if (o.type && cls[code] !== CLASS[o.type]) continue; const e = T.read(heldKey(o.period, code), 2 * n); if (!e) continue; const h: Holding = { code, lots: 0, paid: 0, floating: 0, taken: 0, net: 0, of: [] }; let seen = false;
-    for (let j = 0; j < e.n; j++) { const k = e.t[j]; if (!want[k]) continue; const x = { k, lots: 0, paid: 0, floating: 0 }; for (const s of sides) { const v = (c: number) => e.v[(s * n + c) * e.n + j], lots = v(0); if (Number.isNaN(v(3)) && Number.isNaN(lots)) continue; seen = true; if (lots > 0 && v(1) > 0) { x.lots += lots; x.paid += lots * LOT * v(1); x.floating += v(2) || 0 } h.taken += v(3) || 0; h.net += v(4) || 0 } if (x.lots) { h.lots += x.lots; h.paid += x.paid; h.floating += x.floating; h.of.push(x) } }
+    if (o.type && cls[code] !== CLASS[o.type] || o.codes && !o.codes.includes(code)) continue; const e = T.read(heldKey(o.period, code), 2 * n); if (!e) continue; const h: Holding = { code, lots: 0, paid: 0, floating: 0, taken: 0, net: 0, of: [] }; let seen = false;
+    for (let j = 0; j < e.n; j++) { const k = e.t[j]; if (!want[k]) continue; const x = { k, lots: 0, paid: 0, floating: 0, taken: 0, net: 0 }; let had = false; for (const s of sides) { const v = (c: number) => e.v[(s * n + c) * e.n + j], lots = v(0); if (Number.isNaN(v(3)) && Number.isNaN(lots)) continue; seen = had = true; if (lots > 0 && v(1) > 0) { x.lots += lots; x.paid += lots * LOT * v(1); x.floating += v(2) || 0 } x.taken += v(3) || 0; x.net += v(4) || 0 } if (had) { h.lots += x.lots; h.paid += x.paid; h.floating += x.floating; h.taken += x.taken; h.net += x.net; h.of.push(x) } }
     if (seen) out.push(h);
   }
   return out;

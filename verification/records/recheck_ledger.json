@@ -83566,6 +83566,90 @@
    "author_test": "By its author only: the refusal through the service with the model's own answer; tests/chat.test.ts, measure.test.ts.",
    "recheck_action": "\"Yang paling ...\" of ten indicators that have an event and a number; \"kapan terakhir ..., lalu ...\" of one stock.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1855"
+  },
+  {
+   "run": "user_20261231-ask",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1878"
+   ],
+   "key": "user_20261231-ask/M1878",
+   "finding_id": "M1878",
+   "title": "\"Broker mana yang nyangkut\" had no answer",
+   "finding": "\"keluarin top 3 broker yang nyangkut\", \"broker mana saja yang nyangkut\" and \"broker asing institusi yang paling banyak nyangkut di saham telco\" were refused, though the loss of every broker is in the Broker P&L file.",
+   "fix_commits": [
+    "b3a180b21",
+    "7078c5d4f"
+   ],
+   "fix_note": "ERRORS M1878, Solution",
+   "author_test": "By its author only: tests/holders.test.ts against the page's file added up by hand; the three questions on the figures of 23 December with the model's answers written by hand; the page in a browser.",
+   "recheck_action": "Ten questions about brokers at a loss or in profit (one stock, a sector, a list above, a type of broker, foreign clients, 1 and 6 months, \"sudah ambil untung\"), each read against the Broker P&L page of the same day; PRDA; the connector asked for the same.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1878"
+  },
+  {
+   "run": "user_20261231-ask",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1879"
+   ],
+   "key": "user_20261231-ask/M1879",
+   "finding_id": "M1879",
+   "title": "One timeframe for all marks of a chart",
+   "finding": "\"remark kondisi dimana RSI dibawah 30 weekly timeframe\" was refused on a daily chart; \"RSI harian\" on a 1-hour chart was read on candles of an hour without a word.",
+   "fix_commits": [
+    "b3a180b21",
+    "7078c5d4f"
+   ],
+   "fix_note": "ERRORS M1879, Solution",
+   "author_test": "By its author only: tests/on-chart.test.ts; ANTM's weekly RSI since 2018 by hand; the Terminal page with BBTN's candles, weekly and 1 hour on 1D, daily on 1H.",
+   "recheck_action": "Marks of weekly, monthly, 4h and 1h conditions on 1D, 1W and 1H charts, alone and two together, compared with the indicator on a chart of those candles; a crossing; the running week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1879"
+  },
+  {
+   "run": "user_20261231-ask",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1880"
+   ],
+   "key": "user_20261231-ask/M1880",
+   "finding_id": "M1880",
+   "title": "The figure asked for stood out of sight and the sentence told another",
+   "finding": "\"berapa harga rata2 asingnya\" after a list put the average price behind the scroll, and the sentence named the stocks with the highest sector gain.",
+   "fix_commits": [
+    "b3a180b21",
+    "7078c5d4f"
+   ],
+   "fix_note": "ERRORS M1880, Solution",
+   "author_test": "By its author only: tests/holders.test.ts, free.test.ts.",
+   "recheck_action": "After five kinds of answers ask for one more figure in as many words, and as \"tambah kolom\": where it stands, and what the sentence tells.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1880"
   }
  ]
 }
