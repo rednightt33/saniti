@@ -274,7 +274,7 @@ def test_the_words_of_a_trade():
     assert '2.004% away, over the 2% limit' in S.too_far_words({'side': 'long'}, e(2.0041), 2, 2) and 'did not sell short' in S.too_far_words({'side': 'short'}, e(3), 2.5, 2)
     assert S.too_far_words({'side': 'long'}, e(2.2342), None, 2).endswith('is 2.2% away, over the limit.'), 'an engine before UD1003 names no limit'
     assert [S.dollars(v) for v in (697.5, 20, 19.996, 7.4, 1142.86)] == ['$698', '$20', '$20', '$7.40', '$1,143']
-    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched'} and S.skip_words('paused', 'short') == 'Paper did not sell short: new trades are paused.'
+    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched', 'late', 'stop_too_far'} and S.skip_words('paused', 'short') == 'Paper did not sell short: new trades are paused.'
 
 
 def test_the_size_never_passes_the_leverage(engine, worker, store):
@@ -350,10 +350,11 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
         return {t['setup'] + str(int((t['signal_at'].timestamp() - T0) // 300)): t['skipped_for'] for t in trades(store)}
     now = engine.state()
     engine.trades.save({**now['settings'], 'max_open': 3}, now['revision'])
-    # the stop is too far: stored, no message
+    # the stop is too far: stored, and told at once (the user 2026-12-31: every reason is kept and told; ERRORS M1884)
     worker.signal('merah_a', dist=2.4, too_far=True)
     engine.once()
-    assert reasons() == {'merah_a-1': 'stop_too_far'} and told == []
+    assert reasons() == {'merah_a-1': 'stop_too_far'} and [p['text'] for _, p in told] == ['Buy signal at 100.00.\nMerah A: stop 97.60, 2.4% away. Paper did not buy: that is farther than this setup allows.']
+    told.clear()
     # A, C, D and E on one candle: three are bought, the fourth is one too many; one message for all four
     worker.step()
     for k in RISK:
@@ -424,7 +425,9 @@ def test_a_signal_seen_late_or_from_before_the_start_is_not_bought(engine, worke
     worker.step(4)                                                          # edge-bff was away for 20 minutes
     engine.once()
     t, = trades(store)
-    assert (t['status'], t['skipped_for']) == ('skipped', 'late') and told == []
+    assert (t['status'], t['skipped_for']) == ('skipped', 'late') and [p['text'].split('away. ')[1] for _, p in told] == ['Paper did not buy: the signal was read more than 10 minutes after its candle closed.']
+    engine.once()
+    assert len(told) == 1
 
 
 def test_a_signal_the_candles_no_longer_give_stands_and_is_marked(engine, worker, store):
@@ -798,7 +801,7 @@ def test_the_real_worker_and_edge_bff_agree(settings, store):
         # each signal is in one message, what became of it in its words; each end in one
         names = {q['id']: q['name'] for q in e.got['setups']}
         signals = [p for k, p in told if k.startswith('strategy:signal:')]
-        assert sorted(n for p in signals for n in p['name'].split(':')[0].split(', ')) == sorted(names[t['setup']] for t in rows if t['skipped_for'] not in ('late', 'stop_too_far') or t['entry_at'])
+        assert sorted(n for p in signals for n in p['name'].split(':')[0].split(', ')) == sorted(names[t['setup']] for t in rows)
         assert sum(k.startswith('strategy:closed:') for k, _ in told) == len(closed) and len({k for k, _ in told}) == len(told) and sum('Paper bought at' in json.dumps(p) for p in signals) > 0
         s = e.state()
         assert [x['setup'] for x in s['rows']] == list(RISK) and all(len(x['conditions']) == 4 and 0 <= x['score'] <= 100 and len(x['scores']) == 97 for x in s['rows'])

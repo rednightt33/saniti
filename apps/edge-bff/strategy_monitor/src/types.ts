@@ -18,7 +18,7 @@ export interface Added { trader: string; name: string; version: number; coins: s
 export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null;
   /** of a row that signals: why paper did not take it, null: it did; missing: not written yet */ skipped_for?: Skip | null; /** its switch: a signal opens a trade (UD1005) */ trade?: boolean; /** of an AI trader's strategy: whose, and which version; the timeframe it is judged on; how long a trade is held */ ai?: AiOf; tf?: string; hours?: number; /** what EDGE counted of its rule on this coin, when it was put on the table */ past?: Counted | null }
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
-export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
+export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number | null; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
 export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[]; /** what was active on the signal's candle, by name */ active?: string[] }
 export type Skip = 'signals_only' | 'stop_too_far' | 'already_open' | 'max_open' | 'day_loss' | 'paused' | 'late' | 'not_watched';
@@ -30,7 +30,7 @@ export interface Setup { id: string; name: string; side: Side; overshoot: number
 export interface Settings { setups: Record<string, { mode: 'signals' | 'paper'; risk_pct: number; max_leverage: number }>; balance: number; max_open: number; day_loss_pct: number; telegram: { signal: boolean; closed: boolean; stopped: boolean } }
 /** the chat the engine's messages go to, and the name of the bot that writes in it */
 export interface Telegram extends TelegramState { bot: string | null }
-export interface State { tickers: Ticker[]; reachable: boolean; rows: Row[]; running: Trade[]; setups: Setup[]; totals: { result_usd: number; size_usd: number; risk_usd: number; open: number; closed_today: number; balance: number };
+export interface State { tickers: Ticker[]; reachable: boolean; /** the coins whose contract a row reads and whose figures stopped coming, and the close the newest are of */ futures_late?: { coins: string[]; since: number } | null; rows: Row[]; running: Trade[]; setups: Setup[]; totals: { result_usd: number; size_usd: number; risk_usd: number; open: number; closed_today: number; balance: number };
   settings: Settings; /** whether the messages reach somebody; `off`: this server has no bot */ telegram: 'off' | 'none' | 'blocked' | 'linked'; paused: boolean; /** which direction may open new trades; both closed: paused */ sides: Sides; revision: number; over: string; fee_pct: number; /** strategies of the AI traders can be put on the table here */ adds?: boolean }
 export type Sides = Record<Side, boolean>;
 /** a switch turned: what the server keeps now */

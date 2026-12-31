@@ -92,6 +92,13 @@ test('the open a trade waits for is looked for at every look, not at the next cl
   // the candle before it is there and closed, its own first trade has not come yet
   q.set(go + 3); const key = `asset:bars:5m:${A}`, running = q.r.h[key][String(go)]; assert.ok(running); delete q.r.h[key][String(go)]; await q.look(); assert.deepEqual((await ask()).trades, [{ id: '1' }]); q.r.h[key][String(go)] = running; await q.look(go + 8); assert.equal((await ask()).trades[0].entry?.t, go);
 });
+test('it says how old the figures of a contract are, and which rows read them (ERRORS M1883)', async () => {
+  const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), rules = [rule('ema', '1h', [fig('ema', 'ema', 'above', 0)]), rule('oi', '1h', [fig('dv_open_interest', 'change', 'below', 0)]), rule('btc', '1h', [fig('ema', 'ema', 'above', 0), fig('dv_open_interest', 'change', 'below', 0, { ticker: BTC })])];
+  const ask = async () => { const x = await Q.exchange({ rules, trades: [], since: now }) as any; return { t: x.contracts, c: Object.fromEntries(x.rows.map((r: any) => [r.setup, r.contracts])) } }, open = Math.floor(now / STEP) * STEP - STEP;
+  const first = await ask(); assert.deepEqual(first.c, { ema: [], oi: [A], btc: [BTC] }); assert.deepEqual(first.t, { [A]: open, [BTC]: open }); const key = `asset:derivatives:5m:${A}`;
+  // its feed stops, its candles and the other coin's feed go on
+  q.set(now + 3600); for (const k of Object.keys(q.r.h[key])) if (+k > open) delete q.r.h[key][k]; await q.look(); const then = await ask(); assert.equal(then.t[A], open); assert.equal(then.t[BTC], open + 3600);
+});
 test('the score of an hour ago is the same now as it was then: nothing of a candle that still ran is known before it closed (ERRORS M1874)', async () => {
   const rules = [...FIVE.map(r => ({ ...r, coins: [A, BTC] })), ...OFTEN], [then, later] = await Promise.all([0, 7 * 3600].map(async more => { const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now + more); await q.look(); return await new Setups(q.room).exchange({ rules, trades: [], since: now + more }) as any })); let seen = 0;
   for (const r of then.rows) { const x = later.rows.find((q: any) => q.setup === r.setup && q.ticker === r.ticker), at = new Map(x.scores.map((p: any) => [p.t, p.v])); for (const p of r.scores.slice(0, -1)) if (at.has(p.t)) { seen++; assert.equal(at.get(p.t), p.v, `${r.setup} ${r.ticker} ${p.t}`) } assert.ok(at.size >= 90) }

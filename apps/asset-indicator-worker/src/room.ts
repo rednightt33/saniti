@@ -38,8 +38,10 @@ export const MOST_COINS = 20;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for; SPOT_TRADED: what was traded on spot by the contract's own feed, null where that has no spot of the coin */
-const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, WAIT_S = 120;
+const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, WAIT_S = 120, /** the feed asks once more, 130 s after a candle, for a reading that did not come (asset-derivative-feed FILL_AT): judged before that, a close was read on a figure that then changed (ERRORS M1882) */ READINGS_WAIT_S = 150;
 /** a computation lets the others be answered after this long */
+/** the open of the newest 5 minutes of the coin's contract whose readings came (its open interest and its accounts); null: it has none */
+export const contractRead = (c: Coin | undefined): number | null => { const l = c?.live?.rows ?? []; for (let i = l.length - 1; i >= 0; i--) if (typeof l[i][OI] === 'number' && typeof l[i][ACCOUNTS] === 'number') return l[i][0]; return null };
 const HOLD_MS = 25, pause = () => new Promise(ok => setImmediate(ok));
 
 /** calls: the candle closes it rang at; two coins at one close are one call. without: coins that have no past to judge it on. now: the coins it is true for at this moment */
@@ -103,9 +105,9 @@ export class Room {
     p.contract.docs = {};
   }
   /** the candles and the contract of one coin, laid over the published ones; what changed is computed. The contract once a candle: its open interest and its accounts follow its price by up to a minute
-      (apps/asset-derivative-feed WRITE_AT), so its newest 5 minutes count when they are whole, or after WAIT_S. Until then its readings are those of the candle before, and say so */
+      (apps/asset-derivative-feed WRITE_AT), so its newest 5 minutes count when they are whole, or after READINGS_WAIT_S. Until then its readings are those of the candle before, and say so */
   private async lay(c: Coin, live: Live, now: number) {
-    const newest = live.contract.rows.at(-1), late = newest && (newest[OI] === null || newest[ACCOUNTS] === null) ? (newest[0] + STEP + WAIT_S) * 1000 : 0, contract5m: Contract5m = late > now ? { ...live.contract, through: newest![0] } : live.contract;
+    const newest = live.contract.rows.at(-1), late = newest && (newest[OI] === null || newest[ACCOUNTS] === null) ? (newest[0] + STEP + READINGS_WAIT_S) * 1000 : 0, contract5m: Contract5m = late > now ? { ...live.contract, through: newest![0] } : live.contract;
     c.due = late > now ? late : 0; c.live = contract5m;
     const p = c.published!, joined = new Map(TIMEFRAMES.map(tf => [tf, join(p.bars[tf], live.bars[tf] ?? [], keepOf(tf))])), frames = Object.fromEntries([...joined].map(([tf, j]) => [tf, j.bars]));
     for (const [tf, j] of joined) {

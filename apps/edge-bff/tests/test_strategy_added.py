@@ -39,7 +39,7 @@ class Engine:
     """The asset-indicator-worker's answers, moved by hand beside the strategy-worker's."""
 
     def __init__(self, worker):
-        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts = worker, False, [], {}, {}, [], 50.0, None, 0
+        self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract = worker, False, [], {}, {}, [], 50.0, None, 0, 0
 
     def signal(self, setup, ticker, side='long', t=None, version=1, dist=1.0):
         self.signals.append({'ticker': ticker, 'setup': setup, 'version': version, 'side': side, 't': t or self.worker.candle, 'close': self.price, 'extreme': self.price, 'atr': .5, 'dist_pct': dist, 'too_far': False,
@@ -60,17 +60,17 @@ class Engine:
         c, out = self.worker.candle, []
         for t in body['trades']:
             a, rule = {'id': t['id']}, next((r for r in body['rules'] if r['id'] == t['setup']), None)
-            if t['held'] is None and c >= t['signal_t'] + 600:            # the first candle that opens 5 minutes after the close
+            if t['held'] is None and self.worker.now >= t['signal_t'] + 600:            # the first candle that opens 5 minutes after the close, from its first moment (ERRORS M1877)
                 u = -1 if rule['entry']['side'] == 'short' else 1
                 a['entry'] = {'t': t['signal_t'] + 600, 'price': self.price, 'stop': self.price * (1 - .01 * u), 'target': self.price * (1 + .05 * u), 'emergency': None, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 600 + 48 * 3600, 'close_tf': 'touch'}
             if t['setup'] in self.ends:
                 a['end'] = self.ends[t['setup']]
             out.append(a)
         coins = {k for r in body['rules'] for k in r['coins']} | {t['ticker'] for t in body['trades']}
-        rows = [{'ticker': k, 'setup': r['id'], 'name': r['name'], 'side': r['entry']['side'], 'order': 'together', 'stage': 0, 'score': 40, 'signal': False, 'left_s': None, 'conditions': [], 'scores': [], 'tf': r['entry']['timeframe'], 'hours': r['hours'],
+        rows = [{'ticker': k, 'setup': r['id'], 'name': r['name'], 'side': r['entry']['side'], 'order': 'together', 'stage': 0, 'score': 40, 'signal': False, 'left_s': None, 'conditions': [], 'scores': [], 'tf': r['entry']['timeframe'], 'hours': r['hours'], 'contracts': [k] if r['id'] == 'ai_336' else [],
                  'plan': {'price': self.price, 'stop': self.price * .98, 'dist_pct': 2.0, 'target': self.price * 1.1, 'emergency': None, 'too_far': False}} for r in body['rules'] for k in r['coins'] if f'{k}|{r["id"]}' not in self.errors]
         return httpx.Response(200, json={'tickers': [{'ticker': k, 'symbol': k.split(':')[1], 'name': k, 'pair': '', 'venue': 'Binance', 'decimals': 2, 'candle_t': c, 'heard_t': self.heard or c, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None} for k in sorted(coins)],
-                                         'rows': rows, 'signals': [s for s in self.signals if s['t'] + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'coins': [BTC, ETH, CVX, HYPE]})
+                                         'rows': rows, 'signals': [s for s in self.signals if s['t'] + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'contracts': {k: c - self.contract for r in body['rules'] if r['id'] == 'ai_336' for k in r['coins']}, 'coins': [BTC, ETH, CVX, HYPE]})
 
 
 @pytest.fixture
@@ -131,7 +131,7 @@ def test_a_short_is_sold_five_minutes_after_the_close_and_ends_at_its_price(engi
     engine.once()
     t, = trades(store)
     assert (t['status'], t['side'], t['setup'], t['version']) == ('entering', 'short', 'ai_336', 1) and told == []
-    step(worker, engine)
+    engine.once()
     assert trades(store)[0]['status'] == 'entering' and told == [], 'the candle it goes in at has not opened: no message without a price'
     step(worker, engine)
     t, = trades(store)
@@ -162,6 +162,32 @@ def test_a_trade_keeps_its_name_and_its_digits_when_its_strategy_leaves_the_tabl
     # the rule of the engine, for a coin no engine tells of
     assert [S.decimals_of(p) for p in (87600.5, 1000, 999.9, 2.919, .0236, .000008303)] == [2, 2, 3, 3, 5, 9]
     assert S.digits({'decimals': None}, .000008303) == 9 and S.digits(None, 64.65) == 3 and S.digits({'decimals': 2}, 64.65) == 2
+
+
+def test_futures_figures_that_stop_are_told_once_and_again_when_they_are_back(engine, worker, rules, store, told):
+    """ERRORS M1883: the candles went on, the figures a strategy reads did not, and nobody heard that it gives no signal."""
+    said = lambda: [(p['ticker'], p['name'], p['text']) for _, p in told]      # noqa: E731
+    rules.contract = 600                                                    # they are of 10 minutes ago
+    engine.once()
+    assert told == [] and engine.state()['futures_late'] is None
+    rules.contract = 1200
+    engine.once()
+    engine.once()
+    assert said() == [('CVX, ETH', 'Futures figures stopped', 'The last ones came 28 Dec 10:40 WIB. No signal of Long terjebak until they come again. Open paper trades are still followed.')]
+    assert engine.state()['futures_late'] == {'coins': ['CVX', 'ETH'], 'since': T0 - 1200}, 'BTC is on the table for a strategy that reads none'
+    # its engine away: nothing is known of them, so nothing is back; an edge-bff that starts writes the same id
+    rules.down = True
+    engine.once()
+    assert len(told) == 1
+    rules.down = False
+    n = S.Strategy(engine.settings, engine.keeper.store, transport=engine.client.transport, rules_transport=engine.rules.transport, clock=engine.clock)
+    n.keeper.enqueue, n.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
+    n.once()
+    assert told[1] == told[0]
+    rules.contract = 0
+    engine.once()
+    engine.once()
+    assert said()[2:] == [('CVX, ETH', 'Futures figures are back', 'They had stopped 28 Dec 10:40 WIB.')]
 
 
 def test_setups_that_went_in_at_two_candles_each_say_their_price(told):

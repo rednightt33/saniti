@@ -48,7 +48,7 @@ test('the contract is computed once a candle, when its last values have come, an
   const s = await stand([mkt(A)], T + 100); await s.look(); const of = (tf: string) => s.room.coins.get(A)!.frames.get(tf)!, seen: any[] = [], N = T + STEP;
   for (const late of [5, 20, 45, 75, 100]) { s.set(N + late, 12, { readingsLate: 70 }); await s.look(); seen.push([late, of('5m').contractAt! - T, of('5m').contract]) }
   assert.deepEqual(seen.map(x => x[1]), [0, 0, 0, STEP, STEP]); assert.equal(new Set(seen.map(x => x[2])).size, 2, 'once'); const day = of('1D').contract;
-  const M = N + STEP; for (const late of [20, 100, 119]) { s.set(M + late, 12, { readingsLate: 9999 }); await s.look(); assert.equal(of('5m').contractAt, N) } await s.look(M + 121); assert.equal(of('5m').contractAt, M, 'nothing new was heard, and it is looked at again'); assert.equal(of('1D').contract, day, 'a longer timeframe is not computed again for a row of the next candle');
+  const M = N + STEP; for (const late of [20, 100, 149]) { s.set(M + late, 12, { readingsLate: 9999 }); await s.look(); assert.equal(of('5m').contractAt, N) } await s.look(M + 151); assert.equal(of('5m').contractAt, M, 'nothing new was heard, and it is looked at again'); assert.equal(of('1D').contract, day, 'a longer timeframe is not computed again for a row of the next candle');
 });
 test('a corrected live candle is computed again', async () => {
   const N = T + 3600, was = fig(s1.room, '5m', 'rsi', 'rsi').v, k = `asset:bars:5m:${A}`, v = JSON.parse(s1.r.h[k][N - STEP]); v[3] *= 1.02; v[1] = Math.max(v[1], v[3]); s1.r.h[k][N - STEP] = JSON.stringify(v); await s1.look(N + 75); assert.ok(fig(s1.room, '5m', 'rsi', 'rsi').v > was);

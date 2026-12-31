@@ -80,8 +80,9 @@ LIMITS = {'risk_pct': (0.1, 10, 'a risk from 0.1 to 10%'), 'max_leverage': (1, 2
           'max_open': (1, 20, '1 to 20 open trades'), 'day_loss_pct': (0.5, 50, 'a daily loss from 0.5 to 50%')}
 SKIP_WORDS = {'already_open': 'Paper did not buy: this signal already has an open trade.', 'max_open': 'Paper did not buy: the most open trades is reached.',
               'day_loss': 'Paper did not buy: the daily loss limit is reached.', 'paused': 'Paper did not buy: new trades are paused.', 'signals_only': 'Signal only: no paper trade.',
-              'not_watched': 'Paper did not buy: the setup was changed or taken off before the next candle.'}
-AT_SIGNAL = ('already_open', 'max_open', 'day_loss', 'paused', 'signals_only')      # decided when the signal is stored, and told; `late` and a stop too far there are not
+              'not_watched': 'Paper did not buy: the setup was changed or taken off before the next candle.', 'late': 'Paper did not buy: the signal was read more than 10 minutes after its candle closed.',
+              'stop_too_far': 'Paper did not buy: that is farther than this setup allows.'}
+AT_SIGNAL = ('already_open', 'max_open', 'day_loss', 'paused', 'signals_only')      # decided when the signal is stored, and told with those of its candle that paper takes; `late` and a stop too far there are told at once
 END_WORDS = {'target': 'take profit', 'stop': 'stop loss', 'time': 'time limit', 'emergency': 'emergency stop'}
 
 
@@ -323,6 +324,7 @@ class Keeper:
         self.store, self.enqueue, self.owner, self.clock, self.link = store, enqueue, owner, clock, link
         self.unfollowed = set()          # the trades whose error is logged already
         self.waited = set()              # the signals told without what paper did
+        self.dull = {}                   # {ticker: the close its contract's newest figures are of}: told that they do not come
 
     def keep(self, got, since):
         """`since`: the signals of candles from that moment on are in `got`. got['away'](setup): it is of an engine that gave no answer this time; got['unread']: the (ticker, setup) that could not be read."""
@@ -333,6 +335,7 @@ class Keeper:
             stored = self.settings_of(c)
             settings, notes = settings_with_defaults(stored['settings'], got['setups']), []
             started = self.engine(c, got['tickers'], got['setups'], now, settings, notes, got.get('away', lambda setup: False))
+            self.contracts(got, setups, now, settings, notes)
             self.follow(c, got, setups, settings, notes)
             self.signals(c, got, setups, settings, sides_of(settings, stored['paused']), started, now, since, notes)
             for n in notes:
@@ -405,6 +408,25 @@ class Keeper:
                 notes.append({'id': f'strategy:engine:{t["ticker"]}:{candle}:{"stopped" if stopped else "back"}', 'ticker': t['symbol'], 'name': 'Strategy engine stopped' if stopped else 'Strategy engine runs again',
                               'text': (f'The last candle it read closed {at}.' if candle is not None else f'It has read no candle since {at}.') + ' No new signal is read until candles come in again; open paper trades wait too.' if stopped else f'It read the candle that closed {at}.'})
         return out
+
+    def contracts(self, got, setups, now, settings, notes):
+        """Futures figures that do not come any more, told once and once more when they are back (ERRORS M1883): the candles go on, so the engine runs, but a setup that reads the figures gives no signal.
+        An edge-bff that starts meanwhile writes the same id, and the outbox keeps one."""
+        late, clock, symbols = contracts_late(got, now), lambda at: clock_words(when(at)), lambda coins: ', '.join(k.split(':')[1] for k in coins)
+        # a coin no row reads any more is let go of; while its engine is away nothing is known of it, and it stays as it was
+        fresh, back = {k: v for k, v in late.items() if k not in self.dull}, {k: v for k, v in self.dull.items() if k not in late and k in got['contracts']}
+        self.dull = {**{k: v for k, v in self.dull.items() if k not in back}, **fresh}
+        if not settings['telegram']['stopped']:
+            return
+        of = lambda coins: hashlib.sha256(','.join(coins).encode()).hexdigest()[:8]      # noqa: E731
+        for at in sorted(set(fresh.values())):
+            coins = sorted(k for k, v in fresh.items() if v == at)
+            names = sorted({setups[r['setup']]['name'] for r in got['rows'] if set(coins) & set(r.get('contracts') or ()) and r['setup'] in setups})
+            notes.append({'id': f'strategy:contract:{at}:{of(coins)}', 'ticker': symbols(coins), 'name': 'Futures figures stopped',
+                          'text': f'The last ones came {clock(at)}. No signal of {", ".join(names)} until they come again. Open paper trades are still followed.'})
+        if back:
+            coins = sorted(back)
+            notes.append({'id': f'strategy:contract:{max(back.values())}:{of(coins)}:back', 'ticker': symbols(coins), 'name': 'Futures figures are back', 'text': f'They had stopped {clock(min(back.values()))}.'})
 
     def follow(self, c, got, setups, settings, notes):
         running = {str(t['trade_id']): t for t in c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) FOR UPDATE', (list(RUNNING),)).fetchall()}
@@ -480,8 +502,7 @@ class Keeper:
             c.execute('''INSERT INTO edge_bff.strategy_trades(ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, status, skipped_for)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT ON CONSTRAINT strategy_trades_signal DO NOTHING''',
                       (s['ticker'], s['setup'], s['version'], s['side'], when(s['t']), s['close'], s['extreme'], s['atr'], s['dist_pct'], Jsonb(s['facts']), 'skipped' if why else 'entering', why))
-            if why not in ('late', 'stop_too_far'):
-                told.setdefault((s['ticker'], s['t'], s['side']), []).append((s, why))
+            told.setdefault((s['ticker'], s['t'], s['side']), []).append((s, why))
         # a signal the candles no longer give: only where the ticker was read, of the version that is read now, back to its first candle
         for (ticker, setup, version, t), row in known.items():
             d = read.get(ticker)
@@ -490,8 +511,10 @@ class Keeper:
                 logger.warning(json.dumps({'event': 'strategy_signal_gone', 'ticker': ticker, 'setup': setup, 'signal_t': t}))
         if settings['telegram']['signal']:
             for (ticker, t, side), group in told.items():
-                if all(why for _, why in group):                      # one that paper takes waits for its price (outcomes)
-                    notes.append(self.signal_note(read[ticker], setups, t, side, group))
+                # one that paper takes waits for its price (outcomes), and with it the others of its candle but those outcomes does not know of
+                at_once = group if all(why for _, why in group) else [x for x in group if x[1] not in (None, *AT_SIGNAL)]
+                if at_once:
+                    notes.append(self.signal_note(read[ticker], setups, t, side, at_once))
             late = {}
             for (ticker, setup, version, t), row in known.items():
                 if row['status'] == 'entering' and WAIT_SECONDS <= now - t - CANDLE_SECONDS - (setups.get(setup) or {}).get('enters_after', 0) <= LATE_SECONDS + WAIT_SECONDS and row['trade_id'] not in self.waited and ticker in read and setup in setups:
@@ -557,6 +580,11 @@ def trade_out(t):
     return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
 
 
+def contracts_late(got, now):
+    """{ticker: the close its contract's newest figures are of}, of the coins whose contract a row of the table reads and whose figures stopped coming."""
+    return {k: t + CANDLE_SECONDS for k, t in got['contracts'].items() if t is not None and now - t - CANDLE_SECONDS > STOPPED_SECONDS}
+
+
 def state_of(got, kept, now, reachable):
     """The state answer: the worker's rows with the size each trade would take, the running trades at the last price, the totals."""
     settings, setups, tickers = kept['settings'], {s['id']: s for s in got['setups']}, {t['ticker']: t for t in got['tickers']}
@@ -578,7 +606,8 @@ def state_of(got, kept, now, reachable):
         running.append(o)
     opened = [o for o in running if o['status'] == 'open']
     stopped = lambda t: t['candle_t'] is None or now - max(t['candle_t'], t.get('heard_t') or 0) - CANDLE_SECONDS > STOPPED_SECONDS
-    return {'tickers': [{**t, 'stopped': stopped(t)} for t in got['tickers']], 'reachable': reachable, 'rows': rows, 'running': running,
+    late = contracts_late(got, now)
+    return {'tickers': [{**t, 'stopped': stopped(t)} for t in got['tickers']], 'futures_late': {'coins': sorted(k.split(':')[1] for k in late), 'since': min(late.values())} if late else None, 'reachable': reachable, 'rows': rows, 'running': running,
             'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, **({'ai': s['ai']} if s.get('ai') else {})} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
@@ -605,7 +634,7 @@ class StrategyClient:
 
 def stale(part):
     """An engine's last answer while it gives none: its rows stand, and nothing of it is taken for new."""
-    return {**part, 'signals': [], 'trades': [], 'tickers': [{**t, 'live': False} for t in part['tickers']]}
+    return {**part, 'signals': [], 'trades': [], 'contracts': {}, 'tickers': [{**t, 'live': False} for t in part['tickers']]}
 
 
 def merged(parts, away):
@@ -614,7 +643,7 @@ def merged(parts, away):
     for p in parts:
         for t in p['tickers']:
             tickers.setdefault(t['ticker'], t)
-    return {**{k: [x for p in parts for x in p[k]] for k in ('setups', 'rows', 'signals', 'trades')}, 'tickers': list(tickers.values()), 'unread': set().union(*(p.get('unread', ()) for p in parts)), 'away': away}
+    return {**{k: [x for p in parts for x in p[k]] for k in ('setups', 'rows', 'signals', 'trades')}, 'tickers': list(tickers.values()), 'contracts': {k: v for p in parts for k, v in p.get('contracts', {}).items()}, 'unread': set().union(*(p.get('unread', ()) for p in parts)), 'away': away}
 
 
 class Strategy:

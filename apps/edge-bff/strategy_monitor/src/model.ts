@@ -53,10 +53,11 @@ export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
   }).sort((a, b) => b.t - a.t).slice(0, most);
 }
 /** the engine's health for the pill: the ticker whose candle is the oldest; `late`: it runs, but something it reads does not answer */
-export function health(s: State): { ok: boolean; candle: number | null; late: string } {
+export function health(s: State): { ok: boolean; candle: number | null; late: string; /** only the figures of a contract do not come */ futures: boolean } {
   const c = s.tickers.map(t => t.candle_t).filter((t): t is number => t !== null); 
-  const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
-  return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '' };
+  const sick = s.tickers.filter(t => t.error), dull = s.tickers.filter(t => !t.live), old = s.futures_late, of = (l: State['tickers']) => l.map(t => t.symbol).join(', ');
+  const candles = !s.reachable ? 'The engine does not answer right now' : sick.length ? sick.map(t => `${t.symbol}: ${t.error}`).join('; ') : dull.length ? `The live candles of ${of(dull)} do not come in right now` : '';
+  return { ok: s.tickers.every(t => !t.stopped) && c.length > 0, candle: c.length ? Math.min(...c) : null, late: candles || (old ? `The futures figures of ${old.coins.join(', ')} came last ${hhmm(old.since)} WIB. The strategies that read them give no signal until they come again` : ''), futures: !candles && !!old };
 }
 /** the score's colours by its value (UD990, the user 2026-12-28: "kalau <30 misalkan hitam .. spt conditional formatting kalau di excel"); every condition of four is
     worth 25, so 50 is two met and 75 three. The colours stand in page.css, for both themes */
