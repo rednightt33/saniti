@@ -1735,6 +1735,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1932 | One broker's foreign clients at a loss: refused in a list of stocks, though the table by broker has the same figure | KS-24 |
 | M1933 | A refusal that holds out a question which is refused as well | KS-26 |
 | M1934 | Trade flow known to the calculator and not to the test of the past; the refusal does not say so | KS-24, KS-26 |
+| M1935 | A word of an indicator's own name taken for a stock (EDGE Support/Resistance, the stock EDGE) | KS-24 |
+| M1936 | How far an indicator moved answered with how far the price moved, without a word | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

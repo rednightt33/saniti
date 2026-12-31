@@ -28996,6 +28996,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **What is left:** the thought of the model where the program has the form already. Two ways, for the user to choose (EXEC UD1146).
 - **Lesson:** read what the model wrote before naming why it was slow; and tokens a second are the provider's of that minute, so a promise in seconds is measured before it is made.
 
+### M1935 — "Detail EDGE Support/Resistance untuk BBCA": the word EDGE of the indicator's name was taken for the stock EDGE, and a second call was paid for it (found 2026-12-31 by the agent, running each of the 183 indicators as a question; fixed the same day in `e138ddf41`, on the branch, not deployed; tested by its author only)
+
+- **Verified root cause:** `lost` leaves out the names of the indicators an answer uses, and looked for them in conditions, rank and like alone; in a table, a column or the calculator they were not seen. Eleven of the catalog's names begin with EDGE, and EDGE and BULL are stocks.
+- **Solution:** the indicators of every part of the answer count. **Covers** every name of the catalog.
+
+### M1936 — How far an indicator moved was answered with how far the PRICE moved (found 2026-12-31 by the agent, following the user's pictures of "berapa peningkatan broker institusi dr tgl 3 dec sampai latest data"; TEMPORARY fix the same day in `e138ddf41`, on the branch, not deployed; the answer itself OPEN, EXEC UD1151; tested by its author only)
+
+- **Symptom:** the user's own question was answered with the sum bought in those days (Rp 10.1B), then with 2.38% of the value traded, over a chart without the indicator. Asked of the calculator as "change", 47 of 47 flow figures gave "AMRT naik 2,4% sejak 3 Des": the price.
+- **Verified root cause:** `measureOf` (`measure.ts`) put the price in place of any figure for "change", by design for a condition ("naik berapa selama RSI di bawah 30") and without a word for a figure written as such.
+- **General class:** a part of the answer's form that is replaced by its usual value where it cannot be done (KS-44).
+- **Solution, layer: the reader of the form.** TEMPORARY: of one stock such a question becomes the indicator day by day from the day named, where both ends stand (3 Dec −193.1B, 23 Dec −48.7B, the same as added up by hand from the broker rows); of several stocks, with conditions, and through the connector it is refused with the reason. The general fix is the answer of a movement: both ends, the difference and the line (mockup, EXEC UD1151).
+- **Does not cover:** the sentence itself does not say the difference yet.
+
 ### M1930 — "Pattern nya ada apa saja yang bullish timeframe 15m dan 1h" was answered with the whole card of BBCA: filters first, the daily patterns, a bearish one among them (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
 
 - **Verified root cause:** the card of a stock has parts (levels, why, sides, brokers), none for its patterns; the model wrote the whole card, and `about.ts` cut the patterns of every timeframe to six, the stage first, without looking at the question. The scans of 15m, 1h, 4h and 1D were all there.

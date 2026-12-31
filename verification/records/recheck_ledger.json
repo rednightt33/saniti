@@ -84802,6 +84802,60 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1933"
   },
   {
+   "run": "agent_20261231-ind",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1935"
+   ],
+   "key": "agent_20261231-ind/M1935",
+   "finding_id": "M1935",
+   "title": "An indicator’s name read as a stock",
+   "finding": "\"detail EDGE Support/Resistance untuk BBCA\" was asked twice, for the stock EDGE.",
+   "fix_commits": [
+    "e138ddf41"
+   ],
+   "fix_note": "ERRORS M1935",
+   "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
+   "recheck_action": "Ask for each indicator whose name begins with EDGE: one call?",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1935"
+  },
+  {
+   "run": "agent_20261231-ind",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1936"
+   ],
+   "key": "agent_20261231-ind/M1936",
+   "finding_id": "M1936",
+   "title": "The move of an indicator told as the move of the price",
+   "finding": "\"berapa peningkatan broker institusi dari 3 Des\" as a change of the calculator: \"AMRT naik 2,4%\".",
+   "fix_commits": [
+    "e138ddf41"
+   ],
+   "fix_note": "ERRORS M1936",
+   "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
+   "recheck_action": "The change since a day of ten flow figures and three price figures, against the indicator’s own values on the two days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1936"
+  },
+  {
    "key": "handed_20261231-strategy/M1910",
    "finding_id": "P1, K6",
    "title": "Paper held a long and a short of one AI trader on one coin, which its rule forbids",
