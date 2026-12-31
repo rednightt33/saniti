@@ -32526,6 +32526,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### Mandat baru Claude 7, dan strategi Claude 4 pindah ke Claude 7 (user 2026-12-31: "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)")
+
+- **Mandat:** "Trapped Extremes & Long/Short Give Up", kata pemilik (`task/briefing_7.md`), menggantikan briefing lama. Section 1 ikut arah tekanan, Section 2 berbalik sesudah tekanannya habis. Enam pertentangan yang ditemukan saat ditinjau diperbaiki di naskah yang dilihat dan disetujui user. Tema di EDGE diganti supaya sama.
+- **Ditambahkan sesudah persetujuan, dari keadaan saat dipasang:** Claude 7 meluncurkan `s3w_short_pembeli_spot_kalah` pagi itu, jadi bagian "Strategies already running" menyebutnya, dan menyebut strategi yang datang dari Claude 4 menurut Section-nya. Tidak ada syarat baru.
+- **Pindah:** 11 strategi (2 berjalan, 9 Draft) dengan syarat, stop, target, koin, risiko, dan uji yang sama. Satu posisi per koin berlaku untuk semuanya, juga untuk `t1_short_pantulan_gagal`, seperti diminta mandatnya.
+- **Claude 4:** dijeda di EDGE dan jadwalnya mati. Catatan, uji, sinyal, dan trade-nya tetap terbaca. Menghidupkannya lagi perlu dua hal: Continue di halaman, dan jadwalnya dinyalakan.
+- **Yang harus dibetulkan lebih dulu:** uji sebuah strategi dicari atas nama pemegangnya, jadi hasil uji dan tanggal yang sudah dilihat akan hilang saat pindah (ERRORS M1857).
+
 ### "Below criteria" dan sinyal di koin yang tidak lolos (user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies"; "another section yang mana strateginya apabila di-apply on all coins ekspektasi bad/ tidak sesuai kriteria kita"; "Agree with draft")
 
 - **Below criteria:** pilihan ketiga di tab Strategies. Isinya strategi yang belum diluncurkan dan yang semua koinnya, dihitung jadi satu, tidak memenuhi syarat peluncuran. Dihitung `replayed.whole` dengan fungsi yang sama dengan peluncuran (`lacking`); halaman menerima angkanya, sebabnya dalam kata, dan syaratnya (`/v1/state` `whole`, `needs`), dan tidak menyimpan aturan sendiri. Strategi yang diluncurkan tetap di daftar Strategies, karena peluncuran dinilai per koin.

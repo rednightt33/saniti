@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: the strategies of Claude 4 go to Claude 7, and Claude 4 rests
+
+- **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)".
+- **`20261231_140_ai_trader_claude_4_to_7.sql`** (sha256 `a9e387a7…`), on orc-test-runner with `migration_job.py`: rehearsed twice on dev (rolled back), then applied (09:42 UTC), after the engine and the gateway of this change. Rows only, no table changed. The 11 strategies in use of `claude-4` (2 launched, on the same coins) are strategies of `claude-7` with their tests, each with its alarm and what that knew of each coin; `one_at_a_time` is `coin`, as its mandate asks. At `claude-4` they are `retired`, their alarms `removed`. `t1_short_pantulan_gagal` of `claude-7` has a next version with `one_at_a_time` `coin`. A new theme of `claude-7`; `ai_trader.account.paused` true for `claude-4`.
+- **Neither had a position open.** What `claude-4` did before (versions, tests, signals, one trade) stays its own.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: every result of a test judged again by the rule of a launch (ERRORS M1832)
 
 - **The user's go (2026-12-31 WIB):** "Ok", to "Boleh saya samakan label … dengan aturan 20/80 per koin, lalu memasangnya di dev dan beta?".

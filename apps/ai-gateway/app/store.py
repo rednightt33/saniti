@@ -117,10 +117,10 @@ class Store:
         return r is not None
 
     async def tested(self, trader):
-        """{strategy id: how the tests of its rule ended on each coin, the newest one}, of the newest version of each strategy"""
+        """{strategy id: how the tests of its rule ended on each coin, the newest one}, of the newest version of each strategy; also those of another AI, where it came from there"""
         out = {}
-        for r in await self._all(f"SELECT DISTINCT ON (s.strategy_id, x.ticker) s.strategy_id, x.*, x.ticker::text AS ticker FROM ({STRATEGIES}) s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = coalesce(e.rule, '') AND x.trader = %s "
-                                 'ORDER BY s.strategy_id, x.ticker, x.experiment_id DESC', (trader, trader)):
+        for r in await self._all(f"SELECT DISTINCT ON (s.strategy_id, x.ticker) s.strategy_id, x.*, x.ticker::text AS ticker FROM ({STRATEGIES}) s CROSS JOIN LATERAL unnest(s.experiments, s.experiment_rules) AS e(id, rule) JOIN ai_trader.experiment_coin x ON x.experiment_id = e.id AND x.rule = coalesce(e.rule, '') "
+                                 'ORDER BY s.strategy_id, x.ticker, x.experiment_id DESC', (trader,)):
             out.setdefault(r['strategy_id'], []).append(r)
         return out
 
