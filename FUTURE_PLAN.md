@@ -1941,3 +1941,10 @@ measurements, what was built, what waits). What stays here as proposals:
 **Not measured yet:** the time from the end of the round to the publisher's start (the feature refresh, the signal, the
 container's start), and from state.json to each page (terminal-api's cache, the workers' refresh). Proposed as the next
 measurement once P1 to P4 run on dev (EXEC-PUBLISHER-SPEED-2 "Carried open parts").
+
+## SCREENER-CHIPS — tombol pertanyaan lanjutan di AI Screener dijawab program, tanpa AI (usulan 2026-12-31, belum ditanyakan)
+
+- **Apa:** di bawah tabel AI Screener ada tombol seperti "Tampilkan sahamnya", "Kalau per industri?", "Pakai median", "Urutkan dari yang terendah". Sekarang teks tombol dikirim ke AI seperti pertanyaan biasa
+  (sekitar US$ 0,0015 dan 8-12 detik), dan AI bisa salah menulisnya (ERRORS M1863).
+- **Usulan:** program yang membuat tombol itu (`src/free.ts`) sudah tahu artinya, jadi klik dijawab langsung oleh program: tanpa biaya, seketika, dan selalu sama. Pertanyaan yang diketik sendiri tetap dibaca AI.
+- **Butuh:** persetujuan user (mengubah cara tombol dijawab).

@@ -114,7 +114,7 @@ test('"tampilkan sahamnya" shows the stocks of every kind of rows, however the m
       const r = await says(q, { ...again, same }, [turn(`${by} ${same}`, above)]); assert.equal(r.kind, 'table', `${by} ${q} ${JSON.stringify(r).slice(0, 200)}`); assert.equal(r.calls, 1); assert.equal(r.table.free?.by ?? r.table.by ?? 'stock', 'stock', `${by} ${same} ${q}`); assert.ok(r.data.rows.every((x: any) => S().at(x.t) >= 0) && r.data.rows.length > 0); here.add(JSON.stringify([r.ask.uni, r.data.of])); k++ }
     assert.equal(here.size, 1, `${by}: the same stocks each time`);
   }
-  assert.ok(k >= 24, String(k));
+  assert.equal(k, 36);
   // more said than this is left to what was written
   const d = await says('RSI per sektor sekarang', { answer: 'table', table: T({ by: 'sector', figures: [F('I13'), F('stocks', { f: '' })] }) }); for (const same of [true, false]) { const r = await says('tampilkan saham per industri', { answer: 'table', same, table: T({ by: 'industry', figures: [F('I13')] }) }, [turn(`i ${same}`, d)]); assert.equal(r.table.free?.by ?? r.table.by, 'industry'); const m = await says('tampilkan sektor yang sahamnya minimal 2', { answer: 'table', same, table: T({ by: 'sector', figures: [F('stocks', { f: '', above: 2 })] }) }, [turn(`m ${same}`, d)]); assert.equal(m.table.free.by, 'sector') }
 });
