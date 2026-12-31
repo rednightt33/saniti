@@ -8,6 +8,7 @@ from pathlib import Path
 import random
 import shutil
 import subprocess
+import sys
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -341,6 +342,19 @@ def test_the_migration_takes_a_strategy_that_moved_from_the_ai_it_is_at_now(stor
         rows = {r[0]: r[1:] for r in c.execute('SELECT setup, trader, version, title FROM edge_bff.strategy_added')}
         assert rows == {'ai_366': ('claude-7', 2, 'Short menyerah'), 'ai_163': ('claude-9', 4, 'Pantulan funding'), 'ai_354': ('claude-1', 2, 'Tembus 20 hari'), 'ai_288': ('claude-8', 3, 'Short bayar'), 'ai_402': ('claude-7', 1, 'Long terjebak')}
         c.rollback()
+
+
+def test_the_job_starts_with_the_files_it_is_sent_with(tmp_path):
+    """what scripts/strategy/ai_strategy.sh stages is all there is on the runner: the first run there missed the catalog"""
+    line = next(q for q in (ROOT / 'scripts/strategy/ai_strategy.sh').read_text().splitlines() if 'run_job.sh' in q)
+    shutil.copy(ROOT / 'scripts/strategy/ai_strategy_job.py', tmp_path / 'job.py')
+    (tmp_path / 'app').mkdir()
+    for f in (ROOT / 'apps/edge-bff/app').glob('*.py'):
+        shutil.copy(f, tmp_path / 'app')
+    for extra in line.split('"$T/app"')[1].split():
+        (shutil.copytree if (ROOT / extra).is_dir() else shutil.copy)(ROOT / extra, tmp_path / Path(extra).name)
+    r = subprocess.run([sys.executable, '-c', 'import job'], cwd=tmp_path, capture_output=True, text=True, env={'PATH': os.environ['PATH']})
+    assert r.returncode == 0, r.stderr[-600:]
 
 
 def test_the_engine_holds_as_many_rows_as_may_be_added():
