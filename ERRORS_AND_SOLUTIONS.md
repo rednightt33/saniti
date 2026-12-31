@@ -28631,7 +28631,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1884 — "Backend tests" on main red since the Setups table of the AI traders' strategies: the login script does not know its two tables (found 2026-12-31 by the agent, reading CI after a deploy; fixed the same day in `de5b8d1af`, on the branch, not deployed (a script, no service runs it); tested by its author only)
+### M1884 — "Backend tests" on main red since the Setups table of the AI traders' strategies: the login script does not know its two tables (found 2026-12-31 by the agent, reading CI after a deploy; fixed the same day in `de5b8d1af`, on `main` (a script, no service runs it); tested by its author only)
 
 - **Symptom:** on `main` `a8e2dcbd7`, `8e35ad8e3` and `9c1653eef` both parts of `edge-bff` in "Backend tests" fail in the ten tests of the provisioned login (2 and 8) with "EDGE has unexpected reachable relations; provisioning rolled back".
 - **Verified root cause:** migration `20261231_150` (EXEC UD1120) gives `edge_bff_runtime` the tables `strategy_added` and `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists every table the login may reach and had neither. Run here on the migrated test database: two of them (`test_backtest.py`, `test_screener.py`) fail before, and all twelve tests of the login pass with the two tables listed.
@@ -28639,7 +28639,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
 - **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
 
-### M1883 — "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA" stood as columns of each broker beside one another, and a note of the model said otherwise than the table (found 2026-12-31 by the agent, reading the five paid answers after the deploy of EXEC UD1141; fixed the same day in `508db4681`, on the branch, not deployed; tested by its author only)
+### M1883 — "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA" stood as columns of each broker beside one another, and a note of the model said otherwise than the table (found 2026-12-31 by the agent, reading the five paid answers after the deploy of EXEC UD1141; fixed the same day in `508db4681`, on `main`; the engine that runs it, `screener-table-beta`, waits for the user's go (EXEC UD1143); tested by its author only)
 
 - **Symptom:** (1) two brokers over four stocks came as nine columns with the same four heads twice, where the user had asked the same hour for rows with the name repeated; and "modal" was the average price of 10 days, with the note "rata-rata harga beli 20 hari terakhir". (2) "Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?" had the right table, of institutional brokers, under the note "angka rugi broker tidak memisahkan jenis broker institusi, jadi dipakai investor asing lewat semua broker".
 - **Verified root cause:** (1) the program made pairs only where the model wrote by "broker"; it wrote one figure for each broker, and an average price for "modal". (2) The model writes its note with its answer; what the program then holds of the question (whose clients, which type, which figure) is not in it, and the note was shown as written (`trimmed` in `chat.ts` knew of days after the last broker day alone).
@@ -28741,7 +28741,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a phone's look is checked at a short and at a tall height, not at two widths only.
 
-### M1885 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1885 — Six browser tests of the phone's look never ran in CI and turned it red after the deploy (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61`, on the beta since `67eadccce`; tested by the author only)
 
 - **Symptom:** `Backend tests` red on `39c4e27a9`: `test_phone_bar_browser.py` for Sector Analysis, Broker P&L, Overview, Watchlist and Corporate Actions, "the made-up page is not built". They passed on the author's machine.
 - **Verified root cause (CI log, workflow):** the tests asked for `<page>/dist-fixture`, a build git ignores; the workflow builds each page's real version only. With `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails (M774), as it should.
@@ -28750,10 +28750,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** the five pages and the next one. **Not:** the pages' look checks (`verification/mobile_look/*.mjs`, `tests/look/`), which are run by hand.
 - **With it:** the push moved `IND_REG` in `terminal/src/main.ts` from line 90 to 94 and `SCREENER_ONBOARDING.md` still named 90 (`Backtest look-ahead gate` red, the check of M944); the pointer is corrected.
 - **Verified:** the file's 11 tests pass with every `dist-fixture` taken away and `EDGE_TEST_REQUIRE_NODE=1`.
-- **Status:** fixed on the branch; no page changes.
+- **Status:** on `main` since `67eadccce`; no page changes.
 - **Lesson:** before a push to `main`, a new test is run as CI runs it (a clean checkout, `EDGE_TEST_REQUIRE_NODE=1`), and a branch's CI, which runs on every push, is read before the deploy is asked for when it has ended.
 
-### M1886 — A test failed on what a test of another file had left in the database (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61` on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1886 — A test failed on what a test of another file had left in the database (found 2026-12-31 by the agent in CI run 52971040240; fixed in `eb5e99f61`, on the beta since `67eadccce`; tested by the author only)
 
 - **Symptom:** `test_strategy.py::test_the_signals_have_a_bot_of_their_own`: duplicate key in `edge_bff.alert_settings`. Neither the test nor the code had changed.
 - **Verified root cause (reproduced):** `test_alerts_page.py` leaves the owner's row; the `store` fixture empties a list of tables written by hand, and the alerts' tables were never put on it. CI deals the files to two parts by their order; two new files moved the two into one part.
@@ -28761,7 +28761,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the fixture reads from the schema which tables hold a person's rows (`owner_key` or `user_id`) and empties them with the named ones.
 - **Covers:** every such table, those of later migrations included. **Not:** a table without an owner that is not named, and the plan rows, which M772 guards.
 - **Verified:** `test_alerts_page.py` followed by the test: failed before, passes now.
-- **Status:** fixed on the branch; tests only.
+- **Status:** on `main` since `67eadccce`; tests only.
 - **Lesson:** a red test in a file no one touched is first run after its new neighbours.
 
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; fixed the same day in `2262a75ac` and `dd4068d72`, in the engine `screener-table-beta` `7197355c`; tested by its author only)
