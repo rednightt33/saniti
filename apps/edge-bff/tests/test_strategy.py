@@ -275,7 +275,7 @@ def test_the_words_of_a_trade():
     assert '2.004% away, over the 2% limit' in S.too_far_words({'side': 'long'}, e(2.0041), 2, 2) and 'did not sell short' in S.too_far_words({'side': 'short'}, e(3), 2.5, 2)
     assert S.too_far_words({'side': 'long'}, e(2.2342), None, 2).endswith('is 2.2% away, over the limit.'), 'an engine before UD1003 names no limit'
     assert [S.dollars(v) for v in (697.5, 20, 19.996, 7.4, 1142.86)] == ['$698', '$20', '$20', '$7.40', '$1,143']
-    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched', 'late', 'stop_too_far'} and S.skip_words('paused', 'short') == 'Paper did not sell short: new trades are paused.'
+    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, *S.AT_ENTRY, 'late', 'stop_too_far'} and S.skip_words('paused', 'short') == 'Paper did not sell short: new trades are paused.'
 
 
 def test_the_size_never_passes_the_leverage(engine, worker, store):
@@ -426,6 +426,8 @@ def test_a_signal_seen_late_or_from_before_the_start_is_not_bought(engine, worke
     worker.step(4)                                                          # edge-bff was away for 20 minutes
     engine.once()
     t, = trades(store)
+    # that nothing was read meanwhile is told too, for nobody else could (ERRORS M1921)
+    assert told.pop(0)[1] == {'ticker': 'EDGE', 'name': 'Strategy Monitor was away', 'text': 'EDGE read no candle from 28 Dec 11:00 WIB to 28 Dec 11:20 WIB. Signals of that time are not bought; the stops and targets of open paper trades are caught up now.', 'open': {'words': 'Open Strategy Monitor', 'path': '/strategy_monitor'}}
     assert (t['status'], t['skipped_for']) == ('skipped', 'late') and [p['text'].split('away. ')[1] for _, p in told] == ['Paper did not buy: the signal was read more than 10 minutes after its candle closed.']
     engine.once()
     assert len(told) == 1

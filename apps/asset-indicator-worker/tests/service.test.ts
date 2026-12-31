@@ -133,6 +133,6 @@ test('a wrong setting is named, never its value', () => {
 });
 test('no more coins join than the memory holds, those held stay, and the ones left out are named', async () => {
   const names = Array.from({ length: MOST_COINS + 3 }, (_, i) => `CRYPTO:C${i}`), said: any[] = []; let list = names.slice(0, 2);
-  const room = new Room({ tickers: async () => list, files: async () => null, live: async () => { throw new Error('none') }, glance: async t => t.map(() => '') }, 300_000, (_l, e, f) => said.push([e, f])); await room.tick(0); list = [...names].reverse(); await room.tick(3_600_000);
+  const room = new Room({ tickers: async () => list, files: async () => null, live: async () => { throw new Error('none') }, glance: async t => t.map(() => ({ mark: '', run: null })) }, 300_000, (_l, e, f) => said.push([e, f])); await room.tick(0); list = [...names].reverse(); await room.tick(3_600_000);
   assert.equal(room.coins.size, MOST_COINS); assert.ok(room.coins.has(names[0]) && room.coins.has(names[1])); assert.equal(room.health().left_out.length, 3); assert.equal(said.filter(([e]) => e === 'coins_left_out').length, 1);
 });

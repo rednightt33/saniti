@@ -21,7 +21,7 @@ from .layouts import LayoutError, invalid
 
 logger = logging.getLogger('edge_bff.strategy')
 KEY_HEADER = 'x-indicator-worker-key'
-PAPER = {'risk_pct': 2, 'max_leverage': 3}      # of one just added; the owner's to change
+PAPER = {'risk_pct': 2, 'max_leverage': 3}      # of one just added whose AI named no risk; the owner's to change
 COST_PCT, LEAST_REWARD = 0.1, 1.2               # as EDGE counts every strategy (apps/ai-gateway app/engine/replay.py)
 # the window that adds one ("+ Setups" on the AI Trader tab, mockup v13) is built and stays shut until its phase comes (the user 2026-12-31: "Untuk menambah strategi otomatis, I think itu fase selanjutnya"). Until then an agent adds one the
 # owner asked for: scripts/strategy/ai_strategy.sh, apps/strategy-worker/README.md "A strategy of an AI trader"
@@ -85,10 +85,16 @@ def rule_of(row):
     return {'id': row['setup'], 'version': row['version'], 'name': row['title'], 'coins': [] if row['removed_at'] else list(row['coins']), 'entry': row['entry'], 'hours': row['hold_hours']}
 
 
+def paper_of(entry):
+    """what paper starts with: the risk its AI chose for it (ERRORS M1920)"""
+    return {**PAPER, 'risk_pct': entry.get('risk_pct') or PAPER['risk_pct']}
+
+
 def setup_of(row):
-    """a stored strategy as one of the engine's setups (app/strategy.py)"""
-    coins = [] if row['removed_at'] else list(row['coins'])
-    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': PAPER, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
+    """a stored strategy as one of the engine's setups (app/strategy.py). `risks`: the coins its AI puts another risk on, in percent beside that of `paper`"""
+    coins, paper = [] if row['removed_at'] else list(row['coins']), paper_of(row['entry'])
+    risks = {t: v for t, v in (row['entry'].get('risks') or {}).items() if t in coins and v and v != paper['risk_pct']}
+    return {'id': row['setup'], 'name': row['title'], 'version': row['version'], 'side': row['side'], 'overshoot': 1, 'max_pct': None, 'watched': coins, 'paper': paper, 'risks': risks, 'backtest': pooled(row['figures'], coins), 'enters_after': ENTERS_AFTER,
             'ai': {'trader': row['trader'], 'key': row['name'], 'version': row['version']}, 'figures': {t: {'since': f['since'], 'all': f['all']} for t, f in row['figures'].items() if t in coins}}
 
 
@@ -150,7 +156,7 @@ class Rules:
 
     def offer(self, trader, name, settings):
         now, new, rule, figures = self.current(trader, name)
-        e, mine = rule['entry'], (settings['setups'].get(rule['setup']) if settings else None) or {'mode': 'paper', **PAPER}
+        e, mine = rule['entry'], (settings['setups'].get(rule['setup']) if settings else None) or {'mode': 'paper', **paper_of(rule['entry'])}
         return {'setup': rule['setup'], 'trader': trader, 'name': name, 'version': rule['version'], 'newest': new['version'] if new else None, 'side': e['side'], 'timeframe': e['timeframe'], 'hours': rule['hold_hours'], 'stop_atr': e['stop_atr'], 'target_atr': e['target_atr'],
                 'title': now['title'] if now else title_of(name), 'on': list(now['coins']) if now else None, 'risk_pct': mine['risk_pct'], 'mode': mine['mode'],
                 'coins': [{'ticker': t, **({k: figures[t][k] for k in ('since', 'all', 'tier')} if t in figures else {'all': None})} for t in sorted({*self.coins, *figures})]}

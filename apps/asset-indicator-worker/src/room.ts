@@ -15,10 +15,10 @@ import { compute, computing, yearBarsOf } from './compute.ts';
 import type { Input, Values } from './compute.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published, Reach } from './files.ts';
-import { join } from './live.ts';
+import { join, running } from './live.ts';
 import { pack, unpack } from './packed.ts';
 import type { Packed } from './packed.ts';
-import type { Contract5m, Live } from './live.ts';
+import type { Contract5m, Glance, Live, LiveRow, Running } from './live.ts';
 import { sig } from './read.ts';
 import type { Col } from './read.ts';
 import { comparedOf, ownPointAt } from './relative.ts';
@@ -26,7 +26,7 @@ import type { Point } from './relative.ts';
 import { became, beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Became, Loaders, Readings } from './sheet.ts';
 
-export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
+export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<Glance[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 /** candles before the window, so that a formula's own start is long past: with 1,500 every value of BTC, HYPE and PEPE was that of the whole history (README "How much history") */
@@ -44,6 +44,8 @@ const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, /** the feed asks once m
 export const contractRead = (c: Coin | undefined): number | null => { const l = c?.live?.rows ?? []; for (let i = l.length - 1; i >= 0; i--) if (typeof l[i][OI] === 'number' && typeof l[i][ACCOUNTS] === 'number') return l[i][0]; return null };
 /** how long a candle is waited for that closes with another: a coin nobody traded has none */
 export const WAIT_S = 120;
+/** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1891, M1918) */
+function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.next = running(x) } }
 const HOLD_MS = 25, pause = () => new Promise(ok => setImmediate(ok));
 
 /** calls: the candle closes it rang at; two coins at one close are one call. without: coins that have no past to judge it on. now: the coins it is true for at this moment */
@@ -51,7 +53,7 @@ export interface Rehearsal { days: number; calls: number; per_day: number | null
 const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
-export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; next: { t: number; o: number } | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
+export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; next: Running | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
@@ -64,8 +66,6 @@ export class Room {
   private readonly wanted = new Map<string, number>();
   /** what every alarm gave at a candle, until a figure of any coin is computed anew: it is asked every few seconds, and a candle closes every five minutes */
   private readonly judged = new Map<string, Map<number, Seen>>(); private figures: object = {}; private judgedOn: object | null = null;
-  /** coins a paper trade waits on, with the moment from which the open of a candle is its entry: they are read at every look until that candle is there (Setups.follow) */
-  awaited = new Map<string, number>();
   lastTickAt: number | null = null; /** coins there is no room for */ leftOut: string[] = [];
   private readonly src: Sources; private readonly refreshMs: number; private readonly log: Log; private busy: Promise<void> | null = null; private listedAt = 0;
   constructor(src: Sources, refreshMs: number, log: Log = () => {}) { this.src = src; this.refreshMs = refreshMs; this.log = log }
@@ -84,16 +84,15 @@ export class Room {
     for (const c of coins) if (now - c.askedAt >= this.refreshMs && this.gates.files.open(now)) try { const p = await this.src.files(c.ticker, c.published?.stamp ?? ''); if (p) this.take(c, p); c.askedAt = now; this.gates.files.ok(); c.error = null }
       catch (e) { if (e instanceof NotSupported) { c.refused = true; c.error = e.message; this.log('error', 'coin_refused', { ticker: c.ticker, why: e.message }); continue } this.down('files', e, now); if (!c.published) c.error = 'its published files cannot be read' }
     if (!this.gates.live.open(now)) return;
-    let seen: string[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
+    let seen: Glance[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
     for (const [i, c] of coins.entries()) {
-      const mark = `${c.published?.stamp}|${seen[i]}`; if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due) && !this.awaits(c, now)) continue;
+      const mark = `${c.published?.stamp}|${seen[i]?.mark}`; runs(c, seen[i]?.run); if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due)) continue;
       let live: Live; try { live = await this.src.live(c.ticker) } catch (e) { this.down('live', e, now); return }
       try { c.seen = mark; c.readAt = now; await this.lay(c, live, now); c.error = null }
       // it is tried again when a candle closes or the files are asked again, not at every look: the same data fails the same way
       catch (e) { c.error = (e as Error).message; this.log('error', 'coin_failed', { ticker: c.ticker, message: c.error }) }
     }
   }
-  private awaits(c: Coin, now: number): boolean { const go = this.awaited.get(c.ticker), f = c.frames.get('5m'); return go !== undefined && now >= go * 1000 && !!f && !(f.bars.t.at(-1)! >= go) && !(f.next && f.next.t >= go) }
   /** a new publication: what a sheet needs of it is kept, the rest let go */
   private take(c: Coin, p: Published) {
     c.past = Object.fromEntries(TIMEFRAMES.map(tf => [tf, pastOf(p, tf)])); c.first = Object.fromEntries(TIMEFRAMES.map(tf => [tf, p.bars[tf].t[p.bars[tf].t.length - c.past[tf]]])); c.reach = Object.fromEntries(TIMEFRAMES.map(tf => [tf, reachOf(p, tf)])); for (const tf of TIMEFRAMES) p.bars[tf] = cut(p.bars[tf], keepOf(tf));
