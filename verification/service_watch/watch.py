@@ -555,6 +555,9 @@ def main():
         part('Screener', lambda: engines(S, F, start))
         part('dampak perubahan', lambda: impact(S, F, {s: f.result() for s, f in R.items()}, start))
     print('\nHarian atau mingguan yang jatuh tempo (SYSTEM_HEALTH.md bagian 2): ' + ('; '.join(due(note)) or 'tidak ada'))
+    wrong = [c for c in cells(note.split('\n## 1.', 1)[-1].split('\n## 2.', 1)[0]) if len(c) == 5 and c[0] != 'Masalah']
+    print(f'\nMASIH SALAH DI SITUS ({len(wrong)}): ' + ('laporan dan pemberitahuan HP diawali PERLU DILIHAT, dan semuanya disebut satu per satu:' if wrong else 'tidak ada'))
+    for c in wrong: print('  - ' + '; '.join(f'{k} {v}' for k, v in zip(('', 'tampil:', 'benar:', 'sejak:', 'menunggu:'), c)))
     print('\nWAJIB sesudah ini: perbarui SYSTEM_HEALTH.md (baris "Pemeriksaan terakhir", semua bagian) dan bukti di TEMUAN.md, jalankan watch.py --doc sampai "lengkap", commit, push.')
     print(f'\nSelesai dalam {(D.datetime.now(UTC) - NOW).total_seconds():.0f} detik.')
 

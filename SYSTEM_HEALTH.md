@@ -9,11 +9,20 @@ Pemeriksaan terakhir: 2026-12-31T13:50:45+07:00
 Aturan mengisi: `python3 verification/service_watch/watch.py --doc` harus menjawab "lengkap" sebelum commit. Status: BENAR, SALAH (menyebut temuannya), SEBAGIAN (sebagian tidak terbaca), TERLAMBAT, BELUM DICEK. BENAR hanya bila sungguh
 diperiksa pada waktu yang tertulis. Pertanyaan pengguna Screener tidak pernah ditulis di sini.
 
-## 1. Keadaan sekarang (31/12/2026 13:51 WIB)
+## 1. Keadaan sekarang (31/12/2026 13:59 WIB)
 
 - Sistem: normal. Pembaruan harian: berhasil. Bursa libur 31/12 dan 01/01, jadi tidak ada harga saham baru sampai 04/01 sore. Data broker berhenti di 23/12.
-- **Yang salah di situs:** angka broker PKPK dan PRDA (T15); candle intraday PKPK 28/12 (T16); kapitalisasi 46 saham pada 28/12 (T17); AI Screener salah menjawab dalam lima cara (T8, T9, T11, T12, T13).
 - **Yang akan datang:** stock split ADES 1:10, menurut berita mulai 15/01/2027, belum ada di database (T18).
+
+**Yang masih salah di situs.** Selama tabel ini berisi, setiap laporan dan pemberitahuan HP diawali PERLU DILIHAT dan menyebut semua barisnya (user 2026-12-31: "Kenapa ini tidak dikasih tahu ke saya setiap kali alert schedule trigher?").
+
+| Masalah | Yang tampil | Yang benar | Sejak | Menunggu |
+|---|---|---|---|---|
+| Candle intraday PKPK 28 Desember, 5m sampai 4h (T16) | 66,5 sampai 71,25: grafiknya seperti jatuh dari 707 ke 70 | 665 sampai 712,5 | 28/12 | izin U3 |
+| Untung-rugi dan harga rata-rata broker PKPK (T15) | rugi 89,3% (3 bulan) | sekitar +7%, perkiraan | 30/12 | izin U1 |
+| Untung-rugi dan harga rata-rata broker PRDA (T15) | rugi 82,7% (3 bulan) | belum dihitung | 18/12, perkiraan | izin U1 |
+| Kapitalisasi pasar 46 saham, hanya tanggal 28 Desember (T17) | misalnya BEEF 0,21 kali | jumlah saham hari sebelumnya | 28/12 | izin U4 |
+| AI Screener salah menjawab dengan lima cara (T8, T9, T11, T12, T13) | lihat bagian 7 | lihat bagian 7 | 31/12 | izin U5 |
 
 ## 2. Yang diperiksa
 
