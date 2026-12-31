@@ -194,7 +194,13 @@ export class Room {
     // the other coin that a figure beside it is of: read like a condition of its own, and waited for like one
     const o = c.than?.ticker, other = o === undefined ? undefined : this.source(a, { ...c, indicator: c.than!.indicator, output: c.than!.output, ticker: o, over: undefined, than: undefined }, coin, b, far); if (other === null) return null;
     const theirs = o === undefined ? [] : this.coins.get(o)!.frames.get(tf)!.bars.t, than = other && alongside(k => k < 0 ? -1 : theirs.lastIndexOf(t[k]), other.raw);
-    return { spot, raw, than, point, there: (T, now) => { const got = t[end] + s, due = Math.floor(T / s) * s; return (got >= due || !own && now >= T + WAIT_S && got >= due - s) && (!other || other.there(T, now)) } };
+    return { spot, raw, than, point, there: (T, now) => came(t[end] + s, s, own, T, now) && (!other || other.there(T, now)) };
+  }
+  /** whether all that the rule reads at the close T of a coin has come: every timeframe and every other coin of it. What the coins of a close bring comes over some seconds; a rule judged in between reads the older candle of the one that
+      is behind (the check of 2026-12-31, ERRORS M1879) */
+  come(a: Alarm, coin: string, T: number, now = Date.now() / 1000): boolean {
+    const one = (ticker: string, tf: string, own: boolean) => { const f = this.coins.get(ticker)?.frames.get(tf), last = f?.bars.t.at(-1); if (!f || last === undefined || f.gap) return false; const s = TF_S[tf]; return own ? f.contractAt !== null && came(f.contractAt, s, true, T, now) : came(last + s, s, false, T, now) };
+    return all(a).every(c => { const p = placeOf(a, c, coin), o = c.than?.ticker; return one(p.ticker, p.tf, ofContract(c) || !!c.than && !o && ofContract(c.than)) && (!o || one(o, p.tf, ofContract(c.than!))) });
   }
   /** the last values of an output, kept with the sheet it is from: computed for the question the first time, and from then on beside every new sheet */
   private tail(c: Coin, f: Frame, x: Item, output: string, far: number): Col {
@@ -316,6 +322,8 @@ async function side(mark: string, items: readonly Item[], q: Input, end = q.bars
 }
 /** the last `n` values up to candle `end`, as bare numbers (NaN: none): a third of the memory of a list with holes */
 const tailOf = (v: Col | undefined, end: number, n: number): Col => Float64Array.from((v ?? []).slice(Math.max(0, end + 1 - n), end + 1), x => x ?? NaN) as unknown as Col;
+/** whether the candle of `s` seconds that had closed by T is there, the newest there is having closed at `got`; `own`: it is of the contract, whose every candle comes */
+const came = (got: number, s: number, own: boolean, T: number, now: number): boolean => { const due = Math.floor(T / s) * s; return got >= due || !own && now >= T + WAIT_S && got >= due - s };
 /** the 5 minutes that run, as they stand at this look: the price, and the open a paper trade goes in at. A coin is read whole when a candle of it closed; until the next one its price stood still (the check of 2026-12-31, ERRORS M1878) */
 function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.running = { t: x.b, o: x.row[0] } } }
 /** what a reading of the candles depends on: the publication and every live candle */

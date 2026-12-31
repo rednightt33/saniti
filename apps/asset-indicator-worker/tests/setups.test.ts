@@ -15,7 +15,7 @@ import { KEY_HEADER, makeServer } from '../src/server.ts';
 import { AT_TOUCH, MOST_ROWS, Setups, spotsOf } from '../src/setups.ts';
 import type { AskRule } from '../src/setups.ts';
 import { figures, named, sentence } from '../src/setup-words.ts';
-import { contractOf, KEY, walk } from './fakes.ts';
+import { contractOf, hashes, KEY, walk } from './fakes.ts';
 import { closers, DAY, days, end, mkt, stand, T } from './stand.ts';
 
 after(async () => { for (const c of closers) await c() });
@@ -97,6 +97,11 @@ test('a trade is in as soon as the candle it goes in at has opened, at the price
   q.set(close + 3 * STEP + 6); await q.look(); assert.deepEqual((await ask()).entry, entry, 'the same once it closed');
   const held = { side: r.entry.side, entry_t: entry.t, stop: entry.price * (r.entry.side === 'long' ? 1 : 2), target: r.entry.side === 'long' ? 1e9 : 1e-9, until: entry.until }, b = five().bars, k = b.t.indexOf(entry.t); for (const c of Object.values(b)) (c as number[]).splice(k, 1); b.l[k] = entry.price / 2;
   const gone = await ask(held); assert.equal(gone.error, undefined); assert.equal(gone.end.why, 'stop');
+});
+test('a close is judged once every coin and timeframe the rule reads has come, not on the older candle of the one that is behind (ERRORS M1879)', async () => {
+  const [r, close] = OFTEN.filter(x => !x.entry.setup).map(x => ({ ...x, entry: { ...x.entry, conditions: [...x.entry.conditions, fig('ema', 'ema', 'above', -90, { ticker: BTC })] } })).flatMap(x => counted(x, end + 2 * 3600).at.map(t => [x, t] as const))[0], markets = [coin(BTC, 100, 500), coin(A, 101, 20)], q = await stand(markets, close + 20); let now_ = close + 20; const Q = new Setups(q.room, () => now_), got = async () => { const x = await Q.exchange({ rules: [r], trades: [], since: close - 1 }) as any; return [x.signals.map((y: any) => y.t + STEP), x.rows[0].signal] };
+  Object.assign(q.r.h, hashes(markets[0], close - 30, { contractLate: 0 })); await q.look(); assert.deepEqual(await got(), [[], false], 'BTC is behind');
+  now_ = close + 130; assert.equal((await got())[0].length <= 1, true); now_ = close + 30; q.set(close + 30); await q.look(); assert.deepEqual(await got(), [[close], true]);
 });
 test('what it holds: of each coin and timeframe the outputs the table reads, computed once for all of its rules, and nothing of a strategy that left (ERRORS M1872)', async () => {
   const Q = new Setups(s.room) as any, asked: string[] = [], real = s.room.pastFor.bind(s.room); (s.room as any).pastFor = (...x: any[]) => { asked.push(`${x[0]}|${x[1]}`); return (real as any)(...x) };
