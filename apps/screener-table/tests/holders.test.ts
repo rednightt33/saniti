@@ -66,5 +66,6 @@ test('what a question asks for beside an answer leads its table and its sentence
 });
 test('a question that could not be read says what of it was not, and how to ask it, with no word of the form', async () => {
   const bad = { table: T('sector', [F('I13', { set: ['period=foo'] })]) }, r = await says('RSI aneh per sektor', [bad, bad]); assert.deepEqual([r.kind, r.calls], ['unread', 2]); assert.match(r.why, /^Yang belum bisa dibaca seperti itu: RSI\. Coba tanyakan sendiri dulu, misalnya “berapa RSI BBCA\?”\.$/);
+  const gave = await says('RSI aneh per sektor ya', [bad, { answer: 'cannot' }]); assert.deepEqual([gave.kind, gave.calls, gave.why], ['cannot', 2, r.why]); const own = await says('RSI aneh per sektor dan P/E', [bad, { answer: 'cannot', missing: ['P/E'] }]); assert.equal(own.why, undefined);
   const no = { answer: 'screen', stocks: { sectors: ['Nope'] } }, s = await says('stocks of nope below 30', [{ ...no, language: 'en' }, { ...no, language: 'en' }]); assert.equal(s.kind, 'unread'); assert.match(s.why, /^(?:Which stocks are meant is not clear|Saham mana yang dimaksud belum jelas)\./); assert.doesNotMatch(`${r.why} ${s.why}`, /table\.|figures|stocks\.|set\[|null/);
 });

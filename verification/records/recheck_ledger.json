@@ -83445,19 +83445,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1876"
+    "M1881"
    ],
-   "key": "agent_20261231-chips/M1876",
-   "finding_id": "M1876",
+   "key": "agent_20261231-chips/M1881",
+   "finding_id": "M1881",
    "title": "A right answer refused once: whose clients",
    "finding": "\"Kalau investor asing saja?\" under a table of brokers asked the model twice: the first right answer was refused as the table above once more.",
    "fix_commits": [
     "b11adc79d"
    ],
-   "fix_note": "ERRORS M1876, Solution",
+   "fix_note": "ERRORS M1881, Solution",
    "author_test": "By its author only: tests/chips.test.ts, tests/cases.test.ts.",
    "recheck_action": "Under the brokers of one stock ask for foreign clients, all clients, one type of broker, in words of your own; the line under the answer says how often the model was asked.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1876"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1881"
   },
   {
    "run": "agent_20261231-chips",

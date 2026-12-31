@@ -115,7 +115,7 @@ test('"tampilkan sahamnya" shows the stocks of every kind of rows, however the m
     assert.equal(here.size, 1, `${by}: the same stocks each time`);
   }
   assert.equal(k, 36);
-  // whose clients the question says is a change, though the form has no word for it: it was taken for the table above once more, and the model paid twice (ERRORS M1876)
+  // whose clients the question says is a change, though the form has no word for it: it was taken for the table above once more, and the model paid twice (ERRORS M1881)
   const br = { ask: S().ask({ conds: [], uni: { only: [one()] } } as any), table: { shape: 'free', figures: [], free: { by: 'broker', cols: [{ br: 'net', days: 20 }, { br: 'avg_buy', days: 20 }] } } }, f1 = await says('kalau cuma investor asing gimana', { answer: 'table', same: true, table: T() }, [{ q: 'x', kind: 'table', ...br }]); assert.deepEqual([f1.calls, f1.table.free.clients], [1, 'Foreign']);
   // more said than this is left to what was written
   const d = await says('RSI per sektor sekarang', { answer: 'table', table: T({ by: 'sector', figures: [F('I13'), F('stocks', { f: '' })] }) }); for (const same of [true, false]) { const r = await says('tampilkan saham per industri', { answer: 'table', same, table: T({ by: 'industry', figures: [F('I13')] }) }, [turn(`i ${same}`, d)]); assert.equal(r.table.free?.by ?? r.table.by, 'industry'); const m = await says('tampilkan sektor yang sahamnya minimal 2', { answer: 'table', same, table: T({ by: 'sector', figures: [F('stocks', { f: '', above: 2 })] }) }, [turn(`m ${same}`, d)]); assert.equal(m.table.free.by, 'sector') }
