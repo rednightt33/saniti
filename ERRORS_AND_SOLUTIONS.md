@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1858 — "Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?": stocks below 42 counted, and "minimal 10" lost without a word (found 2026-12-31 by the agent, one of five paid questions of the trial `sql.mjs`, before any deploy; fixed the same day in `b0f0cbaeb`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the AI wrote "RSI below 42" as a condition of the stocks, and "above 9" on the table and not in its figure. The answer was how many stocks below 42 each sector has, of all 12 sectors.
+- **Verified root cause, two:** (1) the rule's own example said "by "sector", I13 below 45", which reads as a condition as well as a figure with a limit. (2) `above` and `below` of a table belong to the table through time; with rows of sectors nothing read them, and nothing said so.
+- **General class:** (1) a number said of a group (WHERE for HAVING): any figure, any grouping. (2) A field that was written and is not used (ERRORS M1555, M1612): a new place for a number beside an old one of the same name.
+- **Solution (permanent):** (1) the example names the figure and "no condition"; and the program compares the question with what was written: where "rata-rata ... di bawah N" is said and N stands in a condition of the stocks, it is asked for once more with the figure to write (`ofEachRow` in `src/free-said.ts`); the same answer again stands, for a question may mean the stocks. A sum counts only where the group itself is named before it. (2) A limit beside the table goes to its one figure, or to how many stocks there are; with several figures it is asked which (`onFigure`).
+- **Covers:** every figure and every grouping of the one table, average, median and sum. **Not:** a comparison without a number ("di atas rata-rata pasar"), which is `average_of`; words for a limit the list does not hold, which are read by the model alone.
+- **Verified:** the model's own first answer through the service: refused once with the figure to write; the right one gives the sectors past both limits (`tests/cases.test.ts`). The model was not asked again: five paid questions are a test's limit. It is asked on the beta after the deploy.
+- **Lesson:** an example of a rule must not read as the other thing it could be. A name used twice in a form is refused or used in both places.
+
 ### M1857 — The AI's rules said in two places that something is not there, which another line of them teaches (found 2026-12-31 by the agent, reading the rules for EXEC UD1106; fixed the same day in `f0116946d`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** none seen by a user. "How two stocks move together" stood among what is not there at all, and "measure" has `tell` "together" for it since UD1086 B10; of IHSG "its own price, trend and causes are not there", and "measure" tells its price and trend since UD1086 B2.

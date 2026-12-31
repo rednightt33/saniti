@@ -83024,12 +83024,40 @@
    "title": "Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets",
    "finding": "The AI Screener, the chat beside a chart and the connector (compare_groups): kinds with names of the person's own (rows, each stock's kind, counted side by side), a limit on a row's figure, a second grouping, and brackets inside brackets or a \"not\" around one.",
    "fix_commits": [
-    "f0116946d"
+    "f0116946d",
+    "b0f0cbaeb"
    ],
    "fix_note": "EXEC UD1106; AI_SCREENER.md section 12",
    "author_test": "By its author only: tests/cases.test.ts (600 brackets against the truth of every case, counts and sums by hand), the pages with real figures of 23 December.",
    "recheck_action": "Ask each shape in the words of a trader, and what may follow it (\"tampilkan sahamnya\", \"per ukuran juga\", \"yang di atas 42 saja\"); count a kind and a pair by hand from the raw figures; a kind that nobody is of, a stock with a short history, a name with odd signs; the same through the connector, with a named broker of one day in a kind (refused).",
    "evidence": "EXEC.md UD1106"
+  },
+  {
+   "run": "agent_20261231-sql",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1858"
+   ],
+   "key": "agent_20261231-sql/M1858",
+   "finding_id": "M1858",
+   "title": "A number said of each group read as a condition of the stocks, and a limit lost",
+   "finding": "\"Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?\" was answered with how many stocks below 42 each sector has; \"minimal 10\" was left out and nothing said so.",
+   "fix_commits": [
+    "b0f0cbaeb"
+   ],
+   "fix_note": "ERRORS M1858, Solution",
+   "author_test": "By its author only: the model's own first answer through the service, tests/cases.test.ts.",
+   "recheck_action": "Ask limits on the average, the median and the sum of sectors, industries, indices and kinds in other words; beside them questions that do mean the stocks (\"saham dengan RSI di bawah 40, per sektor\"), which must not be asked twice.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1858"
   },
   {
    "run": "agent_20261231-sql",
