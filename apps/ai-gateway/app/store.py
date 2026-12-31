@@ -22,6 +22,8 @@ TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
     AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id AND n.created_at > coalesce((SELECT a.created_at FROM ai_trader.trade_moment a WHERE a.trade_id = t.trade_id AND a.moment = 'after'), '-infinity'))
     GROUP BY t.trade_id ORDER BY t.trade_id LIMIT 5'''
+# those its AI said nothing of at all: a handover waits for them (the user 2026-12-31: "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE"). What is asked once more, when the three days after are known, holds none up
+UNJUDGED = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker FROM ai_trader.trade t WHERE t.trader = %s AND t.status = 'closed' AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id) ORDER BY t.trade_id'''
 # strategies whose version in use has made its 10th or 20th trade, and that no note of its AI has named since
 MILESTONES = '''WITH v AS (SELECT s.strategy_id, s.name, s.version, s.created_at, s.status, max(s.version) OVER (PARTITION BY s.name) AS newest FROM ai_trader.strategy s WHERE s.trader = %(t)s),
     made AS (SELECT v.name, v.version, count(*) AS trades, count(*) FILTER (WHERE t.result_r > 0) AS won, avg(t.result_r) AS average_r, sum(t.result_usd) AS usd,
@@ -172,6 +174,9 @@ class Store:
 
     async def ended(self, trader, trades):
         return await self._all("SELECT trade_id FROM ai_trader.trade WHERE trader = %s AND status = 'closed' AND trade_id = ANY(%s)", (trader, trades))
+
+    async def unjudged(self, trader):
+        return await self._all(UNJUDGED, (trader,))
 
     async def lessons(self, trade_id):
         return await self._all('SELECT trader, created_at, cause, text FROM ai_trader.note WHERE trade_id = %s ORDER BY note_id', (trade_id,))
@@ -341,8 +346,8 @@ class Store:
             'decisions': await self._all(DECISIONS.format(where='') + ' LIMIT %s', (trader, newest)),
             'notes': await self._all("SELECT note_id, created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind <> 'avoid' ORDER BY note_id DESC LIMIT %s", (trader, newest)),
             'themes': await self._all('SELECT created_at, name, words, retired FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 2', (trader,)),
-            # what the tests of all AIs and the rules of this one name: a test that asked for every indicator at once says of none that it was tried
-            'named': await self._one('''SELECT (SELECT must_seek FROM ai_trader.account WHERE trader = %(t)s) AS seeks, array_agg(DISTINCT i) FILTER (WHERE trader = %(t)s) AS own, array_agg(DISTINCT i) AS any,
+            # told: to those that are not free (task/text.py FREE), who alone are held to a Statistician. What the tests of all AIs and of this one name: a test that asked for every indicator at once says of none that it was tried
+            'named': await self._one('''SELECT (SELECT must_statistician FROM ai_trader.account WHERE trader = %(t)s) AS told, array_agg(DISTINCT i) FILTER (WHERE trader = %(t)s) AS own, array_agg(DISTINCT i) AS any,
                 (SELECT jsonb_object_agg(timeframe, n) FROM (SELECT timeframe, count(*) AS n FROM ai_trader.experiment WHERE trader = %(t)s GROUP BY timeframe) q) AS frames
                 FROM ai_trader.experiment CROSS JOIN LATERAL unnest(indicators) AS i WHERE cardinality(indicators) < 60''', {'t': trader}),
             'tested': await self.tested(trader), 'traded': await self.traded(trader), 'hold_hours': (await self._one('SELECT hold_hours FROM ai_trader.account WHERE trader = %s', (trader,)) or {}).get('hold_hours'),

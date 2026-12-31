@@ -83248,6 +83248,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/UD1121",
+   "finding_id": "UD1121",
+   "title": "Futures indicators: full beyond the reference line, pale within it, no orange",
+   "errors": [],
+   "finding": "Each of the fourteen futures indicators with a reference line: which bars are full, against the line drawn; the spot in HAKA/HAKI Strength; the words and the colour legend; a chart saved with the old switch on; a colour the reader chose; lines keep one colour; the stocks' indicators unchanged.",
+   "fix_note": "EXEC UD1121",
+   "author_test": "By its author only: `derivatives_reference.test.ts`, `derivatives_view.test.ts`, `palette.test.ts`, `derivatives_check.mjs` path 10.",
+   "recheck_action": "Read the drawing of each on real figures of a coin, in Average, Percentile and Standard deviation; open a chart saved before with the switch on; change a colour in the Style tab.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1121",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "6a8076373"
+   ],
+   "from": "feature"
+  },
+  {
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -83360,7 +83385,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -83374,10 +83399,11 @@
    "title": "A word of the question left out in silence: median, \"minimal\", \"tampilkan sahamnya\"",
    "finding": "On the beta \"industri yang median kenaikan sebulannya di atas 5%\" was answered by the average; \"sahamnya minimal 10\" with more than ten; \"tampilkan sahamnya\" after a table of kinds with the same table again.",
    "fix_commits": [
-    "2262a75ac"
+    "2262a75ac",
+    "dd4068d72"
    ],
    "fix_note": "ERRORS M1863, Solution",
-   "author_test": "By its author only: the model's own three answers through the service, tests/cases.test.ts, and on the figures of 23 December for sector, industry, index and owner.",
+   "author_test": "By its author only: the model's own answers through the service, tests/cases.test.ts (every kind of rows, both languages, going on and anew), on the figures of 23 December; two of the three asked of the AI on the beta.",
    "recheck_action": "Ask the three on the beta, and the chips under every kind of table; then what must stay as written: \"tampilkan sektor yang sahamnya minimal 9\", \"jangan pakai median\", \"tampilkan jumlah sahamnya\", \"tampilkan lagi\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1863"
   },

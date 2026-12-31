@@ -64,7 +64,7 @@ import { readNumText } from '../data/numText';
 import { plotKeyOf } from '../data/plotKey';
 import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
-import { paletteSource } from '../data/palette';
+import { paleOf, paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 import { groupState, hiddenSet, migrateParams, quickChoices, quickOf, quickValue, setTypes, shownCount, titleValue, typesOf } from '../data/typeChoice';
 import { lifeId, onEnding } from './life';
@@ -328,7 +328,8 @@ export function initIndicators(ctx: Ctx) {
   const quadColor = (s: any, o: any, v: number) => (v >= 0 && v < 4 && s?.quad?.[v]) || o.quad[v] || '#8f8f8f';
   /* a bar's colour at index k of its registry palette: the user's (the first two are the style's colours, a longer palette's
      own list is `pal`), else the palette's. The chart, the legend and the Style tab read this one rule (ERRORS M1405, M1413) */
-  const palInk = (s: any, o: any, k: number): string => (o.paletteFixed ? null : s.pal?.[k] ?? (k === 0 ? s.color : k === 1 ? s.color2 : null)) || o.palette[k];
+  /* `twoTone` (UD1121): a bar of one colour, full beyond its line and pale within it; the user's own colour is the full one, its pale is made of it */
+  const palInk = (s: any, o: any, k: number): string => o.twoTone ? (own => k ? own || o.palette[1] : own ? paleOf(own) : o.palette[0])(s.color && s.color !== o.colors?.[0] ? s.color : null) : (o.paletteFixed ? null : s.pal?.[k] ?? (k === 0 ? s.color : k === 1 ? s.color2 : null)) || o.palette[k];
   /* default look per output, from its renderer / visual role / colour rule */
   function regStyle(def, base) {
     const r = def.reg, out = {}; let n = 0;
@@ -2923,7 +2924,7 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-ALPHA-INDICATORS: a bar coloured by a two-colour palette names its colours from the registry (`paletteLabels`) */
         /* CHK1210-A4-3: a bar in its line's colour without the contrast has one colour (its second one would change nothing) */
         /* UD664: a bar of one sign has one colour, a fixed palette none of its own (a second box would change nothing) */
-        const pair = pt.o.oneInk || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? pt.o.paletteLabels ?? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
+        const pair = pt.o.oneInk || pt.o.twoTone || pt.o.paletteFixed && !pt.o.paletteLabels ? null : pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : pt.o.lineInk ? null : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : pt.kind === 'bubble' ? pt.o.paletteLabels ?? ['Net buy', 'Net sell'] : pt.o.bandFade ? ['Positive', 'Negative'] : null;   // CHK1210-A3-6: a bubble's two colours; A2-8: a band-faded line's
         /* EXEC-DQ-COLORS (user 2026-11-12: "opsi di setting untuk ganti tiap warnanya"): one colour per quadrant (FL49) */
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
@@ -2941,7 +2942,8 @@ export function initIndicators(ctx: Ctx) {
           const lab = document.createElement('label'); lab.className = 'idlg-mini';
           lab.append(checkbox(!!s.states, v => { s.states = v; refresh(inst) }, 'State colours'), document.createTextNode('State colours'));
           right.append(lab, colorBtn(() => s.color, c => { s.color = c }, 'Bars'));
-        } else if(Array.isArray(pt.o.palette) && pt.o.paletteFrom) {
+        } else if(pt.o.twoTone) right.append(colorBtn(() => palInk(s, pt.o, 1), c => { s.color = c }, pt.o.label, lines));
+        else if(Array.isArray(pt.o.palette) && pt.o.paletteFrom) {
           /* checker S-2/C-2: a line coloured per bar by its indicator (registry palette: EDGE KAMA, EDGE Extract's BDO)
              has no colour of its own: on the price chart its box holds the line options, on a panel only the palette shows */
           if(lines) right.append(colorBtn(() => s.color, () => {}, pt.o.label, lines, undefined, pt.o.palette));

@@ -87,12 +87,13 @@ def test_the_five_texts_speak_of_tools_that_exist():
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
         assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | (its_own if n in (2, 7, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
-        assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n not in FREE) and ('dengan angkanya, siapa yang terpaksa bergerak' in t) == (n in FREE)
+        assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n not in FREE) and ('siapa yang terpaksa bergerak' in t) == (n in FREE)
         # the user 2026-12-31: the least figures hold for 1 and 5 too ("A saja, tanpa B dan tanpa C"), and nothing anyone reads says that no figure is asked for
         assert 'SYARAT WAJIB STRATEGI BARU DAN TRADE YANG ANDA BUKA SENDIRI' in t and not any(w in t for w in ('Tidak ada angka minimum dari EDGE', 'yang angkanya belum meyakinkan pun boleh diluncurkan', 'HANYA INI')) and 'trade-nya tetap Anda tinjau' in t and len(t.encode()) <= 65536
-        # the user 2026-12-31: "Untuk Claude 2 sampai 4. Diwajibkan juga deh. Enam 10 juga"; the direction follows the theme ("strategi short atau long tergantung dari temanya yg dimandatkan")
-        assert (n not in FREE) == ('RISET DENGAN TIGA SEEKER (WAJIB DI SETIAP PANGGILAN)' in t) == ('Tiga Seeker dan Tester wajib di setiap panggilan' in t) == ('NOT TRIED YET' in t) == ('research_skipped' in t) == ('Temuan akhir Seeker hanya strategi' in t) and 'tidak semua peran harus dipakai, ' not in t
-        assert ('Arah long atau short mengikuti tema dan datanya' in t) == (n not in FREE) and ('PERAN LAIN DALAM RISET' in t) == (n > 5)
+        # sub-agents as before the midday of 2026-12-31 (the user: "kita kembalikan ke sebelumnya ... dari sisi how to assign sub agents"): research of 6 to 10 is divided among them, 2 to 4 are held to a Statistician alone, and nobody to a number of Seekers or of rounds
+        assert not any(w in t for w in ('TIGA SEEKER', 'tiga Seeker', 'tiga putaran', 'research_skipped')) and ('RISET DENGAN SUB-AGENT' in t) == ('Sub-agent wajib dipakai untuk riset' in t) == (n > 5) and ('Sub-agent lain boleh dipakai bila memang perlu.' in t) == (n in (2, 3, 4))
+        # the user 2026-12-31: "di-enforce saja di prompt biar main AI agent yang melakukan ibaratnya refleksi", of all of them
+        assert 'REFLEKSI TRADE (WAJIB, ANDA SENDIRI)' in t and 'refleksikan dulu setiap trade yang baru selesai (REFLEKSI TRADE, wajib)' in t and t.index('REFLEKSI TRADE (WAJIB') < t.index('TINJAUAN (REVIEWER)')
         assert (n in (1, 5)) == ('STATISTICIAN (BOLEH DIPAKAI, BOLEH TIDAK)' in t) == ('wajib diluncurkan: Anda tetap menilai.' in t) == ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' not in t)
         assert (f'paling lambat {48 if n == 2 else 168} jam sesudah masuk ({2 if n == 2 else 7} hari)' in t) and ('168' in t) == (n != 2)
         assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n not in FREE) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n not in FREE) and ('Tulis di weighed, by: myself, atau' in t) == (n in FREE), 'the owner asks it of all but 1 and 5'
