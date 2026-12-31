@@ -37,7 +37,7 @@
 <div class="app">
   <section class="main">
     <main class="page ca-page" id="view" tabindex="-1">
-      <div class="head">
+      <div class="head" data-page-head>
         <div><h1 id="ptitle">Corporate Actions</h1><p class="muted" id="ppurpose"></p></div>
         <div class="actions" id="meta"></div>
       </div>
@@ -49,15 +49,15 @@
             <label class="srch" id="qW"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"><button class="clr hit" type="button" data-clear="q"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></label>
             <label class="srch" id="kwW"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-filter"/></svg><input id="kw" type="search" autocomplete="off" spellcheck="false"><button class="clr hit" type="button" data-clear="kw"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></label>
           </div>
-          <div class="cbar h2">
-            <div class="tgrp"><span class="lbl" id="stL">Status</span><div class="stchk" role="group" aria-labelledby="stL" id="stseg"></div></div>
+          <div class="cbar h2 tb">
+            <div class="tgrp g"><span class="lbl plab" id="stL">Status</span><div class="stchk pf-many" role="group" aria-labelledby="stL" id="stseg"></div></div>
             <span class="sep" aria-hidden="true"></span>
-            <div class="tgrp" id="pdG"><span class="lbl" id="pdL">Period</span><div class="seg sm" role="radiogroup" aria-labelledby="pdL" id="range"></div><span class="note" id="pdNote"></span></div>
-            <div class="tgrp sortm" id="sortG"><label class="lbl" for="sortSel" id="sortL">Sort</label><select class="sel sm" id="sortSel"></select><button class="iconbtn sm" type="button" id="sortDir"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sort"/></svg></button></div>
+            <div class="tgrp g" id="pdG"><span class="lbl plab" id="pdL">Period</span><div class="seg sm" role="radiogroup" aria-labelledby="pdL" id="range"></div><span class="note" id="pdNote"></span></div>
+            <div class="tgrp g sortm" id="sortG"><label class="lbl plab" for="sortSel" id="sortL">Sort</label><select class="sel sm" id="sortSel"></select><button class="iconbtn sm" type="button" id="sortDir"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sort"/></svg></button></div>
           </div>
           <div class="scope" id="scope" hidden></div>
           <div class="ct-body" id="ctBody">
-            <aside class="facet" id="types" role="group" aria-label="Corporate action types"></aside>
+            <aside class="facet pf-many" id="types" role="group" aria-label="Corporate action types"></aside>
             <div class="rsz" id="rsz" role="separator" aria-orientation="vertical" aria-valuemin="140" aria-valuemax="360" tabindex="0"></div>
             <div class="tbl-wrap" id="wrap">
               <table class="tbl" id="tb" aria-describedby="cnt">
@@ -76,7 +76,7 @@
     </main>
   </section>
 </div>
-<div class="cpop" id="cpop" role="dialog" aria-label="Custom period" hidden>
+<div class="cpop pf-win" id="cpop" role="dialog" aria-label="Custom period" hidden>
   <div class="row"><label>Key date from<input type="date" id="dFrom"></label><label>to<input type="date" id="dTo"></label></div>
   <div class="err" id="dErr" role="alert"></div>
   <div class="bts"><button class="btn sm" type="button" id="dCancel">Cancel</button><button class="btn sm primary" type="button" id="dApply">Apply</button></div>

@@ -33054,7 +33054,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
 
-## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, dan tahap 4, AI Screener, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, tahap 4, AI Screener, dan tahap 5, enam halaman lain, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
 
 **Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
 penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
@@ -33071,7 +33071,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 | 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
 | 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | dibangun 2026-12-31 di branch (go user: "Tahap 3") |
 | 4 | AI Screener | dibangun 2026-12-31 di branch (go user: "lanjut tahap 4 AI Screener") |
-| 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor; lalu Screener, Alerts, Monitor (belum digambar di mockup) | belum |
+| 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor | dibangun 2026-12-31 di branch (go user: "tahap 5 branch") |
 
 ### Tahap 1
 
@@ -33117,7 +33117,20 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Diuji:** `tests/test_ai_screener_phone_browser.py` (390 px terang, 360 px gelap, dua belas jenis jawaban), `tests/test_phone_bar_browser.py` di kerangka asli. Gaya khusus iPhone untuk kolom tulis diperiksa dengan memaksanya menyala di Chromium
   (ukurannya sama). **Belum:** iPhone sungguhan.
 
+### Tahap 5
+
+- **Kepala halaman dibaca apa adanya:** `apps/edge-bff/shared/phone-own-head.ts` membaca pil di kepala halaman ("Prices to Fri 27 Nov") dan menuliskannya di bar EDGE. Pil baru di halaman ikut tampil tanpa mengubah berkas ini. Pil satu kata tanpa titik
+  ("Paper") adalah keadaan, ditulis di bar dan dijelaskan di balik nama; pil berisi kalimat ("Status as of today, ...") hanya dibaca di balik nama.
+- **Pindah ke balik nama:** pilihan tanggal dan Open in Terminal (Overview), pilihan hari hasil (Radar). Tombol kerja tetap di halaman: Indicators dan Add ticker, Screen dan Detection settings, Pause trades dan Trading settings. Halaman satu filter
+  Radar tetap memakai judul filternya dan Follow; hanya tanggalnya yang pindah.
+- **Radar dan Corporate Actions:** filternya satu baris, seperti Broker P&L. `phone-filters.ts` diperluas: pencarian di balik satu tombol (tulisannya terlihat di tombol itu), centang beberapa sekaligus (`.pf-many`, "2 of 3"), pilihan `select` sebagai daftar,
+  bagian halaman yang di desktop berdiri di tempat lain (`also`), dan jendela kecil halaman yang muncul dari bawah (`.pf-win`). Di Corporate Actions, Sort ikut di baris filter dan Reset filters mengembalikannya juga.
+- **Tepi halaman** 16 px di keenam halaman.
+- **Diuji:** `verification/mobile_look/pages_check.mjs` (keenam kepala halaman, 390 px terang dan 360 px gelap), `filters_check.mjs` (sekarang juga Radar dan Corporate Actions), `overview/tests/own-head.test.ts`, dan pemeriksaan tampilan lama tiap halaman.
+  **Belum:** iPhone sungguhan.
+- **Belum dirombak** (tidak ada di mockup): Screener, Alerts, Monitor, Backtest dan halaman admin. Di HP mereka memakai bar baru dengan namanya, dan kepala halamannya sendiri tetap tampil.
+
 ### Menunggu user
 
-- Izin memasang tahap 1, 2, 3 dan 4 ke beta.
+- Izin memasang tahap 1 sampai 5 ke beta.
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1876).

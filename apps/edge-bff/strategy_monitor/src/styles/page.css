@@ -174,3 +174,5 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 .nosc .cdl{display:flex;flex-direction:column}.nosc .cdl li:not(.hd){flex:0 1 48px}.nosc .cdl .hd{flex:none}
 .setg .bd .sr{min-height:30px}
 #stip .t1 span{white-space:nowrap}#stip{max-width:340px}
+/* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
+html[data-head=bar] .pg{padding-top:12px}html[data-head=bar] .head{margin-bottom:12px}

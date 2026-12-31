@@ -10,6 +10,7 @@ of its data, and the theme.
 - Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
 - the Terminal on made-up rows: the chart from edge to edge under the bar, its tools at the foot (verification/mobile_look/terminal_check.mjs has the rest).
 - the AI Screener on invented answers: New question a button of the bar, its history behind its name (test_ai_screener_phone_browser.py has the rest).
+- the Overview, the Watchlist and Corporate Actions on their made-up data: their own pills in the bar (verification/mobile_look/pages_check.mjs has the rest).
 Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
 import dataclasses
 import datetime
@@ -337,3 +338,34 @@ def test_the_ai_screener_has_new_question_in_the_bar_and_its_history_behind_its_
         assert not f.locator('.me').count() and not f.locator('#hist').is_visible()
         assert errors == []
         page.close()
+
+
+@pytest.mark.parametrize('tab, app, dates', [('overview', 'OVERVIEW_APP', ['Prices 27 Nov', 'Broker 27 Nov']), ('watchlist', 'WATCHLIST_APP', ['Prices 13 Nov', 'Broker 9 Nov']), ('corp_actions', 'CORP_ACTIONS_APP', None)])
+def test_a_page_says_its_own_pills_in_the_bar(site, tab, app, dates):
+    built = ROOT / tab / 'dist-fixture'
+    if not (built / 'index.html').is_file():
+        pytest.skip(f'the made-up page is not built (cd apps/edge-bff/{tab} && npm run build:fixture)')
+    browser, origin, monkeypatch = site
+    monkeypatch.setattr(main, app, built)
+    page = phone(browser)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    page.goto(f'{origin}/{tab}')
+    page.locator('h1.page-name small i').nth(1).wait_for()
+    f = page.frames[-1]
+    page.wait_for_timeout(600)
+    shot(page, tab)
+    said = page.locator('h1.page-name small i').all_inner_texts()
+    assert said == dates if dates else len(said) == 2 and said[0].startswith('Events ')
+    assert not f.locator('h1').first.is_visible() and page.evaluate('document.documentElement.scrollWidth <= innerWidth') and f.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.locator('h1.page-name > button').tap()
+    shot(page, tab + '_sheet')
+    if tab == 'overview':
+        was = f.locator('#kpis').inner_text()
+        page.locator('.phone-sheet .sheet-row', has_text='Choose the date').tap()
+        page.locator('.phone-sheet [role=option]').nth(1).tap()
+        page.wait_for_function("t => document.querySelector('h1.page-name small i').textContent !== t", arg=dates[0])
+        assert f.locator('#kpis').inner_text() != was
+    assert errors == []

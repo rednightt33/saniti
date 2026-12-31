@@ -7,6 +7,8 @@
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
 @import '../../../shared/even-gaps.css';
+@import '../../../shared/phone-head.css';   /* EXEC-MOBILE-LOOK stage 5: EDGE's bar draws the head on a phone */
+@import '../../../shared/phone-filters.css';
 
 /* ---------- the frame (the Sector page's: the page scrolls inside the shell's frame) ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
@@ -352,3 +354,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* decision 14: the page's own small controls take 44 px to a tap (.hit), each area stopping halfway to its neighbour */
 @media (pointer:coarse){.stchk{--hit-x:1px}.facet{--hit-y:0px;--hit-x:4px}.facet .fh{--hit-y:2px}.srch{--hit-x:0px;--hit-y:3px}}
 @media (prefers-reduced-motion:reduce){.ml-spin{animation:none}}
+/* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
+html[data-head=bar] .page{padding:0 16px 24px}html[data-head=bar] .page:not(:has(>.pf-row)){padding-top:12px}
+html[data-head=bar] .pf-row{margin:0 -16px 12px}
+html[data-head=bar] [data-pf=one].tb>.g>.facet{padding:0;border:0}
+html[data-head=bar] [data-pf=one].tb>.g>.stchk{flex-direction:column;align-items:stretch}html[data-head=bar] [data-pf=one].tb>.g>.stchk button{height:44px}html[data-head=bar] [data-pf=one].tb>.g>.stchk .n{margin-left:auto}

@@ -39,8 +39,11 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
   `shared/phone-head.css` and says its head with `phoneHead` (`shared/phone-head.ts`: what it is, the dates of its data, its buttons, of which the
   one pressed all the time takes `bar: true` and stands in the bar); nothing is
   added to the shell. A page that says nothing stands in the bar by its name and keeps its own head. Example: `sector/src/app.ts` `renderHead`.
+  A page whose head is a heading, a sentence and pills calls `ownHead` (`shared/phone-own-head.ts`, stage 5) and writes nothing twice: the pills are read as they
+  stand. Example: `overview/src/app.ts`. Check: a row in `verification/mobile_look/pages_check.mjs` `PAGES`.
 - Its filters on a phone (stage 2): one call of `phoneFilters` (`shared/phone-filters.ts`) with the bar, what counts as changed and how to reset; the
-  bar holds groups `.g` of a `.plab` and a `.seg` or one button. Check: a row in `verification/mobile_look/filters_check.mjs` `PAGES`.
+  bar holds groups `.g` of a `.plab` and a `.seg`, ticks (`.pf-many`), a `select` or one button, and a search `.srch`; what stands elsewhere joins by `also`; a small
+  window of the page's own on `<body>` takes `pf-win` and comes from below. Check: a row in `verification/mobile_look/filters_check.mjs` `PAGES`.
 - A list or a menu of its own on a phone (stage 3): `phoneSheet` (`shared/phone-sheet.ts`), never a new window from below; its lines are `.ps-li`, its buttons `.ps-btn`.
 
 ## 4. Data from the publisher (when the page needs a daily file)
