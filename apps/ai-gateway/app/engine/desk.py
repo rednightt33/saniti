@@ -37,6 +37,7 @@ SHIFT_TOLD, SHIFT_CHARS, SHIFTED = 10, 1100, 'UNUSUAL CHANGE'
 # Off: an AI decides when it is called, by the alarms it sets; one condition is enough. The three indicators at once were never the user's (2026-12-31: "AI bebas mau dipanggil kapanpun, tergantung view AI mengenai sebuah kondisi";
 # "Panggilan otomatis Edge. Dinonaktifkan dulu saja"). To have it back: True here, and the sentences about UNUSUAL CHANGE in app/tools.py and task/common.md (the commit that turned it off holds them)
 SHIFT_ON = False
+AGAIN = 2                                                  # a trade near its stop or target calls its AI again once the price had gone so many times as far as the AI asked to be called at (the user 2026-12-31: "kalau harga sempat menjauh dua kali jarak itu")
 CARRIED, FIRST, PASSED = 'Your last call ended without a handoff', 'This is your first call', 'minutes have passed since your last call'
 OWNER_WITHIN = timedelta(minutes=60)                        # a call the owner asked for that could not be made by then is missed: its moment has passed
 
@@ -88,6 +89,11 @@ def usd(v):
 
 def price(v):
     return plain(v, 7)
+
+
+def away(now, level):
+    """how far a price is from a level, % of the price"""
+    return 100 * abs(now - level) / now if level else float('inf')
 
 
 def until(t):
@@ -277,7 +283,9 @@ class Desk:
         if (d['stop'] or d['target']) and rules.past(t['side'], now, stop, target):
             raise rules.NotOpened(f'at a price of {price(now)} that stop or target is passed already')
         near = [t[k] if d[k] is None else d[k] for k in ('near_stop_pct', 'near_target_pct')]
-        await c.execute('UPDATE ai_trader.trade SET stop = %s, target = %s, near_stop_pct = %s, near_target_pct = %s WHERE trade_id = %s', (stop, target, *near, t['trade_id']))
+        # moved, or asked for at another distance: told is what is so there
+        told = [t[f'near_{k}_told'] and ((level, pct) == (t[k], t[f'near_{k}_pct']) or bool(pct) and away(now, level) <= pct) for k, level, pct in zip(('stop', 'target'), (stop, target), near)]
+        await c.execute('UPDATE ai_trader.trade SET stop = %s, target = %s, near_stop_pct = %s, near_target_pct = %s, near_stop_told = %s, near_target_told = %s WHERE trade_id = %s', (stop, target, *near, *told, t['trade_id']))
         return f'Stop {price(stop)}' + (f', target {price(target)}' if target else ', no target') + ', from the open of the next 5-minute candle.' + ''.join(f' You are called when the price is {v:g}% from its {w}.' for w, v in zip(('stop', 'target'), near) if v)
 
     async def levels(self, c, t):
@@ -440,15 +448,15 @@ class Desk:
 
     @staticmethod
     def near(t, now, why):
-        """its AI is called when the price has come as near to the stop or the target as it asked for: once, and again when the price had gone farther in between. Where the level was moved to is what counts"""
+        """its AI is called when the price has come as near to the stop or the target as it asked for: once, and again when the price had gone AGAIN times as far in between. Where the level was moved to is what counts"""
         for kind in ('stop', 'target'):
-            level, pct = t[kind], t[f'near_{kind}_pct']
-            far = 100 * abs(now - level) / now if level else None
-            there = bool(pct) and far is not None and far <= pct
-            if there and not t[f'near_{kind}_told']:
+            level, pct, told = t[kind], t[f'near_{kind}_pct'], t[f'near_{kind}_told']
+            far = away(now, level)
+            there = bool(pct) and far <= pct
+            if there and not told:
                 r = rules.open_value(t['side'], t['quantity'], t['entry'], now, t['funding_usd']) / t['risk_usd']
-                why.append(f'Trade {t["trade_id"]}, your {t["side"]} in {t["ticker"]}, is {far:.2f}% from its {kind} at {price(level)} (you asked to be called at {pct:g}%): the price is {price(now)}, {r:+.2f} R now')
-            t[f'near_{kind}_told'] = there
+                why.append(f'Trade {t["trade_id"]}, your {t["side"]} in {t["ticker"]}, is {far:.2f}% from its {kind} at {price(level)} (you asked to be called at {pct:g}%; again once it was {AGAIN * pct:g}% away): the price is {price(now)}, {r:+.2f} R now')
+            t[f'near_{kind}_told'] = there or told and bool(pct) and far <= AGAIN * pct
 
     async def end(self, c, t, out, by, ended, read_to, why):
         fees, dollars, r = rules.result(t['side'], t['quantity'], t['entry'], out, t['funding_usd'], t['risk_usd'])
