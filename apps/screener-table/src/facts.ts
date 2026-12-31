@@ -18,7 +18,9 @@ import { MINUS, int, num, price, rp } from '../../edge-bff/shared/fmt.ts';
 import { esc, spoken } from '../../edge-bff/ai_screener/src/table-words.ts';
 
 export const PARTS = ['all', 'levels', 'why', 'sides', 'brokers'] as const;
-export type Part = (typeof PARTS)[number];
+/** what an answer about one stock may show: the model names one of PARTS; its chart patterns alone are read off the question (about.ts `patternsAsked`) */
+export const SHOWS = [...PARTS, 'patterns'] as const;
+export type Part = (typeof SHOWS)[number];
 /** the days of a chart, how far back it goes to show where a level comes from, and the fewest it is drawn of */
 const SHOWN = 125, BACK = 380, FEWEST = 20;
 /** the brokers' names by their codes, without what every name ends in */
@@ -43,7 +45,7 @@ export interface Own { /** the day it is of, where that is not the day of the pr
 export interface Side { n: string; /** 0 weak to 4 good; null: it cannot be read */ at: number | null; word: string; tone: Tone; text: string }
 export interface Traded { c: string; n: string; /** Rp B */ v: number }
 export interface Facts {
-  part: Exclude<Part, 'all'>; t: string; name: string; last: number | null; chg: number | null; /** the day of the price, and of the newest broker data where it is told */ day: string | null; flow?: string | null;
+  part: Exclude<Part, 'all' | 'patterns'>; t: string; name: string; last: number | null; chg: number | null; /** the day of the price, and of the newest broker data where it is told */ day: string | null; flow?: string | null;
   says: { id: string; en: string }; note: string; next: { id: string[]; en: string[] };
   /** of the levels: the candles they are read on */ candles?: string; levels?: Level[]; range?: { rp: number; pct: number } | null; chart?: Chart | null; /** why there is no chart */ bare?: string;
   same?: Beside[]; own?: Own[]; sides?: Side[]; brokers?: { days: number; from: string; to: string; buy: Traded[]; sell: Traded[]; buyers: number; of: number };
@@ -184,13 +186,14 @@ function brokers(S: Screener, x: One, over: unknown): Facts {
 }
 
 /** one part of one stock; `over` is for its brokers alone */
-export function factsOf(S: Screener, t: string, part: Exclude<Part, 'all'>, over?: unknown, /** of candles shorter than a day: them, or why they are not there */ given?: TickerBars | string): Facts { const x = oneOf(S, t); return part === 'levels' ? levels(S, x, over, given) : part === 'why' ? why(S, x) : part === 'sides' ? sides(S, x) : brokers(S, x, over) }
+export function factsOf(S: Screener, t: string, part: Exclude<Part, 'all' | 'patterns'>, over?: unknown, /** of candles shorter than a day: them, or why they are not there */ given?: TickerBars | string): Facts { const x = oneOf(S, t); return part === 'levels' ? levels(S, x, over, given) : part === 'why' ? why(S, x) : part === 'sides' ? sides(S, x) : brokers(S, x, over) }
 /** What a card was worked out from, when it is asked about afterwards ("itu timeframe berapa?"): the program's own words, so no model tells what it does not know */
 export function readFrom(S: Screener, t: string, part: Part, over: string | undefined, id: boolean): { n: string; text: string } {
   const x = oneOf(S, t), day = x.day ? dayT(x.day, id) : '', flow = x.flow ? dayT(x.flow, id) : '', C = CANDLES[part === 'levels' ? candlesOf(over) : DAY], one = id ? `Timeframe-nya ${C.id}: satu candle adalah ${C.one.id}${day ? `, sampai ${day}` : ''}.` : `It is read on ${C.en} candles: one candle is ${C.one.en}${day ? `, to ${day}` : ''}.`;
   if (part === 'levels') return { n: `Price levels, ${x.t}`, text: id ? `${one} Support dan resistance adalah dasar dan puncak terakhir di candle itu, dan garis rata-ratanya dari 20, 50 dan 200 candle. Harga tertinggi dan terendah 52 minggu selalu dari candle harian. Level ini juga bisa dibaca di candle 15 menit, 1 jam, 4 jam, harian, mingguan atau bulanan: sebut saja timeframe-nya.` : `${one} Support and resistance are the last bottom and the last peak on those candles, and the averages are of 20, 50 and 200 of them. The 52-week high and low are always of daily candles. These levels can be read on 15-minute, 1-hour, 4-hour, daily, weekly or monthly candles: just name the timeframe.` };
   if (part === 'why') return { n: `What moved with ${x.t}`, text: id ? `${one} Yang dibandingkan adalah hari bursa terbarunya: IHSG, sektor dan grupnya di hari yang sama, volume terhadap rata-rata 20 hari, dan data broker sampai ${flow}.` : `${one} It compares its newest trading day: IHSG, its sector and its group on that same day, its volume with the 20-day average, and broker data to ${flow}.` };
   if (part === 'sides') return { n: `Both sides of ${x.t}`, text: id ? `${one} Enam sisinya memakai angka topik yang sama dengan pertanyaan seperti "trennya gimana?", dan data broker sampai ${flow}.` : `${one} Its six sides use the figures of the same topics as a question like "how is its trend?", and broker data to ${flow}.` };
+  if (part === 'patterns') { const as = Object.entries(S.scans).map(([tf, y]) => `${CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf} ${id ? 'sampai' : 'to'} ${dayT(y.as_of.slice(0, 10), id)}`).join(', '); return { n: `Chart patterns of ${x.t}`, text: id ? `Ini pola yang ditemukan Pattern Scan di pemindaian terbarunya, per candle: ${as}. Pola yang belum breakout, sudah breakout atau masih terbentuk ditampilkan; yang sudah mencapai target tidak.` : `These are the patterns Pattern Scan found in its newest scan, by candle: ${as}. Those before their breakout, past it or still forming are shown; those that reached their target are not.` } }
   if (part === 'brokers') { const r = stretch(over, S); return { n: `Top brokers of ${x.t}`, text: id ? `Ini jumlah beli dikurangi jual tiap broker di pasar reguler selama ${r.sessions} hari bursa, dari ${dayT(r.from, id)} sampai ${dayT(r.to, id)}. Tidak ada candle yang dipakai.` : `It is what each broker bought less what it sold in the regular market over ${r.sessions} trading days, from ${dayT(r.from)} to ${dayT(r.to)}. No candles are used.` } }
   return { n: x.t, text: id ? `Semua filter, preset, daftar Radar dan pola chart dilihat untuk ${x.t}. Harganya sampai ${day} dan data brokernya sampai ${flow}; pola chart menyebut timeframe-nya sendiri.` : `Every filter, preset, Radar list and chart pattern was looked through for ${x.t}. Its prices go to ${day} and its broker data to ${flow}; a chart pattern names its own timeframe.` };
 }

@@ -84694,6 +84694,114 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1929"
   },
   {
+   "run": "user_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1930"
+   ],
+   "key": "user_20261231/M1930",
+   "finding_id": "M1930",
+   "title": "The whole card in place of the patterns asked for",
+   "finding": "\"pattern nya ada apa saja yang bullish timeframme 15m dan 1h\" of BBCA: the whole card, with the daily patterns and a bearish one.",
+   "fix_commits": [
+    "eafd07808"
+   ],
+   "fix_note": "ERRORS M1930",
+   "author_test": "By its author only: tests/goes-on.test.ts, on scans written by hand. No question to the model itself.",
+   "recheck_action": "Patterns of five stocks by timeframe and direction, against Pattern Scan’s own page; then \"yang bearish?\" and \"kalau 4 jam?\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1930"
+  },
+  {
+   "run": "user_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1931"
+   ],
+   "key": "user_20261231/M1931",
+   "finding_id": "M1931",
+   "title": "A chosen text without its answer",
+   "finding": "The text of an older answer chosen as context, with one more filter, was answered from the newest list.",
+   "fix_commits": [
+    "eafd07808"
+   ],
+   "fix_note": "ERRORS M1931",
+   "author_test": "By its author only: tests/test_ai_screener_browser.py (1440 and 390 px), tests/goes-on.test.ts. No question to the model itself.",
+   "recheck_action": "Eight questions about different things, then a text of the second, the fifth and the last answer chosen, with a filter: are the stocks of that answer?",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1931"
+  },
+  {
+   "run": "user_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1932"
+   ],
+   "key": "user_20261231/M1932",
+   "finding_id": "M1932",
+   "title": "A broker’s foreign clients at a loss",
+   "finding": "\"Filter saham yang ZP-Fnya sekarang sedang rugi\" was not read.",
+   "fix_commits": [
+    "eafd07808"
+   ],
+   "fix_note": "ERRORS M1932",
+   "author_test": "By its author only: tests/holders.test.ts, against the page’s rows added up by hand. No question to the model itself.",
+   "recheck_action": "Five brokers with -F and -D, at a loss and in profit, with a sector and an RSI beside it, against the Broker P&L page.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1932"
+  },
+  {
+   "run": "user_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1933"
+   ],
+   "key": "user_20261231/M1933",
+   "finding_id": "M1933",
+   "title": "A refusal that offers a refused question",
+   "finding": "\"kapan terakhir mereka punya pattern tersebut\" was refused with \"kapan terakhir Bullish Flag di BBCA?\" as the way.",
+   "fix_commits": [
+    "eafd07808"
+   ],
+   "fix_note": "ERRORS M1933",
+   "author_test": "By its author only: tests/goes-on.test.ts. No question to the model itself.",
+   "recheck_action": "Ask each example a refusal gives: is it answered?",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1933"
+  },
+  {
    "key": "handed_20261231-strategy/M1910",
    "finding_id": "P1, K6",
    "title": "Paper held a long and a short of one AI trader on one coin, which its rule forbids",

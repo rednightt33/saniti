@@ -2,6 +2,7 @@
    the rarest first. Presets and Radar lists the stock is in, its chart patterns, the signals of its newest day, and the figures on which it stands at the edge of the market. Read from the table; no model. */
 import { DAY, unitOf, type Ind } from './keys.ts';
 import { dayT } from './idle.ts';
+import { CANDLES } from './facts.ts';
 import { isPattern, type Pattern } from './patterns.ts';
 import type { Ask, Cond, Screener } from './screen.ts';
 import { titleOf, wordsOf } from './words.ts';
@@ -12,7 +13,7 @@ export interface Near { id: string; n: string; /** the conditions it does not me
 export interface Mark { text: string; count: number; ask: Ask }
 /** `above`: the percent of stocks with less */
 export interface Edge { text: string; sub: string; v: number; unit: string; above: number; ask: Ask }
-export interface About { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; d5: number | null; adv: number | null; cap: number | null; line: string; note: string; of: number; filters: Found[]; near: Near[]; patterns: (Pattern & { tf: string; n: string })[]; signals: Mark[]; edges: Edge[] }
+export interface About { /** its chart patterns alone were asked for: the sentence over them */ says?: { id: string; en: string }; t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; d5: number | null; adv: number | null; cap: number | null; line: string; note: string; of: number; filters: Found[]; near: Near[]; patterns: (Pattern & { tf: string; n: string })[]; signals: Mark[]; edges: Edge[] }
 const MOST = 6, EDGE = 5;
 /** money, shares and how many brokers there are follow the size of the company, not what the stock is doing: they are not an edge */
 const SIZE = /^(Rp|shares|lots|brokers)/;
@@ -44,3 +45,22 @@ export function about(S: Screener, cat: any, ticker: string): About {
   const names = new Set<string>(); return { t: ticker, name: bare.name, sector: bare.sector, industry: bare.industry, last: bare.last, chg: bare.chg, d5: bare.d5, adv: bare.adv, cap: bare.cap, line: bare.line, note: bare.note, of: S.n, filters: filters.sort((a, b) => a.count - b.count), near: near.slice(0, 3), patterns, signals: signals.sort((a, b) => a.count - b.count).filter(x => !names.has(x.text) && names.add(x.text)).slice(0, MOST), edges: best };
 }
 const STAGE = ['awaiting', 'confirmed', 'forming'], ACTIVES = new Set(STAGE), TFS = [DAY, '4h', '1h', '15m'];
+
+/* ---- its chart patterns alone ("pattern nya ada apa saja yang bullish timeframe 15m dan 1h"): the whole card stood under it, with the daily ones and the bearish, and no word of the candles asked for (the user's picture of 2026-12-31, ERRORS M1930) ---- */
+const PATTERN = /\b(?:pola|patterns?|formasi)(?:\s?nya)?\b/i, UP = /\b(?:bullish|naik|up(?:side|ward)?s?)\b/i, DOWN = /\b(?:bearish|turun|down(?:side|ward)?s?)\b/i, ELSE = /\b(?:filter|preset|radar|sinyal|signals?|menarik|kelebihan)\b/i;
+/** What such a question asks for, "15m,1h|up": the candles it names (`tfs`) and the direction; what it leaves out is of the answer above, where that was of patterns too. Null: it is about something else */
+export function patternsAsked(q: string, tfs: readonly string[], above?: string): string | null {
+  const up = UP.test(q), down = DOWN.test(q), way = up === down ? '' : up ? 'up' : 'down'; if (!PATTERN.test(q) && !(above !== undefined && (tfs.length || way)) || ELSE.test(q)) return null; const [t0 = '', w0 = ''] = (above ?? '').split('|'); return `${tfs.length ? tfs.join(',') : t0}|${way || (up && down ? '' : w0)}`;
+}
+const MOST_PATTERNS = 12;
+export function patternsOf(S: Screener, cat: any, ticker: string, over = ''): About {
+  const [ts = '', way = ''] = over.split('|'), tfs = ts.split(',').filter(t => t in CANDLES), d = way === 'up' ? 1 : way === 'down' ? -1 : 0, inds = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), bare = S.why(ticker, S.ask({ conds: [], uni: {} }))!;
+  const all = Object.entries(S.scans).flatMap(([tf, x]) => x.rows.filter(p => p.t === ticker && ACTIVES.has(p.st)).map(p => ({ ...p, tf, n: inds.get(`cp_${p.k}`)?.n ?? p.k }))).sort((a, b) => TFS.indexOf(a.tf) - TFS.indexOf(b.tf) || STAGE.indexOf(a.st) - STAGE.indexOf(b.st)), mine = all.filter(p => (!tfs.length || tfs.includes(p.tf)) && (!d || p.d === d)), others = all.filter(p => !mine.includes(p)), none = tfs.filter(t => !(t in S.scans)), seen = tfs.filter(t => t in S.scans);
+  const say = (id: boolean): string => {
+    const and = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${id ? 'dan' : 'and'} ${xs.at(-1)}`, on = (xs: string[]) => xs.length ? id ? ` di candle ${and(xs.map(t => CANDLES[t].id))}` : ` on ${and(xs.map(t => CANDLES[t].en))} candles` : '', kind = d ? d > 0 ? ' bullish' : ' bearish' : '', short = (p: typeof all[number]) => `${p.n} (${p.tf === DAY ? '1D' : p.tf})`, B = `<b>${ticker}</b>`;
+    const lost = none.length ? id ? ` Pattern Scan tidak punya hasil${on(none)}.` : ` Pattern Scan has nothing${on(none)}.` : ''; if (tfs.length && !seen.length) return (id ? `${B}: pola chart${on(none)} tidak ada di sini; Pattern Scan membaca${on(TFS.filter(t => t in S.scans))}.` : `${B}: there are no chart patterns${on(none)} here; Pattern Scan reads${on(TFS.filter(t => t in S.scans))}.`).replace(/ (?:di|on) (?=candle)/, ' ');
+    if (!mine.length) return `${id ? `${B} sekarang <b>tidak punya pola${kind}</b>${on(seen)}.` : `${B} has <b>no${kind} pattern</b>${on(seen)} now.`}${others.length ? id ? ` Yang ada: ${others.slice(0, 3).map(short).join(', ')}.` : ` What there is: ${others.slice(0, 3).map(short).join(', ')}.` : ''}${lost}`;
+    return `${id ? `${B} punya <b>${mine.length} pola${kind}</b>${on(seen)}.` : `${B} has <b>${mine.length}${kind} ${mine.length === 1 ? 'pattern' : 'patterns'}</b>${on(seen)}.`}${lost}`;
+  };
+  return { says: { id: say(true), en: say(false) }, t: ticker, name: bare.name, sector: bare.sector, industry: bare.industry, last: bare.last, chg: bare.chg, d5: bare.d5, adv: bare.adv, cap: bare.cap, line: bare.line, note: bare.note, of: S.n, filters: [], near: [], patterns: mine.slice(0, MOST_PATTERNS), signals: [], edges: [] };
+}

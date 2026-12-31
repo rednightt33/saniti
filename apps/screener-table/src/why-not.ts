@@ -2,6 +2,7 @@
 import type { Cat, Said } from './chat.ts';
 import { CANDLES } from './facts.ts';
 import { DAY } from './keys.ts';
+import { isPattern } from './patterns.ts';
 import { Refused, type Screener } from './screen.ts';
 
 type L = 'id' | 'en';
@@ -15,6 +16,8 @@ export function whyNot(e: Refused | null, said: Partial<Said> | null, cat: Cat, 
   if (/^stocks?\b/.test(e.field)) return id ? `Saham mana yang dimaksud belum jelas. Sebut kodenya atau sektornya, misalnya “di ${t}” atau “di saham bank”.` : `Which stocks are meant is not clear. Name one by its code, or a sector, for example “of ${t}” or “of the banks”.`;
   const x = partOf(said, e.field), i = x && cat.indicators.find(y => y.id === String(x.i ?? '').trim()) as { n: string; h?: string; f: { k: string; kind: string }[] } | undefined; if (!x || !i) return null; const name = i.h ?? i.n, tf = typeof x.tf === 'string' && x.tf !== DAY && x.tf in CANDLES ? x.tf : null, on = tf ? id ? ` di candle ${CANDLES[tf].id}` : ` on ${CANDLES[tf].en} candles` : '';
   if (/not in the data now/.test(e.message)) return id ? `Data ${name} sedang tidak tersedia. Coba lagi nanti, atau tanyakan tanpa itu.` : `The data of ${name} is not there at the moment. Try again later, or ask without it.`;
+  // Pattern Scan's newest scan alone is here: "when was it last there?" cannot be asked in another way either, and was held out as the way (ERRORS M1933)
+  if (isPattern(String(x.i).trim())) return id ? `Pola chart di sini hanya dari pemindaian terbaru Pattern Scan: yang sedang ada sekarang. Kapan ${name} muncul sebelumnya tidak ada di data ini. Yang bisa ditanya: “pola apa saja yang ada di ${t}?” atau “saham dengan ${name}${tf ? ` di ${CANDLES[tf].id}` : ''}”.` : `Chart patterns are here from Pattern Scan’s newest scan alone: those that are there now. When a ${name} was there before is not in this data. What can be asked: “which patterns does ${t} have?” or “stocks with a ${name}${tf ? ` on ${CANDLES[tf].en} candles` : ''}”.`;
   const signal = i.f.find(y => y.k === x.f)?.kind === 'signal', ask = signal ? id ? `kapan terakhir ${name} di ${t}?` : `when did ${name} last come in ${t}?` : id ? `berapa ${name} ${t}?` : `what is the ${name} of ${t}?`;
   return id ? `Yang belum bisa dibaca seperti itu: ${name}${on}. Coba tanyakan sendiri dulu, misalnya “${ask}”.` : `What cannot be read that way: ${name}${on}. Ask for it by itself first, for example “${ask}”.`;
 }

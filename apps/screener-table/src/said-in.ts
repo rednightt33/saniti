@@ -9,6 +9,8 @@ export const codesIn = (q: string, isStock: (t: string) => boolean): string[] =>
 /** Said of a figure that stands outside its own habit, whatever figure it is */
 export const HABIT = /\b(?:(?:tidak|tdk|gak|ga|nggak|enggak|ndak)\s?(?:biasa(?:nya)?|wajar|normal|lazim)|di ?luar (?:kebiasaan|biasanya|normal|kewajaran)|luar biasa|un?usu?al(?:ly)?|unsual|abnormal|anomali|anomaly|outliers?|aneh|janggal)\b/i;
 /** The words a question has for whose money it is, and for the types of broker: one list for everything that reads them. Two lists had come to differ, and "broker retel" was every broker (ERRORS M1929) */
+/** "ZP-F", "ZP-D": a broker's foreign or domestic clients, as EDGE writes them */
+export const brokerSideIn = (q: string): 'Foreign' | 'Domestic' | undefined => { const xs = new Set([...q.matchAll(/\b[A-Z]{2}\s?-\s?([FD])(?=\b|nya)/g)].map(m => m[1])); return xs.size === 1 ? xs.has('F') ? 'Foreign' : 'Domestic' : undefined };
 export const CLIENT_WORDS = { Foreign: 'asing(?:nya)?|foreign(?:ers?)?', Domestic: 'domestik(?:nya)?|lokal(?:nya)?|domestics?|locals?' } as const, TYPE_WORDS = { Institutions: 'institusi(?:onal)?(?:nya)?|insti|institutions?|institutional', Retail: 'ritel(?:nya)?|retel(?:nya)?|retail(?:nya)?|indi', Mixed: 'mixed|broker\\s+campuran', Niche: 'niche' } as const;
 /** something the question leaves out: "selain bank", "kecuali BBCA". "Selain itu" goes on, and leaves nothing out */
 export const leftOutIn = (q: string): string | null => /\b(?:selain|kecuali|di luar|except(?: for)?|excluding|other than)\b(?! (?:itu|dari itu|that))(?: \S+){0,2}/i.exec(q.replace(new RegExp(HABIT.source, 'gi'), ' ; ').replace(OUTSIDE, ' ; '))?.[0] ?? null;

@@ -28996,6 +28996,39 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **What is left:** the thought of the model where the program has the form already. Two ways, for the user to choose (EXEC UD1146).
 - **Lesson:** read what the model wrote before naming why it was slow; and tokens a second are the provider's of that minute, so a promise in seconds is measured before it is made.
 
+### M1930 — "Pattern nya ada apa saja yang bullish timeframe 15m dan 1h" was answered with the whole card of BBCA: filters first, the daily patterns, a bearish one among them (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+
+- **Verified root cause:** the card of a stock has parts (levels, why, sides, brokers), none for its patterns; the model wrote the whole card, and `about.ts` cut the patterns of every timeframe to six, the stage first, without looking at the question. The scans of 15m, 1h, 4h and 1D were all there.
+- **General class:** a part of a question that no field of the answer holds, dropped without a word (KS-44).
+- **Solution, layer: the engine reads the question itself.** `patternsAsked` takes the timeframes and the direction from the words, `patternsOf` tells those alone; none there is said, with those that are; a timeframe Pattern Scan does not read is said. "Yang bearish?" and "kalau 4 jam?" go on from it.
+- **Covers** every stock, timeframe and pattern of the catalog. **Does not cover** patterns asked beside filters or the Radar in one question: those keep the whole card.
+
+### M1931 — A text chosen in an older answer: the question was answered from the newest list (found 2026-12-31 by the user, with pictures: "it doesnt understand which context"; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** banks bought through ZP, then questions about other sectors, then the text of the banks' answer chosen as context with one more filter: the answer was of the last sector.
+- **Verified root cause (simulated: 35 of 56 Infrastructures stocks in place of the banks):** the page sent the chosen text as a sentence, without the answer it stands in, and the last four turns as they were; the engine's "above" is the last turn.
+- **General class:** a reference made by hand (a text, a row) sent without what it refers to.
+- **Solution, layer: the page, which knows.** `answerAt` finds the answer the text stands in, and the turns sent end there: "above" is that answer in every rule there is, and no rule of the engine is new. A stock's code that was chosen is itself what "itu" is.
+- **Covers** every kind of answer, the history opened again and the chat beside the Terminal's chart (one page). **Does not cover** "balik ke yang bank tadi" said in words only: the last four turns and the first are what the model sees (M1754). A branch of the conversation is proposed (EXEC UD1149).
+
+### M1932 — "Filter saham yang ZP-Fnya sekarang sedang rugi": "Yang belum bisa dibaca seperti itu: Profit or loss" (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+
+- **Verified root cause (beta log 16:48 UTC, `refused_at` "conditions[0].set[1]"):** the model wrote it right, broker ZP with clients=Foreign. The figure of a stock (`pnl_held`) knows a broker's clients together alone, so the setting was refused, though the rows of the Broker P&L page kept beside the table hold them apart.
+- **General class:** a figure that one way of answering has and another refuses (as M1816, M1878).
+- **Solution, layer: the engine.** One broker's clients of one kind, as a condition, a ranking or a figure of what brokers hold, is told by that broker in each stock, from the page's own rows; the other conditions of the question still narrow the stocks. "ZP-F" and "ZP-D" are read off the question where the model leaves them out.
+- **Covers** `pnl_held`, `pnl_taken`, `pnl_net` for every broker, period and both kinds of clients. **Does not cover** the Screener page's own card, which has no such choice.
+
+### M1933 — "Kapan terakhir mereka punya pattern tersebut": the refusal held out "kapan terakhir Bullish Flag di BBCA?", which is refused as well (found 2026-12-31 by the user, with a picture; the sentence fixed the same day in `eafd07808`, on the branch, not deployed; the history itself OPEN, EXEC UD1150; tested by its author only)
+
+- **Verified root cause:** the engine holds Pattern Scan's newest scan alone, so no earlier pattern is known there; `whyNot` made its example from the kind of filter (a signal has a last time) and did not ask whether it has a past.
+- **Solution:** for a chart pattern the sentence says what is there (the newest scan) and what is not, with two questions that are answered. The history needs data: `edge_bff.pattern_scan_events` keeps the patterns new at each scan for 90 days (1D, 4h, 1h).
+
+### M1934 — "5 hari kemudian gimana?" and "sorted by aggressive and consistency" of Aggressive buys − sells: "EDGE tidak dapat menjawab" (found 2026-12-31 by the user, with pictures; OPEN, EXEC UD1150)
+
+- **Verified root cause, of two kinds:** (1) the test of the past reads prices and sums of net buying alone (`after.ts:33`), and refused the third condition, a figure of trade flow (log 16:21:58 UTC, `conditions[2].i`), though the calculator had just counted that same condition for those four stocks since February 2025. (2) The second was refused by nothing: the model gave up by itself twice, after 24 s (log 16:47, no `refused_at`), though the calculator ranks how often it was above 0 (AYAM 141 days, simulated).
+- **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
+- **Stopgap:** none.
+
 ### M1929 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5` and `762c238f0`, on the branch, not deployed, EXEC UD1147; tested by its author only)
 
 - **Symptom:** the list for ZP-F began with AMOR, traded for Rp 54.9 million a day; the question that went on from it gave seven stocks "dari 521", none of them of the ten.
