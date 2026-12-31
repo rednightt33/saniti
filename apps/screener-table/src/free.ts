@@ -7,6 +7,7 @@
 import { AT_ONCE, AVERAGE, MOST_STOCKS, averageOf, everyBroker, openIn, rangeOf, reach, whoseT, type Average } from './average.ts';
 import { TRADED } from './after.ts';
 import { A_SERIES, charge } from './charge.ts';
+import { freeChips, wordsOf } from './chips.ts';
 import { A_FILE, apart, each, lasting, running, sheetOf, TYPE, unitIn, valuesOf, type Col, type Sheet } from './figures.ts';
 import { CHANGE, quantile, rowsOf, sizeAt, weightOf, type GroupBy } from './groups.ts';
 import { FREE_ROWS, OF_BROKER, TYPES, WAYS, condsOf, isGroupRow, isTimeRow, type FreeAsk, type FreeBy, type FreeCol, type OfBroker, type Over, type TimeBy, type Way } from './free-parts.ts';
@@ -282,10 +283,4 @@ function sentence(x: Made, t: FreeAsk, a: Ask, j0: number, id: boolean, now: str
   return `${who ? `${who}: ${lead[0].toLowerCase()}${lead.slice(1)}` : lead}: ${and(xs, id)}.${tail}`;
 }
 /** what may be asked of it next: the ways it is changed, as a person would type them */
-function nextOf(x: Made, t: FreeAsk, a: Ask): Record<'id' | 'en', string[]> {
-  const flip: [string, string] = t.low ? ['Urutkan dari yang tertinggi', 'The highest first'] : ['Urutkan dari yang terendah', 'The lowest first'];
-  if (isTimeRow(t.by)) { const o: TimeBy = t.by === 'day' ? 'week' : t.by === 'week' ? 'month' : t.by === 'month' ? 'week' : 'month'; return { id: [`Kalau per ${DAYS_ID[o]}?`, flip[0]], en: [`And by ${KIND[o][0]}?`, flip[1]] } } if (t.by === 'broker') return { id: [t.clients ? 'Kalau semua investor?' : 'Kalau investor asing saja?', flip[0]], en: [t.clients ? 'And all clients?' : 'And foreign clients alone?', flip[1]] };
-  if (t.by === 'case') return { id: ['Tampilkan sahamnya', ...(t.and === 'sector' ? [] : ['Kalau per sektor?'])], en: ['Show the stocks', ...(t.and === 'sector' ? [] : ['And by sector?'])] };
-  const can = x.vals.some(v => !v.w && !v.price), counts = x.vals.every(v => v.own); if (t.by === 'stock') return { id: [...(can && x.of > 5 && !a.uni.sec.length && !a.uni.ind.length ? ['Kelompokkan per sektor'] : []), ...(can && x.of > 1 ? ['Rata-rata semuanya'] : []), flip[0]], en: [...(can && x.of > 5 && !a.uni.sec.length && !a.uni.ind.length ? ['Group them by sector'] : []), ...(can && x.of > 1 ? ['The average of all'] : []), flip[1]] };
-  return t.by === 'all' ? { id: ['Kalau per sektor?', 'Kalau per saham?'], en: ['And by sector?', 'And by stock?'] } : { id: [t.by === 'sector' ? 'Kalau per industri?' : 'Kalau per sektor?', ...(counts ? [] : ['Pakai median']), flip[0]], en: [t.by === 'sector' ? 'And by industry?' : 'And by sector?', ...(counts ? [] : ['Use the median']), flip[1]] };
-}
+const nextOf = (x: Made, t: FreeAsk, a: Ask): Record<'id' | 'en', string[]> => wordsOf(freeChips(t, a, { joins: x.vals.some(v => !v.w && !v.price), counts: x.vals.every(v => v.own), of: x.of }));

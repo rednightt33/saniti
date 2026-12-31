@@ -1,7 +1,7 @@
 /* An answer that is a table, not a list of stocks (UD989 phase 2, UD1001; the user 2026-12-28: "Ya, desain wise sudah oke"): figures by sector, some stocks through time as a plain sheet in blue and red ("Dibuat kayak versi Excel", "Kita pakai biru dan merah"),
    the months of the year, and what is unusual. The figures are the service's (apps/screener-table src/tables.ts); the sentence above them is worked out of them by table-words.ts, no word of it is the model's. No DOM (tests/tables.test.ts). */
 import { cls, int, num, pct, price } from '../../shared/fmt.ts';
-import { BULAN, MON, MONTH, NAMES, NONE, best, flow, money, moves, share, sides } from './table-words.ts';
+import { MON, MONTH, NAMES, NONE, best, flow, money, moves, share, sides } from './table-words.ts';
 import { companyName } from '../../shared/company-name.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import type * as Panes from './panes.ts';
@@ -110,12 +110,8 @@ export function under(m: Tabled): string {
 }
 /** up to three stocks a line of the history shows, as the server writes them down (app/ai_screener_history.py) */
 export const named = (m: Pick<Tabled, 'data'> & Partial<Pick<Tabled, 'ask'>>): string[] => { const x = m.data; return (x.shape === 'groups' ? (x.rows[0]?.first ?? []).map(y => y[0]) : x.shape === 'months' ? x.names ?? (x.stocks ?? []).map(r => r.t) : x.shape === 'time' || x.shape === 'figures' && !x.by && !x.kind ? x.rows.map(r => r.t) : x.shape === 'figures' ? m.ask?.uni?.only ?? [] : x.stocks.map(r => r.t)).slice(0, 3) };
-/** what a person is likely to ask next of it */
-export function follow(m: Tabled): string[] {
-  const x = m.data; if (x.shape === 'figures') return x.next[m.language];
-  const bank = m.ask.uni.ind?.includes('Banks') ? [] : ['Yang bank saja'], low = m.table.order === 'lowest'; if (x.shape === 'groups') return [...(x.by[0] === 'sector' ? ['Kalau per industri?'] : x.by[0] === 'investor' ? [] : ['Kalau per sektor?']), low ? 'Yang paling tinggi' : 'Yang paling rendah', ...(x.by[0] !== 'investor' && x.figures.length && !m.table.first ? ['Saham apa penyebabnya?'] : [])]; if (x.shape === 'time') return [...(/^(fnet|FL11|FL23|FL56|I17)$/.test(x.figures[0].i) ? [x.every === 'month' ? 'Kalau per minggu?' : 'Kalau per bulan?'] : []), ...(m.ask.uni.only?.length ? [] : bank)]; if (x.shape === 'unusual') return [...bank, 'Yang likuid saja'];
-  return x.month ? [low ? `Yang biasanya naik di bulan ${BULAN[x.month - 1]}` : `Yang biasanya turun di bulan ${BULAN[x.month - 1]}`, ...bank] : ['Saham yang biasanya naik di Januari', 'Kalau IHSG saja?'];
-}
+/** what a person is likely to ask next of it: written by the service, which knows what each of them means and answers it without a model (apps/screener-table src/chips.ts, EXEC UD1140) */
+export const follow = (m: Tabled): string[] => m.data.next?.[m.language] ?? [];
 /** the stocks of a row that was pressed, as a screen: those of the sector, the highest of its figure first */
 export function screenOf(m: Tabled, name: string): { q: string; ask: any } | null {
   const x = m.data; if (x.shape !== 'groups') return null; const r = x.rows.find(y => y.name === name), k = ({ sector: 'sec', industry: 'ind', index: 'idx', group: 'grp' } as Record<string, string>)[x.by[0]]; if (!r || !k) return null; const f = m.table.figures[0], id = m.language === 'id', low = m.table.order === 'lowest'; const c = f && !x.figures[0].same && (({ last: _, every: _1, how: _2, ...y }) => y)(f as any);

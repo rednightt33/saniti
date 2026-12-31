@@ -140,7 +140,7 @@ async function changed(said: Said, q: string, last: Turn, S: Screener, cat: Cat,
   if (f.cases && f.by !== 'stock' && !figures.length && !cols.some(c => c.case !== undefined || 'n' in c)) cols = [...kindsOnly(f.by, f.cases, !!f.and)!, ...cols].slice(0, MOST_COLS);
   const at = sort ? cols.indexOf(sort) : -1; if (at >= 0) f.sort = at; else delete f.sort; if (!f.low) delete f.low; const out = done(ask, { ...f, cols }, S, q);
   // the answer above once more is no answer to what goes on from it. "Tampilkan sahamnya" says what is meant by itself; anything else is asked once more
-  const as = (x: Freed) => JSON.stringify([x.ask, x.table]); if (as(out) !== as(done(base0.ask, base0.free, S, q))) return out;
+  const as = (x: Freed) => JSON.stringify([x.ask, x.table]); if (as(out) !== as(done(base0.ask, base0.free, S)) /* as it stood, without what the question says of whose clients: "kalau investor asing saja" changes it (ERRORS M1876) */) return out;
   if (!stocks && base0.free.by !== 'stock' && base0.free.by !== 'broker' && asksStocks(q)) return changed(said, q, last, S, cat, heard, day, over, cases, again, true);
   if (!again && !ONCE_MORE.test(q)) throw new Refused('same', 'That is the table above as it stands: nothing of it changes. Write what the question changes of it: other rows in by ("stock" for the stocks themselves), a column, a figure\'s how, the order, the stocks. Where it asks for something else write same false and the whole answer; where it does ask for the same table, the same answer again.'); return out;
 }
