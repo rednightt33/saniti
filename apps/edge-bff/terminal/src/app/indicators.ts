@@ -54,7 +54,7 @@ import { longDay } from '../ui/calendar';
 import { fits, inputsOf, lacking, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { mergeSaved } from '../data/savedList';
 import { newPaneId } from '../data/drawingsApi';
-import { AxisNames, LANE_NAMES, StripSeries, STRIP_PANE_PX } from './stripSeries';
+import { AxisNames, LANE_NAMES, RowNames, StripSeries, STRIP_PANE_PX } from './stripSeries';
 import * as Heat from './heat';
 import { refusedAs, volatileMarket, volatileStock, type Refused, type VolatileMarket, type VolatileStock } from '../data/volatile';
 import { followPointer, viewFollower } from './viewFollow';
@@ -731,7 +731,7 @@ export function initIndicators(ctx: Ctx) {
         return mine.length > 0 } })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
-  DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });
+  if(ctx.M.mode !== 'live') DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });   // the fixture's old list only (ERRORS M1858)
 
   /* ---- instances ---- */
   const KEY = 'ml.ind.v1', list = [];
@@ -1212,7 +1212,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.def.pane !== 'sub' || !inst.series) return;
     const el = inst.series.getPane().getHTMLElement(); if(!el) return;
     const er = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), top = er.top - sr.top + 6;
-    inst.row.style.top = top + 'px';
+    inst.row.style.top = top + 'px'; { const k = inst.row.querySelector(':scope > .ind-k'); if(k) inst.titlePx = parseFloat(getComputedStyle(k).fontSize) || 10 }
     /* EXEC-TERMINAL-LOOK-3: the row reaches the y-axis, so its filters sit on the right (as the Flow Timeline's); the
        chevron is centred over the axis */
     let axis = 60; try { axis = chart.priceScale('right', inst.series.getPane().paneIndex()).width() || 60 } catch(e) { /* default */ }
@@ -1278,6 +1278,8 @@ export function initIndicators(ctx: Ctx) {
   const chevronOn = (inst): { foot: number; room: number } | null => { const b = inst.foldBtn as HTMLElement | null, el = inst.series?.getPane?.()?.getHTMLElement?.(); if(!b || !el || !b.offsetHeight) return null;
     let w = 0; try { w = chart.priceScale('right', inst.series.getPane().paneIndex()).width() } catch(e) { /* no such scale */ }
     const r = b.getBoundingClientRect(), p = el.getBoundingClientRect(); return w < 62 || inst.foldOff ? null : { foot:r.bottom - p.top + 4, room:r.left - (p.right - w) } };     // a narrow axis has it over the plot (placeRow)
+  /** the same for the arrow itself, without the button round it: a name of a row may stand beside it */
+  const chevronInk = (inst): { foot: number; room: number } | null => { const c = chevronOn(inst), s = c && inst.foldBtn.querySelector('svg')?.getBoundingClientRect(), b = s && inst.foldBtn.getBoundingClientRect(); return s && b ? { foot:c!.foot - 2 - (b.bottom - s.bottom), room:c!.room + s.left - b.left - 3 } : c };
   const tickCtx = document.createElement('canvas').getContext('2d');
   const tickWidth = (text: string): number => { const f = (chart.options() as any).layout; tickCtx!.font = `${f?.fontSize || 12}px ${f?.fontFamily || 'Inter, sans-serif'}`; return tickCtx!.measureText(text).width + 12 };   // with the axis' padding before it
   const clearTicks = (inst, fmt: (v: number) => string, series: () => any, left = false) => (vs: readonly number[]) => {
@@ -1287,8 +1289,10 @@ export function initIndicators(ctx: Ctx) {
   };
   /* what makes the series (data/plotKey.ts): a change rebuilds them */
   /* registry indicators: one chart series per plotted output (state outputs only drive colours) */
-  /** the names of the rows bars stand in (`base`), each at its row's middle: the first row on top */
-  const rowNames = (inst, o) => o.axisNames.map((name: string, k: number) => [name, () => inst.parts.find(pt => pt.o === o)?.series.priceToCoordinate(o.base + .4 - k) ?? -99] as const);
+  /** the names of the rows bars stand in (`base`), each at its row's middle: the first row of an output on top */
+  const rowNames = (inst) => (): [string, number | null][] => inst.parts.flatMap(pt => (pt.o.axisNames || []).map((name: string, k: number): [string, number | null] => [name, pt.series?.priceToCoordinate(pt.o.base + .4 - k) ?? null]));
+  /** the letters of an indicator's title, never larger than the axis' own, for what is written beside its rows (read where the title is placed, never while drawing) */
+  const titleFont = (inst) => ({ px:Math.min(12, inst.titlePx || 10), family:(chart.options() as any).layout?.fontFamily || 'Inter, sans-serif' });
   function buildParts(inst, intoPane?: number) {
     const r = inst.def.reg, panel = r.zone === 'panel';
     const scale = r.zone === 'overlay' ? 'left' : r.zone === 'volume' ? 'volume' : 'right';
@@ -1319,7 +1323,7 @@ export function initIndicators(ctx: Ctx) {
          output marks; or, with the Style "column", that candle's column tinted (a full-height bar on a scale of its own) */
       else if(o.r === 'bubble') inst.parts.push({ o, kind:'bubble', series:mk0(L.HistogramSeries, { priceScaleId:'bubble-col', lastValueVisible:false, priceLineVisible:false,
         priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }), plugin:null });
-      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:o.base ?? 0 }) }), o.axisNames && inst.parts.at(-1).series.attachPrimitive(new AxisNames(rowNames(inst, o), axisInk, () => drawn(inst)));      // `base`: bars that stand in a row of their own, one over the other, each row named on the axis
+      else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:o.base ?? 0 }) }), o.axisNames && inst.parts.filter(pt => pt.o.axisNames).length === 1 && inst.parts.at(-1).series.attachPrimitive(new RowNames(rowNames(inst), axisInk, () => drawn(inst), () => titleFont(inst), () => chevronInk(inst)));      // `base`: bars that stand in a row of their own, one over the other, each row named on the axis
       /* EXEC-RP-LOOK-2 C (user 2026-11-08: "Strip panas satu baris hanya untuk FL26"): one cell per candle at a fixed height,
          its colour the direction and its strength the value's size; the value itself is read in the legend */
       /* UD665: or a block per run in two lanes, the lanes named on the axis (Buy, Sell); the figure is read in the legend too */

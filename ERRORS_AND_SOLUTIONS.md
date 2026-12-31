@@ -28630,6 +28630,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1859 — The names beside the rows of Exhaustion and Breakout Quality were larger than the pane's title, and in a low pane stood on another row (found 2026-12-31 by the user, with a picture; fixed in `780cb01d0`, on the beta; tested by its author only)
+
+- **Symptom:** the user, on a share's Breakout V2: "fontnya bisa dibuat lebih proper lagi dari sisi font size"; "HAKA/HAKI" cut by the fold arrow. Measured in a pane of 140 px: the seven names 0, 2.5, 4, 6, 8, 5 and 7.5 px off their rows of 15 px, so "Foreign joins" was read beside the row of the retest.
+- **Verified root cause:** the names were labels of the price axis (`AxisNames`): in the letters of its figures (12 px; the title has 10), and as high as a badge (17 px). lightweight-charts pushes such labels apart where they would touch, which rows lower than 17 px always do.
+- **General class:** words that belong to a place drawn by a part that may move them.
+- **Solution (permanent):** `RowNames` (`stripSeries.ts`) draws all names of a pane itself: as large as the title (at most the axis' 12 px, on a phone), each on the middle of its row; one that has no room is left out, never moved; beside the arrow a name keeps the room up to the arrow itself.
+- **Covers:** the coin's and the share's Exhaustion and Breakout Quality. **Not:** "Buy"/"Sell" of Net Flow Streak's blocks and "Oversold"/"Overbought" of EDGE Volatile's heat, two names far apart, still in the axis' letters.
+- **Verified:** `derivatives_check.mjs` path 26 reads the letters and the rows from the drawing at 270 and 140 px (at most 1 px off; the build before fails on size and on place); `strip_blocks.test.ts` (`placed`).
+- **Lesson:** a name beside a drawing is measured against what it names, also in the lowest pane the reader can make.
+
+### M1858 — "Exhaustion could not be added" on XMRUSDT: a coin's three indicators that a share has too could not be added from the Indicators window (found 2026-12-31 by the user, with pictures; fixed in `780cb01d0`, on the beta; tested by its author only)
+
+- **Symptom:** the user, on XMRUSDT: "Saya menambahkan indikator exhaustion, tapi kok nggak bisa ditambahin? Di crypto. Breakout quality juga". Absorption too. On the beta since `400eaf4ad` (Exhaustion, 02:53 UTC) and `37961e9fb` (the other two, 05:50 UTC). Not on the live site, which has none of them. One already on the chart stayed and was drawn.
+- **Verified root cause:** the window looked an indicator up by its name (`Ind.byName`, `indicators.ts`), a list where the last of two with one name wins: the share's (FL901, FL902, FL903) stood after the coin's (DV20, DV21, DV16). A coin cannot have a share's indicator, so nothing was added. On the beta's build: 3 of a coin's 87 rows refused, 0 of a share's 128.
+- **General class:** a thing found by the name it shows; a second one with that name takes its place. The count "1 on chart" was read the same way.
+- **Solution (permanent):** the window adds and counts a row by the id the chart holds it under (`chartId`, `indMenu.ts`). The list by name is made for the fixture's old popover alone.
+- **Covers:** any two indicators of one name, on any instrument. **Searched for elsewhere:** presets, layouts, alerts, the Screener and the Backtest find an indicator by its id. **Not:** the names themselves stay the same for a coin and a share, as decided with the user.
+- **Why it was not seen:** the checks put an indicator on the chart by a saved list and read only that the menu lists it; nobody pressed Add on a coin after the share's came.
+- **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
+- **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
+
 ### M1857 — A strategy that goes to another AI trader would have lost the tests it stands on (found 2026-12-31 by EXEC-AI-TRADER before the strategies of Claude 4 went to Claude 7; fixed in `a9580ff68`)
 
 - **Symptom (none seen, found in the code before the move):** the journal would have said "Never tested coin by coin", and EDGE's count would no longer have known which dates a rule had seen when it was picked.
