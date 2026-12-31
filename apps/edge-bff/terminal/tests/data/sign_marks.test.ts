@@ -1,6 +1,6 @@
 /* The count on the price (app/signMarks.ts, UD1096): where a mark stands, that it covers no candle and no other mark, the room the scale leaves, and what is drawn in each style */
 import { describe, expect, it } from 'vitest';
-import { halfWidths, markHeight, SignMarks, type SignMark } from '../../src/app/signMarks';
+import { halfWidths, markHeight, nameAt, SignMarks, type SignMark } from '../../src/app/signMarks';
 
 const bars = Array.from({ length:40 }, (_, i) => ({ high:100 + (i % 7) * 2 + 3, low:100 - (i % 5) * 2 - 3 })), y = (p: number) => 400 - 2 * p;
 function on(marks: SignMark[], look: any, spacing = 10, data: any[] = bars) {
@@ -41,6 +41,15 @@ describe('a count on the price', () => {
     const back = lines([{ ...base, retest:{ at:14, ok:true } }]); expect(back.filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✓']); expect(back.some(c => c[0] === 'lineTo' && c[1] === 145)).toBe(true); expect(back.filter(c => c[0] === 'arc').map(c => c.slice(1, 3))).toEqual([[145, 200.5]]);
     expect(lines([{ ...base, end:-1, retest:{ at:5, ok:false } }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✕']); expect(lines([{ ...base, end:0, next:'Resistance 100' }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['Resistance 100']);
     expect(lines([{ ...base, from:60, to:70 }]).filter(c => c[0] === 'lineTo')).toEqual([]);
+  });
+  it('the name of a level not broken yet stands beside the broken levels, their ends and the badges, not under them (KS-08, ERRORS M1833)', () => {
+    expect(nameAt(50, 100, 80, true, 400, [])).toEqual([50, 95]); expect(nameAt(50, 100, 80, false, 400, [])).toEqual([50, 112]); expect(nameAt(390, 100, 80, true, 400, [])).toEqual([320, 95]);
+    expect(nameAt(390, 100, 80, true, 400, [[330, 60, 350, 92]])).toEqual([246, 95]);      // a badge at the chart's edge: before it
+    /* a dashed line and its tick through the first place: behind them; to the edge of the chart: on the other side of its own line; everything taken: where it always stood */
+    expect(nameAt(50, 100, 80, true, 400, [[20, 88, 90, 93]])).toEqual([94, 95]); expect(nameAt(50, 100, 80, true, 400, [[20, 88, 400, 93]])).toEqual([50, 112]); expect(nameAt(50, 100, 80, true, 400, [[0, 0, 400, 300]])).toEqual([50, 95]);
+    /* drawn after the others, whatever their order */
+    const { p, paint } = on([{ i:4, v:-2, color:'red' }], BADGE); p.set([{ i:4, v:-2, color:'red' }], BADGE as any, [{ from:4, to:39, price:100, color:'grey', strong:false, end:0, up:true, next:'Resistance 100' }, { from:2, to:10, price:103, color:'red', strong:false, end:1 }]); const calls = paint() as any[], word = calls.findIndex(x => x[0] === 'fillText' && x[1] === 'Resistance 100'), tick = calls.findIndex(x => x[0] === 'lineTo' && x[1] === 105 + 6 + 3.5);
+    expect(tick).toBeGreaterThan(-1); expect(word).toBeGreaterThan(tick); expect(calls[word][2]).toBeGreaterThanOrEqual(5 + 10 * 10 + 11);
   });
   it('the marks of a second indicator stand beyond those of the first where they would lie on them, and only there; the scale leaves room for both, and the first gone they come back', () => {
     const series: any = { dataByIndex:(i: number) => bars[i] ?? null, priceToCoordinate:y }, chart: any = { timeScale:() => ({ getVisibleLogicalRange:() => ({ from:0, to:40 }), options:() => ({ barSpacing:10 }), logicalToCoordinate:(i: number) => 5 + i * 10 }) }, put = (marks: SignMark[]) => { const p = new SignMarks(); p.attached({ chart, series, requestUpdate:() => {} } as any); p.set(marks, BADGE as any); return p };

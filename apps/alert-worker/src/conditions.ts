@@ -43,7 +43,7 @@ import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { ty
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
-import { contractEvent, contractLabel, contractRunning, readsContract } from './contract.ts';
+import { contractEvent, contractLabel, contractRunning, readsContract, readsDay, readsShare } from './contract.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 
 export const MAX_CONDITIONS = 5;
@@ -90,7 +90,8 @@ export function readsGap(x: unknown): boolean {
 export function readsBars(x: unknown): boolean {
   if (Array.isArray(x)) return x.some(readsBars);
   if (!isObj(x)) return false;
-  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern' || x.kind === 'contract') return true;
+  if (x.kind === 'contract') return !readsDay(x);                      // a share's that reads the day's files is read as a Flow series
+  if (x.kind === 'price' || x.kind === 'indicator' || x.kind === 'pattern') return true;
   if (x.kind === 'flow') return false;
   return Object.values(x).some(readsBars);
 }
@@ -300,10 +301,11 @@ export function withoutDrawing(x: unknown): unknown {
   return out;
 }
 
-/** EXEC-COIN-ALERTS: what the ticker's market has. A coin has no brokers and is not measured against IHSG; a share has no perpetual contract. */
+/** EXEC-COIN-ALERTS: what the ticker's market has. A coin has no brokers and is not measured against IHSG; a share has no perpetual contract, and its own indicators (FL902) no coin. */
 function ofMarket(x: unknown, field: string, asset: boolean): void {
-  if (!asset) { if (readsContract(x)) bad(field, `${field}: a futures indicator belongs to a coin; a stock has none (right on a stock: {"kind": "indicator", "indicator": "I13", "output": "rsi"}).`); return }
+  if (!asset) { let futures = false; walkRefs(x, field, v => { futures ||= v.kind === 'contract' && !readsShare(v) }); if (futures) bad(field, `${field}: a futures indicator belongs to a coin; a stock has none (right on a stock: {"kind": "indicator", "indicator": "I13", "output": "rsi"}).`); return }
   walkRefs(x, field, (v, f) => {
+    if (v.kind === 'contract' && readsShare(v)) bad(`${f}.indicator`, `${f}: ${String(v.indicator)} is counted on a stock's days; a coin has its own (right on a coin: {"kind": "contract", "indicator": "DV21", "output": "new_up", "params": {}}).`);
     if (v.kind === 'flow') bad(`${f}.metric`, `${f}: ${String(v.metric)} reads the brokers of a stock; a coin has none (right on a coin: {"kind": "contract", "indicator": "DV10", "output": "is_xl", "params": {}} or a price indicator).`);
     if (v.kind === 'transform' && INDEXED.has(String(v.fn))) bad(`${f}.fn`, `${f}: ${String(v.fn)} compares with IHSG, which a coin is not measured against.`);
   });
@@ -334,12 +336,12 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     if (!isObj(c) || (c.kind !== 'test' && c.kind !== 'drawing')) return bad(`${field}.kind`, `${field} is {"kind": "test", "test": {...}} or {"kind": "drawing", "subject": ..., "op": ..., "drawing": {...}}.`);
     if (c.kind === 'test') {
       const test = checkAlertTest(appearsOf(c.test), field, limits);
-      flow ||= flowRefs(test, `${field}.test`).length > 0;
+      flow ||= flowRefs(test, `${field}.test`).length > 0 || readsDay(test);
       bars ||= testReadsBars(test, limits);
       return { kind: 'test', test };
     }
     const subject = checkSubject(c.subject, `${field}.subject`, limits);
-    flow ||= flowRefs(subject, `${field}.subject`).length > 0;
+    flow ||= flowRefs(subject, `${field}.subject`).length > 0 || readsDay(subject);
     bars ||= testReadsBars({ kind: 'state', lhs: subject, op: 'gt', rhs: { value: 0 } }, limits);
     const d = c.drawing as Record<string, unknown> | undefined;
     if (!isObj(d) || typeof d.set_id !== 'string' || typeof d.drawing_id !== 'string')
@@ -366,7 +368,7 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     everything it computed for its alerts stayed (the load test of 2026-12-18: the heap it held). */
 export function releaseCalc(c: Calc): void {
   c.memo.clear(); c.seriesMemo.clear(); c.flowMemo.clear();
-  SERIES_OF.delete(c); DATA_DAYS.delete(c);
+  SERIES_OF.delete(c); for (const m of DATA_DAYS) m.delete(c);
   // the Flow lines computed for them are in the shared memo; the rankings they were computed from go
   if (c.meta.flowShare) trimFlowShare(c.meta.flowShare);
 }
@@ -385,17 +387,18 @@ export function currentOnlyIn(r: ResolvedSeries): boolean {
 }
 
 /** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. One array per Calc,
-    shared by its alerts (never written after it is made). */
-const DATA_DAYS = new WeakMap<Calc, Uint8Array>();
-export function dataDaysOf(c: Calc): Uint8Array {
-  let out = DATA_DAYS.get(c);
+    shared by its alerts (never written after it is made). `trade`: for an alert that reads HAKA/HAKI too (contract.ts readsDay), the ones with both: the two files of a day are published apart, and a day read
+    with one of them would be passed over without a value, for good */
+const DATA_DAYS = [new WeakMap<Calc, Uint8Array>(), new WeakMap<Calc, Uint8Array>()];
+export function dataDaysOf(c: Calc, trade = false): Uint8Array {
+  let out = DATA_DAYS[+trade].get(c);
   if (out) return out;
   const dates = c.meta.dates ?? [], cols = c.meta.broker?.columns;
   out = new Uint8Array(dates.length);
-  DATA_DAYS.set(c, out);
+  DATA_DAYS[+trade].set(c, out);
   if (!cols) return out;
-  const have = new Set(cols.dates);
-  for (let i = 0; i < dates.length; i++) out[i] = +have.has(dates[i]);
+  const have = new Set(cols.dates), both = trade ? new Set(c.meta.broker?.trade?.dates ?? []) : have;
+  for (let i = 0; i < dates.length; i++) out[i] = +(have.has(dates[i]) && both.has(dates[i]));
   return out;
 }
 

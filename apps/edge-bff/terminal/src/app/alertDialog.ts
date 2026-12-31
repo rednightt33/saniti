@@ -5,7 +5,7 @@
    the Terminal's own dropdown (ui/select.ts). Esc closes it and the focus goes back to what opened it. */
 import { alertsApi } from '../data/alertsApi';
 import type { Alert, AlertBody, AlertTimeframe, Condition, Notify, Schedule, Trigger } from '../data/alertsApi';
-import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, bandsFit, bandsOff, channelPair, crossOff, crossesOneWay, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, isPriceField, isPriceLevel, levelsOf, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, openingOn, preferred, repeats, running, signalCondition, splitTitle, valueWords, withSrc } from './alertModel';
+import { LINE_GROUPS, OUTPUT_GROUPS, PLACEHOLDERS, PLACEHOLDER_WORDS, CHANNEL_OPS, MOVE_OPS, GAP_OPS, GAP_UNITS, GAP_N, bandsFit, bandsOff, channelPair, crossOff, crossesOneWay, defaultMessage, drawingCondition, drawingOps, gapBars, gapLineLabel, isPriceField, isPriceLevel, levelsOf, lineCondition, lineName, lineOps, messageOf, messageParts, messageWords, atTheClose, ofTheDay, openingOn, preferred, repeats, running, signalCondition, splitTitle, valueWords, withSrc } from './alertModel';
 import type { BandSide, Bands, GapUnit, LineOp, MessagePart, OutputKind, Placeholder, Source, Target } from './alertModel';
 import { say } from '../ui/dialogs';
 import { floatDialog } from '../ui/floatDialog';
@@ -177,7 +177,6 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     return ids.some(id => (byId.get(id) ?? bandById.get(id)?.line)?.flow) })());
   const flowNow = () => srcFlow() || lineFlow();
   const called = o.label ?? codeText(o.ticker);              // a coin by the name of its chart (BTCUSDT), as its messages call it
-  const isFutures = (s: Source | undefined) => s?.kind === 'contract';
   const words1 = (v: number, unit: string | null | undefined) => unit === 'price' && o.price && Number.isFinite(v) ? o.price(v) : valueWords(v, unit);
   let tf: AlertTimeframe = o.edit?.timeframe ?? o.timeframe, trigger: Trigger = o.edit?.trigger ?? 'bar';
   // ERRORS I-04: an edited alert's expiry shows its own date (WIB) and is sent back as stored unless the date is changed
@@ -666,7 +665,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     body.appendChild(Object.assign(document.createElement('p'), { className: 'al-foot-note', textContent: 'Outside the schedule nothing is sent; the alert still checks and keeps its record.' }));
   }
 
-  const futuresNow = () => o.edit ? JSON.stringify(o.edit.conditions).includes('"kind":"contract"') : conds.some(c => [c.src, c.target, c.upper, c.lower].some(id => isFutures(byId.get(id)?.source)));
+  const read = () => o.edit ? o.edit.conditions : conds.flatMap(c => [c.src, c.target, c.upper, c.lower].map(id => byId.get(id)?.source));
+  const futuresNow = () => atTheClose(read());
+  /** one of them is told by a share's prices alone (lab/shares): read at the close of a day, a week or a month, whatever the chart's candles are */
+  const shareNow = () => atTheClose(read(), true), LONG: AlertTimeframe[] = ['1D', '1W', '1M'];
   let paints = 0, dirty = false, twice = false;
   back.addEventListener('input', () => { dirty = true }, true);     // ERRORS I2-04: a typed value or name counts too
   // ERRORS M1027: a refusal is about what the dialog held when it was sent; it goes with the next change, typed or chosen
@@ -687,7 +689,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     head.innerHTML = headHTML; head.classList.remove('al-subhead'); ok.textContent = o.edit ? 'Save' : 'Create'; cancelBtn.textContent = 'Cancel';
     // box 2: "BBCA, 15m"; box 5: "BBCA · Flow" (a Flow alert reads the day's broker data, not the chart's bars)
     // ALERT_LINE_GAP_MOCKUP box 1: a price against a Flow line reads the chart's bars ("BBCA, 1D"), only a Flow series "· Flow"
-    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${called}, ${o.edit?.timeframe ?? tf}`;
+    (head.querySelector('.al-sym') as HTMLElement).textContent = (o.edit ? ofTheDay(o.edit.conditions) && !o.edit.line_alert : srcFlow()) ? `${o.ticker} · Flow` : `${called}, ${o.edit?.timeframe ?? tf}`;
     body.innerHTML = '';
     const grid = document.createElement('div'); grid.className = 'al-grid'; body.appendChild(grid);
     const cell = (label: string, el: HTMLElement, mid = true) => {
@@ -713,19 +715,21 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       cell('Condition', stack, false);
     }
     // a Flow condition reads daily broker data: the interval is daily and the trigger once or once per bar
-    const flow = o.edit ? o.edit.timeframe === '1D' && o.edit.conditions.some(c => JSON.stringify(c).includes('"kind":"flow"')) : flowNow();
+    const flow = o.edit ? o.edit.timeframe === '1D' && ofTheDay(o.edit.conditions) : flowNow();
     if (flow) { tf = '1D'; if (trigger !== 'once' && trigger !== 'bar') trigger = 'bar' }
     /* UD343 (boxes 2, 3 and 5): the interval is the chart's ("Same as chart") unless changed; a drawing's is the chart's, fixed
        (its line is drawn on that chart); a Flow condition's is daily, fixed, before the drawing's (ERRORS I2-05: a line on a
        Flow pane of a weekly chart showed the chart's and sent 1W, which the server refuses) */
+    const share = shareNow(), long = LONG.includes(o.timeframe); if (share && !o.edit && !LONG.includes(tf)) tf = '1D';
     if (!o.edit) {
       if (flow && srcFlow()) cell('Interval', fixedBox('Daily', 'broker data'));
       // a price against a Flow line: daily, in the interval's own list (ALERT_LINE_GAP_MOCKUP box 1, "Same as chart" on a daily chart)
       else if (flow) cell('Interval', pick([o.timeframe === '1D' ? { v: '1D', t: 'Same as chart', sub: words('1D'), side: words('1D') } : { v: '1D', t: 'Daily' },
         { v: '#daily', t: 'A Flow line is published once a day: the alert reads the daily bar.', foot: true }], '1D', 'Interval', () => {}, 'al-sel al-tf'));
       else if (conds[0].drawing) { tf = o.timeframe; cell('Interval', fixedBox('Same as chart', words(o.timeframe))) }
-      else cell('Interval', pick([{ v: o.timeframe, t: 'Same as chart', sub: words(o.timeframe), side: words(o.timeframe) },
-        ...TIMEFRAMES.filter(x => x.v !== o.timeframe && (x.v !== '30m' || isAssetCode(o.ticker))).map(x => ({ v: x.v, t: x.t }))], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
+      else cell('Interval', pick([...(share && !long ? [] : [{ v: o.timeframe, t: 'Same as chart', sub: words(o.timeframe), side: words(o.timeframe) }]),
+        ...TIMEFRAMES.filter(x => (x.v !== o.timeframe || share && !long) && (x.v !== '30m' || isAssetCode(o.ticker)) && (!share || LONG.includes(x.v as AlertTimeframe))).map(x => ({ v: x.v, t: x.t })),
+        ...(share ? [{ v: '#long', t: 'A breakout of a share is counted on its days, also on an intraday chart.', foot: true }] : [])], tf, 'Interval', v => { tf = v as AlertTimeframe; paint() }, 'al-sel al-tf'));
     }
     if (flow) {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
@@ -739,9 +743,10 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       cell('', n);
     }
     /* EXEC-COIN-ALERTS: a futures figure is whole when its candle has closed and its last reading has come: said, for a price condition is read while the candle runs */
-    if (futuresNow()) {
+    if (futuresNow() && !flow) {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
-      (n.lastChild as HTMLElement).textContent = 'Checked when a candle has closed, usually within 2 minutes: a futures figure is whole only then. So is the price beside it.'; cell('', n);
+      (n.lastChild as HTMLElement).textContent = share ? 'Checked when the candle has closed (a day at 16:30): a breakout is a close beyond the level. So is the price beside it.'
+        : 'Checked when a candle has closed, usually within 2 minutes: a futures figure is whole only then. So is the price beside it.'; cell('', n);
     }
     /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
        words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
@@ -749,7 +754,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'al-hr' }));
     /* a futures figure is whole when its candle has closed: "Once per bar" would be read at the close too, and "Once per minute" fire once per candle
        (ERRORS M1777). The server refuses the last */
-    const futures = futuresNow();
+    const futures = futuresNow() && !flow;
     // UD1071 (the user 2026-12-30: "Ok agree"): of the last price, one that only touched the level counts, but for a close (apps/alert-worker/src/touch.ts)
     const priced = !futures && (o.edit ? JSON.stringify(o.edit.conditions).includes('"field":"close"') : conds.some(c => { const s = byId.get(c.src)?.source; return s?.kind === 'price' && s.field === 'close' }));
     if (futures && trigger !== 'once') trigger = 'bar_close';
@@ -757,7 +762,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why
     const trigOpts: PickOpt[] = TRIGGERS.filter(x => futures ? x.v === 'once' || x.v === 'bar_close' : !flow || x.v === 'once' || x.v === 'bar').map(x => ({ v: x.v, t: x.t, icon: TRIGGER_ICONS[x.v], hint: flow && x.v === 'bar' ? 'Here: at most once a day' : x.hint + (!priced ? '' : x.v === 'bar_close' ? '. A wick does not count' : '. A touch counts') }));
     if (flow) trigOpts.push({ v: '#why', t: 'Once per bar close and Once per minute are not offered: broker data comes once a day.', foot: true });
-    if (futures) trigOpts.push({ v: '#why', t: 'Once per bar and Once per minute are not offered: a futures figure is whole when its candle has closed.', foot: true });
+    if (futures) trigOpts.push({ v: '#why', t: share ? 'Once per bar and Once per minute are not offered: a breakout is known when its candle has closed.' : 'Once per bar and Once per minute are not offered: a futures figure is whole when its candle has closed.', foot: true });
     cell('Trigger', pick(trigOpts, trigger, 'Trigger', v => { trigger = v as Trigger; paint() }, 'al-setv al-trig'));
     // UD343 (box 6): each expiration with the moment it ends (WIB)
     const now = new Date(), endOf = (v: string) => { const t = expiryOf(v, expDate, now); return t ? WIB_END.format(new Date(t)) + (isAssetCode(o.ticker) ? ' WIB' : '') : '' };   // box 6: "Thu 17 Dec, 23:59"; a coin's chart is in UTC, so its clock is named (A5-4-F9)

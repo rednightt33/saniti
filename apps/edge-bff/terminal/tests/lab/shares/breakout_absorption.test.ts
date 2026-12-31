@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { flowRows, tradeFlow } from '../../../src/calc/flow';
 import '../../../src/calc/edgeIndicators';
 import '../../../src/app/lab/deriv/index';
+import { hasAlertKind } from '../../../src/app/alertModel';
 import { flowLab } from '../../../src/app/flowLab';
 import { FLOW_REG, flowRegWithLab, historyNeed } from '../../../src/app/flowIndicators';
 import { levels } from '../../../src/app/lab/deriv/levels';
 import { shareAbsorption } from '../../../src/app/lab/shares/absorption';
 import { shareBreakout } from '../../../src/app/lab/shares/breakout';
+import { shareExhaustion } from '../../../src/app/lab/shares/exhaustion';
+import { said as exhaustedSays } from '../../../src/app/lab/shares/index';
 import { ABSORB_DRAWN, absorbSays, BREAK_DRAWN, breakSays, compute } from '../../../src/app/lab/shares/breakoutAbsorption';
 
 const N = 520, rnd = (() => { let s = 97; return () => (s = s * 16807 % 2147483647) / 2147483647 })(), g = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.2832 * rnd());
@@ -61,10 +64,18 @@ describe('Absorption of a share', () => {
   });
 });
 
+describe('on a phone', () => {
+  it('each pane says one thing, short enough for the 85 px beside its filters at 360 px: 13 letters (KS-01, ERRORS M1834)', () => {
+    const was = (globalThis as any).document; (globalThis as any).document = { documentElement:{ classList:{ contains:(x: string) => x === 'ind-narrow' } } }; const seen = new Set<string>();
+    try { const b = brk(), a = shareAbsorption(days(), PA), e = shareExhaustion(days(), firsts('FL901')); close.forEach((_, i) => { for (const t of [breakSays(b, i, PB), absorbSays(i, a, PA), exhaustedSays(i, e, firsts('FL901'))]) if (t) seen.add(t.replace(/<[^>]*>/g, '')) }) } finally { (globalThis as any).document = was }
+    expect([...seen].filter(t => t.length > 13)).toEqual([]); for (const w of [/^Up \d\/\d (held|failed|open)$/, /^Dn/, /^Retest held$/, /^No breakout$/, /^Near average$/, /^(Buyers|Sellers) \d\/\d$/, /^(Buy|Sell) absorbed$/, /^Followed$/]) expect([...seen].some(t => w.test(t)), String(w)).toBe(true);
+  });
+});
+
 describe('both on the beta', () => {
-  it('stand beside the Flow indicators, not in their registry; the menu has a line for each; no alert is offered', () => {
+  it('stand beside the Flow indicators, not in their registry; the menu has a line for each; an alert is offered on each', () => {
     expect(flowLab.entries!.map((r: any) => r.id)).toEqual(['FL901', 'FL902', 'FL903']); expect((FLOW_REG as any).indicators.some((r: any) => +r.id.slice(2) >= 900)).toBe(false); expect(flowRegWithLab().indicators.filter((r: any) => +r.id.slice(2) >= 900)).toHaveLength(3);
-    for (const id of ['FL901', 'FL902', 'FL903']) { expect(flowLab.line!(id).length).toBeGreaterThan(20); const d = flowLab.def!(flowLab.entries!.find((r: any) => r.id === id), { reg:{}, inputs:[], note:() => 'why' }); expect([d.noAlert, d.note(0, {}, firsts(id))]).toEqual([true, 'why']) } expect(flowLab.line!('FL01')).toBe('');
+    for (const id of ['FL901', 'FL902', 'FL903']) { expect(flowLab.line!(id).length).toBeGreaterThan(20); const d = flowLab.def!(flowLab.entries!.find((r: any) => r.id === id), { reg:{}, inputs:[], note:() => 'why' }); expect([d.noAlert, hasAlertKind(id, true), d.note(0, {}, firsts(id))]).toEqual([undefined, true, 'why']) } expect(flowLab.line!('FL01')).toBe('');
   });
   it('Show, the marks and the switches choose what is drawn; an intraday chart of a day\'s figures draws a level from the day it broke', () => {
     const def = (id: string) => flowLab.def!(flowLab.entries!.find((r: any) => r.id === id), { reg:{}, inputs:[], note:() => '' }), drawn = (id: string, p: any) => def(id).outsOf({ ...firsts(id), ...p }).filter((x: any) => x.r !== 'state').map((x: any) => x.k);

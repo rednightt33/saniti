@@ -3152,7 +3152,7 @@ export function initIndicators(ctx: Ctx) {
      line, titleParams) */
   Ind.alertSources = () => list.filter(i => !i.def.noAlert && ((i.def.reg && !i.def.flow) || i.def.flow) && !i.def.served?.(i.params)).flatMap(i => {
     /* EXEC-COIN-ALERTS: of a futures indicator what the alert worker reads with these settings, each with its unit */
-    const futures = !i.def.flow && derivHooks.alerts?.has(i.def.reg?.id) ? derivHooks.alerts.outputs(i.def.reg.id, i.params) : null;
+    const id = i.def.flow ? i.def.id : i.def.reg?.id, futures = derivHooks.alerts?.has(id) ? derivHooks.alerts.outputs(id, i.params) : null, share = !!futures && derivHooks.alerts!.share(id);
     const outs = (futures ?? (i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
@@ -3162,15 +3162,15 @@ export function initIndicators(ctx: Ctx) {
     /* UD545 (the user 2026-12-23): while the indicator's Reference line is drawn, where each of its values is against that
        line, as the alert engine reads it (calc/flow.ts withRefTests: `<k>_above`, `<k>_below`, a band's `<k>_out`), after the
        value itself and in the line's own words (shared/alert-words.ts) */
-    const lines = i.def.flow ? outs.filter(o => o.refOf && !o.bandOf) : [];
+    const lines = i.def.flow && !futures ? outs.filter(o => o.refOf && !o.bandOf) : [];
     const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
     const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
-    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
+    const kept = share ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
     return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves,
+      reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:kept.params, moves:kept.moves,
       ...(futures ? { unit:(o as any).unit as string } : {}), bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */

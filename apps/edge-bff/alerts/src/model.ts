@@ -32,7 +32,7 @@ function refs(v: unknown, out: Record<string, any>[] = []): Record<string, any>[
 export function kindOf(a: Pick<Alert, 'conditions'>): Kind {
   if (a.conditions.some(c => c.kind === 'drawing')) return 'Drawing';
   const r = refs(a.conditions);
-  if (r.some(x => x.kind === 'contract')) return 'Futures';
+  if (r.some(x => x.kind === 'contract' && !/^FL\d+$/.test(String(x.indicator)))) return 'Futures';       // a share's (EXEC-BREAKOUT-ALERTS) is a Flow one, below
   if (r.some(x => x.kind === 'flow' || /^FL\d+$/.test(String(x.metric || x.indicator || '')))) return 'Flow';
   if (r.some(x => x.kind === 'indicator' && isEdge(String(x.indicator)))) return 'EDGE';
   if (r.some(x => x.kind === 'indicator')) return 'Indicator';

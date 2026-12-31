@@ -70,7 +70,7 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 16);
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 20) /* 17 of a coin, 3 of a share (shares.test.ts) */;
 });
 
 test('Exhaustion: its switches are true or false, what only draws is no part of an alert, and it waits for the readings its signs are counted from', () => {
@@ -86,6 +86,12 @@ test('Exhaustion: a mark that its switches cannot reach is refused for that reas
   const { readCondition, checkConditions } = await import('../src/conditions.ts'), { holdContract } = await import('../src/contract.ts'), { Calc } = await import('../../edge-bff/backtest/src/core/conditions.ts'), n = 400, up = Float64Array.from({ length: n }, (_, i) => 100 + i % 7);
   const look = (oi: (i: number) => number | null) => { const c = new Calc({ O: up, H: up, L: up, C: up, V: up }, undefined, { ticker: T, dates: Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 3600_000).toISOString().slice(0, 16)) } as any); holdContract(c, { c: [...up], oi: [...up].map((_, i) => oi(i)) } as any); const r = readCondition(c, checkConditions([{ kind: 'test', test: over(contract('DV03', 'oi'), 0) }] as any, undefined, true).conditions[0], 'c', { prev: {} } as any); return [r.dark, r.never] };
   assert.deepEqual([look(() => 5), look(i => i > n - 5 ? null : 5), look(() => null)], [[false, false], [true, false], [true, true]]);
+});
+
+test('Breakout Quality: only a strong one waits for open interest, and only while that support is on; what its switches cannot reach is refused (EXEC-BREAKOUT-ALERTS)', () => {
+  const ask = (output: string, params: any = {}) => ({ kind: 'contract', indicator: 'DV21', output, params }), need = (output: string, params?: any) => contractNeed([{ kind: 'test', test: { lhs: ask(output, params) } }]);
+  for (const k of ['new_up', 'held_dn', 'failed_up', 'retest_dn']) assert.equal(need(k), 'flow', k); assert.equal(need('strong_up'), 'reading'); assert.equal(need('strong_up', { on_oi: false }), 'flow');
+  assert.throws(() => checkContract(ask('strong_dn', { on_flow: false, on_vol: false, on_spot: false }), 'c'), /can count 2 of its supports.*strong from 3/); assert.throws(() => checkContract(ask('retest_up', { retest: false }), 'c'), /no "retest_up"/); assert.ok(contractEvent(ask('failed_dn')));
 });
 
 test('what reads open interest waits for the candle\'s own figures as well (A-F7)', async () => {

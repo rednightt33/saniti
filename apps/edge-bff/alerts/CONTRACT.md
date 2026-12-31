@@ -46,12 +46,22 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 **On a coin (EXEC-COIN-ALERTS, the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures yang ada di kripto"):**
 - its candles are UTC's: a day ends at 00:00 UTC, a week with its Sunday; there is no market hour, no IHSG and no broker, so a Flow reference and `vs_index` are refused by name;
 - a series may be a futures indicator: `{"kind": "contract", "indicator": "DV05", "output": "long_beyond", "params": {...}}`, with the settings it has on the chart, its Reference line and "Read by" included. What can be read of
-  each is one list for the window and the worker (`terminal/src/app/lab/deriv/alertOutputs.ts`): 16 of the 20. Not: All vs Top Traders (a day late), and Loaders and the two Inventories (a period, not a candle). A figure drawn below zero is told as the size it is;
+  each is one list for the window and the worker (`terminal/src/app/lab/deriv/alertOutputs.ts`): 17 of the 21. Not: All vs Top Traders (a day late), and Loaders and the two Inventories (a period, not a candle). A figure drawn below zero is told as the size it is;
 - an alert with a futures indicator reads whole candles alone (`reads_contract` of `/v1/validate`): closed, and with what its formula asks for: the trades up to 150 seconds after the close, open interest and accounts up to 15 minutes; what never comes is unknown and not
   taken from the candle before (ERRORS M1765). The triggers offered are Once only and Once per bar close; `bar` fires at the close, `minute` is refused (M1777);
 - a sum since the first candle that is loaded (the futures CVD shown as Cumulative; OBV, PVT, ADL, NVI, PVI) has no fixed height below 1D: a number or a drawing beside it is refused, how far it moves and its own line are not (M1769);
 - the indicators are lab items (`allow.py` REFERENCES `contract`): the beta's admin holds them, no plan does. The Alerts page's build has no lab item's name: `src` carries the figure in words (`says`, `out`; M1775);
+- of a breakout (`DV21`; EXEC-BREAKOUT-ALERTS, the user 2026-12-31: "Oke, tambah alert juga") each thing that happens is an event of the candle on which it is known: `new_up`, `strong_up` (as many supports as the mark, counted on the
+  breakout's own candle), `held_up`, `failed_up`, `retest_up`, and the same with `_dn`. Only a strong one reads the supports, so only it waits for open interest (while that support is on); one that ends on the very candle another
+  begins is told there (ERRORS M1832);
 - `{{ticker}}` reads BTC, the time of a candle is said in UTC, and the exchange's "delayed about 10 minutes" is not said.
+
+**The lab indicators of a share (EXEC-BREAKOUT-ALERTS):** `{"kind": "contract", "indicator": "FL902", "output": "new_up", "params": {...}}`, of the same list: FL901 Exhaustion, FL902 Breakout Quality, FL903 Absorption (`terminal/src/app/lab/shares`), on the
+beta's admin alone as the futures ones. Of its settings an alert keeps those that change a figure (the registry's `drawn` are left out).
+- what the prices alone tell (FL902 `new_`, `held_`, `failed_`, `retest_`) is read when the candle has closed, on 1D, 1W and 1M; the worker answers `reads_contract: true`, so `minute` is refused; a running day is never judged;
+- what reads the brokers and HAKA/HAKI (every output of FL901 and FL903, FL902 `strong_`) is a Flow alert: `reads_flow: true`, 1D, `once` or `bar`. The two files of a day are published apart: its day counts once both are there, however late the
+  second is, and it fires with that day as its data date. A stock with no day that has both is refused when the alert is made;
+- refused with the reason: a mark its switches cannot reach (the brokers' own support is never known of no broker, nor of all of them), chosen brokers without one, another timeframe, a coin.
 
 - **`test`**: `{ "kind": "test", "test": <Test> }`, a test of the shared condition grammar
   (`screener/src/core/contract.ts` `Test`: value, state, event with `within: 1`, window, and the A1 additions: the event

@@ -5,6 +5,7 @@ import { DEFAULTS, F } from '../../src/calc/indicators';
 import '../../src/calc/edgeIndicators';
 import '../../src/app/lab/deriv/formulas';
 import { breakout } from '../../src/app/lab/deriv/breakout';
+import { ALERT_OUTPUTS } from '../../src/app/lab/deriv/alertOutputs';
 import { levels, priceText } from '../../src/app/lab/deriv/levels';
 import { lacking, said } from '../../src/app/lab/deriv/look';
 import { derivHooks } from '../../src/app/derivHooks';
@@ -72,6 +73,14 @@ describe('how it ends', () => {
     const near = [101.3, 101.05, 101.6]; expect(made([near, near, near]).re.slice(20)).toEqual([0, 0, 0]); expect(made([near, near, flat, [102, 101.1, 105]]).re.slice(20)).toEqual([0, 0, 0, 1]);
     /* held, then the breakout failed within its five candles: it failed too */
     const both = made([up, [102, 101.1, 104], [100, 99.5, 102]]); expect(both.re.slice(20)).toEqual([0, 1, -1]); expect(levels(both, { ...P, next:false })[0].retest).toEqual({ at:21, ok:false, touched:true }); expect(made([up, flat], { retest:false }).re.every(x => x === null)).toBe(true);
+  });
+  it('one that ends on the very candle another begins is told and counted there: broken back by the other side, or held by its age (ERRORS M1832)', () => {
+    /* 25 quiet candles in 99 to 101, up through 101, and two candles later down through the low of the last 20 */
+    const quiet = Array.from({ length:25 }, () => [100, 99, 101]), go = (more: number[][], p: any = {}) => { const all = [...quiet, ...more], [c, l, h] = [0, 1, 2].map(k => all.map(x => x[k])); return breakout(c, h, l, { ...P, level_by:'V1 Range', ...p }, [], []) };
+    const o = go([[103, 101, 104], [102, 101.5, 103], [97, 96, 102], [96, 95, 97]]); expect([o.dot[25]! > 0, o.dot[27]! < 0, o.state[27], o.side[27]]).toEqual([true, true, 0, -1]); expect([o.was[27], o.was_s[27]]).toEqual([-1, 1]); expect(o.was.filter(x => x !== null)).toHaveLength(1);
+    const out = (k: string) => ALERT_OUTPUTS.dv_breakout.find(x => x.k === k)!.from(o as any, P).flatMap((x, i) => x === 1 ? [i] : []); expect([out('new_up'), out('failed_up'), out('new_dn'), out('failed_dn'), out('held_up')]).toEqual([[25], [27], [27], [], []]);
+    expect(o.rec_n[27]).toBe(1); expect(o.rec_k[27]).toBe(0);
+    expect(said('dv_breakout', 27, { ...o, hot:o.hot }, { ...P, level_by:'V1 Range' }, 28, 'ready', false).replace(/<[^>]*>/g, '')).toContain('this candle · the breakout up before it failed');
   });
   it('funding is crowded where it is far to that side by its own habit and truly so: over its resting rate, or below zero; it is no part of the score', () => {
     const o = run({ level_by:'V1 Range' }), none = run({ level_by:'V1 Range', fund:false }); let hot = 0;

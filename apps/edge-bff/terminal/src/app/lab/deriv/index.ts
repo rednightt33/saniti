@@ -13,15 +13,15 @@ import { codeText } from '../../../../../shared/instrument-code';
 import { derivHooks, type DerivApi } from '../../derivHooks';
 import { entryDef } from './entryDef';
 import { inventoryDef } from './inventoryDef';
-import { ALERT_OUTPUTS, alertRefusal, alertUnit } from './alertOutputs';
+import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS, shareParams } from './alertOutputs';
 export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
 
 /* a list of their own beside data/indRegistry.json (the user's plan, 2026-12-27): the Screener, the Backtest and the alerts read that one,
    and none of them has a coin's contract; an id no list of theirs holds is lab (catalog/releases.json) */
 derivHooks.rows = ROWS;
 /* EXEC-COIN-ALERTS: an alert reads them by the same list as the worker (alertOutputs.ts) */
-const rowOf = (id: string) => (ROWS as any[]).find(r => r.id === id), outsOfId = (id: string) => ALERT_OUTPUTS[rowOf(id)?.key] ?? [];
-derivHooks.alerts = { has:id => outsOfId(id).length > 0, name:id => rowOf(id)?.name ?? null,
+const rowOf = (id: string) => (ROWS as any[]).find(r => r.id === id) ?? SHARE_ROWS.find(r => r.id === id), outsOfId = (id: string) => ALERT_OUTPUTS[rowOf(id)?.key] ?? [];
+derivHooks.alerts = { has:id => outsOfId(id).length > 0, share:id => SHARE_ROWS.some(r => r.id === id), day:(id, k) => !!outsOfId(id).find(o => o.k === k)?.day, params:shareParams, name:id => rowOf(id)?.name ?? null,
   outputs:(id, p) => { const key = rowOf(id)?.key; return !key || alertRefusal(key, p) ? [] : outsOfId(id).filter(o => !o.when || o.when(p)).map(o => ({ k:o.k, label:o.label, kind:o.kind, unit:alertUnit(key, o, p), positive:!!o.pos, running:!!o.running })) },
   output:(id, k) => { const o = outsOfId(id).find(x => x.k === k); return o ? { label:o.label, kind:o.kind, positive:!!o.pos, running:!!o.running } : null } };
 const heard = new Map<string, { c: Contract; end: () => void }>();     // the chart built last listens, by timeframe; the one before it no more

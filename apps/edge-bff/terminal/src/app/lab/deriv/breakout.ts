@@ -8,7 +8,7 @@ import { count, markOf } from './exhaustion';
 
 export const SUPPORTS = 5, BREAK_ON = ['on_flow', 'on_vol', 'on_clear', 'on_oi', 'on_spot'] as const;
 export const BREAKOUT: Params = { show:'Score', mark:3, marks:'All', mark_style:'Badge', level:true, next:true, level_by:'V2 Structure', len:20, smi_k_length:14, smi_d_length:5, smi_ema_length:5, smi_threshold:20, one_signal_per_level:true, retest:true, retest_within:20, retest_atr:.1, retest_away:.5, fund:true, fund_pct:80, hold:5, on_flow:true, flow_pct:80, on_vol:true, vol_pct:80, on_clear:true, clear_atr:.5, on_oi:true, oi_pct:70, on_spot:true, spot_pct:70, usual_len:300 };
-export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'dotted', 'pale', 'tone', 'c0', 'c1', 'c2', 'c3', 'c4', 'side', 'bits', 'miss', 'level', 'play', 'origin', 'state', 'age', 'hi', 'low', 'dist', 'rec_k', 'rec_n', 'hi_from', 'low_from', 'r5', 'r6', 'c5', 'c6', 're', 're_i', 're_at', 're_age', 'hot', 'rate'];
+export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot', 'dotted', 'pale', 'tone', 'c0', 'c1', 'c2', 'c3', 'c4', 'side', 'bits', 'miss', 'level', 'play', 'origin', 'state', 'age', 'hi', 'low', 'dist', 'rec_k', 'rec_n', 'hi_from', 'low_from', 'r5', 'r6', 'c5', 'c6', 're', 're_i', 're_at', 're_age', 're_s', 'was', 'was_s', 'hot', 'rate'];
 /** V2: the levels are the last confirmed swing high (resistance) and swing low (support) of EDGE Price Structure V2, each broken once; V1: the high and low of the last candles */
 export const byStructure = (p: Params): boolean => String(p.level_by).startsWith('V2');
 /** where a breakout is found: on candle i, to which side, at which level and from which candle that level comes; and the levels a later candle would have to close beyond */
@@ -45,13 +45,15 @@ export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLik
   const back = p.retest === true, within = count(p.retest_within, 20, 1), touch = +p.retest_atr || 0, away = +p.retest_away || 0; let w: { i: number; s: 1 | -1; at: number; left: boolean; res: 0 | 1 | -1; k: number } | null = null;
   const retest = (i: number) => { if (!w) return; const q = w, a = atr[q.i], beyond = q.s * (C[i] - q.at);
     if (i > q.i) { if (beyond < 0) { if (q.res !== 1 || i - q.i <= hold) { q.res = -1; q.k = i } else { w = null; return } } else if (!q.res) { if (q.left && q.s * ((q.s > 0 ? L : H)[i] - q.at) <= touch * a) { q.res = 1; q.k = i } else if (beyond >= away * a) q.left = true } }
-    out.re[i] = q.res; out.re_i[i] = q.i; out.re_at[i] = q.at; out.re_age[i] = i - q.i; if (rows) { out.r5[i] = -.5; out.c5[i] = !q.res ? 4 : (q.s > 0 ? 2 : 0) + +(q.res > 0) }
+    out.re[i] = q.res; out.re_i[i] = q.i; out.re_at[i] = q.at; out.re_age[i] = i - q.i; out.re_s[i] = q.s; if (rows) { out.r5[i] = -.5; out.c5[i] = !q.res ? 4 : (q.s > 0 ? 2 : 0) + +(q.res > 0) }
     if (q.res < 0 || (q.res ? i >= Math.max(q.i + hold, q.k + 2) : i - q.i >= within)) w = null };
   let known = false;      // from the first level on
   for (let i = src.start; i < n; i++) {
     const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null; if (known) { out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark; if (rows) { out.r0[i] = SUPPORTS - .1; out.c0[i] = 5 /* no colour: between two breakouts a row is empty, and a pane with nothing in view has no scale to put the names of its rows on */ } }
     /* V1: a run of new highs is one breakout: the next one counts after as many candles without a close beyond as it takes to hold, or once this one has failed. V2: a level is broken once */
     if (hit && s && (v2 || !(now && now.s === s) && i - last[s] > hold)) { let bits = 0, miss = 0; const far = s * (C[i] - hit[1]) / atr[i]; supports.forEach((f, k) => { if (!on[k]) return; const x = f(i, s, far); if (x > 0) bits |= 1 << k; else if (x < 0) miss |= 1 << k }); let q = 0; for (let x = bits; x; x &= x - 1) q++;
+      /* the one before it may end on this very candle: closed back inside its level by the breakout to the other side, or held by its age. Told here (`was`, `was_s`), for the pane goes on with the new one (ERRORS M1832) */
+      if (now) { const f = now.s * (C[i] - now.at) < 0; if (f || i - now.i >= hold) { out.was[i] = f ? -1 : 1; out.was_s[i] = now.s; const r = record[+(now.q >= mark)]; r[1]++; if (f) last[now.s] = -Infinity; else r[0]++ } }
       now = { i, s, at:hit[1], from:hit[2], q, bits, miss, far }; rec = [...record[+(q >= mark)]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
     if (back) { if (now?.i === i) w = { i, s:now.s, at:now.at, left:now.far >= away, res:0, k:-1 }; retest(i) }
     if (now?.i === i && crowded && p.fund !== false) { hot = crowded(i, now.s, now.far); if (hot > 0) out.hot[i] = 1 }

@@ -7,8 +7,14 @@ import { measure, type Col } from '../deriv/formulas';
 import { chosen, largest, windows, type Days } from './exhaustion';
 
 export const BREAK_SHARE_ON = ['on_flow', 'on_vol', 'on_clear', 'on_brok', 'on_foreign'] as const;
+/** a share's prices as this reads them: a day without a trade stands on the close before it */
+export function pricesOf(c: { close: readonly (number | null)[]; high?: readonly (number | null)[] | null; low?: readonly (number | null)[] | null }): { C: number[]; H: number[]; L: number[] } {
+  const C = c.close.map((x, i, a) => x ?? a[i - 1] ?? 0) as number[]; return { C, H:(c.high ?? C).map((x, i) => x ?? C[i]) as number[], L:(c.low ?? C).map((x, i) => x ?? C[i]) as number[] };
+}
+/** the breakouts themselves, without their supports: what the prices alone tell (an alert's reading, lab/deriv/alertOutputs.ts `light`) */
+export const shareBreaks = (c: Parameters<typeof pricesOf>[0], p: Params): Record<string, Col> => { const { C, H, L } = pricesOf(c); return breakout(C, H, L, p, [], []) };
 export function shareBreakout(c: Days, p: Params): Record<string, Col> {
-  const R = c.rows, n = R.N, C = c.close.map((x, i, a) => x ?? a[i - 1] ?? 0) as number[], H = (c.high ?? C).map((x, i) => x ?? C[i]) as number[], L = (c.low ?? C).map((x, i) => x ?? C[i]) as number[], T = c.trade, W = count(p.window, 5, 1), N = count(p.usual_len, 120, 5), top = count(p.top, 3, 1), clear = +p.clear_atr || 0;
+  const R = c.rows, n = R.N, { C, H, L } = pricesOf(c), T = c.trade, W = count(p.window, 5, 1), N = count(p.usual_len, 120, 5), top = count(p.top, 3, 1), clear = +p.clear_atr || 0;
   const usual = (v: Col, pct: unknown) => measure(v, { ref:'Percentile', ref_pct:pct, ref_len:N }).st, from = R.has.findIndex(x => x === 1), known = (t: number) => R.has[t] === 1 && from >= 0 && t - W + 1 >= from, sum = (x: Float64Array) => x.reduce((a, b) => a + b, 0);
   const investors = (p.investors as string[]) ?? ['Foreign', 'Domestic'], both = p.scope === 'all' && investors.length > 1 /* every purchase is a sale: all brokers together are nobody's side */, side: Col = new Array(n).fill(null), abroad: Col = new Array(n).fill(null);
   /* the largest net buyers against the largest net sellers: which of the two is the stronger; of chosen brokers, or one investor type of all, their own net */

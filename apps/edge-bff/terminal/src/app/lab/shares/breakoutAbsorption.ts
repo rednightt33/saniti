@@ -5,7 +5,7 @@ import { flowLab } from '../../flowLab';
 import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
-import { breakoutKeys, breakoutSays, ROWS_NEED } from '../deriv/look';
+import { breakoutKeys, breakoutSays, narrow, ROWS_NEED } from '../deriv/look';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
 import { BREAK_SHARE_ON as ON, shareBreakout } from './breakout';
@@ -31,6 +31,7 @@ export const ABSORB_DRAWN: any[] = [bar('took_l', 'Selling absorbed', '#a5d8cf',
 /** what was bought or sold, what the price did and usually does, and of a flow that was taken in, who stood on the other side */
 export function absorbSays(i: number, raw: any, p: any): string {
   const net = raw?.net?.[i] ?? null, ret = raw?.ret?.[i] ?? null; if (net === null || ret === null) return '';
+  if (narrow()) return raw.usual[i] === null ? 'Too few yet' : raw.big[i] === 1 ? `<b style="color:var(--${net > 0 ? 'red' : 'green'})">${net > 0 ? 'Buy' : 'Sell'} absorbed</b>` : Math.abs(raw.took[i]) > .5 * Math.abs(net) ? 'Partly taken' : 'Followed';
   const up = net > 0, flow = `net ${up ? 'HAKA' : 'HAKI'} ${rp(net)}, price ${pct(ret)}`; if (raw.usual[i] === null) return `${flow} · no usual move to compare with yet`;
   const big = raw.big[i] === 1, partly = Math.abs(raw.took[i]) > .5 * Math.abs(net), t = raw._taken(raw.day[i]), who = t.names.map(([b, v]: [string, number]) => `${b} ${rp(v)}`).join(', ');
   return [big ? `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed</b>` : `<b>${partly ? 'Partly absorbed' : 'Price followed'}</b>`, `${flow}, usually ${pct(raw.usual[i])}`,
@@ -41,7 +42,7 @@ const LINE: Record<string, string> = { [BREAK]:'Berapa kuat dukungan sebuah brea
 flowLab.line = id => LINE[id] ?? was.line(id);
 flowLab.def = (r, base) => {
   if (!LINE[r.id]) return was.def(r, base); const reason = base.note, { meaning, ...rest } = base, drawn = r.id === BREAK ? BREAK_DRAWN : ABSORB_DRAWN; void meaning; Object.assign(rest.reg, { outs:drawn, guides:[0] });
-  const both = { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], noAlert:true /* as Exhaustion's */, noteOnly:true, noteClass:'dv-note', noteOuts:drawn.map(o => o.k) };
+  const both = { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], /* what an alert can read of them stands in lab/deriv/alertOutputs.ts */ noteOnly:true, noteClass:'dv-note', noteOuts:drawn.map(o => o.k) };
   if (r.id === BREAK) return { ...both, outsOf:breakDrawn, markOf:(p: any) => asked(p, ON), levelsOf:(raw: any, p: any) => levels(raw, p, repeats(raw)), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 + (p.retest !== false ? 17 : 0) : 0, minMove:1, format:(v: number) => String(Math.round(Math.abs(v))),
     axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:Math.min(0, pt.o.base - .2), maxValue:SIGNS + .6 },
     keys:(p: any) => breakoutKeys(p, signs(p)), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signs(p) ? 'which supports' : 'number of supports'})`, note:(i: number, raw: any, p: any) => (raw?.bar?.[i] ?? null) === null ? reason(i, raw, p) : breakSays(raw, i, p) };
