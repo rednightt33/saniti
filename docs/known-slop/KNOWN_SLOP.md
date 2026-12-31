@@ -1686,6 +1686,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
 | M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
 | M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
+| M1929 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
 
 ### Checker findings with no ERRORS entry
 
