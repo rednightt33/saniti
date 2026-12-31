@@ -239,6 +239,24 @@ def test_what_leaves_a_trade_without_its_stop_is_told(engine):
     assert keys(t['read_at'] + 800) == [] and 'engine stopped' in keys(t['read_at'] + 1000)[0][1]['name']
 
 
+def test_an_ai_that_does_not_open_its_account_is_told_once_an_outage(engine):
+    t, now = engine.state['traders'][0], SAID['now']
+    said = lambda: [(k, m) for k, m in A.messages(engine.state, now) if k.split(':')[2] == 'unopened']      # noqa: E731
+    t.pop('unopened', None)
+    assert said() == [], 'an engine from before it told this'
+    t['unopened'] = None
+    assert said() == []
+    t['unopened'] = {'since': 1798716826, 'last': 1798695219}
+    [(k, m)] = said()
+    assert 'claude-1 did not open its account' in m['name'] and 'called at 18:33 WIB' in m['text'] and 'connector' in m['text'] and 'keep their stop' in m['text']
+    t['unopened'] = {'since': 1798720426, 'last': 1798695219}
+    assert said()[0][0] == k, 'the call after it, of the same outage, sends nothing more'
+    t['unopened'] = {'since': 1798720426, 'last': 1798720000}
+    assert said()[0][0] != k
+    t['unopened'] = {'since': 1798720426, 'last': None}
+    assert said()[0][0] == 'ai:claude-1:unopened:0', 'one that never opened it'
+
+
 def test_an_engine_that_is_gone_is_told(settings, store, engine):
     sent, now = [], [1000000.]
 

@@ -32532,6 +32532,12 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### AI yang dipanggil tetapi tidak membuka akunnya, dikabarkan ke Telegram (user 2026-12-31: "Ok pasang", untuk peringatan 3 menit)
+
+- **Asalnya:** user bertanya apakah alarm AI benar berbunyi dan sampai. Alarm dan aturan masuk benar: 10 dari 10 alarm buatan AI sampai, dan 120 dari 122 sinyal dua hari sama dengan hitungan kode terpisah. Yang salah sesudah itu: Claude 10 dan 5 masuk ke akun Claude 4 (ERRORS M1876).
+- **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
+- **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
+
 ### Refleksi trade, wajib dan oleh AI utama (user 2026-12-31: "Lebih baik di-enforce saja di prompt biar main AI agent yang melakukan ibaratnya refleksi"; "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE")
 
 - **Asalnya:** ke-23 trade yang selesai sudah punya catatan, setengahnya dalam 2 menit, tetapi diminta hanya dalam satu baris. Dari 13 yang rugi, 5 berujung pada versi baru strateginya. Trade 14 mula-mula dicatat "arahnya salah"; sesudah pemilik minta tinjau ulang, ternyata stopnya terlalu dekat.
