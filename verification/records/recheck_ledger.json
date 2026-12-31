@@ -1656,6 +1656,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1875",
+   "finding_id": "M1875",
+   "title": "A chart looked at just after a candle closed took that candle's signal from the table",
+   "errors": [
+    "M1875"
+   ],
+   "finding": "POST /v1/setups/chart asked before POST /v1/setups on the same candles: the signals of the rule are missing from the second answer.",
+   "fix_note": "ERRORS M1875, Solution",
+   "author_test": "By its author only: tests/setups.test.ts, red without the fix.",
+   "recheck_action": "Open the chart of every row in the seconds after an hour closes, then read the signals of the table beside POST /v1/replay.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1875",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "173d32388"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1874",
    "finding_id": "M1874",
    "title": "The score's history of an AI strategy knew how a candle would end",

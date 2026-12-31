@@ -25987,7 +25987,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
 
-### M1875 — A chart looked at just after a candle closed took that candle's signal from the table (found 2026-12-31 by its author on real data, before it was deployed; fixed in `FIXCOMMIT`, on the branch)
+### M1875 — A chart looked at just after a candle closed took that candle's signal from the table (found 2026-12-31 by its author on real data, before it was deployed; fixed in `173d32388`, on the branch)
 
 - **Symptom:** seven signals of the past that `POST /v1/replay` counts were not in the answer of `POST /v1/setups` asked for the same days.
 - **Root cause (verified: `tests/setups.test.ts`, red without the fix):** what is read of a rule on a coin is kept until a candle closes, its signals included, from the moment the first question asked for them. A later question that reaches further back got the kept ones. A chart asks for none: opened between a close and the table's next question, it left the table without the signal of that close until the next candle, one to four hours later, when it is too late to go in.
