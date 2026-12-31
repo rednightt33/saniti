@@ -41,6 +41,7 @@ const errors = [], steps = [];
 let step = 'boot', page;
 async function openPage(viewport = { width:1440, height:900 }) {
   page = await browser.newPage({ viewport });
+  if (process.env.SMOKE_SLOW) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate:+process.env.SMOKE_SLOW });      // a slow machine: every script takes so many times as long
   page.setDefaultTimeout(10000);              // a missing control fails its step in 10 s, not Playwright's 30 s
   // the web font is not needed here (and the sandbox may have no network): an empty style sheet, for Google Fonts (an
   // older page) and EDGE's own /fonts/ sheet alike (R2-28: the pages link /fonts/inter-*.css)
@@ -684,12 +685,9 @@ await at('intraday: Daily again drops the card\'s own timeframe and the bars', a
    it waits for it and finishes; once it answers the list holds the stocks ---- */
 await page.close(); await openPage();
 await at('slow catalog: the page is ready before it, the lists say they are loading', async () => {
-  const t0 = Date.now();
-  await page.goto(`${origin}/backtest-app/?slowcat=2500`);
-  await page.waitForSelector('#builder .bs.on', { timeout:2000 });
-  expect(Date.now() - t0 < 2000, 'the builder waited for the catalog');
-  await page.waitForFunction(() => document.querySelectorAll('#xsig [data-xh], #xsig .xs-wait').length > 0, null, { timeout:2000 });
-  const opts = await page.locator('#builder [data-k="ticker"] option').allInnerTexts();
+  // read in the page, the moment the builder stands: the catalog is still out. No clock: a slow machine takes seconds to load the page (ERRORS M1942)
+  await page.goto(`${origin}/backtest-app/?slowcat=6000`, { waitUntil:'commit' });
+  const opts = await (await page.waitForFunction(() => document.querySelector('#builder .bs.on') && document.querySelector('#xsig [data-xh], #xsig .xs-wait') && [...document.querySelectorAll('#builder [data-k="ticker"] option')].map(o => o.innerText))).jsonValue();
   expect(opts.length === 2 && opts[1] === 'Loading tickers…', `the ticker list before the catalog: ${JSON.stringify(opts)}`);
   expect(!(await page.locator('#runTop').isDisabled()), 'Run is disabled before the catalog');
   await clickRun();
@@ -720,11 +718,12 @@ const ring = async () => page.evaluate(() => {
   const el = document.getElementById('chartLoading'), r = el && el.querySelector('.ml-spin');
   return el ? { shown: !el.hidden, text: el.textContent, turn: r ? getComputedStyle(r).animationDuration : null } : null;
 });
+/** the chart waits for its prices: caught as soon as it does, however late the page itself comes */
+const ringShown = () => page.waitForFunction(() => { const e = document.getElementById('chartLoading'); return e && !e.hidden && e.querySelector('.ml-spin') });
 await page.close(); await openPage();
 await at('slow prices: the chart shows the loading ring with the ticker, one turn in 0.15 s', async () => {
-  await page.goto(`${origin}/backtest-app/?barsms=1500`);
-  await page.waitForSelector('#builder .bs.on', { timeout:2000 });
-  const r = await ring();
+  await page.goto(`${origin}/backtest-app/?barsms=1500`, { waitUntil:'commit' });
+  await ringShown(); const r = await ring();
   expect(r && r.shown && r.text === 'Loading MAPI' && r.turn === '0.15s', `the ring while the prices load: ${JSON.stringify(r)}`);
   await page.waitForFunction(() => document.getElementById('chartLoading').hidden && document.querySelectorAll('#xsig [data-xh]').length > 1, null, { timeout:5000 });
 });
@@ -741,9 +740,8 @@ await at('slow prices: a ticker switch empties the chart and names the new ticke
 /* the same speed on every device (user 2026-11-09, ERRORS M420): reduced motion keeps the 0.15 s turn */
 await at('reduced motion: the ring keeps its one speed (0.15 s), it does not stop', async () => {
   await page.emulateMedia({ reducedMotion:'reduce' });
-  await page.goto(`${origin}/backtest-app/?barsms=1500`);
-  await page.waitForSelector('#builder .bs.on', { timeout:2000 });
-  const r = await ring();
+  await page.goto(`${origin}/backtest-app/?barsms=1500`, { waitUntil:'commit' });
+  await ringShown(); const r = await ring();
   expect(r && r.shown && r.turn === '0.15s', `the ring with reduced motion: ${JSON.stringify(r)}`);
   await page.emulateMedia({ reducedMotion:'no-preference' });
 });
