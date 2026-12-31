@@ -1304,5 +1304,21 @@
 "{\"board\":\"nego\"}",
 "{\"board\":\"cash\"}"
 ]
-}
+},
+"FL902": {
+"level": [
+"{\"level_by\":\"V1 Range\",\"len\":20}",
+"{\"level_by\":\"V1 Range\",\"len\":60}",
+"{\"level_by\":\"V1 Range\",\"len\":252}",
+"{\"level_by\":\"V2 Structure\",\"len\":20}"
+]
+},
+"FL903": {
+"window": [
+"{\"roll\":1}",
+"{\"roll\":3}",
+"{\"roll\":5}"
+]
+},
+"FL901": {}
 }

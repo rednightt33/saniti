@@ -452,6 +452,7 @@ The first door exists so that a new indicator costs nothing of the old figures: 
 - `p`, the settings: a few choices, the Terminal's default marked by `d`, each with the settings it stands for in the Terminal's own names (`s`). **Every filter reads every setting**: a choice that changes nothing would be told beside a figure it has no part in. A new choice goes at the end of its list, for saved screens name it by its place.
 - `f`, the filters: `kind` signal or number, `l` (short: it is a column's head, two lines at most), `pick` (up, down), `u` (unit), `whole: 1` for a count. For the first door `o`: `read` (a number), `on` (an event), `now` (a state), by the names of the Terminal's alerts (`lab/deriv/alertOutputs.ts`; `*` stands for the pick), and `price: 1` where the prices alone decide.
 - A function the first door has not yet: one line in `OF` of `apps/edge-bff/shared/own-bar.ts`. **No formula is written for the Screener**, only its name.
+- Its settings, written down in `apps/screener-table/tests/places.json`: a saved screen names a choice by its place.
 - Its phrase in `apps/screener-table/src/say.json`, for "What you are looking for"; `apps/edge-bff/screener2/tests/say.test.ts` fails without.
 
 ### D3. The words of traders (`apps/screener-table/terms.json`)
