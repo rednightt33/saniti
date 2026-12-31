@@ -1,0 +1,215 @@
+diff --git a/apps/edge-bff/terminal/src/app/lab/deriv/index.ts b/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
+index 8fe318e6d..767483a1e 100644
+--- a/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
++++ b/apps/edge-bff/terminal/src/app/lab/deriv/index.ts
+@@ -4,6 +4,7 @@
+ import './deriv.css';
+ import '../shares/index';
+ import '../shares/breakoutAbsorption';
++import '../shares/trappedLook';
+ import { byPrice, PUBLISHED_DAYS, RATIO_TOP, READS_CANDLES, rolling, trapDays } from './formulas';
+ import { heldOn, type HeldRow } from './held';
+ import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
+diff --git a/apps/edge-bff/terminal/src/app/lab/shares/registry.json b/apps/edge-bff/terminal/src/app/lab/shares/registry.json
+index f27f56bef..d2635d7d7 100644
+--- a/apps/edge-bff/terminal/src/app/lab/shares/registry.json
++++ b/apps/edge-bff/terminal/src/app/lab/shares/registry.json
+@@ -1140,5 +1140,135 @@
+     "drawn": true
+    }
+   ]
++ },
++ {
++  "family": "Broker cost",
++  "place": "pane",
++  "unit": "value",
++  "needs_frequency": false,
++  "own_gaps": true,
++  "id": "FL904",
++  "name": "Trapped Buyers",
++  "tip": "Trapped Buyers menunjukkan berapa persen dari saham yang dibeli dalam 60 hari terakhir, dan masih dipegang, yang harga belinya di atas harga sekarang. 100%: semua pembeli baru sedang rugi. 0%: semuanya sedang untung. 50% di tengah. Merah ke atas: lebih banyak yang rugi. Hijau ke bawah: lebih banyak yang untung. Harga beli adalah harga rata-rata tiap broker per hari, dan saham yang dijual lagi mengurangi yang dipegang. Pembelian sebelum masa itu tidak ikut dihitung.",
++  "params": [
++   {
++    "key": "show",
++    "label": "Show",
++    "status": "PROPOSED",
++    "kind": "select",
++    "options": [
++     [
++      "all",
++      "Total"
++     ],
++     [
++      "split",
++      "Foreign vs domestic"
++     ]
++    ],
++    "default": "all",
++    "segment": true,
++    "hint": "All of them together, or foreign and domestic buyers apart"
++   },
++   {
++    "key": "scope",
++    "label": "Broker scope",
++    "status": "DECIDED",
++    "kind": "select",
++    "options": [
++     [
++      "all",
++      "All brokers"
++     ],
++     [
++      "selected",
++      "Selected brokers"
++     ]
++    ],
++    "default": "all",
++    "group": "Broker filters",
++    "hint": "Whose buying is counted"
++   },
++   {
++    "key": "brokers",
++    "label": "Brokers",
++    "status": "DECIDED",
++    "kind": "brokers",
++    "default": [],
++    "typed": true,
++    "hint": "The brokers it reads"
++   },
++   {
++    "key": "boards",
++    "label": "Market board",
++    "status": "DECIDED",
++    "kind": "multi",
++    "options": [
++     "Regular",
++     "Nego",
++     "Cash"
++    ],
++    "default": [
++     "Regular"
++    ],
++    "hint": "Where they bought"
++   },
++   {
++    "key": "investors",
++    "label": "Investor type",
++    "status": "DECIDED",
++    "kind": "multi",
++    "options": [
++     "Foreign",
++     "Domestic"
++    ],
++    "default": [
++     "Foreign",
++     "Domestic"
++    ],
++    "hint": "Whose money it is"
++   },
++   {
++    "key": "days",
++    "label": "Bought in the last (days)",
++    "status": "PROPOSED",
++    "kind": "int",
++    "default": 60,
++    "min": 2,
++    "max": 250,
++    "group": "Trapped Buyers",
++    "hint": "Older buying is not counted"
++   },
++   {
++    "key": "limit",
++    "label": "Full colour from (%)",
++    "status": "PROPOSED",
++    "kind": "num",
++    "default": 90,
++    "min": 51,
++    "max": 100,
++    "hint": "90: at least 90 % at a loss, or at least 90 % in profit"
++   },
++   {
++    "key": "legend",
++    "label": "Colour legend",
++    "status": "DECIDED",
++    "kind": "select",
++    "options": [
++     [
++      "Show",
++      "Show"
++     ],
++     [
++      "Hide",
++      "Hide"
++     ]
++    ],
++    "default": "Show",
++    "hint": "What the colours mean, at the bottom left of the pane",
++    "segment": true,
++    "drawn": true
++   }
++  ]
+  }
+ ]
+diff --git a/apps/edge-bff/terminal/src/app/lab/shares/trapped.ts b/apps/edge-bff/terminal/src/app/lab/shares/trapped.ts
+new file mode 100644
+index 000000000..0112851be
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/app/lab/shares/trapped.ts
+@@ -0,0 +1,22 @@
++/* Trapped Buyers (the user 2026-12-31: "Do you think kamu bisa buat juga indikator serupa untuk saham?", "Buat mockup pembeli nyangkut dulu ya"): the like of the futures' Long/Short Trap for a share. What each broker, its foreign and
++   its domestic clients apart, bought on balance on a day of the last `days` stands at the average price it paid that day; a day it sold on balance takes the same part of all of it. How much of what is still held was dearer than the
++   close, in % of the rupiah paid. A share has no open interest and hardly any shorts: there is no other side */
++import type { Params } from '../../../calc/indicators';
++import { count } from '../deriv/exhaustion';
++import type { Col } from '../deriv/formulas';
++import { chosen, windowKnown, type Days } from './exhaustion';
++
++export const TRAP_OUTS = ['trap', 'tone', 'up', 'lo', 'foreign', 'domestic', 'pct', 'held', 'lost', 'cost'];
++const SHARES = 100;
++export function trappedBuyers(c: Days, p: Params): Record<string, Col> & { _who: (t: number) => [string, number][] } {
++  const R = c.rows, n = R.N, C = c.close, W = count(p.days, 60, 2), keep = chosen(c, p, (p.investors as string[]) ?? ['Foreign', 'Domestic']), known = windowKnown(c, W), out: Record<string, Col> = Object.fromEntries(TRAP_OUTS.map(k => [k, new Array(n).fill(null)]));
++  const days: number[][] = Array.from({ length:n }, () => []); for (let k = 0; k < R.n; k++) if (keep(k)) days[R.t[k]].push(k);
++  /** what is held at the end of day t: [who, price, shares] */
++  const held = (t: number): Map<number, [number, number][]> => { const L = new Map<number, [number, number][]>(); for (let d = Math.max(0, t - W + 1); d <= t; d++) for (const k of days[d]) { const who = 2 * R.b[k] + R.inv[k], q = (R.bl[k] - R.sl[k]) * SHARES, own = L.get(who);
++    if (q > 0) (own ?? L.set(who, []).get(who)!).push([R.bv[k] / (R.bl[k] * SHARES), q]); else if (q < 0 && own) { const all = own.reduce((s, x) => s + x[1], 0), left = all ? Math.max(0, 1 + q / all) : 0; if (left) own.forEach(x => { x[1] *= left }); else L.delete(who) } } return L };
++  const limit = Math.min(100, Math.max(50, +(p.limit as number) || 90)) - 50;
++  for (let t = 0; t < n; t++) { const close = C[t]; if (close === null || !known(t)) continue; const sum = [0, 0], lost = [0, 0]; let shares = 0; held(t).forEach((L, who) => L.forEach(([at, q]) => { sum[who % 2] += at * q; shares += q; if (at > close) lost[who % 2] += at * q })); const all = sum[0] + sum[1]; if (!all) continue;
++    const v = 100 * (lost[0] + lost[1]) / all, x = v - 50; out.pct[t] = v; out.trap[t] = x; out.tone[t] = x > 0 ? x >= limit ? 3 : 2 : x <= -limit ? 1 : 0; out.up[t] = limit; out.lo[t] = -limit; out.held[t] = all; out.lost[t] = lost[0] + lost[1]; out.cost[t] = all / shares;
++    [out.foreign, out.domestic].forEach((o, i) => { o[t] = sum[i] ? 100 * lost[i] / sum[i] - 50 : null }) }
++  return Object.assign(out, { _who:(t: number): [string, number][] => { const by = new Map<number, number>(); held(t).forEach((L, who) => L.forEach(([at, q]) => { if (at > C[t]!) by.set(who >> 1, (by.get(who >> 1) ?? 0) + at * q) })); return [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b, v]) => [R.brokers[b], v]) } }) as any;
++}
+diff --git a/apps/edge-bff/terminal/src/app/lab/shares/trappedLook.ts b/apps/edge-bff/terminal/src/app/lab/shares/trappedLook.ts
+new file mode 100644
+index 000000000..d34ec1279
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/app/lab/shares/trappedLook.ts
+@@ -0,0 +1,29 @@
++/* how Trapped Buyers is drawn and what it says (trapped.ts) */
++import { computeFlow, registerFlow } from '../../../calc/flow';
++import { flowLab } from '../../flowLab';
++import { narrow, BARS_NEED } from '../deriv/look';
++import ROWS from './registry.json';
++import { rp, state } from './index';
++import { TRAP_OUTS, trappedBuyers } from './trapped';
++
++const ID = 'FL904', ROW = (ROWS as any[]).find(r => r.id === ID), ITS = Object.fromEntries((ROW.params as any[]).filter(q => q.default !== undefined).map(q => [q.key, q.default]));
++registerFlow(ID, (c, p) => trappedBuyers(c as any, { ...ITS, ...p }) as any); ROW.outputs = TRAP_OUTS; void computeFlow;
++const PALETTE = ['#a5d8cf', '#089981', '#f8b4ba', '#f23645'], one = { role:'numeric_line', vis:true, rule:'single_line', cond:'' };
++const OUTS: any[] = [{ ...one, k:'trap', label:'Trapped', r:'histogram', role:'histogram_bars', w:2, colors:PALETTE, palette:PALETTE, paletteFrom:'tone', paletteLabels:['More in profit', 'Nearly all in profit', 'More at a loss', 'Nearly all at a loss'], color:'#f23645' },
++  { ...one, k:'foreign', label:'Foreign', r:'line', w:2, colors:['#0070f3'], color:'#0070f3' }, { ...one, k:'domestic', label:'Domestic', r:'line', w:2, colors:['#f5a623'], color:'#f5a623' },
++  ...['up', 'lo'].map(k => ({ ...one, k, label:k === 'up' ? 'Upper limit' : 'Lower limit', r:'line', role:'boundary_line', w:1, colors:['#000000'], color:'#000000', lineStyle:'Dashed', mute:true, opacity:55, noBadge:true })), ...['tone', 'pct', 'held', 'lost', 'cost'].map(state)];
++const price = (v: number) => Math.round(v).toLocaleString('en-US'), share = (v: number) => `${Math.round(v)}%`, split = (p: any) => p.show === 'split';
++function says(i: number, raw: any, p: any): string {
++  const v = raw?.pct?.[i] ?? null; if (v === null) return ''; const red = v > 50, head = split(p) ? `<b style="color:#0070f3">Foreign ${raw.foreign[i] === null ? '–' : share(50 + raw.foreign[i])}</b> · <b style="color:#c77f0a">Domestic ${raw.domestic[i] === null ? '–' : share(50 + raw.domestic[i])}</b>` : `<b style="color:var(--${red ? 'red' : 'green'})">${share(v)} at a loss</b>`; if (narrow()) return head;
++  const who = raw._who(i).map(([b, x]: [string, number]) => `${b} ${rp(x)}`).join(', ');
++  return [head, `${rp(raw.lost[i])} of the ${rp(raw.held[i])} still held`, `average paid ${price(raw.cost[i])}`, who && `most: ${who}`].filter(Boolean).join(' · ');
++}
++const was = { line:flowLab.line!, def:flowLab.def! };
++flowLab.line = id => id === ID ? 'Berapa persen pembelian baru yang sekarang rugi (nyangkut).' : was.line(id);
++flowLab.def = (r, base) => {
++  if (r.id !== ID) return was.def(r, base); const reason = base.note, { meaning, ...rest } = base; void meaning; Object.assign(rest.reg, { outs:OUTS, guides:[0] });
++  return { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], noteOnly:true, noteClass:'dv-note', noteOuts:OUTS.map(o => o.k), minPane:() => BARS_NEED + 32, minMove:.1, followsPrice:true,
++    outsOf:(p: any) => OUTS.filter(o => o.r === 'state' || o.mute && !split(p) || (o.k === 'trap') === !split(p) && !o.mute), format:(v: number) => share(50 + v), axisFmt:(_p: any, v: number) => Math.abs(v) > 50.01 ? '' : share(50 + v), scaleOf:(pt: any) => pt.o.mute ? null : { minValue:-52, maxValue:52 },
++    keys:(p: any) => split(p) ? [['foreign', null, 'Pembeli asing'], ['domestic', null, 'Pembeli domestik']] : [['trap', 3, `Hampir semua rugi (≥ ${p.limit}%)`], ['trap', 2, 'Lebih banyak yang rugi'], ['trap', 0, 'Lebih banyak yang untung'], ['trap', 1, 'Hampir semua untung']],
++    title:(p: any) => `Trapped Buyers (% of ${Math.round(+p.days)} days of buying at a loss)`, note:(i: number, raw: any, p: any) => says(i, raw, p) || reason(i, raw, p) };
++};
