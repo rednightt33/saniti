@@ -3,6 +3,7 @@
 import type { Ctx } from './context';
 import { $ } from './context';
 import { watchEvery } from './firstView';
+import { onPhone } from './phoneMode';
 
 export function initAxis(ctx: Ctx) {
   const { chart, candle, mainLine, closes, active, volCtl } = ctx;
@@ -38,9 +39,14 @@ export function initAxis(ctx: Ctx) {
     const check = () => {
       let on = false;
       try{ on = chart.panes()[0].getSeries().some(s => { const o: any = s.options(); return o.visible !== false && (o.priceScaleId || 'right') === 'right' && s.data().length > 0 }) }catch(e){}
+      /* EXEC-MOBILE-LOOK stage 3 (the user 2026-12-31: "supaya tidak ada blank space terlalu besar"): on a phone the right axis is there only
+         while a line of the price pane is measured by it; a pane's own figures stand in its title */
+      const side = !onPhone() || on; let turned = false;
+      for(const c of [chart, ctx.flowChart, ...(ctx.extraFlowCharts?.() || [])]) if(c && c.options().rightPriceScale.visible !== side) { c.applyOptions({ rightPriceScale:{ visible:side, minimumWidth:0 } }); turned = true }
+      if(turned && ctx.axisWidths) { ctx.axisWidths.right = 0; requestAnimationFrame(() => ctx.syncAxisWidths?.()) }
       if(on === shown) return; shown = on;
       chart.priceScale('right', 0).applyOptions({ textColor:on ? chart.options().layout.textColor : 'rgba(0,0,0,0)', ticksVisible:false });       // none, as on the left: a tick before a signed figure read as its minus ("– 47.20M" for +47.20M; ERRORS M1693)
     };
-    watchEvery(check, 300); requestAnimationFrame(check);
+    ctx.fitSides = check; watchEvery(check, 300); requestAnimationFrame(check);
   }
 }

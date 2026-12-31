@@ -40,6 +40,7 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
   added to the shell. A page that says nothing stands in the bar by its name and keeps its own head. Example: `sector/src/app.ts` `renderHead`.
 - Its filters on a phone (stage 2): one call of `phoneFilters` (`shared/phone-filters.ts`) with the bar, what counts as changed and how to reset; the
   bar holds groups `.g` of a `.plab` and a `.seg` or one button. Check: a row in `verification/mobile_look/filters_check.mjs` `PAGES`.
+- A list or a menu of its own on a phone (stage 3): `phoneSheet` (`shared/phone-sheet.ts`), never a new window from below; its lines are `.ps-li`, its buttons `.ps-btn`.
 
 ## 4. Data from the publisher (when the page needs a daily file)
 - `apps/terminal-publisher/<page>.py` builds the file (stored values only; a "complete date" derived from counts),

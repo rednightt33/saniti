@@ -8,9 +8,14 @@ of its data, and the theme.
 - a visitor finds the way in (it was hidden at every width of a phone);
 - Sector Analysis itself, on its made-up data (cd apps/edge-bff/sector && npm run build:fixture), with the bar of its tabs under their words.
 - Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
+- the Terminal on made-up rows: the chart from edge to edge under the bar, its tools at the foot (verification/mobile_look/terminal_check.mjs has the rest).
 Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
 import dataclasses
+import datetime
+import json
 import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -26,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SECTOR = ROOT / 'sector/dist-fixture'
 PNL = ROOT / 'broker_pnl/dist-fixture'
 SHOTS = os.environ.get('PHONE_BAR_SHOTS')
+STAND_IN = ROOT.parents[1] / 'verification/terminal_api/terminal_look/serve.mjs'     # the Terminal's data service and bucket, on made-up rows
 PROBE = """<!doctype html><title>Probe</title><body data-ready="1"><h1 data-page-head>Own head</h1><script src="/sector-app/assets/probe.js"></script>"""
 SAYS = """
 document.documentElement.dataset.head = parent.document.documentElement.hasAttribute('data-phone-bar') ? 'bar' : 'page';
@@ -232,3 +238,55 @@ def test_broker_pnl_stands_under_the_bar_with_its_filters_in_one_row(site):
     f.locator('.pf-f').wait_for()
     shot(page, 'pnl_filters')
     assert errors == []
+
+
+def made_up(folder):
+    days = [d for d in (datetime.date(2026, 1, 5) + datetime.timedelta(n) for n in range(300)) if d.weekday() < 5]
+    rows = [[str(d), 4000 + n % 40 * 10, 4060 + n % 40 * 10, 3960 + n % 40 * 10, 4020 + n % 40 * 10, 10 ** 7] for n, d in enumerate(days)]
+    for ticker in ('BBRI', 'IHSG'):
+        (folder / f'px_{ticker}.json').write_text(json.dumps({'rows': rows}))
+    (folder / 'bk_BBRI.json').write_text(json.dumps({'rows': [[r[0], 'YP', i, 'Regular', 2e9, 1e9, 5000, 2500, False, 9, 9] for r in rows[:-5] for i in ('Domestic', 'Foreign')]}))
+    return days[-1], days[-6]
+
+
+def test_the_terminal_stands_from_edge_to_edge_with_its_tools_at_the_foot(site, tmp_path):
+    if not (ROOT / 'static/terminal-app/index.html').is_file() or not shutil.which('node'):
+        pytest.skip('the Terminal is not built (cd apps/edge-bff/terminal && npm run build)')
+    data = tmp_path / 'rows'
+    data.mkdir()
+    prices, brokers = made_up(data)
+    code = f"import {{ serve }} from {json.dumps(STAND_IN.as_uri())}; console.log((await serve({json.dumps(str(data))}, 'BBRI')).origin)"
+    node = subprocess.Popen(['node', '--input-type=module', '-e', code], stdout=subprocess.PIPE, text=True)
+    try:
+        there = node.stdout.readline().strip()
+        browser, origin, _ = site
+        page = phone(browser)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        owner_signs_in(page, origin)
+        page.locator('.topbar').wait_for()
+
+        def relay(route):
+            asked = route.request
+            got = page.context.request.fetch(there + '/' + asked.url.split('/', 3)[3], method=asked.method, data=asked.post_data, headers={'content-type': 'application/json'})
+            kept = {k: v for k, v in got.headers.items() if k.lower() not in ('content-length', 'content-encoding')}
+            route.fulfill(status=got.status, headers=kept, body=got.body().replace(there.encode(), origin.encode()))
+        page.route('**/api/terminal/**', relay)
+        page.route('**/bucket/**', relay)
+        page.goto(origin + '/terminal')
+        page.locator('h1.page-name small i').nth(1).wait_for(timeout=20000)
+        said = page.locator('h1.page-name').inner_text()
+        assert f'Prices {prices.day} {prices:%b}' in said and f'Broker {brokers.day} {brokers:%b}' in said
+        f = page.frames[-1]
+        f.locator('.ph-bar').wait_for()
+        page.wait_for_timeout(800)
+        shot(page, 'terminal')
+        left, _, right = f.evaluate("[...document.querySelector('#chart tr').children].map(e => e.offsetWidth)")
+        assert left < 60 and right == 0
+        assert f.evaluate("getComputedStyle(document.querySelector('.tvbar')).visibility") == 'hidden'
+        assert f.evaluate("document.querySelector('.ph-bar').getBoundingClientRect().bottom") == f.evaluate('innerHeight')
+        f.locator('.ph-bar button').nth(3).tap()
+        assert f.locator('.ps .ph-ind').count() == 1
+        assert errors == []
+    finally:
+        node.kill()

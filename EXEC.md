@@ -33008,7 +33008,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
 
-## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, dan tahap 2, Broker P&L dan Leaderboard, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, dan tahap 3, Terminal, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
 
 **Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
 penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
@@ -33023,7 +33023,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 |---|---|---|
 | 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | dibangun 2026-12-31 di branch |
 | 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
-| 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | belum |
+| 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | dibangun 2026-12-31 di branch (go user: "Tahap 3") |
 | 4 | AI Screener | belum |
 | 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor; lalu Screener, Alerts, Monitor (belum digambar di mockup) | belum |
 
@@ -33045,7 +33045,22 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Tab:** "Nego + Cash Transaction" menjadi "Nego + Cash" di HP, nama lengkapnya tetap dibacakan pembaca layar.
 - **Diuji:** `verification/mobile_look/filters_check.mjs` (kedua halaman, 390 px terang dan 360 px gelap, juga bahwa desktop kembali seperti semula), `tests/test_phone_bar_browser.py` di kerangka asli. **Belum:** iPhone sungguhan.
 
+### Tahap 3
+
+- **Tidak ada tombol baru yang bekerja sendiri:** `apps/edge-bff/terminal/src/app/phone.ts` menekan tombol toolbar dan tombol baris indikator yang sudah ada, dan daftarnya dibaca dari sana saat dibuka. Yang ditambahkan ke toolbar atau ke baris
+  indikator ikut ada di HP tanpa mengubah berkas ini. Hanya berlaku saat bar EDGE menggambar judul (`html[data-head=bar]`): desktop, jendela sempit sendiri dan grafik ganda tidak berubah.
+- **Lebar grafik:** kolom harga selebar harga terpanjangnya (minimum 112 px hanya untuk desktop, tempat alat gambar), dan sumbu kanan hanya tampil bila ada garis di grafik harga yang memakainya. Pada 390 px, bidang grafik menjadi sekitar 335 px
+  dari 196 px. Angka panel (RSI, MACD) dibaca di judulnya; angka di sumbunya tidak tampil di HP.
+- **Bar bawah:** saham, timeframe, Draw, Indicators, More. Alat gambar satu baris di atasnya, hanya saat Draw menyala.
+- **Nama indikator:** satu baris per nama, tanpa tombol; mengetuknya membuka daftar. Yang disembunyikan tidak ditulis, jumlahnya di samping tanggal. Judul panel melipat panelnya.
+- **Settings indikator:** jendela yang sama, dari bawah; penjelasan dua baris lalu More; angka dengan − dan +; Add alert, Move up/down dan Remove di dalamnya. Ketukan di luar tetap berarti Ok, seperti di desktop.
+- **Flow Timeline:** satu baris judul dengan net hari di bawah jari (diam: hari terakhir yang ada datanya); angka, filter dan Cumulative di balik satu tombol.
+- **Bersama untuk tahap berikutnya:** `apps/edge-bff/shared/phone-sheet.ts` (jendela dari bawah).
+- **Tidak dibawa:** Statistics (di layar 900 px ke bawah memang sudah tidak tampil sebelum ini). Terminal tetap tanpa tema gelap, seperti sebelumnya.
+- **Diuji:** `verification/mobile_look/terminal_check.mjs` (390 dan 360 px, desktop 1440 px, data gagal dimuat, bar dimatikan dan dinyalakan lagi), `tests/test_phone_bar_browser.py` di kerangka asli, dan pemeriksaan Terminal yang lama.
+  **Belum:** iPhone sungguhan.
+
 ### Menunggu user
 
-- Izin memasang tahap 1 dan 2 ke beta.
+- Izin memasang tahap 1, 2 dan 3 ke beta.
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1863).
