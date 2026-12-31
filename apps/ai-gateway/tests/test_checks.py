@@ -256,8 +256,10 @@ def test_the_least_figures_are_those_of_all_trades_of_the_coins_together():
     assert all(abs(a - b) < 1e-6 for a, b in zip(proof([f['sums']]).values(), x.values())), 'the whole is what its coins are together'
     assert not unproven(x) and proof_said(x).startswith('MET: expectancy +0.')
     of = lambda win, w, lost: proof([[w + lost, win * w - lost, win * win * w + lost, 1.5 * win * w, 1.5 * lost]])          # noqa: E731
-    assert unproven(of(2., 40, 60)) == ['the lower end of the expectancy is not above 0', 'the strength of the evidence is 1.4, not 3']
+    assert unproven(of(2., 40, 60)) == ['the lower end of the expectancy is not above 0', 'the strength of the evidence is 1.35, not 3']
     assert unproven(of(1.2, 5400, 4600)) == [] and unproven(of(1.2, 5000, 5000)) == ['the profit factor is 1.20, not 1.3'], 'many trades prove a small edge, and it stays a small one'
     assert unproven(of(2., 30, 70))[0] == 'the expectancy is not above 0' and 'the lower end' not in str(unproven(of(2., 30, 70)))
+    # "3.0, not 3" (claude-8, 2026-12-31): a figure short of what is asked is never rounded up to it
+    assert unproven(proof([[100, 30., 108.132, 129.96, 100.]])) == ['the strength of the evidence is 2.99, not 3', 'the profit factor is 1.29, not 1.3']
     assert 'too few to tell' in unproven(of(2., 4, 0))[0] and unproven(of(2., 9, 0)) == ['the strength of the evidence cannot be told: every trade made the same'] and proof([None, [1, 1, 1, 1, 0]]) is None and proof([]) is None
     assert 'have it counted again' in proof_said(None) and proof_said(of(2., 4, 0)).startswith('NOT MET: 4 trades, too few')

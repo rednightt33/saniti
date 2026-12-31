@@ -87,8 +87,9 @@ def test_the_five_texts_speak_of_tools_that_exist():
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
         assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | (its_own if n in (2, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
         assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n not in FREE) and ('siapa yang terpaksa bergerak' in t) == (n in FREE)
-        # the user 2026-12-31: "Setuju untuk Claude yang disebut saja": 1 and 5 stay free, and nothing the others read says that no figure is asked for
-        assert ('SYARAT WAJIB STRATEGI BARU DAN TRADE YANG ANDA BUKA SENDIRI' in t) == (n not in (1, 5)) == ('Tidak ada angka minimum dari EDGE' not in t) == ('yang angkanya belum meyakinkan pun boleh diluncurkan' not in t) and 'trade-nya tetap Anda tinjau' in t and len(t.encode()) <= 65536
+        # the user 2026-12-31: the least figures hold for 1 and 5 too ("A saja, tanpa B dan tanpa C"), and nothing anyone reads says that no figure is asked for
+        assert 'SYARAT WAJIB STRATEGI BARU DAN TRADE YANG ANDA BUKA SENDIRI' in t and not any(w in t for w in ('Tidak ada angka minimum dari EDGE', 'yang angkanya belum meyakinkan pun boleh diluncurkan', 'HANYA INI')) and 'trade-nya tetap Anda tinjau' in t and len(t.encode()) <= 65536
+        assert (n in (1, 5)) == ('STATISTICIAN (BOLEH DIPAKAI, BOLEH TIDAK)' in t) == ('wajib diluncurkan: Anda tetap menilai.' in t) == ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' not in t)
         assert (f'paling lambat {48 if n == 2 else 168} jam sesudah masuk ({2 if n == 2 else 7} hari)' in t) and ('168' in t) == (n != 2)
         assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n not in FREE) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n not in FREE) and ('Tulis di weighed, by: myself, atau' in t) == (n in FREE), 'the owner asks it of all but 1 and 5'
     assert len(set(texts)) == 10

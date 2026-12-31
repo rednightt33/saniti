@@ -29,6 +29,7 @@ class Market:
         self.longer, self.now, self.bars, self.readings, self.down, self.gone, self.rate = {}, T0, {}, {}, False, set(), None
         self.behind = {}                                   # {coin: seconds its newest close comes later}
         self.quiet = {}                                    # {coin nobody trades: when something of its contract came last, None: it comes with the candles of the others}
+        self.live = {}                                     # {coin: its price at this moment}; else that of the candle that closed last
         self.unusual = {}                                  # {coin: what became very unusual at its newest 15-minute close}
         self.stuck = set()                                 # coins whose price feed stands still while their contract goes on
         self.rate_late, self.unlisted = 0, set()           # seconds a candle's funding rate comes after its price; coins that left the list
@@ -56,6 +57,10 @@ class Market:
         self.ok(ticker)
         b = self.bars[ticker][-candles:]
         return {'t': [x[0] for x in b], **{k: [x[i + 1] for x in b] for i, k in enumerate(('open', 'high', 'low', 'close'))}, 'columns': {'dv_funding.rate': [None if x[0] + 300 + self.rate_late > self.now else self.rate for x in b]}}
+
+    async def price(self, ticker):
+        self.ok(ticker)
+        return self.live.get(ticker) or self.bars[ticker][-1][4]
 
     async def sheet(self, ticker, tfs):
         self.ok(ticker)
@@ -1692,25 +1697,55 @@ def test_the_engine_goes_in_by_itself_when_the_entry_rule_comes_true(stand):
     armed(stand)
     stand.step(100, 100, 100, 100)
     stand.claude.calls.clear()
-    assert stand.step(100, 106, 100, 106) is None and not stand.claude.calls, 'nobody is asked before it goes in'
+    stand.m.live = {A: 108}                                 # the price of that moment, not the 106 its candle closed at
+    called = stand.step(100, 106, 100, 106)
     [g] = signals(stand)
     assert (g['ticker'], g['side'], g['timeframe'], g['at'].timestamp(), g['hold_hours'], g['answer'], g['stop_distance'], g['target_distance']) == (A, 'long', '5m', stand.m.now // 300 * 300, 1, 'taken', 4, 6) and g['ring_id'] and g['decision_id']
     assert g['checks'] == [{'words': 'Price: above 105', 'met': True, 'now': 106.0, 'beside': None}]
     [d] = stand.rows("SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge", stand.trader)
-    assert (d['action'], d['signal_id'], d['stop'], d['target'], d['risk_pct']) == ('open', g['signal_id'], 102, 112, 3) and d['reasons'].startswith('EDGE went in by itself: every condition of push v1 was true at the 5m close of ') and 'Price: above 105 (106)' in d['reasons']
-    stand.look()
-    assert stand.trade['status'] == 'entering' and not stand.claude.calls
-    # it goes in at another price than the one judged at: stop and target keep their distance from it, not their price
-    stand.step(106, 106, 106, 106)
-    called = stand.step(108, 109, 107, 108)
+    assert (d['action'], d['signal_id'], d['stop'], d['target'], d['risk_pct']) == ('open', g['signal_id'], 104, 114, 3) and d['price'] == 108 and d['reasons'].startswith('EDGE went in by itself: every condition of push v1 was true at the 5m close of ') and 'Price: above 105 (106)' in d['reasons']
+    # it goes in at once (the user 2026-12-31: "EDGE langsung masuk"), seconds after the close and not at the open of the next candle
     t = stand.trade
-    assert (t['status'], t['entry'], t['stop'], t['first_stop'], t['target'], t['hold_hours']) == ('open', 108, 104, 104, 114, 1)
+    assert (t['status'], t['entry'], t['stop'], t['first_stop'], t['target'], t['hold_hours']) == ('open', 108, 104, 104, 114, 1) and t['entry_at'] == d['created_at'] and 0 < t['entry_at'].timestamp() % 300 < 60 and t['read_to'].timestamp() % 300 == 0
     assert len(called) == 1 and called[0].startswith(f'EDGE WENT IN FOR YOU, trade {t["trade_id"]}: long CRYPTO:BTC at 108, stop 104, target 114, 3.0% at risk, 0.8x, Risk Reward 1.50 from there, the stop 3.70% away, by push v1 (its rule came true at the 5m close of ')
     with stand.page() as page:
         told = page('/v1/state')[1]['traders'][0]
     assert [d for d in told['decisions'] if d['by_edge']][0]['woke'] is None and told['open'][0]['why']['opened'].startswith('EDGE went in by itself')
+    stand.m.live = {}
     stand.step(108, 113.9, 108, 113)
-    assert stand.trade['status'] == 'open', 'the target judged at, 112, is not the one that holds'
+    assert stand.trade['status'] == 'open', 'the target from the close, 112, is not the one that holds'
+
+
+@pytest.mark.parametrize('candle, ended', [((107, 114.5, 106, 109), None), ((107, 114.5, 106, 114.2), ('target', 114)), ((107, 109, 103.9, 108), ('stop', 104)), ((107, 109, 104.1, 108), None)])
+def test_the_candle_it_went_in_while_it_ran_counts_for_it_only_what_is_certain(stand, candle, ended):
+    """its high may have been before the entry, its close was not; its low is taken to have come after"""
+    armed(stand)
+    stand.step(100, 100, 100, 100)
+    stand.m.live = {A: 108}
+    stand.step(100, 106, 100, 106)
+    assert (stand.trade['status'], stand.trade['stop'], stand.trade['target']) == ('open', 104, 114)
+    stand.step(*candle)
+    t = stand.trade
+    assert (t['ended_by'], t['exit']) == ended if ended else (t['status'], t['price'], t['read_to'].timestamp()) == ('open', candle[3], stand.m.now // 300 * 300)
+    if not ended:
+        stand.step(108, 114, 108, 110)
+        assert (stand.trade['ended_by'], stand.trade['exit']) == ('target', 114), 'from the next one on it is a candle as every other'
+
+
+def test_a_price_that_is_a_minute_old_is_not_gone_in_at(stand):
+    """the engine was away between what it decided and carrying it out: the next candle is waited for, as before"""
+    armed(stand, hold=9)
+    stand.step(100, 100, 100, 100)
+    stand.start()
+    dark(stand, 106)
+    stand.look()                                            # decided
+    stand.m.now += 61
+    stand.look()
+    assert stand.trade['status'] == 'entering'
+    stand.step(107, 107, 107, 107)
+    stand.step(107, 107, 107, 107)
+    t = stand.trade
+    assert (t['status'], t['entry'], t['stop'], t['entry_at'].timestamp() % 300) == ('open', 107, 103, 0)
 
 
 def test_a_strategy_its_ai_has_not_launched_is_followed_and_never_traded(stand):
@@ -1811,10 +1846,9 @@ def test_a_target_stands_before_the_swing_high_of_the_timeframe_its_ai_named(sta
     stand.step(100, 106, 100, 106)
     [g], [d] = signals(stand), stand.rows('SELECT * FROM ai_trader.decision WHERE trader = %s AND by_edge', stand.trader)
     assert (g['answer'], g['stop_distance'], g['target_distance'], d['target'], d['stop_distance'], d['target_distance']) == ('taken', 4, 5, 111, 4, None) and 'The target stands at ' in d['reasons'] and 'on 1h, 111.5.' in d['reasons']
-    stand.step(106, 106, 106, 106)
-    stand.step(107, 107, 107, 107)
     t = stand.trade
-    assert (t['status'], t['entry'], t['stop'], t['target']) == ('open', 107, 103, 111), 'the stop keeps its distance from the price it went in at, the target its place'
+    assert (t['status'], t['entry'], t['stop'], t['target']) == ('open', 106, 102, 111), 'the stop keeps its distance from the price it went in at, the target its place'
+    stand.step(106, 107, 106, 107)                          # the candle it went in while it ran
     stand.step(107, 111, 107, 110)
     assert (stand.trade['ended_by'], stand.trade['exit']) == ('target', 111)
 
@@ -2254,7 +2288,7 @@ def test_five_minutes_after_the_close_is_the_last_moment(stand, seconds, went):
     if went:
         stand.step(106, 106, 106, 106)
         stand.step(106, 106, 106, 106)
-        assert stand.trade['entry_at'].timestamp() == closed + 300, 'when its tests go in, one 5-minute candle after the close'
+        assert closed + seconds <= stand.trade['entry_at'].timestamp() < closed + 300, 'at once, and never later than its tests go in, one 5-minute candle after the close'
     else:
         assert [g['why_not'] for g in signals(stand)] == ['edge_late'] and not stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader)
 
@@ -2397,11 +2431,10 @@ def test_the_reasons_of_an_entry_say_where_a_condition_was_true(stand):
     stand.m.judged = lambda a, ticker: {**(k := judged(a, ticker)), 'closes': [{**x, 'ago': [7] * len(x['each']), 'then': [[-4.52, None]] * len(x['each'])} for x in k['closes']]}
     armed(stand, hold=48)
     stand.step(100, 100, 100, 100)
-    stand.step(100, 106, 100, 106)
-    told = [*(stand.step(106, 106, 106, 106) or []), *(stand.step(106, 106, 106, 106) or [])]
+    told = stand.step(100, 106, 100, 106)
     [d] = stand.rows('SELECT reasons, candle_closed_at FROM ai_trader.decision WHERE trader = %s AND by_edge', stand.trader)
     assert '(-4.52, 7 candles before)' in d['reasons'] and f'close of {d["candle_closed_at"]:%d %b %H:%M} UTC = ' in d['reasons'] and ' WIB. ' in d['reasons']
-    assert any('UTC, 5 minutes before)' in x for x in told), told
+    assert any(' UTC, 0 minutes before)' in x for x in told), told
 
 
 def test_a_decision_written_after_a_later_number_was_read_is_carried_out(stand):

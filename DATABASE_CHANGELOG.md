@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-AI-TRADER: what Claude 1 and 5 begin must be proven too
+
+- **The user's go (2026-12-31 WIB):** "kan saya minta tambahkan A saja, tanpa B dan tanpa C"; "ok benar, jalankan prompt A, solusi 1 dan solusi 2".
+- **`20261231_100_ai_trader_proof_for_all.sql`** (sha256 `47968fc6…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (03:49 UTC). `ai_trader.account.must_prove` true for `claude-1` and `claude-5`.
+- **Read back:** true for the ten; `must_extreme`, `must_statistician` and `must_confirm` stay false for the two. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-30 — EXEC-AI-TRADER: what is new must be proven
 
 - **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."
