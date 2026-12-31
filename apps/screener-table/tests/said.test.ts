@@ -16,6 +16,10 @@ test('every indicator is in one of the parts, and is found by its own name and b
 test('a line found is the line the AI Screener\'s own model reads', () => {
   const D = dictionary(cat, S).split('\n'); for (const id of ['I13', 'FL11', 'FL902', 'I67', 'pnl_held', 'sec_map']) { const line = lookUp(id, cat, S).found!.find(x => x.id === id)!.line, k = D.indexOf(line.replace(' [daily only]', '')); /* what is so of a whole part stands beside its name there, and on the line of one that is found alone */ assert.ok(D.includes(line) || k > 0 && / \[daily only/.test(D.slice(0, k).findLast(x => x.startsWith('## '))!), id) }
 });
+test('the Terminal\'s own indicators of a share are found by the words they are asked for with, and say what they are read from (EXEC UD1105)', () => {
+  for (const [q, id] of [['exhaustion', 'FL901'], ['buyer exhaustion', 'FL901'], ['breakout quality', 'FL902'], ['fake breakout', 'FL902'], ['retest', 'FL902'], ['absorption', 'FL903'], ['selling absorbed', 'FL903']]) { const x = lookUp(q, cat, S).found![0]; assert.equal(x?.id, id, q); assert.ok(x.how.length > 200, id); assert.match(x.line, /\[daily only\]/) }
+  const f = read({ conditions: [{ i: 'FL902', f: 's1', op: 'is', pick: 'up', within: 5, set: ['level=60-day high/low'] }, { i: 'FL903', op: 'above', v: 10, f: 'n1' }] }).ask.conds; assert.deepEqual([f[0].pick, f[0].n, f[0].p, f[1].v], ['up', 5, { level: 1 }, 10]); no({ conditions: [{ i: 'FL902', f: 's1', op: 'is', pick: 'up', broker: 'YP' }] }, 'conditions[0].broker', /is not of one broker/); no({ conditions: [{ i: 'FL901', f: 's1', op: 'is', tf: '1h' }] }, 'conditions[0].tf', /worked out from the day/);
+});
 test('an indicator found says how its figure is read: buys divided by sells is 100 where they are equal (ERRORS M1553)', () => {
   const x = lookUp('buy sell ratio', cat, S).found!.find(x => x.id === 'FL46')!; assert.match(x.how, /100 is equal/); assert.match(x.line, /100 is equal/); for (const y of lookUp('price', cat, S).found!) assert.ok(y.how && !/^Compares/.test(y.how), y.id);
 });

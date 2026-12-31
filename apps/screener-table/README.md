@@ -33,6 +33,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/past.ts`, `src/past.json`, `src/with-past.ts`, `src/place.ts` | a figure against the stock's own past |
 | `src/say.json` | the words of the sentence that says what a condition finds, one phrase a filter |
+| `src/own.ts`, `src/own-thread.ts`, `apps/edge-bff/shared/own-bar.ts` | the Terminal's own indicators of a share (`lab/shares/registry.json`: Exhaustion, Breakout Quality, Absorption; UD1105): their series from the catalog's entries with `from: "terminal"`, worked out by the Terminal's functions in a group of their own, whose name (`ownEngine`) is apart from the others', so one more has nothing else worked out again |
 | `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
 | `src/flows.ts` | net buying between any two days: the rupiah of every broker-side and group added up since the first published broker day, one block a day |
 | `src/sums.ts` | which of those rows a figure of the catalog is with its settings, and the settings only they have (whose clients; the market of FL56), put into the catalog when it is read |
@@ -202,6 +203,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 ## Tests
 
 `npm test` (an invented market of 6 stocks in the publisher's files, 121 broker days; about 80 seconds; CI: `backend-tests.yml`):
+- `own.test.ts`: the Terminal's own indicators of a share: each entry against the Terminal's list and its alerts' readings, each figure of the table against the Terminal's function, no look ahead, none for a stock with too few days, the browser's reading the same; and that every filter of the whole catalog reads every setting its indicator has.
 - `table.test.ts`: 600 conditions drawn from the whole catalog pass the same stocks, with the same days ago and figures, as the current Screener's own planner
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
 - `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).

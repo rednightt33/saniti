@@ -23,7 +23,8 @@ follow `INDICATOR_BETA_TO_LIVE.md` literally (user 2026-11-23: "Ok untuk indicat
 beserta 2 docs sebelumnya agar AI bisa refer that"), with `SCREENER_ONBOARDING.md` §2.11 (the worked example of an
 indicator end to end) and §3.2 (its one-page checklist) and `LIVE_PROMOTION.md` §3 (the lab, preview and released
 switches) and §4 (the steps of a promotion). An item on the live site for the admin only follows its Part C (the
-`preview` stage, user 2026-11-23).
+`preview` stage, user 2026-11-23). **An indicator the Terminal gets for shares goes to the new Screener, the AI Screener, the chat beside a chart and the connector for Claude in the same piece of work, by its Part D**, or gets its
+reason why not (user 2026-12-31: "We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP ... sama seperti standard operating procedure"); `scripts/tests/test_terminal_indicators_decided.py` fails otherwise, and a new obstacle adds its row to section D10.
 
 Before adding, changing or removing an EDGE algo algorithm (the Terminal's Flow Timeline lines A1-A7: the `edge_algo_*`
 tables and functions, `apps/terminal-publisher/edge_algo.py`, `apps/edge-bff/terminal/src/app/algo/`), read `EDGE_ALGO.md`

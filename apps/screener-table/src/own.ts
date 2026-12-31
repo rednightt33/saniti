@@ -11,12 +11,14 @@ import { seriesKey, type Ind } from './keys.ts';
 export const FROM = 'terminal';
 type Reads = { read?: string; now?: string; on?: string; price?: 1 };
 export type OwnInd = Ind & { from: typeof FROM; f: (Ind['f'][number] & { o: Reads })[] };
-interface Listed { id: string; name: string; tip: string; params: { key: string; default?: unknown; drawn?: true }[] }
+interface Listed { id: string; name: string; tip: string; params: { key: string; label: string; default?: unknown; drawn?: true }[] }
 /** the list's own entry of an indicator */
 export const listed = new Map((LIST as unknown as Listed[]).map(r => [r.id, r]));
 /** whether a filter's figure is of what the brokers did, and so of the last day with their files; one of these indicators may have filters of the prices alone, known by the close */
 export const byBrokers = (i: { g?: string; f: readonly { k: string }[] } | undefined, f: string): boolean => i?.g === 'Flow' && !(i.f.find(x => x.k === f) as { o?: Reads } | undefined)?.o?.price;
 export const ownInds = (cat: { indicators: Ind[] }): OwnInd[] => (cat.indicators as OwnInd[]).filter(i => i.from === FROM);
+/** a setting as that list calls it, with its value: "strong from 4 supports", "large flow: above percentile 95" */
+export function settingT(id: string, k: string, v: unknown): string | undefined { const l = listed.get(id)?.params.find(q => q.key === k)?.label; if (!l || typeof v !== 'number') return undefined; const [, what, unit = ''] = /^(.*?)(?: \(([^=]*)\)| \(.*\))?$/.exec(l)!; return `${/^[A-Z][a-z]/.test(what) ? what[0].toLowerCase() + what.slice(1) : what} ${v}${unit.startsWith('%') ? unit : unit && ` ${unit}`}` }
 /** what the Terminal opens it with: every setting but how it is drawn */
 export const startOf = (id: string): Record<string, unknown> => Object.fromEntries((listed.get(id)?.params ?? []).filter(q => !q.drawn && q.default !== undefined).map(q => [q.key, q.default]));
 export const WHY = 'worked out from the day’s prices, brokers and trades';

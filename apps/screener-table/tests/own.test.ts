@@ -13,10 +13,12 @@ import { buildTable, readCatalog, readSeries } from '../src/build.ts';
 import { bindAll } from '../../edge-bff/shared/own-bar.ts';
 import { loadConfig } from '../src/config.ts';
 import { WITHIN, seriesKey } from '../src/keys.ts';
+import { nameOf } from '../src/marks.ts';
 import { readOf } from '../src/on-chart.ts';
 import { FROM, listed, ownDefs, ownInds, startOf } from '../src/own.ts';
 import { Publication, type Docs } from '../src/publication.ts';
 import { Screener } from '../src/screen.ts';
+import { tellWords } from '../src/words.ts';
 import { allSeries } from '../src/series-at.ts';
 import { Table } from '../src/table.ts';
 import { withPatterns } from '../src/patterns.ts';
@@ -62,6 +64,13 @@ test('the chart\'s own reading of the days, in the browser, is this one; and a d
   let days2 = 0; for (const t of M.stocks.slice(0, 4)) { const T = days(t), P = M.prices[t], own = M.own(t), col = (k: number) => Float64Array.from(P, r => r[k] as number), chart: ChartData = { dates: P.map(r => r[0] as string), o: col(1), h: col(2), l: col(3), c: col(4), v: col(5), rows: flowRows(own.rows as never, P.length, d => P.findIndex(r => r[0] === d)) as never, trade: own.trade as never };
   for (const [i, f, p, pick] of [['FL902', 's2', { level: 0 }, 'up'], ['FL902', 's1', { level: 0 }, 'dn'], ['FL903', 's1', { window: 0 }, ''], ['FL901', 's1', {}, '']] as const) { const a = S.ask({ conds: [{ id: 'a', i, f, op: 'in', v: null, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick, tf: 'daily' }], uni: { only: [t] }, lone: 1 } as never), read = readOf(S, a, 'daily')!, x = overChart(read as DaysRead, chart)!, d = D.series.find(y => y.key === (D.same[S.keyOf(a.conds[0])] ?? S.keyOf(a.conds[0])))!, v = ownValues(ownRef(d)!, T); assert.deepEqual(x.on.map(y => y.k), v.flatMap((y, k) => y === 1 && k >= x.from ? [k] : []), `${i}.${f} ${t}`); days2 += x.on.length } }
   assert.ok(days2 > 5, String(days2)); const mixed = [readSeries().series.find(d => d.group === 'tech')!, D.series[0]], b = bindAll(mixed, { classification: CLASS, index: () => null } as never); assert.deepEqual(b.bound.map(y => y.def.key), mixed.map(d => d.key));
+});
+test('with the settings of a chart it is read with them, and told by the names the Terminal has for them; for every stock the settings of the prices alone can be', () => {
+  const as = (id: string, x: object) => ({ ...startOf(id), ...x }), cond = (i: string, f: string, p: object, x: object) => ({ id: 'a', i, f, op: 'in', v: null, v2: null, n: 1, p, sh: 0, br: '', two: 0, pick: '', tf: 'daily', ...x }), over = (c: object) => S.ask({ conds: [c], uni: { only: [M.stocks[0]] }, lone: 1 } as never);
+  const a = over(cond('FL902', 's1', { level: 0 }, { pick: 'up', as: as('FL902', { mark: 4, len: 60 }) })), ref = (readOf(S, a, 'daily') as any).conds[0].def.ref; assert.deepEqual([ref.reading, ref.params.mark, ref.params.len, ref.params.hold], ['strong_up', 4, 60, 5]);
+  const i = (id: string) => (cat.indicators as any[]).find(y => y.id === id), name = (id: string, x: object) => nameOf(i(id), as(id, x)); assert.deepEqual([name('FL902', { mark: 4, len: 60 }), name('FL903', { roll: 3, big_pct: 95 }), name('FL901', { mark: 2 }), name('FL901', {})], ['Breakout Quality (strong from 4 supports, high or low of the last 60 days)', 'Absorption (rolling days 3, large flow: above percentile 95)', 'Exhaustion (mark from 2 signs)', 'Exhaustion']);
+  const held = S.ask({ conds: [cond('FL902', 's2', { level: 0 }, { pick: 'up', n: 5, as: as('FL902', { len: 40 }) })], uni: {} } as never); assert.equal(tellWords(held, new Map((cat.indicators as any[]).map(x => [x.id, x])), [], [], {}, {}).conds[0].text, 'Breakout quality: Breakout held Up (high or low of the last 40 days), in the last 5 days');
+  assert.throws(() => S.screen(S.ask({ conds: [cond('FL902', 's1', { level: 0 }, { pick: 'up', as: as('FL902', { mark: 4 }) })], uni: {} } as never)), /is read over that chart: for a list of stocks it has the choices of the catalog/);
 });
 test('the day told is that of the figure: the newest with both files for what reads the brokers, the close for what reads prices alone', () => {
   const cond = (f: string) => ({ id: 'a', i: 'FL902', f, op: 'in', v: null, v2: null, n: 5, p: { level: 0 }, sh: 0, br: '', two: 0, pick: 'up', tf: 'daily' }), own = S.table.file.meta as any; assert.equal(own.days[own.last.own], M.days.at(-1), 'two days after the newest close, as the broker files are'); assert.deepEqual([S.ofBoth(cond('s1')), S.ofBoth(cond('s2')), S.ofBrokers(cond('s1')), S.ofBrokers(cond('s2'))], [true, false, true, false]);
