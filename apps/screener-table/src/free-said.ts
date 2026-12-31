@@ -8,7 +8,7 @@ import { asNumber, bySize, clientsIn, read, same, saidAverage, withColumns, type
 import { limited } from './free-cases.ts';
 import { MOST_COLS, colNames, freeOf, freeTable } from './free.ts';
 import { FREE_ROWS, GROUP_ROWS, WAYS, isTimeRow, TYPES, type Case, type FreeAsk, type FreeBy, type FreeCol, type Over, type Way } from './free-parts.ts';
-import { EACH_STOCK, TYPE_Q, brokersHold, heldCond, onSide } from './held-said.ts';
+import { EACH_STOCK, TYPE_Q, brokersHold, heldCond, holdersForm, isOfHolders, onSide } from './held-said.ts';
 import { readMeasure } from './measure-said.ts';
 import { isOwnFig, MOST_OF, type MeasureAsk } from './measure.ts';
 import { INDEX } from './prices.ts';
@@ -165,8 +165,11 @@ async function listOf(t: Turn, S: Screener, cat: Cat, day?: (d: string) => Promi
 }
 /** The question says it is of the stocks above ("dari saham itu") and the answer was written as a new one, without them: it goes on from them, and what it says again of the answer above is left out (ERRORS M1929: a list of the whole market stood under such a question, and no word on it).
     `lost`: it cannot be put so, and the model is asked */
-export async function pointing(said: Said, q: string, turns: readonly Turn[], S: Screener): Promise<{ said: Said; lost?: Refused }> {
-  const last = turns.findLast(t => t.stock || t.ask); if (said.same || !last || !['screen', 'table'].includes(said.answer) || !pointsBack(q) || (said.stocks?.only ?? []).some(x => !blank(x)) || said.conditions?.some(c => !blank((c as any).case))) return { said };
+export async function pointing(said: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, day?: (d: string) => Promise<Screener>): Promise<{ said: Said; lost?: Refused }> {
+  const last = turns.findLast(t => t.stock || t.ask), T0 = said.table;
+  if (last && said.answer === 'table' && same(T0?.by, 'broker') && (said.same || pointsBack(q)) && !given(said.stocks).length && !said.conditions?.length && !(T0!.figures ?? []).some(x => isOfHolders(String(x.i))) && !holdersForm(q, S)) {
+    const of = last.table?.by === 'broker' || last.table?.free?.by === 'broker' ? null : await listOf(last, S, cat, day), D = of?.as_of && day ? await day(of.as_of) : S, only = of ? D.screen(of).rows.filter(r => !r.near).map(r => r.t) : []; if (only.length > 1 && only.length <= 100) return { said: { ...said, same: false, stocks: { ...said.stocks, only } as SaidStocks } };
+  } if (said.same || !last || !['screen', 'table'].includes(said.answer) || !pointsBack(q) || (said.stocks?.only ?? []).some(x => !blank(x)) || said.conditions?.some(c => !blank((c as any).case))) return { said };
   const a = last.ask, T = last.table, stocks = !!last.stock || !!a && !last.test && (!T || T.shape === 'time' || T.shape === 'figures' && !T.by || T.shape === 'free' && T.free!.by === 'stock') && !last.measure?.of.includes(INDEX), some = !last.stock && !!a && a.logic === 'some' && a.conds.length > 1, only = said.conditions?.length || said.topics?.length || said.rank || said.like || said.table;
   if (!stocks || some || !only) return { said, ...(stocks && only ? { lost: new Refused('same', 'The question is of the stocks of the answer above, and this answer is of the whole market. Right: the conditions of the answer above written once more beside the new ones (or its stocks in only). Wrong: the new ones alone. Where the question does mean the whole market, write the same answer again.') } : {}) };
   const r = said.rank, R = a?.rank, again = r && R && !last.table && r.i === R.c.i && r.f === R.c.f && String(r.broker ?? '').toUpperCase() === (R.c.br ?? '') && r.count === R.n; return { said: { ...said, same: true, ...(again ? { rank: null } : {}) } };

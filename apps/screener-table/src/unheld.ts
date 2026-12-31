@@ -56,7 +56,7 @@ export function lostBroker(q: string, held: unknown, S: Screener): Refused | nul
 }
 
 /** said of an amount, where a share of each stock's own trading is another thing */
-const AMOUNT = /\b(?:paling|ter)\s?(?:banyak|besar|gede)\b|\b(?:most|largest|biggest)\b/i, SHARE = /%|\b(?:persen\w*|persentase|porsi|percent\w*|share)\b/i;
+const AMOUNT = /\b(?:paling|ter)\s?(?:banyak|besar|gede)\b|\b(?:most|largest|biggest)\b/i, SHARE = /%|\b(?:persen\w*|persentase|porsi\w*|percent\w*|share|dibanding\w*|terhadap|relati\w+|rasio|ratio|versus|vs|compared|(?:men)?domina\w*|(?:me)?ngua\w+|(?:di)?kuasai|peran\w*|andil|kontribusi|intens\w*)\b|\bdari\s+(?:total|seluruh|semua)?\s*(?:nilai|transaksi)|\bof\s+(?:its|the|all|total)\b/i;
 /** The same trades in rupiah: the figure of the catalog that adds up the same rows over the same days, and is no share of anything. Read off the sums (sums.ts), so a new figure of net buying is known here by itself. Null: the catalog has none */
 export function inRp(S: Screener, cat: Cat, c: Cond): Cond | null {
   if (c.with || c.past || c.place || c.sh) return null; const rowsOf = (i: any, f: string, p: Record<string, number>, x?: Cond['x']) => { const s = settingsIn(i, { p, x: x as Record<string, number> | undefined }), y = sumsOf(i.id, f, s); return y && { y, key: `${y.market} ${y.rows(c.br || '').sort().join()}`, n: lengthOf(s) } }, own = rowsOf(S.ind(c.i), c.f, c.p, c.x); if (!own || own.y.of === null) return null;
@@ -66,11 +66,11 @@ export function inRp(S: Screener, cat: Cat, c: Cond): Cond | null {
   return null;
 }
 /** The ranking an answer wrote, with what the question says of it and the program knows. `doubt`: what only the model can say */
-export function ranked(q: string, a0: Ask, said: Said, S: Screener, cat: Cat): { ask: Ask; doubt?: Refused } {
+export function ranked(q: string, a0: Ask, said: Said, S: Screener, cat: Cat): { ask: Ask; doubt?: Refused; /** put into rupiah here: said, for the model wrote a share */ rp?: 1 } {
   if (!a0.rank || !said.rank) return { ask: a0 }; let a = a0, doubt: Refused | undefined; const put = (rank: Ask['rank']) => { try { a = S.ask({ ...a, rank }); return true } catch (e) { if (e instanceof Refused) return false; throw e } };
   // how many: a number of the question that was written stays, whatever else it names ("20 saham likuid, 5 teratas")
   const n = manyIn(q), mine = a.rank!.n; if (n && n !== mine && !new RegExp(`(?<![\\d.,])${mine}(?![\\d]|[.,]\\d)`).test(inDigits(q))) put({ ...a.rank!, n });
   // a condition on the same figure has settings, and the ranking names none: they are the same buyer's, unless the question names two
   const other = unset(said, cat); if (other) { const k = (said.conditions ?? []).findIndex(c => c.i === said.rank!.i && (c.set?.length || c.broker)), c = a.conds[k]; if (buyersIn(q, S).length > 1 || !c || !put({ ...a.rank!, c: { ...a.rank!.c, p: c.p, br: c.br, ...(c.x ? { x: c.x } : {}), ...(c.dates ? { dates: c.dates } : {}) } as Cond })) doubt = other }
-  if (!SHARE.test(q) && (a.rank!.c.br || AMOUNT.test(q))) { const c = inRp(S, cat, a.rank!.c as Cond); if (c) put({ ...a.rank!, c }) } return { ask: a, ...(doubt ? { doubt } : {}) };
+  if (!SHARE.test(q) && (a.rank!.c.br || AMOUNT.test(q))) { const c = inRp(S, cat, a.rank!.c as Cond); if (c && put({ ...a.rank!, c })) return { ask: a, rp: 1, ...(doubt ? { doubt } : {}) } } return { ask: a, ...(doubt ? { doubt } : {}) };
 }

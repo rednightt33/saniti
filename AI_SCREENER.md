@@ -103,7 +103,7 @@ by hand, a name chosen with @). The text is made once for a table and stays the 
 | `unset` | a ranking that forgot the settings of its condition: written by the program where the question names one buyer, asked for where it names two |
 | `either` | "atau" in the question and no choice in the form |
 | `timeless` | days the question names and the form has not |
-| `inRp` | what a buyer bought or sold most, ranked by its share of each stock's trading: the figure of the catalog that adds up the same trades in rupiah, by the program; a question that says percent keeps the share |
+| `inRp` | what a buyer bought or sold most, ranked by its share of each stock's trading: the figure of the catalog that adds up the same trades in rupiah, by the program, and said; a question that asks for a share, in whatever words (`SHARE`: persen, porsi, dibanding, didominasi, of the total), keeps it |
 | `nearby` | "near a line" without how near |
 | `otherCandles` | a timeframe named once and not on every condition |
 | `stillThere` | "remove filter big brokers" with another chip taken off in its place, or with it (`src/taken-off.ts`) |
