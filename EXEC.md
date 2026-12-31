@@ -32584,6 +32584,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Syarat 20/80 diperiksa di setiap hitungan, bukan hanya saat peluncuran (user 2026-12-31: "Ok, buat dan pasang pemeriksaan 20/80 harian")
+
+- [x] Penyebab pertanyaan CVX dari Claude 8: arti "likuidasi tidak biasa" diperbaiki sesi lain (`8175bd564`), hitungan tersimpan dan peluncuran tidak ikut (ERRORS M1929)
+- [x] `ai-trader-engine`: koin yang hitungan terbarunya tidak memenuhi 20/80 ditahan; sinyalnya dicatat, dan aktif lagi sendiri bila memenuhi. Posisi terbuka tidak disentuh, hitungan yang gagal tidak mengubah apa pun
+- [x] `ai-gateway`: jurnal dan `read_account` menyebut HELD BACK dengan alasannya; halaman EDGE ikut benar lewat `/v1/state`
+- [x] Uji 264 + 121 + 17 lulus; terpasang `b58b6dab` dan `2d6c9e04` (dev) dari `931b6a7ad`
+- [x] Semua 179 strategi selesai dihitung ulang pukul 17:04 UTC tanpa kegagalan; dari 158 pasangan strategi dan koin yang diluncurkan tepat satu ditahan: CVX di `long_dua_sisi_disapu` v5 (1 trade)
+
 ### Jurnal AI selalu muat (user 2026-12-31: "Ok", untuk perbaikan jurnal di `ai-gateway`)
 
 - [x] `ai-gateway`: bagian jurnal dijumlahkan di satu tempat; bagian yang paling tidak penting mengalah lebih dulu dan menyebut cara membuka sisanya (ERRORS M1887), `1eaf0747a`

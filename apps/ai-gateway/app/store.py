@@ -203,10 +203,23 @@ class Store:
         return await self._one("SELECT note_id FROM ai_trader.note WHERE note_id = %s AND kind = 'avoid'", (note_id,))
 
     async def strategies(self, trader):
-        return await self._all(STRATEGIES, (trader,))
+        return self._told(await self._all(STRATEGIES, (trader,)), await self.held_back(trader))
+
+    async def held_back(self, trader):
+        """{strategy: {coin: what it lacks}}: the launched coins EDGE holds back now. {} where the counts cannot be read, as with replayed()"""
+        try:
+            return {r['strategy_id']: r['short'] for r in await self._all(alarms.HELD_BACK, {'t': trader})}
+        except Exception as e:  # noqa: BLE001
+            print(json.dumps({'event': 'held_back_not_read', 'error': type(e).__name__}), flush=True)
+            return {}
+
+    @staticmethod
+    def _told(rows, held):
+        return [{**r, 'held_back': held.get(r['strategy_id'])} for r in rows]
 
     async def versions(self, trader, name):
-        return await self._all('SELECT s.strategy_id, s.name, s.version, s.status, s.launched, s.launched_on, s.rules, s.reason, s.trades, s.hold_hours, s.created_at, s.entry, a.hold_hours AS most_hours FROM ai_trader.strategy s LEFT JOIN ai_trader.account a USING (trader) WHERE s.trader = %s AND s.name = %s ORDER BY s.version DESC', (trader, name))
+        return self._told(await self._all('SELECT s.strategy_id, s.name, s.version, s.status, s.launched, s.launched_on, s.rules, s.reason, s.trades, s.hold_hours, s.created_at, s.entry, a.hold_hours AS most_hours FROM ai_trader.strategy s LEFT JOIN ai_trader.account a USING (trader) WHERE s.trader = %s AND s.name = %s ORDER BY s.version DESC', (trader, name)),
+                          await self.held_back(trader))
 
     async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None, launched=False, weighed=None, launched_on=None):      # experiments: {number: the rule it uses there}
         """the next version of `name`, and with it the alarm that is its entry rule: (that alarm, its state, how often it rang in the past). Two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
@@ -220,7 +233,7 @@ class Store:
         return s
 
     async def alarms(self, trader):
-        return await alarms.in_force(self._all, trader)
+        return self._told(await alarms.in_force(self._all, trader), await self.held_back(trader))
 
     async def add_alarm(self, trader, a, status, past):
         """the next version of the alarm of that name -> its number; two at the same moment cannot take one (UNIQUE)"""

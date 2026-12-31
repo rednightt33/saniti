@@ -1,5 +1,5 @@
-"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. The AI's own count is the main one and no trade is held back because of these (the user 2026-12-30): what opens, follows or closes
-a trade reads none of it.
+"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. The AI's own count is the main one and no trade waits for these (the user 2026-12-30). What goes in by itself goes by one thing
+of them alone: a launched coin whose newest count no longer meets the least figures of the owner is held back until it does (the user 2026-12-31: "buat dan pasang pemeriksaan 20/80 harian"; `short`, alarms.HELD_BACK).
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
 import bisect
@@ -14,7 +14,7 @@ ANOTHER_PCT = .25                                           # as often, but a tr
 Z, Z90 = 1.959964, 1.644854                                 # of a 95% and of a 90% interval
 # the ways out every strategy is counted with beside its own, on the same entries: stops in ATR, targets in times the stop (the user 2026-12-30: a table EDGE counts for each strategy, so that an AI need not guess)
 GRID = {'stops': [1, 1.5, 2, 3, 4], 'times': [1.2, 2, 3, 5]}
-HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one: no trade is held back because of EDGE\'s. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one for what you decide. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def student(n, z=Z):
@@ -146,15 +146,17 @@ def usual(tickers, frames, until):
     return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
 
 
-def figures(told, test, given, first=None, picked=None):
+def figures(told, test, given, first=None, picked=None, before=None):
     """what ai_trader.replay and ai_trader.point keep. `picked`: when it was chosen (seconds): what came since is told apart, for only that proves anything.
-    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()"""
+    A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()
+    short: {coin: what it lacks of the least figures}. A coin that could not be counted this time stays as it was, `before`: a count that fails changes nothing"""
     good, coins = {t: x for t, x in told.items() if 'error' not in x}, {}
     same = {t: [v for at, v in x['trades'] if given[t][0] <= at < given[t][1]] for t, x in good.items() if t in given}
     own_r = lambda rows: count([r[-1] for r in rows if r[-1] is not None], Z90)[4:7]          # noqa: E731
     late = lambda x: [v for at, v in x['trades'] if picked is not None and at >= picked]      # noqa: E731
     for t, x in told.items():
         coins[t] = {'error': x['error'][:300]} if 'error' in x else {'since': x['since'], 'all': count([v for _, v in x['trades']]), 'r': own_r(x.get('grid') or ()), 'sums': sums(x.get('grid') or (), [v for _, v in x['trades']]), 'after': count(late(x)), **({'signals': x['signals']} if 'signals' in x else {}), **({'same': count(same[t]), 'from': int(max(given[t][0], x['since'] or 0))} if t in same else {})}
+    short = {t: lacks for t, c in coins.items() if (lacks := unproven(proof(c['sums'])) if 'grid' in told[t] else (before or {}).get(t))}
     began = [x['since'] for x in good.values() if x['since']]
     # the dates its first test had seen, and those outside of them: a rule picked on dates it won on proves nothing there (the user 2026-12-30, "point 2 catat saya setuju"). A coin that test did not have is outside altogether
     seen = first and {'tests': first['tests']}              # None: it was never tested; without in and out: nobody wrote down what the test read
@@ -167,7 +169,7 @@ def figures(told, test, given, first=None, picked=None):
         seen = {'tests': first['tests'], 'changed': first['changed'], 'in': count(split[True]), 'out': count(split[False]), 'from': int(min(a for a, _ in first['given'].values())), 'to': int(max(z for _, z in first['given'].values()))}
     # fine: from when on a trade was followed on 5-minute candles, as live
     return {'at': {t: [int(at) for at, _ in x['trades']] for t, x in good.items()}, 'fine': min((x['fine'] for x in good.values() if x.get('fine')), default=None), 'first': seen, 'test': test, 'coins': coins, 'since': min(began, default=None), 'all': count([v for x in good.values() for _, v in x['trades']]),
-            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), 'sums': [sum(v) for v in zip(*(c['sums'] for c in coins.values() if 'sums' in c))], **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
+            'picked': picked, 'after': count([v for x in good.values() for v in late(x)]), 'r': own_r([r for x in good.values() for r in x.get('grid') or ()]), 'sums': [sum(v) for v in zip(*(c['sums'] for c in coins.values() if 'sums' in c))], 'short': short, **({'signals': sum(x['signals'] for x in good.values())} if any('signals' in x for x in good.values()) else {}),
             'grid': grid_of([r for x in good.values() for r in x.get('grid') or ()]), **({'same': count([v for x in same.values() for v in x]), 'from': min(c['from'] for c in coins.values() if 'from' in c)} if same else {})}
 
 

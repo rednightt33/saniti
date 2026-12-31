@@ -1928,6 +1928,7 @@ def test_edge_goes_in_only_on_the_coins_a_strategy_is_launched_on(stand):
     [one] = told()['aside']
     assert (one['ended_by'], one['r'], one['over'] - one['at']) == ('target', 1.58, 10_800)
     stand.sql('UPDATE ai_trader.strategy SET launched_on = NULL WHERE trader = %s', stand.trader)
+    stand.sql("UPDATE ai_trader.signal SET why_not = 'edge_late' WHERE trader = %s AND why_not = 'not_launched'", stand.trader)
     assert 'aside' not in told()
 
 
@@ -2292,6 +2293,105 @@ def test_a_count_that_fails_says_why_is_tried_again_and_keeps_what_was_counted(s
     with stand.page() as page:
         got = page(f'/v1/replay?trader={stand.trader}&name=other&version=1')[1]
     assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None}
+
+
+def in_r(won, lost, r=2.):
+    """trades with what each made in R, as the indicator service tells them: `won` of them made `r`, `lost` lost 1"""
+    return {**wins(won + lost, won), 'grid': [[r]] * won + [[-1.]] * lost}
+
+
+GOOD = in_r(20, 16)
+
+
+@pytest.mark.parametrize('worse', [in_r(1, 0), in_r(10, 20), in_r(0, 0)], ids=['one trade is left, as of CVX on 31 Dec 2026', 'as often and it loses, as after a revision', 'none is left'])
+def test_a_launched_coin_that_no_longer_meets_the_least_figures_is_held_back_until_it_does(stand, worse):
+    """the user 2026-12-31: "Ok, buat dan pasang pemeriksaan 20/80 harian": judged only at the launch, a coin whose count fell went on going in"""
+    armed(stand, hold=9)
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.sql('UPDATE ai_trader.strategy SET launched_on = %s WHERE trader = %s AND launched', [A, B], stand.trader)
+
+    def comes_true():
+        """the rule at a new close of both coins -> how each was answered"""
+        was = len(signals(stand))
+        for t in (A, B):
+            stand.step(ticker=t, o=100, h=100, l=100, c=100)
+        stand.step(100, 106, 100, 106)
+        stand.step(ticker=B, o=100, h=106, l=100, c=106)
+        return {g['ticker']: (g['answer'], g['why_not']) for g in signals(stand)[was:]}
+
+    def shown():
+        with stand.page() as page:
+            s = next(s for t in page('/v1/state')[1]['traders'] if t['trader'] == stand.trader for s in t['strategies'])
+        stand.do(stand.e.replay.held_back)                  # a new process, which reads them first
+        return s['launched'], s['launched_on']
+    stand.m.said = {A: GOOD, B: GOOD}
+    assert replayed(stand) == 1 and stand.e.desk.held_back == {} and shown() == (True, [A, B])
+    assert comes_true() == {A: ('taken', None), B: ('taken', None)}
+    # the next day's count
+    stand.m.now += 86400
+    stand.m.said = {A: worse, B: GOOD}
+    assert replayed(stand) == 1 and [list(x) for x in stand.e.desk.held_back.values()] == [[A]] and shown() == (True, [B])
+    stand.claude.calls.clear()
+    got = comes_true()
+    assert got[A] == ('passed', 'not_launched') and got[B][0] == 'taken', 'its signal is written down, the other coin goes on'
+    assert [x['ticker'] for x in stand.do(lambda: replay_shown_of(stand))['aside']] == [A]
+    # a count that fails changes nothing, on either
+    stand.m.now += 86400
+    stand.m.said = {A: {'error': 'a file of its past could not be read'}, B: {'error': 'a file of its past could not be read'}}
+    replayed(stand)
+    assert [list(x) for x in stand.e.desk.held_back.values()] == [[A]]
+    stand.m.now += 86400
+    stand.m.said = {A: {'error': 'a file of its past could not be read'}, B: GOOD}
+    assert replayed(stand) == 1 and [list(x) for x in stand.e.desk.held_back.values()] == [[A]] and counted(stand)['push1']['figures']['coins'][A] == {'error': 'a file of its past could not be read'}
+    # saved again with the same rule and another risk: not counted yet, and held back as it was; another rule is another thing
+    again = "INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry, launched, launched_on) SELECT trader, name, version + 1, status, rules, reason, hold_hours, entry || %s, true, launched_on FROM ai_trader.strategy WHERE trader = %s AND name = 'push' ORDER BY version DESC LIMIT 1"
+    newest = lambda: stand.rows("SELECT max(strategy_id) AS n FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)[0]['n']      # noqa: E731
+    stand.sql(again, Jsonb({'risk_pct': 1}), stand.trader)
+    stand.do(stand.e.replay.held_back)
+    assert {k: list(v) for k, v in stand.e.desk.held_back.items()} == {newest(): [A]}
+    stand.sql(again, Jsonb({'stop_atr': 1.5}), stand.trader)
+    stand.do(stand.e.replay.held_back)
+    assert stand.e.desk.held_back == {}
+    # it meets them again
+    stand.sql('DELETE FROM ai_trader.strategy WHERE trader = %s AND version > 1', stand.trader)
+    stand.m.now += 86400
+    stand.m.said = {A: GOOD, B: GOOD}
+    assert replayed(stand) == 1 and stand.e.desk.held_back == {} and shown() == (True, [A, B]) and comes_true()[A] == ('taken', None)
+
+
+def test_a_strategy_held_back_on_every_coin_goes_in_nowhere_and_one_whose_owner_asks_for_nothing_goes_on(stand):
+    armed(stand, hold=9)                                    # launched on every coin of its rule
+    for bar in ((100, 100, 100, 100), (100, 106, 100, 106), (106, 106, 106, 106), (106, 107, 106, 107)):
+        stand.step(*bar)
+    assert stand.trade['status'] == 'open'
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.m.said = {A: in_r(1, 0), B: in_r(10, 20)}
+    assert replayed(stand) == 1
+    with stand.page() as page:
+        s = next(s for t in page('/v1/state')[1]['traders'] if t['trader'] == stand.trader for s in t['strategies'])
+    assert (s['launched'], s['launched_on']) == (False, None)
+    # a new process reads them before it goes in for anything, also while another still holds the lock; what is open goes on
+    assert stand.e.desk.held_back == {}
+
+    async def begins():
+        beside = asyncio.create_task(stand.e.replay.run(lambda: False))
+        try:
+            for _ in range(100):
+                await asyncio.sleep(.02)
+                if stand.e.desk.held_back:
+                    return
+        finally:
+            beside.cancel()
+    stand.do(begins)
+    assert [set(x) for x in stand.e.desk.held_back.values()] == [{A, B}]
+    stand.step(106, 107, 106, 107)
+    assert stand.trade['status'] == 'open'
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    assert [(g['answer'], g['why_not']) for g in signals(stand)] == [('taken', None), ('passed', 'not_launched')]
+    stand.sql('UPDATE ai_trader.account SET must_prove = false WHERE trader = %s', stand.trader)
+    stand.do(stand.e.replay.held_back)
+    assert stand.e.desk.held_back == {}
 
 
 @pytest.mark.parametrize('how', ['it never answers', 'it answers rubbish', 'its table is locked', 'its table is away'])
