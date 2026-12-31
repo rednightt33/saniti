@@ -26039,7 +26039,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `test_two_added_at_once_never_pass_the_most_rows`
 - **Not covered:** nothing known.
 
-### M1924 — Twenty coins do not fit the memory of the asset-indicator-worker (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P9; D4.7, made again by the main agent; fixed in `be44dfa36`, on the branch, not deployed; tested by its author only)
+### M1924 — Twenty coins do not fit the memory of the asset-indicator-worker (found 2026-12-31 by a check of the Strategy Monitor the user handed in, P9; D4.7, made again by the main agent; fixed in `405b84aa0`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** at 20 coins, the limit then, and the 60 rows the Setups table can hold the worker keeps 166 MB and held 221 of the 256 MB of its heap at once, before one alarm was judged; another check saw one run of two end with "JavaScript heap out of memory". The AI traders' engine asks the same process. 11 coins are read today: 166 MB at most.
 - **Root cause (verified: measured on the real files):** `MOST_COINS = 20` was measured on 2026-12-28, before the comparisons, the alarms' pasts and the Setups table came into the same process; nobody measured it again. The rows are not the cause: sixty take 2 to 3 MB.

@@ -85069,7 +85069,7 @@
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
-    "be44dfa36"
+    "405b84aa0"
    ],
    "from": "fix"
   },

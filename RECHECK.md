@@ -856,7 +856,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `handed_20261231-strategy/M1921` | Nobody was told that EDGE itself had been away | `eda24bbbe` | branch | M1921 | 0 |
 | `handed_20261231-strategy/M1922` | A press on a switch was lost when a new state came while it was held | `3badf8b66` | branch | M1922 | 0 |
 | `handed_20261231-strategy/M1923` | Sixty-four rows took up to 150 ms to sort, filter or search | `3badf8b66` | branch | M1923 | 0 |
-| `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `be44dfa36` | branch | M1924 | 0 |
+| `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | branch | M1924 | 0 |
 | `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | branch | M1925 | 0 |
 | `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | branch | M1926 | 0 |
 
