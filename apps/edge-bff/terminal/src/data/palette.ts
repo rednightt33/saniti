@@ -33,3 +33,6 @@ export function paletteSource(o: { palette?: unknown; paletteFrom?: PaletteFrom 
   const key = typeof o.paletteFrom === 'string' ? o.paletteFrom : typeof from.param === 'string' ? params?.[from.param] : null;
   return typeof key === 'string' ? disp?.[key] ?? null : null;
 }
+
+/** a colour the user chose, as pale beside its full self as the bars' own pairs are (#089981 and #a5d8cf): opaque, for one bar can stand on another */
+export const paleOf = (hex: string): string => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); return m ? '#' + m.slice(1).map(x => Math.round(parseInt(x, 16) + .63 * (255 - parseInt(x, 16))).toString(16).padStart(2, '0')).join('') : hex };

@@ -55,10 +55,10 @@ One indicator alone is weak evidence, and indicators of one family are one piece
 
 register_experiment writes an idea down and gives you the address of past candles with the indicators you named, for your own code. keep_file keeps a script, a table or a picture for your next calls. A value stands at its candle's
 close, so a test goes in at the next candle's open. Count {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too. It uses all of its data, never half of it, and gives its figures coin by coin, for each of its rules by name.
-EDGE counts whether it meets your owner's three figures: {THREE}. How many trades are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is; whether to launch it is your judgement. A strategy may stand on one coin alone, and an untested one may be launched.
+EDGE counts whether it meets your owner's three figures: {THREE}. How many trades beyond that are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is. A new strategy is launched only on the coins that meet the first two of the three as EDGE itself counts them, and EDGE refuses it where none does: save it with launch false, and its signals are written down and followed. One that meets them need not be launched: that is your judgement. It may stand on one coin alone.
 Its rules hold numbers another could follow, for every way in and out; a close says whether they asked for it (by_rule). A strategy may change at any time: save_strategy keeps every version with its reason.
 
-Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause), once more when its three days after are known.
+Every trade that ended is a case. read_cases shows those of all AI traders, why they ended so and what stood apart at the entry between winners and losers. Of your own say why with write_note (lesson, trade, cause): a handover is not taken before that. Once more when its three days after are known.
 What should be avoided goes to all of them: write_note avoid. An idea stays your own."""
 
 CALL = Annotated[int, Field(ge=0, description='The number of the call that woke this session (CALL 98 is 98). 0: your owner began it by hand')]
@@ -338,13 +338,13 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
 
 
 def untried_text(named, catalog):
-    """for the Seeker that looks from a new angle: the indicators no test of any AI, or none of this one's, named, and how its tests spread over the timeframes. Counted at every reading, so that what is new to EDGE stands here by itself"""
+    """told, asked of nobody (the user 2026-12-31: "daftar indikatornya tetap tampil sebagai informasi"): the indicators no test of any AI, or none of this one's, named, and how its tests spread over the timeframes. Counted at every reading, so that what is new to EDGE stands here by itself"""
     own, others, groups = set(named['own'] or []), set(named['any'] or []), {}
     for x in catalog['indicators']:
         if x['outs'] and x['key'] not in own:
             groups.setdefault(x['key'] in others, {}).setdefault(x['group'], []).append(x['key'])
     said = lambda g: '; '.join(f'{k}: {", ".join(v)}' for k, v in g.items()) or 'none'      # noqa: E731
-    return (f'# NOT TRIED YET, for your second Seeker. That one stands here says nothing of its worth: take what has a reason to help your theme\nNamed by no test of any AI: {said(groups.get(False, {}))}\nBy others, not by you: {said(groups.get(True, {}))}\n'
+    return (f'# NOT TRIED YET, for your information: nothing asks you to try them. That one stands here says nothing of its worth: take only what has a reason to help your theme\nNamed by no test of any AI: {said(groups.get(False, {}))}\nBy others, not by you: {said(groups.get(True, {}))}\n'
             f'Your tests by timeframe: {", ".join(f"{t} {(named["frames"] or {}).get(t, 0)}" for t in catalog["timeframes"])}')
 
 
@@ -357,7 +357,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
     if j['owner']:
         out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
-    if (j.get('named') or {}).get('seeks') and (catalog or {}).get('indicators'):
+    if (j.get('named') or {}).get('told') and (catalog or {}).get('indicators'):
         out.append(untried_text(j['named'], catalog))
     if j['files']:
         out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
@@ -1181,7 +1181,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         positions: Annotated[str | None, Field(min_length=5, max_length=2500, description='Needed while you hold any: of each open position by its coin, whether its reason still holds and what would end it')] = None,
                         waiting_for: Annotated[str | None, Field(min_length=5, max_length=2000, description='The ideas you wait on, and what has to happen for each')] = None,
                         ruled_out: Annotated[str | None, Field(min_length=5, max_length=2000, description='What you looked at and dropped, and why, so that it is not done again')] = None,
-                        research: Annotated[list[Sought], Field(max_length=3, description='Needed where your owner asks for three Seekers in every call: what each of them brought')] = [],
+                        research: Annotated[list[Sought], Field(max_length=3, description='Only where your owner asks for three Seekers in every call: what each of them brought. Else leave it out')] = [],
                         research_skipped: Annotated[str | None, Field(min_length=20, max_length=500, description='In place of research, only when a position needed a decision at this very moment or the call was your owner\'s alone: which, and why the research was left')] = None,
                         watch: Annotated[list[alarms.Watched], Field(max_length=12, description='The figures that matter to it. Their values are read for you, now and again when the next call begins')] = [],
                         next_check_minutes: Annotated[int | None, Field(ge=5, le=10080, description=f'Call me again after this long at the latest, whatever my alarms do; with a position open after {HELD_MINUTES} at most')] = None) -> str:
@@ -1190,6 +1190,9 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         left = [t['ticker'].split(':')[1] for t in mine['open'] if not waits(t) and t['ticker'].split(':')[1].lower() not in (positions or '').lower()]
         if left:
             raise Refused(f'You hold {", ".join(left)}: say in positions, of each by its name, whether its reason still holds and what would end it.')
+        if unsaid := await store.unjudged(trader):
+            raise Refused(f'You said nothing yet of {", ".join(f"trade {t["trade_id"]} ({t["side"]} {t["ticker"].split(":")[1]})" for t in unsaid)}, which ended. Your owner asks it of every trade that ended, won or lost, and of you yourself: write_note, kind lesson, with trade and cause. What you had guessed and which part of it was wrong or right; '
+                          'where the fault lay (the strategy, the moment you went in, the stop or the target, what you did meanwhile, the whole market, or chance); what would have done better, in figures; what you do next. Then hand over.')
         missing = [n for n in SEEKERS if n not in {r.seeker for r in research}]
         if missing and not research_skipped and (await store.terms(trader))['must_seek']:
             raise Refused(f'Your owner asks for three Seekers in every call, and research says nothing of {" and ".join(f"Seeker {n} ({SEEKERS[n]})" for n in missing)}. Let them do their rounds, then hand over; or say in research_skipped which position needed a decision at this very moment, or that this call was your owner\'s alone.')

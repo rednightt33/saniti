@@ -9587,6 +9587,7 @@ in its staleness check.
 - **Status:** on `main` and the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`; a document); tested by its author only.
 - **Lesson:** a change to a file that a guide cites by lines (`grep -rn "<path>:" *.md`) runs the pointer tests of those
   guides (`apps/screener-worker/tests/onboarding_pointers.test.ts`) before the push.
+- **Again 2026-12-31** (`3b0fcede8`, EXEC-STRATEGY-ENGINE UD1120): twelve new lines in the same `config.py` (`INDICATOR_WORKER_URL`, `_KEY`), the same pointer, the same job red; the pointer follows. A change of `apps/edge-bff/app/config.py` runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before the push.
 
 ### M945 — CI red on `main` after the Pattern Scan beta deploy (Backend tests, edge-bff job, one of two runs of the same commit): the wake test raced its own timer (found 2026-12-18 in the CI read at the end of that deploy; fixed in `e5857021`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `7a0a7cf5` (2026-12-18, edge-bff `e03fda79`); tested by its author only)
 
@@ -28969,6 +28970,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the figures stand in `replayed.py` alone (`LEAST_ABOVE`, `LEAST_FACTOR`, `LEAST_CI`), with their words (`LEAST_SAID`). The label judges a test by the function a launch is judged by (`cases.weak` calls `replayed.unproven`); ALMOST asks that function too (`cases.near`); the tool and the page (`/v1/state` `passes`) say those words; the texts name SYARAT WAJIB STRATEGI BARU in place of a copy. The stored verdicts were judged again (`verification/ai_trader/judged/again.py`), to be run at every later change.
 - **Covers:** the label, ALMOST, "x of y passed" and the tip of the page. **Not:** "better than without the signal", which stands on the AI's own test (EDGE does not count it); the label reads percent a trade as the AI reports it, a launch R as EDGE counts it, so the two may still differ where their counts do; the 95% interval of the Strategies tab, which is a figure and no gate.
 - **Status:** FIXED 2026-12-31 (the user: "Ok"). Test: `test_the_label_of_a_test_and_a_launch_ask_the_same`, 3,000 random sets of trades through both.
+- **A fifth place, found the same day while a report was written:** the guidance every tool list begins with (`tools.py` `INSTRUCTIONS`) still said "an untested one may be launched". EDGE refused such a launch all the same. FIXED in `0d2a9c17a` (the user: "Boleh."); test: `test_the_tools_say_what_they_do`.
 - **Lesson:** a rule that changes is looked for everywhere it is told, not only where it is enforced.
 
 ### M1718 — A runner job that had ended kept the runner locked for every session: Railway had dropped its end line (found 2026-12-31 by EXEC-AI-TRADER, whose approved migration waited 78 minutes)

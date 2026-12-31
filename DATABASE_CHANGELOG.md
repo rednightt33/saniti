@@ -8,6 +8,12 @@
 - **Rollback:** the first lines of the migration. edge-bff reads both since `3b0fcede8`; deploy the one before it first.
 - **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
 
+## 2026-12-31 — EXEC-AI-TRADER: three Seekers in every call are asked of nobody any more
+
+- **The user's go (2026-12-31 WIB):** "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", then "Ok pasang, daftar indikatornya tetap tampil sebagai informasi".
+- **`20261231_150_ai_trader_no_seekers_asked.sql`** (sha256 `1594c1df…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied, after the gateway of this change. `ai_trader.account.must_seek` false for every AI, and as the default. The column and the reports the handovers hold stay.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: the strategies of Claude 4 go to Claude 7, and Claude 4 rests
 
 - **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)".

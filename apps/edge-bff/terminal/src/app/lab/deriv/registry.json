@@ -256,7 +256,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif (HAKA) dikurangi jual agresif (HAKI) di futures, per candle atau dijumlahkan terus.",
-"info": "CVD Futures adalah selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance, per candle. Pilihan Cumulative menjumlahkannya terus dari awal data: yang dibaca arah dan perubahannya, bukan angka totalnya. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "CVD Futures adalah selisih volume beli agresif (HAKA) dan jual agresif (HAKI) di kontrak perpetual Binance, per candle. Pilihan Cumulative menjumlahkannya terus dari awal data: yang dibaca arah dan perubahannya, bukan angka totalnya. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -518,7 +518,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Beli agresif dikurangi jual agresif di pasar spot, per candle atau dijumlahkan terus.",
-"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "CVD Spot sama dengan CVD Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna penuh menandai nilai yang tidak biasa: menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -780,7 +780,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Jumlah posisi futures yang masih terbuka.",
-"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Batang hijau berarti nilainya di atas garis acuan yang dipilih (rata-rata, standar deviasi atau persentil), abu-abu berarti tidak. Batang dimulai dari nilai terendah di layar, bukan dari nol, supaya perubahannya terlihat. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Batang hijau berarti nilainya di atas garis acuan yang dipilih (rata-rata, standar deviasi atau persentil), abu-abu berarti tidak. Batang dimulai dari nilai terendah di layar, bukan dari nol, supaya perubahannya terlihat.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -1049,7 +1049,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Biaya berkala antara posisi long dan short.",
-"info": "Funding Rate adalah biaya berkala antara posisi long dan short. Positif: long membayar short. Negatif: short membayar long. Angkanya dibuka per tahun supaya koin yang membayar tiap 4 jam dan tiap 8 jam bisa dibandingkan. Garis putus-putus 10,95% per tahun adalah tarif normal: 0,01% tiap 8 jam atau 0,005% tiap 4 jam. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Funding Rate adalah biaya berkala antara posisi long dan short. Positif: long membayar short. Negatif: short membayar long. Angkanya dibuka per tahun supaya koin yang membayar tiap 4 jam dan tiap 8 jam bisa dibandingkan. Garis putus-putus 10,95% per tahun adalah tarif normal: 0,01% tiap 8 jam atau 0,005% tiap 4 jam. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar. Warna penuh menandai nilai di luar garis acuan yang dipilih: luar biasa tinggi, atau luar biasa rendah.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true,
@@ -1311,7 +1311,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Posisi yang ditutup paksa: short ke atas, long ke bawah.",
-"info": "Liquidations menampilkan posisi yang ditutup paksa di futures Binance: long ke bawah (hijau, dipaksa jual) dan short ke atas (merah, dipaksa beli). Di panel yang memuat dua sisi, hijau selalu long dan merah selalu short. Dalam USDT, jumlah koinnya dikali harga penutupan candle. Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Liquidations menampilkan posisi yang ditutup paksa di futures Binance: long ke bawah (hijau, dipaksa jual) dan short ke atas (merah, dipaksa beli). Di panel yang memuat dua sisi, hijau selalu long dan merah selalu short. Dalam USDT, jumlah koinnya dikali harga penutupan candle. Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -1512,7 +1512,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Perbandingan jumlah akun long dan short di token ini.",
-"info": "Global Long/Short menghitung akun yang memegang posisi long dan short pada kontrak token ini di Binance. 66% berarti 66 dari 100 akun long. Garis putus-putus 50% berarti seimbang. Yang dihitung akun, bukan besar posisinya. Pilihan Ratio menampilkan akun long per akun short. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Global Long/Short menghitung akun yang memegang posisi long dan short pada kontrak token ini di Binance. 66% berarti 66 dari 100 akun long. Garis putus-putus 50% berarti seimbang. Yang dihitung akun, bukan besar posisinya. Pilihan Ratio menampilkan akun long per akun short. Sebagai batang: warna penuh di luar garis acuan yang dipilih, pucat di dalamnya.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true,
@@ -1705,7 +1705,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Bagian akun yang sedang short di token ini, dalam persen.",
-"info": "Short Accounts adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak. Angkanya kebalikan dari Global Long/Short. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Short Accounts adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Sebagai batang: warna penuh di luar garis acuan yang dipilih, pucat di dalamnya. Angkanya kebalikan dari Global Long/Short.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true,
@@ -2078,7 +2078,7 @@
 50
 ],
 "tip": "Persen yang long: semua akun dibanding Top Trader.",
-"info": "Biru: dari semua akun, berapa persen yang long. Oranye: dari besar posisi Top Trader (20% akun dengan margin terbesar di Binance), berapa persen yang long. Garis putus-putus 50% berarti seimbang. Angka Top Trader baru diterbitkan Binance sehari kemudian, jadi garis oranye berhenti di hari terakhir yang sudah lengkap. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Biru: dari semua akun, berapa persen yang long. Oranye: dari besar posisi Top Trader (20% akun dengan margin terbesar di Binance), berapa persen yang long. Garis putus-putus 50% berarti seimbang. Angka Top Trader baru diterbitkan Binance sehari kemudian, jadi garis oranye berhenti di hari terakhir yang sudah lengkap. Sebagai batang dengan Reference line untuk semua akun: warna penuh di luar garis acuan, pucat di dalamnya.",
 "display": "",
 "position": "Separate indicator pane",
 "guideStyle": {
@@ -2372,7 +2372,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Long dan short yang dibuka atau ditutup: long buildup, short buildup, long unwinding, short covering.",
-"info": "Open Interest Flow memberi nama pada perubahan open interest di Binance. Di atas nol open interest naik: long buildup (hijau pekat) atau short buildup (merah pekat). Di bawah nol open interest turun: long unwinding (hijau muda) atau short covering (merah muda). Read by Price direction memakai arah harga kontrak futures, dari penutupan candle sebelumnya ke penutupan candle ini (chart menggambar harga spot, jadi sesekali warnanya bisa berbeda): naik bersama harga long buildup, naik saat harga turun short buildup, turun saat harga turun long unwinding, turun saat harga naik short covering. Read by Aggressive side melihat siapa yang agresif tiap 5 menit, bukan arah harga, jadi hasilnya bisa berbeda. Dua-duanya perkiraan, karena setiap kontrak selalu punya satu long dan satu short. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Open Interest Flow memberi nama pada perubahan open interest di Binance. Di atas nol open interest naik: long buildup (hijau pekat) atau short buildup (merah pekat). Di bawah nol open interest turun: long unwinding (hijau muda) atau short covering (merah muda). Read by Price direction memakai arah harga kontrak futures, dari penutupan candle sebelumnya ke penutupan candle ini (chart menggambar harga spot, jadi sesekali warnanya bisa berbeda): naik bersama harga long buildup, naik saat harga turun short buildup, turun saat harga turun long unwinding, turun saat harga naik short covering. Read by Aggressive side melihat siapa yang agresif tiap 5 menit, bukan arah harga, jadi hasilnya bisa berbeda. Dua-duanya perkiraan, karena setiap kontrak selalu punya satu long dan satu short. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari jumlah kedua sisi. Dengan Reference line, long hijau dan short merah: warna penuh di luar garis acuan, pucat di dalamnya.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -2751,7 +2751,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Berapa besar posisi yang baru dibuka dan sekarang rugi.",
-"info": "Long/Short Trap menghitung posisi yang dibuka dalam beberapa hari terakhir (Rolling days, bawaan 3) di futures Binance, belum ditutup, dan sekarang rugi, dalam USDT pada harga masuknya. Long terjebak ke bawah (hijau): masuk di atas harga sekarang. Short terjebak ke atas (merah): masuk di bawah harga sekarang. Siapa yang masuk dibaca dari siapa yang agresif tiap 5 menit (seperti Open Interest Flow dengan Read by Aggressive side), bukan dari arah harga, dan setiap penutupan mengurangi semua posisi sisi itu dengan bagian yang sama. Warna pekat: luar biasa banyak menurut Reference line. Pilihan Long % dan Long ÷ short membandingkan kedua sisi: ke atas (hijau) lebih banyak long yang terjebak, ke bawah (merah) lebih banyak short. Long % adalah porsi long dari keduanya, 50% berarti seimbang. Long ÷ short menunjukkan berapa kali lipat, 1× berarti seimbang, dan batangnya berhenti di 10×. Ini perkiraan dan menggambarkan keadaan, bukan sinyal arah harga. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Long/Short Trap menghitung posisi yang dibuka dalam beberapa hari terakhir (Rolling days, bawaan 3) di futures Binance, belum ditutup, dan sekarang rugi, dalam USDT pada harga masuknya. Long terjebak ke bawah (hijau): masuk di atas harga sekarang. Short terjebak ke atas (merah): masuk di bawah harga sekarang. Siapa yang masuk dibaca dari siapa yang agresif tiap 5 menit (seperti Open Interest Flow dengan Read by Aggressive side), bukan dari arah harga, dan setiap penutupan mengurangi semua posisi sisi itu dengan bagian yang sama. Warna pekat: luar biasa banyak menurut Reference line. Pilihan Long % dan Long ÷ short membandingkan kedua sisi: ke atas (hijau) lebih banyak long yang terjebak, ke bawah (merah) lebih banyak short. Long % adalah porsi long dari keduanya, 50% berarti seimbang. Long ÷ short menunjukkan berapa kali lipat, 1× berarti seimbang, dan batangnya berhenti di 10×. Ini perkiraan dan menggambarkan keadaan, bukan sinyal arah harga.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -3142,7 +3142,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Siapa yang agresif di futures: pembeli (HAKA) atau penjual (HAKI).",
-"info": "Taker Buy/Sell Futures menunjukkan bagian volume yang dibeli agresif (HAKA) di kontrak perpetual Binance. Di atas 50% pembeli unggul, di bawah 50% penjual unggul. Pilihan Value menampilkan nilai beli dan jual agresif dalam USDT. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Taker Buy/Sell Futures menunjukkan bagian volume yang dibeli agresif (HAKA) di kontrak perpetual Binance. Di atas 50% pembeli unggul, di bawah 50% penjual unggul. Pilihan Value menampilkan nilai beli dan jual agresif dalam USDT. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -3470,7 +3470,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Siapa yang agresif di spot: pembeli (HAKA) atau penjual (HAKI).",
-"info": "Taker Buy/Sell Spot sama dengan Taker Buy/Sell Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Taker Buy/Sell Spot sama dengan Taker Buy/Sell Futures, dari pasangan spot di Binance. Hanya untuk koin yang harga spot-nya dari Binance. Warna pekat: berat sebelahnya luar biasa, menurut Reference line. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -3498,8 +3498,8 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a5d8cf",
-"#a5d8cf"
+"#62bfae",
+"#62bfae"
 ],
 "noBadge": true
 },
@@ -3528,8 +3528,8 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f8b4ba",
-"#f8b4ba"
+"#f78a94",
+"#f78a94"
 ],
 "noBadge": true
 },
@@ -3571,7 +3571,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a5d8cf"
+"#62bfae"
 ]
 },
 {
@@ -3737,7 +3737,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Futures dan spot dalam satu batang: siapa yang makan kanan dan seberapa kuat.",
-"info": "HAKA/HAKI Strength membandingkan berat sebelahnya beli dan jual agresif dengan kebiasaan pasar itu sendiri (rata-rata candle-candle sebelumnya, bawaan 100). 2× berarti dua kali lebih berat sebelah dari biasanya. Ke atas HAKA, ke bawah HAKI. Batang pekat futures, batang pucat spot: bertumpuk bila searah, satu ke atas dan satu ke bawah bila berlawanan. Koin tanpa pasangan spot Binance hanya menampilkan futures. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari tinggi batang futures dan spot bersama. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "HAKA/HAKI Strength membandingkan berat sebelahnya beli dan jual agresif dengan kebiasaan pasar itu sendiri (rata-rata candle-candle sebelumnya, bawaan 100). 2× berarti dua kali lebih berat sebelah dari biasanya. Ke atas HAKA, ke bawah HAKI. Batang spot satu tingkat lebih muda dari futures: bertumpuk bila searah, satu ke atas dan satu ke bawah bila berlawanan. Koin tanpa pasangan spot Binance hanya menampilkan futures. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Reference line dihitung dari tinggi batang futures dan spot bersama. Dengan Reference line, batang di luar garis acuan berwarna penuh dan yang di dalamnya pucat.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -4030,7 +4030,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
-"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi. Contrast colour: oranye di luar garis acuan, abu-abu di dalamnya, menggantikan warna lain.",
+"info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari candle-candle sebelumnya (bawaan 300). Tinggi batang adalah bagian aliran (USDT) yang tidak menggerakkan harga. Hijau ke atas: jual ditahan pembeli. Merah ke bawah: beli ditahan penjual. Warna pekat: alirannya besar dan harga hampir tidak bergerak, menurut dua batas di setelan. Ini perkiraan, karena antrean order tidak ikut dibaca, dan lebih cocok di candle 1 jam. Menggambarkan keadaan, bukan sinyal arah harga. Rolling candles menjumlahkan beberapa candle terakhir; 1 berarti per candle. Kalau Reference line dipakai, warna pekat mengikuti garis itu, bukan dua batas tadi.",
 "display": "",
 "position": "Separate indicator pane"
 },
