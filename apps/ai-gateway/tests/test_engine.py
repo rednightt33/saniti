@@ -2165,6 +2165,20 @@ def test_what_a_strategy_made_on_the_dates_its_first_test_had_not_seen(stand):
     assert (second['tests'], second['changed'], second['in'][0], second['out'][0]) == ([n], True, 50, 130)
 
 
+def test_a_strategy_that_came_from_another_ai_keeps_the_dates_its_test_had_seen(stand):
+    """those of claude-4 went to claude-7 with the tests they stand on (the user 2026-12-31): the pasts of a test are those handed to the AI that made it"""
+    armed(stand, hold=30)
+    stand.sql("INSERT INTO ai_trader.account (trader) VALUES ('claude-gone') ON CONFLICT DO NOTHING")
+    mine, stand.trader = stand.trader, 'claude-gone'
+    n = own_test(stand, {A: (50, 60, .8)}, [(A, {'begins': T0 - 50 * D})])
+    stand.trader = mine
+    stand.sql("UPDATE ai_trader.strategy SET experiments = %s, experiment_rules = '{A}' WHERE trader = %s AND name = 'push'", [n], mine)
+    stand.m.said = {A: wins(100, 60), B: wins(80, 40)}
+    replayed(stand)
+    f = counted(stand)['push1']['figures']
+    assert f['test'] == [n, 'A'] and f['coins'][A]['same'][0] == 50 and (f['first']['tests'], f['first']['from'], f['first']['in'][0], f['first']['out'][0]) == ([n], T0 - 50 * D, 50, 50 + 80)
+
+
 def test_what_a_test_was_given_before_its_dates_were_written_down(stand):
     """the pasts handed out before 2026-12-30 say the day they were asked from, or nothing where it was the usual one"""
     armed(stand)
