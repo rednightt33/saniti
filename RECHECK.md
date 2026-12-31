@@ -4441,7 +4441,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `user_20261231-ask/M1880` | The figure asked for stood out of sight and the sentence told another | `b3a180b21`, `7078c5d4f` | beta | M1880 | 0 |
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | branch | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | branch | M1884 | 0 |
-| `agent_20261231-ask/M1887` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b` | branch | M1887 | 0 |
+| `agent_20261231-ask/M1887` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563` | branch | M1887 | 0 |
 
 ## Hitungan per status
 

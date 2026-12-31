@@ -83752,7 +83752,8 @@
    "title": "Half a minute and a first \"cannot\" for institutional brokers of foreign clients",
    "finding": "\"Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?\" took 25 and 33 s on the beta, four tries, the first answer \"cannot\".",
    "fix_commits": [
-    "98843a63b"
+    "98843a63b",
+    "5e9c39563"
    ],
    "fix_note": "ERRORS M1887, Solution",
    "author_test": "By its author only: tests/holders.test.ts; High with the form handed over, three of three right at once (ask_trial, brokers.mjs). Low with the new rule and the seconds on the beta are not measured.",
