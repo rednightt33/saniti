@@ -289,7 +289,7 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
 
 ## A lab Flow indicator (FL..)
 
-**On the Terminal's beta alone first** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901, then FL902 and FL903): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
+**On the Terminal's beta alone first** (EXEC-EXHAUSTION, 2026-12-31; the first: FL901, then FL902, FL903 and FL904): an entry of the registry's form in `terminal/src/app/lab/shares/registry.json`, its formula registered there (`registerFlow`), joined through `app/flowLab.ts`. `data/flowRegistry.json`,
 `calc/` and `src/lab/` stay as they are, so the old Screener and the Backtest neither offer it nor change version. Ids of 900 and more are of this list. Its alerts read `lab/deriv/alertOutputs.ts`. **The new Screener, the AI and the connector take it from this same list by Part D**, in the same piece of
 work or with a reason why not: a test fails for one that has neither. For the old Screener and the Backtest it enters by the steps below.
 
@@ -504,6 +504,9 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 | The head of a column of three lines | the label said the sign as well ("Absorbed, + selling, − buying") | a short label; what the sign means goes into `desc` and `how` |
 | A thin stock said "no" | the Terminal's functions leave a sign out that cannot be told yet | no figure before the days it looks back over (`ownNeed`, `knownFrom`). An event that is found on the days that are known is told; "none" only where all of the last 20 are (EXEC UD1146) |
 | A figure made of a figure had too few days | the band over an absorption needs 120 days for what is usual and then 20 absorptions; the brokers' files hold 160 days, so of sums of 3 and 5 days some 13 to 17 are known (17 real stocks, 2026-12-31) | count the days before choosing the settings; where a line stands from is read off the figures (`knownFrom`), not worked out |
+| "Pembeli nyangkut" found nothing, though its words stand in `terms.json` | the figure's unit in the Terminal's registry was "value": the Screener then knows no high and low of it, and a word that means "high" says nothing (EXEC UD1155) | the unit as it is: a share from 0 to 100 is `0-100`, with 10 and 90 as its limits |
+| A past day changed when a later one came | days before a split were put on the candle's basis by the days around them, later ones too | the test of `own.test.ts` that cuts the days off finds it: read that day and the ones before it |
+| The AI's text ran past its 87,000 characters | every indicator adds its line | say a thing once: a filter named as its indicator is no longer named twice (462 characters); the limit stays |
 | "Yang paling banyak diserap": no stock | the model asked for the event of the day and ranked what was left (M1855) | what is ranked gets no condition of its own; the rule holds for every indicator |
 | "Breakout, lalu bertahan" of one stock: "cannot" | the refusal told of another thing than what could be put right (M1855) | a refusal names its own reason and the way out |
 | "Exhaustion 5D" | the length of the brokers' sums was taken for the indicator's own | settings are named by the Terminal's labels |

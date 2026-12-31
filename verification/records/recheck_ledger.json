@@ -85747,6 +85747,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/UD1155",
+   "finding_id": "UD1155",
+   "title": "Trapped Buyers of a share: the chart, the alerts and the new Screener",
+   "errors": [],
+   "finding": "FL904 on a share: of the money spent on balance buying in the last 20 or 60 days and not sold again since, how much was paid above the price now. Against a count of its own from the broker rows, lot by lot (all buyers; foreign and domestic; institutions, retail, one broker); after a split; on weeks and months and beside a shorter chart; no day reads a later one; the words, the legend, the settings and a phone; its five alerts; the Screener's filter with both windows and the five kinds of buyers, and the AI's words for it (\"pembeli nyangkut\", \"ritel nyangkut\").",
+   "fix_note": "EXEC UD1155",
+   "author_test": "By its author only: `tests/lab/shares/trapped.test.ts`, `apps/alert-worker/tests/shares.test.ts`, `apps/screener-table/tests/own.test.ts`, `derivatives_check.mjs` path 29, `verification/trapped_mockup/count.mjs` on 17 real shares, and the pictures of the mock-up compared to the pixel.",
+   "recheck_action": "Count the pane of a share from its broker rows; make its alerts and read when they ring; ask the Screener for it and look at the pane of a stock it names.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1155",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "none",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "fc4bd6479"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M1941",
    "finding_id": "M1941",
    "title": "An alert against a line in standard deviations that no candle can pass was taken and could never ring",
@@ -85770,6 +85795,87 @@
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
     "8e1331b64"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1953",
+   "finding_id": "M1953",
+   "title": "A share of money at a loss was written \"+98%\" in the Screener's table",
+   "errors": [
+    "M1953"
+   ],
+   "finding": "In the new Screener every percent stands with a plus: a column \"Trapped\" said \"+55.9%\" for 55.9% of the money at a loss, which reads as a gain; the same for \"Brokers at a loss, %\" and \"Net buying days, %\".",
+   "fix_note": "ERRORS M1953, Solution",
+   "author_test": "By its author only: `apps/screener-table/tests/table.test.ts`; the page in a browser with figures that are never below nothing.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1953",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "none",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "8c43b56ab"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1954",
+   "finding_id": "M1954",
+   "title": "The Screener's service test spent one person's limit on a quick machine",
+   "errors": [
+    "M1954"
+   ],
+   "finding": "`service.test.ts` \"the prices since the first day are kept beside the table\" ended with RATE_LIMITED in two runs of four.",
+   "fix_note": "ERRORS M1954, Solution",
+   "author_test": "By its author only: the whole file, 39 tests.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1954",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "not_code",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "f3d820395"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1952",
+   "finding_id": "M1952",
+   "title": "CI's Backtest page smoke measured the clock",
+   "errors": [
+    "M1952"
+   ],
+   "finding": "Two steps of the Backtest page's smoke test failed on a slow machine: they asked for the page within a time.",
+   "fix_note": "ERRORS M1952, Solution",
+   "author_test": "By its author only: `SMOKE_SLOW=6` and full speed.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1952",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "not_code",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "0582a1682"
    ],
    "from": "fix"
   }
