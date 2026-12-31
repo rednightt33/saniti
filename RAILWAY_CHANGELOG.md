@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-ASSET-DERIVATIVES: the futures indicators full beyond the reference line and pale within it, no orange (EXEC UD1121); `edge-bff` `8f49fd2c` on `6a8076373`
+
+- **The user's go:** "Pasang ke beta" (asked with what changes, two things to know, what was tested and by whom, and that the beta alone is reached).
+- **`main` `a8e2dcbd7` to `6a8076373`: `edge-bff` `8f49fd2c`** (it was `07a99c99` on `3b0fcede8`) SUCCESS 11:07 UTC, `/version` read back, `/ready` 200. No migration, no variable, no other service: `alert-worker` stays on its commit (it leaves the old switch out of an alert already).
+- **Before it:** the Terminal's suite 2,889 pass, none fails, `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker`, `asset-indicator-worker` and the Screener's tests of coins pass; the panes the mock-up's to the pixel.
+- **Way back:** `07a99c99`.
+
 ## 2026-12-31 — ERRORS M1863, the words "median" and "minimal" of a question held in the AI Screener; `screener-table-beta` `4c9f3f45` on `05493fc62`
 
 The user: "Pasang perbaikannya" (asked with the three words, the tests and what it reaches).
