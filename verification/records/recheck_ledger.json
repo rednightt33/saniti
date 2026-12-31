@@ -84583,6 +84583,31 @@
    "evidence": "EXEC.md UD1141"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/screener-UD1152",
+   "finding_id": "UD1152",
+   "title": "Days marked on the chart, remarks, brokers' inventory",
+   "finding": "Numbered bands on the chart of one stock over the days an answer is about, the same numbers in its table; a line for each where a remark is asked for; the lines of brokers' inventory since a day; more than one flow figure of a stock as a table by day; how far an indicator moved since a day.",
+   "fix_commits": [
+    "2bcf74aa2"
+   ],
+   "fix_note": "EXEC UD1152; AI_SCREENER.md section 13",
+   "author_test": "By its author only: tests/remarks.test.ts (every line and remark worked out by hand), ai_screener/tests/panes.test.ts; the page in a browser with the figures of 23 December, desktop, phone and dark, with the model's answers written by hand.",
+   "recheck_action": "Ten questions in your own words about one stock (largest days, when a condition held, the change since a day, inventory of named brokers, each with and without \"kasih remark\"): each marked day and each figure of a remark against the Terminal's chart of the same stock; two flow figures at once; the connector asked for the same.",
+   "evidence": "EXEC.md UD1152"
+  },
+  {
    "run": "agent_20261231-ask",
    "open_row": "",
    "recheck": [],
@@ -84848,12 +84873,39 @@
    "title": "The move of an indicator told as the move of the price",
    "finding": "\"berapa peningkatan broker institusi dari 3 Des\" as a change of the calculator: \"AMRT naik 2,4%\".",
    "fix_commits": [
-    "e138ddf41"
+    "2bcf74aa2"
    ],
    "fix_note": "ERRORS M1947",
-   "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
+   "author_test": "By its author only: tests/goes-on.test.ts and tests/remarks.test.ts, each figure against the same table by day.",
    "recheck_action": "The change since a day of ten flow figures and three price figures, against the indicator’s own values on the two days.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1947"
+  },
+  {
+   "run": "agent_20261231-ind",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1949"
+   ],
+   "key": "agent_20261231-ind/M1949",
+   "finding_id": "M1949",
+   "title": "A card wider than its table",
+   "finding": "A table of one stock by day under its head: the card 334 px wide, the table 315, the lines of the rows ending 19 px before the edge.",
+   "fix_commits": [
+    "2bcf74aa2"
+   ],
+   "fix_note": "ERRORS M1949",
+   "author_test": "By its author only: measured in a browser on the figures of 23 December, desktop and phone.",
+   "recheck_action": "Tables by day, by broker and by month of one stock at 360, 390, 1152 and 1440 px: every row reaches both edges, the gaps between the columns are equal.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1949"
   },
   {
    "key": "handed_20261231-strategy/M1910",

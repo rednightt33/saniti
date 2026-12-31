@@ -149,6 +149,9 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `MOST_COLS` | `apps/screener-table/src/free.ts` | 12 | columns of the one table |
 | `MOST_FREE` | `apps/screener-table/src/free.ts` | 40 | its rows without a number asked for |
 | `MOST_PANES` | `apps/screener-table/src/panes.ts` | 3 | panes under the candles |
+| `FLOW_PANES` | `apps/screener-table/src/panes.ts` | 1 | of them of brokers, foreigners or trades; more such figures are a table by day (section 13) |
+| `LARGEST` | `apps/screener-table/src/remarks.ts` | 3 | largest days marked on a chart |
+| `MOST_MARKS` | `apps/screener-table/src/remarks.ts` | 5 | stretches marked on a chart |
 | `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
 | `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
 | `A_QUESTION` | `apps/screener-table/src/charge.ts` | 60 | units of a question, a press on an answer included; a person has 3,000 in ten seconds |
@@ -162,7 +165,7 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 - **The text's length:** `tests/chat.test.ts` refuses context, rules and dictionary over 87,000 characters on its invented table (94,000 on the real one; 77,600 and 85,000 before the context, UD1082). To make room take words out first; a higher limit is told to the user with its cost.
 - **The models** (`model.ts` `MODELS`, the first is where a reader starts; changing the list needs the user's word): `deepseek/deepseek-v4.1-flash-1214`, `deepseek/deepseek-v4.1-flash-1017`, `deepseek/deepseek-v4.1-flash`, `xiaomi/mimo-v2.6-flash`. Low reads as well as High in the
   trials and is quicker; MiMo without its reasoning reads one in five wrong. A change runs `scripts/generate_ai_models_doc.py`.
-- **The page's weight** (`apps/edge-bff/ai_screener/tests/bundle.test.mjs`): the first script under 149,000 bytes (148,430 on 2026-12-29: **nearly full**). What opens on a press goes into `press.ts`, cards into `cards.ts`, a chart into `panes.ts`, each a file of its own.
+- **The page's weight** (`apps/edge-bff/ai_screener/tests/bundle.test.mjs`): the first script under 149,000 bytes (148,430 on 2026-12-29: **nearly full**). What opens on a press goes into `press.ts`, cards into `cards.ts`, a chart into `panes.ts` (14.7 KB, its limit 15,000 bytes), each a file of its own.
 - **Working out an answer** takes milliseconds: a list 6 to 45, a side of a stock under 1, a chart 0.9 s the first time it needs a broker file, a test of the past 0.8 to 3.4 s, a past day 0.5 to 0.9 s. If an answer is slow, it is the model.
 
 ## 5. Adding something: where to start
@@ -465,3 +468,22 @@ tapi tetap ada." So: **one plain table for whatever has no display of its own, a
   form the way of every answer (`question`), so all checks hold, and the page says "No AI was asked, no cost". It is known by its words, so typing them does the same; where the form is refused the model is asked after all, and the log says `chip`. It holds for the last table of the conversation (an explanation in between counts for nothing), in the
   page and beside a chart, also where no model key is set or the day's money is spent. The buttons under other answers (a list, a card, the calculator, a test) are questions to the model as before. **A new button:** one line in `chips.ts`; `tests/chips.test.ts` presses every one of them under every kind of table and under the tables they lead to.
 - **Tests:** `tests/free.test.ts` tries every row with every kind of column, every way against sums by hand, and every kind of answer gone on from.
+
+## 13. Days marked on the chart, remarks, and brokers' inventory (UD1152)
+
+The user, 2026-12-31: "kalau seandainya kita pakai timeline, sama seperti kita mendisplay indikator RSI [...] maksimal satu saja. Lebih dari satu, sudah pakai table", "kalau user minta remark, dan kita tinggal remark. Kasih highlight.", and of ten ways to do it: "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia tinggal tambahin
+komennya sama seperti opsi 10." So there is one chart (candles, and one panel of brokers, foreigners or trades under them) and one way to bring something out on it.
+
+- **A mark** is a band over the day or the days, through the candles and the panel, with a number over the candles; the figure of a single day stands at its bar. The engine says which days (`Drawing.marks`: number, key of the row of the answer's table, first and last day), the page draws them (`panes.ts` of the page). One stretch by itself has
+  its band and no number.
+- **Which days:** those of the answer itself, in the order of its table (`marksOf` in `apps/screener-table/src/remarks.ts`): the 3 largest, up to 5 stretches; the table under the chart carries the same numbers. The chart grows back to hold them, to 250 candles at most (`reachOf` in `beside.ts`). An answer with no days of its own ("detail net asing
+  AMRT") has marks only where the question asks for them: the days the figure changed sides and stayed there for three candles, or passed a limit of its indicator, and how far it went since (`notable`).
+- **A remark** is a line under the chart for each number, only where it is asked for ("kasih remark", "menurutmu gimana", "analisa"). The program writes it from the figures of that chart: no second call, no cost, no figure that is not there, nothing about why, no advice. "Kasih remark dong" under a chart, and the button of that name, ask no model
+  (`onlyRemark`, `Questions.offered`). Where no chart can carry one the answer says so (`NO_CHART`). A free comment written by the model is another thing and is not built (EXEC UD1153).
+- **More than one figure of brokers, foreigners or trades** of one stock is a table, a row a day, ten days (`byTheDay`), before anything else reads the answer. Prices and indicators of prices beside one another stay a chart of at most 3 panels.
+- **How far an indicator moved** since a day ("berapa peningkatan broker institusi dari 3 Des") is the calculator's "change" with a figure and no condition: the figure's last day less its first, in its own unit (`moved` in `apps/edge-bff/shared/measure.ts`), the stretch marked, a table of the first, highest, lowest and newest day (M1947). Beside a condition, a
+  period or another stock "change" is the price's.
+- **Broker inventory** (`apps/screener-table/src/inventory.ts`): the Terminal's FL23, its formula and its market, a line a broker from the day the question names (60 trading days without one): the three that bought and the three that sold most since then, or the brokers named. The Terminal's own first pick is those that move the price, and left out
+  the second largest buyer. "Highlight ZP" and "kalau dari 1 Nov?" go on from it without a model (`goneOn`). Remarks are the three days on which one of these brokers traded most.
+- **The connector has none of it** (the user: "Saya tidak mau data raw broker summary bisa ditarik melalui konektor"): `mayTable` lets the one table alone through. `tests/remarks.test.ts` holds that, and adds every line up from the broker rows by hand.
+- **To mark something else:** give the answer's days to `marksOf`, or a new kind of day to `notable` with its sentence in `ofFound`, both languages; never a second look.

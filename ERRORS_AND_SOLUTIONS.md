@@ -29100,13 +29100,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause:** `lost` leaves out the names of the indicators an answer uses, and looked for them in conditions, rank and like alone; in a table, a column or the calculator they were not seen. Eleven of the catalog's names begin with EDGE, and EDGE and BULL are stocks.
 - **Solution:** the indicators of every part of the answer count. **Covers** every name of the catalog.
 
-### M1947 — How far an indicator moved was answered with how far the PRICE moved (found 2026-12-31 by the agent, following the user's pictures of "berapa peningkatan broker institusi dr tgl 3 dec sampai latest data"; TEMPORARY fix the same day in `e138ddf41`, on the branch, not deployed; the answer itself OPEN, EXEC UD1152; tested by its author only)
+### M1947 — How far an indicator moved was answered with how far the PRICE moved (found 2026-12-31 by the agent, following the user's pictures of "berapa peningkatan broker institusi dr tgl 3 dec sampai latest data"; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user's own question was answered with the sum bought in those days (Rp 10.1B), then with 2.38% of the value traded, over a chart without the indicator. Asked of the calculator as "change", 47 of 47 flow figures gave "AMRT naik 2,4% sejak 3 Des": the price.
 - **Verified root cause:** `measureOf` (`measure.ts`) put the price in place of any figure for "change", by design for a condition ("naik berapa selama RSI di bawah 30") and without a word for a figure written as such.
 - **General class:** a part of the answer's form that is replaced by its usual value where it cannot be done (KS-44).
-- **Solution, layer: the reader of the form.** TEMPORARY: of one stock such a question becomes the indicator day by day from the day named, where both ends stand (3 Dec −193.1B, 23 Dec −48.7B, the same as added up by hand from the broker rows); of several stocks, with conditions, and through the connector it is refused with the reason. The general fix is the answer of a movement: both ends, the difference and the line (mockup, EXEC UD1152).
-- **Does not cover:** the sentence itself does not say the difference yet.
+- **Solution, layer: the reader of the form.** "change" of a figure without a condition is that figure's own move, of any figure of the catalog, for up to 10 stocks, on the page and through the connector: "naik Rp 144 miliar, dari jual bersih Rp 193 miliar (3 Des) menjadi jual bersih Rp 48,7 miliar (23 Des)", the chart with the stretch marked and a table of its first, highest, lowest and newest day (EXEC UD1152). It replaces the TEMPORARY reading of `e138ddf41` (the indicator day by day, several stocks refused), which is out of the code. PERMANENT.
+- **Does not cover:** "change" beside a condition, a period or another stock stays the price's, and says so.
 
 ### M1941 — "Pattern nya ada apa saja yang bullish timeframe 15m dan 1h" was answered with the whole card of BBCA: filters first, the daily patterns, a bearish one among them (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
 
@@ -29140,6 +29140,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause, of two kinds:** (1) the test of the past reads prices and sums of net buying alone (`after.ts:33`), and refused the third condition, a figure of trade flow (log 16:21:58 UTC, `conditions[2].i`), though the calculator had just counted that same condition for those four stocks since February 2025. (2) The second was refused by nothing: the model gave up by itself twice, after 24 s (log 16:47, no `refused_at`), though the calculator ranks how often it was above 0 (AYAM 141 days, simulated).
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
+
+### M1949 — A card wider than its table: the lines of its rows ended short of the edge (found 2026-12-31 by the agent, on a picture of its own build; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** a narrow table of one stock by day under its head (logo, code, name, last price): the card was 334 px wide, the table 315, and every line between the rows ended 19 px before the right edge.
+- **Verified root cause:** the card takes the width of its widest part, the head; the table keeps the width of its words (`even` in `ai_screener/src/list.ts`).
+- **General class:** two parts of one card that each take their own width: any table under a head longer than itself (a stock by day, by broker, by month).
+- **Solution, layer: the one place that sets the gaps.** What is left is shared out between the columns (`fill` in `list.ts`). PERMANENT.
+- **Does not cover:** a table wider than its card scrolls sideways, as before.
 
 ### M1948 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5` and `762c238f0`, on the branch, not deployed, EXEC UD1148; tested by its author only)
 

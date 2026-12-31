@@ -1748,6 +1748,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1946 | A word of an indicator's own name taken for a stock (EDGE Support/Resistance, the stock EDGE) | KS-24 |
 | M1947 | How far an indicator moved answered with how far the price moved, without a word | KS-44 |
 | M1948 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
+| M1949 | A card as wide as its head, its table as wide as its words: the lines of the rows end short of the edge | KS-02 |
 
 ### Checker findings with no ERRORS entry
 

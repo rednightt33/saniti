@@ -48,7 +48,9 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/after.ts` | what prices did after conditions came true, over every stock and day |
 | `src/seasons.ts` | what prices did in each month of the year |
 | `src/one.ts` | one stock's own published files, read when a question needs them: sub-day candles, what brokers did each day; the newest 24 and 8 are held |
-| `src/panes.ts` | one stock drawn: its candles, what is read on the price, at most three panes; the lines from the Terminal's registry |
+| `src/panes.ts` | one stock drawn: its candles, what is read on the price, at most three panes, one of them of brokers or trades; the lines from the Terminal's registry |
+| `src/remarks.ts` | the days marked on that chart, and the remark of each (AI_SCREENER.md section 13) |
+| `src/inventory.ts` | what brokers built up in one stock since a day, a line a broker |
 | `src/figures.ts`, `src/average.ts` | figures side by side for what has no display of its own; the average price somebody bought and sold at |
 | `src/given.ts` | what the connector tells of a broker by name |
 | `src/engine.ts` | the name of what the kept figures were worked out with |
