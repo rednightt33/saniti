@@ -2,6 +2,7 @@
    with settings of their own ("Setting for specific coin"). Which settings there are, their first values and what they mean is the Terminal's (terminal/src/app/lab/board). */
 import { defaultsOf, DIRECTED, DISTANCES, type Figure, figuresOf, isContract, LEVELLED, type Params, rowOf, SIGNALS } from '../../../terminal/src/app/lab/board/columns.ts';
 import { banded, middleOf, type Side } from '../../../terminal/src/app/lab/board/cell.ts';
+import { BANDS } from '../../../terminal/src/app/lab/deriv/formulas.ts';
 
 export type Ink = 'g' | 'r' | 'a' | 'v';
 /** another indicator that has to be extreme at the same time: the highest or lowest of its last candles, `n` its percentile */
@@ -16,11 +17,11 @@ export const HOME = 80;
 
 /** what a column shows, the same for every ticker; every other setting can be a ticker's own */
 export const VIEW = new Set(['show', 'plot', 'unit', 'per', 'legend']);
-export type Kind = 'percentile' | 'deviation' | 'average' | 'off' | 'flow' | 'usual' | 'levels' | 'signal' | 'count';
+export type Kind = 'percentile' | 'deviation' | 'average' | 'off' | 'flow' | 'usual' | 'levels' | 'signal' | 'count' | 'bands';
 /** by what a column is extreme with these settings; `average` and `off` colour nothing */
 export function kindOf(key: string, p: Params): Kind {
   if (SIGNALS.has(key)) return 'signal'; if (LEVELLED.has(key) || key === 'alpha_stochastic') return 'levels'; if (key === 'dv_ls_zscore') return 'usual'; if (key === 'dv_exhaustion') return 'count';
-  return p.ref === 'Percentile' ? 'percentile' : p.ref === 'Standard deviation' ? 'deviation' : p.ref === 'Average' ? 'average' : key === 'dv_absorption' ? 'flow' : 'off';
+  return p.ref === 'Percentile' ? 'percentile' : p.ref === 'Standard deviation' ? 'deviation' : p.ref === 'Average' ? 'average' : p.ref === BANDS ? 'bands' : key === 'dv_absorption' ? 'flow' : 'off';
 }
 export const coloured = (c: Pick<Column, 'key' | 'p'>) => !['average', 'off'].includes(kindOf(c.key, c.p));
 export const figureOf = (c: Pick<Column, 'key' | 'k' | 'p'>): Figure => { const L = figuresOf(c.key, c.p); return L.find(f => f.k === c.k) ?? L[0] };
@@ -70,7 +71,7 @@ const levels = (c: Pick<Column, 'key' | 'p'>): [number, number] => LEVELLED.has(
 /** the limit under a column's title; `narrow`: as short as it can be said */
 export function limitText(c: Pick<Column, 'key' | 'p'>, narrow = false): string {
   const p = c.p, pct = narrow ? 'P' : 'Pct ', [a, b] = levels(c);
-  switch (kindOf(c.key, p)) { case 'percentile': return pct + p.ref_pct; case 'deviation': return `${p.ref_sd} SD`; case 'average': return `Avg ${p.ref_avg}`; case 'off': return 'Off'; case 'flow': return pct + p.big_pct; case 'usual': return `${p.sd} SD`; case 'count': return narrow ? `${p.mark}+` : `${p.mark}+ signs`; case 'levels': return a === -b ? `±${b}` : `${a}/${b}`;
+  switch (kindOf(c.key, p)) { case 'percentile': return pct + p.ref_pct; case 'deviation': return `${p.ref_sd} SD`; case 'average': return `Avg ${p.ref_avg}`; case 'bands': return narrow ? `BB ${p.ref_sd}` : `BB ${p.ref_avg}, ${p.ref_sd}`; case 'off': return 'Off'; case 'flow': return pct + p.big_pct; case 'usual': return `${p.sd} SD`; case 'count': return narrow ? `${p.mark}+` : `${p.mark}+ signs`; case 'levels': return a === -b ? `±${b}` : `${a}/${b}`;
     default: return c.key === 'alpha_volatile' ? `${p.z_multiplier} SD` : c.key === 'price_action_buy' ? `${ARROW[p.dir]} ${p.level === 'A or B' ? 'A, B' : p.level === 'Candle 1' ? '1' : p.level}` : c.key === 'price_structure_break' ? ({ 'Swing High': '▲', 'Swing Low': '▼' } as Record<string, string>)[p.dir] ?? '▲▼' : 'Signal' }
 }
 const SIDES: Record<string, [string, string]> = { alpha_price_structure_v2: ['Far', 'Near'], alpha_volatile: ['Above', 'Below'], alpha_extract: ['BULL', 'BEAR'] };
@@ -88,6 +89,7 @@ export function when(c: Pick<Column, 'key' | 'k' | 'p' | 'side'>): string {
   switch (kindOf(c.key, p)) {
     case 'percentile': return away ? `${or('farther', 'nearer')} than usual: beyond the ${nth(s === 'low' ? rest(p.ref_pct) : p.ref_pct)} percentile of its last ${p.ref_len} candles` : `${or(`above the ${nth(p.ref_pct)}`, `below the ${nth(rest(p.ref_pct))}`)} percentile of its last ${p.ref_len} candles${own}`;
     case 'deviation': return away ? `${or('farther', 'nearer')} than usual: more than ${p.ref_sd} standard deviations from the average of its last ${p.ref_len} candles` : `${or('above', 'below')} the average of its last ${p.ref_len} candles by more than ${p.ref_sd} standard deviations${own}`;
+    case 'bands': return `beyond its Bollinger Bands: ${figureOf(c).k === 'took_s' ? 'below' : 'above'} the average of its last ${p.ref_avg} candles by more than ${p.ref_sd} standard deviations`;
     case 'flow': return `more than the ${nth(p.big_pct)} percentile of its last ${p.big_len} candles, while the price moved less than ${p.moved}% of the usual`;
     case 'usual': return `${or('above', 'below')} its usual of ${p.days} days by more than ${p.sd} standard deviations`;
     case 'count': return `at ${p.mark} signs or more`;

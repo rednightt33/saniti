@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 1: a cell is extreme exactly where the Terminal says so, against its own words and against a plain computation written another way */
 import { describe, expect, it } from 'vitest';
 import { said } from '../../../src/app/lab/deriv/index';
-import { type Bars, type Col, middleOf, seen, seriesOf, signalWord } from '../../../src/app/lab/board/cell';
+import { type Bars, type Col, middleOf, seen, seriesOf, signalWord, timesOut } from '../../../src/app/lab/board/cell';
 import { COLUMNS, defaultsOf, DISTANCES, figuresOf, isContract, paramsOf } from '../../../src/app/lab/board/columns';
 import { paneOf, titleOf } from '../../../src/app/lab/board/words';
 
@@ -99,5 +99,12 @@ describe('how far back a signal still counts', () => {
     const word = (key: string, n: number, at = 0) => signalWord(key, s, seen(s, 'both', n, at), at);
     expect([0, 1, 2, 5].map(n => word('alpha_volatile', n))).toEqual(['N', 'N', 'Y', 'Y']); expect(word('price_action_buy', 3, 6)).toBe('–');
     const e = { side:s.side, v:[null, -1, -1, -1, 1, 1, 1] as Col } as any; expect([0, 2].map(n => signalWord('alpha_extract', e, seen(e, 'both', n)))).toEqual(['BULL', 'BULL']); expect(signalWord('alpha_extract', e, seen(e, 'both', 0, 3), 3)).toBe('BEAR');
+  });
+});
+
+describe('how far out of its band', () => {
+  it('Absorption against Bollinger Bands: 1 on the band and 0 on its average, also where a band stands beyond zero', () => {
+    const s = (v: Col, by: any) => ({ v, side:new Int8Array(v.length), up:null, lo:null, raw:{}, by }) as any, mid = -10, up = -4, x = 2; expect(timesOut(s([x], { size:[x - mid], limit:[up - mid] }), 0, true)).toBe(2);
+    let lit = 0; for (const [k, way] of [['took_l', 1], ['took_s', -1]] as const) for (const more of [{}, { ref_avg:10, ref_sd:1 }]) { const q = seriesOf('dv_absorption', { ...defaultsOf('dv_absorption'), ref:'Bollinger Bands', ...more }, k, B); q.v.forEach((v, i) => { const t = timesOut(q, i, true); if (v === null || q.raw.up[i] === null) { expect(t).toBeNull(); return } expect(t).toBeCloseTo(Math.max(0, (v - q.raw.mid[i]!) * way) / (q.raw.up[i]! - q.raw.mid[i]!), 9); if (q.side[i]) { lit++; expect(t!).toBeGreaterThan(1) } }) } expect(lit).toBeGreaterThan(5);
   });
 });

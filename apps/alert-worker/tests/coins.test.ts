@@ -63,7 +63,7 @@ test('every output of every indicator is what its pane draws, on every timeframe
     const f = (await w.source.frame(T, tf, 'reading', w.now * 1000, new Map()))!, base = tf === '1W' ? '1D' : tf, keys = f.keys, R = new Rows(S[base]); assert.ok(f.closeMs.every(x => x !== null), `${tf}: closed candles alone`); held++;
     const doc = published(D0, [base]); R.addFile(doc.contract!.docs[base][0]); const live: any[] = []; for (let x = D0 - 2 * DAY; x + 300 <= w.now; x += 300) live.push(row(x)); R.addLive(live, null);
     const t = keys.map(k => Date.parse(k.length > 10 ? `${k}:00Z` : `${k}T00:00:00Z`) / 1000), on = R.on(t, tf === '1W'), C = f.calc.bars.C, D = { ...on, step: tf === '1W' ? 7 * DAY : S[tf], lsBefore: tf === '1W' ? [] : R.ratiosBefore(t[0]), quiet: R.quiet() };
-    for (const r of reg) for (const o of ALERT_OUTPUTS[r.key] ?? []) for (const more of [{}, { ref: 'Average', ref_avg: 10 }, { ref: 'Percentile', ref_len: 50, roll: 4 }, { show: r.params.find((q: any) => q.k === 'show')?.opts.at(-1), unit: 'USDT' }]) {
+    for (const r of reg) for (const o of ALERT_OUTPUTS[r.key] ?? []) for (const more of [{}, { ref: 'Average', ref_avg: 10 }, { ref: 'Percentile', ref_len: 50, roll: 4 }, { show: r.params.find((q: any) => q.k === 'show')?.opts.at(-1), unit: 'USDT' }, ...(r.params.find((q: any) => q.k === 'ref')?.opts.includes('Bollinger Bands') ? [{ ref: 'Bollinger Bands', ref_avg: 10, ref_sd: 1.5 }] : [])]) {
       const p: any = { ...defaults(r), ...Object.fromEntries(Object.entries(more).filter(([k, v]) => v !== undefined && r.params.some((q: any) => q.k === k && (!q.opts || q.opts.includes(v))))) }; if (o.when && !o.when(p)) continue;
       const raw = (F as any)[r.key]({ C, O: f.calc.bars.O, H: f.calc.bars.H, L: f.calc.bars.L, V: f.calc.bars.V, T: keys, D }, p), want = o.from(raw, p), test = over(contract(r.id, o.k, p), -1e30);
       const got = (await import('../src/conditions.ts')).readCondition(f.calc, checkConditions([{ kind: 'test', test }], undefined, true).conditions[0], 'c', { prev: {} }).value!;
@@ -71,6 +71,12 @@ test('every output of every indicator is what its pane draws, on every timeframe
     }
   }
   assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 20) /* 17 of a coin, 3 of a share (shares.test.ts) */;
+});
+
+test('a line in standard deviations that no candle can pass is refused, with what to change (UD1146)', () => {
+  const ask = (indicator: string, output: string, params: any) => { try { checkContract({ kind: 'contract', indicator, output, params }, 'c'); return 'ok' } catch (e) { return (e as Error).message } }, BB = { ref: 'Bollinger Bands' }, SD = { ref: 'Standard deviation', ref_sd: 2 };
+  assert.deepEqual([ask('DV16', 'large_l', BB), ask('DV17', 'large_s', { ...BB, ref_avg: 6 }), ask('DV05', 'long_beyond', { ...SD, ref_len: 6 }), ask('DV16', 'large_l', { ref: 'Percentile', ref_len: 5 })], ['ok', 'ok', 'ok', 'ok']);
+  for (const [i, o, p] of [['DV16', 'large_l', { ...BB, ref_avg: 5 }], ['DV17', 'large_s', { ...BB, ref_avg: 10, ref_sd: 3 }], ['DV05', 'long_beyond', { ...SD, ref_len: 5 }], ['DV01', 'above', { ...SD, show: 'Per candle', ref_len: 5 }]] as const) assert.match(ask(i, o, p), /which no candle can pass, so this could never ring: take more candles, or fewer standard deviations/, `${i}.${o}`);
 });
 
 test('Exhaustion: its switches are true or false, what only draws is no part of an alert, and it waits for the readings its signs are counted from', () => {
