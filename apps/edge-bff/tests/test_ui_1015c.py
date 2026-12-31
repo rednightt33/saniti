@@ -115,16 +115,19 @@ def test_on_a_phone_menu_and_new_sit_in_the_header_and_the_chat_is_full_width(fi
         saved(page)
         top = box(page, '.topbar')
         brand = box(page, '.topbar .brand-mark')
-        search = box(page, '.top-actions .search')
+        theme = box(page, '.topbar .top-actions .icon-btn')
         menu = page.get_by_role('button', name='Open history', exact=True).bounding_box()
         plus = page.get_by_role('button', name='New Chat', exact=True).bounding_box()
-        for b in (menu, plus):  # inside the header, between the logo and search
+        for b in (menu, plus):  # inside the header, between the page's name and the theme (EXEC-MOBILE-LOOK)
             assert top['y'] <= b['y'] and b['y'] + b['height'] <= top['y'] + top['height'] + 1
         assert brand['x'] + brand['width'] < menu['x'] < menu['x'] + menu['width'] <= plus['x']
-        assert plus['x'] + plus['width'] <= search['x'], (width, plus, search)
+        assert plus['x'] + plus['width'] <= theme['x'], (width, plus, theme)
+        name = box(page, '.topbar .page-name span')
+        assert brand['x'] + brand['width'] < name['x'] and name['x'] + name['width'] <= menu['x'], (width, name, menu)
         assert box(page, '.research-workspace')['width'] >= width - 1  # no rail
         assert page.locator('.workspace-tools').is_visible()  # the phone session bar stays
         assert not page.get_by_role('button', name='Settings', exact=True).is_visible()
+        page.locator('.topbar .pages-btn').click()  # the account stands under the pages
         page.get_by_role('button', name='Account menu', exact=True).click()
         page.get_by_role('menuitem', name='Settings', exact=True).click()
         page.get_by_role('dialog', name='Appearance', exact=True).wait_for()

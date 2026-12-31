@@ -21,6 +21,7 @@ from .study import Study
 WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
 ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has neither handed over nor decided by then gave no answer; called again after this long, twice as long after each further one
 MOST_SILENCE_MINUTES = 480
+OPENED_S = 180                                              # an AI that was called opens its account within this long, or its owner is told (the user 2026-12-31). Of 223 calls the slowest took 17 s
 STILL_AT_IT = timedelta(seconds=90)                         # a session that the engine did not wake (its owner began it by hand) uses the gateway: a call waits this long after the last use
 TESTING = timedelta(minutes=60)                             # before that it may work this long in its own shell, or with sub-agents that ask one another, without a word (the user 2026-12-29: the same for all ten)
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
@@ -125,6 +126,7 @@ class Desk:
         self.judged = {}                                    # {(alarm id, coin): the close it was last judged at}
         self.coins = ()                                     # every coin the indicator service reads or is about to (main.py prices)
         self.newest = {}                                    # {coin: when its newest 5-minute candle closed}
+        self.held_back = {}                                 # {strategy: {coin: what it lacks}}: launched coins that no longer meet the least figures by EDGE's newest count (replay.py lays it here)
         self.shifted = {}                                   # {coin that is held: what became very unusual at its newest 15-minute close} (main.py shifted)
         self.failed = set()                                 # what does not work now: (trader, part of a look), ('trade', its id)
         self.study, self.sub_agents = Study(self), ()       # sub_agents: those whose task has them divide their research, for the page
@@ -538,7 +540,7 @@ class Desk:
 
     async def signals(self, c, acc, a, closed, coins, catalog):
         """the entry rule of a strategy came true: one signal a coin, with the figures it was judged on, and the engine's own decision to go in, which the next look carries out as it does the AI's (`open`).
-        One its AI has not launched, or not on that coin, is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
+        One its AI has not launched, or not on that coin, or that is held back there by EDGE's newest count, is written down and followed to its end (study.py), and nothing is traded or told: what the AI decides the launch by"""
         s = await self.one(c, 'SELECT * FROM ai_trader.strategy WHERE strategy_id = %s', a['strategy_id'])
         e, d = s['entry'], rules.sign(s['entry']['side'])
         rows, lines = [], alarms.lines_of(e)
@@ -558,7 +560,7 @@ class Desk:
                                      a['trader'], s['strategy_id'], ring, t, e['side'], a['timeframe'], closed, Jsonb(checks), min(s['hold_hours'] or acc['hold_hours'], acc['hold_hours']), far['stop'], far['target']))['signal_id']
             # the gate: only what came true at this very close, and only while EDGE can still go in when its tests do
             kept_out = 'not_new' if x['was'] else None if in_time(self.now(), closed) else 'edge_late'
-            on = s['launched'] and (s['launched_on'] is None or t in s['launched_on'])
+            on = s['launched'] and (s['launched_on'] is None or t in s['launched_on']) and t not in self.held_back.get(s['strategy_id'], ())
             held = not kept_out and on and e.get('one_at_a_time') and await self.holds(c, a['trader'], t, s['name'] if e['one_at_a_time'] == 'strategy' else None)
             if kept_out or not room or not on or held:
                 await c.execute("UPDATE ai_trader.signal SET answer = 'passed', why_not = %s, answered_at = %s WHERE signal_id = %s", (kept_out or ('no_room' if not room else 'held' if held else 'not_launched'), self.now(), signal))
@@ -659,6 +661,14 @@ class Desk:
         r = await self.one(c, "SELECT count(*) AS n, (array_agg(reasons ORDER BY run_id DESC))[1] AS reasons FROM ai_trader.run WHERE trader = %s AND state = 'silent' "
                            "AND called_at > coalesce((SELECT max(created_at) FROM ai_trader.ended WHERE trader = %s), '-infinity')", trader, trader)
         return r['n'], r['reasons'] or []
+
+    async def unopened(self, c, trader):
+        """an AI that was called and has not opened its account since: {since: when it was called, last: when it was last heard of, which tells one outage from the next}, or None. Its session did not start, or stands before
+        another account or none (2026-12-31: two were given the connector of a third, and EDGE knew no more than that they were silent)"""
+        now = self.now()
+        r = await self.one(c, '''SELECT min(r.called_at) AS since, l.at AS last FROM (SELECT max(created_at) AS at FROM ai_trader.call WHERE trader = %s) l
+            JOIN ai_trader.run r ON r.trader = %s AND r.state <> 'refused' AND r.called_at > greatest(l.at, %s) GROUP BY l.at''', trader, trader, now - timedelta(days=1))
+        return {'since': r['since'], 'last': r['last']} if r and now - r['since'] > timedelta(seconds=OPENED_S) else None
 
     async def next_check(self, c, acc, latest):
         """when the AI is called even if nothing happens: as long after its last handoff as that asked for; after a call that brought nothing, an hour after that call, then two, four and eight"""

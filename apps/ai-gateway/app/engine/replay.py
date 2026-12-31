@@ -1,13 +1,13 @@
 """Counts what the entry rule of every strategy would have made on every candle EDGE has (asset-indicator-worker POST /v1/replay): when its AI saves it, and all of them once a day. It runs beside the engine's looks, in a task of
-its own with a connection of its own for each short step: nothing that opens, follows or closes a trade waits for it or reads it, and what fails here is written down and tried again (the user 2026-12-30: "tidak boleh menghalangi
-trade")."""
+its own with a connection of its own for each short step: nothing that opens, follows or closes a trade waits for it, and what fails here is written down and tried again (the user 2026-12-30: "tidak boleh menghalangi
+trade"). Which launched coins are held back by the newest counts it lays on the desk, where the entries read it: a table that is locked or away leaves there what stood there."""
 import asyncio
 from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 
 from ..checks import FEE_PCT, LEAST_REWARD
-from ..alarms import same_test
+from ..alarms import HELD_BACK, same_test
 from ..replayed import GRID, beside, dates, figures, usual
 from .. import alarms
 from ..worker import Unavailable
@@ -20,7 +20,7 @@ DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_a
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
     WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
         OR EXISTS (SELECT 1 FROM ai_trader.trade t WHERE t.strategy_id = s.strategy_id AND t.status IN ('entering', 'open')))
-    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid', 'picked', 'sums'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
+    AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid', 'picked', 'sums', 'short'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
 # the tests its first version with any stood on: which dates a rule had seen when it was picked
 FIRST = '''SELECT v.entry, x.experiment_id, x.created_at, x.tickers::text[] AS tickers FROM ai_trader.strategy v CROSS JOIN LATERAL unnest(v.experiments) AS e(id) JOIN ai_trader.experiment x ON x.experiment_id = e.id
     WHERE v.trader = %(t)s AND v.name = %(n)s AND v.version = (SELECT min(version) FROM ai_trader.strategy w WHERE w.trader = %(t)s AND w.name = %(n)s AND w.experiments <> '{}') ORDER BY x.experiment_id'''
@@ -50,6 +50,10 @@ class Replay:
     async def rows(self, statement, args):
         async with self.desk.pool.connection() as c:
             return await (await c.execute(statement, args)).fetchall()
+
+    async def held_back(self):
+        """after every count, and every minute"""
+        self.desk.held_back = {r['strategy_id']: r['short'] for r in await self.rows(HELD_BACK, {'t': None})}
 
     async def points(self):
         """counts the points an AI asked for and waits for, its own coin first, and once a day those an open trade went in by -> how many"""
@@ -115,7 +119,7 @@ class Replay:
             frames = await self.worker.past(list(s['told']), s['entry']['timeframe']) if handed else {}
             tested = {r['ticker'] for r in await self.rows(OWN, (s['test'], s['rule']))}
             given = {t: d for t, d in dates(handed, frames).items() if t in tested}
-        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given, await self.first(s), s['created_at'].timestamp()), wrong)
+        await self.keep(s, figures(s['told'], [s['test'], s['rule']] if s['test'] else None, given, await self.first(s), s['created_at'].timestamp(), self.desk.held_back.get(s['strategy_id'])), wrong)
 
     async def first(self, s):
         """{tests, changed: whether its rule is another since, given: {coin: (from, to)}} of the first test of a strategy; None: it has none. given is empty where nobody wrote down what it read"""
@@ -134,6 +138,7 @@ class Replay:
     async def keep(self, s, counted, wrong):
         async with self.desk.pool.connection() as c:
             await c.execute(KEEP, {'id': s['strategy_id'], 'now': self.desk.now(), 'figures': counted and Jsonb(counted), 'wrong': wrong})
+        await self.held_back()
         if wrong:
             self.desk.log('not_counted', trader=s['trader'], strategy=f'{s["name"]} v{s["version"]}', whole=counted is None, error=wrong[:200])
 
@@ -141,6 +146,7 @@ class Replay:
         """`working`: whether this process is the one at work (the engine's lock)"""
         while True:
             try:
+                await self.held_back()                      # at the start, before the first entry, and what an AI launched or saved anew since
                 if working() and (n := await self.once()):
                     self.desk.log('counted', strategies=n)
             except Exception as e:  # noqa: BLE001 - it is tried again; no trade waits for it
@@ -166,9 +172,11 @@ async def shown(c, trader, name, version):
         test, coins = s['figures']['test'], s['figures']['coins']
         own = [r for r in await (await c.execute(OWN, tuple(test))).fetchall() if r['ticker'] in coins] if test else []
         out['figures'] = beside(s['figures'], own)
-    if s['launched'] and s['launched_on'] is not None:      # its signals on the coins it is not launched on: followed to their end, and no position was opened (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
-        out['aside'] = await (await c.execute('''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal
-            WHERE strategy_id = %s AND why_not = 'not_launched' AND ticker::text <> ALL(%s) ORDER BY signal_id DESC''', (s['id'], s['launched_on']))).fetchall()
+    if s['launched']:                                       # its signals on the coins it is not launched on, or was held back on: followed to their end, and no position was opened (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
+        aside = await (await c.execute('''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal
+            WHERE strategy_id = %s AND why_not = 'not_launched' ORDER BY signal_id DESC''', (s['id'],))).fetchall()
+        if aside or s['launched_on'] is not None:
+            out['aside'] = aside
     return out
 
 

@@ -6,6 +6,7 @@
 import { ownDays, ownDaysTip, ownPeriodIn } from '../../shared/own-days.ts';
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (decision 1A)
 import { evenTable, type Side } from '../../shared/table-fit.ts';   // UD540 A: equal column gaps (T1)
@@ -116,12 +117,14 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     return livePill + `<span class="pill pos" title="Daily closes, Feature 01 and Feature 04"><span class="dot"></span>Prices to ${M.dateLabel(F.prices_through, true)}</span>` +
       `<span class="pill ${lag ? 'warn' : 'pos'}" title="Foreign flow (broker summary, Regular board) and Radar"><span class="dot"></span>${F.broker_through ? `Broker data to ${M.dateLabel(F.broker_through, true)}` : 'No broker data yet'}</span>`;
   };
+  /* on a phone EDGE's bar draws the title and the dates (EXEC-MOBILE-LOOK stage 5) */
+  const tellHead = ownHead({ about: () => PAGE.querySelector('.wlh p')?.textContent ?? '', pills: () => PAGE.querySelectorAll('.wlh .pills .pill') });
   function head(l: WList) {
     const ks = ind(l), n = ks.length, rest = ks.slice(CARD_IND).map(k => INFO(k).short), sess = F.dates.length;
     const sub = FILE_ERR ? 'Your lists are shown without figures until they can be read again.' : st.view === 'cards'
       ? `One card per stock: price, ${sess}-session line and the first ${Math.min(CARD_IND, n)} indicators${rest.length ? ` (${rest.join(', ')} in Table only)` : ''}.`
       : `One row per stock: price, ${sess}-session line and ${n} indicators.`;
-    return `<div class="wlh"><div><h1>Watchlist</h1><p class="muted">${esc(sub)}</p></div><div class="act"><span class="pills">${pills()}</span><button class="btn" data-act="open-ind" ${FILE_ERR ? 'disabled title="Indicators come with the figures"' : ''}>${ic('cols')}Indicators <span class="muted">${n}</span></button><button class="btn primary" data-act="open-add" aria-keyshortcuts="Alt+A" title="Add stocks to this list (Alt+A)">${ic('plus')}Add ticker<kbd>Alt+A</kbd></button></div></div>`;
+    return `<div class="wlh"><div data-page-head><h1>Watchlist</h1><p class="muted">${esc(sub)}</p></div><div class="act"><span class="pills" data-page-head>${pills()}</span><button class="btn" data-act="open-ind" ${FILE_ERR ? 'disabled title="Indicators come with the figures"' : ''}>${ic('cols')}Indicators <span class="muted">${n}</span></button><button class="btn primary" data-act="open-add" aria-keyshortcuts="Alt+A" title="Add stocks to this list (Alt+A)">${ic('plus')}Add ticker<kbd>Alt+A</kbd></button></div></div>`;
   }
   function bar(l: WList) {
     const n = tk(l).length;
@@ -228,14 +231,14 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const l = L();
     PAGE.removeAttribute('aria-busy');
     const warn = FILE_ERR ? `<div class="card fileerr" role="status"><strong>Figures unavailable</strong><span>${esc(FILE_ERR)}</span><button class="btn sm" data-act="retry-file">Try again</button></div>` : '';
-    PAGE.innerHTML = head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l));
+    PAGE.innerHTML = head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l)); tellHead();
     evenCols();
     liveSig = sigOf(l); syncQuotes(l);
     if (FLASH) { const el = PAGE.querySelector(`[data-t="${CSS.escape(FLASH)}"]`); if (el && !reduceMotion()) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); FLASH = null }
   }
   function renderFailure(text: string) {
     PAGE.removeAttribute('aria-busy');
-    PAGE.innerHTML = `<div class="wlh"><div><h1>Watchlist</h1></div></div><div class="card empty"><strong>The watchlist could not be shown</strong><p>${esc(text)}</p><p style="margin-top:var(--s-6)"><button class="btn" data-act="retry">Try again</button></p></div>`;
+    PAGE.innerHTML = `<div class="wlh"><div data-page-head><h1>Watchlist</h1></div></div><div class="card empty"><strong>The watchlist could not be shown</strong><p>${esc(text)}</p><p style="margin-top:var(--s-6)"><button class="btn" data-act="retry">Try again</button></p></div>`;
   }
 
   /* ---------- menus (placed from their measured size) ---------- */

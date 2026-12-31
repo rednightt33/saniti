@@ -10,9 +10,10 @@ import { inputsOf } from '../data/inputs';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import type { Ctx, FilterApi } from './context';
-import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
+import { $, axisRupiah, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { PIN_KEY, startsFolded } from '../data/flowFold';
+import { AXIS_LEAST, onPhone } from './phoneMode';
 import { changeText, roomiest, widestPriceText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
@@ -112,7 +113,7 @@ function priceAxisRoom(chart: any, bars: { high?: number; low?: number; close?: 
   const text = widestPriceText(bars, decimals), o = chart.options().layout, c = document.createElement('canvas').getContext('2d');
   if (!text || !c) return 0;
   c.font = `${o.fontSize}px ${o.fontFamily}`;
-  return Math.ceil(TOOLBAR + AXIS_PAD + c.measureText(roomiest(text, d => c.measureText(d).width)).width);
+  return Math.ceil((onPhone() ? 0 : TOOLBAR) + AXIS_PAD + c.measureText(roomiest(text, d => c.measureText(d).width)).width);
 }
 export function initFlow(ctx: Ctx) {
   const { L, chart, ohlc, volume, dates, N, idxByTime, closes } = ctx;
@@ -185,7 +186,7 @@ export function initFlow(ctx: Ctx) {
   // ERRORS M326 (F5): an intraday Flow axis reads the candles' time like the main chart's, not the same day repeated
   if(ctx.M.intraday) flowChart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   // axis text is padded to a fixed length with figure spaces so every axis label / badge box has the same width
-  const axisText = (v: number, n=10) => rupiah(v).padStart(n, ' ');
+  const axisText = axisRupiah;
   // the top BAND px of the plot is reserved for the legend: scale margin keeps data below it, and tick labels that would land inside it are blanked
   /* EXEC-TERMINAL-REFINE R19, R20: the band is the legend's own height and 8 px (44 on one row): on a phone the legend wraps
      to two rows (terminal.css) and the plot starts below them */
@@ -193,7 +194,7 @@ export function initFlow(ctx: Ctx) {
   let band = LEGEND_BAND;
   const badgeVals = new Set<number>();                      // current values of the hover badges — these must always keep their text
   const axisTextFor = (get: () => any, v: number, n=10) => {
-    try{ const y = get().priceToCoordinate(v); if(y !== null && y < band - 2 && !badgeVals.has(v)) return ''.padStart(n, ' ') }catch(e){}
+    try{ const y = get().priceToCoordinate(v); if(y !== null && y < band - 2 && !badgeVals.has(v)) return onPhone() ? '' : ''.padStart(n, '\u2007') }catch(e){}
     return axisText(v, n);
   };
   const flowBars: any = flowChart.addSeries(L.HistogramSeries, {
@@ -502,7 +503,7 @@ export function initFlow(ctx: Ctx) {
   /* EXEC-CRYPTO-PAGES T2: the room is for a price of up to eight characters (7,123.45). A longer one (a coin priced in
      millionths: 0.00000412) ran under the drawing toolbar, its first digits cut. The left axis is as wide as the toolbar
      and the instrument's own widest price need (priceAxisRoom, from its prices and their decimals), never under 112 */
-  const axisW = ctx.axisWidths = { left:Math.max(112, priceAxisRoom(chart, ohlc, ctx.priceDecimals)), right:0 };   // 112 = toolbar (41) + breathing room before the price labels
+  const axisLeast = () => Math.max(onPhone() ? 0 : AXIS_LEAST, priceAxisRoom(chart, ohlc, ctx.priceDecimals)), axisW = ctx.axisWidths = { left:axisLeast(), right:0 };   // 112 = toolbar (41) + breathing room before the price labels; a phone's tools stand at the foot (app/phone.ts)
   [chart,flowChart].forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } }));
   // EXEC-TERMINAL-ASSETS: the asset Flow Timelines under this one share the widths too
   const aligned = () => [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])];
@@ -519,7 +520,23 @@ export function initFlow(ctx: Ctx) {
         aligned().forEach(c => c.applyOptions(opt));
       }
     });
-    document.documentElement.style.setProperty('--ax-l', (axisW.left + 8) + 'px'); document.documentElement.style.setProperty('--ax-r', axisW.right + 'px'); document.documentElement.style.setProperty('--lab-l', Math.max(10, axisW.left - 64) + 'px');   // left edge of the Y-axis labels   // overlays (legend, tooltip) sit just right of the left axis
+    document.documentElement.style.setProperty('--ax-l', (axisW.left + (onPhone() ? 4 : 8)) + 'px'); document.documentElement.style.setProperty('--ax-r', axisW.right + 'px'); document.documentElement.style.setProperty('--lab-l', Math.max(10, axisW.left - 64) + 'px');   // left edge of the Y-axis labels   // overlays (legend, tooltip) sit just right of the left axis
+  };
+  /* the phone stood up or laid down: the figures of the Flow axes are written anew, with "Rp" or without (axisRupiah). The library keeps the words it has, also those
+     of a badge that is hidden, whose width it still counts: such a badge is shown while the charts are drawn once, and hidden again */
+  const wordsAnew = () => {
+    const hidden: any[] = []; aligned().forEach(c => c.clearCrosshairPosition());
+    aligned().slice(1).forEach(c => c.panes().forEach((pn: any) => pn.getSeries().forEach((s: any) => {
+      const o = s.options(); if(o.priceFormat?.type === 'custom') s.applyOptions({ priceFormat:{ ...o.priceFormat } });
+      s.priceLines().forEach((l: any) => { if(!l.options().axisLabelVisible) hidden.push(l); l.applyOptions({ axisLabelVisible:true }) });
+    })));
+    return () => hidden.forEach(l => l.applyOptions({ axisLabelVisible:false }));
+  };
+  /* measured again once the page has its other form: for about a tenth of a second the charts still hold words of before, and a width of that moment was kept as needed */
+  const frames = (n: number, then: () => void): unknown => n ? requestAnimationFrame(() => frames(n - 1, then)) : then();
+  ctx.fitLeft = () => {
+    const anew = () => { axisW.left = axisLeast(); widest.left = widest.right = 0; aligned().forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } })); frames(2, syncAxisWidths) };
+    const hide = wordsAnew(); anew(); frames(3, hide); frames(20, anew);
   };
   [chart,flowChart].forEach(c => { c.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(syncAxisWidths)) });
   [chart,flowChart].forEach(c => { c.timeScale().subscribeSizeChange(() => { try{ (['left','right'] as const).forEach(side => { widest[side] = Math.max(widest[side], c.priceScale(side).width()) }) }catch(e){ /* the chart is gone */ } }) });
@@ -765,23 +782,24 @@ export function initFlow(ctx: Ctx) {
      is a ratio, chart 70 : Flow 30 of the column below the toolbar, Flow 180–346 px; a height the user drags is kept as
      a ratio, so it carries to another screen. The fixture keeps the reference's fixed 976 px column (1:1 check). */
   const FIT = document.documentElement.classList.contains('fit');
-  const FLOW_MIN = FIT ? 180 : 260, FLOW_MAX = 346, FLOW_RATIO = .3, CHART_MIN = 240 + 46;   // 46 = toolbar row inside the centre column
+  const flowMin = () => FIT ? (onPhone() ? 104 : 180) : 260, FLOW_MAX = 346, flowRatio = () => onPhone() ? .22 : .3,   // a phone's head is one line (app/phone.ts)
+    CHART_MIN = 240 + 46;   // 46 = toolbar row inside the centre column
   /* EXEC-TERMINAL-REFINE R20 (KNOWN SLOP probe, 360 × 740): on a phone the Flow Timeline's head wraps (title, three figures,
      two rows of choices, about 200 px) and its 30 % of the column left the chart 8 px, its legend (Net buy, Net sell,
      Cumulative) under the screen's foot with no way to reach it. On a phone the panel keeps its share (the price chart
      keeps its height) and scrolls inside itself: its chart is at least the legend's band and an 86 px plot
      (`--flow-wrap-min`, set with the band above; terminal.css), the head scrolls away above it. On a desktop nothing changes (the chart fits). */
   const avail = () => Math.max(1, mainCol.clientHeight - 46);
-  const maxFlow = () => Math.max(FLOW_MIN, mainCol.clientHeight - CHART_MIN - (ctx.extraFlowHeight?.() || 0));   // EXEC-TERMINAL-ASSETS: below them, the asset Flow Timelines
+  const maxFlow = () => Math.max(flowMin(), mainCol.clientHeight - CHART_MIN - (ctx.extraFlowHeight?.() || 0));   // EXEC-TERMINAL-ASSETS: below them, the asset Flow Timelines
   const saveFlowH = (h: number) => FIT ? store.set('ml.flow.ratio', (h / avail()).toFixed(4)) : store.set('ml.flow.h', String(h));
   const setFlowH = (h: number, save = true) => {
-    h = Math.round(Math.max(FLOW_MIN, Math.min(maxFlow(), h)));
+    h = Math.round(Math.max(flowMin(), Math.min(maxFlow(), h)));
     mainCol.style.setProperty('--flow-h', h + 'px');
-    grip.setAttribute('aria-valuemin', FLOW_MIN); grip.setAttribute('aria-valuemax', maxFlow()); grip.setAttribute('aria-valuenow', h);
+    grip.setAttribute('aria-valuemin', flowMin()); grip.setAttribute('aria-valuemax', maxFlow()); grip.setAttribute('aria-valuenow', h);
     if(save) saveFlowH(h);
     return h;
   };
-  const fitFlowH = () => setFlowH(Math.min(FLOW_MAX, avail() * (Number(store.get('ml.flow.ratio')) || FLOW_RATIO)), false);
+  const fitFlowH = () => setFlowH(Math.min(FLOW_MAX, avail() * (Number(store.get('ml.flow.ratio')) || flowRatio())), false);
   if(FIT){ fitFlowH(); new ResizeObserver(() => { if(!drag) fitFlowH() }).observe(mainCol) }
   else setFlowH(Number(store.get('ml.flow.h')) || FLOW_MAX, false);
   ctx.refitFlow = () => { if(FIT) fitFlowH(); else setFlowH(flowPanel.getBoundingClientRect().height, false) };   // EXEC-TERMINAL-ASSETS
@@ -804,12 +822,12 @@ export function initFlow(ctx: Ctx) {
   };
   [grip, $('flowHead')].forEach((el: HTMLElement) => { el.addEventListener('pointerdown', startDrag); el.addEventListener('pointermove', moveDrag);
     el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag);
-    el.addEventListener('dblclick', (e: any) => { if(!e.target.closest('.flow-filters, button, input, select, a, label') && !document.body.classList.contains('locked-broker')) setFlowH(FIT ? Math.min(FLOW_MAX, avail() * FLOW_RATIO) : FLOW_MAX) }) });
+    el.addEventListener('dblclick', (e: any) => { if(!e.target.closest('.flow-filters, button, input, select, a, label') && !document.body.classList.contains('locked-broker')) setFlowH(FIT ? Math.min(FLOW_MAX, avail() * flowRatio()) : FLOW_MAX) }) });
   grip.addEventListener('keydown', (e: KeyboardEvent) => {
     const cur = flowPanel.getBoundingClientRect().height;
     if(e.key === 'ArrowUp'){ setFlowH(cur + 16); e.preventDefault() }
     else if(e.key === 'ArrowDown'){ setFlowH(cur - 16); e.preventDefault() }
-    else if(e.key === 'Home'){ setFlowH(FLOW_MIN); e.preventDefault() }
+    else if(e.key === 'Home'){ setFlowH(flowMin()); e.preventDefault() }
     else if(e.key === 'End'){ setFlowH(maxFlow()); e.preventDefault() }
   });
 
@@ -860,7 +878,7 @@ export function finishFlow(ctx: Ctx, flow: ReturnType<typeof initFlow>) {
   const built = lifeId(), gone = () => built !== lifeId();       // the page built again meanwhile: these charts are gone
   const refit = async () => {
     if(gone()) return;
-    axisW.right = 0; const o = { rightPriceScale:{ minimumWidth:0 } };
+    ctx.fitSides?.(); axisW.right = 0; const o = { rightPriceScale:{ minimumWidth:0 } };
     [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])].forEach(c => c.applyOptions(o));
     await nextFrame(); if(!gone()) syncAxisWidths(); await nextFrame(); if(!gone()) syncAxisWidths();
   };

@@ -230,6 +230,7 @@ const paths = {
         element("path", { d: "m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" })),
     panel: element(fragment, null, element("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), element("path", { d: "M15 4v16" })),
     database: element(fragment, null, element("ellipse", { cx: "12", cy: "5", rx: "8", ry: "3" }), element("path", { d: "M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" })),
+    leave: element("path", { d: "M10 4H5v16h5M10 12h10M16 8l4 4-4 4" }),
     history: element(fragment, null, element("path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" }), element("path", { d: "M3 3v5h5M12 7v5l3 2" })),
     fork: element("path", { d: "M4 4v6a4 4 0 0 0 4 4h12M16 9l4 5-4 5" }),
     plus: element("path", { d: "M12 5v14M5 12h14" }), more: element(fragment, null,
@@ -385,7 +386,7 @@ const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"
 const LAB_TAB_ID = /^[a-z][a-z0-9_]{0,31}$/, LAB_ICON_D = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{1,400}$/;
 const labTabOk = t => !!t && typeof t === "object" && LAB_TAB_ID.test(t.id) && typeof t.label === "string" && t.label.length > 0 && t.label.length <= 40
     && t.path === `/${t.id}` && t.app === `/${t.id}-app/` && Array.isArray(t.icon) && t.icon.length > 0 && t.icon.length <= 12
-    && t.icon.every(d => typeof d === "string" && LAB_ICON_D.test(d)) && !nav.some(([, r]) => r === t.id) && !TAB_PATHS[t.path];
+    && t.icon.every(d => typeof d === "string" && LAB_ICON_D.test(d)) && (t.group === undefined || typeof t.group === "string") && !nav.some(([, r]) => r === t.id) && !TAB_PATHS[t.path];
 const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(list) ? list.filter(labTabOk) : []; };
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
@@ -394,6 +395,16 @@ const labTab = tab => labTabs().find(t => t.id === tab) || null;
 const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
     : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
 const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];
+/* the phone's menu stands in groups (EXEC-MOBILE-LOOK, the user 2026-12-31: "agar tidak terlihat terlalu flat", then option 1 of ten, "Grup berjudul"): which pages
+   stand together, in which order. "*": where a lab tab stands that names the group in its own data (catalog/lab_tabs.json). A page in no group comes last under its
+   own title, so a new page is never missing */
+const PAGE_GROUPS = [["market", ["overview", "sector", "corp_actions"]], ["stocks", ["terminal", "watchlist", "backtest", "screener", "screener2", "radar", "pattern_scan"]],
+    ["brokers", ["broker_pnl", "leaderboard"]], ["ai", ["monitor", "*", "alerts"]]];
+const menuGroups = pages => {
+    const left = new Map(pages.map(p => [p[1], p])), take = r => { const p = left.get(r); left.delete(r); return p ? [p] : []; };
+    const groups = PAGE_GROUPS.map(([key, ids]) => [key, ids.flatMap(r => r === "*" ? [...left.keys()].filter(x => labTab(x)?.group === key).flatMap(take) : take(r))]);
+    return [...groups, ["more", [...left.values()]]].filter(([, list]) => list.length);
+};
 // the tab of a workspace path: one this file names, else a lab tab's address
 const tabOfPath = path => TAB_PATHS[path] || labTabs().find(t => t.path === path)?.id;
 // the rail icon of a page: its nav<Key> icon, or the lab tab's own (its path data, drawn in the rail's outline)
@@ -473,6 +484,26 @@ addEventListener("message", e => {
     else shellGo(e.data.route);
     if (e.data.route === "terminal" && typeof e.data.tf === "string") terminalTf(e.data.tf);
 });
+/* EXEC-MOBILE-LOOK (the user 2026-12-31: "kotak merah bisa nggak didesain supaya pindah kotak biru"): on a phone the EDGE bar holds
+   the page's name and the dates of its data, and one tap on the name opens the rest of its head. The page says them itself
+   (shared/phone-head.ts: {type:"edge-head", head}), so the shell holds no list of pages; a page that says nothing keeps its own
+   head and stands in the bar by its name alone. Read from a frame of this document only, as words, never as markup. */
+const HEAD_ICONS = { date: "navCorp_actions", terminal: "navTerminal", notes: "info", history: "history", new: "plus" };
+const words = (v, most = 200) => typeof v === "string" ? v.slice(0, most) : "";
+const listOf = (v, most) => Array.isArray(v) ? v.slice(0, most).filter(x => x && typeof x === "object") : [];
+let pageHead = null;
+addEventListener("message", e => {
+    if (e.origin !== location.origin || e.data?.type !== "edge-head") return;
+    const frame = [...document.querySelectorAll("iframe.terminal-frame")].find(f => f.contentWindow === e.source), h = e.data.head;
+    if (!frame || !h || typeof h !== "object") return;
+    pageHead = { frame, tab: frameTab(frame), about: words(h.about, 600), notes: (Array.isArray(h.notes) ? h.notes : []).slice(0, 12).map(n => words(n, 400)).filter(Boolean),
+        dates: listOf(h.dates, 6).map(d => ({ name: words(d.name), at: words(d.at), short: words(d.short), tone: ["pos", "warn"].includes(d.tone) ? d.tone : "" })),
+        acts: listOf(h.acts, 8).map(a => ({ id: words(a.id), label: words(a.label), value: words(a.value), icon: HEAD_ICONS[a.icon] || "info", off: a.off === true, bar: a.bar === true,
+            options: listOf(a.options, 400).map(o => ({ id: words(o.id), label: words(o.label), on: o.on === true })) })) };
+    if (appView) updateValue(appView, "wsTick", n => n + 1);
+});
+const headOf = route => pageHead?.frame.isConnected && pageHead.tab === route ? pageHead : null;
+const tellPage = (head, id, value) => { try { head.frame.contentWindow.postMessage({ source: "edge", type: "head-act", id, value }, location.origin); } catch { /* its frame is gone */ } };
 /* the Terminal shown now (the active tab's, or the Terminal page's), once this step's render has made its frame */
 const shownTerminal = fn => { setTimeout(() => {
     const f = (wsInUse() ? workspace.activeFrame() : null) || document.querySelector(".terminal-page iframe.terminal-frame");
@@ -880,23 +911,13 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     const openSupport = () => guest ? setLocked({ kind: "support", id: "support", name: EdgeLabels.support.open })
         : !Edge.can("support.send") ? setLocked({ kind: "feature", id: "support.send", name: EdgeLabels.support.open })
         : setSupportOpen(true);
-    const marketSoon=initialValue(viewRecord,"marketSoon",()=>false),setMarketSoon=next=>updateValue(viewRecord,"marketSoon",next);
-    const marketSoonTimer=cachedValue(viewRecord,"marketSoonTimer",()=>({id:null}),[]);
-    const showMarketSoon=()=>{window.clearTimeout(marketSoonTimer.id);setMarketSoon(true);marketSoonTimer.id=window.setTimeout(()=>setMarketSoon(false),3000);};
-    onLifecycle(viewRecord,"market-soon-cleanup",()=>()=>window.clearTimeout(marketSoonTimer.id),[]);
-    const marketSearchRef=cachedValue(viewRecord,"marketSearchRef",()=>({current:null}),[]);
-    const closeMarketSoon=()=>{window.clearTimeout(marketSoonTimer.id);setMarketSoon(false);};
-    onLifecycle(viewRecord,"market-soon-dismiss",()=>{
-        if(!marketSoon)return;
-        const dismiss=event=>{if(event.button===0&&!marketSearchRef.current?.contains(event.target))closeMarketSoon();};
-        document.addEventListener("pointerdown",dismiss);
-        return ()=>document.removeEventListener("pointerdown",dismiss);
-    },[marketSoon]);
+    const headOpen = initialValue(viewRecord, "headOpen", () => null), setHeadOpen = next => updateValue(viewRecord, "headOpen", next);
+    const headRef = (viewRecord.refs.headRef ??= { current: null });
     onLifecycle(viewRecord, "effect0", () => { const onKey = (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         // MONITOR-REVAMP (user 2026-10-30, AI_revamp.html): on the Monitor page ⌘K goes to "Search conversations"
         const search = document.querySelector(".conversation-panel .search input");
-        if (search && search.offsetParent) { search.focus(); search.select(); } else showMarketSoon();
+        if (search && search.offsetParent) { search.focus(); search.select(); }
     } }; document.addEventListener("keydown", onKey); return () => document.removeEventListener("keydown", onKey); }, []);
     /* EXEC-NAV-LEFT option 1 (user 2026-11-09: "Ok opsi 1", then for every page: "1"): the EDGE bar is not shown; its logo,
        Research, theme, settings and account sit in the left menu, the same on every page. Not on a phone (≤ 720 px), where
@@ -904,6 +925,10 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     const slim = !(typeof matchMedia === "function" && matchMedia("(max-width:720px)").matches);
     /* EXEC-NAV-LEFT (user 2026-11-09: "kalau diterminal dia ada statistics bisa buat seperti terlampir"): the Terminal's
        Statistics button in this menu; the Terminal (same origin, its frame) says whether its panel is open */
+    const head = slim ? null : headOf(route), pageName = route === "admin" ? EdgeLabels.admin.nav : tabName(route);
+    // a page in its frame reads here whether the bar draws its head (shared/phone-head.ts)
+    document.documentElement.toggleAttribute("data-phone-bar", !slim);
+    const signOut = async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } };
     const statsOpen = initialValue(viewRecord, "statsOpen", () => false), setStatsOpen = next => updateValue(viewRecord, "statsOpen", next);
     const statsReady = initialValue(viewRecord, "statsReady", () => false), setStatsReady = next => updateValue(viewRecord, "statsReady", next);
     // WORKSPACE-TABS: the shell is in tabs on a page of the rail (not the Monitor or the admin page); the Statistics
@@ -942,28 +967,23 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         "aria-label": EdgeLabels.shell.resizeMenu, "aria-valuemin": MENU_W.min, "aria-valuemax": MENU_W.max, "aria-valuenow": room.width(),
         onPointerDown: room.dragStart, onDoubleClick: room.resetWidth, onKeyDown: room.widthKey });
     return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""} ${wsOn ? "ws-on" : ""}` },
+        /* EXEC-MOBILE-LOOK (the user 2026-12-31): the phone's bar holds the menu, the logo, the page's name with the dates of its
+           data, and the theme; everything else is behind the menu (the account, Contact support) or behind the page's name */
         !slim && element("header", { className: "topbar", inert: mobilePanelOpen },
             element("button", { type: "button", ref: pagesRef, className: `pages-btn ${pagesOpen ? "open" : ""}`, onClick: () => setPagesOpen(!pagesOpen),
-                "aria-label": pagesOpen ? EdgeLabels.shell.closePages : EdgeLabels.shell.openPages, "aria-haspopup": "menu", "aria-expanded": pagesOpen },
+                "aria-label": pagesOpen ? EdgeLabels.shell.closePages : EdgeLabels.shell.openPages, "aria-haspopup": "dialog", "aria-expanded": pagesOpen },
                 element(Icon, { name: "menu", size: 20 })),
-            pagesOpen && element(PagesMenu, { route: route, go: go, trigger: pagesRef, close: closePages }),
-            element("button", { className: "brand", onClick: () => go(homeRoute()) },
+            element("button", { className: "brand", onClick: () => go(homeRoute()), "aria-label": "EDGE" },
                 element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }),
                 element("strong", null, "EDGE")),
+            head ? element("h1", { className: "page-name" }, element("button", { type: "button", ref: headRef, onClick: () => setHeadOpen(route), "aria-haspopup": "dialog", "aria-expanded": headOpen === route },
+                element("span", null, pageName, element(Icon, { name: "chevron", size: 14 })),
+                head.dates.length > 0 && element("small", null, head.dates.map(d => element("i", { key: d.name, className: d.tone }, d.short)))))
+                : element("div", { className: "page-name" }, element("span", null, pageName)),
             element("div", { className: "top-actions" },
-                element("span",{className:"market-search-anchor"},
-                    element("button",{type:"button",ref:marketSearchRef,className:`search market-search-inactive ${marketSoon?"active":""}`,onClick:()=>marketSoon?closeMarketSoon():showMarketSoon(),"aria-label":"Search markets — coming soon","aria-describedby":marketSoon?"market-search-coming-soon":undefined},
-                        element(Icon,{name:"search"}),element("span",{className:"market-search-placeholder"},"Search markets"),element("kbd",null,"⌘ K")),
-                    marketSoon&&element("span",{id:"market-search-coming-soon",className:"market-search-ribbon",role:"status","aria-live":"polite"},
-                        element("span",null,"Coming soon"),element("button",{type:"button",className:"market-search-ribbon-close","aria-label":"Close Coming soon notification",onClick:closeMarketSoon},element(Icon,{name:"close"})))),
-                element(IconButton,{icon:"bell",disabled:true,title:"Notifications unavailable"}),
-Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, "Research"),
-                Edge.offers("support") && element(IconButton, { icon: "mailbox", title: EdgeLabels.support.open, selected: supportOpen, onClick: openSupport, buttonRef: supportRef }),
-                element(IconButton, { icon: "theme", onClick: toggle, title: `Switch to ${theme === "dark" ? "light" : "dark"} theme` }),
-                element(IconButton, { icon: "settings", selected: settingsOpen, onClick: () => setSettingsOpen(true), title: "Settings", buttonRef: settingsRef }),
-                guest ? element(Button, { kind: "primary", onClick: () => go("/login") }, EdgeLabels.auth.login.signInTop) :
-                element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, "E"),
-                accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } }))),
+                guest && element(Button, { kind: "primary", onClick: () => go("/login") }, EdgeLabels.auth.login.signInTop),
+                head && head.acts.filter(a => a.bar).map(a => element(IconButton, { key: a.id, icon: a.icon, onClick: () => tellPage(head, a.id), title: a.label })),
+                element(IconButton, { icon: "theme", onClick: toggle, title: `Switch to ${theme === "dark" ? "light" : "dark"} theme` }))),
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
         element("nav", { className: "side-nav", "aria-label": "Pages", inert: mobilePanelOpen },
@@ -987,15 +1007,22 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
                     // RF33: on the Terminal the round mark is its own box, so the wide menu draws the name beside it
                     guest ? element("button", { type: "button", className: "avatar side-signin", "data-tip": EdgeLabels.auth.login.signInTop, "aria-label": EdgeLabels.auth.login.signInTop, onClick: () => go("/login") }, roomOn ? element("span", { className: "side-av" }, element(Icon, { name: "user" })) : element(Icon, { name: "user" }), sideName(EdgeLabels.auth.login.signInTop)) :
                     element("button", { ref: avatarRef, className: `avatar ${accountOpen ? "open" : ""}`, "data-tip": accountOpen ? undefined : EdgeLabels.shell.account, onClick: () => setAccountOpen(!accountOpen), "aria-label": "Account menu", "aria-haspopup": "menu", "aria-expanded": accountOpen }, roomOn ? element("span", { className: "side-av" }, "E") : "E", sideName(EdgeLabels.shell.account)),
-                    accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut: async () => { try { await Edge.signout(); closeAccount(); go("/login"); } catch(e) { notify(e.message); } } }))),
+                    slim && accountOpen && element(AccountMenu, { trigger: avatarRef, close: closeAccount, openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, openView: openAccountView, signOut }))),
             menuEdge),
         children,
         false && element(AccountDialog, { view: accountView, setView: setAccountView, close: () => setAccountView(null), returnFocusRef: avatarRef }),
-        settingsOpen && element(SettingsDialog, { close: () => setSettingsOpen(false), notify: notify, returnFocusRef: settingsRef }),
-        securityOpen && element(SecurityDialog, { close: () => setSecurityOpen(false), returnFocusRef: avatarRef, go, signedOut: () => { setSecurityOpen(false); go("/login"); } }),
+        !slim && pagesOpen && element(PagesMenu, { route, go, close: closePages, foot: [
+            Edge.offers("support") && ["mailbox", EdgeLabels.support.open, EdgeLabels.shell.support, openSupport],
+            !guest && ["user", "Account menu", EdgeLabels.shell.account, () => setAccountOpen(true)],
+            !guest && ["leave", "Sign out", "Sign out", signOut]].filter(Boolean) }),
+        !slim && accountOpen && element(PhoneSheet, { title: EdgeLabels.shell.account, close: closeAccount, returnFocusRef: pagesRef },
+            accountItems({ close: () => setAccountOpen(false), openSettings: () => setSettingsOpen(true), openSecurity: accountsOn ? () => setSecurityOpen(true) : null, openAdmin: adminOpen() ? () => go("admin") : null, signOut })),
+        head && headOpen === route && element(PageSheet, { head, name: pageName, close: () => setHeadOpen(null), returnFocusRef: headRef }),
+        settingsOpen && element(SettingsDialog, { close: () => setSettingsOpen(false), notify: notify, returnFocusRef: slim ? settingsRef : pagesRef }),
+        securityOpen && element(SecurityDialog, { close: () => setSecurityOpen(false), returnFocusRef: slim ? avatarRef : pagesRef, go, signedOut: () => { setSecurityOpen(false); go("/login"); } }),
         locked && element(LockedDialog, { item: locked, guest, go, close: () => setLocked(null) }),
         edgeTableDialog && element(TableDialog, { key: "edge-table-dialog", spec: edgeTableDialog }),
-        supportOpen && element(SupportDialog, { close: () => setSupportOpen(false), returnFocusRef: supportRef }),
+        supportOpen && element(SupportDialog, { close: () => setSupportOpen(false), returnFocusRef: slim ? supportRef : pagesRef }),
         false && element(GlobalMarketSearch, { go: go, close: () => setGlobalSearchOpen(false) }),
         toast && element("div", { className: "toast", role: "status" },
             element(Icon, { name: "check" }),
@@ -1019,26 +1046,74 @@ function onAllDocuments(type, handler) {
  add(document);
  return () => { for (const d of docs) d.removeEventListener(type, handler); for (const f of frames) f.removeEventListener("load", reload); docs.clear(); frames.clear(); };
 }
-function PagesMenu({ route, go, close, trigger }) {
- const view = currentView, menu = (view.refs.menu ??= { current: null });
- onLifecycle(view, "dismiss", () => {
-   const outside = e => { if (!menu.current?.contains(e.target) && !trigger.current?.contains(e.target)) close(false); };
+/* a panel goes back the way it came: drawn 70 px by a finger it closes (its x and Escape do the same) */
+function dragClose(panel, grip, side, close) {
+ let from = null;
+ const far = e => side === "left" ? Math.min(0, e.clientX - from) : Math.max(0, e.clientY - from);
+ grip.addEventListener("pointerdown", e => { if (!e.target.closest("[aria-label=Close]")) from = side === "left" ? e.clientX : e.clientY; });
+ grip.addEventListener("pointermove", e => { if (from === null) return; const by = far(e); if (Math.abs(by) < 8) return;
+   if (!grip.hasPointerCapture(e.pointerId)) grip.setPointerCapture(e.pointerId);
+   panel.style.transition = "none"; panel.style.transform = `translate${side === "left" ? "X" : "Y"}(${by}px)`; });
+ const end = e => { if (from === null) return; const by = Math.abs(far(e)); from = null; panel.style.transition = panel.style.transform = ""; if (e.type === "pointerup" && by > 70) close(); };
+ grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+}
+/* the phone's pages, from the left under their button; below them the account and Contact support (EXEC-MOBILE-LOOK) */
+function PagesMenu({ route, go, close, foot }) {
+ const view = currentView, side = (view.refs.side ??= { current: null }), list = (view.refs.list ??= { current: null });
+ // the marks that pages stand below the last one shown, and above the first
+ const more = () => { const l = list.current; if (!l) return; l.toggleAttribute("data-more", l.scrollTop + l.clientHeight < l.scrollHeight - 4); l.toggleAttribute("data-less", l.scrollTop > 4); };
+ onLifecycle(view, "more", () => { more(); }, undefined);
+ onLifecycle(view, "panel", () => {
    const key = e => {
      if (e.key === "Escape") { e.preventDefault(); close(); return; }
-     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-     const items = [...(menu.current?.querySelectorAll("button") || [])], i = items.indexOf(document.activeElement);
-     if (!items.length) return;
-     e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+     const all = [...side.current.querySelectorAll("button")], items = [...list.current.querySelectorAll("button")], at = document.activeElement;
+     if (e.key === "Tab") { const end = e.shiftKey ? all[0] : all.at(-1); if (at === end || !side.current.contains(at)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); } return; }
+     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" || !items.length) return;
+     e.preventDefault(); items[(items.indexOf(at) + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
    };
-   const off = [onAllDocuments("pointerdown", outside), onAllDocuments("keydown", key)];   // ERRORS M611: a page's frame too
-   requestAnimationFrame(() => (menu.current?.querySelector('[aria-current="page"]') || menu.current?.querySelector("button"))?.focus());
-   return () => off.forEach(f => f());
+   const off = onAllDocuments("keydown", key);                   // ERRORS M611: a page's frame too
+   list.current.addEventListener("scroll", more, { passive: true }); addEventListener("resize", more);
+   dragClose(side.current, side.current, "left", close);
+   requestAnimationFrame(() => { const now = list.current?.querySelector('[aria-current="page"]') || list.current?.querySelector("button"); now?.focus({ preventScroll: true }); now?.scrollIntoView({ block: "nearest" }); });
+   return () => { off(); removeEventListener("resize", more); };
  }, []);
- return element("div", { ref: menu, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
-   railNav().filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
-     return element("button", { key: label, type: "button", role: "menuitem", "aria-current": active ? "page" : undefined,
-       className: `pages-${r} ${active ? "active" : ""}`, onClick: () => { close(false); go(r); } },
-       element(Icon, { name: navIcon(r), size: 18 }), element("span", null, label)); }));
+ return element("div", { className: "pages-back", onMouseDown: e => { if (e.target === e.currentTarget) close(); } },
+   element("div", { ref: side, className: "pages-side", role: "dialog", "aria-modal": "true", "aria-label": EdgeLabels.shell.pagesMenu },
+     element("div", { className: "pages-head" }, element("span", { className: "brand-mark brand-logo", "aria-hidden": "true" }), element("strong", null, "EDGE"),
+       element(IconButton, { icon: "close", title: "Close", onClick: () => close() })),
+     element("div", { ref: list, className: "pages-menu", role: "menu", "aria-label": EdgeLabels.shell.pagesMenu },
+       menuGroups(railNav().filter(navShown)).map(([key, pages]) => element("div", { key, className: "pages-group", role: "group", "aria-label": EdgeLabels.shell.pageGroups[key] },
+         element("div", { className: "pages-title", "aria-hidden": "true" }, EdgeLabels.shell.pageGroups[key]),
+         pages.map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
+         return element("button", { key: label, type: "button", role: "menuitem", "aria-current": active ? "page" : undefined,
+           className: `pages-${r} ${active ? "active" : ""}`, onClick: () => { close(false); go(r); } },
+           element(Icon, { name: navIcon(r), size: 18 }), element("span", null, label)); })))),
+     foot.length > 0 && element("div", { className: "pages-foot" }, foot.map(([icon, name, text, run]) => element("button", { key: text, type: "button", "aria-label": name, onClick: () => { close(false); run(); } },
+       element(Icon, { name: icon, size: 18 }), element("span", null, text))))));
+}
+/* a dialog that comes from below on a phone */
+function PhoneSheet({ title, description, close, children, returnFocusRef }) {
+ return element(DialogShell, { title, description, close, returnFocusRef, className: "phone-sheet" }, element(SheetGrip, { close }), element("div", { className: "sheet-body" }, children));
+}
+function SheetGrip({ close }) {
+ const view = currentView, at = (view.refs.at ??= { current: null });
+ onLifecycle(view, "drag", () => { const box = at.current.closest(".dialog"); dragClose(box, box.querySelector(".dialog-head"), "down", close); }, []);
+ return element("span", { ref: at, className: "sheet-grip", "aria-hidden": "true" });
+}
+/* the rest of a page's head, behind its name in the bar: what the page is, the dates of its data, and its own buttons; one with
+   choices (a date) shows them here, with the way back */
+function PageSheet({ head, name, close, returnFocusRef }) {
+ const view = currentView, pick = initialValue(view, "pick", () => null), setPick = next => updateValue(view, "pick", next), act = head.acts.find(a => a.id === pick && a.options.length);
+ const tell = (id, value) => { close(); tellPage(head, id, value); };
+ if (act) return element(PhoneSheet, { title: act.label, close, returnFocusRef },
+   element("button", { type: "button", className: "sheet-row", onClick: () => setPick(null) }, element(Icon, { name: "arrow-left", size: 18 }), element("span", null, name)),
+   element("div", { role: "listbox", "aria-label": act.label }, act.options.map(o => element("button", { key: o.id, type: "button", role: "option", "aria-selected": o.on, className: `sheet-row${o.on ? " on" : ""}`, onClick: () => tell(act.id, o.id) },
+     element("span", null, o.label), o.on && element(Icon, { name: "check", size: 18 })))));
+ return element(PhoneSheet, { title: name, description: head.about, close, returnFocusRef },
+   head.dates.map(d => element("div", { key: d.name, className: `sheet-date ${d.tone}` }, element("span", null, d.name), element("small", null, d.at))),
+   head.notes.map((n, i) => element("p", { key: i, className: "sheet-note" }, n)),
+   head.acts.filter(a => !a.bar).map(a => element("button", { key: a.id, type: "button", className: "sheet-row", disabled: a.off, onClick: () => a.options.length ? setPick(a.id) : tell(a.id) },
+     element(Icon, { name: a.icon, size: 18 }), element("span", null, a.label), a.value && element("small", null, a.value))));
 }
 
 function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}) {
@@ -1059,13 +1134,17 @@ function AccountMenu({signOut,close,trigger,openSettings,openSecurity,openAdmin}
    requestAnimationFrame(()=>menu.current?.querySelector("button")?.focus({preventScroll:true}));
    return()=>off.forEach(f=>f());
  },[]);
- return element("div",{ref:menu,className:"account-menu",role:"menu"},
+ return element("div",{ref:menu,className:"account-menu",role:"menu"},accountItems({close,openSettings,openSecurity,openAdmin,signOut}));
+}
+/* what the account opens: the menu of the left rail and the phone's sheet hold the same rows */
+function accountItems({close,openSettings,openSecurity,openAdmin,signOut}) {
+ return [
    // EXEC-UI-1015C (phone): settings left the phone header and opens here
    openSettings&&element("button",{role:"menuitem",className:"account-settings",onClick:()=>{close();openSettings();}},edgeUi().accountSettings),
    openSecurity&&element("button",{role:"menuitem",className:"account-security",onClick:()=>{close();openSecurity();}},EdgeLabels.auth.account.menu),
    // Phase 4: the admin page, for the beta's admin (on every width; the rail's shield is the desktop's shortcut)
    openAdmin&&element("button",{role:"menuitem",className:"account-admin",onClick:()=>{close();openAdmin();}},EdgeLabels.admin.menu),
-   element("button",{role:"menuitem",className:"sign-out",onClick:signOut},"Sign out"));
+   element("button",{role:"menuitem",className:"sign-out",onClick:signOut},"Sign out")];
 }
 function DialogShell({ title, description, close, children, className = "", returnFocusRef }) {
     const viewRecord = currentView;

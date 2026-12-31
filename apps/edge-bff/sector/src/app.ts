@@ -10,6 +10,7 @@ import { calc, cloneState, DEFAULT_STATE, TABS, type Card, type Ctx, type State,
 import { $, $$, DOT, esc, escTop, fitCardTables, initTips, initLongPress, scrollCues, selTop, tipHide, closeRange } from './ui.ts';
 import { closeWindow, openWindow, windowOpen } from './windows.ts';
 import { fitTouch } from './touch.ts';
+import { phoneHead } from '../../shared/phone-head.ts';
 import { dayDates as pickable, open, stocksFile } from './loader.ts';
 import { hxCard, mkCard, mmCard, rcCard } from './cards/ov.ts';
 import { rsA, rsB, rsD, rsL, rsW } from './cards/rs.ts';
@@ -79,6 +80,8 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     try { parent.postMessage({ type: 'edge-nav', route: 'terminal' }, location.origin) } catch { /* not framed */ }
     if (parent === window) toast(W.term.set(t));
   }
+  // on a phone EDGE's bar draws the head (EXEC-MOBILE-LOOK): what its buttons do is what the page's own do
+  const say = phoneHead((id, value) => { if (id === 'date' && value) void pickDate(value); if (id === 'terminal') terminal(headTarget()) });
   const headTarget = () => (S.pin && D.info[S.pin]?.index ? D.info[S.pin].index : D.market);
 
   /* ---------- contexts: the page's, and one per floating window ---------- */
@@ -185,6 +188,12 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
     const t = headTarget();
     $('#termbtn').title = W.term.headTip(t);
     $('#termbtn').setAttribute('aria-label', W.term.headTip(t));
+    const upTo = M.dateIn(day.date, meta.prices_through, true), now = M.dateLabel;
+    say({ about: W.page.purpose,
+      dates: [{ name: W.head.barPrices, at: W.head.to(upTo), short: `${W.head.barPrices} ${M.dateIn(day.date, meta.prices_through)}`, tone: 'pos' },
+        ...(bt && bt < day.date ? [{ name: W.head.barBreadth, at: W.head.to(now(bt, true)), short: `${W.head.barBreadth} ${now(bt)}`, tone: 'warn' as const }] : [])],
+      acts: [{ id: 'date', label: W.head.date, icon: 'date', value: upTo, options: dayDates().slice().reverse().map((d, i) => ({ id: d, label: now(d, true, true) + DOT + (i === 0 ? W.head.latest : W.head.close), on: d === day.date })) },
+        { id: 'terminal', label: W.head.terminal, icon: 'terminal', value: t }] });
     $('#tabmeta').innerHTML = esc(W.head.meta(D.names.length)) + ` <b>${esc(D.market)}</b>`;
     $$('#tabs [role=tab]').forEach(b => { const on = b.dataset.t === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1 });
   }

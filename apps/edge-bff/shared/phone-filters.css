@@ -1,0 +1,61 @@
+/* shared/phone-filters.ts (EXEC-MOBILE-LOOK stage 2): the filters of a page on a phone, while EDGE's bar draws its head. The row: Filters and a button
+   per filter, as the Screener's quick filters; the bar itself comes from below with one filter a line. Sizes are the canonical layer's. */
+.pf-row{display:none}
+html[data-head=bar] .pf-row{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s-4);min-height:52px;padding:0 0 0 var(--s-8);background:var(--bg);border-bottom:1px solid var(--border)}
+.pf-row>.btn{flex:none}
+.pf-row .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill,999px);background:var(--text);color:var(--surface);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
+.pf-chips{flex:1 1 0;min-width:0;display:flex;gap:var(--s-3);padding:10px 28px 10px 0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.pf-chips::-webkit-scrollbar{display:none}
+.pf-chip.btn{flex:none;gap:5px;max-width:260px;padding:0 10px;font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-regular)}
+.pf-chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:var(--fw-semibold)}
+.pf-chip .ic{flex:none}
+.pf-chip.set{border-color:var(--text)}
+.pf-note{flex:1 1 100%;padding:0 var(--s-8) var(--s-4) 0;font-size:var(--fs-12);color:var(--text-3)}
+.pf-row .btn{position:relative}.pf-row .btn::after,.pf-sel::after{content:"";position:absolute;inset:-6px 0}
+
+.pf-veil{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.35)}
+html[data-head=bar] [data-pf].tb{position:fixed;inset:auto 0 0;z-index:60;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;max-height:min(86%,calc(100% - 48px));margin:0;padding:0 var(--s-8);border:0;
+  border-radius:16px 16px 0 0;background:var(--surface);overflow-y:auto;overscroll-behavior:contain;outline:0;visibility:hidden;transform:translateY(102%);transition:transform .15s cubic-bezier(.4,0,1,1),visibility .15s}
+html[data-head=bar].pf-open [data-pf].tb{visibility:visible;transform:none;transition:transform .2s cubic-bezier(0,0,.2,1)}
+.pf-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;min-height:52px;margin:0 -12px 0 0;padding-top:6px;background:var(--surface);touch-action:none;user-select:none;-webkit-user-select:none}
+.pf-h strong{flex:1;font-size:var(--fs-xl);font-weight:var(--fw-semibold)}
+.pf-h .iconbtn{width:44px;height:44px}.pf-h [data-pf=back]{margin-left:-14px}
+.pf-grip{position:absolute;left:calc(50% - 12px);top:7px;width:36px;height:4px;border-radius:4px;background:var(--border-2)}
+.pf-f{position:sticky;bottom:0;z-index:2;display:flex;gap:var(--s-4);margin:0 calc(-1 * var(--s-8));padding:var(--s-4) var(--s-8) calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+.pf-f .btn{height:36px;padding:0 var(--s-7)}.pf-gap{flex:1}
+/* one filter a line: its name, then its control */
+html[data-head=bar] [data-pf].tb>.g{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0 14px;width:100%;max-width:none;min-height:46px;border-bottom:1px solid var(--border)}
+html[data-head=bar] [data-pf].tb>.g:last-of-type{border-bottom:0}
+html[data-head=bar] [data-pf].tb>.g>.plab{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--text)}
+html[data-head=bar] [data-pf].tb>.g>.seg{flex:none;flex-wrap:nowrap;max-width:none;gap:0}
+html[data-head=bar] [data-pf].tb>.g>.seg button{flex:none;min-width:30px;padding:0 var(--s-4);white-space:nowrap}
+html[data-head=bar] [data-pf].tb>.g>.acc-note{order:1;flex:1 1 100%;margin:-6px 0 8px;white-space:normal}
+html[data-head=bar] [data-pf].tb>:is(.sp,.rst,.nt){display:none}
+.pf-sel.btn{position:relative;height:28px;max-width:62%;gap:5px;padding:0 var(--s-4) 0 var(--s-5)}.pf-sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-sel:disabled{opacity:.45}
+html[data-head=bar] [data-pf=all].tb>.g.pf-long>.seg{display:none}
+/* one filter alone: its choices as a list, the chosen one marked */
+html[data-head=bar] [data-pf=one].tb{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+html[data-head=bar] [data-pf=one].tb>.g:not(.pf-on),html[data-head=bar] [data-pf=one].tb>.g>:is(.plab,.pf-sel){display:none}
+html[data-head=bar] [data-pf=one].tb>.g{border-bottom:0}
+html[data-head=bar] [data-pf=one].tb>.g>.seg{flex:1;display:flex;flex-direction:column;align-items:stretch;height:auto;padding:0;border:0;background:none}
+html[data-head=bar] [data-pf=one].tb>.g>.seg button{position:relative;display:flex;align-items:center;justify-content:flex-start;height:44px;padding:0 var(--s-2);border-radius:var(--r-md);background:none!important;box-shadow:none;color:var(--text)!important;font-size:var(--fs-lg);font-weight:var(--fw-regular);text-align:left}
+html[data-head=bar] [data-pf=one].tb>.g>.seg button:active{background:var(--sel)!important}
+html[data-head=bar] [data-pf=one].tb>.g>.seg button:is(.on,[aria-pressed=true],[aria-checked=true]){font-weight:var(--fw-semibold)}
+html[data-head=bar] [data-pf=one].tb>.g>.seg button:is(.on,[aria-pressed=true],[aria-checked=true])::before{content:"";position:absolute;right:10px;top:14px;width:6px;height:11px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+/* ticks, several at once: the page's own rows, a finger high; a select's choices only as a list; a search field only behind its button (stage 5) */
+html[data-head=bar] [data-pf].tb>.g>.pf-many{border:0;background:none;padding:0}
+html[data-head=bar] [data-pf=one].tb>.g>.pf-many{flex:1 1 100%;width:100%;overflow:visible}
+html[data-head=bar] [data-pf=one].tb>.g>.pf-many [role=checkbox]{justify-content:flex-start;min-height:44px;font-size:var(--fs-lg)}
+html[data-head=bar] [data-pf=all].tb>.g.pf-long>:is(.pf-many,.pf-opts),html[data-head=bar] [data-pf].tb>.g>select,html[data-head=bar] [data-pf=one].tb>.g:has(>.pf-opts)>.iconbtn{display:none}
+html[data-head=bar] [data-pf=all].tb>.g:has(>.pf-opts)>.plab{margin-right:auto}
+html[data-head=bar] [data-pf]:not([data-pf=find]).tb>.srch,html[data-head=bar] [data-pf=find].tb>.g{display:none}
+html[data-head=bar] [data-pf=find].tb>.srch{display:flex;flex:none;width:auto;height:44px;margin:0 0 12px;font-size:16px}html[data-head=bar] [data-pf=find].tb>.srch input{font-size:16px}
+.pf-row>.pf-find{padding:0 10px;gap:5px;max-width:40vw}.pf-find b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}.pf-find.set{border-color:var(--text)}
+/* a window of the page's own that a filter opens (a menu, two dates) and that lies on <body>: from below too, over the row and the filters (class `pf-win`) */
+html[data-head=bar] .pf-win:not([hidden]){inset:auto 0 0!important;width:auto!important;max-height:70%!important;padding:var(--s-8) var(--s-8) calc(var(--s-8) + env(safe-area-inset-bottom));border:0;border-radius:16px 16px 0 0;z-index:62!important}
+html[data-head=bar] body:has(>.pf-win:not([hidden]))::after{content:"";position:fixed;inset:0;z-index:61;background:rgba(0,0,0,.35)}
+/* the dark theme fills a chosen button with ink by an !important rule of a layer (edge-canonical.css decision 3); a list marks it by its tick. Of two
+   !important rules the one of the first layer wins, so this one stands there */
+@layer edge-tokens{html[data-head=bar] [data-pf=one].tb>.g>.seg button{background:none!important;color:var(--text)!important;box-shadow:none!important}}
+@media (prefers-reduced-motion:reduce){html[data-head=bar] [data-pf].tb,html[data-head=bar].pf-open [data-pf].tb{transition:none}}

@@ -15,6 +15,8 @@
    ===================================================================== */
 
 @layer edge-tokens, edge-base, edge-components, edge-utilities;
+@import '../../../shared/phone-head.css';   /* EXEC-MOBILE-LOOK stage 5: EDGE's bar draws the head on a phone */
+@import '../../../shared/phone-filters.css';
 @import '../../../shared/legend.css';   /* EXEC-UI-CONSISTENCY decision 10: the one chart legend (shared/legend.ts) */
 
 /* ---------------------------------------------------------------------
@@ -960,7 +962,7 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 @layer edge-canonical {
 @media (pointer:coarse){
   :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
-  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit:not(.tabs button))::after,.switch::before,.tabs .hit::before{content:"";position:absolute;
     top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
     left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
   .seg{--hit-x:0px}
@@ -1181,3 +1183,12 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fw-h{display:flex;align-items:center;gap:var(--s-4);margin-bottom:var(--s-3)}.fw-h b{font-weight:var(--fw-semibold);color:var(--text)}
 .fwtip p{margin:0 0 var(--s-4);color:var(--text-2);font-size:var(--fs-12);line-height:17px}
 .fw-s{padding-top:var(--s-4);border-top:1px solid var(--border);font-size:var(--fs-12);line-height:16px;font-weight:var(--fw-semibold);color:var(--text)}
+/* a part of the head that EDGE's bar draws on a phone, among parts that stay (a filter's page) */
+.hds{display:contents}
+/* the universe has a name of its own only among the filters of a phone */
+.bar-t>.uni-g{display:contents}.bar-t>.uni-g>.plab{display:none}html[data-head=bar] .bar-t>.uni-g>.plab{display:inline}
+/* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
+html[data-head=bar] .page{padding:0 16px 24px}html[data-head=bar] .page:not(:has(>.pf-row)){padding-top:12px}
+html[data-head=bar] .pf-row{margin:0 -16px 12px}
+html[data-head=bar] .pop.menu .menu-item{min-height:44px}
+html[data-head=bar] .bar-t>.g>.btn.uni{width:auto;max-width:62%;height:28px;padding:0 var(--s-4) 0 var(--s-5)}html[data-head=bar] .bar-t>.g>.btn.uni :is(.uv span,.ic:first-child){display:none}

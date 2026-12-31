@@ -212,7 +212,7 @@ def test_the_terminal_writes_the_kind_of_the_last_input():
     assert re.search(r"^import '\.\./\.\./shared/focus-modality\.ts';", main, re.M), 'terminal/src/main.ts does not import shared/focus-modality.ts'
     # loaded before the first life: its listeners and its attribute live as long as the page (app/life.ts PAGE_ATTRS)
     assert main.index("shared/focus-modality.ts'") < main.index('trackLives();')
-    assert "PAGE_ATTRS: readonly string[] = ['data-modality']" in (TERMINAL / 'src/app/life.ts').read_text()
+    assert "PAGE_ATTRS: readonly string[] = ['data-modality', " in (TERMINAL / 'src/app/life.ts').read_text()
 
 
 def test_the_terminal_has_one_grey_ring_cleared_after_a_pointer():

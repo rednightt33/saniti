@@ -156,6 +156,7 @@ async def of(c, trader, desk, late, catalog=None):
     themes = await rows(c, 'SELECT * FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT %s', trader, THEMES)
     due, free = await desk.next_check(c, acc, latest), desk.free(acc, eng, day)
     silent, _ = await desk.silent(c, trader)
+    shut = None if acc['paused'] else await desk.unopened(c, trader)
     trouble = eng['trouble'] or (f'its last {silent} calls ended without a handoff' if silent >= SILENT and not acc['paused'] and desk.caller.connected(trader) else None)
     behind = [t for t in alive if t['status'] == 'open' and desk.newest.get(t['ticker'], now.timestamp()) - t['read_to'].timestamp() > NOT_FOLLOWED_S + 300]          # its candles are there and it is not followed; candles that stop coming: `late`
     balance = acc['start_balance'] + sum(t['result_usd'] for t in closed)
@@ -166,9 +167,11 @@ async def of(c, trader, desk, late, catalog=None):
     for s in strategies:
         newest.setdefault(s['name'], s['strategy_id'])
     together = await wholes(c, [s['strategy_id'] for s in strategies if s['status'] == 'active' and s['strategy_id'] in newest.values()])
-    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'launched_on', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
+    # as it goes in now: the coins it is held back on are not among them, and one that is left with none goes in nowhere
+    on = {s['strategy_id']: alarms.goes_on(s, desk.held_back.get(s['strategy_id']), desk.coins) for s in strategies}
+    as_read = lambda s: {'launched': s['launched'] and on[s['strategy_id']] != [], 'launched_on': on[s['strategy_id']] or None, **{k: s[k] for k in ('name', 'version', 'status', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
     return {
-        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
+        'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'unopened': shut and {k: secs(v) for k, v in shut.items()}, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's
         'prices_late': (late({t['ticker'] for t in alive}) or behind and {'since': secs(min(t['read_to'] for t in behind)), 'tickers': sorted({t['ticker'] for t in behind})} or None) if alive else late({t for a in mine for t in a['coins'] or []}, held=False),
         'limits': {k: acc[k] for k in ('start_balance', 'risk_pct', 'least_leverage', 'max_leverage', 'hold_hours', 'calls_per_day', 'rest_minutes')},

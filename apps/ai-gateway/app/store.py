@@ -22,6 +22,8 @@ TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
     AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id AND n.created_at > coalesce((SELECT a.created_at FROM ai_trader.trade_moment a WHERE a.trade_id = t.trade_id AND a.moment = 'after'), '-infinity'))
     GROUP BY t.trade_id ORDER BY t.trade_id LIMIT 5'''
+# those its AI said nothing of at all: a handover waits for them (the user 2026-12-31: "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE"). What is asked once more, when the three days after are known, holds none up
+UNJUDGED = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker FROM ai_trader.trade t WHERE t.trader = %s AND t.status = 'closed' AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id) ORDER BY t.trade_id'''
 # strategies whose version in use has made its 10th or 20th trade, and that no note of its AI has named since
 MILESTONES = '''WITH v AS (SELECT s.strategy_id, s.name, s.version, s.created_at, s.status, max(s.version) OVER (PARTITION BY s.name) AS newest FROM ai_trader.strategy s WHERE s.trader = %(t)s),
     made AS (SELECT v.name, v.version, count(*) AS trades, count(*) FILTER (WHERE t.result_r > 0) AS won, avg(t.result_r) AS average_r, sum(t.result_usd) AS usd,
@@ -173,6 +175,9 @@ class Store:
     async def ended(self, trader, trades):
         return await self._all("SELECT trade_id FROM ai_trader.trade WHERE trader = %s AND status = 'closed' AND trade_id = ANY(%s)", (trader, trades))
 
+    async def unjudged(self, trader):
+        return await self._all(UNJUDGED, (trader,))
+
     async def lessons(self, trade_id):
         return await self._all('SELECT trader, created_at, cause, text FROM ai_trader.note WHERE trade_id = %s ORDER BY note_id', (trade_id,))
 
@@ -198,10 +203,23 @@ class Store:
         return await self._one("SELECT note_id FROM ai_trader.note WHERE note_id = %s AND kind = 'avoid'", (note_id,))
 
     async def strategies(self, trader):
-        return await self._all(STRATEGIES, (trader,))
+        return self._told(await self._all(STRATEGIES, (trader,)), await self.held_back(trader))
+
+    async def held_back(self, trader):
+        """{strategy: {coin: what it lacks}}: the launched coins EDGE holds back now. {} where the counts cannot be read, as with replayed()"""
+        try:
+            return {r['strategy_id']: r['short'] for r in await self._all(alarms.HELD_BACK, {'t': trader})}
+        except Exception as e:  # noqa: BLE001
+            print(json.dumps({'event': 'held_back_not_read', 'error': type(e).__name__}), flush=True)
+            return {}
+
+    @staticmethod
+    def _told(rows, held):
+        return [{**r, 'held_back': held.get(r['strategy_id'])} for r in rows]
 
     async def versions(self, trader, name):
-        return await self._all('SELECT s.strategy_id, s.name, s.version, s.status, s.launched, s.launched_on, s.rules, s.reason, s.trades, s.hold_hours, s.created_at, s.entry, a.hold_hours AS most_hours FROM ai_trader.strategy s LEFT JOIN ai_trader.account a USING (trader) WHERE s.trader = %s AND s.name = %s ORDER BY s.version DESC', (trader, name))
+        return self._told(await self._all('SELECT s.strategy_id, s.name, s.version, s.status, s.launched, s.launched_on, s.rules, s.reason, s.trades, s.hold_hours, s.created_at, s.entry, a.hold_hours AS most_hours FROM ai_trader.strategy s LEFT JOIN ai_trader.account a USING (trader) WHERE s.trader = %s AND s.name = %s ORDER BY s.version DESC', (trader, name)),
+                          await self.held_back(trader))
 
     async def add_strategy(self, trader, name, status, rules, reason, experiments, trades=(), hold_hours=None, entry=None, alarm=None, launched=False, weighed=None, launched_on=None):      # experiments: {number: the rule it uses there}
         """the next version of `name`, and with it the alarm that is its entry rule: (that alarm, its state, how often it rang in the past). Two calls at the same moment cannot take one number (UNIQUE), the second fails and is told to try again"""
@@ -215,7 +233,7 @@ class Store:
         return s
 
     async def alarms(self, trader):
-        return await alarms.in_force(self._all, trader)
+        return self._told(await alarms.in_force(self._all, trader), await self.held_back(trader))
 
     async def add_alarm(self, trader, a, status, past):
         """the next version of the alarm of that name -> its number; two at the same moment cannot take one (UNIQUE)"""

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, read } from '../src/engine.ts';
-import { end, plan, replay } from '../src/trades.ts';
+import { end, endNow, plan, replay } from '../src/trades.ts';
 import type { Held } from '../src/trades.ts';
 import { book, series, T0, walk } from './made-up.ts';
 
@@ -24,6 +24,11 @@ test('the emergency stop is touched, and a candle that opens beyond it fills at 
 test('the target is touched; in a candle that touches both, the worse one counts', () => {
   const b = flat(40); b.h[9] = 104.2; assert.deepEqual(end(b, L), { t: T0 + 3000, price: 104, why: 'target' }); b.o[9] = 104.1; assert.equal(end(b, L)?.price, 104.1);
   b.l[9] = 97; assert.equal(end(b, L)?.why, 'emergency'); const g = flat(40); g.l[9] = 95.9; assert.equal(end(g, S)?.price, 96);
+});
+test('of the candle that runs only the emergency stop counts: what else it touches waits for its close, as the closed candles have it (ERRORS M1918)', () => {
+  const f = { t: T0 + 600, o: 100, h: 104.5, l: 97.9 }; assert.deepEqual(endNow(f, L, T0 + 700), { t: T0 + 700, price: 98, why: 'emergency' }); assert.equal(endNow({ ...f, o: 97.5 }, L, T0 + 700)?.price, 97.5); assert.equal(endNow({ ...f, t: L.entry_t - 300 }, L, T0 + 700), null, 'before it went in');
+  assert.equal(endNow({ ...f, l: 98.4 }, L, T0 + 700), null, 'the target is touched, and the emergency stop may still be'); assert.deepEqual(endNow({ ...f, l: 98.4 }, { ...L, emergency: null }, T0 + 9999), { t: T0 + 900, price: 104, why: 'target' }, 'never after the candle');
+  const b = flat(40), k = 9; b.h[k] = 104.5; b.l[k] = 97.9; const x = endNow({ t: b.t[k], o: b.o[k], h: 101, l: 97.9 }, L, b.t[k] + 60)!, y = end(b, L)!; assert.deepEqual([x.price, x.why], [y.price, y.why], 'the same end as on the closed candle');
 });
 test('the time limit ends it at the close of the last candle inside it', () => { const b = flat(400); assert.deepEqual(end(b, L), { t: T0 + 600 + 86400, price: 100, why: 'time' }) });
 test('an hour whose last candle never traded still closes the stop', () => { const b = flat(40); b.c[10] = 98.8; b.l[10] = 98.7; const g = { t: b.t.filter((_, i) => i !== 11), o: b.o.filter((_, i) => i !== 11), h: b.h.filter((_, i) => i !== 11), l: b.l.filter((_, i) => i !== 11), c: b.c.filter((_, i) => i !== 11) }; assert.equal(end(g, L)?.why, 'stop') });
