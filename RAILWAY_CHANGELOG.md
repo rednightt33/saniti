@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, a launched coin is judged with every count, not at the launch alone (ERRORS M1929); `ai-trader-engine` `b58b6dab` and `ai-gateway` `2d6c9e04` on `931b6a7ad`
+
+- **The user's go:** "Ok, buat dan pasang pemeriksaan 20/80 harian", to "Boleh saya buat dan pasang pemeriksaan 20/80 harian ini di `ai-trader-engine` dan keterangannya di jurnal AI (`ai-gateway`), keduanya di dev?" (asked with the cause, what it covers and does not, the risks and how it would be tested).
+- **1. `ai-trader-engine` `b58b6dab`** (it was `199ecab4`), CLI upload of `931b6a7ad`, SUCCESS 16:33 UTC. **2. `ai-gateway` `2d6c9e04`** (it was `cd01174b`), the same commit, SUCCESS 16:34 UTC, `/health` ok. No migration, no variable, no text of a scheduled task, no added cost.
+- **Before it:** 264 tests of the two services, 121 of the page and 17 of `edge-bff`'s AI part pass.
+- **What followed by itself:** every count lacked the new verdict, so the engine counted all strategies anew at once, with the indicators as they are now. Finished 17:04 UTC: all 179 strategies counted, none with an error; of the 158 launched pairs of strategy and coin exactly one is held back, CVX of `long_dua_sisi_disapu` v5 (1 trade).
+- **The page** tells it without a change of its own: `/v1/state` gives the coins a strategy goes in on now.
+- **Way back:** `199ecab4` and `cd01174b`; the new key in `ai_trader.replay.figures` is read by nothing older.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE, the fixes of two checks of the Strategy Monitor; `asset-indicator-worker` `e577c99a`, `strategy-worker` `19d1585e`, `edge-bff` `969c7722`, all on `6f7451a3c`
 
 - **The user's go:** "Selain yang kamu temukan, coba tinjau juga temuan terlampir apakah memang benar. Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas.", to "Boleh saya pasang ketiganya ke beta sekarang?" (the database, the indicator worker, the beta) after the report of the check. The strategy-worker came with it: two of the findings handed in are in its code.
