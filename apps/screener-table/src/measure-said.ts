@@ -1,7 +1,7 @@
 /* The calculator's parts as the model writes them (EXEC UD1087): the rule it reads, and its form turned into a request (measure.ts). The parts have the names a person would give them; what a part may be is said once, and no question is listed for its own sake. */
 import { hereOn, read, stockOf, theStock, type Cat, type Said, type SaidCond, type SaidFigure, type Turn, type SaidStocks } from './chat.ts';
 import { INDEX } from './prices.ts';
-import { isOwnFig, measureOf, type MeasureAsk } from './measure.ts';
+import { SAME, isOwnFig, measureOf, type MeasureAsk } from './measure.ts';
 import { readOf, type DaysRead, type On, type ReadCond } from './on-chart.ts';
 import { ownOf } from './listed.ts';
 import { DAY } from './keys.ts';
@@ -34,6 +34,8 @@ export function readMeasure(said: Said, cat: Cat, S: Screener, heard: string, o:
   const F = f && !own ? (() => { const i = cat.indicators.find(x => String(x.id).toLowerCase() === String(f.i).trim().toLowerCase()), y = i && (i.f.find((g: any) => g.k === f.f && g.kind === 'number') ?? i.f.find((g: any) => g.kind === 'number')), twin = conditions.find(c => c.i === i?.id && !f.set?.length && blank(f.broker)); return { ...EMPTY, ...ownOf(f as never), i: i?.id ?? f.i, f: y?.k ?? f.f, set: twin ? twin.set : f.set ?? [], broker: twin ? twin.broker : f.broker ?? null, op: 'above', v: 0, tf } as SaidCond })() : null;
   let all: ReturnType<typeof reads>; try { all = reads(F ? [...conditions, F] : conditions) } catch (e) { throw e instanceof Refused && F ? new Refused(e.field.replace(`conditions[${conditions.length}]`, 'measure.figure'), e.message) : e } const conds = F ? all.ask.conds.slice(0, -1) : all.ask.conds, ask: Ask = { ...all.ask, conds, need: all.ask.logic === 'some' ? all.ask.need : 1 };
   const tell = String(m.tell ?? '').trim().toLowerCase() as Tell, one = conds.length === 1 && !whose && !conds[0].with && kindOf(S, conds[0]) === 'number' ? conds[0] : null, fig: MeasureAsk['fig'] = own ? { own } : F ? all.ask.conds.at(-1)! : one ? one : { own: 'change' as OwnFig };
+  // the price moves, and an indicator was taken for it without a word (ERRORS M1936); the AI Screener tells such a question day by day before it comes here (unheld.ts `movedIn`)
+  if (tell === 'change' && F && !Object.hasOwn(SAME, F.i)) no('measure.tell', `"change" is how far the price moved, and ${(cat.indicators.find(x => x.id === F.i) as { n?: string } | undefined)?.n ?? F.i} is written in figure. Take tell "last", "average", "lowest" or "highest" for that figure, or figure null for the price.`);
   if (!own && !F && !one && !OF_DAYS.has(tell) && !['change', 'together', 'last'].includes(tell) && TELLS.includes(tell)) no('measure.figure', `The ${tell} of what? Write in figure the number that is measured: {"i":"I13","f":"n1","set":[],"broker":null}, or i "price", "volume", "value", "from_peak".`);
   const picked = on?.from && on.to && !o.timed && blank(m.from) && blank(m.to) ? { from: on.from, to: on.to } : {}, measure = measureOf({ of, fig: tell === 'last' && !F && !own && !one ? { own: 'price' } : fig, tell, per: blank(m.per) ? null : String(m.per).trim().toLowerCase(), which: blank(m.which) ? null : String(m.which).trim().toLowerCase(), from: blank(m.from) ? null : m.from, to: blank(m.to) ? null : m.to, against: blank(m.against) ? null : name(m.against, 'measure.against'), ...(whose ? { whose } : {}), ...picked }, ask, S);
   const read1 = over ? hereRead(S, ask, measure, over.tf) : null; return { ask, measure, note: all.note, ...(read1 ? { read: read1 } : {}) };
