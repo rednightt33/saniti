@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1140 and UD1141: buttons answered without a model, what each broker holds, each broker in each stock, marks of several timeframes; `screener-table-beta` `6617116f` on `96fe2c2cf`, `edge-bff` `3b94758f` on `49911ae36`
+
+- **The user's go:** "Ya udah kalau gitu kita kerja untuk formulir yang di atas. [...] Setelah kamu kerjakan itu, launch masalah button yang bisa keluarin detail yang tadi sudah dibuat."; the table with the broker's name repeated was added by the user while it was built.
+- **`screener-table-beta` `6617116f`** SUCCESS 13:12 UTC (CLI upload; it was `7197355c`). It made its table again from the kept figures in 56 s (`2026-12-30-9dd7d1e0130c`, 24,136 series, with what each broker holds), in use 13:13:31; 188 MB.
+- **`main` `39c4e27a9` to `49911ae36`: `edge-bff` `3b94758f`** (it was `77329668`) SUCCESS 13:21 UTC, `/version` read back. The deploy of another session (EXEC-MOBILE-LOOK) came between and was merged first; this branch's ERRORS M1877 became M1882. No migration, no variable.
+- **Before it:** the engine's 32 suites, the page's 217 tests, the Terminal chat's 143, 179 tests of the server and the generated-file checks pass.
+- **Asked of the AI on the beta** (five questions, US$ 0.028, two presses at no cost): the four kinds the user had been refused are answered, and the figures are those worked out here before; two things in the words and the shape, ERRORS M1883, fixed on the branch.
+- **Not touched:** the live site (`f2f7c047d`, read back), `screener-table`. **Not seen:** the page behind the sign-in on the beta.
+- **Way back:** `7197355c` and `77329668`.
+
 ## 2026-12-31 — EXEC-MOBILE-LOOK stages 1 to 5: EDGE on a phone (the bar, the menu, the filters, the Terminal, the AI Screener and the other pages); `edge-bff` `77329668` on `e3db4e023`
 
 - **The user's go:** "Ok", to "Mau saya pasang tahap 1 sampai 5 ke beta sekarang?" (asked with what each page changes, what was tested and what was not, the seven conditions they had not approved, and that the live site does not change).
