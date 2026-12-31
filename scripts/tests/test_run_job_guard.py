@@ -144,3 +144,18 @@ def test_a_job_waits_for_the_clean_up_of_the_one_before(tmp_path, minutes, names
     run = subprocess.run(['bash', '-c', f'. "{GUARD}"; runner_free p e s'], env=env, capture_output=True, text=True)
     assert (run.returncode == 0) is free, run.stdout
     assert 'a-secret' not in run.stdout + run.stderr
+
+
+def test_a_job_that_prints_a_lot_is_handed_on_slowly_and_whole(tmp_path):
+    """ERRORS M1831: Railway drops what goes beyond 500 lines a second, the job's end line with it, and the runner then looked busy for good"""
+    import sys
+    import time
+    run = lambda code: subprocess.run([sys.executable, '-u', str(ONBOARDING / 'declare_job.py'), sys.executable, '-u', '-c', code], capture_output=True, text=True, timeout=60, env={'PATH': os.environ['PATH']})  # noqa: E731
+    at = time.monotonic()
+    r = run('import sys\nfor i in range(1000): print("line", i)\nprint("the last", file=sys.stderr); sys.exit(7)')
+    took, lines = time.monotonic() - at, r.stdout.splitlines()
+    assert r.returncode == 7 and [x for x in lines if x.startswith('line')] == [f'line {i}' for i in range(1000)] and lines[-1] == 'the last'
+    assert 2.9 <= took < 15, 'three pauses of a second at 300 lines each'
+    at = time.monotonic()
+    r = run('import subprocess, sys\nsubprocess.Popen([sys.executable, "-c", "import time; time.sleep(40)"])\nprint("done")')
+    assert r.returncode == 0 and 'done' in r.stdout and time.monotonic() - at < 20, 'something the job left running holds nobody up'
