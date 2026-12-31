@@ -83701,7 +83701,7 @@
     "508db4681"
    ],
    "fix_note": "ERRORS M1883, Solution",
-   "author_test": "By its author only: tests/holders.test.ts; the two questions with the model's own forms on the figures of 23 December.",
+   "author_test": "By its author only: tests/holders.test.ts; the two questions with the model's own forms on the figures of 23 December. Both asked of the AI again on the beta: its engine `9788515f` runs the fix, the beta's page commit is older.",
    "recheck_action": "Two and three brokers named over several stocks, in five ways of saying it; ten answers with a note, each note read against its table.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1883"
   },

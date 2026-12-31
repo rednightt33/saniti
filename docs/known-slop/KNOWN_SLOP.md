@@ -1683,6 +1683,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
 | M1883 | A note written before the program put the answer right, shown against its own table; brokers named beside one another as columns with the same heads | KS-21, KS-24 |
 | M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
+| M1885 | The dictionary the model reads says less than the table can do, so the first answer is "cannot" | KS-23 |
 
 ### Checker findings with no ERRORS entry
 
