@@ -1,4 +1,4 @@
-/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption; EXEC UD1105), read on every bar as every other figure is (every-bar.ts). No formula is written
+/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption, Trapped Buyers; EXEC UD1105, UD1155), read on every bar as every other figure is (every-bar.ts). No formula is written
    here: the figures are the Terminal's functions, and what is read off them are the readings its alerts have (lab/deriv/alertOutputs.ts), so a chart, an alert and a list of stocks say the same. The Screener's service, its calculator and the chat over a chart
    bind their series here.
 
@@ -13,6 +13,7 @@ import { ALERT_OUTPUTS } from '../terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareAbsorption } from '../terminal/src/app/lab/shares/absorption.ts';
 import { shareBreaks, shareBreakout } from '../terminal/src/app/lab/shares/breakout.ts';
 import { shareExhaustion, type Days } from '../terminal/src/app/lab/shares/exhaustion.ts';
+import { trappedBuyers } from '../terminal/src/app/lab/shares/trapped.ts';
 
 type Outs = Record<string, (number | null)[]>; type Params = Record<string, unknown>;
 /** what a series of that list reads: `reading`, by its name among the alerts' readings, or an output of the function where they have none of that name; `price`: from the prices alone, known at the close and as far back as they go; `fixed`: the settings that make a reading what it is (beyond the band), whatever those of a chart are */
@@ -21,7 +22,7 @@ const settings = (r: OwnRef): Params => r.fixed ? { ...r.params, ...r.fixed } : 
 export const ownRef = (d: { ref?: unknown } | null | undefined): OwnRef | null => { const r = d?.ref as OwnRef | undefined; return r?.kind === 'own' ? r : null };
 /** the function of each, and the one that needs its prices alone. `late`: settings that a reading applies and the function does not, so one run serves every choice of them */
 export const OF: Record<string, { all: (c: Days, p: never) => Outs; price?: (c: Pick<Days, 'close' | 'high' | 'low'>, p: never) => Outs; late?: string[] }> = {
-  FL901: { all: shareExhaustion as never }, FL902: { all: shareBreakout as never, price: shareBreaks as never, late: ['mark'] }, FL903: { all: shareAbsorption as never } };
+  FL901: { all: shareExhaustion as never }, FL902: { all: shareBreakout as never, price: shareBreaks as never, late: ['mark'] }, FL903: { all: shareAbsorption as never }, FL904: { all: trappedBuyers as never } };
 
 const nums = (x: ArrayLike<unknown>): (number | null)[] => Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? v : null), EMPTY = { rows: 0, dates: [], brokers: [], investor_types: ['Domestic', 'Foreign'], boards: ['Regular', 'Nego', 'Tunai'], D: [], B: [], I: [], M: [], BV: [], SV: [], BL: [], SL: [], BF: [], SF: [] };
 const PRICES = new WeakMap<object, Pick<Days, 'close' | 'high' | 'low' | 'volume'>>(), DAYS = new WeakMap<object, Days>(), RUNS = new WeakMap<object, Map<string, Outs>>();
@@ -30,7 +31,7 @@ const pricesOf = (t: TickerCalc) => held(PRICES, t, () => { const B = t.bars as 
 /** a share's days as the Terminal's page gives them to these functions: its candles, the broker rows and its aggressive buys and sells laid on them */
 const daysOf = (t: TickerCalc) => held(DAYS, t, () => { const f = (t as { flow?: { rows(): unknown; trade?(): unknown; classification: Record<string, string> } }).flow, dates = t.dates as string[], T = f?.trade?.(); return { rows: brokerFlowRows((f?.rows() ?? EMPTY) as never, dates), ...pricesOf(t), trade: T ? tradeOnCandles(T as never, dates) : null, classification: { ...f?.classification } } as Days });
 /** how many days with the brokers' trades and HAKA/HAKI a reading looks back over. Before so many a support or a sign cannot be told, and the functions leave it out of their count: "no" where it is not known (tests/own.test.ts holds this against a longer history) */
-export const ownNeed = (r: OwnRef): number => { const p = settings(r), n = (k: string) => Number(p[k]) || 0; return r.price ? 0 : n('usual_len') + Math.max(1, n('window'), n('roll'), n('held_days')) };
+export const ownNeed = (r: OwnRef): number => { const p = settings(r), n = (k: string) => Number(p[k]) || 0; return r.price ? 0 : n('usual_len') + Math.max(1, n('window'), n('roll'), n('held_days'), n('days')) };
 /** the outputs of the function for these settings, run once for every reading of them */
 function outsOf(r: OwnRef, t: TickerCalc): Outs {
   const f = OF[r.metric], its = settings(r), x = ALERT_OUTPUTS[r.metric]?.find(o => o.k === r.reading), price = !!r.price && !!f.price, given = Object.fromEntries(Object.entries(its).filter(([k]) => !f.late?.includes(k))), with1 = price ? { ...given, ...x?.light } : given, runs = held(RUNS, t, () => new Map<string, Outs>()), key = `${r.metric} ${price} ${JSON.stringify(with1)}`;

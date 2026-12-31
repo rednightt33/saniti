@@ -66,6 +66,8 @@ const ofDay = (list: AlertOut[]): AlertOut[] => list.map(o => ({ ...o, day:true 
 /** a marked day of Absorption, by the side that took it in; with brokers chosen, only what they took in is marked */
 const took = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.band === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:p => p.scope === 'selected' && nobody(p) ? 'reads the chosen brokers and none is chosen, so this could never ring: choose one, or read the largest' : tooWide({ ref:p.band, ref_avg:p.band_len, ref_sd:p.band_sd })?.replaceAll('candle', 'day') ?? null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
 
+/** both kinds of investors are read, so one of them says something of its own */
+const reads = (who: string) => (p: P): boolean => { const L = p.investors as string[] | undefined; return !L || L.length > 1 && L.includes(who) };
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_cvd_futures:cvd, dv_cvd_spot:cvd,
@@ -90,6 +92,9 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   FL901:ofDay(tired(counted(SIGN_SHARE_ON))),
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
   FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
+  /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
+  FL904:ofDay([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
+    value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))]),
 };
 /** the shares' indicators in the form of the futures indicators' registry; how one is drawn (`drawn`) is no part of an alert */
 const TYPES: Record<string, string> = { select:'enum', int:'integer', num:'number', bool:'boolean', multi:'multi', brokers:'brokers' };

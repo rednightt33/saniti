@@ -1373,6 +1373,6 @@ export function initFlowIndicators(ctx: Ctx) {
         return spec.titled(parts[0], parts.slice(1));
       },
     }; })();
-    return flowLab.entries?.includes(r) ? flowLab.def?.(r, def) ?? def : def;
+    return flowLab.entries?.includes(r) ? flowLab.def?.(r, def, word) ?? def : def;
   });
 }

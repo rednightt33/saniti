@@ -70,7 +70,7 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 20) /* 17 of a coin, 3 of a share (shares.test.ts) */;
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 21) /* 17 of a coin, 4 of a share (shares.test.ts) */;
 });
 
 test('a line in standard deviations that no candle can pass is refused, with what to change (UD1146)', () => {

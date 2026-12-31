@@ -12,6 +12,7 @@ import { ALERT_OUTPUTS, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/d
 import { shareBreakout } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
 import { shareExhaustion } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
+import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
 import { aggregateRows } from '../../edge-bff/terminal/src/data/timeframe.ts';
 import { checkConditions } from '../src/conditions.ts';
 import { Evaluator } from '../src/loop.ts';
@@ -26,8 +27,8 @@ const days: string[] = []; for (let t = Date.UTC(2025, 0, 1); days.length < N; t
 const C: number[] = [], H: number[] = [], L: number[] = [], V: number[] = [], rows: any[] = [], trade: any[] = [];
 for (let i = 0, p = 1000, way = 1; i < N; i++) { if (rnd() < .12) way = -way; const was = p, r = way * .022 * rnd() + (rnd() - .5) * .03; p = Math.max(200, Math.round(p * (1 + r))); C.push(p); H.push(Math.round(Math.max(p, was) * (1 + .008 * rnd()))); L.push(Math.round(Math.min(p, was) * (1 - .008 * rnd()))); V.push(Math.round(1e6 * (1 + 3 * rnd() * rnd())));
   const worth = p * V[i], net = (rnd() < .12 ? -1 : 1) * Math.sign(r || 1) * worth * .5 * rnd() ** 2 * (rnd() < .1 ? 2 : 1); trade.push({ d: days[i], bv: worth / 2 + net / 2, sv: worth / 2 - net / 2, bl: V[i] / 2, sl: V[i] / 2, bf: 10, sf: 10 });
-  for (const b of Object.keys(CLS)) for (const inv of ['Foreign', 'Domestic']) { const x = (rnd() - .5 + way * .2) * worth * .2; rows.push({ d: days[i], b, i: inv, m: 'Regular', bv: Math.max(0, x), sv: Math.max(0, -x), bl: 1, sl: 1 }) } }
-const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption } as any, at = new Map(days.map((d, i) => [d, i]));
+  for (const b of Object.keys(CLS)) for (const inv of ['Foreign', 'Domestic']) { const x = (rnd() - .5 + way * .2) * worth * .2; rows.push({ d: days[i], b, i: inv, m: 'Regular', bv: Math.max(0, x), sv: Math.max(0, -x), bl: Math.max(0, x) / (100 * p), sl: Math.max(0, -x) / (100 * p) }) } }
+const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as any, at = new Map(days.map((d, i) => [d, i]));
 const defaults = (id: string) => Object.fromEntries(SHARE_ROWS.find(r => r.id === id)!.params.map(q => [q.k, q.def]));
 /** what the page draws of all of it */
 const page = (id: string, p: any) => F[id]({ rows: flowRows(rows, N, d => at.get(d) ?? -1), close: C, high: H, low: L, volume: V, trade: tradeFlow(trade, N, d => at.get(d) ?? -1), classification: CLS }, { ...defaults(id), ...p });
@@ -62,8 +63,8 @@ test('what the prices of a share tell: each output rings at the close of every d
 });
 
 test('what reads the brokers and HAKA/HAKI rings for its own day once both files are there, however late the second is; no day is lost and none rings twice', async () => {
-  const w = new World(), ways: [string, any][] = [['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }]], list: [string, string, any, string[]][] = [];
-  for (const [id, p] of ways) { const raw = page(id, p); for (const o of ALERT_OUTPUTS[id]) if (o.day) list.push([id, o.k, p, marked(id, o.k, p, raw)]) }
+  const w = new World(), ways: [string, any][] = [['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }], ['FL904', {}], ['FL904', { days: 20, limit: 70, investors: ['Foreign'] }], ['FL904', { days: 30, limit: 75, scope: 'selected', brokers: ['CC', 'AA'] }]], list: [string, string, any, string[]][] = [];
+  for (const [id, p] of ways) { const raw = page(id, p); for (const o of ALERT_OUTPUTS[id]) if (o.day && (!o.when || o.when({ ...defaults(id), ...p }))) list.push([id, o.k, p, marked(id, o.k, p, raw)]) }
   w.price = w.broker = w.trades = FROM + 1; w.now = evening(FROM); const tests = list.map(([id, k, p]) => { const kind = ALERT_OUTPUTS[id].find(o => o.k === k)!.kind; return kind === 'event' ? rings(ref(id, k, p)) : above(ref(id, k, p), kind === 'value' ? 0 : .5) });
   w.feed(tests.map((t, i) => alert(i, t, 'bar'))); await w.read(); const got = list.map(() => [] as string[]);
   /* the two files of a day come apart, in either order, and now and then several days at once */
@@ -82,7 +83,7 @@ test('a week: read as the page folds it, when the week has closed', async () => 
 test('refused, each with its reason: another timeframe, the other market, a setting that is none, and what could never ring', async () => {
   const ask = (test: any, timeframe = '1D', ticker = 'AAAA') => validateBody({ ticker, timeframe, conditions: [{ kind: 'test', test }] }) as any, says = (x: any) => x.ok ? 'ok' : x.error.message;
   const price = ask(rings(ref('FL902', 'new_up'))); assert.deepEqual([price.ok, price.reads_flow, price.reads_bars, price.reads_contract], [true, false, true, true]); assert.ok(!('legend' in price.conditions[0].test.lhs.params) && !('mark_style' in price.conditions[0].test.lhs.params));
-  const day = ask(rings(ref('FL902', 'strong_up'))); assert.deepEqual([day.ok, day.reads_flow, day.reads_bars], [true, true, false]); for (const id of ['FL901', 'FL903']) assert.ok(ask(above(ref(id, ALERT_OUTPUTS[id][0].k), .5)).reads_flow);
+  const day = ask(rings(ref('FL902', 'strong_up'))); assert.deepEqual([day.ok, day.reads_flow, day.reads_bars], [true, true, false]); for (const id of ['FL901', 'FL903', 'FL904']) assert.ok(ask(above(ref(id, ALERT_OUTPUTS[id][0].k), .5)).reads_flow);
   assert.equal(says(ask(rings(ref('FL902', 'new_up')), '1W')), 'ok'); assert.match(says(ask(rings(ref('FL902', 'new_up')), '15m')), /timeframe is one of 1D, 1W, 1M/); assert.match(says(ask(rings(ref('FL902', 'new_up')), '1D', 'CRYPTO:BTC')), /DV21/); assert.match(says(ask(rings(ref('DV21', 'new_up')))), /belongs to a coin/);
   for (const [p, why] of [[{ hold: 0 }, /hold is a whole number from 1/], [{ level_by: 'V3' }, /level_by is one of/], [{ boards: ['Moon'] }, /boards is a list/], [{ brokers: ['a!'] }, /brokers holds/], [{ what: 1 }, /no setting/]] as const) assert.match(says(ask(rings(ref('FL902', 'new_up', p)))), why);
   assert.match(says(ask(rings(ref('FL902', 'strong_up', { on_flow: false, on_vol: false, on_foreign: false })))), /can count 2 of its supports/); assert.match(says(ask(rings(ref('FL901', 'mark_b', { scope: 'all', mark: 5 })))), /4 of its signs/); assert.match(says(ask(rings(ref('FL903', 'large_l', { scope: 'selected' })))), /none is chosen/); assert.match(says(ask(rings(ref('FL903', 'large_l', { band: 'Bollinger Bands', band_len: 5 })))), /2 standard deviations of only 5 days, which no day can pass/); assert.equal(ask(rings(ref('FL903', 'large_s', { band: 'Bollinger Bands', band_len: 6 }))).ok, true); assert.match(says(ask(rings(ref('FL902', 'retest_up', { retest: false })))), /no "retest_up"/);

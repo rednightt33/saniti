@@ -1140,5 +1140,135 @@
     "drawn": true
    }
   ]
+ },
+ {
+  "family": "Broker cost",
+  "place": "pane",
+  "unit": "0-100",
+  "needs_frequency": false,
+  "own_gaps": true,
+  "id": "FL904",
+  "name": "Trapped Buyers",
+  "tip": "Trapped Buyers menunjukkan berapa persen dari saham yang dibeli dalam 60 hari terakhir, dan masih dipegang, yang harga belinya di atas harga sekarang. 100%: semua pembeli baru sedang rugi. 0%: semuanya sedang untung. 50% di tengah. Merah ke atas: lebih banyak yang rugi. Hijau ke bawah: lebih banyak yang untung. Harga beli adalah harga rata-rata tiap broker per hari, dan saham yang dijual lagi mengurangi yang dipegang. Pembelian sebelum masa itu tidak ikut dihitung.",
+  "params": [
+   {
+    "key": "show",
+    "label": "Show",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "Total"
+     ],
+     [
+      "split",
+      "Foreign vs domestic"
+     ]
+    ],
+    "default": "all",
+    "segment": true,
+    "hint": "All of them together, or foreign and domestic buyers apart"
+   },
+   {
+    "key": "scope",
+    "label": "Broker scope",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "All brokers"
+     ],
+     [
+      "selected",
+      "Selected brokers"
+     ]
+    ],
+    "default": "all",
+    "group": "Broker filters",
+    "hint": "Whose buying is counted"
+   },
+   {
+    "key": "brokers",
+    "label": "Brokers",
+    "status": "DECIDED",
+    "kind": "brokers",
+    "default": [],
+    "typed": true,
+    "hint": "The brokers it reads"
+   },
+   {
+    "key": "boards",
+    "label": "Market board",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Regular",
+     "Nego",
+     "Cash"
+    ],
+    "default": [
+     "Regular"
+    ],
+    "hint": "Where they bought"
+   },
+   {
+    "key": "investors",
+    "label": "Investor type",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Foreign",
+     "Domestic"
+    ],
+    "default": [
+     "Foreign",
+     "Domestic"
+    ],
+    "hint": "Whose money it is"
+   },
+   {
+    "key": "days",
+    "label": "Bought in the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 60,
+    "min": 2,
+    "max": 250,
+    "group": "Trapped Buyers",
+    "hint": "Older buying is not counted"
+   },
+   {
+    "key": "limit",
+    "label": "Full colour from (%)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 90,
+    "min": 51,
+    "max": 100,
+    "hint": "90: at least 90 % at a loss, or at least 90 % in profit"
+   },
+   {
+    "key": "legend",
+    "label": "Colour legend",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Show",
+      "Show"
+     ],
+     [
+      "Hide",
+      "Hide"
+     ]
+    ],
+    "default": "Show",
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "segment": true,
+    "drawn": true
+   }
+  ]
  }
 ]

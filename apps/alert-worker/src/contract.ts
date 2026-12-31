@@ -11,6 +11,7 @@ import '../../edge-bff/terminal/src/app/lab/deriv/formulas.ts';
 import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareBreakout, shareBreaks } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
+import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
 import { shareExhaustion } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
 import type { Days } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
 import { brokerFlowRows, tradeOnCandles } from '../../edge-bff/screener/src/core/flowmetrics.ts';
@@ -26,7 +27,7 @@ const BY_ID = new Map<string, Row>([...REG as unknown as Row[], ...SHARE_ROWS as
    both are published for a day, for that day: as a Flow alert (engine.ts), on the days that have both (conditions.ts dataDaysOf) */
 const SHARE = new Set(SHARE_ROWS.map(r => r.id));
 type Outs = Record<string, (number | null)[]>;
-const OF_DAY: Record<string, (c: Days, p: never) => Outs> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption } as never;
+const OF_DAY: Record<string, (c: Days, p: never) => Outs> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as never;
 /** a share's day as the page gives it to these formulas: the candles, the broker rows and the trade flow laid on them; null without either file */
 const DAYS = new WeakMap<Calc, Days | null>();
 function daysOf(c: Calc): Days | null {
