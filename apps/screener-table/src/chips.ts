@@ -3,7 +3,7 @@
    Words and meaning stand side by side: a chip without its form does not compile. */
 import { BULAN, MONTH } from '../../edge-bff/ai_screener/src/table-words.ts';
 import type { Said, TableAsk } from './chat.ts';
-import { isTimeRow, type FreeAsk } from './free-parts.ts';
+import { isHeld, isTimeRow, type FreeAsk } from './free-parts.ts';
 import { AVERAGE } from './average.ts';
 import { DAY } from './keys.ts';
 import { TOPS } from './top-brokers.ts';
@@ -32,6 +32,8 @@ export interface Allows { /** a figure of it is no price and no sum of its own, 
 export function freeChips(t: FreeAsk, a: Ask, x: Allows = { joins: true, counts: false, of: Infinity }): Chip[] {
   const flip = t.low ? chip('Urutkan dari yang tertinggi', 'The highest first', on({ order: 'highest' })) : chip('Urutkan dari yang terendah', 'The lowest first', on({ order: 'lowest' }));
   if (isTimeRow(t.by)) { const month = t.by !== 'day' && t.by !== 'month'; return [month ? chip('Kalau per bulan?', 'And by month?', on({ by: 'month' })) : chip('Kalau per minggu?', 'And by week?', on({ by: 'week' })), flip] }
+  // of what they hold the other end is the other side: those in profit after those at a loss (the words say it, held-said.ts `onSide`)
+  const held = t.by === 'broker' && t.cols[t.sort ?? 0]; if (held && isHeld(held) && (held.br === 'floating' || held.br === 'floating_pct')) return [t.clients ? chip('Kalau semua investor?', 'And all clients?', on()) : chip('Kalau investor asing saja?', 'And foreign clients alone?', on()), t.low ? chip('Broker mana yang paling untung?', 'Which brokers are most in profit?', on()) : chip('Broker mana yang paling rugi?', 'Which brokers are deepest in loss?', on())];
   if (t.by === 'broker') return [t.clients ? chip('Kalau semua investor?', 'And all clients?', on()) : chip('Kalau investor asing saja?', 'And foreign clients alone?', on()), flip];
   const stocks = chip('Tampilkan sahamnya', 'Show the stocks', on({ by: 'stock' })), rows = (by: string) => on({ by, and: t.and && t.and !== by ? t.and : null /* its second grouping stays */ }), figs = t.cols.filter(c => !('n' in c)), way = (how: string) => on({ figures: [{ i: 'all', f: '', set: [], broker: null, last: null, every: null, how }] });
   if (t.by === 'case') return [stocks, ...(t.and === 'sector' ? [] : [bySector(on({ by: 'sector' }))])];
@@ -49,6 +51,7 @@ export const brokerChips = (t: string, week: boolean, above: Above): Chip[] => {
 /** Under figures of stocks side by side; `t` is the first of them */
 export const figureChips = (t: string, a: Ask, ask: TableAsk, many: boolean, month: boolean, above: Above): Chip[] => {
   const x = ask.tops?.[0], n = month ? 5 : 20, tops = (put: (set: string[]) => string[], more: object = {}) => (): Partial<Said> => { const y = above(); return whole(() => y, { figures: y.table!.figures.map(f => f.i === TOPS ? { ...f, ...more, set: put(f.set ?? []) } : f) })() }, side = (to: string) => tops(set => set.map(s => s.startsWith('side=') ? `side=${to}` : s));
+  if (x?.held) return [x.held === 'loss' ? chip('Kalau yang paling untung?', 'And those most in profit?', side('winning')) : chip('Kalau yang paling rugi?', 'And those deepest in loss?', side('losing')), x.clients ? chip('Kalau semua investor?', 'And all clients?', tops(set => set.filter(s => !s.startsWith('clients=')))) : chip('Kalau investor asing saja?', 'And foreign clients alone?', tops(set => [...set, 'clients=Foreign']))];
   if (x) return [x.low ? chip('Kalau pembeli terbesarnya?', 'And the largest buyers?', side('buyers')) : chip('Kalau penjual terbesarnya?', 'And the largest sellers?', side('sellers')), chip(`Kalau ${n} hari?`, `And over ${n} days?`, tops(set => [...set.filter(s => !s.startsWith('window=')), `window=${n} days`], { dates: null }))];
   if (ask.averages?.length) { const y = ask.averages[0], set = [...(y.clients ? [`clients=${y.clients}`] : []), ...(y.days ? [`window=${y.days} days`] : [])], dates = y.dates ? `${y.dates.from}..${y.dates.to}` : null; return [chip(`Broker mana yang paling banyak beli ${t}?`, `Which brokers bought ${t} most?`, () => ({ answer: 'stock', stock: t, part: 'brokers', over: y.dates ? dates : y.days ? String(y.days) : null }) as Partial<Said>), chip(`Average price tiap broker di ${t}`, `Average price of each broker in ${t}`, () => ({ answer: 'table', stocks: { only: [t] }, table: { ...TABLE, shape: 'figures', by: 'broker', figures: [{ i: AVERAGE, f: 'n1', set, broker: null, tf: DAY, dates, last: null, every: null, how: null }] } }) as unknown as Partial<Said>)] }
   return [many ? chip('Trennya gimana mereka?', 'How is their trend?', () => { const y = above(); return { ...y, answer: 'screen', same: false, table: null, topics: [{ name: 'trend', is: [] }] } as unknown as Partial<Said> }) : trend(t), levelsOf(t)];

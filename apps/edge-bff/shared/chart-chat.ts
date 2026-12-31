@@ -62,7 +62,7 @@ export interface ChatHost {
   opened?(): number;
   /** one of them stands out, or none; `go`: the chart moves to it */
   light(id: string | null, go?: boolean): void;
-  /** `tf`: longer candles than its own, put together from them ("4h", "daily"); null where they are none of them */
+  /** `tf`: candles of another length ("4h", "daily"); of a coin longer ones alone, put together from its own; null where there are none */
   data(tf?: string): Promise<ChatData | null>;
   /** the version of every logo the chart knows, a coin's too */
   logos(): Record<string, string>;

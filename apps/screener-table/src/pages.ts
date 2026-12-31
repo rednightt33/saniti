@@ -14,3 +14,5 @@ export const pageInds = (cat: { indicators: Ind[] }, from?: string): PageInd[] =
 export const DAY_ONLY = 'a figure of whole trading days';
 /** Every series of the pages' indicators. A file that is not there leaves its series empty, and the Screener tells that they wait for their data */
 export const pageSeries = (cat: { indicators: Ind[] }, docs: PageDocs, tickers: readonly string[]): Series[] => Object.entries(PAGES).flatMap(([k, p]) => p.series(pageInds(cat, k), docs, tickers));
+/** and what a page's files hold beside them */
+export const pageBeside = (cat: { indicators: Ind[] }, docs: PageDocs, tickers: readonly string[]): { series: Series[]; meta: Record<string, unknown> } => { const xs = Object.entries(PAGES).flatMap(([k, p]) => p.beside ? [p.beside(pageInds(cat, k), docs, tickers)] : []); return { series: xs.flatMap(x => x.series), meta: Object.assign({}, ...xs.map(x => x.meta)) } };

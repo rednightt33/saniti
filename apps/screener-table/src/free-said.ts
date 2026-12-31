@@ -8,12 +8,13 @@ import { asNumber, bySize, clientsIn, read, same, saidAverage, withColumns, type
 import { limited } from './free-cases.ts';
 import { MOST_COLS, colNames, freeOf, freeTable } from './free.ts';
 import { FREE_ROWS, GROUP_ROWS, WAYS, isTimeRow, TYPES, type Case, type FreeAsk, type FreeBy, type FreeCol, type Over, type Way } from './free-parts.ts';
+import { TYPE_Q, brokersHold, heldCond, onSide } from './held-said.ts';
 import { readMeasure } from './measure-said.ts';
 import { isOwnFig, MOST_OF, type MeasureAsk } from './measure.ts';
 import { INDEX } from './prices.ts';
 import { manyIn } from './said-in.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
-import { CLIENTS } from './sums.ts';
+import { CLIENTS, lengthOf, settingsIn } from './sums.ts';
 import { TOPS } from './top-brokers.ts';
 import { OWN_FIGS, type OwnFig } from '../../edge-bff/shared/measure.ts';
 
@@ -89,10 +90,12 @@ export function asBefore(ask: Ask, t: FreeAsk): TableAsk | null {
 function ofEach(f: FreeAsk, q: string, S: Screener): FreeAsk {
   let { clients, type, ...t } = f; if (t.by !== 'broker') return t; if (/\b(?:semua|all)\s+(?:klien|investors?|clients)\b/i.test(q)) clients = undefined; if (/\b(?:semua|all)\s+(?:tipe\s+)?brokers?\b/i.test(q)) type = undefined;
   const own = (c: Cond): Cond => { if (!S.ofBrokers(c)) return c; if (c.br) throw new Refused('measure.by', `Rows of brokers are each of them, and broker ${c.br} is named. For that one alone leave by out and keep the broker in the condition.`); const p = { ...c.p }; for (const x of (S.ind(c.i) as any).p) { const w = String(x.o[p[x.k]]?.t ?? ''); if (/^(who|group)$/.test(x.k)) { if (w === 'Domestic') clients = 'Domestic'; type = TYPES.find(y => y === w) ?? type; if (/^One broker$/i.test(w) || w === 'Domestic' || TYPES.some(y => y === w)) p[x.k] = x.d } else if (x.k === CLIENTS && p[x.k]) { clients = /^For/i.test(w) ? 'Foreign' : 'Domestic'; p[x.k] = 0 } } return { ...c, p } };
-  const cols = t.cols.map((c): FreeCol => 'c' in c ? { ...c, c: own(c.c) } : 'over' in c ? { ...c, over: { ...c.over, conds: c.over.conds.map(own), fig: isOwnFig(c.over.fig) ? c.over.fig : own(c.over.fig) } } : c), sort = t.sort === undefined ? undefined : keyOf(cols[t.sort]), once = cols.filter((c, k) => cols.findIndex(y => keyOf(y) === keyOf(c)) === k), at = sort === undefined ? -1 : once.findIndex(c => keyOf(c) === sort);
-  clients = clientsIn(q) ?? clients; type = TYPE_Q.find(([, re]) => re.test(q))?.[0] ?? type; const { sort: _, ...rest } = t; return { ...rest, cols: once, ...(at >= 0 ? { sort: at } : {}), ...(clients ? { clients } : {}), ...(type ? { type } : {}) };
+  // a figure of the Broker P&L page beside brokers is that of each of them (held-said.ts)
+  const bought = (c: FreeCol & { c: Cond }): FreeCol | null => { if (c.c.i !== 'fnet' || c.c.with || c.c.sh || c.c.past || c.c.place) return null; const { c: y, how: _, case: _1, ...x } = c; return { ...x, br: 'net', ...(y.dates ? { dates: { from: y.dates.from, to: y.dates.to } } : { days: lengthOf(settingsIn(S.ind(y.i) as any, y)) }) } };
+  const held = (c: FreeCol & { c: Cond }): FreeCol | null => { const r = heldCond(S, c.c); if (!r) return null; clients = r.clients ?? clients; const { c: _, how: _1, case: _2, ...x } = c; return { ...x, br: r.kinds[0], period: r.period! } };
+  const cols = t.cols.map((c): FreeCol => 'avg' in c ? (({ avg, of, how: _, case: _1, ...x }) => ({ ...x, br: ({ buy: 'avg_buy', sell: 'avg_sell', net: 'net', gap: 'last_vs_buy' } as const)[of], ...(avg.dates ? { dates: avg.dates } : { days: avg.days }) }))(c) : 'c' in c ? held(c) ?? bought(c) ?? { ...c, c: own(c.c) } : 'over' in c ? { ...c, over: { ...c.over, conds: c.over.conds.map(own), fig: isOwnFig(c.over.fig) ? c.over.fig : own(c.over.fig) } } : c), sort = t.sort === undefined ? undefined : keyOf(cols[t.sort]), once = cols.filter((c, k) => cols.findIndex(y => keyOf(y) === keyOf(c)) === k), at = sort === undefined ? -1 : once.findIndex(c => keyOf(c) === sort), side = onSide(once, q), told = f.say === undefined ? undefined : keyOf(cols[f.say]), say = told === undefined ? -1 : once.findIndex(c => keyOf(c) === told);
+  clients = clientsIn(q) ?? clients; type = TYPE_Q.find(([, re]) => re.test(q))?.[0] ?? type; const { sort: _, say: _1, ...rest } = t; if (side) { delete rest.low; if (side.low) rest.low = 1 } return { ...rest, cols: side?.cols ?? once, ...(side ? { sort: side.sort }   : at >= 0 ? { sort: at } : {}), ...(say >= 0 && !side ? { say } : {}), ...(clients ? { clients } : {}), ...(type ? { type } : {}) };
 }
-const TYPE_Q: [(typeof TYPES)[number], RegExp][] = [['Institutions', /\b(?:institusi(?:onal)?|institution(?:s|al)?)\b/i], ['Retail', /\b(?:ritel|retail)\b/i], ['Mixed', /\bbroker\s+campuran\b|\bmixed\s+brokers?\b/i], ['Niche', /\bniche\b/i]];
 const done = (ask: Ask, free: FreeAsk, S: Screener, q = '', old = true): Freed => { const t = freeOf(ofEach(free, q, S), S); return { ask, note: '', table: old ? asBefore(ask, t) ?? { shape: 'free', figures: [], free: t } : { shape: 'free', figures: [], free: t } } };
 
 /** The conditions of an answer and those a question adds to it, all of them asked for: what was "one of these" stays that among itself, and does not let the added one make the answer wider. Null: they cannot stand in one request */
@@ -109,6 +112,8 @@ function added(was: readonly Cond[], now: readonly Cond[], q: string): Cond[] {
   const same1 = (c: Cond) => JSON.stringify([c.i, c.f, c.op, c.v, c.v2, c.p, c.br || '', c.tf, c.sh || 0, c.dates ?? null, c.with ?? null, c.n, c.pick]), had = new Set(was.map(same1)), xs = now.filter(c => !had.has(same1(c))), near = xs.some(c => was.some(y => y.i === c.i && y.f === c.f && y.op === c.op && !c.with === !y.with));
   if (near && (SWAP.test(q) || !TOP.test(q))) throw new Refused('same', 'The answer above has this figure already, with another number or other settings. Where the question puts this in its place write same false and the whole screen, with this one instead of that; where it asks for both, the whole screen with both.'); return xs;
 }
+/** a column asked for as one */
+const ADDED = /\b(?:tambah\w*|kolom\w*|sertakan|masukkan|add|columns?|include)\b/i;
 const NOT_JOINED = 'The answer above asks for some of its conditions, and one more cannot be put beside them. Write same false and the whole screen.';
 /** where nothing but the kinds is told: each stock's own, how many each has, or how many of each a sector has */
 const kindsOnly = (by: FreeBy, cases: readonly Case[] | undefined, two = false): FreeCol[] | null => !cases ? null : by === 'stock' ? [{ own: 'case' }] : by === 'case' || two ? [{ n: 1 }] : cases.map((_, k) => ({ n: 1, case: k }));
@@ -138,9 +143,12 @@ async function changed(said: Said, q: string, last: Turn, S: Screener, cat: Cat,
   cols = cols.filter(c => !gone.has(c)); if (!cols.length) throw new Refused('columns', `Without ${namesIn(S, was)} the table has no column left. Leave one, or add another.`); if (cols.length > MOST_COLS) throw new Refused('columns', `A table has at most ${MOST_COLS} columns, and this would have ${cols.length}. Take one away first ("off" true).`);
   // how many each kind has comes first, where the question names no figure of its own
   if (f.cases && f.by !== 'stock' && !figures.length && !cols.some(c => c.case !== undefined || 'n' in c)) cols = [...kindsOnly(f.by, f.cases, !!f.and)!, ...cols].slice(0, MOST_COLS);
+  // what the question asks for beside a table that stands leads it and its sentence: at the end it stood behind the scroll, and the sentence told the first column as before (ERRORS M1880). A column asked for as one ("tambah kolom RSI") stays the last, and is told
+  const news = cols.filter(c => !was.includes(c) && !('own' in c)), lead = news.length && news.length < cols.length && !cases && !(sort && news.includes(sort)); delete f.say;
+  if (lead) { const old = cols.filter(c => !news.includes(c)), front = old.findIndex(c => !('own' in c)), listed = f.by === 'stock' && ask.uni.only.length > 0 && !ask.conds.length; if (!sort && !isTimeRow(f.by) && !listed && !base0.free.first) sort = old.find(c => !('own' in c)); if (!ADDED.test(q)) cols = [...old.slice(0, Math.max(0, front)), ...news, ...old.slice(Math.max(0, front))]; if (!isTimeRow(f.by)) f.say = cols.indexOf(news[0]) }
   const at = sort ? cols.indexOf(sort) : -1; if (at >= 0) f.sort = at; else delete f.sort; if (!f.low) delete f.low; const out = done(ask, { ...f, cols }, S, q);
   // the answer above once more is no answer to what goes on from it. "Tampilkan sahamnya" says what is meant by itself; anything else is asked once more
-  const as = (x: Freed) => JSON.stringify([x.ask, x.table]); if (as(out) !== as(done(base0.ask, base0.free, S)) /* as it stood, without what the question says of whose clients: "kalau investor asing saja" changes it (ERRORS M1876) */) return out;
+  const as = (x: Freed) => JSON.stringify([x.ask, x.table], (k, y) => k === 'say' ? undefined : y); if (as(out) !== as(done(base0.ask, base0.free, S)) /* as it stood, without what the question says of whose clients: "kalau investor asing saja" changes it (ERRORS M1876) */) return out;
   if (!stocks && base0.free.by !== 'stock' && base0.free.by !== 'broker' && asksStocks(q)) return changed(said, q, last, S, cat, heard, day, over, cases, again, true);
   if (!again && !ONCE_MORE.test(q)) throw new Refused('same', 'That is the table above as it stands: nothing of it changes. Write what the question changes of it: other rows in by ("stock" for the stocks themselves), a column, a figure\'s how, the order, the stocks. Where it asks for something else write same false and the whole answer; where it does ask for the same table, the same answer again.'); return out;
 }
@@ -181,6 +189,7 @@ const rowsAbove = (t: Turn): string | null => { const by = t.table?.shape === 'f
 /** A question read for the one table, new or going on. Null: the displays there were before have it */
 export async function freely(said0: Said, q: string, turns: readonly Turn[], S: Screener, cat: Cat, heard: string, o: { day?: (d: string) => Promise<Screener>; again: boolean; prompt: string }): Promise<Freed | null> {
   const { said, cases } = casesIn(eachBroker(said0), S, cat, heard), last = turns.findLast(t => t.stock || t.ask), over = (s: Said) => overOne(s, q, turns, S, cat, heard, o);
+  const held = await brokersHold(said, q, S, cat, heard, async () => last ? baseOf(last, S, o.day) : null); if (held) return done(held.ask, held.free, S, q, false);
   if (said.same && last && ['screen', 'table', 'measure'].includes(said.answer)) return changed(said, q, last, S, cat, heard, o.day, over, cases, o.again, said.answer === 'table' && ONLY_STOCKS.test(q) && (blank(said.table?.by) || same(said.table!.by, rowsAbove(last) ?? '-'))); if (said.same) return null;
   // the same said anew and not as going on ("same" false), which is how the model answers it (ERRORS M1863): the rows above once more, and the stocks are what is asked for
   if (last && said.answer === 'table' && asksStocks(q)) { const x = await changed({ ...said, same: true }, q, last, S, cat, heard, o.day, over, cases, true, ONLY_STOCKS.test(q) && same(said.table?.by, rowsAbove(last) ?? '-')).catch((e: unknown) => { if (e instanceof Refused) return null; throw e }); if (x?.table && (x.table.shape === 'free' ? x.table.free!.by === 'stock' : x.table.shape === 'figures' && !x.table.by) && !same(said.table?.by, 'stock')) return x }
