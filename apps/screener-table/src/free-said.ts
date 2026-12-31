@@ -176,13 +176,25 @@ export async function freely(said0: Said, q: string, turns: readonly Turn[], S: 
   const { said, cases } = casesIn(eachBroker(said0), S, cat, heard), last = turns.findLast(t => t.stock || t.ask), over = (s: Said) => overOne(s, q, turns, S, cat, heard, o);
   if (said.same && last && ['screen', 'table', 'measure'].includes(said.answer)) return changed(said, q, last, S, cat, heard, o.day, over, cases); if (said.same) return null;
   const often = howOften(said, q, S, cat, heard, over); if (often) return often;
-  const m = said.measure; if (said.answer === 'measure' && m && !cases) return manyOf(said, q, S, cat, heard, over);
+  const rows1 = o.again ? null : ofEachRow(said, q); if (rows1) throw rows1; const m = said.measure; if (said.answer === 'measure' && m && !cases) return manyOf(said, q, S, cat, heard, over);
   return tableOf(said0, said, cases, S, cat, heard);
+}
+/** A number for the rows written beside the table and not in its figure: of one figure it can only be that one's, and of no figure that of how many stocks there are. It was left out without a word (ERRORS M1858) */
+function onFigure(t: Said['table']): Said['table'] {
+  if (!t || t.shape !== 'groups' || blank(t.above) && blank(t.below)) return t; const fs = t.figures ?? [], own = { above: t.above, below: t.below }, rest = { ...t, above: null, below: null }; if (!fs.length) return { ...rest, figures: [{ i: STOCKS, f: '', set: [], broker: null, last: null, every: null, how: null, ...own }] };
+  if (fs.length > 1 || !blank(fs[0].above) || !blank(fs[0].below)) throw new Refused(blank(t.above) ? 'table.below' : 'table.above', `Of which figure? Write the number in it, for example {"i":"I13","how":"average","below":45} in table.figures, and null here.`); return { ...rest, figures: [{ ...fs[0], ...own }] };
+}
+/** "Sektor yang rata-rata RSI-nya di bawah 42" is said of each sector, and a condition is of single stocks: it left the stocks below 42 and counted those (WHERE for HAVING, ERRORS M1858). Asked once, with the way out; the same answer again stands, for a
+    question may mean the stocks. A sum has to be said of the group itself: "saham dengan total transaksi di atas 10 miliar per sektor" is of the stocks */
+const EACH_ROW = /(\b(?:sektor|industri|indeks|grup|kelompok|sectors?|industr(?:y|ies)|ind(?:ex|ices)|groups?)\b[^,;?]{0,40}?)?\b(rata-?\s?rata|average|mean|median|total|jumlah)\b((?:(?!\b(?:di\s+atas|di\s+bawah|lebih|kurang|above|below|over|under|more|less)\b)[^,;?]){0,60})\b(?:di\s+atas|di\s+bawah|(?:lebih|kurang)(?:\s+(?:besar|kecil))?\s+dari|above|below|over|under|(?:more|less)\s+than)\s+(?:rp\.?\s*)?[-−]?(\d+(?:[.,]\d+)?)/gi;
+export function ofEachRow(said: Said, q: string): Refused | null {
+  const by = String(said.table?.by ?? '').trim().toLowerCase(); if (said.same || said.answer !== 'table' || !(GROUP_ROWS as readonly string[]).includes(by)) return null; for (const m of q.matchAll(EACH_ROW)) { const mid = /^(?:rata|average|mean|median)/i.test(m[2]), v = Number(m[4].replace(',', '.')); if (!mid && !m[1]) continue; const k = (said.conditions ?? []).findIndex(c => blank(c.case) && blank(c.average_of) && blank(c.value_of) && blank(c.past) && c.v !== null && Math.abs(c.v) === v); if (k < 0) continue; const c = said.conditions[k];
+    return new Refused(`conditions[${k}]`, `"${m[0].trim()}" is said of each ${by}, and a condition picks single stocks: it would leave those past ${v} and tell of them alone. Right: that figure in table.figures, {"i":"${c.i}","f":"${c.f}","how":"${mid ? /median/i.test(m[2]) ? 'median' : 'average' : 'sum'}","${c.op === 'below' ? 'below' : 'above'}":${c.v}}, beside the others, and no such condition. Wrong: the condition. Where the question does mean the stocks, write the same answer again.`) } return null;
 }
 /** a table asked anew, with nothing above it and no question in words: of the connector (said.ts) */
 export const newTable = (said0: Said, S: Screener, cat: Cat, heard: string): Freed | null => { const { said, cases } = casesIn(said0, S, cat, heard); return tableOf(said0, said, cases, S, cat, heard) };
 function tableOf(said0: Said, said: Said, cases: Case[] | undefined, S: Screener, cat: Cat, heard: string): Freed | null {
-  const t = said.table;
+  const t = onFigure(said.table);
   if (cases) {
     const at = said0.conditions.findIndex(c => !blank((c as any)?.case)); if (said.answer !== 'table' && said.answer !== 'screen') throw new Refused(`conditions[${at}].case`, 'A kind with a name of its own is told in a table. Take answer "table", by "case" for a row of each, by "stock" for the kind of each stock, or by "sector" for how many of each; else write case null.');
     const by = blank(t?.by) ? 'stock' as const : FREE_ROWS.find(x => x === String(t!.by).trim().toLowerCase()) ?? (() => { throw new Refused('table.by', `by is ${JSON.stringify(t!.by)}, and kinds are not told of it. The rows are "case", "stock", ${GROUP_ROWS.map(x => `"${x}"`).join(', ')}.`) })(), { ask } = read({ ...said, answer: 'screen', rank: null, like: null, columns: [], table: null }, cat, S, heard, true), figs = [...t?.figures ?? [], ...(said.columns ?? []).filter(x => !x.off)], cols = colsOf(figs, S, cat, heard, 'table.figures', cases), r = said.rank, more = r ? colsOf([r as unknown as SaidFigure], S, cat, heard, 'rank') : [], seen = more.length ? cols.findIndex(c => keyOf(c) === keyOf(more[0])) : -1, all1 = seen < 0 ? [...cols, ...more] : cols, low = (r ?? t)?.order === 'lowest', first = r?.count ?? t?.first;
