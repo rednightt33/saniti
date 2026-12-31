@@ -4,7 +4,7 @@ import { halfWidths, markHeight, SignMarks, type SignMark } from '../../src/app/
 
 const bars = Array.from({ length:40 }, (_, i) => ({ high:100 + (i % 7) * 2 + 3, low:100 - (i % 5) * 2 - 3 })), y = (p: number) => 400 - 2 * p;
 function on(marks: SignMark[], look: any, spacing = 10, data: any[] = bars) {
-  const calls: any[] = [], c: any = new Proxy({ globalAlpha:1 }, { get:(t: any, k: string) => k in t ? t[k] : (...a: any[]) => { calls.push([k, ...a, t.fillStyle]) }, set:(t: any, k: string, v) => (t[k] = v, true) });
+  const calls: any[] = [], c: any = new Proxy({ globalAlpha:1, measureText:(t: string) => ({ width:6 * t.length }) }, { get:(t: any, k: string) => k in t ? t[k] : (...a: any[]) => { calls.push([k, ...a, t.fillStyle]) }, set:(t: any, k: string, v) => (t[k] = v, true) });
   const p = new SignMarks(), chart: any = { timeScale:() => ({ getVisibleLogicalRange:() => ({ from:0, to:data.length }), options:() => ({ barSpacing:spacing }), logicalToCoordinate:(i: number) => 5 + i * spacing }) }; let asked = 0;
   p.attached({ chart, series:{ dataByIndex:(i: number) => data[i] ?? null, priceToCoordinate:y } as any, requestUpdate:() => { asked++ } } as any); p.set(marks, look); const paint = () => { calls.length = 0; (p.paneViews()[0].renderer() as any).draw({ useMediaCoordinateSpace:(f: any) => f({ context:c, mediaSize:{ width:400, height:400 } }) }); return calls }; return { p, paint, asked:() => asked };
 }
@@ -30,5 +30,22 @@ describe('a count on the price', () => {
     const badge = on([{ i:3, v:-4, color:'red' }], BADGE).paint(); expect(badge.filter(c => c[0] === 'fillText').map(c => [c[1], c[4]])).toEqual([['4', '#fff']]); expect(badge.filter(c => c[0] === 'arc')).toHaveLength(1);
     expect(on([{ i:3, v:-4, color:'red' }, { i:4, v:-3, color:'red' }], BADGE).paint().some(c => c[0] === 'fillText')).toBe(false);
     const four = on([{ i:20, v:3, color:'green' }], { style:'Boxes', of:4 }).paint(), rects = four.filter(c => c[0] === 'roundRect'); expect(rects).toHaveLength(4); expect(four.filter(c => c[0] === 'fill').map(c => c.at(-1))).toEqual(['green', 'green', 'green', '#fff']); expect(rects.map(r => r[2])).toEqual([...rects.map(r => r[2])].sort((a, b) => a - b)); expect(rects[0][2]).toBeGreaterThan(y(bars[20].low));
+  });
+  it('fewer than the limit is an outline, a word can stand for the number, and a warning is a small sign of its own beside the badge', () => {
+    const pale = on([{ i:3, v:-2, color:'red', pale:true }], BADGE).paint(); expect(pale.filter(c => c[0] === 'arc')).toHaveLength(2); expect(pale.filter(c => c[0] === 'fillText').map(c => [c[1], c[4]])).toEqual([['2', 'red']]);
+    expect(on([{ i:3, v:5e9, color:'green', text:'CC' }], BADGE).paint().filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['CC']); const warned = on([{ i:20, v:4, color:'green', warn:true }], BADGE).paint(); expect(warned.filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['4', '!']); expect(on([{ i:20, v:4, color:'green', warn:true }], BOXES).paint().filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['!']);
+  });
+  it('a level runs from the candle that made it to its end, a retest after it goes on to its candle and is named; the next one carries its name; nothing out of view is drawn', () => {
+    const lines = (levels: any[], spacing = 10) => { const { p, paint } = on([], BADGE, spacing); p.set([], BADGE as any, levels); return paint() }, base = { from:2, to:9, price:100, color:'green', strong:true, end:1, up:true };
+    expect(lines([base]).filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').slice(0, 2).map(c => c.slice(0, 3))).toEqual([['moveTo', 25, 200.5], ['lineTo', 95, 200.5]]);
+    const back = lines([{ ...base, retest:{ at:14, ok:true } }]); expect(back.filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✓']); expect(back.some(c => c[0] === 'lineTo' && c[1] === 145)).toBe(true); expect(back.filter(c => c[0] === 'arc').map(c => c.slice(1, 3))).toEqual([[145, 200.5]]);
+    expect(lines([{ ...base, end:-1, retest:{ at:5, ok:false } }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['R ✕']); expect(lines([{ ...base, end:0, next:'Resistance 100' }]).filter(c => c[0] === 'fillText').map(c => c[1])).toEqual(['Resistance 100']);
+    expect(lines([{ ...base, from:60, to:70 }]).filter(c => c[0] === 'lineTo')).toEqual([]);
+  });
+  it('the marks of a second indicator stand beyond those of the first where they would lie on them, and only there; the scale leaves room for both, and the first gone they come back', () => {
+    const series: any = { dataByIndex:(i: number) => bars[i] ?? null, priceToCoordinate:y }, chart: any = { timeScale:() => ({ getVisibleLogicalRange:() => ({ from:0, to:40 }), options:() => ({ barSpacing:10 }), logicalToCoordinate:(i: number) => 5 + i * 10 }) }, put = (marks: SignMark[]) => { const p = new SignMarks(); p.attached({ chart, series, requestUpdate:() => {} } as any); p.set(marks, BADGE as any); return p };
+    const one = put([{ i:3, v:-3, color:'red' }, { i:20, v:4, color:'green' }]), first = one.placed(), two = put([{ i:4, v:-2, color:'blue' }, { i:12, v:-1, color:'blue' }, { i:20, v:1, color:'blue' }]), q = two.placed(), h = markHeight(BADGE as any); expect(one.placed()).toEqual(first);
+    expect(q[0].y).toBe(first[0].y - h); expect(q[1].y).toBe(Math.min(...[11, 12, 13].map(i => y(bars[i].high)))); expect(q[2].y).toBe(first[1].y + h); expect(two.autoscaleInfo(0 as any, 39 as any)!.margins).toEqual({ above:2 * h + 2, below:2 * h + 2 }); expect(two.autoscaleInfo(10 as any, 14 as any)!.margins).toEqual({ above:h + 2, below:0 });
+    one.detached(); expect(two.placed()[2].y).toBe(first[1].y);
   });
 });

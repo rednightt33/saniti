@@ -5,6 +5,7 @@
 
    "Unusual" (the user: "apakah outside standard deviation band, percentile"): each value against the last n values up to it, a band of k
    standard deviations around their mean, or their percentiles. */
+import { BREAKOUT, BREAK_ON, BREAK_OUTS, breakout } from './breakout';
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 import { entries } from './entries';
 import { exhaustion, EXHAUSTION, EXHAUSTION_OUTS } from './exhaustion';
@@ -260,4 +261,15 @@ add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big'
 add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
 
 /* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */
+/* DV21: how well a breakout is supported; the rule stands in breakout.ts */
+add('dv_breakout', BREAKOUT, BREAK_OUTS, (D, p, n, B) => {
+  const N = Math.max(5, Math.floor(+p.usual_len || 300)), usual = (v: Col, pct: unknown) => measure(v, { ref:'Percentile', ref_pct:pct, ref_len:N }).st, C = B.C, H = B.H ?? C, L = B.L ?? C, clear = +p.clear_atr || 0;
+  const flow = usual(D.fu, p.flow_pct), vol = usual(D.fv, p.vol_pct), spot = usual(D.su, p.spot_pct), oi = usual(D.oi.map((x, i) => { const a = i ? D.oi[i - 1] : null; return x === null || !a ? null : x / a - 1 }), p.oi_pct), fr = usual(D.fr, p.fund_pct);
+  const of = (v: Col, is: (x: number, s: number) => boolean) => (i: number, s: 1 | -1) => v[i] === null || v[i] === undefined ? -1 : +is(v[i]!, s);
+  /** what funding stands at while nobody pays more: the rate seen most often in the candles before, where it stands on a tenth of them or more; zero without one */
+  const resting = (i: number) => { const seen = new Map<number, number>(); let rest = 0, most = 0; for (let j = Math.max(0, i - N + 1); j <= i; j++) { const y = D.fr[j]; if (y === null || y === undefined) continue; const k = (seen.get(y) ?? 0) + 1; seen.set(y, k); if (k > most) { most = k; rest = y } } return most * 10 >= N ? Math.max(rest, 0) : 0 };
+  /** crowded to the side of the breakout: far by funding's own habit, and truly so: longs pay more than at rest, or shorts pay at all */
+  const crowded = (i: number, s: 1 | -1) => { const x = D.fr[i]; return x === null || x === undefined || fr[i] === null ? -1 : +(fr[i] === s && (s > 0 ? x > resting(i) : x < 0)) };
+  return breakout(C, H, L, p, [of(flow, (x, s) => x === s), of(vol, x => x === 1), (_i, _s, far) => Number.isNaN(far) ? -1 : +(far >= clear - 1e-9), of(oi, x => x === 1), of(spot, (x, s) => x === s)], BREAK_ON, crowded);
+});
 add('dv_exhaustion', EXHAUSTION, EXHAUSTION_OUTS, (D, p, n, B) => exhaustion(D, p, n, B, { absorbed, measure, rolled }, noTrade(D, false)));
