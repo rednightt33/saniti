@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-INDICATOR-BOARD: how far a figure left its band, saved layouts and Break Swing in the Indicators tab; `edge-bff` `44c5056a` on `3e9634975`
+
+- **The user's go (2026-12-31):** "Ok", to "Boleh saya pasang Break Swing, "Show as", dan layout ke beta setelah semua pemeriksaan GitHub lolos?". The live site is not in it.
+- **Sync:** all six of GitHub's checks passed on `af354a349`; `main` `b8bb57a21` (words of Absorption) merged after it, its targeted tests run here and GitHub's image build passed on `3e9634975` before the push, its longer checks still queued. Nothing BUILDING or WAITING. No migration, no variable, no change of cost.
+- **`main` `b8bb57a21` to `3e9634975`: `edge-bff` `44c5056a`** (it was `b5c4ed85`, `691976974`) SUCCESS 19:28 UTC. No other service is built from what changed.
+- **What is kept anew:** two keys of the browser, `edge.board_layouts` (copied to the account) and `edge.board_open`; a table of before stays where it was, as Main.
+- **Rollback:** `edge-bff` `b5c4ed85`, alone: a page of before still reads Main and leaves the saved layouts where they are.
+
 ## 2026-12-31 — EXEC UD1146, the words of the Bollinger Bands on Absorption made easier; `screener-table-beta` `117eff97` and `edge-bff` `b5c4ed85`, on `691976974`
 
 - **The user's go:** "untuk katanya dibuat lebih mudah untuk para beginner. Dan langsung deploy.", to "Mau saya lanjutkan memasang perbaikan kata itu ke mesin Screener beta?". The names of the alerts and the settings' hints stand on the beta's page, so that went with it.

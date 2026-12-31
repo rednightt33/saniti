@@ -33114,7 +33114,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 ### Seberapa jauh keluar dari band, dan layout (user 2026-12-30: "Buat keduanya di branch")
 
-Di branch `claude/indicator-board`, **belum dipasang di mana pun**. Mockup disetujui dulu: bentuk A ("2.2× 9c") lalu "klik kanan either di kolom header atau specific cell kita bisa display as a raw value ... standard
+**Di beta sejak 2026-12-31 19:28 UTC** (`edge-bff` `44c5056a`, `3e9634975`; go user: "Ok"). Situs live tidak berubah. Mockup disetujui dulu: bentuk A ("2.2× 9c") lalu "klik kanan either di kolom header atau specific cell kita bisa display as a raw value ... standard
 deviation ... percentile, display as ratio", dan "minta opsi untuk save layout. Layout isinya table-table saja".
 
 - **Yang ditulis sel:** candle yang **paling jauh** keluar band dalam "Stay coloured", dengan umurnya (`9c`); tanpa itu angka sekarang, abu-abu. "Show last close" menulis angka sekarang dan penutupan terakhir.
@@ -33132,7 +33132,7 @@ deviation ... percentile, display as ratio", dan "minta opsi untuk save layout. 
 
 ### Kolom Break Swing (user 2026-12-31: "Buat di branch", untuk "Y kalau dia break swing high N candles back")
 
-Di branch `claude/indicator-board`, **belum dipasang**. Kolom sendiri, "EDGE Price Structure V2 Break" (`price_structure_break`), memakai rumus dan setting EDGE Price Structure V2 apa adanya (`break_high`, `break_low`); kolom jaraknya tidak berubah.
+**Di beta sejak 2026-12-31 19:28 UTC** (`edge-bff` `44c5056a`, `3e9634975`; go user: "Ok"). Situs live tidak berubah. Kolom sendiri, "EDGE Price Structure V2 Break" (`price_structure_break`), memakai rumus dan setting EDGE Price Structure V2 apa adanya (`break_high`, `break_low`); kolom jaraknya tidak berubah.
 
 - **Y** bila ada break dalam N candle ("Y up to"), selain itu N; "–" sebelum ada swing yang terkonfirmasi. Break of: Swing High (bawaan), Swing Low, Both. High hijau, Low merah. Chart menandai candle-nya dan garis swing-nya.
 - **Aturannya milik Terminal:** penutupan yang menembus swing terakhir yang sudah terkonfirmasi, satu tanda per level (setting "One Signal per Swing Level"). Candle yang masih berjalan bisa kembali N.
@@ -33141,7 +33141,7 @@ Di branch `claude/indicator-board`, **belum dipasang**. Kolom sendiri, "EDGE Pri
 
 ### Menunggu user
 
-- Izin memasang "Show as", layout dan Break Swing ke beta.
+- Dicoba user di beta dan di iPhone: "Show as", layout, dan Break Swing.
 - Dicoba user di iPhone: geser dan zoom chart, tekan lama satu sel, buka satu jendela dari panel kanan Terminal.
 - Lima pilihan lain dari audit tidak dikerjakan (user 2026-12-30: "Abaikan 5 review dari audit"): semuanya tetap seperti sekarang.
 - Kalimat Terminal yang berbeda dari warna batangnya di Funding Rate, Global Long/Short dan Short Accounts dibiarkan; tab ini mengikuti warna.
