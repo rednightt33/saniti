@@ -22,6 +22,8 @@ TO_JUDGE = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker, t.result_r, t
     FROM ai_trader.trade t LEFT JOIN ai_trader.trade_moment m USING (trade_id) WHERE t.trader = %s AND t.status = 'closed'
     AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id AND n.created_at > coalesce((SELECT a.created_at FROM ai_trader.trade_moment a WHERE a.trade_id = t.trade_id AND a.moment = 'after'), '-infinity'))
     GROUP BY t.trade_id ORDER BY t.trade_id LIMIT 5'''
+# those its AI said nothing of at all: a handover waits for them (the user 2026-12-31: "Ok pasang refleksi trade, termasuk penolakan serah terima di EDGE"). What is asked once more, when the three days after are known, holds none up
+UNJUDGED = '''SELECT t.trade_id, t.side, t.ticker::text AS ticker FROM ai_trader.trade t WHERE t.trader = %s AND t.status = 'closed' AND NOT EXISTS (SELECT 1 FROM ai_trader.note n WHERE n.trade_id = t.trade_id) ORDER BY t.trade_id'''
 # strategies whose version in use has made its 10th or 20th trade, and that no note of its AI has named since
 MILESTONES = '''WITH v AS (SELECT s.strategy_id, s.name, s.version, s.created_at, s.status, max(s.version) OVER (PARTITION BY s.name) AS newest FROM ai_trader.strategy s WHERE s.trader = %(t)s),
     made AS (SELECT v.name, v.version, count(*) AS trades, count(*) FILTER (WHERE t.result_r > 0) AS won, avg(t.result_r) AS average_r, sum(t.result_usd) AS usd,
@@ -172,6 +174,9 @@ class Store:
 
     async def ended(self, trader, trades):
         return await self._all("SELECT trade_id FROM ai_trader.trade WHERE trader = %s AND status = 'closed' AND trade_id = ANY(%s)", (trader, trades))
+
+    async def unjudged(self, trader):
+        return await self._all(UNJUDGED, (trader,))
 
     async def lessons(self, trade_id):
         return await self._all('SELECT trader, created_at, cause, text FROM ai_trader.note WHERE trade_id = %s ORDER BY note_id', (trade_id,))
