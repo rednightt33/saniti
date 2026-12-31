@@ -1,6 +1,6 @@
 # TEMUAN pemeriksaan EDGE tiap jam
 
-Pemeriksaan terakhir: 2026-12-31T04:50:46+07:00
+Pemeriksaan terakhir: 2026-12-31T07:50:48+07:00
 
 Dibaca dan diperbarui oleh scheduled task "Pemeriksaan EDGE tiap jam" (perintah user 2026-12-30). Baris "Pemeriksaan terakhir" dipakai `watch.py` sebagai
 awal pemeriksaan berikutnya. Pertanyaan pengguna Screener tidak pernah ditulis di sini: hanya jenis masalahnya dan contoh buatan sendiri.
@@ -27,6 +27,7 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | T11 | 31/12 03:22 | AI Screener (beta) | 35 saham, seharusnya 6 | Contoh buatan: sesudah "yang asing beli 3 hari berturut-turut" dan "hanya yang sektornya menguat", orang meminta "institusi jual 20 hari tapi beli 5 hari". Syarat sektor ikut, syarat asing hilang; catatannya hanya menyebut peringkat yang dilepas. Terbukti dari `read_as` pertanyaan sebelum dan sesudahnya. Dengan syarat asing: SDRA, TLKM, ARTO, PRDA, NAIK, TSPC. Jenis yang sama dengan baris pertama AI_SCREENER.md bagian 7. Sebab di sisi model belum dibuktikan. | BARU: usul ke sesi AI Screener |
 | T12 | 31/12 03:23 | AI Screener (beta) dan konektor | tidak terjawab; seharusnya 5 saham | Contoh buatan: "beli 5 harinya lebih besar dari jual 20 harinya". Log `ask` 03:23:28: 4 percobaan, 51 detik; satu jawaban terpotong, satu ditolak di `same` (pertanyaan lanjutan salah ditulis; penolakan yang mana tidak tercatat), lalu menyerah. Bentuk yang benar pun belum ada: `minus` hanya mengurangi, dan `per` menganggap kosong setiap pembagi yang tidak di atas 0 (`screen.ts:441`), jadi hasilnya 0. Konektor lalu memberi alasan yang salah: "507 stocks have no figure here, most of them for too short a history" (`screener_connector.py:266`); tanpa pembagian itu hanya 11. Benar menurut database (miliar, 5 hari / 20 hari): BRIS 16,03 / -14,86; ARTO 5,50 / -0,21; BNBR 0,74 / -0,29; KETR 0,29 / -0,10; PRDA 0,29 / -0,19. | BARU: usul ke sesi AI Screener |
 | T13 | 31/12 03:17 | AI Screener (beta) | MIKA 14,6 miliar; pasar reguler saja 4,7 | "Dibeli institusi" dihitung di semua pasar, padahal aturannya sendiri pasar reguler (`chat.ts:208`), dan catatannya kosong. Angkanya benar untuk semua pasar; tiga teratas (ASII, BBCA, SINI) sama. | BARU, kecil |
+| T14 | 31/12 04:53 | terminal-api (beta) dan Postgres | 2 permintaan grafik gagal (`QueryCanceled` sesudah 10 detik), 1 lambat (5,6 detik) | Bersamaan dengan dua pertanyaan berat pemeriksaan ini sendiri yang kena batas 30 detik (04:52:37 `IDX_Broker_Summary` 20 hari, 04:53:50 F04 1h satu hari). Yang terbukti waktunya; sebabnya dugaan kuat. Tidak ada kegagalan serupa lain dalam 24 jam, dan tidak ada di situs live. | SELESAI dengan aturan: `--sql` satu per satu, dan lewat indeks (saring `trade_date`, atau per saham dengan LATERAL ... LIMIT). Tiga uji 07:50 dengan cara itu masing-masing sekitar 1 detik |
 
 ## 2. Yang memang selalu begitu (jangan dilaporkan sebagai masalah)
 
@@ -39,6 +40,7 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 - Baris F04 pada hari terakhir lebih sedikit (869, hari sebelumnya 885 sampai 895): 13 obligasi AS baru masuk paginya (06:00), sisanya kode yang tidak punya baris hari itu (30/12: BBMD, MAPB, NATO, SMMA, TCID, beberapa ETF).
 - terminal-publisher juga berjalan di luar jamnya: dipicu harga baru (sekitar 17:04) dan intraday baru (sekitar 17:42).
 - `watch.py` mengambil 30 jalan terakhir tiap cron. Dengan `--since` lebih dari sekitar 14 jam, postgres-memory-cron tertulis "TIDAK JALAN" untuk jam yang lebih lama: batas daftar, bukan gangguan.
+- `holders` di log postgres-memory-cron berisi waktu koneksi dibuka, bukan lama transaksi: `ai_trader_engine_login ... idle in transaction` dengan jam lama bukan sesi yang menggantung (`restart_postgres.py:340`; mesinnya memutus sesi seperti itu sesudah 90 detik, `apps/ai-gateway/app/engine/main.py:62`).
 - asset-publisher pagi (07:35) lama, 30/12 49,5 menit: 486 koin diterbitkan ulang sesudah harga harian masuk. Selesai baik.
 
 ## 3. Memori: proses yang sudah dinilai (sekali saja)
@@ -50,6 +52,8 @@ Status: BARU, DISELIDIKI, MENUNGGU IZIN (branch perbaikannya disebut), SELESAI, 
 | asset-indicator-worker | naik turun 315 sampai 510 MB dalam hitungan menit, selalu kembali ke sekitar 320; ditagih 388 MB (sekitar $3,9/bulan) | wajar, tidak tertahan. Pekerjaannya melihat candle hidup tiap 5 detik dan berkas tiap 300 detik (`src/config.ts`), heap Node dibatasi 256 MB (Dockerfile). Dugaan: naik turunnya sampah memori Node di antara pembersihan. Hemat belum diukur, jadi belum diusulkan |
 | terminal-api-live | batas bawah 230 MB sampai 27/12, lalu 319, 346, 352 MB | wajar: naik sekali 27/12 malam, lalu mendatar (346 pada 29/12, 354 pada 30/12). Lognya `manifests_ahead` menyimpan daftar 978 saham dan 486 koin. Yang terbukti hanya waktunya bersamaan. Batas layanannya 7.000 MB. Kalau lewat 450 MB, selidiki |
 | orc-test-runner | menyala sebentar berkali-kali (24x malam 31/12), sampai 154 MB, puncak 542 | wajar: pekerjaan sekali jalan sesi lain (migrasi, pemeriksaan), berhenti sendiri |
+| Postgres-Assets pagi (07:00 sampai selesainya asset-publisher) | 216 ke 1.700 sampai 1.950 MB, batasnya 2.000; 6 dari 6 hari | wajar: cache dari pengambilan harga kripto 07:14 dan penerbitan ulang 486 koin 07:38. asset-price-cron membuangnya sendiri (07:22, 07:23), lalu asset-publisher mengisinya lagi |
+| Postgres pagi (06:35 sampai sesudah 08:45) | 276 ke 2.000 MB; 6 dari 6 hari | wajar: cache dari terminal-publisher. Pembersih menahan diri 07:00 sampai 08:45 (jendela B6). Perkiraan bila boleh dibuang begitu penerbit selesai sekitar 07:36: 1.650 MB selama sekitar 1,5 jam sehari = rata-rata 100 MB, $1 per bulan. Usulkan sesudah P2 selesai dipantau |
 
 Belum dinilai: pembuatan tabel screener-table-beta (3.193 MB), pattern-worker saat memindai (2.189 MB), ai-gateway, idx-redis-worker, asset-redis-worker.
 
@@ -68,10 +72,13 @@ Pilih jenis yang belum ada atau yang paling lama tidak diuji.
 | 31/12 04:50 | sektor | sektor di posisi Leading, dan kenaikan sektor dibanding IHSG sebulan | benar: 189 saham dari 3 sektor (Healthcare, Financials, Infrastructures); kekuatan dan momentumnya sama dengan hitungan dari indeks IDX. Nyaris masuk IDXPROPERT (kekuatan 99,92) memang tidak. "1 month" dihitung sejak 30/11 |
 | 31/12 04:50 | Radar | ada di minimal 2 daftar, Standard | benar: 17. Database 19 bila varian S6D dihitung terpisah; BELL dan BUVA hanya S6 dan S6D_RANK (bukan varian bawaan) |
 | 31/12 04:50 | timeframe 1h | RSI 14 di 1h di bawah 30 | benar: 57. Database 53 pada bar 16:00, dan DCII serta KOPI dari bar terakhirnya sendiri (2 sisanya tidak dirinci). 14 saham dicocokkan satu per satu, 13 sama. Nyaris masuk AVIA (30,43) memang tidak. WSKT 0 di Screener, 7,49 di database: riwayatnya dimulai ulang (UD670) |
+| 31/12 07:50 | screen siap pakai | "Oversold in an Uptrend" (harga di atas SMA 200, RSI di bawah 40; bawaannya nilai minimal Rp 1 miliar dan harga minimal Rp 50) | benar: 3 dari 3 (ASGR, SEMA, CSMI). Nyaris masuk TMPO (RSI 40,59), TGUK (40,72), MPXL (nilai Rp 0,92 miliar) memang tidak |
+| 31/12 07:50 | volatilitas | ATR di atas 10%, nilai transaksi di atas Rp 10 miliar | benar: 12 dari 12, urutannya sama. BIKE 11,59, database 11,56 (jarang diperdagangkan; bedanya tidak diselidiki). Nyaris masuk DOOH (Rp 9,88 miliar) dan CSMI (8,90) memang tidak |
+| 31/12 07:50 | timeframe 4h | RSI 14 di 4h di atas 70 | benar: 16 dari 16, angkanya sama; nyaris masuk OBMD (69,91) dan MSTI (69,62) memang tidak |
 
 Pemeriksaan 30/12 23:39: tidak ada uji, alat konektor tidak ada (T5). Pemeriksaan 23:50: sama.
 
-Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), screen siap pakai, timeframe 4h, volatilitas, untung-rugi broker, musiman.
+Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicocokkan dengan harga), untung-rugi broker, musiman, perbandingan sektor (`compare_groups`), screen siap pakai selain "Oversold in an Uptrend".
 
 ## 5. Kesalahan Screener per jenis (untuk laporan pagi)
 
@@ -93,6 +100,9 @@ Belum diuji: pola grafik (tidak ada tabelnya di database, jadi hanya bisa dicoco
 | Syarat dari pertanyaan sebelumnya hilang tanpa diberitahukan | 1 | T11, baru |
 | "Tidak bisa dijawab" padahal datanya ada (dua periode dibandingkan) | 1 | T12, baru |
 
+31/12 07:50: 0 pertanyaan sejak 04:50. Jumlah sejak 31/12 01:50: 23 pertanyaan, 10 benar, 9 salah, 4 belum bisa diperiksa. Paling sering: "tidak bisa dijawab" padahal datanya ada (3 kali),
+dan bagian pertanyaan yang hilang tanpa diberitahukan (T8, T9, T11).
+
 ## 6. Perubahan yang dipantau (perintah user 2026-12-30: "setiap perubahan yang kamu lakukan ini dimasukkan ke dalam schedule. Takutnya kamu ada unintended impact yang kita overload")
 
 Setiap jam, bandingkan bagian D keluaran `watch.py` dengan tabel ini. Tanda bahaya yang muncul dilaporkan sebagai PERLU DILIHAT, dengan usul mengembalikannya; mengembalikan
@@ -108,3 +118,6 @@ tetap menunggu izin user. Perubahan baru yang dipasang (oleh sesi mana pun atas 
 Angka sebelum P2 dan P3 (menit): idx-price-cron 1,8 sampai 2,1; indikator F04 harian 6,1 sampai 7,2 (22/12: 14,5); idx-intraday-cron 11,7 sampai 14,2; terminal-publisher sesudah harga 5,9 dan 25,2, sesudah
 intraday 19,1 dan 19,9, pukul 19:00 3,4 dan 16,6, pukul 06:03 12,9; asset-price-cron 8,9 sampai 10,2; asset-publisher pagi 49,5, biasanya 0,3 sampai 11,6. Prosesor Postgres tertinggi pukul 17:00 sampai 18:00: 0,30 inti.
 "terminal-publisher 30/12 19:00: 16,6 menit" terjadi SEBELUM P2: bukan dampaknya.
+
+Pemeriksaan 31/12 07:50: tidak ada tanda bahaya P1 sampai P4. P1: tujuh layanan tetap berhenti. P2: cache dibuang 05:20 dan 06:20 (sekitar 1.980 ke 280 MB); terminal-publisher 06:00 12,8 menit
+(sebelumnya 12,9). P3: belum pernah dibuang oleh pembersih (memorinya selalu di bawah 0,5 GB atau di dalam jendela B6); asset-price-cron 9,2 menit, asset-publisher pagi masih berjalan saat diperiksa.
