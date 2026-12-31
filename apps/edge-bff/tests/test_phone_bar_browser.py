@@ -7,6 +7,7 @@ of its data, and the theme.
 - the pages open from the left; the account, Contact support and Sign out stand under them; Escape, the x, a tap beside and a finger's push close it;
 - a visitor finds the way in (it was hidden at every width of a phone);
 - Sector Analysis itself, on its made-up data (cd apps/edge-bff/sector && npm run build:fixture), with the bar of its tabs under their words.
+- Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
 Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
 import dataclasses
 import os
@@ -23,6 +24,7 @@ from test_terminal_access import api  # noqa: F401 - the fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 SECTOR = ROOT / 'sector/dist-fixture'
+PNL = ROOT / 'broker_pnl/dist-fixture'
 SHOTS = os.environ.get('PHONE_BAR_SHOTS')
 PROBE = """<!doctype html><title>Probe</title><body data-ready="1"><h1 data-page-head>Own head</h1><script src="/sector-app/assets/probe.js"></script>"""
 SAYS = """
@@ -202,4 +204,31 @@ def test_sector_analysis_stands_under_the_bar(site, width):
     f.locator('#tabs [data-t=rs]').tap()
     page.wait_for_timeout(500)
     shot(page, f'sector_rs_{width}')
+    assert errors == []
+
+
+def test_broker_pnl_stands_under_the_bar_with_its_filters_in_one_row(site):
+    if not (PNL / 'index.html').is_file():
+        pytest.skip('the made-up page is not built (cd apps/edge-bff/broker_pnl && npm run build:fixture)')
+    browser, origin, monkeypatch = site
+    monkeypatch.setattr(main, 'BROKER_PNL_APP', PNL)
+    page = phone(browser)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    page.goto(origin + '/broker_pnl')
+    page.locator('h1.page-name small i').nth(1).wait_for()
+    f = page.frames[-1]
+    f.locator('.pf-chip').first.wait_for()
+    page.wait_for_timeout(600)
+    shot(page, 'pnl')
+    assert not f.locator('.head').is_visible() and f.locator('.pf-row').bounding_box()['height'] <= 54
+    page.locator('h1.page-name > button').tap()
+    assert page.locator('.phone-sheet .sheet-date').count() == 2 and page.locator('.phone-sheet .sheet-note').count() >= 1
+    shot(page, 'pnl_sheet')
+    page.keyboard.press('Escape')
+    f.locator('.pf-all').tap()
+    f.locator('.pf-f').wait_for()
+    shot(page, 'pnl_filters')
     assert errors == []

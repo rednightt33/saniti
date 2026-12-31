@@ -32997,7 +32997,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
 
-## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, dan tahap 2, Broker P&L dan Leaderboard, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
 
 **Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
 penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
@@ -33011,7 +33011,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 | Tahap | Isi | Status |
 |---|---|---|
 | 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | dibangun 2026-12-31 di branch |
-| 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | belum |
+| 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
 | 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | belum |
 | 4 | AI Screener | belum |
 | 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor; lalu Screener, Alerts, Monitor (belum digambar di mockup) | belum |
@@ -33024,7 +33024,17 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Tambahan di luar mockup:** tombol Sign in untuk pengunjung (M1858); keterangan kecil di kotak angka Sector tetap ada (mockup meringkasnya); urutan nama sektor di atas grafik tetap seperti sekarang (mockup menaruh yang aktif dulu).
 - **Diuji:** `tests/test_phone_bar_browser.py` di kerangka asli (360 dan 390 px), tes HP yang sudah ada disesuaikan dengan tata letak baru. **Belum:** iPhone sungguhan, HP mendatar, huruf sistem yang diperbesar.
 
+### Tahap 2
+
+- **Filter tidak ditulis ulang:** `apps/edge-bff/shared/phone-filters.ts` menata kontrol halaman yang sudah ada: satu baris (tombol Filters dan satu tombol per filter), lalu jendela dari bawah dengan satu filter per baris. Yang dilakukan tiap tombol tetap milik
+  halaman; filter baru di halaman ikut tampil tanpa mengubah berkas ini. Kontrol yang tidak muat di samping namanya (diukur, bukan didaftar) menjadi tombol yang membuka daftarnya.
+- **Filter dengan jendela sendiri** (Broker: Chosen, tanggal Custom, Universe): jendelanya seperti semula, dan jendela Filters memberi tempat.
+- **Judul:** tanggal harga dan broker di bar; catatan data dibaca utuh di balik nama halaman (sebelumnya hanya lewat tooltip); Leaderboard: "Open in Terminal" di sana juga, mati sampai satu saham dipilih, seperti sekarang.
+- **Baru di Leaderboard:** "Reset filters" (di mockup; Broker P&L sudah punya Reset, yang tidak mengubah Period, dan itu dipertahankan).
+- **Tab:** "Nego + Cash Transaction" menjadi "Nego + Cash" di HP, nama lengkapnya tetap dibacakan pembaca layar.
+- **Diuji:** `verification/mobile_look/filters_check.mjs` (kedua halaman, 390 px terang dan 360 px gelap, juga bahwa desktop kembali seperti semula), `tests/test_phone_bar_browser.py` di kerangka asli. **Belum:** iPhone sungguhan.
+
 ### Menunggu user
 
-- Izin memasang tahap 1 ke beta.
+- Izin memasang tahap 1 dan 2 ke beta.
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1857).
