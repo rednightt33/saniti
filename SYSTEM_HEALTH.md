@@ -122,7 +122,7 @@ Semua baris 5.1 dan 5.2 disebut di setiap laporan (user 2026-12-31: "Setiap lapo
 | 06/01 | Pantauan P1 dan P4 selesai |
 | 08/01 | Tanpa U1, PRDA baru benar sesudah tanggal ini; PKPK 19/01, dan hanya bila data brokernya sudah sampai |
 | 08/01 sampai 19/01 | ULTJ, KOTA, WANG, RAIN, ADES: periksa satu per satu di semua tabel, sebelum dan sesudah tanggalnya |
-| Tanpa tanggal | T1 (memori screener-table) masih diselidiki. Belum diketahui apakah pemberitahuan sampai di HP user |
+| Tanpa tanggal | Belum diketahui apakah pemberitahuan sampai di HP user |
 
 ### 5.3 Usul hemat yang belum dipilih user (jangan dibangun tanpa perintah)
 
