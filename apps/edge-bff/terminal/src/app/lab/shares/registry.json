@@ -916,7 +916,7 @@
   "own_gaps": true,
   "id": "FL903",
   "name": "Absorption",
-  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. Dengan Reference line Bollinger Bands, warna penuh dan tanda mengikuti band: rata-rata batang 20 hari terakhir dengan 2 standar deviasi di atas dan di bawahnya. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
+  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. Dengan Reference line Bollinger Bands, warna penuh dan tanda muncul saat yang ditampung jauh lebih banyak dari 20 hari terakhirnya, yaitu di luar band. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
   "params": [
    {
     "key": "marks",
@@ -1047,7 +1047,7 @@
      ]
     ],
     "default": "Off",
-    "hint": "What a bar is read against"
+    "hint": "Bollinger Bands: marks the days with far more than usual"
    },
    {
     "key": "band_len",
@@ -1077,7 +1077,7 @@
       "Bollinger Bands"
      ]
     },
-    "hint": "Half the width of the band"
+    "hint": "A higher number marks fewer days"
    },
    {
     "key": "big_pct",
