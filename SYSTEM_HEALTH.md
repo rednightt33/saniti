@@ -9,7 +9,7 @@ Pemeriksaan terakhir: 2026-12-31T10:50:35+07:00
 Aturan mengisi: `python3 verification/service_watch/watch.py --doc` harus menjawab "lengkap" sebelum commit. Status: BENAR, SALAH (menyebut temuannya), SEBAGIAN (sebagian tidak terbaca), TERLAMBAT, BELUM DICEK. BENAR hanya bila sungguh
 diperiksa pada waktu yang tertulis. Pertanyaan pengguna Screener tidak pernah ditulis di sini.
 
-## 1. Keadaan sekarang (31/12/2026 10:58 WIB)
+## 1. Keadaan sekarang (31/12/2026 10:53 WIB)
 
 - Sistem: normal. Pembaruan harian: berhasil. Bursa libur 31/12 dan 01/01, jadi tidak ada harga saham baru sampai 04/01 sore. Data broker berhenti di 23/12.
 - **Yang salah di situs:** angka broker PKPK dan PRDA (T15); candle intraday PKPK 28/12 (T16); kapitalisasi 46 saham pada 28/12 (T17); AI Screener salah menjawab dalam lima cara (T8, T9, T11, T12, T13).
@@ -43,7 +43,7 @@ diperiksa pada waktu yang tertulis. Pertanyaan pengguna Screener tidak pernah di
 | N1 | Berita stock split, reverse split, saham bonus, dividen saham | pencarian berita | harian | 31/12 09:16 | SALAH: ADES belum ada di database (T18) |
 | N2 | Berita rights issue | pencarian berita | harian | 31/12 09:16 | BENAR: GIAA, IRSX, ULTJ, KOTA sudah ada di database |
 | N3 | Berita IPO, delisting, suspensi, ganti kode atau nama | pencarian berita | harian | 31/12 09:16 | SEBAGIAN: IPO dicari (WANG, RAIN); yang lain belum |
-| N4 | Kalender libur bursa 2027 | pencarian berita | mingguan | 31/12 10:56 | BENAR: lihat bagian 4. Tanggal Maret dan Juni ke atas dicocokkan lagi mendekati waktunya |
+| N4 | Kalender libur bursa 2027 | pencarian berita | mingguan | 31/12 10:52 | BENAR: lihat bagian 4. Tanggal Maret dan Juni ke atas dicocokkan lagi mendekati waktunya |
 | C1 | Pertanyaan orang ke AI Screener dijawab benar | dibaca dan dihitung ulang | 3 jam | 31/12 10:50 | SALAH: sejak 31/12 23 pertanyaan, 10 benar, 9 salah, 4 tidak bisa diperiksa |
 | C2 | Hasil Screener sama dengan database | 3 uji sendiri | 3 jam | 31/12 10:50 | BENAR: 18 dari 18 uji sejak 30/12 |
 | C3 | Tabel Screener (live dan beta) dari hari bursa terakhir | log | 3 jam | 31/12 10:50 | BENAR |
