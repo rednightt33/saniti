@@ -2,7 +2,7 @@
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
-   Build first: cd apps/edge-bff/terminal && npm run build. DERIV_STORE=<file> with LOOK_DATA=<folder>: real rows instead (a picture beside the mock-up; never in Git). */
+   Build first: cd apps/edge-bff/terminal && npm run build (EDGE_STATIC=<folder with terminal-app and terminal-app-lab>: a build that stands elsewhere). DERIV_STORE=<file> with LOOK_DATA=<folder>: real rows instead (a picture beside the mock-up; never in Git). */
 import { heldUp, pointerWhileFiguresMove } from '../../page_load/moving_figures.mjs';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_END, ASSET_TIMEFRAMES } from './asset_shelf.mjs';
 
-const STATIC = fileURLToPath(new URL('../../../apps/edge-bff/static/', import.meta.url)), build = mkdtempSync(join(tmpdir(), 'deriv-')), OUT = process.argv[2];
+const STATIC = process.env.EDGE_STATIC || fileURLToPath(new URL('../../../apps/edge-bff/static/', import.meta.url)), build = mkdtempSync(join(tmpdir(), 'deriv-')), OUT = process.argv[2];
 cpSync(join(STATIC, 'terminal-app'), build, { recursive:true }); cpSync(join(STATIC, 'terminal-app-lab'), join(build, 'lab'), { recursive:true }); cpSync(join(STATIC, 'terminal-app-lab', 'index.html'), join(build, 'index.html'));
 process.env.TERMINAL_BUILD = build; if (OUT) mkdirSync(OUT, { recursive:true });
 const { serve } = await import('./serve.mjs');
@@ -317,8 +317,8 @@ const paths = {
     for (const def of all) { const there = await menu(def); if (!there) { check(`${def}: Add alert in its menu`, false); continue } const text = await page.evaluate(() => document.querySelector('.al-dlg').innerText.replace(/\s+/g, ' ')); if (def === 'dv_liquidations') { await shoot(page, 'alert_window'); check('the window: the coin by its name, the chart\'s 30 minutes, and when a futures figure is read', /Create alert on .*BTCUSDT, 30m/.test(text) && !/CRYPTO:/.test(text) && /30 minutes/.test(text) && /Checked when a candle has closed/.test(text) && /Once per bar close/.test(text), text) } const n = page.locator('.al-dlg input.al-num:visible').first(); if (await n.count() && !(await n.inputValue())) await n.fill('1.5'); await page.click('.al-dlg [data-act="ok"]'); await page.waitForTimeout(250); if (await page.evaluate(() => !!document.querySelector('.idlg-back:not([hidden]) .al-dlg'))) { check(`${def}: made`, false, await page.evaluate(() => document.querySelector('.al-dlg').innerText.replace(/\s+/g, ' ').slice(0, 400))); await page.keyboard.press('Escape'); await page.waitForTimeout(200) } }
     check('one alert made from each of them', sent.length === all.length && sent.every(b => b.ticker === 'CRYPTO:BTC' && b.timeframe === '30m'), [sent.length, all.length]);
     /* the engine is installed apart from the page and refuses a setting it does not know: what only draws is left out */
-    const looks = JSON.parse(readFileSync(new URL('../../../apps/edge-bff/terminal/src/app/lab/deriv/registry.json', import.meta.url), 'utf8')).flatMap(r => r.params.filter(q => q.drawn).map(q => `${r.id}.${q.k}`)), carried = JSON.stringify(sent.map(b => b.conditions)).match(/"(show|marks|mark_style)":/g);
-    check('and no setting that only draws goes with it', looks.includes('DV20.mark_style') && !carried, carried);
+    const looks = JSON.parse(readFileSync(new URL('../../../apps/edge-bff/terminal/src/app/lab/deriv/registry.json', import.meta.url), 'utf8')).flatMap(r => r.params.filter(q => q.drawn).map(q => `${r.id}.${q.k}`)), carried = []; JSON.stringify(sent.map(b => b.conditions), (k, v) => { if (v?.indicator && v.params) carried.push(...Object.keys(v.params).map(q => `${v.indicator}.${q}`)); return v });
+    check('and no setting that only draws goes with it', looks.includes('DV20.mark_style') && carried.includes('DV20.far_sd') && !carried.some(q => looks.includes(q)), carried.filter(q => looks.includes(q)));
     const { execFileSync } = await import('node:child_process'), dir = fileURLToPath(new URL('../../../apps/alert-worker/', import.meta.url));
     const said = JSON.parse(execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings=ExperimentalWarning', '--import', '../backtest-worker/loader/register.mjs', '--input-type=module', '-e', `import { validateBody } from ${JSON.stringify(dir + 'src/server.ts')}; const b = JSON.parse(process.argv[1]); console.log(JSON.stringify(b.map(x => validateBody({ ...x, conditions:x.conditions.map(({ src, ...c }) => c) }))))`, JSON.stringify(sent)], { cwd:dir, encoding:'utf8' }));
     check('the engine takes every one of them', said.length === all.length && said.every(x => x.ok), said.filter(x => !x.ok));
