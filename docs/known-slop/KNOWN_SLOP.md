@@ -1675,11 +1675,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
-| M1877 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
 | M1878 | Brokers can be ranked by net buying alone, though the loss of each is kept | KS-24 |
 | M1879 | One timeframe for all conditions of a mark; daily read on the chart's own candles without a word | KS-24, KS-44 |
 | M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
+| M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
 
 ### Checker findings with no ERRORS entry
 

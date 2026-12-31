@@ -83472,19 +83472,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1877"
+    "M1882"
    ],
-   "key": "agent_20261231-chips/M1877",
-   "finding_id": "M1877",
+   "key": "agent_20261231-chips/M1882",
+   "finding_id": "M1882",
    "title": "Buttons in the wrong language, or that change nothing",
    "finding": "Under an English answer the buttons of groups, weeks, months and what is unusual were Indonesian; \"Pakai median\" stood under medians; \"Kalau per sektor?\" under brokers led to what foreigners bought; under sectors by size \"Kalau per industri?\" lost the sizes.",
    "fix_commits": [
     "b11adc79d"
    ],
-   "fix_note": "ERRORS M1877, Solution",
+   "fix_note": "ERRORS M1882, Solution",
    "author_test": "By its author only: tests/chips.test.ts, tests/cases.test.ts.",
    "recheck_action": "Ask in English for each kind of table and read its buttons; press each and compare with its words.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1877"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1882"
   },
   {
    "run": "agent_20261231-sql",
