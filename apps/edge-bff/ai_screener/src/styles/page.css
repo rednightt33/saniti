@@ -5,7 +5,7 @@
 .ai-h{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px 0 16px;border-bottom:1px solid var(--border);flex:none}.ai-h h1{margin:0;font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}.ai-h .grow{flex:1}
 .ai-t{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 .me{align-self:flex-end;max-width:86%;padding:8px 12px;border-radius:12px 12px 4px 12px;background:var(--sel);font-size:13px;line-height:19px;overflow-wrap:anywhere}
-.an{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:13px;line-height:19px}.an p{margin:0;text-wrap:pretty}
+.an{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:13px;line-height:19px}.an p{margin:0;text-wrap:pretty}.an>p:empty{display:none}
 .un{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.un>span:first-child{font-size:12px;color:var(--text-2);margin-right:2px}
 .uc{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 4px 0 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;line-height:16px}.uc:not(:has(button)){padding-right:9px}.uc .sq{flex:none;width:8px;height:8px;border-radius:2px}.uc button{all:unset;cursor:pointer;display:grid;place-items:center;width:20px;height:20px;border-radius:5px;color:var(--text-3);position:relative}.uc button:hover{background:var(--hover);color:var(--text)}.uc button:focus-visible{outline:2px solid var(--focus-ring)}.uc .ic{width:12px;height:12px}
 .rt{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}

@@ -424,6 +424,8 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
    - The services of `live` start at the same moment, so an engine may ask the older `terminal-api-live` for something only the new one gives it. When the commits give an engine a new right there, read that engine's log after the move
      (`file_left_out` on screener-table) and deploy it once more if it was refused (ERRORS M1510).
    - Never claim the deployment worked before both hold.
+   - A commit made on `live` alone (a fix the user wanted there first) is merged into `main` in the same task: `git merge origin/live`, or with `-s ours` once every file of it was held against `main` and is there in the same or a newer form. Without it
+     the next move of `live` is no fast-forward and "Record statuses" is red on every commit (ERRORS M1830).
 8. **Run the smoke from outside.** Neither script needs credentials.
 
    ```
