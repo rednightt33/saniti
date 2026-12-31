@@ -73,8 +73,8 @@ try:
         for coin in r['coins']:
             x = ask(LIVE, '/v1/replay', {'ticker': coin, 'timeframe': r['timeframe'], 'cost_pct': .1, 'least_reward': 0, 'rules': [{'id': 'x', 'entry': {k: v for k, v in r['entry'].items() if k not in ('risks', 'risk_pct', 'coins')}, 'hours': r['hold_hours']}]})['rules'][0]
             a, z = now - 27 * 86400 + 86400, x['until'] - 86400
-            then, new = {t for t, _ in x.get('trades', []) if a < t < z}, {s['t'] + 600 for s in got['signals'] if s['setup'] == r['setup'] and s['ticker'] == coin}
-            # a trade goes in 5 minutes after the close, a signal is of the 5 minutes that ended then; one nobody could follow to its end is not among the trades
+            then, new = {t for t, _ in x.get('trades', []) if a < t < z}, {s['t'] + 300 for s in got['signals'] if s['setup'] == r['setup'] and s['ticker'] == coin}
+            # both by the close they came true at; a trade nobody could follow to its end yet is not among those of the replay
             new_in = {t for t in new if a < t < z}
             say('PAST', r['setup'], coin[7:], 'both', len(then & new_in), 'only replay', [at(t) for t in sorted(then - new_in)], 'only new', [at(t) for t in sorted(new_in - then)], x.get('error') or '')
     # 2: what the AI traders' engine wrote
