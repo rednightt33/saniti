@@ -28631,7 +28631,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1864 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1864 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed in `1619dfe25` on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** a visitor on a phone saw no "Sign in" in the bar, on any page.
 - **Verified root cause (code):** the button is a `.btn` of `.top-actions`, and `static/index.html` hid every such button up to 1,050 px of width, a rule written when "Research" was the only one there.
@@ -28642,7 +28642,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a control that comes to a bar is looked at once at each width, as each kind of reader.
 
-### M1876 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1877 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed in `1619dfe25` on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** Sector Analysis on a phone: the 2 px line of the open tab ran along the top of the tab bar.
 - **Verified root cause (code, computed style):** a tab draws its line with `::after`; `sector/src/touch.ts` gives the tabs the class `.hit`, whose invisible tap area is `::after` as well, by a stronger selector. The line kept its height and took the area's `top: 0`.
