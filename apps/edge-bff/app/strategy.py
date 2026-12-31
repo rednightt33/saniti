@@ -696,7 +696,7 @@ def closed_today(c, now):
 def trade_out(t):
     keep = ('close_tf', 'ticker', 'setup', 'version', 'side', 'close', 'dist_pct', 'facts', 'status', 'skipped_for', 'entry', 'stop', 'target', 'emergency', 'size_usd', 'risk_usd', 'leverage', 'exit', 'ended_by', 'result_pct', 'result_r', 'result_usd')
     # name and decimals: for a strategy or a coin that has left the table, where no engine tells them any more (ERRORS M1892)
-    return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
+    return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'due': secs(t['signal_at']) + CANDLE_SECONDS + enters_after({}, t['setup']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
 
 
 def contracts_late(got, now):
@@ -729,7 +729,7 @@ def state_of(got, kept, now, reachable):
     # of a coin two engines read: the setups of the one that stands still while the other goes on
     behind = {i for t in got['tickers'] if not stopped(t) for e in t.get('engines', ()) if stopped(e) for i in e['setups']}
     return {'tickers': [{**{k: v for k, v in t.items() if k != 'engines'}, 'stopped': stopped(t)} for t in got['tickers']], 'behind': [s['name'] for s in got['setups'] if s['id'] in behind], 'futures_late': {'coins': sorted(k.split(':')[1] for k in late), 'since': min(late.values())} if late else None, 'reachable': reachable, 'rows': rows, 'running': running,
-            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'risks': {t: risk_on(settings['setups'][s['id']], s, t) / settings['setups'][s['id']]['risk_pct'] for t in s.get('risks') or ()}, **({'ai': s['ai']} if s.get('ai') else {})} for s in got['setups'] if s['watched']],
+            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: risk_on(settings['setups'][s['id']], s, t) / settings['setups'][s['id']]['risk_pct'] for t in s.get('risks') or ()}, **({'ai': s['ai']} if s.get('ai') else {})} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
             'settings': settings, 'telegram': kept['telegram'], 'telegram_missed': kept.get('missed', 0), 'paused': kept['paused'], 'sides': sides_of(settings, kept['paused']), 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
