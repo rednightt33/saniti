@@ -1,6 +1,6 @@
 /* The page's pure words and figures: how a time, a dollar amount and a trade are written, and the orders a paper trade stands for. */
 import { MINUS, num } from '../../shared/fmt.ts';
-import type { CondRow, End, Row, Skip, State, Trade } from './types.ts';
+import type { CondRow, Counted, End, Row, Side, Skip, State, Trade } from './types.ts';
 
 const WIB = 7 * 3600, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const hhmm = (t: number) => new Date((t + WIB) * 1000).toISOString().slice(11, 16);
@@ -9,6 +9,8 @@ export const stamp = (t: number) => `${day(t)} ${hhmm(t)}`;
 export const sg = (v: number, d = 2) => (Number(v.toFixed(d)) > 0 ? '+' : '') + num(v, d);
 export const usd = (v: number, d = 2) => (v < 0 && Number(v.toFixed(d)) !== 0 ? MINUS : '') + '$' + num(Math.abs(v), d);
 export const usdSigned = (v: number, d = 2) => (Number(v.toFixed(d)) > 0 ? '+' : '') + usd(v, d);
+/** the average win over the average loss of a count; null: it has none of one */
+export const ratio = (all: Counted['all']): number | null => all[2] !== null && all[3] ? all[2] / -all[3] : null;
 export const ud = (v: number) => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
 /** minutes left: "8h 10m", "24m" */
 export const left = (s: number | null) => { if (s === null) return '—'; const m = Math.max(0, Math.round(s / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m` };
@@ -26,8 +28,8 @@ export function typed(text: string, thousands: boolean): number {
 /** a distance over its limit: rounded up, so 2.0047% does not read as the 2% that is allowed */
 export const overFar = (d: number): string => num(Math.ceil(d * 100 - 1e-9) / 100, 2);
 /** why a signal was not bought, as a sentence */
-export const whyNot = (why: Skip, dist: number): string => ({ signals_only: 'Not bought: its trade was switched off', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
-  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: new trades were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why];
+export const whyNot = (why: Skip, dist: number, side: Side = 'long'): string => { const s = ({ signals_only: 'Not bought: its trade was switched off', stop_too_far: `Not bought: the stop was ${overFar(dist)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: new trades were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off or changed before the entry' })[why]; return side === 'long' ? s : s.replace('Not bought', 'Not sold') };
 /** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
 export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} so far, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */
@@ -43,7 +45,8 @@ export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
     add(0, t.entry_t!, buy, 'Market', t.entry!, 'Filled');
     if (t.target !== null) add(1, t.entry_t!, 'Take profit', 'Limit, reduce only', t.target, rest('target'));
     if (t.emergency !== null) add(2, t.entry_t!, 'Emergency stop', 'Stop, reduce only', t.emergency, rest('emergency'));
-    if (t.ended_by === 'stop' || t.ended_by === 'time') add(3, t.ended_t!, t.ended_by === 'stop' ? 'Close: 1h close under stop' : 'Close: time limit', 'Market, reduce only', t.exit!, 'Filled');
+    if (t.close_tf === 'touch' && t.stop !== null) add(2, t.entry_t!, 'Stop loss', 'Stop, reduce only', t.stop, rest('stop'));       // a stop that ends the trade at its price stands as an order
+    if (t.ended_by === 'stop' && t.close_tf !== 'touch' || t.ended_by === 'time') add(3, t.ended_t!, t.ended_by === 'stop' ? 'Close: 1h close under stop' : 'Close: time limit', 'Market, reduce only', t.exit!, 'Filled');
     return out;
   }).sort((a, b) => b.t - a.t).slice(0, most);
 }

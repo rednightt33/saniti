@@ -463,7 +463,7 @@ The first door exists so that a new indicator costs nothing of the old figures: 
 
 ### D4. The prompt stays under 87,000 characters
 
-`tests/chat.test.ts` holds the limit. The three entries cost 870 characters and 20 were free, so the room came from what the text said twice: the changes of a state are told by their states ("from>to, two of s1"), `[daily only]` stands at a part's name. **Make room by saying a thing once, never by raising the limit** (each 1,000 characters are paid for with every question).
+`tests/chat.test.ts` holds the limit. The three entries cost 870 characters and 20 were free, so the room came from what the text said twice: the changes of a state are told by their states ("from>to, two of s1"), `[daily only]` stands at a part's name. **Make room by saying a thing once, never by raising the limit** (each 1,000 characters are paid for with every question). Search the rules, `src/context.ts` too, for a line that says the new thing is not there, and take it out (ERRORS M1860).
 
 ### D5. The day, the dates and the settings of a chart
 
@@ -478,7 +478,7 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 ### D7. Tests
 
 - `apps/screener-table/tests/own.test.ts` takes a new entry of the first door by itself: its settings are the Terminal's, its readings exist, each figure of the table is the Terminal's own function on that stock, nothing is known before its day, a stock with too few days has none, the browser reads the same days. Change the number of series it expects.
-- `table`, `chat`, `marks`, `said`, `on-chart`, `engine`, `history` of the same folder; the type check; the page's build and budgets (`apps/edge-bff/ai_screener`, `screener2`); the Terminal's `chat_check.mjs`.
+- `table`, `chat`, `marks`, `said`, `on-chart`, `engine`, `history` of the same folder; the type check; the page's build and budgets (`apps/edge-bff/ai_screener`, `screener2`); the Terminal's `chat_check.mjs`, and its `npx vitest run tests/lab`, which holds what every page reads of the lab (ERRORS M1862).
 - **The real market once**: the figures of all stocks against the Terminal's functions. 833 stocks, nine readings, 0 different on 2026-12-31. Look at the stocks it finds: none at all, or half the market, is a wrong setting.
 
 ### D8. Ask it as a trader

@@ -25977,6 +25977,58 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
+### M1870 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch; two short jobs ran with it on Railway, one of thousands of lines did not yet)
+
+- **Symptom:** After a read-only job of 2,300 lines (`5980569c`, 04:07 UTC) every start on `orc-test-runner` said "RUNNER_BUSY ... its job has not finished", though it had ended within seconds. The same after the test of a first fix (`05a7ee25`, 04:15 UTC).
+- **Verified root cause (the deployment's log):** "Railway rate limit of 500 logs/sec reached for replica ... Messages dropped: 4428". `JOB_EXIT`, the line `runner_guard.sh` waits for, is among those dropped, and the guard has no other sign that the latest job ended. A pause of 3 seconds before that line (the first fix) did not save it: lines were still dropped some 15 seconds after the burst.
+- **General class:** a state read from a log that may lose lines. Every job through `run_job.sh` and the Screener's job scripts can meet it; the services' own JSON logs too, where a check reads one line of them.
+- **Solution:** `declare_job.py` hands on what the job prints at 300 lines a second at most, in order and whole, and keeps its exit code; a process the job left running holds it no longer than 5 seconds.
+- **Tests:** `test_run_job_guard.py` (1,000 lines whole and paced, the exit code, a process left running). Not yet: a job of thousands of lines on Railway.
+- **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
+- **Lesson:** a job prints a summary; a table goes out in a few long lines.
+
+### M1875 — A chart looked at just after a candle closed took that candle's signal from the table (found 2026-12-31 by its author on real data, before it was deployed; fixed in `173d32388`, on the branch)
+
+- **Symptom:** seven signals of the past that `POST /v1/replay` counts were not in the answer of `POST /v1/setups` asked for the same days.
+- **Root cause (verified: `tests/setups.test.ts`, red without the fix):** what is read of a rule on a coin is kept until a candle closes, its signals included, from the moment the first question asked for them. A later question that reaches further back got the kept ones. A chart asks for none: opened between a close and the table's next question, it left the table without the signal of that close until the next candle, one to four hours later, when it is too late to go in.
+- **Class:** a kept answer must hold the question it was the answer to.
+- **Solution (permanent):** the moment the signals are read from is kept with them, and a question that reaches further back reads anew. **Verified:** the test above, both ways.
+
+### M1874 — The score of the last 24 hours of an AI strategy knew how a candle would end before it had (found 2026-12-31 by its author on real data, before it was deployed; fixed in `50903bd66`, on the branch)
+
+- **Symptom:** a condition of the kind "top 5%" (L/S Trap) told "top 2%" at a moment its flag was not up. In the comparison of 102 rules 17% of the points of the score's history were another number, by up to 43, than the one shown at that hour. The signals, the trades, and the row of this moment were right.
+- **Root cause (verified: `tests/setups.test.ts`, the score of each quarter of an hour computed then and seven hours later):** a moment in the past was read from candles that have ended since. The prices of the candle that ran were cut at the moment, but the place of a contract's figure in its own past, and the 30 days a condition's nearness is held against, took that candle whole. Live there is no such candle, so only the history computed after a start had it.
+- **Class:** look-ahead in what is computed again later: every value of a past moment must be read by the last candle that had closed then.
+- **Solution (permanent):** one function (`Setups.known`) gives that candle to both; the 30 days reach back far enough for the oldest point of the history. **Verified:** the test above on 14 rules; 930,766 values of 102 rules before and after: only the scores' history and the "now" of a chart of the past differ.
+- **Lesson:** compute a moment twice, when it is new and when it is old, and hold the two together.
+
+### M1873 — A job on the shared runner starts without its extra variables, because the job before was still taking its own off (found 2026-12-31 by its author, on a job of its own; fixed in `6450317c8`, on the branch)
+
+- **Symptom:** `KeyError: 'INDICATOR_WORKER_KEY'` in a job whose variables had just been set; the same command had run well twice.
+- **Root cause (verified: `run_job.sh`, and the end of the job before within the same minute):** the guard of ERRORS M1501 holds a job back while `DATABASE_URL` is on the runner. The clean-up took that one off first and the extra ones after it, some seconds each: the next job saw the runner free, set its own of the same names, and the rest of the clean-up removed them.
+- **Class:** a mark that says "still at work" must be the last thing to go.
+- **Solution (permanent):** `DATABASE_URL` is taken off last. **Not covered:** two scripts that both find the runner free within the same seconds (M1501, seen afterwards as a replaced deployment).
+- **Verified:** `scripts/tests/test_run_job_guard.py`.
+
+### M1872 — Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker, which every AI trader reads (found 2026-12-31 by its author on real data, before it was deployed; fixed in `e51366959`, on the branch)
+
+- **Symptom:** a copy of the worker on the real market (`verification/strategy_monitor/ai_setups/live_check`), asked for the entry rules of the AI traders as rows of the Setups table, ended after 51 different rows, and again after each new start: "JavaScript heap out of memory". The 15 rows of UD1120 alone it answered.
+- **Root cause (verified: the exit of the process on real data, the heap measured here with 102 real rules on made-up coins):** the worker's heap is capped at 256 MB and the sheets of 11 coins take most of it. The new code held far more than a row needs: every output of each indicator (8 indicators are 70 series) as lists of objects; a figure's place in its own past for all 3,000 to 12,000 candles where a few are asked about; a copy a rule, because a coin and timeframe was computed again when the next rule read one indicator more; and what a strategy had read stayed after it left the table.
+- **Class:** whatever a service keeps for as long as somebody watches must be bounded by what it is, not by who asks. The same holds for every reader of this worker (`/v1/check` keeps nothing between two questions; `/v1/replay` has a process of its own) and for the strategy-worker, whose setups come from a file of the repository.
+- **Solution (permanent):** `Room.pastFor` takes the outputs that are read and holds them as bare numbers; `Setups` gathers what the whole table reads first, computes each coin and timeframe once, and lets go what no rule reads; `trackOf` finds a place in the past when it is asked for; at most 60 rows, refused with the reason by edge-bff when a strategy is added and by the worker. Held now: 3 MB for 60 rows, the same whichever strategies come and go.
+- **Verified:** 102 rules, two coins, rows, signals and charts: 8.7 MB of answers equal to the byte before and after; `tests/setups.test.ts` ("what it holds"); `tests/test_strategy_added.py` (the limit, and that both services have the same). On real data: the same check again (EXEC-STRATEGY-ENGINE UD1120).
+- **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
+- **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
+
+### M1871 — The Trading settings window of the Strategy Monitor does not show its setups (found 2026-12-31 by its author while making mockup v13; fixed in `0b57b803f`, on the branch)
+
+- **Symptom:** the window opens with the exchange, the balance, the limits and Telegram; the rows of the setups (Signals only or Paper, risk, most leverage) are missing. Since 2026-12-28, on the beta (measured there on this branch's build: five rows of 1 by 1 pixel).
+- **Root cause (verified):** one class name with two uses. `.sr` was a row of that window (`page.css`, 2026-12-27); `6c0faec4` (UD991) gave the same name to the words for a screen reader in the list of conditions, with a rule that takes whatever wears it out of sight. The checks passed: they read the fields with `textContent` and `fill`, which reach what nobody sees.
+- **Class:** a style sheet of a page has one space of names, so a class that hides what wears it hides every other thing of that name. It can happen on every page with a sheet of its own.
+- **Solution:** the words for a screen reader wear `.vh`, and only inside their list. `tests/styles.test.mjs` reads the sheets and refuses a class that hides by itself and is laid out elsewhere (it holds on the old sheet). `tests/look/check.mjs` measures the size of every control of the window at 1440 and 390 px.
+- **Not covered:** the other pages' sheets: the test stands in this page alone.
+- **Lesson:** a check of a window measures its controls; reading their text proves nothing about seeing them.
+
 ### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `37961e9fb`, on the beta; tested by its author only)
 
 - **Symptom:** on the beta, CVD Futures with "Cumulative" chosen kept asking for "Rolling candles", which it does not read, until its settings were closed and opened again; the other way round the setting it does read was not there.
@@ -28578,6 +28630,35 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1862 — CI red on `main` after the deploy of the Terminal's three indicators in the Screener (Backend tests, edge-bff-pages): a page reads a list of lab items that no guard knew (found 2026-12-31 by the agent, reading CI at the end of the work; fixed the same day in `ba367cde7`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** run `52935430702` of `67e16e4a9`: 1 failed, 2,883 passed; `terminal/tests/lab/coverage.test.mjs`, "each JSON module a public entry reaches is a registry the filter loads". Nothing on the beta or the live site was wrong.
+- **Verified root cause:** since EXEC UD1105 the AI Screener's file for a chart (`ai_screener/src/over-days.ts`) reads the Terminal's list of its share indicators (`terminal/src/app/lab/shares/registry.json`) through `shared/own-bar.ts`. The guard asks of every such file that a public build filters it. This one is of lab items, and its page is a lab tab, handed to the admin on the beta only. The Terminal's own suite was not run before the deploy: the change was of the engine and of the AI Screener's page.
+- **General class:** a guard in the tests of one page that reads the files of every page: whoever changes another page does not run it.
+- **Solution (permanent):** the file is named there with its reason, and held to it: every page that reaches it must be a lab tab (`catalog/lab_tabs.json`). The day the AI Screener leaves the lab, or a public page reads the file, the test fails and says to put it under the filter. The SOP names the suite to run (`INDICATOR_BETA_TO_LIVE.md` D7).
+- **Covers:** any further file of lab items read by lab pages alone. **Not:** the filter itself does not reach the files a page bundles apart (`shared/files-apart.mjs`); before the AI Screener is released its lab items must be taken out of them.
+- **Verified:** the suite (35 tests) green; a public page put in the place of the lab tab fails it by its own condition.
+- **Lesson:** after a change of a file under `apps/edge-bff/shared`, run `npx vitest run tests/lab` of the Terminal too.
+
+### M1861 — "Sektor mana yang rata-rata RSI-nya di bawah 42 dan sahamnya minimal 10?": stocks below 42 counted, and "minimal 10" lost without a word (found 2026-12-31 by the agent, one of five paid questions of the trial `sql.mjs`, before any deploy; fixed the same day in `b0f0cbaeb`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the AI wrote "RSI below 42" as a condition of the stocks, and "above 9" on the table and not in its figure. The answer was how many stocks below 42 each sector has, of all 12 sectors.
+- **Verified root cause, two:** (1) the rule's own example said "by "sector", I13 below 45", which reads as a condition as well as a figure with a limit. (2) `above` and `below` of a table belong to the table through time; with rows of sectors nothing read them, and nothing said so.
+- **General class:** (1) a number said of a group (WHERE for HAVING): any figure, any grouping. (2) A field that was written and is not used (ERRORS M1555, M1612): a new place for a number beside an old one of the same name.
+- **Solution (permanent):** (1) the example names the figure and "no condition"; and the program compares the question with what was written: where "rata-rata ... di bawah N" is said and N stands in a condition of the stocks, it is asked for once more with the figure to write (`ofEachRow` in `src/free-said.ts`); the same answer again stands, for a question may mean the stocks. A sum counts only where the group itself is named before it. (2) A limit beside the table goes to its one figure, or to how many stocks there are; with several figures it is asked which (`onFigure`).
+- **Covers:** every figure and every grouping of the one table, average, median and sum. **Not:** a comparison without a number ("di atas rata-rata pasar"), which is `average_of`; words for a limit the list does not hold, which are read by the model alone.
+- **Verified:** the model's own first answer through the service: refused once with the figure to write; the right one gives the sectors past both limits (`tests/cases.test.ts`). The model was not asked again: five paid questions are a test's limit. It is asked on the beta after the deploy.
+- **Lesson:** an example of a rule must not read as the other thing it could be. A name used twice in a form is refused or used in both places.
+
+### M1860 — The AI's rules said in two places that something is not there, which another line of them teaches (found 2026-12-31 by the agent, reading the rules for EXEC UD1106; fixed the same day in `f0116946d`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** none seen by a user. "How two stocks move together" stood among what is not there at all, and "measure" has `tell` "together" for it since UD1086 B10; of IHSG "its own price, trend and causes are not there", and "measure" tells its price and trend since UD1086 B2.
+- **Verified root cause:** both lines are of the part that says how the data is built (`src/context.ts`, UD1082); the calculator came after it, with rules of its own in another file, and nothing compares the two.
+- **General class:** a list of what cannot be asked, written by hand, goes stale with each thing that can. The program looks a "cannot" up once before it is told (`gives.ts`), which is why none was seen.
+- **Solution (permanent for these two):** the first is taken out; the second says where it is told. The list is short now, and each entry of it was compared with the tools of the day: gaps at the open, the daily limits, the hour of a trade, dividends, splits, IPOs, company figures, news, what is to come.
+- **Covers:** the rules of the AI Screener and those the connector is given (the same text). **Not:** a guard that finds the next one by itself; until then `INDICATOR_BETA_TO_LIVE.md` Part D asks for it with each new ability.
+- **Verified:** the text as the model gets it (`tests/chat.test.ts`, `said.test.ts`).
+- **Lesson:** with a new ability, search the rules for the place that says it is not there.
 ### M1859 — The names beside the rows of Exhaustion and Breakout Quality were larger than the pane's title, and in a low pane stood on another row (found 2026-12-31 by the user, with a picture; fixed in `780cb01d0`, on the beta; tested by its author only)
 
 - **Symptom:** the user, on a share's Breakout V2: "fontnya bisa dibuat lebih proper lagi dari sisi font size"; "HAKA/HAKI" cut by the fold arrow. Measured in a pane of 140 px: the seven names 0, 2.5, 4, 6, 8, 5 and 7.5 px off their rows of 15 px, so "Foreign joins" was read beside the row of the retest.
@@ -28619,17 +28700,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the four alert suites with the database and nothing left out: 105 pass.
 - **Lesson:** "skipped" in the tests of a change is a check that is owed.
 
-### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta; tested by its author only)
+### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta since 2026-12-31; tested by its author only)
 
 - **Symptom:** (1) asked for the stocks whose selling was absorbed most, the AI ranked by the amount and asked beside it for the event of the day: no stock of the 97 had both, where ten could have been told. (2) Asked when BBRI last broke out and held, it wrote the breakout and then the one that held, was refused twice with "ask for days with a filter of the kind number", and ended in "cannot".
 - **Verified root cause, two:** (1) the word is told to the model as its event ("diserap": `FL903.s1`), and no rule said that what is ranked needs no condition. (2) The calculator refused for "one after the other", the second reader for another reason, and the second one's words were sent (`src/chat.ts`): the model put right what was not wrong.
 - **General class:** (1) a superlative of anything that has both an event and a number (a volume spike, a squeeze, a divergence). (2) A refusal that names another cause than the one that stands in the way.
 - **Solution (permanent):** (1) the rule of `rank`: what is ranked gets no condition of its own, but one the question says; of no indicator by name. (2) The refusal of the calculator goes back where the condition is an event, and says the way out: the last thing that happened, alone.
 - **Covers:** every indicator with an event and a number; every condition over days that only the calculator can tell. **Not:** two different events in their order over the days of one stock, which stay asked of many stocks.
-- **Verified:** the refusal as the model gets it, through the service with the model's own first answer; `tests/chat.test.ts`, `measure.test.ts`. The first question asked of the model again: the ranking alone, no condition; one with another condition beside it ("breakoutnya gagal minggu ini tapi RSI masih di atas 50") read right at once. The second one is asked again on the beta: the trial has no calculator.
+- **Verified:** the refusal as the model gets it, through the service with the model's own first answer; `tests/chat.test.ts`, `measure.test.ts`. The first question asked of the model again: the ranking alone, no condition; one with another condition beside it ("breakoutnya gagal minggu ini tapi RSI masih di atas 50") read right at once. The second one asked again on the beta after the deploy: held 28 times since 2018, the last on 20 November 2026.
 - **Lesson:** a word that is an event must still be asked as "the most". Try each new indicator with "paling" and with "kapan terakhir".
 
-### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the beta; tested by its author only)
+### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the beta since 2026-12-31; tested by its author only)
 
 - **Symptom:** Exhaustion, Breakout Quality and Absorption stood on the chart of a share on the beta. The new Screener did not list them; asked for "exhaustion", "fake breakout" or "retest", the AI read other indicators, and the connector's `find_indicators` found nothing.
 - **Verified root cause:** the three lie in a list of their own (`terminal/src/app/lab/shares/registry.json`), made so that the Terminal's beta changes nothing else. The Screener's catalog is another list, filled by hand, and no test held the one against the other.

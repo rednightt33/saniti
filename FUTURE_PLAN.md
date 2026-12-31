@@ -1916,6 +1916,14 @@ Contoh pertama (gambar dan sahamnya di kunci galeri `verification/chart_patterns
 - Di mesin sekarang: wedge yang nyaris sejajar ditolak `converges` (`wedge.minConverge`), jadi channel tidak dilaporkan
   sebagai pola apa pun sampai pola ini ada.
 
+## STRATEGY-ADD-WINDOW — tombol "+ Setups": user menambah strategi AI Trader ke tabel Setups sendiri (sudah dibangun, ditutup; fase berikutnya menurut user 2026-12-31)
+
+The user, 2026-12-31: "Untuk sekarang kalau mau nambah strategi, lewat AI kamu secara manual OK, nnt buat saja prosedurnya. Untuk menambah strategi otomatis, I think itu fase selanjutnya deh. Terlalu banyak komponen kompleks yang terlibat."
+
+- **What there is:** the button and its window (mockup v13), the four routes `/api/strategy/v1/added...`, their tests (`test_strategy_added.py`, look check part `addwin`). Shut by one line: `apps/edge-bff/app/strategy_added.py` `WINDOW = False`.
+- **To open it:** the user's go; the rows then stand where an agent's additions stand (one table, one set of rules), so nothing is moved.
+- **Open questions for that phase:** whether a Draft of an AI may be added (the button stands at every strategy in force that has an entry rule; the mockup had it at five), whether an average win under twice the average loss is refused or only told, and whether strategies that pass come in by themselves (asked in UD1120, the user picks for now).
+
 ## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: sisa usulan percepatan publisher (P1-P4 disetujui dan dibangun lalu ditunda user 2026-12-25 dan dikeluarkan dari branch, `EXEC.md` EXEC-PUBLISHER-SPEED-2; P5 dan P6 usulan, belum disetujui)
 
 **The user, 2026-12-24:** "lakukan pengecekan dari sisi bagaimana data Postgres dipindahkan ke storage business as usual.

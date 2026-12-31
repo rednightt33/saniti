@@ -430,6 +430,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 
 - **Strategy Monitor (EXEC-STRATEGY-ENGINE S2, a lab tab, 2026-12-27; measured in this sandbox only, not deployed):** its state is prepared by the strategy-worker and held in edge-bff's memory (rule 1); an open page asks it every 5 s, only while it is seen, and draws
   nothing when it did not change (`strategy_monitor/tests/look/check.mjs` lists). A row chosen 7-9 ms, a trade chosen 10, a tab 19-23 ms, the Setups table drawn again for a filter or a sort 28 to 34 ms with 36 signals, each step fitted to its room (130 to 153 ms at a 4x slower processor; to the next frame, on a busy machine, a checker measured 51 to 58 and 173 to 246; UD991, 2026-12-28; budget 100 at full speed); one ticker's state 2.8 kB, its 28 days of candles 76 kB and a setup's panes 22 kB, gzip, read again once per closed candle. `/state` is its hinted first read.
+  With the fifteen rows of the AI traders' strategies (UD1120, 2026-12-31, in this sandbox): the state 11.8 kB gzip (3.0 without them), a row chosen 13 ms (24 at most; 57 at a 4x slower processor), the table for another filter 26 ms (114).
 
 - **Pattern Scan (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; measured in this sandbox only):** built to rules 1, 3 and
   4: the patterns are the screener-worker's (a POST, its key polled every 0.7 s while it answers 202, the progress in the
