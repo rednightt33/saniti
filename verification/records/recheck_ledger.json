@@ -83099,19 +83099,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1857"
+    "M1860"
    ],
-   "key": "agent_20261231-sql/M1857",
-   "finding_id": "M1857",
+   "key": "agent_20261231-sql/M1860",
+   "finding_id": "M1860",
    "title": "Two lines of the AI's rules said a thing is not there that another line teaches",
    "finding": "\"How two stocks move together\" stood among what is not there at all, and of IHSG \"its own price, trend and causes are not there\", while the calculator (\"measure\") tells both.",
    "fix_commits": [
     "f0116946d"
    ],
-   "fix_note": "ERRORS M1857, Solution",
+   "fix_note": "ERRORS M1860, Solution",
    "author_test": "By its author only: the text as the model gets it, tests/chat.test.ts and said.test.ts.",
    "recheck_action": "Read what \"What is not there\" and the line on IHSG say, and ask for each thing they name; ask \"gerak ANTM dan INCO mirip?\" and \"IHSG trennya gimana?\".",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1857"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1860"
   },
   {
    "run": "agent_20261231-own",

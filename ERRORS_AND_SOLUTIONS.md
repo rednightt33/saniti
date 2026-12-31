@@ -28578,6 +28578,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1860 — The AI's rules said in two places that something is not there, which another line of them teaches (found 2026-12-31 by the agent, reading the rules for EXEC UD1106; fixed the same day in `f0116946d`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** none seen by a user. "How two stocks move together" stood among what is not there at all, and "measure" has `tell` "together" for it since UD1086 B10; of IHSG "its own price, trend and causes are not there", and "measure" tells its price and trend since UD1086 B2.
+- **Verified root cause:** both lines are of the part that says how the data is built (`src/context.ts`, UD1082); the calculator came after it, with rules of its own in another file, and nothing compares the two.
+- **General class:** a list of what cannot be asked, written by hand, goes stale with each thing that can. The program looks a "cannot" up once before it is told (`gives.ts`), which is why none was seen.
+- **Solution (permanent for these two):** the first is taken out; the second says where it is told. The list is short now, and each entry of it was compared with the tools of the day: gaps at the open, the daily limits, the hour of a trade, dividends, splits, IPOs, company figures, news, what is to come.
+- **Covers:** the rules of the AI Screener and those the connector is given (the same text). **Not:** a guard that finds the next one by itself; until then `INDICATOR_BETA_TO_LIVE.md` Part D asks for it with each new ability.
+- **Verified:** the text as the model gets it (`tests/chat.test.ts`, `said.test.ts`).
+- **Lesson:** with a new ability, search the rules for the place that says it is not there.
+
 ### M1859 — CI red on `main` after the deploy of the Terminal's three indicators in the Screener (Backend tests, edge-bff-pages): a page reads a list of lab items that no guard knew (found 2026-12-31 by the agent, reading CI at the end of the work; fixed the same day in `ba367cde7`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** run `52935430702` of `67e16e4a9`: 1 failed, 2,883 passed; `terminal/tests/lab/coverage.test.mjs`, "each JSON module a public entry reaches is a registry the filter loads". Nothing on the beta or the live site was wrong.
@@ -28597,16 +28607,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every figure and every grouping of the one table, average, median and sum. **Not:** a comparison without a number ("di atas rata-rata pasar"), which is `average_of`; words for a limit the list does not hold, which are read by the model alone.
 - **Verified:** the model's own first answer through the service: refused once with the figure to write; the right one gives the sectors past both limits (`tests/cases.test.ts`). The model was not asked again: five paid questions are a test's limit. It is asked on the beta after the deploy.
 - **Lesson:** an example of a rule must not read as the other thing it could be. A name used twice in a form is refused or used in both places.
-
-### M1857 — The AI's rules said in two places that something is not there, which another line of them teaches (found 2026-12-31 by the agent, reading the rules for EXEC UD1106; fixed the same day in `f0116946d`, on the branch, not deployed; tested by its author only)
-
-- **Symptom:** none seen by a user. "How two stocks move together" stood among what is not there at all, and "measure" has `tell` "together" for it since UD1086 B10; of IHSG "its own price, trend and causes are not there", and "measure" tells its price and trend since UD1086 B2.
-- **Verified root cause:** both lines are of the part that says how the data is built (`src/context.ts`, UD1082); the calculator came after it, with rules of its own in another file, and nothing compares the two.
-- **General class:** a list of what cannot be asked, written by hand, goes stale with each thing that can. The program looks a "cannot" up once before it is told (`gives.ts`), which is why none was seen.
-- **Solution (permanent for these two):** the first is taken out; the second says where it is told. The list is short now, and each entry of it was compared with the tools of the day: gaps at the open, the daily limits, the hour of a trade, dividends, splits, IPOs, company figures, news, what is to come.
-- **Covers:** the rules of the AI Screener and those the connector is given (the same text). **Not:** a guard that finds the next one by itself; until then `INDICATOR_BETA_TO_LIVE.md` Part D asks for it with each new ability.
-- **Verified:** the text as the model gets it (`tests/chat.test.ts`, `said.test.ts`).
-- **Lesson:** with a new ability, search the rules for the place that says it is not there.
 
 ### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
 

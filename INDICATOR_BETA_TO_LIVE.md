@@ -463,7 +463,7 @@ The first door exists so that a new indicator costs nothing of the old figures: 
 
 ### D4. The prompt stays under 87,000 characters
 
-`tests/chat.test.ts` holds the limit. The three entries cost 870 characters and 20 were free, so the room came from what the text said twice: the changes of a state are told by their states ("from>to, two of s1"), `[daily only]` stands at a part's name. **Make room by saying a thing once, never by raising the limit** (each 1,000 characters are paid for with every question). Search the rules, `src/context.ts` too, for a line that says the new thing is not there, and take it out (ERRORS M1857).
+`tests/chat.test.ts` holds the limit. The three entries cost 870 characters and 20 were free, so the room came from what the text said twice: the changes of a state are told by their states ("from>to, two of s1"), `[daily only]` stands at a part's name. **Make room by saying a thing once, never by raising the limit** (each 1,000 characters are paid for with every question). Search the rules, `src/context.ts` too, for a line that says the new thing is not there, and take it out (ERRORS M1860).
 
 ### D5. The day, the dates and the settings of a chart
 
