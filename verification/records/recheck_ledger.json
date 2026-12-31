@@ -84908,6 +84908,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1949"
   },
   {
+   "run": "user_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1950"
+   ],
+   "key": "user_20261231/M1950",
+   "finding_id": "M1950",
+   "title": "The side said beside a word is read by nobody",
+   "finding": "\"absorption menembus band bawah bollinger\": the hint for the AI still points to the upper band; \"breakout ke bawah\" is told as a breakout up.",
+   "fix_commits": [
+    "9debbfe3b"
+   ],
+   "fix_note": "ERRORS M1950",
+   "author_test": "By its author only: tests/heard.test.ts, 21 ways of saying it.",
+   "recheck_action": "Twenty questions of your own with breakout, tembus, jebol and absorption, each with and without a side, beside a chart: the condition marked is of the side said; a side that belongs to a price or an average changes nothing.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1950"
+  },
+  {
    "key": "handed_20261231-strategy/M1910",
    "finding_id": "P1, K6",
    "title": "Paper held a long and a short of one AI trader on one coin, which its rule forbids",

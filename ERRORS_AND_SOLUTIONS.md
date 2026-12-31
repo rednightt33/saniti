@@ -29141,6 +29141,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M1950 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the words told to the model beside a chart named FL903 `s3` (selling absorbed above the band) for the lower band. The same for "tembus ke bawah" and "breakout ke bawah" (I64 `s1`, up).
+- **Verified root cause:** `wordsIn` (`apps/screener-table/src/marks.ts`) takes the longest way of saying a word that stands in the question ("absorption menembus band") and strikes it out; the side said right after it is read by nobody.
+- **General class:** a word with two sides, listed under one of them, whose side the question says beside it.
+- **Solution, layer: the reader of the words.** The two sides of one thing are read from the list itself (`terms.json`): a way of saying one, with its side turned round, is a way of saying the other, and both are signals of one indicator. Such a word takes the side beside it ("... ke bawah", "... band bawah", "... di bawah band", "... lower band"). Today breakout and breakdown, and the two spikes of Absorption; a new pair is covered by being listed. PERMANENT.
+- **Does not cover:** a side of something else stays out of it on purpose ("breakout di bawah 1000", "pantul dari support ke atas"); of a list of stocks the model is not told of a word that is the indicator's own name, its dictionary tells it.
+
 ### M1949 — A card wider than its table: the lines of its rows ended short of the edge (found 2026-12-31 by the agent, on a picture of its own build; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** a narrow table of one stock by day under its head (logo, code, name, last price): the card was 334 px wide, the table 315, and every line between the rows ended 19 px before the right edge.
