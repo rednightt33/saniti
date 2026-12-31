@@ -24,6 +24,7 @@ KEY_HEADER = 'x-indicator-worker-key'
 PAPER = {'risk_pct': 2, 'max_leverage': 3}      # of one just added; the owner's to change
 COST_PCT, LEAST_REWARD = 0.1, 1.2               # as EDGE counts every strategy (apps/ai-gateway app/engine/replay.py)
 TITLE_MOST, COINS_MOST = 18, 20
+MOST_ROWS = 60                                  # a row a coin of each strategy: what the engine holds of them is of a memory every coin and every AI trader shares (apps/asset-indicator-worker/src/setups.ts, the same number)
 ENTERS_AFTER = 300                              # seconds after a close: the first candle a trade may go in at opens 5 minutes later, as in the count of its past
 COUNT_SECONDS, KEEP_COUNTED = 150, 24 * 3600
 COLUMNS = 'setup, trader, name, version, title, side, timeframe, hold_hours, entry, coins, figures, removed_at'
@@ -185,4 +186,7 @@ class Rules:
         for c in coins:
             if c not in figures or figures[c]['tier'] < 0:
                 raise invalid('coins', f'{c.split(":")[-1]} has too few trades on past candles, or is not counted yet.')
+        others = sum(len(q['coins']) for q in self.store.watched() if q['setup'] != rule['setup'])
+        if others + len(coins) > MOST_ROWS:
+            raise invalid('coins', f'Setups holds at most {MOST_ROWS} rows of the AI traders\' strategies, one a coin. {others} others stand on it now: choose fewer coins, or remove a strategy first.')
         return rule, coins, title, figures

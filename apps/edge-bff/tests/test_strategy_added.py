@@ -228,6 +228,13 @@ def test_the_window_adds_changes_and_takes_off(settings, store, worker, rules, j
             r = c.post(base, json={**new, **change}, headers=h)
             assert r.status_code == 422 and r.json()['error']['field'] == field, change
         assert c.post(base, json={**new, 'version': 9}, headers=h).status_code == 409 and db(store, 'SELECT 1 FROM edge_bff.strategy_added') == []
+        # the engine's memory is shared: no more rows than it can hold, the ones of a strategy that is changed counted once
+        many, held = [{'setup': 'ai_1', 'coins': [ETH] * (A.MOST_ROWS - 1)}, {'setup': 'ai_354', 'coins': [ETH, BTC]}], e.rules.store.watched
+        e.rules.store.watched = lambda: many
+        r = c.post(base, json=new, headers=h)
+        assert r.status_code == 422 and r.json()['error']['field'] == 'coins' and f'at most {A.MOST_ROWS} rows' in r.json()['error']['message'] and f'{A.MOST_ROWS - 1} others' in r.json()['error']['message']
+        assert e.rules.add({**new, 'coins': [ETH]})[1] == [ETH]
+        e.rules.store.watched = held
         assert c.post(base, json=new, headers=h).json() == {'setup': 'ai_354'}
         st = c.get('/api/strategy/v1/state').json()
         assert [(r['ticker'], r['name'], r['past']['all'][0]) for r in st['rows']] == [(ETH, 'Tembus 20 hari', 79), (HYPE, 'Tembus 20 hari', 8)] and st['settings']['setups']['ai_354'] == {'mode': 'paper', 'risk_pct': 1.5, 'max_leverage': 3}
@@ -272,6 +279,10 @@ def test_the_figures_are_those_the_ai_trader_page_counts():
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node runs the worker')
+def test_the_engine_holds_as_many_rows_as_may_be_added():
+    assert f'export const MOST_ROWS = {A.MOST_ROWS},' in (ROOT / 'apps/asset-indicator-worker/src/setups.ts').read_text()
+
+
 def test_the_real_engine_and_edge_bff_agree(engine, worker, rules, store):
     """The asset-indicator-worker's own answers on a made-up market, through the keeper and into what the page reads."""
     at = ROOT / 'apps/asset-indicator-worker'

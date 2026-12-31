@@ -88,7 +88,7 @@ try:
             extract(epoch FROM (SELECT min(n.created_at) FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version))::bigint AS until FROM ai_trader.strategy s WHERE s.entry IS NOT NULL""")}
     ids = sorted({t['strategy_id'] for t in told})
     say('TOLD', len(told), 'signals of', len(ids), 'versions')
-    both = only_ai = only_new = cannot = 0
+    both = only_ai = only_new = cannot = 0; missed = []
     of = lambda part: [{'id': f"ai_{v['strategy_id']}", 'version': v['version'], 'name': v['name'][:18], 'coins': (v['entry'].get('coins') or coins)[:20], 'entry': v['entry'], 'hours': v['hold_hours']} for v in part]      # noqa: E731
     for i in range(0, len(ids), 5):
         part = [versions[k] for k in ids[i:i + 5]]
@@ -98,16 +98,18 @@ try:
         for v in part:
             k, words = v['strategy_id'], [e for q, e in x['errors'].items() if q.endswith(f"|ai_{v['strategy_id']}")]
             theirs = {(t['ticker'], t['at']) for t in told if t['strategy_id'] == k and t['at'] > now - 6 * 86400}
-            ours = {(s['ticker'], s['t'] + 300) for s in x['signals'] if s['setup'] == f'ai_{k}' and v['since'] < s['t'] + 300 < (v['until'] or now - 900)}
+            # the first close an AI's rule is judged at is the newest one when it is saved
+            ours = {(s['ticker'], s['t'] + 300) for s in x['signals'] if s['setup'] == f'ai_{k}' and max(v['since'] - {'5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1D': 86400}[v['entry']['timeframe']], now - 6 * 86400) < s['t'] + 300 < (v['until'] or now - 900)}
             if words and not ours:
                 cannot += 1; say('CANNOT', k, v['name'], sorted(set(words))[:1]); continue
             both += len(theirs & ours); only_ai += len(theirs - ours); only_new += len(ours - theirs)
+            for t, a in sorted(ours - theirs):
+                near = [q for q in told if abs(q['at'] - a) <= 1800]; missed.append((k, t[7:], at(a), 'signals written of any rule within half an hour of it', len(near)))
             if theirs != ours:
                 say('DIFF', k, v['trader'], v['name'], v['version'], v['status'], v['entry']['timeframe'], 'saved', at(v['since']), 'both', len(theirs & ours), 'only AI', [(t[7:], at(a)) for t, a in sorted(theirs - ours)][:12], 'only new', [(t[7:], at(a)) for t, a in sorted(ours - theirs)][:12])
     say('SIGNALS', 'both', both, 'only AI', only_ai, 'only new', only_new, 'rules that cannot stand on Setups', cannot, '; RSS', memory(worker.pid), 'MB')
-    # how many rows it takes: the answer that ended the first run of this check (2026-12-31) was one of 20 rules on every coin
-    for n in (10, 20, 40):
-        exchange(of([versions[k] for k in ids[:n]]), now - 6 * 86400)
+    for q in missed:
+        say('MISSED', *q)
     say('HEARD', [x for x in heard if '"level":"error"' in x or '"level":"warn"' in x][:5])
 finally:
     worker.terminate()

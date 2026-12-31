@@ -12,7 +12,7 @@ import type { Item, Mark } from './catalog.ts';
 import { all, alongside, judge, ofContract, others, placeOf, PRICE as CLOSE, priceOf, reach, rings } from './alarm.ts';
 import type { Alarm, Past, Seen, Track } from './alarm.ts';
 import { compute, computing, yearBarsOf } from './compute.ts';
-import type { Input } from './compute.ts';
+import type { Input, Values } from './compute.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published, Reach } from './files.ts';
 import { join } from './live.ts';
@@ -133,9 +133,9 @@ export class Room {
   }
 
   /** the values of `items` on every candle held, computed for the question */
-  private values(c: Coin, f: Frame, items: readonly Item[]) {
+  private values(c: Coin, f: Frame, items: readonly Item[], read?: (x: Item, v: Values) => void) {
     const tf = f.tf, contract = items.some(x => x.source === 'contract') && c.rows.get(tf) ? this.contractOn(c, tf, f.bars, wholeOf(c, tf, f.bars, c.live!), c.live!).figures : null;
-    return compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published!.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, items);
+    return compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published!.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, items, read);
   }
   /** every candle held (or the `newest` alone) with the values of `keys` at its close, as columns, for a test of an idea on the past. Where older candles than those held exist, the first SETTLE are left out: a formula that
       began there does not have the value yet that the chart shows (README "How much history"). An output that is known a day after its candle is not in it: on its candle it would be the future */
@@ -203,8 +203,12 @@ export class Room {
     const got = this.values(c, f, [x]).values.get(x.key);
     for (const o of x.outs) { const n = this.wanted.get(`${x.key}.${o.k}`); if (n) side.tails.set(`${x.key}.${o.k}`, tailOf(got?.[o.k], end, n)) } return side.tails.get(key)!;
   }
-  /** every candle held of a coin and timeframe with the values of `items`, as a past is judged on; null: it is not read */
-  pastFor(ticker: string, tf: string, items: readonly Item[]): Past | null { const q = this.coins.get(ticker), f = q?.frames.get(tf); return !q || !f || !q.published ? null : { tf, bars: f.bars, values: this.values(q, f, items).values, from: settled(f), n: windowOf(tf) } }
+  /** every candle held of a coin and timeframe with the values of `items`, as a past is judged on; null: it is not read. `only`: of each item the outputs that are read, held as bare numbers: an indicator has up to thirty, and what
+      is held for as long as a rule is watched counts against the heap of every coin (ERRORS M1872) */
+  pastFor(ticker: string, tf: string, items: readonly Item[], only?: ReadonlyMap<string, ReadonlySet<string>>): Past | null {
+    const q = this.coins.get(ticker), f = q?.frames.get(tf); if (!q || !f || !q.published) return null; const kept = new Map<string, Values>();
+    const all = this.values(q, f, items, only && ((x, v) => { kept.set(x.key, Object.fromEntries([...only.get(x.key)!].filter(k => v[k]).map(k => [k, tailOf(v[k], v[k].length - 1, v[k].length)]))) })).values; return { tf, bars: f.bars, values: only ? kept : all, from: settled(f), n: windowOf(tf) };
+  }
   /** what those values depend on, the same two things as long as they are the same: the sheet of the candles and that of the contract. null: it is not read, or its candles have a hole */
   sides(ticker: string, tf: string): readonly [object, object | null] | null { const f = this.coins.get(ticker)?.frames.get(tf); return !f?.bars.t.length || f.gap ? null : [f.price, f.contract] }
   private rehearsing: Promise<unknown> = Promise.resolve();

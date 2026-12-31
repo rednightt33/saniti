@@ -12,7 +12,7 @@ import { itemOf } from '../src/catalog.ts';
 import { ruleOf, trades } from '../src/replay.ts';
 import type { Rule } from '../src/replay.ts';
 import { KEY_HEADER, makeServer } from '../src/server.ts';
-import { AT_TOUCH, Setups, spotsOf } from '../src/setups.ts';
+import { AT_TOUCH, MOST_ROWS, Setups, spotsOf } from '../src/setups.ts';
 import type { AskRule } from '../src/setups.ts';
 import { figures, named, sentence } from '../src/setup-words.ts';
 import { contractOf, KEY, walk } from './fakes.ts';
@@ -82,6 +82,20 @@ test('a signal is on the page until the next five minutes, with what was there w
   const a = await one(); assert.equal(a.rows[0].signal, true); assert.equal(a.rows[0].score, 100); assert.ok(a.rows[0].conditions.every((c: any) => c.met)); const sig = a.signals.at(-1); assert.equal(sig.t, close - STEP); assert.equal(sig.facts.active.length, r.entry.conditions.length);
   const wait = (await Q.exchange({ rules: [r], since: close, trades: [{ id: '1', ticker: A, setup: r.id, signal_t: sig.t, atr: sig.atr, extreme: sig.extreme, held: null }] }) as any).trades[0]; assert.deepEqual(wait, { id: '1' }, 'the candle it goes in at has not opened');
   q.set(close + STEP + 20); await q.look(); const b = await one(); assert.equal(b.rows[0].signal, false); assert.equal(b.signals.at(-1).t, close - STEP);
+});
+test('what it holds: of each coin and timeframe the outputs the table reads, computed once for all of its rules, and nothing of a strategy that left (ERRORS M1872)', async () => {
+  const Q = new Setups(s.room) as any, asked: string[] = [], real = s.room.pastFor.bind(s.room); (s.room as any).pastFor = (...x: any[]) => { asked.push(`${x[0]}|${x[1]}`); return (real as any)(...x) };
+  try {
+    const all_ = [...OFTEN, ...FIVE], x = await Q.exchange({ rules: all_, trades: [], since: now - 3 * DAY }); assert.deepEqual(x.errors, {}); assert.equal(asked.length, new Set(asked).size, 'one coin and timeframe computed twice'); assert.equal(Q.pasts.size, asked.length);
+    const series = () => [...Q.pasts.values()].flatMap((p: any) => [...p.past.values].flatMap(([k, v]: any) => Object.entries(v).map(([o, y]: any) => [`${p.past.tf} ${k}.${o}`, y]))); for (const [k, y] of series()) assert.ok(y instanceof Float64Array, k);
+    // an indicator has up to thirty outputs: only those a condition compares are held, the figure of its flag, its line, and the ATR
+    const compared = new Set(all_.flatMap(r => all((ruleOf({ id: r.id, entry: { ...r.entry, coins: null }, hours: r.hours }) as Rule).alarm).flatMap(c => [`${c.indicator}.${c.output}`, ...(c.than ? [`${c.than.indicator}.${c.than.output}`] : [])]))), beside = new Set(series().map(([k]) => k.split(' ')[1]).filter(k => !compared.has(k))); assert.ok(beside.size > 0 && beside.size <= 5, [...beside].join());
+    for (const r of Q.reads.values()) for (const g of r.read.gaps.values()) assert.ok(g.of.length <= 30 * DAY / TF_S['5m'] + 60);
+    const before = series().length; await Q.exchange({ rules: [OFTEN[0]], trades: [], since: now - 3 * DAY }); assert.equal(Q.pasts.size, 1); assert.equal(Q.reads.size, 1); assert.ok(before > 10);
+    // the same answer whoever asks beside it, and two that ask at once are answered in turn
+    const one = await Q.exchange({ rules: [FIVE[0]].map(r => ({ ...r, coins: [A] })), trades: [], since: now - 20 * DAY }), [two, three] = await Promise.all([0, 1].map(() => Q.exchange({ rules: all_.map(r => ({ ...r, coins: [A] })), trades: [], since: now - 20 * DAY }))); assert.deepEqual(two, three); assert.deepEqual(two.rows.find((r: any) => r.setup === FIVE[0].id), one.rows[0]);
+  } finally { (s.room as any).pastFor = real }
+  const full = Array.from({ length: MOST_ROWS / 2 }, (_, i) => ({ ...OFTEN[0], id: `r${i}`, coins: [A, BTC] })); assert.equal((await new Setups(s.room).exchange({ rules: full, trades: [], since: now })).rows.length, MOST_ROWS); await assert.rejects(new Setups(s.room).exchange({ rules: [...full, { ...OFTEN[0], coins: [A] }], trades: [], since: now }), /at most 60 rows/);
 });
 test('the door: a rule that cannot be followed says so and costs no other, a wrong question is refused', async () => {
   const server: http.Server = makeServer(KEY, s.room); await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok)); closers.push(() => { server.closeAllConnections(); return new Promise(ok => server.close(ok)) });

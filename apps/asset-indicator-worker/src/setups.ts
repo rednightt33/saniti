@@ -28,7 +28,8 @@ export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boole
 export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[]; active?: string[] }
 /** what the count of a past takes: 0.1% a side and no target nearer than it was tested with (apps/ai-gateway) */
 export const TERMS: Terms = { cost_pct: .1, least_reward: 0 };
-export const MOST_SETUPS = 60, MOST_COINS_OF_ONE = 20, SCORE_EVERY = 900, SCORE_SPAN = 86400;
+/** the rows of the table, one a coin of each strategy: what they hold comes out of the heap every coin of the worker shares (README.md "What it costs"; edge-bff refuses to add more, app/strategy_added.py) */
+export const MOST_ROWS = 60, SCORE_EVERY = 900, SCORE_SPAN = 86400;
 /** a question that cannot be answered as it stands */
 export class Wrong extends Error {}
 /** the others are answered between two rows: a rule on a coin takes some 50 ms when a candle closed */
@@ -39,7 +40,7 @@ export const AT_TOUCH = 'touch';
 /** a condition of the rule: its place in alarm.ts all(), the step it is of (0: the rule itself, 1: what comes before it, ...), its number on the page, and whether it is a trigger or must hold at the signal */
 interface Spot { q: number; c: Condition; d: number; n: number; active: boolean }
 /** one rule on one coin, as it stands on the candles there are */
-interface Read { ask: AskRule; coin: string; rule: Rule; a: Alarm; spots: Spot[]; b: Bars; five: Bars; pasts: Past[]; tracks: Track[]; atr: ArrayLike<Nn>; s: number; decimals: number; signals: number[]; /** the score every 15 minutes, kept while the candles are the same */ scores: Map<number, number>; gaps: Map<string, Float64Array> }
+interface Read { ask: AskRule; coin: string; rule: Rule; a: Alarm; spots: Spot[]; b: Bars; five: Bars; pasts: Past[]; tracks: Track[]; atr: ArrayLike<Nn>; s: number; decimals: number; signals: number[]; /** the score every 15 minutes, kept while the candles are the same */ scores: Map<number, number>; gaps: Map<string, { from: number; of: Float64Array }> }
 /** the rule at a moment: candle `p` of it, the running one (as if it closed at `price`) or the last closed; the judge of each step on it */
 interface Moment { p: number; T: number; price: number; judges: ReturnType<typeof judge>[]; closed: boolean }
 
@@ -67,29 +68,42 @@ function running(t: Track, c: Condition, own: boolean, p: number, bar: Record<'o
     ...(t.than ? { than: { ...t.than, raw: (ind: string, k: string | null, j: number) => j !== p ? t.than!.raw(ind, k, j) : t.than!.raw(ind, k, p - 1) } } : {}) };
 }
 
+/** what is read of each coin and timeframe (`coin|timeframe`): its indicators, and of each the outputs */
+type Wanted = Map<string, Map<string, Set<string>>>;
+function want(to: Wanted, id: string, key: string, ...outs: (string | null | undefined)[]): void { let of = to.get(id); if (!of) to.set(id, of = new Map()); if (key === PRICE) return; let o = of.get(key); if (!o) of.set(key, o = new Set()); for (const k of outs) if (k) o.add(k) }
+/** all a rule reads on a coin: what its conditions compare, the figure a flag is of, the line a distance is from, and its ATR */
+function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
+  want(to, `${coin}|${a.timeframe}`, ATR, 'atr');
+  for (const c of all(a)) { const p = placeOf(a, c, coin), o = `${c.indicator}.${c.output}`; want(to, `${p.ticker}|${p.tf}`, c.indicator, c.output, FLAG_OF[o]?.[0], LINE_OF[o]); if (c.than) want(to, `${c.than.ticker ?? p.ticker}|${p.tf}`, c.than.indicator, c.than.output) }
+  return to;
+}
+
+interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
 export class Setups {
   private readonly room: Room; private readonly reads = new Map<string, { sides: (object | null)[]; read: Read }>();
-  private readonly pasts = new Map<string, { sides: readonly [object, object | null]; keys: Set<string>; past: Past }>();
+  private readonly pasts = new Map<string, { sides: readonly [object, object | null]; of: Map<string, Set<string>>; past: Past }>();
+  /** what the whole table reads: a coin and timeframe is computed once for all of its rules */
+  private wanted: Wanted = new Map(); private last: Promise<unknown> = Promise.resolve();
   constructor(room: Room) { this.room = room }
 
-  /** every candle held of a coin and timeframe with the values the rules read of it, computed anew when one of them closed or another indicator is asked for */
-  private past(ticker: string, tf: string, keys: readonly string[]): Past | null {
-    const id = `${ticker}|${tf}`, sides = this.room.sides(ticker, tf), had = this.pasts.get(id); if (!sides) return null;
-    if (had && had.sides[0] === sides[0] && had.sides[1] === sides[1] && keys.every(k => had.keys.has(k))) return had.past;
-    const want = new Set([...(had?.keys ?? []), ...keys]), past = this.room.pastFor(ticker, tf, [...want].map(k => itemOf(k)!) as Item[]); if (!past) return null; this.pasts.set(id, { sides, keys: want, past }); return past;
+  /** every candle held of a coin and timeframe with the values the table reads of it, computed anew when one of them closed or another output is asked for */
+  private past(id: string, reads: Map<string, Set<string>>): Past | null {
+    const [ticker, tf] = id.split('|'), sides = this.room.sides(ticker, tf), had = this.pasts.get(id); if (!sides) return null;
+    if (had && had.sides[0] === sides[0] && had.sides[1] === sides[1] && [...reads].every(([k, outs]) => { const o = had.of.get(k); return o && [...outs].every(x => o.has(x)) })) return had.past;
+    const one: Wanted = new Map([[id, new Map()]]); for (const q of [this.wanted.get(id), reads]) for (const [k, outs] of q ?? []) want(one, id, k, ...outs);
+    const of = one.get(id)!, past = this.room.pastFor(ticker, tf, [...of.keys()].map(k => itemOf(k)!) as Item[], of); if (!past) return null; this.pasts.set(id, { sides, of, past }); return past;
   }
   /** the rule on the coin, or the words of why it cannot be read. `back`: signals are read from this moment on */
   read(ask: AskRule, coin: string, back: number): Read | string {
     const rule = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
-    const a = rule.alarm, need = new Map<string, Set<string>>(), put = (ticker: string, tf: string, key: string) => { const k = `${ticker}|${tf}`; if (!need.has(k)) need.set(k, new Set()); if (key !== PRICE) need.get(k)!.add(key) }; put(coin, a.timeframe, ATR);
-    for (const c of all(a)) { const p = placeOf(a, c, coin); put(p.ticker, p.tf, c.indicator); if (c.than) put(c.than.ticker ?? p.ticker, p.tf, c.than.indicator) }
+    const a = rule.alarm, need = readsOf(a, coin);
     const five = this.room.coins.get(coin)?.frames.get('5m'); if (!five?.bars.t.length) return `${coin.split(':').pop()} is not read right now.`;
     const sides = [...need].flatMap(([k]) => { const [t, tf] = k.split('|'); return this.room.sides(t, tf) ?? [null, null] }), id = `${ask.id}|${ask.version}|${coin}`, had = this.reads.get(id);
     if (had && had.sides.length === sides.length && had.sides.every((x, i) => x === sides[i])) { had.read.ask = ask; had.read.five = five.bars; return had.read }
-    const held = new Map<string, Past>(); for (const [k, keys] of need) { const [t, tf] = k.split('|'), p = this.past(t, tf, [...keys]); if (!p) return `${t.split(':').pop()} has no ${tf} candles right now.`; held.set(k, p) }
+    const held = new Map<string, Past>(); for (const [k, outs] of need) { const [t, tf] = k.split('|'), p = this.past(k, outs); if (!p) return `${t.split(':').pop()} has no ${tf} candles right now.`; held.set(k, p) }
     const own = held.get(`${coin}|${a.timeframe}`)!, b = own.bars, s = TF_S[a.timeframe], pasts = all(a).map(c => { const p = placeOf(a, c, coin), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past });
-    const first = Math.max(own.from, closedBy(b.t, s, back) - 2), signals = rings(a, b, pasts, first, 0).at.filter(t => t > back);
-    const read: Read = { ask, coin, rule, a, spots: spotsOf(a), b, five: five.bars, pasts, tracks: all(a).map((c, k) => trackOf(c, pasts[k], b, s)), atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
+    const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back);
+    const read: Read = { ask, coin, rule, a, spots: spotsOf(a), b, five: five.bars, pasts, tracks, atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
     this.reads.set(id, { sides, read }); return read;
   }
 
@@ -119,8 +133,8 @@ export class Setups {
   private near(r: Read, m: Moment, x: Spot, met: boolean, setup: number): number {
     if (met) return 1; const base = steps(r.a).slice(0, x.d).reduce((n, s) => n + s.conditions.flatMap(either).length, 0), j = m.judges[x.d], q = x.q - base, k = this.spot(r, m, x), one = this.gap(r, j, x, q, k, setup), lag = x.c.than?.setup ? m.p - setup : 0;
     if (!Number.isFinite(one)) return 0; const id = `${x.q}|${lag}`; let all_ = r.gaps.get(id), n = r.pasts[x.q].bars.t.length;
-    if (!all_) { const own = judge(from(r.a, x.d), r.tracks.slice(base)), W = windowOf(r.pasts[x.q].tf); all_ = new Float64Array(n).fill(NaN); for (let i = Math.max(1, n - W - 30 - lag); i < n; i++) all_[i] = this.gap(r, own, x, q, i, i - lag); r.gaps.set(id, all_) }
-    const last = Math.min(k, n - 1), W = windowOf(r.pasts[x.q].tf), over = one <= 0; let far = 0, seen = 0; for (let i = Math.max(1, last - W + 1); i <= last; i++) { const g = all_[i]; if (Number.isNaN(g)) continue; seen++; if (over ? g <= one : g > one) far++ }
+    if (!all_) { const own = judge(from(r.a, x.d), r.tracks.slice(base)), i0 = Math.max(1, n - windowOf(r.pasts[x.q].tf) - 30 - lag); all_ = { from: i0, of: Float64Array.from({ length: Math.max(0, n - i0) }, (_, i) => this.gap(r, own, x, q, i0 + i, i0 + i - lag)) }; r.gaps.set(id, all_) }
+    const last = Math.min(k, n - 1), W = windowOf(r.pasts[x.q].tf), over = one <= 0; let far = 0, seen = 0; for (let i = Math.max(all_.from, last - W + 1); i <= last; i++) { const g = all_.of[i - all_.from]; if (Number.isNaN(g)) continue; seen++; if (over ? g <= one : g > one) far++ }
     const share = seen ? far / seen : 0; return Math.min(.99, over ? crosses(x.c) ? .5 * (1 - share) : .99 : share);
   }
 
@@ -193,11 +207,14 @@ export class Setups {
     return { ticker: coin, symbol: i?.symbol ?? coin.split(':').pop(), name: i?.name ?? coin, pair: i?.pair ?? '', venue: i?.venue ?? '', decimals: price === null ? 2 : decimalsOf(f!.bars.c[n]), candle_t: n >= 0 ? f!.bars.t[n] : null, heard_t: n >= 0 ? Math.max(f!.bars.t[n], (c!.live?.through ?? 0) - STEP) : null, first_t: n >= 0 ? f!.bars.t[0] : null, price, forming: null, live: !!f && !f.gap && !c!.error, error: c ? c.error : 'it is not read' };
   }
   /** every row, the signals of the closes since `since`, and what became of the running trades */
-  async exchange(body: any): Promise<{ tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }> {
-    const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || rules.length > MOST_SETUPS || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins) || r.coins.length > MOST_COINS_OF_ONE)) throw new Wrong(`rules is a list of at most ${MOST_SETUPS}, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.`);
+  exchange(body: any): Promise<Answer> { const run = this.last.then(() => this.answer(body)); this.last = run.catch(() => {}); return run }       // one at a time: a caller that no longer waits asks again
+  private async answer(body: any): Promise<Answer> {
+    const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins))) throw new Wrong('rules is a list, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.');
+    const many = rules.reduce((n, r) => n + r.coins.length, 0); if (many > MOST_ROWS) throw new Wrong(`The rules stand on ${many} coins together; the table holds at most ${MOST_ROWS} rows.`);
     const rows: unknown[] = [], signals: unknown[] = [], errors: Record<string, string> = {}, coins = new Set([...rules.flatMap(r => r.coins), ...trades.map(t => t.ticker)]), live = new Set<string>();
+    this.wanted = new Map(); for (const ask of rules) { const r = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
-    for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k);
+    for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
     return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => this.follow(t, rules.find(r => r.id === t.setup))), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
