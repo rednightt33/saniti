@@ -6,7 +6,7 @@
    those trades (tests/setups.test.ts holds the two together).
 
    What a row shows between two closes is how it would stand if the candle that runs now closed at this price: the prices of that candle are the coin's 5 minutes so far, every indicator stands where it closed last. */
-import { all, either, judge, others, placeOf, PRICE, priceOf, rings, steps, trackOf } from './alarm.ts';
+import { all, either, judge, ofContract, others, placeOf, PRICE, priceOf, rings, steps, trackOf } from './alarm.ts';
 import type { Alarm, Condition, Past, Setup, Track } from './alarm.ts';
 import { STEP, TF_S, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -15,6 +15,7 @@ import type { Item } from './catalog.ts';
 import { place, pointAt } from './relative.ts';
 import { ATR, laid, ruleOf } from './replay.ts';
 import type { Rule, Terms } from './replay.ts';
+import { contractRead, WAIT_S } from './room.ts';
 import type { Room } from './room.ts';
 import { figures, FLAG_OF, flagEdge, LINE_OF, named, out, sentence, span } from './setup-words.ts';
 
@@ -78,13 +79,16 @@ function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
   return to;
 }
 
-interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; contracts: Record<string, Nn>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+/** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1914) */
+const ruled = (ask: AskRule): ReturnType<typeof ruleOf> => { try { return ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }) } catch (e) { return `It cannot be read: ${(e as Error).message}` } };
 export class Setups {
   private readonly room: Room; private readonly reads = new Map<string, { sides: (object | null)[]; /** its signals are read from here on */ back: number; read: Read }>();
   private readonly pasts = new Map<string, { sides: readonly [object, object | null]; of: Map<string, Set<string>>; past: Past }>();
   /** what the whole table reads: a coin and timeframe is computed once for all of its rules */
   private wanted: Wanted = new Map(); private last: Promise<unknown> = Promise.resolve();
-  constructor(room: Room) { this.room = room }
+  private readonly clock: () => number;
+  constructor(room: Room, clock = () => Date.now() / 1000) { this.room = room; this.clock = clock }
 
   /** every candle held of a coin and timeframe with the values the table reads of it, computed anew when one of them closed or another output is asked for */
   private past(id: string, reads: Map<string, Set<string>>): Past | null {
@@ -95,16 +99,19 @@ export class Setups {
   }
   /** the rule on the coin, or the words of why it cannot be read. `back`: signals are read from this moment on */
   read(ask: AskRule, coin: string, back: number): Read | string {
-    const rule = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
+    const rule = ruled(ask); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
     const a = rule.alarm, need = readsOf(a, coin);
     const five = this.room.coins.get(coin)?.frames.get('5m'); if (!five?.bars.t.length) return `${coin.split(':').pop()} is not read right now.`;
     const sides = [...need].flatMap(([k]) => { const [t, tf] = k.split('|'); return this.room.sides(t, tf) ?? [null, null] }), id = `${ask.id}|${ask.version}|${coin}`, had = this.reads.get(id);
     if (had && had.back <= back && had.sides.length === sides.length && had.sides.every((x, i) => x === sides[i])) { had.read.ask = ask; had.read.five = five.bars; return had.read }
     const held = new Map<string, Past>(); for (const [k, outs] of need) { const [t, tf] = k.split('|'), p = this.past(k, outs); if (!p) return `${t.split(':').pop()} has no ${tf} candles right now.`; held.set(k, p) }
     const own = held.get(`${coin}|${a.timeframe}`)!, b = own.bars, s = TF_S[a.timeframe], pasts = all(a).map(c => { const p = placeOf(a, c, coin), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past });
-    const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back);
+    const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), T = b.t.at(-1)! + s;
+    // another coin, or a longer timeframe, whose candle closes at this moment too and is not computed yet: the close is judged when it is (Room.check does the same), not on the candle before it (ERRORS M1909)
+    const waits = [...held.values()].some(p => { const w = TF_S[p.tf]; return p.bars.t.at(-1)! + w < Math.floor(T / w) * w }) && Math.max(...[...this.room.coins.values()].map(c => c.readAt)) < (T + WAIT_S) * 1000;
+    const signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back && !(waits && t === T));
     const read: Read = { ask, coin, rule, a, spots: spotsOf(a), b, five: five.bars, pasts, tracks, atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
-    this.reads.set(id, { sides, back, read }); return read;
+    if (waits) this.reads.delete(id); else this.reads.set(id, { sides, back, read }); return read;
   }
 
   /** the rule at the moment T: the candle that runs then, or with `closed` the one that had closed last. `price`: of that moment, else the close of the 5 minutes before it */
@@ -176,7 +183,7 @@ export class Setups {
     const now = this.now(r.coin), T = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), signal = r.signals.at(-1) === T, m = this.moment(r, T, signal, signal ? undefined : now.price), x = this.told(r, m), scores: { t: number; v: number }[] = [];
     for (let t = Math.ceil((T - SCORE_SPAN) / SCORE_EVERY) * SCORE_EVERY; t < T; t += SCORE_EVERY) { let v = r.scores.get(t); if (v === undefined) { const rang = r.signals.includes(t); v = closedBy(r.b.t, r.s, t) < windowOf(r.a.timeframe) / 2 ? 0 : rang ? 100 : this.told(r, this.moment(r, t)).score; r.scores.set(t, v) } scores.push({ t, v }) }
     for (const t of r.scores.keys()) if (t < T - SCORE_SPAN) r.scores.delete(t); scores.push({ t: T, v: x.score });
-    return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours };
+    return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours, /** the coins whose contract it reads: without its figures it gives no signal */ contracts: [...new Set(all(r.a).flatMap(either).flatMap(c => [ofContract(c) ? c.ticker ?? r.coin : null, c.than && ofContract(c.than) ? c.than.ticker ?? c.ticker ?? r.coin : null]).filter((t): t is string => !!t))] };
   }
 
   /* ---- signals and trades ---- */
@@ -185,28 +192,25 @@ export class Setups {
     return { ticker: r.coin, setup: r.ask.id, version: r.ask.version, side: r.rule.up > 0 ? 'long' : 'short', t: close - STEP, close: r.b.c[i], /** the price the distance of the stop was taken at: `follow` reads it */ extreme: r.b.c[i], atr, dist_pct: Math.round(p.dist_pct * 1e4) / 1e4, too_far: false, facts: this.facts(r, m, x) };
   }
   /** what became of a paper trade: where it went in, and where the prices ended it */
-  private follow(t: AskTrade, ask: AskRule | undefined): { id: string; entry?: object; end?: object; error?: string } {
-    const f = this.room.coins.get(t.ticker)?.frames.get('5m')?.bars; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
+  private follow(t: AskTrade, ask: AskRule | undefined): { id: string; by?: number; none?: true; entry?: object; end?: object; error?: string } {
+    const frame = this.room.coins.get(t.ticker)?.frames.get('5m'), f = frame?.bars; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined; const runs = frame!.next;
     if (!h) {
-      const rule = ask && ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
-      const go = t.signal_t + 2 * STEP, i = closedBy(f.t, 1, go) + 1; if (i >= f.t.length && !(f.t.at(-1)! + STEP >= go)) return { id: t.id };        // the first candle that opens 5 minutes after the close or later
-      const open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : null; if (!open) return { id: t.id };
+      const rule = ask && ruled(ask); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
+      const go = t.signal_t + 2 * STEP, by = goesInBy(t, TF_S[rule.alarm.timeframe]), i = closedBy(f.t, 1, go) + 1;        // the first candle that opens 5 minutes after the close or later: its open is known while it still runs (ERRORS M1928)
+      const open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : runs && runs.t >= go ? { t: runs.t, price: runs.o } : null; if (!open) return { id: t.id, by }; if (open.t >= by) return { id: t.id, by, none: true };
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
       h = { side: rule.up > 0 ? 'long' : 'short', entry_t: open.t, stop, target, until: open.t + rule.hours * 3600 }; entry = { t: open.t, price: open.price, stop, target, emergency: null, until: h.until, close_tf: AT_TOUCH, dist_pct: Math.abs(open.price - stop) / open.price * 100, too_far: false };
     }
-    const u = h.side === 'long' ? 1 : -1, from = closedBy(f.t, 0, h.entry_t); if (from < 0 || f.t[from] !== h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'the candle it went in at is not held any more' };
-    for (let j = from; j < f.t.length; j++) {
-      const o = f.o[j], worst = u > 0 ? f.l[j] : f.h[j], best = u > 0 ? f.h[j] : f.l[j], late = f.t[j] >= h.until, done = (price: number, why: string, at = f.t[j] + STEP) => ({ id: t.id, ...(entry ? { entry } : {}), end: { t: at, price, why } });
-      if (j > from && u * (o - h.stop) <= 0) return done(o, 'stop', late ? f.t[j] : undefined); if (j > from && u * (o - h.target) >= 0) return done(o, 'target', late ? f.t[j] : undefined); if (j > from && late) return done(o, 'time', f.t[j]);
-      if (u * (worst - h.stop) <= 0) return done(h.stop, 'stop'); if (u * (best - h.target) >= 0) return done(h.target, 'target');
-    }
-    return { id: t.id, ...(entry ? { entry } : {}) };
+    const told = { id: t.id, ...(entry ? { entry } : {}) }; if (h.entry_t < f.t[0]) return { ...told, error: 'the candle it went in at is not held any more' };
+    // where a later publication has no candle for the one it went in at, the trade is followed on those after it (ERRORS M1907)
+    for (let j = closedBy(f.t, 1, h.entry_t) + 1; j < f.t.length; j++) { const end = endedIn(h, { t: f.t[j], o: f.o[j], h: f.h[j], l: f.l[j] }, null); if (end) return { ...told, end } }
+    const end = runs && runs.t > f.t.at(-1)! && runs.t >= h.entry_t ? endedIn(h, runs, this.clock()) : null; return end ? { ...told, end } : told;
   }
 
   /* ---- the answers ---- */
   private ticker(coin: string) {
     const c = this.room.coins.get(coin), i = c?.published?.instrument, f = c?.frames.get('5m'), n = (f?.bars.t.length ?? 0) - 1, price = n >= 0 ? f!.forming ?? f!.bars.c[n] : null;
-    return { ticker: coin, symbol: i?.symbol ?? coin.split(':').pop(), name: i?.name ?? coin, pair: i?.pair ?? '', venue: i?.venue ?? '', decimals: price === null ? 2 : decimalsOf(f!.bars.c[n]), candle_t: n >= 0 ? f!.bars.t[n] : null, heard_t: n >= 0 ? Math.max(f!.bars.t[n], (c!.live?.through ?? 0) - STEP) : null, first_t: n >= 0 ? f!.bars.t[0] : null, price, forming: null, live: !!f && !f.gap && !c!.error, error: c ? c.error : 'it is not read' };
+    return { ticker: coin, symbol: i?.symbol ?? coin.split(':').pop(), name: i?.name ?? coin, pair: i?.pair ?? '', venue: i?.venue ?? '', /** none while no candle of it is held: two would write a coin under a cent as 0.00 */ decimals: price === null ? null : decimalsOf(f!.bars.c[n]), candle_t: n >= 0 ? f!.bars.t[n] : null, heard_t: n >= 0 ? Math.max(f!.bars.t[n], (c!.live?.through ?? 0) - STEP) : null, first_t: n >= 0 ? f!.bars.t[0] : null, price, forming: null, live: !!f && !f.gap && !c!.error, error: c ? c.error : 'it is not read' };
   }
   /** every row, the signals of the closes since `since`, and what became of the running trades */
   exchange(body: any): Promise<Answer> { const run = this.last.then(() => this.answer(body)); this.last = run.catch(() => {}); return run }       // one at a time: a caller that no longer waits asks again
@@ -214,10 +218,10 @@ export class Setups {
     const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins))) throw new Wrong('rules is a list, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.');
     const many = rules.reduce((n, r) => n + r.coins.length, 0); if (many > MOST_ROWS) throw new Wrong(`The rules stand on ${many} coins together; the table holds at most ${MOST_ROWS} rows.`);
     const rows: unknown[] = [], signals: unknown[] = [], errors: Record<string, string> = {}, coins = new Set([...rules.flatMap(r => r.coins), ...trades.map(t => t.ticker)]), live = new Set<string>();
-    this.wanted = new Map(); for (const ask of rules) { const r = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
+    this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => this.follow(t, rules.find(r => r.id === t.setup))), errors, coins: [...this.room.coins.keys()] };
+    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, /** of every coin whose contract a row reads: the open of the newest 5 minutes whose readings came */ contracts: Object.fromEntries([...new Set((rows as { contracts: string[] }[]).flatMap(r => r.contracts))].map(t => [t, contractRead(this.room.coins.get(t))])), coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {
@@ -257,5 +261,14 @@ export class Setups {
 }
 /** the lowest or highest of `n` candles up to candle k: [its candle, the price] */
 function priceBound(b: Bars, output: string | null, o: { how: string; n: number }, k: number): [number, number] | null { let at = -1; for (let i = Math.max(0, k - o.n + 1); i <= k; i++) { const v = priceOf(b, output, i); if (v !== null && (at < 0 || (o.how === 'min' ? v < priceOf(b, output, at)! : v > priceOf(b, output, at)!))) at = i } return at < 0 ? null : [at, priceOf(b, output, at)!] }
+/** the moment a trade has to be in by: the count of the past leaves out one whose coin nobody traded for a whole candle of its rule after the close (replay.ts `followed`) */
+const goesInBy = (t: AskTrade, s: number): number => t.signal_t + STEP + Math.max(s, 2 * STEP);
+/** how a candle of 5 minutes ends a trade, or null; the stop first where it reached both. `now`: the candle still runs. Then only what none of its later prices can change ends the trade: its open, or its stop. Its target waits for the close, for the
+    same candle may reach the stop yet, and the trade would end otherwise than on the candles that are over (ERRORS M1918) */
+function endedIn(h: { side: 'long' | 'short'; entry_t: number; stop: number; target: number; until: number }, k: { t: number; o: number; h: number; l: number }, now: number | null): { t: number; price: number; why: string } | null {
+  const u = h.side === 'long' ? 1 : -1, over = now === null ? k.t + STEP : Math.floor(Math.min(k.t + STEP, Math.max(now, k.t))), late = k.t >= h.until;
+  if (k.t > h.entry_t) { const at = late ? k.t : over; if (u * (k.o - h.stop) <= 0) return { t: at, price: k.o, why: 'stop' }; if (u * (k.o - h.target) >= 0) return { t: at, price: k.o, why: 'target' }; if (late) return { t: k.t, price: k.o, why: 'time' } }
+  if (u * ((u > 0 ? k.l : k.h) - h.stop) <= 0) return { t: over, price: h.stop, why: 'stop' }; return now === null && u * ((u > 0 ? k.h : k.l) - h.target) >= 0 ? { t: over, price: h.target, why: 'target' } : null;
+}
 /** every coin a rule reads beside its own */
-export const alsoReads = (ask: AskRule): string[] => { const r = ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); return typeof r === 'string' ? [] : others(r.alarm) };
+export const alsoReads = (ask: AskRule): string[] => { const r = ruled(ask); return typeof r === 'string' ? [] : others(r.alarm) };

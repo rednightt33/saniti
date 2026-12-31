@@ -48,4 +48,7 @@ def pooled(figures, coins):
         return None
     known = [p['sums'] for p in parts if p.get('sums')]
     whole = [sum(v) for v in zip(*known)] if len(known) == len(parts) else None
-    return {'trades': n, 'win_rate': sum(p['all'][0] * p['all'][1] for p in parts) / n, 'avg_win': None, 'avg_loss': None, 'expectancy': whole[1] / whole[0] if whole and whole[0] else None, 'profit_factor': whole[3] / whole[4] if whole and whole[4] else None}
+    # the profit factor of a coin stored without its sums comes from its averages; what it made in R is not known, and then the strategy's is not told
+    of = lambda p, k, i, part: p['sums'][k] if p.get('sums') else p['all'][0] * part(p['all'][1] / 100) * abs(p['all'][i] or 0)      # noqa: E731
+    won, lost = sum(of(p, 3, 2, lambda w: w) for p in parts), sum(of(p, 4, 3, lambda w: 1 - w) for p in parts)
+    return {'trades': n, 'win_rate': sum(p['all'][0] * p['all'][1] for p in parts) / n, 'avg_win': None, 'avg_loss': None, 'expectancy': whole[1] / whole[0] if whole and whole[0] else None, 'profit_factor': won / lost if lost else None}

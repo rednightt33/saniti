@@ -13,7 +13,7 @@ import { join } from './live.ts';
 import type { Forming, LiveRow } from './live.ts';
 import { loadBook } from './setups.ts';
 import type { Book } from './setups.ts';
-import { end, held, plan } from './trades.ts';
+import { end, endNow, held, plan } from './trades.ts';
 import type { Held } from './trades.ts';
 import { barsOut, chart, row, signalOut } from './view.ts';
 import type { Row } from './view.ts';
@@ -93,7 +93,7 @@ export class Room {
     }
     // the history must reach back to the entry: a hole before it would hide an end
     if (b.t[0] > h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'its entry is older than the candles read' };
-    const e = end(b, h); return { id: t.id, ...(entry ? { entry } : {}), ...(e ? { end: e } : {}) };
+    const e = end(b, h) ?? (w.forming && !w.gap && w.forming.t > last(b) ? endNow(w.forming, h, Date.now() / 1000) : null); return { id: t.id, ...(entry ? { entry } : {}), ...(e ? { end: e } : {}) };
   }
   /** the candles of a chart, and one setup's panes over them; `to`: the moment they end (an old trade), else the newest */
   private window(ticker: string, to: number | null) {

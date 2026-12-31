@@ -19,7 +19,7 @@ export interface CondRow { n: number; name: string; rule: string; met: boolean; 
   /** no trigger: it must hold on the signal's own candle (UD991) */ active?: true;
   /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
 /** `stage`: the triggers met in order; of conditions that hold together, how many hold */
-export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null;
+export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null; /** the longest a trade is held */ hours: number;
   conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
 export interface Facts { from: number | null; to: number | null; marks: Mark[]; segs: Seg[]; met: { name: string; t: number }[];
   /** the conditions that were active on the signal's candle, by name; absent from a setup without one */ active?: string[] }
@@ -68,7 +68,7 @@ export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length 
     return v;
   });
   return { ticker, setup: setup.id, name: setup.name, side: setup.side, order: setup.order, stage: seq ? k : r.k, score: scoreAt(c, r, i), signal, left_s: seq && g && k >= 1 && !signal ? Math.max(0, expiry(c, g) - now) : null, conditions,
-    scores: scores(c, r, i), plan: signal ? plan(c, r.signals[r.signals.length - 1].extreme, atrAt(c, i), b.c[i]) : seq && g && k >= 1 ? plan(c, g.extreme, atrAt(c, i), b.c[i]) : null };
+    hours: setup.hold_hours, scores: scores(c, r, i), plan: signal ? plan(c, r.signals[r.signals.length - 1].extreme, atrAt(c, i), b.c[i]) : seq && g && k >= 1 ? plan(c, g.extreme, atrAt(c, i), b.c[i]) : null };
 }
 
 /** a condition's name in a list of steps: its indicator and timeframe, as the table names it */
