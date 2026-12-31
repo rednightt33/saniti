@@ -136,7 +136,7 @@ def test_a_short_is_sold_five_minutes_after_the_close_and_ends_at_its_price(engi
     step(worker, engine)
     t, = trades(store)
     assert (t['status'], t['entry'], t['stop'], t['target'], t['emergency'], t['close_tf']) == ('open', 50, 50.5, 47.5, None, 'touch') and t['size_usd'] == 2000 and t['risk_usd'] == 20
-    assert [p['name'] for _, p in told] == ['Long terjebak: sell signal'] and told[0][1]['text'].startswith('Paper sold short at 50.00\nStop 50.50 (+1.0%)\nTarget 47.50 (−5.0%)\nSize $2,000, risk $20\nTime limit ')
+    assert [p['name'] for _, p in told] == ['Long terjebak: sell signal'] and told[0][1]['text'].startswith('Paper sold short at 50.00 (28 Dec 11:05 WIB)\nStop 50.50 (+1.0%)\nTarget 47.50 (−5.0%)\nSize $2,000, risk $20\nTime limit ')
     rules.price = 49.0
     engine.once()
     o, = engine.state()['running']
@@ -170,7 +170,61 @@ def test_one_engine_away_leaves_the_other_at_work(engine, worker, rules, store, 
     assert {r['ticker']: r['setups'] for r in db(store, 'SELECT ticker, setups FROM edge_bff.strategy_engine')} == since and n.state()['rows'] == []
     rules.down, worker.down = False, True
     engine.once()
-    assert {t['setup']: t['status'] for t in trades(store)}['ai_354'] == 'open' and sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine runs again') == ['BTC', 'CVX', 'ETH']
+    # twenty minutes later its price has passed: not bought at it now, and said (ERRORS M1880)
+    t = next(t for t in trades(store) if t['setup'] == 'ai_354')
+    assert (t['status'], t['skipped_for'], t['entry']) == ('skipped', 'late', None) and [p['text'] for _, p in told if p['name'] == 'Tembus 20 hari: buy signal'][-1] == 'Paper did not buy: it was read more than 10 minutes late, its entry was at 28 Dec 11:05 WIB.'
+    assert sorted(p['ticker'] for _, p in told if p['name'] == 'Strategy engine runs again') == ['BTC', 'CVX', 'ETH']
+
+
+def test_a_coin_two_engines_read_follows_the_one_that_goes_on(engine, worker, rules, store, told):
+    """The strategy-worker reads HYPE too: its silence froze the price of an AI trade of HYPE, said that it had stopped, and changed the digits HYPE is written with (ERRORS M1881)."""
+    db(store, "UPDATE edge_bff.strategy_added SET coins = %s, figures = figures || %s WHERE setup = 'ai_354'", [HYPE, ETH], json.dumps({HYPE: fig(60, .2)}))
+    engine.once()
+    db(store, "UPDATE edge_bff.strategy_engine SET setups = setups || jsonb_build_object('ai_354:1', %s::bigint) WHERE ticker = %s", T0 - 86400, HYPE)
+    rules.signal('ai_354', HYPE)
+    engine.once()
+    step(worker, engine, 2)
+    hype = lambda: next(t for t in engine.state()['tickers'] if t['ticker'] == HYPE)      # noqa: E731
+    first = hype()
+    assert trades(store)[-1]['status'] == 'open' and first['price'] == 100 and not first['stopped'] and 'engines' not in first, 'the first engine tells of it while it answers'
+    worker.down, rules.price = True, 55.0
+    step(worker, engine)
+    s = engine.state()
+    assert hype()['price'] == 55 and s['running'][0]['price'] == 55 and round(s['running'][0]['result_pct'], 6) == 9.8 and hype()['decimals'] == first['decimals']
+    step(worker, engine, 4)
+    t = hype()
+    assert t['stopped'] and t['waits'] == ['Merah A', 'Merah C', 'Merah D', 'Merah E'] and not next(t for t in engine.state()['tickers'] if t['ticker'] == ETH)['stopped']
+    note, = [p for _, p in told if p['name'] == 'Strategy engine stopped']
+    assert note['ticker'] == 'HYPE' and 'No new signal of Merah A, Merah C, Merah D, Merah E is read' in note['text']
+
+
+def test_a_strategy_taken_off_keeps_its_name_and_its_digits_in_the_history(engine, worker, rules, store):
+    rules.price = 3.9e-6
+    rules.signal('ai_336', CVX, 'short', dist=1.0)
+    engine.once()
+    step(worker, engine, 2)
+    engine.rules.store.remove('ai_336')
+    engine.once()
+    o, = engine.state()['running']
+    assert (o['name'], o['setup']) == ('Long terjebak', 'ai_336')
+    rules.ends['ai_336'] = {'t': worker.candle + 300, 'price': 3.7e-6, 'why': 'target'}
+    engine.once()
+    step(worker, engine)
+    assert 'ai_336' not in {q['id'] for q in engine.got['setups']} and CVX not in {t['ticker'] for t in engine.got['tickers']} and engine.rules.store.titles()['ai_336'] == 'Long terjebak'
+    t = S.trade_out(engine.trades.over()[0], engine.rules.store.titles(), {})
+    assert t['name'] == 'Long terjebak' and t['decimals'] == 9 and [S.decimals_of(p) for p in (50000, 65.5, .7003, 3.9e-6)] == [2, 3, 4, 9]
+
+
+def test_a_price_that_is_due_is_asked_for_at_once(engine, worker, rules):
+    assert not engine.due()
+    rules.signal('ai_354', ETH)
+    engine.once()
+    worker.now -= 20                                  # the clock of the engine stands 20 s after the worker's
+    assert not engine.due(), 'five minutes to go'
+    worker.now += 300
+    assert engine.due()
+    worker.now += 120
+    assert not engine.due(), 'and not for ever'
 
 
 def test_a_rule_that_cannot_be_read_takes_no_signal_back_and_a_quiet_pair_is_no_stop(engine, worker, rules, store, told):

@@ -57,6 +57,11 @@ class AddedStore:
             return c.execute(f"""SELECT {COLUMNS} FROM edge_bff.strategy_added a WHERE removed_at IS NULL OR EXISTS (SELECT 1 FROM edge_bff.strategy_trades t WHERE t.setup = a.setup AND t.status IN ('entering', 'open'))
                 ORDER BY added_at, setup""").fetchall()
 
+    def titles(self):
+        """the name of every strategy that ever stood on the table, those taken off too: their trades stay"""
+        with self.store.connect() as c:
+            return {r['setup']: r['title'] for r in c.execute('SELECT setup, title FROM edge_bff.strategy_added').fetchall()}
+
     def one(self, setup):
         with self.store.connect() as c:
             return c.execute(f'SELECT {COLUMNS} FROM edge_bff.strategy_added WHERE setup = %s', (setup,)).fetchone()
