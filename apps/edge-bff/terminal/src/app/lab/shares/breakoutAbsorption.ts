@@ -5,14 +5,14 @@ import { flowLab } from '../../flowLab';
 import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
-import { breakoutKeys, breakoutSays, ROWS_NEED } from '../deriv/look';
+import { breakoutKeys, breakoutSays, narrow, BARS_NEED, ROWS_NEED } from '../deriv/look';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
-import { BREAK_SHARE_ON as ON, shareBreakout } from './breakout';
+import { BREAK_SHARE_ON as ON, shareBreakout, stillRuns } from './breakout';
 import { outsLike, pct, rp, state } from './index';
 
 const BREAK = 'FL902', ABSORB = 'FL903', row = (id: string) => (ROWS as any[]).find(r => r.id === id), firsts = (id: string) => Object.fromEntries(row(id).params.filter((q: any) => q.default !== undefined).map((q: any) => [q.key, q.default])), ITS: Record<string, any> = { [BREAK]:firsts(BREAK), [ABSORB]:firsts(ABSORB) };
-registerFlow(BREAK, (c, p) => shareBreakout(c as any, { ...ITS[BREAK], ...p }) as any); registerFlow(ABSORB, (c, p) => shareAbsorption(c as any, { ...ITS[ABSORB], ...p }) as any);
+registerFlow(BREAK, (c, p) => shareBreakout(c as any, { ...ITS[BREAK], ...p, running:stillRuns(c.dates ?? []) }) as any); registerFlow(ABSORB, (c, p) => shareAbsorption(c as any, { ...ITS[ABSORB], ...p }) as any);
 row(BREAK).outputs = BREAK_OUTS; row(ABSORB).outputs = ABSORB_OUTS;
 export const compute = (id: string, c: any, p: any = {}): any => computeFlow(id, c, p);
 
@@ -31,7 +31,8 @@ export const ABSORB_DRAWN: any[] = [bar('took_l', 'Selling absorbed', '#a5d8cf',
 /** what was bought or sold, what the price did and usually does, and of a flow that was taken in, who stood on the other side */
 export function absorbSays(i: number, raw: any, p: any): string {
   const net = raw?.net?.[i] ?? null, ret = raw?.ret?.[i] ?? null; if (net === null || ret === null) return '';
-  const up = net > 0, flow = `net ${up ? 'HAKA' : 'HAKI'} ${rp(net)}, price ${pct(ret)}`; if (raw.usual[i] === null) return `${flow} · no usual move to compare with yet`;
+  if (narrow()) return raw.usual[i] === null ? raw.few?.[i] === 0 ? 'No usual move' : 'Too few yet' : raw.big[i] === 1 ? `<b style="color:var(--${net > 0 ? 'red' : 'green'})">${net > 0 ? 'Buy' : 'Sell'} absorbed</b>` : Math.abs(raw.took[i]) > .5 * Math.abs(net) ? 'Partly taken' : 'Followed';
+  const up = net > 0, flow = `net ${up ? 'HAKA' : 'HAKI'} ${rp(net)}, price ${pct(ret)}`; if (raw.usual[i] === null) return `${flow} · ${raw.few?.[i] === 0 ? 'the price did not follow the flow in the days before: no usual move to compare with' : 'no usual move to compare with yet'}`;
   const big = raw.big[i] === 1, partly = Math.abs(raw.took[i]) > .5 * Math.abs(net), t = raw._taken(raw.day[i]), who = t.names.map(([b, v]: [string, number]) => `${b} ${rp(v)}`).join(', ');
   return [big ? `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed</b>` : `<b>${partly ? 'Partly absorbed' : 'Price followed'}</b>`, `${flow}, usually ${pct(raw.usual[i])}`,
     who && (big || partly) ? `${up ? 'sold' : 'bought'} by ${who} (${Math.round(100 * t.part)}% of all net ${up ? 'selling' : 'buying'})` : big && p.scope === 'selected' ? 'none of your brokers took it in' : ''].filter(Boolean).join(' · ');
@@ -41,11 +42,11 @@ const LINE: Record<string, string> = { [BREAK]:'Berapa kuat dukungan sebuah brea
 flowLab.line = id => LINE[id] ?? was.line(id);
 flowLab.def = (r, base) => {
   if (!LINE[r.id]) return was.def(r, base); const reason = base.note, { meaning, ...rest } = base, drawn = r.id === BREAK ? BREAK_DRAWN : ABSORB_DRAWN; void meaning; Object.assign(rest.reg, { outs:drawn, guides:[0] });
-  const both = { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], noAlert:true /* as Exhaustion's */, noteOnly:true, noteClass:'dv-note', noteOuts:drawn.map(o => o.k) };
-  if (r.id === BREAK) return { ...both, outsOf:breakDrawn, markOf:(p: any) => asked(p, ON), levelsOf:(raw: any, p: any) => levels(raw, p, repeats(raw)), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 + (p.retest !== false ? 17 : 0) : 0, minMove:1, format:(v: number) => String(Math.round(Math.abs(v))),
+  const both = { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], /* what an alert can read of them stands in lab/deriv/alertOutputs.ts */ noteOnly:true, noteClass:'dv-note', noteOuts:drawn.map(o => o.k) };
+  if (r.id === BREAK) return { ...both, followsPrice:true, outsOf:breakDrawn, markOf:(p: any) => asked(p, ON), levelsOf:(raw: any, p: any) => levels(raw, p, repeats(raw)), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 + (p.retest !== false ? 17 : 0) : BARS_NEED + 32, minMove:1, format:(v: number) => String(Math.round(Math.abs(v))),
     axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:Math.min(0, pt.o.base - .2), maxValue:SIGNS + .6 },
     keys:(p: any) => breakoutKeys(p, signs(p)), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signs(p) ? 'which supports' : 'number of supports'})`, note:(i: number, raw: any, p: any) => (raw?.bar?.[i] ?? null) === null ? reason(i, raw, p) : breakSays(raw, i, p) };
-  return { ...both, outsOf:(p: any) => ABSORB_DRAWN.filter(o => o.r !== 'bubble' || p.marks !== false && (p.mark_style === 'Bubble') === (o.k === 'held')), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
+  return { ...both, minPane:() => BARS_NEED + 32, outsOf:(p: any) => ABSORB_DRAWN.filter(o => o.r !== 'bubble' || p.marks !== false && (p.mark_style === 'Bubble') === (o.k === 'held')), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
     format:(v: number) => rp(v), axisFmt:(_p: any, v: number) => v ? rp(v).replace(/\.\d+(?=[TBM])/, '') : '0', scaleOf:(_pt: any, whole: any) => ({ minValue:Math.min(0, whole.minValue), maxValue:Math.max(0, whole.maxValue) }), title:(p: any) => `Absorption (${+p.roll > 1 ? `${Math.round(+p.roll)} days, ` : ''}Rupiah)`,
     keys:() => [['took_l', 1, 'Jual besar ditampung pembeli'], ['took_l', 0, 'Jual, sebagian ditampung'], ['took_s', 1, 'Beli besar ditampung penjual'], ['took_s', 0, 'Beli, sebagian ditampung']], note:(i: number, raw: any, p: any) => absorbSays(i, raw, p) || reason(i, raw, p) };
 };

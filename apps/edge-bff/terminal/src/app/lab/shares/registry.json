@@ -25,7 +25,8 @@
     ],
     "default": "score",
     "hint": "How many signs there are, or which ones",
-    "segment": true
+    "segment": true,
+    "drawn": true
    },
    {
     "key": "mark",
@@ -43,7 +44,8 @@
     "status": "DECIDED",
     "kind": "bool",
     "default": true,
-    "hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many days as a sign counts"
+    "hint": "Where the mark is reached, over the candle for buyers and under it for sellers; again only after it was under the mark for as many days as a sign counts",
+    "drawn": true
    },
    {
     "key": "mark_style",
@@ -67,7 +69,8 @@
      "marks": [
       "true"
      ]
-    }
+    },
+    "drawn": true
    },
    {
     "key": "scope",
@@ -366,7 +369,8 @@
     ],
     "default": "Show",
     "hint": "What the colours mean, at the bottom left of the pane",
-    "segment": true
+    "segment": true,
+    "drawn": true
    }
   ],
   "tip": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Tanda di harga muncul saat batas tercapai. Harga jauh, absorption, dan volume besar masih dihitung beberapa hari sesudah muncul (A sign counts for). HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular; filter broker, board, dan investor berlaku untuk aliran broker dan nama yang menampung. Menggambarkan keadaan, bukan kepastian harga berbalik.",
@@ -400,7 +404,8 @@
      ]
     ],
     "segment": true,
-    "hint": "How many supports there are, or which ones"
+    "hint": "How many supports there are, or which ones",
+    "drawn": true
    },
    {
     "key": "mark",
@@ -433,7 +438,8 @@
      ]
     ],
     "segment": true,
-    "hint": "Every breakout, the strong ones alone, or none"
+    "hint": "Every breakout, the strong ones alone, or none",
+    "drawn": true
    },
    {
     "key": "mark_style",
@@ -452,7 +458,8 @@
      ]
     ],
     "segment": true,
-    "hint": "A badge with the number of supports, or a box for each: filled where it is there"
+    "hint": "A badge with the number of supports, or a box for each: filled where it is there",
+    "drawn": true
    },
    {
     "key": "level",
@@ -460,7 +467,8 @@
     "status": "DECIDED",
     "kind": "bool",
     "default": true,
-    "hint": "From the high or low that was broken to where it held or failed"
+    "hint": "From the high or low that was broken to where it held or failed",
+    "drawn": true
    },
    {
     "key": "next",
@@ -468,7 +476,8 @@
     "status": "DECIDED",
     "kind": "bool",
     "default": true,
-    "hint": "The levels the price would have to close beyond next"
+    "hint": "The levels the price would have to close beyond next",
+    "drawn": true
    },
    {
     "key": "scope",
@@ -868,7 +877,8 @@
     ],
     "default": "Show",
     "hint": "What the colours mean, at the bottom left of the pane",
-    "segment": true
+    "segment": true,
+    "drawn": true
    }
   ]
  },
@@ -889,7 +899,8 @@
     "status": "DECIDED",
     "kind": "bool",
     "default": true,
-    "hint": "Under the day where selling was absorbed, over it where buying was"
+    "hint": "Under the day where selling was absorbed, over it where buying was",
+    "drawn": true
    },
    {
     "key": "mark_style",
@@ -913,7 +924,8 @@
       "true"
      ]
     },
-    "hint": "The broker that took in most of it, or a bubble as large as what was absorbed"
+    "hint": "The broker that took in most of it, or a bubble as large as what was absorbed",
+    "drawn": true
    },
    {
     "key": "scope",
@@ -1041,7 +1053,8 @@
     ],
     "default": "Show",
     "hint": "What the colours mean, at the bottom left of the pane",
-    "segment": true
+    "segment": true,
+    "drawn": true
    }
   ]
  }
