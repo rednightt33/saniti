@@ -1752,6 +1752,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1951 | The side said beside a word ("... band bawah", "breakout ke bawah") read by nobody | KS-24 |
 | M1952 | A page test that holds the page to seconds, red on a slow machine | KS-29 |
 | M1953 | A share of money at a loss written with a plus, as if it had risen | KS-21 |
+| M1954 | A test whose questions together pass what one person may ask in 10 seconds, on a quick machine only | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
