@@ -28578,7 +28578,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `8e67606ef`, on the branch `claude/wonderful-bell-cdddap`)
+### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
 
 - **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
 - **Verified root cause:** `30e4ad206` reworded that refusal in `app/alerts.py` (a share's indicator meets it too), and the test holds the old words. The test needs a database; run here without one it was among 53 "skipped", which the author reported and did not run.
@@ -28588,7 +28588,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the four alert suites with the database and nothing left out: 105 pass.
 - **Lesson:** "skipped" in the tests of a change is a check that is owed.
 
-### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the branch, not deployed; tested by its author only)
+### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta; tested by its author only)
 
 - **Symptom:** (1) asked for the stocks whose selling was absorbed most, the AI ranked by the amount and asked beside it for the event of the day: no stock of the 97 had both, where ten could have been told. (2) Asked when BBRI last broke out and held, it wrote the breakout and then the one that held, was refused twice with "ask for days with a filter of the kind number", and ended in "cannot".
 - **Verified root cause, two:** (1) the word is told to the model as its event ("diserap": `FL903.s1`), and no rule said that what is ranked needs no condition. (2) The calculator refused for "one after the other", the second reader for another reason, and the second one's words were sent (`src/chat.ts`): the model put right what was not wrong.
@@ -28598,7 +28598,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** the refusal as the model gets it, through the service with the model's own first answer; `tests/chat.test.ts`, `measure.test.ts`. The first question asked of the model again: the ranking alone, no condition; one with another condition beside it ("breakoutnya gagal minggu ini tapi RSI masih di atas 50") read right at once. The second one is asked again on the beta: the trial has no calculator.
 - **Lesson:** a word that is an event must still be asked as "the most". Try each new indicator with "paling" and with "kapan terakhir".
 
-### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the branch, not deployed; tested by its author only)
+### M1854 — Three indicators of the Terminal that the Screener, the AI and the connector knew nothing of (found 2026-12-31 by the user: "ada 2 tambahan indikator untuk saham. We need to ensure bahwa 2 indikator ini juga reflected di screener baru, AI dan juga MCP"; fixed the same day in `6402a9c66`, on the beta; tested by its author only)
 
 - **Symptom:** Exhaustion, Breakout Quality and Absorption stood on the chart of a share on the beta. The new Screener did not list them; asked for "exhaustion", "fake breakout" or "retest", the AI read other indicators, and the connector's `find_indicators` found nothing.
 - **Verified root cause:** the three lie in a list of their own (`terminal/src/app/lab/shares/registry.json`), made so that the Terminal's beta changes nothing else. The Screener's catalog is another list, filled by hand, and no test held the one against the other.
