@@ -339,7 +339,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1087` | The calculator of parts, stage 1 | `b425a1709`, `6d7485f67` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1089` | The brokers of each stock by name | `2a46e0be4`, `21bfc1f28` | beta |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | `feature/UD1092` | The one table: any rows and columns, changed one thing at a time | `42c9fefb5`, `7d06cca88`, `df9160406`, `4a097f555`, `6c91cbd40` | beta |
-| Terminal: indikator saham (lab) | `feature/UD1097` | Exhaustion for shares, and its marks as a badge or five boxes | `77d520e81` | branch |
+| Terminal: indikator saham (lab) | `feature/UD1097` | Exhaustion for shares, and its marks as a badge or five boxes | `400eaf4ad` | beta |
 
 ## Menunggu uji ulang: 1818 item
 
@@ -701,7 +701,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 41 | 0 | 41 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 8 | 0 | 8 | 0 | 0 | 0 |
 | AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION | 22 | 0 | 21 | 1 | 0 | 0 |
+| Terminal: indikator futures koin | EXEC-ASSET-DERIVATIVES, EXEC-EXHAUSTION | 22 | 0 | 22 | 0 | 0 | 0 |
 | Database | EXEC-PG-EVICT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Shell: menu kiri | EXEC-NAV-LEFT | 1 | 0 | 1 | 0 | 0 | 0 |
 | Futures & Spot Inventory: audit 29 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 38 | 0 | 0 | 0 |
@@ -4116,7 +4116,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261230-exhaustion/B-F11` | The board's "0 of 5" hides the state | `8175bd564` | beta | M1826 | 0 |
 | `agents_20261230-exhaustion/B-F12` | Alert wording: "begins appears" | `8175bd564` | beta | M1826 | 0 |
 | `agents_20261230-exhaustion/B-F13` | The running candle is told like a closed one | `8175bd564` | beta | M1826 | 0 |
-| `errors/M1828` | A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert | `77d520e81` | branch | M1828 | 0 |
+| `errors/M1828` | A setting that only draws was sent with an alert, and an engine that does not know it refuses the alert | `400eaf4ad` | beta | M1828 | 0 |
 
 ### Database (1)
 

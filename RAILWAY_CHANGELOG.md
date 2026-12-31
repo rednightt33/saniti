@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1096 and UD1097 on the beta: Exhaustion for shares, and its marks as a badge or five boxes; `edge-bff` `cba23deb` on `400eaf4ad`
+
+- **The user's go (2026-12-31):** "Ok", to "Boleh saya pasang tanda baru dan Exhaustion saham ke beta?" (asked with what moves, the tests, and that the live site, the alert engine and the Screener stay).
+- **Sync:** `origin/main` `a33485f10` was in the branch the tests ran on; nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `a33485f10` to `400eaf4ad`: `edge-bff` `cba23deb`** (it was `8dbeefd4` on `8175bd564`) SUCCESS 02:56 UTC, `/version` `400eaf4ad`, `/ready` 200. `screener-worker` SKIPPED.
+- **Not touched:** the live site (`f2f7c047d`), `alert-worker` (`8175bd564`; it takes what the page sends, ERRORS M1828), `asset-indicator-worker`.
+- **Way back:** `8dbeefd4`. A saved FL901 or Mark style is kept and not drawn by the page of before.
+
 ## 2026-12-31 — EXEC-EXHAUSTION, the mends of its check: `edge-bff` `8dbeefd4` and `alert-worker` `00b02f3a`, both on `8175bd564`
 
 - **The user's go (2026-12-31):** "Pasang, lalu lanjut mockup saham", to "Boleh saya pasang perbaikannya ke beta dan mesin alert situs live, lalu lanjut membuat mockup saham?".
