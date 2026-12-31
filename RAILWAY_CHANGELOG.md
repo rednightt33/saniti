@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, "Below criteria" and the signals that were not traded, in the tab Strategies; `ai-trader-engine` `3dc17290`, `ai-gateway` `e69df0e0`, `edge-bff` `c2cfc66c` on `bc574da0a`
+
+- **The user's go (2026-12-31 WIB):** "Agree with draft", to the pictures of both parts. The live site is untouched.
+- **1. `ai-trader-engine` `3dc17290`** (it was `4eaca3f2`) and **`ai-gateway` `e69df0e0`** (it was `69095341`), CLI uploads of `bc574da0a`, both SUCCESS 07:23 UTC, `/health` ok. **2. `main` `30e4ad206` to `bc574da0a`: `edge-bff` `c2cfc66c`** (it was `5d7bfb36`, another session's) SUCCESS, `/version` read back. No migration, no variable. **3.** `/v1/state` and `/v1/replay` read back on dev: 28 strategies below the criteria, 21 launched ones with a coin that is out, no signal on those coins yet.
+- **Rollback:** the three deployments named; an older page leaves out what it does not know.
+- **The report of the AI traders** (scheduled task of this session) comes every 4 hours in place of every hour (the user: "hourly rate jadi 4 hours read").
+
 ## 2026-12-31 — EXEC-BREAKOUT-ALERTS: alerts on a breakout and on a share's Exhaustion and Absorption, and the audit of three agents mended (EXEC UD1104; ERRORS M1833 to M1853); `edge-bff` `5d7bfb36` and `alert-worker` `77782ebe`, both on `30e4ad206`
 
 - **The user's go (2026-12-31 WIB):** "Setiap temuan, kamu validasi kembali dan kamu benarkan. Unless ada yang perlu saya konfirmasi, langsung di-deploy.", with the order for the alerts and the audit. The live site's pages are untouched (`f2f7c047d`); it shares the alert engine and holds no alert.

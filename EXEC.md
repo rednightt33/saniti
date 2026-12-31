@@ -32500,6 +32500,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Tidak termasuk:** alarm buatan AI (punya jeda sendiri, `quiet_minutes`) dan jadwal.
 - **Diperiksa:** uji baru gagal di kode lama, lulus di kode baru, untuk stop dan target; semua uji pintu AI dan mesin lulus. Audit harian 09:41 WIB menghitungnya per trade (`day.py`, NEAR), atas permintaan user "Cek nanti dipanggil brp kali masukan schedule".
 
+### "Below criteria" dan sinyal di koin yang tidak lolos (user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies"; "another section yang mana strateginya apabila di-apply on all coins ekspektasi bad/ tidak sesuai kriteria kita"; "Agree with draft")
+
+- **Below criteria:** pilihan ketiga di tab Strategies. Isinya strategi yang belum diluncurkan dan yang semua koinnya, dihitung jadi satu, tidak memenuhi syarat peluncuran. Dihitung `replayed.whole` dengan fungsi yang sama dengan peluncuran (`lacking`); halaman menerima angkanya, sebabnya dalam kata, dan syaratnya (`/v1/state` `whole`, `needs`), dan tidak menyimpan aturan sendiri. Strategi yang diluncurkan tetap di daftar Strategies, karena peluncuran dinilai per koin.
+- **"Semua koin"** = koin yang tertulis di strateginya, seperti dihitung EDGE. Pada 31 Desember: 28 dari 140, 26 gagal di profit factor, satu rata-ratanya negatif, 15 tetap lolos di koin tertentu.
+- **Sinyal di koin yang tidak lolos:** di jendela strategi yang diluncurkan (`/v1/replay` `aside`): koin, jam, cara berakhir, hasil dalam R; 20 terbaru, ringkasannya dari semuanya. Hanya versi yang sedang dipakai. Sinyal strategi Draft belum ditampilkan (tidak diminta).
+- **Hanya tampilan:** tidak ada yang diluncurkan, dihentikan, atau diubah olehnya.
+
 ### Pengecekan rantai per koin, dan satu aturan untuk label dan peluncuran (user 2026-12-31: "Setelah ini lakukan pengecekan", lalu "Ok")
 
 - **Statistik:** 201 pasangan strategi dan koin dihitung ulang dengan kode terpisah (trade diikuti ulang dari candle, Student's t dari integral): jumlah trade sama di 201, keputusan 20/80 sama di 201. Tiga yang semula berbeda berasal dari pemeriksanya: `/v1/past` melewatkan 1.500 candle 5 menit pertama (1 sampai 6 November), yang dipakai EDGE. Diputuskan dengan candle TradingView: EDGE yang benar.
