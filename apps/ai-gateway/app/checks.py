@@ -14,7 +14,7 @@ def seen(said):
     return ''.join(f'open on their page: {a["said"]}' for a in (said.get('about') or [])[:1] if a.get('said'))
 
 
-SEEKERS = {1: 'the start of the theme', 2: 'a new angle', 3: 'what follows'}                              # what each of the three looks at (task/seekers.md)
+SEEKERS = {1: 'the start of the theme', 2: 'a new angle', 3: 'what follows'}                              # what each of the three looks at (ai_trader.account must_seek; asked of nobody since 2026-12-31)
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
 FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'

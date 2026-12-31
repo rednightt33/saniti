@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — ERRORS M1863, the words "median" and "minimal" of a question held in the AI Screener; `screener-table-beta` `4c9f3f45` on `05493fc62`
+
+The user: "Pasang perbaikannya" (asked with the three words, the tests and what it reaches).
+
+- **Sync:** `main` stood at `3b0fcede8`, in the branch already; nothing of another session was waiting.
+- **`screener-table-beta` `4c9f3f45`** SUCCESS, listening 10:42:54 UTC (CLI upload; it was `3c1bbee9`) with the table it had: no figure worked out again. `main` `3b0fcede8` to `05493fc62`: no service deployed from it (the page's was skipped, none of its files moved).
+- **Asked of the AI on the beta** (four questions, US$ 0.006): median and "minimal 10" right; "tampilkan sahamnya" the same table still. Its whole fix is on the branch (`dd4068d72`), not deployed.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `3c1bbee9`.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: fifteen rows of the AI traders' strategies on the Setups table; `asset-indicator-worker` `ba818294` on `ff9fa103e`, `edge-bff` `07a99c99` on `3b0fcede8`
 
 - **The user's go:** "Ok" to the three steps asked together (database, asset-indicator-worker, beta), and the upload of the worker allowed by them as one command. The live site is untouched.
@@ -26,6 +36,13 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 - **`main` `cd2504007` to `780cb01d0`: `edge-bff` `20c31bf2`** (it was `445a4f76`) SUCCESS 10:03 UTC, `/version` read back, `/ready` 200. No migration, no variable, no other service: `alert-worker` stays on its commit (the new setting is how it is drawn, no part of an alert).
 - **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
 - **Way back:** `445a4f76`.
+
+## 2026-12-31 — EXEC-AI-TRADER, sub-agents are asked for as before midday; `ai-gateway` `58db22c8` on `b0f65592b`
+
+- **The user's go (2026-12-31 WIB):** "kita kembalikan ke sebelumnya perubahan hari ini dari sisi how to assign sub agents", then "Ok pasang, daftar indikatornya tetap tampil sebagai informasi". The live site, the beta's page and `ai-trader-engine` are untouched.
+- **1. `ai-gateway` `58db22c8`** (it was `562b66f5`), CLI upload of `b0f65592b`, SUCCESS 11:00 UTC, `/health` ok. **2.** Migration `20261231_150` (DATABASE_CHANGELOG.md). No variable.
+- **Scheduled tasks (claude.ai, not Railway):** the texts of Claude 2, 3 and 6 to 10, read back letter for letter. Claude 1, 4 and 5 are as they were.
+- **Rollback:** the deployment named, `must_seek` true for those seven, and the texts of `cd2504007`.
 
 ## 2026-12-31 — EXEC-AI-TRADER, a test is read by its number, whoever ran it; `ai-trader-engine` `2428e4bc`, `ai-gateway` `562b66f5` on `a9580ff68`
 

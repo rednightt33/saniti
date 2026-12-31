@@ -341,8 +341,8 @@ class Store:
             'decisions': await self._all(DECISIONS.format(where='') + ' LIMIT %s', (trader, newest)),
             'notes': await self._all("SELECT note_id, created_at, kind, ticker, text FROM ai_trader.note WHERE trader = %s AND kind <> 'avoid' ORDER BY note_id DESC LIMIT %s", (trader, newest)),
             'themes': await self._all('SELECT created_at, name, words, retired FROM ai_trader.theme WHERE trader = %s ORDER BY theme_id DESC LIMIT 2', (trader,)),
-            # what the tests of all AIs and the rules of this one name: a test that asked for every indicator at once says of none that it was tried
-            'named': await self._one('''SELECT (SELECT must_seek FROM ai_trader.account WHERE trader = %(t)s) AS seeks, array_agg(DISTINCT i) FILTER (WHERE trader = %(t)s) AS own, array_agg(DISTINCT i) AS any,
+            # told: to those that are not free (task/text.py FREE), who alone are held to a Statistician. What the tests of all AIs and of this one name: a test that asked for every indicator at once says of none that it was tried
+            'named': await self._one('''SELECT (SELECT must_statistician FROM ai_trader.account WHERE trader = %(t)s) AS told, array_agg(DISTINCT i) FILTER (WHERE trader = %(t)s) AS own, array_agg(DISTINCT i) AS any,
                 (SELECT jsonb_object_agg(timeframe, n) FROM (SELECT timeframe, count(*) AS n FROM ai_trader.experiment WHERE trader = %(t)s GROUP BY timeframe) q) AS frames
                 FROM ai_trader.experiment CROSS JOIN LATERAL unnest(indicators) AS i WHERE cardinality(indicators) < 60''', {'t': trader}),
             'tested': await self.tested(trader), 'traded': await self.traded(trader), 'hold_hours': (await self._one('SELECT hold_hours FROM ai_trader.account WHERE trader = %s', (trader,)) or {}).get('hold_hours'),

@@ -338,13 +338,13 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
 
 
 def untried_text(named, catalog):
-    """for the Seeker that looks from a new angle: the indicators no test of any AI, or none of this one's, named, and how its tests spread over the timeframes. Counted at every reading, so that what is new to EDGE stands here by itself"""
+    """told, asked of nobody (the user 2026-12-31: "daftar indikatornya tetap tampil sebagai informasi"): the indicators no test of any AI, or none of this one's, named, and how its tests spread over the timeframes. Counted at every reading, so that what is new to EDGE stands here by itself"""
     own, others, groups = set(named['own'] or []), set(named['any'] or []), {}
     for x in catalog['indicators']:
         if x['outs'] and x['key'] not in own:
             groups.setdefault(x['key'] in others, {}).setdefault(x['group'], []).append(x['key'])
     said = lambda g: '; '.join(f'{k}: {", ".join(v)}' for k, v in g.items()) or 'none'      # noqa: E731
-    return (f'# NOT TRIED YET, for your second Seeker. That one stands here says nothing of its worth: take what has a reason to help your theme\nNamed by no test of any AI: {said(groups.get(False, {}))}\nBy others, not by you: {said(groups.get(True, {}))}\n'
+    return (f'# NOT TRIED YET, for your information: nothing asks you to try them. That one stands here says nothing of its worth: take only what has a reason to help your theme\nNamed by no test of any AI: {said(groups.get(False, {}))}\nBy others, not by you: {said(groups.get(True, {}))}\n'
             f'Your tests by timeframe: {", ".join(f"{t} {(named["frames"] or {}).get(t, 0)}" for t in catalog["timeframes"])}')
 
 
@@ -357,7 +357,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# The calls before it\n' + '\n'.join(f'- {when(h["created_at"])}: {cut(h["saw"], 300)}' + (f' Waiting for: {cut(h["waiting_for"], 150)}' if h['waiting_for'] else '') for h in before))
     if j['owner']:
         out.append('# What your owner told you, newest first\n' + section([f'- {when(o["at"])}: {o["text"]}' for o in j['owner']], 3_000))
-    if (j.get('named') or {}).get('seeks') and (catalog or {}).get('indicators'):
+    if (j.get('named') or {}).get('told') and (catalog or {}).get('indicators'):
         out.append(untried_text(j['named'], catalog))
     if j['files']:
         out.append(f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
@@ -1181,7 +1181,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                         positions: Annotated[str | None, Field(min_length=5, max_length=2500, description='Needed while you hold any: of each open position by its coin, whether its reason still holds and what would end it')] = None,
                         waiting_for: Annotated[str | None, Field(min_length=5, max_length=2000, description='The ideas you wait on, and what has to happen for each')] = None,
                         ruled_out: Annotated[str | None, Field(min_length=5, max_length=2000, description='What you looked at and dropped, and why, so that it is not done again')] = None,
-                        research: Annotated[list[Sought], Field(max_length=3, description='Needed where your owner asks for three Seekers in every call: what each of them brought')] = [],
+                        research: Annotated[list[Sought], Field(max_length=3, description='Only where your owner asks for three Seekers in every call: what each of them brought. Else leave it out')] = [],
                         research_skipped: Annotated[str | None, Field(min_length=20, max_length=500, description='In place of research, only when a position needed a decision at this very moment or the call was your owner\'s alone: which, and why the research was left')] = None,
                         watch: Annotated[list[alarms.Watched], Field(max_length=12, description='The figures that matter to it. Their values are read for you, now and again when the next call begins')] = [],
                         next_check_minutes: Annotated[int | None, Field(ge=5, le=10080, description=f'Call me again after this long at the latest, whatever my alarms do; with a position open after {HELD_MINUTES} at most')] = None) -> str:
