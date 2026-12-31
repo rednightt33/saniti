@@ -16,6 +16,7 @@ import { place, pointAt } from './relative.ts';
 import { ATR, laid, ruleOf } from './replay.ts';
 import type { Rule, Terms } from './replay.ts';
 import { contractRead, WAIT_S } from './room.ts';
+import { looksAt } from './compute.ts';
 import type { Room } from './room.ts';
 import { figures, FLAG_OF, flagEdge, LINE_OF, named, out, sentence, span } from './setup-words.ts';
 
@@ -79,7 +80,9 @@ function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
   return to;
 }
 
-interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; contracts: Record<string, Nn>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+/** of two moments the one before; none is before every other */
+const older = (a: Nn, b: Nn): Nn => a === null || b === null ? null : Math.min(a, b);
 /** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1914) */
 const ruled = (ask: AskRule): ReturnType<typeof ruleOf> => { try { return ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }) } catch (e) { return `It cannot be read: ${(e as Error).message}` } };
 export class Setups {
@@ -183,7 +186,13 @@ export class Setups {
     const now = this.now(r.coin), T = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), signal = r.signals.at(-1) === T, m = this.moment(r, T, signal, signal ? undefined : now.price), x = this.told(r, m), scores: { t: number; v: number }[] = [];
     for (let t = Math.ceil((T - SCORE_SPAN) / SCORE_EVERY) * SCORE_EVERY; t < T; t += SCORE_EVERY) { let v = r.scores.get(t); if (v === undefined) { const rang = r.signals.includes(t); v = closedBy(r.b.t, r.s, t) < windowOf(r.a.timeframe) / 2 ? 0 : rang ? 100 : this.told(r, this.moment(r, t)).score; r.scores.set(t, v) } scores.push({ t, v }) }
     for (const t of r.scores.keys()) if (t < T - SCORE_SPAN) r.scores.delete(t); scores.push({ t: T, v: x.score });
-    return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours, /** the coins whose contract it reads: without its figures it gives no signal */ contracts: [...new Set(all(r.a).flatMap(either).flatMap(c => [ofContract(c) ? c.ticker ?? r.coin : null, c.than && ofContract(c.than) ? c.than.ticker ?? c.ticker ?? r.coin : null]).filter((t): t is string => !!t))] };
+    return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours, contracts: this.contracts(r) };
+  }
+  /** {coin: the open of the newest 5 minutes with every figure of its contract the rule reads}: without them it gives no signal. Of conditions of which one is enough, the one whose figures are the newest; one that reads no contract needs none */
+  private contracts(r: Read): Record<string, Nn> {
+    const out: Record<string, Nn> = {}, old = (v: Record<string, Nn>) => Math.min(Infinity, ...Object.values(v).map(t => t ?? -Infinity));
+    const of = (c: Condition) => { const v: Record<string, Nn> = {}, add = (indicator: string, coin: string) => { if (ofContract({ indicator })) v[coin] = contractRead(this.room.coins.get(coin), looksAt(itemOf(indicator)!)) }; add(c.indicator, c.ticker ?? r.coin); if (c.than) { const t = c.than.ticker ?? c.ticker ?? r.coin, had = v[t]; add(c.than.indicator, t); if (had !== undefined) v[t] = older(had, v[t]) } return v };
+    for (const c of steps(r.a).flatMap(s => s.conditions)) for (const [coin, t] of Object.entries(either(c).map(of).reduce((a, b) => old(b) > old(a) ? b : a))) out[coin] = coin in out ? older(out[coin], t) : t; return out;
   }
 
   /* ---- signals and trades ---- */
@@ -221,7 +230,7 @@ export class Setups {
     this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, /** of every coin whose contract a row reads: the open of the newest 5 minutes whose readings came */ contracts: Object.fromEntries([...new Set((rows as { contracts: string[] }[]).flatMap(r => r.contracts))].map(t => [t, contractRead(this.room.coins.get(t))])), coins: [...this.room.coins.keys()] };
+    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {

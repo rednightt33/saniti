@@ -135,7 +135,7 @@ class Rules:
         self.coins = got['coins']
         for k, why in got['errors'].items():
             logger.warning(json.dumps({'event': 'strategy_rule_unread', 'row': k, 'why': str(why)[:200]}))
-        return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': got['rows'], 'signals': got['signals'], 'trades': got['trades'], 'contracts': got.get('contracts') or {}, 'unread': {tuple(k.split('|')) for k in got['errors']}}
+        return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': got['rows'], 'signals': got['signals'], 'trades': got['trades'], 'unread': {tuple(k.split('|')) for k in got['errors']}}
 
     def candles(self, path, ticker, setup, to, trade):
         """its answer to a chart: the candles of a coin, or the panes of a setup on it"""

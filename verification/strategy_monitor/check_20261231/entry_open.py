@@ -35,7 +35,7 @@ try:
             break
     say('READY after', round(time.time() - began), 's:', len(got['rows']), 'rows; errors', got['errors'])
     now = time.time()
-    say('CONTRACTS', {k[7:]: None if v is None else round((now - v - 300) / 60, 1) for k, v in got['contracts'].items()}, 'minutes since the close of the newest whole figures')
+    say('CONTRACTS', {f"{r['setup']} on {r['ticker'][7:]}": {k[7:]: None if v is None else round((now - v - 300) / 60, 1) for k, v in r['contracts'].items()} for r in got['rows'] if r['contracts']}, 'minutes since the close of the newest figures its rule reads')
     # one waiting trade a coin, whose entry is the open of the next 5 minutes: the first rule that stands on the coin
     coins = sorted({t for r in rules for t in r['coins']})
     open_ = (int(time.time()) // 300 + 1) * 300

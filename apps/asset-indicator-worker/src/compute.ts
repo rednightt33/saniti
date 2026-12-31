@@ -5,6 +5,7 @@ import { F } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import { closeKey, sessionEnds } from '../../edge-bff/terminal/src/calc/mtf.ts';
 import type { FrameBars, MtfInput } from '../../edge-bff/terminal/src/calc/mtf.ts';
 import { cutOf, SETTLE, settled } from '../../edge-bff/terminal/src/calc/settle.ts';
+import { COLUMNS } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, keyOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -45,6 +46,14 @@ export function* computing(q: Input, items: readonly Item[], read?: (x: Item, v:
     yield;
   }
   return out;
+}
+/** The figures of a contract the formula of `x` looks at, seen by running it once on made-up candles: read from the formula, so that an indicator that joins the registry is known too (ERRORS M1935) */
+const LOOKS = new Map<string, readonly string[]>();
+export function looksAt(x: Item): readonly string[] {
+  const had = LOOKS.get(x.key); if (had) return had; const n = 400, seen = new Set<string>(), t = Array.from({ length: n }, (_, i) => 1767225600 + i * 300), w = (i: number, k: number) => 100 + Math.sin(i / (k + 3)) * 2;
+  const bars = { t, o: t.map((_, i) => w(i, 1)), h: t.map((_, i) => w(i, 1) + 3), l: t.map((_, i) => w(i, 1) - 3), c: t.map((_, i) => w(i + 1, 1)), v: t.map(() => 1) }, D: any = { ...Object.fromEntries([...COLUMNS, 'with', 'gap', 'due', 'paid'].map((k, j) => [k, t.map((_, i) => w(i, j))])), step: 300, lsBefore: [] };
+  const [error] = compute({ tf: '5m', bars, contract: new Proxy(D, { get: (o, k) => { seen.add(String(k)); return o[k] } }), frames: {}, yearBars: yearBarsOf(300) }, [x]).failed; if (error) throw new Error(`What ${x.key} reads is not known: ${error.error}`);
+  const out = COLUMNS.filter(k => seen.has(k)); LOOKS.set(x.key, out); return out;
 }
 /** candles in a year of a market that never closes */
 export const yearBarsOf = (seconds: number) => 365 * DAY / seconds;

@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 3: the chart of the picked cell: the ticker's candles and, under them, the indicator's own pane as the Terminal draws it (its lines, bars, colours and words:
    terminal/src/app/lab/board/words.ts); an indicator that belongs on the price is drawn on the candles. The candles the column was extreme on are tinted. The view moves as on every chart of
    EDGE (CHART_INTERACTIONS C1 to C5, C15: shared/chart-zoom.ts). x is a candle's number, 0 the first one held; r the price, on the right. */
-import { atRest, axHover, type AxLayer, type Chip, dateZoom, type DWin, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync } from '../../../shared/chart-zoom.ts';
+import { atRest, axHover, type AxLayer, type Chip, dateZoom, type DWin, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomShift, zoomSync } from '../../../shared/chart-zoom.ts';
 import { num } from '../../../shared/fmt.ts';
 import { codeText } from '../../../shared/instrument-code.ts';
 import { DISTANCES } from '../../../terminal/src/app/lab/board/columns.ts';
@@ -86,7 +86,7 @@ export function makeChart(host: HTMLElement, legend: HTMLElement) {
   function draw(d: Drawn | null): void {
     if (!d) { D = null; art.innerHTML = ''; legend.hidden = true; return } const id = `${d.ticker}|${d.tf}`, stays = D !== null && id === of && ago === null, followed = stays && atHome(), moved = stays && first !== d.t[0] ? (first > d.t[0] ? 1 : -1) * Math.abs(placeOf(d.t, first) - placeOf(D!.t, d.t[0])) : 0;
     D = d; of = id; first = d.t[0]; parts = d.parts.map(q => ({ ...q, pane: paneOf(q.c.key, codeText(d.ticker), q.c.tf, q.c.p, q.c.k) })); const keys = parts[0].pane.legend; legend.hidden = !keys.length; legend.innerHTML = keys.map(k => `<span><i style="background:${ink(k.color)}"></i>${esc(k.words)}</span>`).join('');
-    if (!stays) { viewStop(host); z = { ...z, ...home() }; auto = true; fy = null; ago = null } else if (moved) { z.x0 += moved; z.x1 += moved } if (followed) Object.assign(z, newest()); if (viewMoving(host)) return; paint(); bind();
+    if (!stays) { viewStop(host); z = { ...z, ...home() }; auto = true; fy = null; ago = null } else if (moved) { z.x0 += moved; z.x1 += moved; zoomShift(host, moved) } if (followed) Object.assign(z, newest()); if (viewMoving(host)) return; paint(); bind();
   }
   /* the module's gestures begin from the range drawn; a stretch of the price axis, or a box, ends the automatic one */
   let press: { x: number; y: number; axis: boolean } | null = null;

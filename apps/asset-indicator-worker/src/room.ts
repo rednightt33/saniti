@@ -3,7 +3,7 @@
 
    The candles and the contract are computed apart: a candle is there seconds after its close, its open interest and long/short ratio up to a minute later. */
 import { SourceGate } from '../../alert-worker/src/gate.ts';
-import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+import { COLUMNS, Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, HOUR, slice, STEP, TF_S, TIMEFRAMES, WINDOW_DAYS, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -40,13 +40,22 @@ export const MOST_COINS = 16;
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for; SPOT_TRADED: what was traded on spot by the contract's own feed, null where that has no spot of the coin */
 const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, /** the feed asks once more, 130 s after a candle, for a reading that did not come (asset-derivative-feed FILL_AT): judged before that, a close was read on a figure that then changed (ERRORS M1896) */ READINGS_WAIT_S = 150;
-/** a computation lets the others be answered after this long */
-/** the open of the newest 5 minutes of the coin's contract whose readings came (its open interest and its accounts); null: it has none */
-export const contractRead = (c: Coin | undefined): number | null => { const l = c?.live?.rows ?? []; for (let i = l.length - 1; i >= 0; i--) if (typeof l[i][OI] === 'number' && typeof l[i][ACCOUNTS] === 'number') return l[i][0]; return null };
+/** which figures of a row the feed gives with every 5 minutes, and what the others are counted from (terminal/src/data/derivativeRows.ts positions, trapped). No spot: a coin may stand without a spot trade for a while, and that is no feed that stopped; nor the
+    top traders' positions, which come a day later */
+const FED = new Set(['c', 'f', 'fu', 'oi', 'ls', 'fr', 'lo', 'sh', 'fv']), COUNTED = new Set(['xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']);
+/** the open of the newest 5 minutes of the coin's contract that have all of `figures` (compute.ts looksAt), in Redis-Assets, else in the published files: a feed that is gone altogether is as old as its last candle, never "none" (ERRORS M1936). null: the
+    contract never had them */
+export function contractRead(c: Coin | undefined, figures: readonly string[]): number | null {
+  const need = [...new Set(figures.flatMap(k => COUNTED.has(k) ? ['f', 'oi'] : FED.has(k) ? [k] : []))], at = need.map(k => (COLUMNS as readonly string[]).indexOf(k) + 1), l = c?.live?.rows ?? [];
+  for (let i = l.length - 1; i >= 0; i--) if (at.every(k => typeof l[i][k] === 'number')) return l[i][0];
+  let last: number | null = null; for (const f of c?.rows.get('5m')?.files ?? []) { const of = new Map(f.cols), t = of.get('t'), v = need.map(k => of.get(k)); if (t && v.every(x => x)) for (let i = t.length - 1; i >= 0; i--) if (v.every(x => !Number.isNaN(x![i]))) { last = Math.max(last ?? 0, t[i]); break } }
+  return last;
+}
 /** how long a candle is waited for that closes with another: a coin nobody traded has none */
 export const WAIT_S = 120;
 /** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1928, M1918) */
 function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.next = running(x) } }
+/** a computation lets the others be answered after this long */
 const HOLD_MS = 25, pause = () => new Promise(ok => setImmediate(ok));
 
 /** calls: the candle closes it rang at; two coins at one close are one call. without: coins that have no past to judge it on. now: the coins it is true for at this moment */
