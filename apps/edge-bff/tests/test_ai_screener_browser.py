@@ -106,6 +106,8 @@ def side_by_side(q):
                  'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
                                                                                   pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
         return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    if 'sehari-hari' in q:
+        return tabled('free', [], {'free': {'by': 'day', 'cols': []}}, by='day', stock={'t': 'AAXX', 'name': 'PT ' + 'Nama Yang Panjang ' * 2, 'last': 1030}, cols=[{'h': 'Net', 's': '', 'u': 'Rp B', 'c': 1}], rows=[{'t': '', 'name': f'{23 - k} Dec', 'v': [k - 2.5]} for k in range(4)], of=4, next={'id': [], 'en': []}, notes=[]) | {'says': {'id': 'Per hari.', 'en': 'x'}}
     if 'tiap broker' in q:
         heads = [('Net', '10 days', 'Rp B', 1), ('Avg buy', 'Rp', 'Rp', 0), ('Avg sell', 'Rp', 'Rp', 0), ('Bought', '10 days', 'Rp B', 0), ('Last vs avg buy', '', '%', 1), ('% of value', '10 days', '%', 0)]
         y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030}, cols=[{'h': h, 's': s, 'u': u, **({'c': 1} if c else {})} for h, s, u, c in heads],
@@ -144,6 +146,10 @@ def with_chart(q):
 
 
 def answer(q):
+    if 'ditandai' in q:
+        weeks, chart = measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None}), {**side_by_side('panel')['data']['chart']}
+        marks = [{'n': k + 1, 'key': g['k'], 'from': g['from'], 'to': g['to']} for k, g in enumerate(weeks['names'][0]['m']['groups'][-3:])]
+        return weeks | {'beside': {**chart, 'panes': chart['panes'][:1], 'marks': marks, **({'remarks': {'id': [f'<b>catatan {m["n"]}</b>' for m in marks], 'en': ['x'] * 3}} if 'remark' in q else {})}}
     if 'per minggu' in q:
         return measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None})
     if 'berchart' in q:
@@ -955,6 +961,27 @@ def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
     assert last.locator('table').count() == 0 and last.locator('.kx .hg').count() == 1 and last.locator('.kx-h .fc').count() == 1
     ask(page, 'berchart keluarin')
     assert page.locator('.an').last.locator('button:not(.wy)').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
+
+
+def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_table(page):
+    """EXEC UD1152 (the user 2026-12-31: "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia tinggal tambahin komennya sama seperti opsi 10"): a band and a number a day, the same number in the table, a line for each under the chart where it was asked for."""
+    shape = """e => { const b = x => x.getBoundingClientRect(), s = e.querySelector('.kx-c'), t = e.querySelector('.ms0 table'), n = x => [...x].map(y => y.textContent.trim()); const pins = [...e.querySelectorAll('.kx-pin circle')].map(b), bands = [...e.querySelectorAll('.kx-mk')].map(b);
+        return { pins: n(e.querySelectorAll('.kx-pin')), rows: n(e.querySelectorAll('.ms0 .kp:not(.no)')), told: n(e.querySelectorAll('.kn li>i')), notes: n(e.querySelectorAll('.kn li>span')), over: b(s).bottom <= b(t).top, in: pins.every(p => p.left >= b(s).left - 1 && p.right <= b(s).right && p.top >= b(s).top), on: pins.every((p, k) => Math.abs((p.left + p.right) / 2 - (bands[k].left + bands[k].right) / 2) < 1),
+            apart: pins.every((p, k) => pins.slice(k + 1).every(q => Math.abs(p.left - q.left) > 16 || Math.abs(p.top - q.top) > 16)), line: [...e.querySelectorAll('.ms0 tbody tr')].map(r => Math.round(b(r).height)), page: document.documentElement.scrollWidth - innerWidth } }"""
+    for q, notes in (('ditandai', []), ('ditandai dengan remark', ['catatan 1', 'catatan 2', 'catatan 3'])):
+        ask(page, q)
+        card = page.locator('.an').last
+        card.locator('.kx-c').wait_for(state='attached')
+        if page.viewport_size['width'] < 500:
+            card.locator('.hg>summary').click()
+        page.wait_for_timeout(120)
+        m = card.evaluate(shape)
+        assert m['pins'] == ['1', '2', '3'] and m['told'] == (['1', '2', '3'] if notes else []) and m['notes'] == notes, m
+        assert sorted(m['rows']) == ['1', '2', '3'] and m['over'] and m['in'] and m['on'] and m['apart'] and m['page'] <= 0 and max(m['line']) - min(m['line']) <= 1, m
+    # a head wider than its table: the rows still reach both edges of the card (ERRORS M1949)
+    ask(page, 'angka sehari-hari')
+    w = page.locator('.an').last.evaluate("e => { const t = e.querySelector('.rt table'), b = t.closest('.rt'); return [t.getBoundingClientRect().width, b.clientWidth, b.querySelector('.kx-h').getBoundingClientRect().width] }")
+    assert abs(w[0] - w[1]) <= 1 and abs(w[1] - w[2]) <= 1, w
 
 
 def test_no_table_leaves_its_logos_out(page, monkeypatch):
