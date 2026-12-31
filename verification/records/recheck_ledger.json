@@ -1602,6 +1602,168 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1873",
+   "finding_id": "M1873",
+   "title": "A job on the shared runner starts without its extra variables",
+   "errors": [
+    "M1873"
+   ],
+   "finding": "KeyError of a variable that had just been set: the clean-up of the job before took it off after DATABASE_URL, whose absence tells the next job that the runner is free.",
+   "fix_note": "ERRORS M1873, Solution",
+   "author_test": "By its author only: scripts/tests/test_run_job_guard.py (44).",
+   "recheck_action": "Start a job with two extra variables in the minute another one with the same names ends, five times: each has all of its variables.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1873",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "6450317c8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1870",
+   "finding_id": "M1870",
+   "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
+   "errors": [
+    "M1870"
+   ],
+   "finding": "After a job of some 2,300 lines every start on orc-test-runner says RUNNER_BUSY though the job has ended: JOB_EXIT is not in its log.",
+   "fix_note": "ERRORS M1870, Solution",
+   "author_test": "By its author only: test_run_job_guard.py (38), here; on Railway two short jobs, 2026-12-31, each with its JOB_EXIT.",
+   "recheck_action": "Run a job of 6,000 lines through run_job.sh: every line and JOB_EXIT are in its log, and the next job starts.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1870",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "c9f2d1f74"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1875",
+   "finding_id": "M1875",
+   "title": "A chart looked at just after a candle closed took that candle's signal from the table",
+   "errors": [
+    "M1875"
+   ],
+   "finding": "POST /v1/setups/chart asked before POST /v1/setups on the same candles: the signals of the rule are missing from the second answer.",
+   "fix_note": "ERRORS M1875, Solution",
+   "author_test": "By its author only: tests/setups.test.ts, red without the fix.",
+   "recheck_action": "Open the chart of every row in the seconds after an hour closes, then read the signals of the table beside POST /v1/replay.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1875",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "173d32388"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1874",
+   "finding_id": "M1874",
+   "title": "The score's history of an AI strategy knew how a candle would end",
+   "errors": [
+    "M1874"
+   ],
+   "finding": "The score of the last 24 hours of a strategy of an AI trader, computed again after a start, is another number than the one shown at that hour, for conditions of a contract's figure.",
+   "fix_note": "ERRORS M1874, Solution",
+   "author_test": "By its author only: tests/setups.test.ts, 102 rules before and after.",
+   "recheck_action": "Keep the scores of every row for a day, start the worker anew, and hold the two histories together; the same for a chart of a moment of the past.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1874",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "50903bd66"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1872",
+   "finding_id": "M1872",
+   "title": "Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker",
+   "errors": [
+    "M1872"
+   ],
+   "finding": "Asked for the entry rules of the AI traders as rows of the Setups table, the worker ends after some fifty different rows: JavaScript heap out of memory.",
+   "fix_note": "ERRORS M1872, Solution",
+   "author_test": "By its author only: 102 rules answered equal to the byte before and after, tests/setups.test.ts, tests/test_strategy_added.py; a copy on real data.",
+   "recheck_action": "Put 60 rows on a copy of the worker with 11 and with 20 coins under the heap of its Dockerfile, change strategies every hour for a day of candles, and read the heap; ask twice at once; ask for 61.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1872",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "e51366959"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1871",
+   "finding_id": "M1871",
+   "title": "The Trading settings window of the Strategy Monitor does not show its setups",
+   "errors": [
+    "M1871"
+   ],
+   "finding": "The window opens without the rows of the setups (Signals only or Paper, risk, most leverage): they are 1 by 1 pixel.",
+   "fix_note": "ERRORS M1871, Solution",
+   "author_test": "By its author only: tests/styles.test.mjs and the look check (round1, widths, lists, words, frames, kinds), here.",
+   "recheck_action": "Open Trading settings at 1440 and 390 px in both themes: a row for every setup, each control in sight, and a changed risk is saved.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1871",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0b57b803f"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1780",
    "finding_id": "M1780",
    "title": "Every alert on a futures indicator made in the window was refused by the server",
@@ -83110,6 +83272,33 @@
    "author_test": "By its author only: tests/cases.test.ts (600 brackets against the truth of every case, counts and sums by hand), the pages with real figures of 23 December.",
    "recheck_action": "Ask each shape in the words of a trader, and what may follow it (\"tampilkan sahamnya\", \"per ukuran juga\", \"yang di atas 42 saja\"); count a kind and a pair by hand from the raw figures; a kind that nobody is of, a stock with a short history, a name with odd signs; the same through the connector, with a named broker of one day in a kind (refused).",
    "evidence": "EXEC.md UD1106"
+  },
+  {
+   "key": "feature/UD1120",
+   "finding_id": "UD1120",
+   "title": "The AI traders' strategies on the Setups table, and the button that adds one",
+   "errors": [],
+   "finding": "Fifteen rows of five strategies of the AI traders beside Merah: how near each condition is, the score, the signal, its Paper trade (long and short, stop and target at touch), Telegram; the figures of the past; the window that adds, changes and removes one, and counts a coin nobody counted; at most 6 open trades; two engines behind one table.",
+   "fix_note": "EXEC EXEC-STRATEGY-ENGINE",
+   "author_test": "By its author only.",
+   "recheck_action": "Hold signals and trades of the table against ai_trader.signal and POST /v1/replay for the same rules and days; each condition's now, needs and nearness against the coin's own figures; one engine silent, then the other, with a trade open; add, change and remove a strategy while a trade is open, and one whose AI wrote a new version; a short to its stop, its target and its time; the limit of 6; every width from 360 to 1920 in both themes.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/strategy_monitor/ai_setups/, apps/asset-indicator-worker/tests/setups.test.ts, apps/edge-bff/tests/test_strategy_added.py, strategy_monitor/tests/look/check.mjs (added, addwin)",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "431e95a67",
+    "2dbc988d5",
+    "6475528a4"
+   ],
+   "from": "feature"
   },
   {
    "run": "agent_20261231-sql",

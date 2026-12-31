@@ -348,6 +348,8 @@ def test_a_setup_taken_off_or_raised_to_a_new_version(engine, worker, store, tol
 def test_why_paper_does_not_buy(engine, worker, store, told):
     def reasons():
         return {t['setup'] + str(int((t['signal_at'].timestamp() - T0) // 300)): t['skipped_for'] for t in trades(store)}
+    now = engine.state()
+    engine.trades.save({**now['settings'], 'max_open': 3}, now['revision'])
     # the stop is too far: stored, no message
     worker.signal('merah_a', dist=2.4, too_far=True)
     engine.once()
@@ -566,7 +568,7 @@ def test_the_routes(settings, store, worker):
         r = c.get(S.BASE + '/state')
         s = r.json()
         assert r.status_code == 200 and round(s['rows'][0]['plan']['size_usd'], 2) == 1142.86 and 'size_usd' not in s['rows'][1]['plan'] and s['revision'] == 0
-        assert s['settings'] == {'balance': 1000, 'max_open': 3, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}, 'sides': {'long': True, 'short': True}, 'off': [],
+        assert s['settings'] == {'balance': 1000, 'max_open': 6, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}, 'sides': {'long': True, 'short': True}, 'off': [],
                                  'setups': {k: {'mode': 'paper', 'risk_pct': v, 'max_leverage': 3} for k, v in RISK.items()}} and [q['trade'] for q in s['rows']] == [True] * len(s['rows'])
         assert c.get(S.BASE + '/state', headers={'if-none-match': r.headers['etag']}).status_code == 304
         assert c.get(S.BASE + '/trades').json() == {'trades': [], 'record': {}}
@@ -622,7 +624,8 @@ def test_an_old_trade_asks_for_its_own_days(engine, worker, store):
 
 
 def test_the_tab_is_lab_and_held_by_no_plan(settings, store):
-    routes = (('GET', '/state', None), ('GET', '/trades', None), ('GET', '/bars', None), ('GET', '/chart', None), ('PUT', '/settings', {}), ('POST', '/pause', {}), ('POST', '/trade', {}))
+    routes = (('GET', '/state', None), ('GET', '/trades', None), ('GET', '/bars', None), ('GET', '/chart', None), ('PUT', '/settings', {}), ('POST', '/pause', {}), ('POST', '/trade', {}),
+              ('GET', '/added/offer', None), ('GET', '/added/count', None), ('POST', '/added', {}), ('DELETE', '/added', None))
     ask = lambda c, h: {path: c.request(m, S.BASE + path, headers=h, json=b).status_code for m, path, b in routes}
     on = dict(strategy_worker_url='http://worker', strategy_worker_key=KEY)
     with TestClient(create_app(dataclasses.replace(live_of(settings), **on), store, FakeOrc())) as c:

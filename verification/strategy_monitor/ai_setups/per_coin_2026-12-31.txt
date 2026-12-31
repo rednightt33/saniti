@@ -1,0 +1,76 @@
+## tembus_20hari_ramai
+      BTC: n 74 win 44.59 aw 4.22 al -2.58 exp 0.45 ci95 -0.58 1.49 pf 1.32 | boot -0.50 1.50 | one at a time n 74 exp 0.45 ci -0.58 1.49 | halves 0.69 0.21 | last 2y n 19 -0.01 | without best 0.3 | 2020-01 to 2026-09
+      CVX: n 39 win 43.59 aw 12.93 al -6.2 exp 2.14 ci95 -1.92 6.19 pf 1.61 | boot -1.54 6.34 | one at a time n 39 exp 2.14 ci -1.92 6.19 | halves 0.92 3.3 | last 2y n 16 0.05 | without best 0.85 | 2021-08 to 2026-10
+   DATA: 4 trades, too few
+   ** ETH: n 79 win 54.43 aw 6.09 al -3.34 exp 1.8 ci95 0.4 3.19 pf 2.18 | boot 0.51 3.18 | one at a time n 79 exp 1.8 ci 0.4 3.19 | halves 1.93 1.66 | last 2y n 22 1.42 | without best 1.47 | 2020-01 to 2026-09
+      GRAM: n 26 win 53.85 aw 11.17 al -5.27 exp 3.58 ci95 -1.17 8.33 pf 2.47 | boot -0.65 8.25 | one at a time n 26 exp 3.58 ci -1.17 8.33 | halves 8.16 -1.0 | last 2y n 7 2.44 | without best 2.52 | 2022-06 to 2026-09
+      HYPE: n 14 win 50.0 aw 7.39 al -5.21 exp 1.09 ci95 -3.26 5.44 pf 1.42 | boot -2.58 5.00 | one at a time n 14 exp 1.09 ci -3.26 5.44 | halves 0.44 1.74 | last 2y n 14 1.09 | without best -0.06 | 2025-05 to 2026-12
+      LIT: n 9 win 44.44 aw 13.74 al -8.05 exp 1.64 ci95 -8.37 11.65 pf 1.37 | boot -5.65 10.25 | one at a time n 9 exp 1.64 ci -8.37 11.65 | halves 3.53 0.12 | last 2y n 9 1.64 | without best -1.36 | 2026-05 to 2026-09
+      PEPE: n 37 win 48.65 aw 18.17 al -6.59 exp 5.46 ci95 -0.07 10.98 pf 2.61 | boot 0.51 11.07 | one at a time n 37 exp 5.46 ci -0.07 10.98 | halves 6.36 4.6 | last 2y n 16 5.79 | without best 4.24 | 2023-06 to 2026-10
+      PUMP: n 13 win 46.15 aw 9.38 al -7.33 exp 0.38 ci95 -6.18 6.95 pf 1.1 | boot -4.78 6.60 | one at a time n 13 exp 0.38 ci -6.18 6.95 | halves -1.87 2.31 | last 2y n 13 0.38 | without best -1.55 | 2025-09 to 2026-12
+      RAY: n 47 win 42.55 aw 20.96 al -7.96 exp 4.35 ci95 -1.67 10.36 pf 1.95 | boot -1.06 10.56 | one at a time n 47 exp 4.35 ci -1.67 10.36 | halves 8.27 0.59 | last 2y n 15 -1.49 | without best 2.86 | 2021-04 to 2026-12
+## pantulan4h_funding_negatif
+      BTC: n 29 win 68.97 aw 3.47 al -3.2 exp 1.4 ci95 -0.03 2.84 pf 2.41 | boot 0.05 2.77 | one at a time n 25 exp 1.08 ci -0.53 2.69 | halves 1.01 1.77 | last 2y n 8 3.54 | without best 1.18 | 2020-03 to 2026-11
+      CVX: n 29 win 65.52 aw 8.36 al -4.9 exp 3.78 ci95 -1.04 8.6 pf 3.24 | boot 0.07 8.93 | one at a time n 23 exp 4.48 ci -1.54 10.5 | halves 7.54 0.28 | last 2y n 9 -0.92 | without best 1.69 | 2022-10 to 2026-10
+   ** ETH: n 55 win 61.82 aw 5.36 al -3.51 exp 1.98 ci95 0.51 3.45 pf 2.48 | boot 0.58 3.41 | one at a time n 45 exp 1.62 ci 0.0 3.24 | halves 1.97 1.99 | last 2y n 24 2.26 | without best 1.77 | 2021-06 to 2026-11
+      HYPE: n 10 win 60.0 aw 7.59 al -3.66 exp 3.09 ci95 -1.28 7.46 pf 3.11 | boot -0.51 6.60 | one at a time n 8 exp 1.96 ci -3.35 7.27 | halves 4.44 1.74 | last 2y n 10 3.09 | without best 2.13 | 2025-07 to 2026-12
+      LIT: n 6 win 83.33 aw 7.66 al -1.01 exp 6.21 ci95 -0.16 12.58 pf 37.86 | boot 2.21 10.72 | one at a time n 5 exp 5.96 ci -2.41 14.33 | halves 4.78 7.64 | last 2y n 6 6.21 | without best 4.14 | 2026-01 to 2026-12
+      RAY: n 15 win 60.0 aw 5.93 al -3.1 exp 2.32 ci95 -0.59 5.24 pf 2.88 | boot -0.09 4.88 | one at a time n 12 exp 2.82 ci -0.43 6.07 | halves 2.02 2.59 | last 2y n 15 2.32 | without best 1.76 | 2025-06 to 2026-11
+## b14_long_short_menyerah
+   ** BTC: n 41 win 56.1 aw 7.0 al -2.79 exp 2.71 ci95 0.78 4.63 pf 3.21 | boot 0.95 4.55 | one at a time n 41 exp 2.71 ci 0.78 4.63 | halves 4.95 0.57 | last 2y n 11 -0.19 | without best 2.39 | 2020-10 to 2026-11
+      CVX: n 8 win 37.5 aw 16.73 al -4.87 exp 3.23 ci95 -7.01 13.47 pf 2.06 | boot -3.91 11.91 | one at a time n 8 exp 3.23 ci -7.01 13.47 | halves 3.72 2.74 | last 2y n 5 0.89 | without best -0.02 | 2023-01 to 2026-09
+   DATA: 0 trades, too few
+   ** ETH: n 29 win 51.72 aw 10.23 al -3.07 exp 3.81 ci95 0.77 6.86 pf 3.58 | boot 1.00 6.70 | one at a time n 29 exp 3.81 ci 0.77 6.86 | halves 4.25 3.4 | last 2y n 9 2.56 | without best 3.1 | 2022-03 to 2026-09
+   GRAM: 0 trades, too few
+   HYPE: 3 trades, too few
+   LIT: 2 trades, too few
+      PEPE: n 8 win 37.5 aw 29.68 al -7.41 exp 6.49 ci95 -11.22 24.21 pf 2.4 | boot -5.70 21.22 | one at a time n 8 exp 6.49 ci -11.22 24.21 | halves 12.39 0.6 | last 2y n 5 4.69 | without best 0.52 | 2024-02 to 2026-09
+   PUMP: 3 trades, too few
+   RAY: 2 trades, too few
+      XMR: n 18 win 38.89 aw 10.09 al -3.08 exp 2.04 ci95 -2.11 6.19 pf 2.08 | boot -1.29 6.20 | one at a time n 18 exp 2.04 ci -2.11 6.19 | halves 0.41 3.67 | last 2y n 6 6.94 | without best 0.69 | 2022-03 to 2026-10
+## long_short_bayar_di_dasar
+      BTC: n 23 win 52.17 aw 3.83 al -2.49 exp 0.8 ci95 -0.93 2.54 pf 1.68 | boot -0.79 2.46 | one at a time n 23 exp 0.8 ci -0.93 2.54 | halves -0.61 2.1 | last 2y n 7 0.92 | without best 0.44 | 2020-09 to 2026-11
+   ** ETH: n 45 win 57.78 aw 5.04 al -2.85 exp 1.71 ci95 0.19 3.23 pf 2.42 | boot 0.32 3.24 | one at a time n 45 exp 1.71 ci 0.19 3.23 | halves 1.51 1.9 | last 2y n 17 0.78 | without best 1.46 | 2021-12 to 2026-11
+      GRAM: n 17 win 41.18 aw 5.43 al -2.28 exp 0.9 ci95 -1.55 3.34 pf 1.67 | boot -1.11 3.27 | one at a time n 17 exp 0.9 ci -1.55 3.34 | halves -0.27 1.93 | last 2y n 17 0.9 | without best 0.07 | 2026-07 to 2026-12
+      HYPE: n 17 win 52.94 aw 8.8 al -2.68 exp 3.4 ci95 -0.16 6.95 pf 3.7 | boot 0.37 6.71 | one at a time n 17 exp 3.4 ci -0.16 6.95 | halves 7.05 0.16 | last 2y n 17 3.4 | without best 2.38 | 2025-07 to 2026-12
+      LIT: n 9 win 55.56 aw 8.43 al -2.69 exp 3.49 ci95 -2.64 9.62 pf 3.92 | boot -1.16 8.89 | one at a time n 9 exp 3.49 ci -2.64 9.62 | halves 4.81 2.44 | last 2y n 9 3.49 | without best 1.48 | 2026-01 to 2026-09
+      PEPE: n 82 win 46.34 aw 7.66 al -3.56 exp 1.64 ci95 -0.06 3.34 pf 1.86 | boot 0.02 3.36 | one at a time n 82 exp 1.64 ci -0.06 3.34 | halves 2.29 1.0 | last 2y n 65 1.27 | without best 1.37 | 2023-08 to 2026-12
+      PUMP: n 22 win 40.91 aw 10.26 al -4.09 exp 1.78 ci95 -1.84 5.41 pf 1.74 | boot -1.39 5.24 | one at a time n 22 exp 1.78 ci -1.84 5.41 | halves 0.61 2.95 | last 2y n 22 1.78 | without best 1.03 | 2025-08 to 2026-11
+   ** RAY: n 26 win 61.54 aw 5.89 al -2.68 exp 2.6 ci95 0.28 4.91 pf 3.52 | boot 0.53 4.86 | one at a time n 26 exp 2.6 ci 0.28 4.91 | halves 2.97 2.22 | last 2y n 26 2.6 | without best 2.1 | 2025-03 to 2026-11
+## covering_ekstrem_akun_long_sepi
+      BTC: n 51 win 45.1 aw 5.73 al -3.88 exp 0.45 ci95 -1.23 2.13 pf 1.21 | boot -1.16 2.10 | one at a time n 51 exp 0.45 ci -1.23 2.13 | halves 0.06 0.83 | last 2y n 7 0.16 | without best 0.13 | 2020-12 to 2026-10
+      ETH: n 46 win 54.35 aw 5.96 al -4.03 exp 1.4 ci95 -0.44 3.24 pf 1.76 | boot -0.39 3.18 | one at a time n 46 exp 1.4 ci -0.44 3.24 | halves 1.23 1.57 | last 2y n 14 1.93 | without best 1.13 | 2022-01 to 2026-12
+      HYPE: n 11 win 63.64 aw 7.46 al -3.97 exp 3.3 ci95 -2.26 8.86 pf 3.29 | boot -0.90 8.24 | one at a time n 11 exp 3.3 ci -2.26 8.86 | halves 9.28 -1.68 | last 2y n 11 3.3 | without best 1.74 | 2025-10 to 2026-12
+      LIT: n 6 win 83.33 aw 11.32 al -10.45 exp 7.7 ci95 -4.18 19.57 pf 5.42 | boot -1.25 15.65 | one at a time n 6 exp 7.7 ci -4.18 19.57 | halves 2.43 12.96 | last 2y n 6 7.7 | without best 4.32 | 2026-06 to 2026-10
+      PEPE: n 41 win 51.22 aw 17.61 al -6.8 exp 5.7 ci95 -0.0 11.41 pf 2.72 | boot 0.44 11.57 | one at a time n 41 exp 5.7 ci -0.0 11.41 | halves 10.85 0.8 | last 2y n 28 -0.74 | without best 4.33 | 2023-10 to 2026-12
+   ** PUMP: n 13 win 61.54 aw 13.71 al -2.76 exp 7.37 ci95 0.53 14.22 pf 7.94 | boot 1.85 13.63 | one at a time n 13 exp 7.37 ci 0.53 14.22 | halves 10.32 4.85 | last 2y n 13 7.37 | without best 5.51 | 2025-09 to 2026-12
+      RAY: n 15 win 53.33 aw 11.7 al -6.37 exp 3.27 ci95 -3.02 9.56 pf 2.1 | boot -2.23 8.97 | one at a time n 15 exp 3.27 ci -3.02 9.56 | halves 2.66 3.81 | last 2y n 15 3.27 | without best 1.72 | 2025-02 to 2026-12
+      XMR: n 59 win 45.76 aw 5.79 al -3.36 exp 0.83 ci95 -0.63 2.29 pf 1.46 | boot -0.57 2.25 | one at a time n 59 exp 0.83 ci -0.63 2.29 | halves 0.37 1.27 | last 2y n 31 1.33 | without best 0.6 | 2022-03 to 2026-12
+## t1_short_pantulan_gagal
+      BTC: n 177 win 48.59 aw 3.7 al -2.5 exp 0.51 ci95 -0.11 1.13 pf 1.4 | boot -0.09 1.14 | one at a time n 106 exp 0.8 ci -0.0 1.6 | halves 0.06 0.96 | last 2y n 85 0.91 | without best 0.42 | 2020-12 to 2026-12
+   ** DATA: n 14 win 78.57 aw 9.08 al -6.38 exp 5.77 ci95 1.01 10.52 pf 5.21 | boot 1.45 9.66 | one at a time n 7 exp 2.96 ci -5.19 11.11 | halves 4.43 7.1 | last 2y n 14 5.77 | without best 4.99 | 2026-08 to 2026-12
+   ** LIT: n 22 win 63.64 aw 8.99 al -4.68 exp 4.02 ci95 0.61 7.43 pf 3.36 | boot 0.81 7.08 | one at a time n 13 exp 3.06 ci -1.98 8.1 | halves 4.68 3.36 | last 2y n 22 4.02 | without best 3.43 | 2026-01 to 2026-12
+      PEPE: n 53 win 47.17 aw 6.72 al -4.34 exp 0.88 ci95 -1.0 2.75 pf 1.38 | boot -0.90 2.68 | one at a time n 32 exp 1.22 ci -1.3 3.75 | halves 0.94 0.82 | last 2y n 40 0.21 | without best 0.62 | 2023-07 to 2026-12
+      PUMP: n 36 win 47.22 aw 6.69 al -4.53 exp 0.76 ci95 -1.51 3.04 pf 1.32 | boot -1.35 3.03 | one at a time n 20 exp 2.51 ci -0.87 5.89 | halves 1.2 0.33 | last 2y n 36 0.76 | without best 0.34 | 2025-08 to 2026-12
+      RAY: n 67 win 58.21 aw 6.39 al -5.4 exp 1.46 ci95 -0.22 3.14 pf 1.65 | boot -0.24 3.11 | one at a time n 37 exp 0.92 ci -1.43 3.27 | halves 2.04 0.9 | last 2y n 67 1.46 | without best 1.28 | 2025-01 to 2026-12
+## short_long_baru_eth_cvx
+   ** CVX: n 43 win 39.53 aw 9.42 al -2.52 exp 2.2 ci95 0.14 4.26 pf 2.45 | boot 0.31 4.25 | one at a time n 43 exp 2.2 ci 0.14 4.26 | halves 1.7 2.68 | last 2y n 14 2.01 | without best 1.76 | 2022-10 to 2026-12
+   ** ETH: n 137 win 30.66 aw 7.44 al -2.1 exp 0.82 ci95 0.0 1.64 pf 1.56 | boot 0.04 1.67 | one at a time n 137 exp 0.82 ci 0.0 1.64 | halves 0.6 1.04 | last 2y n 56 1.2 | without best 0.72 | 2021-12 to 2026-12
+tested 44 above 0 11 [('tembus_20hari_ramai', 'ETH'), ('pantulan4h_funding_negatif', 'ETH'), ('b14_long_short_menyerah', 'BTC'), ('b14_long_short_menyerah', 'ETH'), ('long_short_bayar_di_dasar', 'ETH'), ('long_short_bayar_di_dasar', 'RAY'), ('covering_ekstrem_akun_long_sepi', 'PUMP'), ('t1_short_pantulan_gagal', 'DATA'), ('t1_short_pantulan_gagal', 'LIT'), ('short_long_baru_eth_cvx', 'CVX'), ('short_long_baru_eth_cvx', 'ETH')]
+near 0: pantulan4h_funding_negatif BTC all -0.0315
+near 0: pantulan4h_funding_negatif ETH alone 0.0045
+near 0: t1_short_pantulan_gagal BTC alone -0.0049
+near 0: short_long_baru_eth_cvx ETH all 0.0039
+near 0: short_long_baru_eth_cvx ETH alone 0.0039
+near 0: covering_ekstrem_akun_long_sepi PEPE all -0.0027
+near 0: covering_ekstrem_akun_long_sepi PEPE alone -0.0027
+together ETH pantulan4h_funding_negatif tembus_20hari_ramai 0 of 55, 0 of 79
+together ETH pantulan4h_funding_negatif short_long_baru_eth_cvx 8 of 55, 6 of 137
+together ETH b14_long_short_menyerah tembus_20hari_ramai 13 of 29, 12 of 79
+together ETH b14_long_short_menyerah pantulan4h_funding_negatif 5 of 29, 6 of 55
+together ETH b14_long_short_menyerah long_short_bayar_di_dasar 2 of 29, 2 of 45
+together ETH b14_long_short_menyerah short_long_baru_eth_cvx 0 of 29, 0 of 137
+together ETH long_short_bayar_di_dasar tembus_20hari_ramai 1 of 45, 1 of 79
+together ETH long_short_bayar_di_dasar pantulan4h_funding_negatif 22 of 45, 27 of 55
+together ETH long_short_bayar_di_dasar short_long_baru_eth_cvx 8 of 45, 7 of 137
+together ETH short_long_baru_eth_cvx tembus_20hari_ramai 2 of 137, 2 of 79

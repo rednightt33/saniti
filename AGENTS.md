@@ -45,7 +45,7 @@ mistakes that come back, and what is open. Update it in the same commit (user 20
 `scripts/tests/test_ai_screener_doc.py` fails when the document and the code part). A mistake that comes back a second time gets its row in its section 7.
 
 Before adding or changing a trading strategy or a ticker of the Strategy Monitor (`apps/strategy-worker/setups.json`, its engine in `apps/strategy-worker/src`, the paper account in `apps/edge-bff/app/strategy.py`, the page
-`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
+`apps/edge-bff/strategy_monitor`), read `apps/strategy-worker/README.md` ("A new setup or ticker": data first, measured on that ticker's own candles; "A strategy of an AI trader": how one the user asks for is put on the Setups table, UD1120) and EXEC-STRATEGY-ENGINE; a stored signal is never rewritten, a changed rule raises its
 setup's version, and no order goes to an exchange without the user's go for it.
 
 Before changing the backtest (`apps/edge-bff/backtest`, `apps/backtest-worker`, `apps/edge-bff/app/backtest.py`, or the
@@ -303,7 +303,8 @@ A question that only makes sense to someone who has read the earlier turns or EX
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
    - Strategy Monitor formulas (EXEC-STRATEGY-ENGINE, the same rule): `STRATEGY_FORMULAS.md` explains every figure of the page in plain Indonesian. A change of the engine (`apps/strategy-worker/src` `bars.ts`, `engine.ts`, `kinds.ts`, `nearness.ts`,
-     `trades.ts`), of `apps/strategy-worker/setups.json` or of `apps/edge-bff/app/strategy.py` updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
+     `trades.ts`), of `apps/strategy-worker/setups.json`, of `apps/edge-bff/app/strategy.py`, or of what judges, chooses and counts the AI traders' strategies on its table (`apps/asset-indicator-worker/src/setups.ts`,
+     `apps/edge-bff/app/strategy_added.py`, `counted.py`; UD1120) updates it in the same commit: run `python3 scripts/strategy_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line.
      `scripts/tests/test_strategy_formulas_doc.py` (every push) compares the document with the code.
    - Access rights (user decision 2026-12-15, EXEC-SYNC-15DES: "kalau bisa ini terus kita simpan dan perlu diupdate agar
      kita tahu hak akses setiap paket ada apa saja"): `ACCESS_MATRIX.md` says what each kind of user (not signed in, Free,

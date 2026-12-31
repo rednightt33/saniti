@@ -5,7 +5,7 @@ import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
 import type { LinkCode } from '../../shared/telegram-link.ts';
 import { quiet } from './ai-money.ts';
 import type { AiApi, AiEntry, AiReplay, AiState, AiTalks } from './ai-types.ts';
-import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State, Telegram } from './types.ts';
+import type { Api, BarsAnswer, ChartAnswer, Offer, OfferCoin, Past, Settings, State, Telegram } from './types.ts';
 
 edge.ahead = pageAhead();
 export const BASE = '/api/strategy/v1';
@@ -38,6 +38,10 @@ export const api: Api & AiApi = {
   save: (settings: Settings, revision) => send('PUT', '/settings', { settings, revision }),
   pause: (side, paused) => send('POST', '/pause', { side, paused }),
   trade: (ticker, setup, on) => send('POST', '/trade', { ticker, setup, on }),
+  offer: (trader, name) => get<Offer>('/added/offer' + q({ trader, name })),
+  count: (trader, name, ticker) => get<OfferCoin>('/added/count' + q({ trader, name, ticker })),
+  add: o => send('POST', '/added', o),
+  takeOff: setup => send('DELETE', '/added' + q({ setup })),
   telegram: () => get<Telegram>('/telegram'),
   telegramLink: () => send<LinkCode>('POST', '/telegram/link'),
   telegramTest: () => send('POST', '/telegram/test'),
