@@ -581,6 +581,20 @@ const paths = {
       check(`${of} (${seen.height} px): the names are no larger than the title`, seen.names.length >= 3 && seen.names.every(b => b[1] - b[0] + 1 <= seen.title), seen); check(`${of}: each stands on the middle of its row`, coloured.length >= 1 && off.every(x => x <= 2), [off, seen]);
       await shoot(page, `row_names_${lower}`); check(`${of}: no error on the page`, !errors.length, errors); await context.close(); }
   },
+  /* UD1107 (the user 2026-12-31: "Bisa nggak ada opsi di mana ya udah tetap di show aja", "Opsi B tipis") */
+  async 'the candles without a breakout, filled by the reader'() {
+    await Promise.all([['CRYPTO:BTC', '1h', 'dv_breakout', 'Signs', 'Candles without a breakout', {}], ['BBCA', 'D', 'FL902', 'signs', 'Days without a breakout', {}], ['BBCA', 'D', 'FL902', 'signs', 'Days without a breakout', { width:390, height:844, dpr:2, touch:true }]].map(async ([ticker, tf, def, shown, label, size]) => {
+      const of = `${def}${size.touch ? ', 390 px' : ''}`, { page, errors, context } = await open({ ticker, tf, list:[{ def, params:{ show:shown, marks:'Off', level:false, next:false } }], ...size }), q = `.ind-row[data-def="${def}"]`;
+      /* how many columns of the pane have a red or a green point, and how high those stand */
+      const ink = () => page.evaluate(q => { const top = document.querySelector(q).getBoundingClientRect().top - 6, all = [...document.querySelectorAll('#chart canvas')].map(c => ({ c, r:c.getBoundingClientRect() })).filter(x => Math.abs(x.r.top - top) < 3), wide = Math.max(...all.map(x => x.r.width)), cols = new Set();
+        for (const { c, r } of all.filter(x => x.r.width === wide)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) { const p = 4 * (y * c.width + x); if (d[p + 3] > 200 && (d[p] > 225 && d[p + 1] < 80 || d[p] < 40 && d[p + 1] > 130 && d[p + 2] < 150)) { cols.add(Math.round(x * r.width / c.width)); break } } } return cols.size }, q);
+      const settings = async () => { await page.evaluate(q => document.querySelector(`${q} [data-act="cfg"]`).click(), q); await page.waitForTimeout(400) }, ok = async () => { await page.locator('.idlg button', { hasText:/^Ok$/ }).click(); await page.waitForTimeout(500) }, row = () => page.evaluate(l => [...document.querySelectorAll('.idlg-row')].some(x => x.getClientRects().length && x.innerText.trim().startsWith(l)), label);
+      const press = async t => { await page.locator('.idlg button', { hasText:t }).first().click(); await page.waitForTimeout(250) }, keys = () => page.evaluate(() => document.querySelector('.ind-keys-box:not([hidden])')?.innerText.replace(/\s+/g, ' ') ?? ''), kept = () => page.evaluate(d => JSON.parse(localStorage.getItem('ml.ind.v1')).find(x => x.def === d).params.quiet, def);
+      const before = await ink(), words = await keys(); await settings(); const there = await row(); await press(/^Score$/); const hidden = !(await row()); await press(/^Signs$/); await press(/^Thin bars$/); await shoot(page, `quiet_settings_${def}${size.touch ? '_phone' : ''}`); await ok(); const after = await ink();
+      check(`${of}: its setting stands with Signs alone`, there && hidden, [there, hidden]); check(`${of}: empty at first, then every candle that has a support`, after > before * 2 && after > 30, [before, after]); await shoot(page, `quiet_${def}${size.touch ? '_phone' : ''}`);
+      check(`${of}: the colours say what a thin bar is`, size.touch && !words || /\(gagal\)/.test(words) && /Tipis: ada, tetapi tidak sedang breakout/.test(await keys()), [words, await keys()]); check(`${of}: the choice is kept`, await kept() === 'Thin bars', await kept());
+      await settings(); await press(/^Empty$/); await ok(); check(`${of}: and taken back`, await ink() === before, [before, await ink()]); check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
+  },
 };
 const only = process.env.PATHS?.split(',').map(Number);
 const run = Object.entries(paths).filter((_, i) => !only || only.includes(i));
