@@ -77405,7 +77405,7 @@
    "from": "fix",
    "status": "waiting",
    "finding": "The user, 2026-12-30: \"coba cek EDGE BFF live service deh ini nyala terus dan gede memorynya sampai 800MB.. penyebabnya apa ya. kalau nyala boleh, tapi jangan gede2\". Railway metrics: 150 MB at the start, +200 MB in the minutes of each scheduled pattern scan, 870 MB after two days.",
-   "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB); on the services at the slot of 20:30 WIB, 2026-12-30: the beta 172 to 196 MB, the live site without it 160 to 366",
+   "author_test": "By its author only: tests/test_aside.py, tests/test_pattern_scan.py (54), the byte comparison with the code before, verification/edge_memory/scan_memory.py (+54 in place of +465 MB); on the services at the slot of 20:30 WIB, 2026-12-30: the beta 172 to 196 MB, the live site without it 160 to 366; the live site with it, 31 December: 145 to 149 MB over two scans",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1715"
   },
   {
