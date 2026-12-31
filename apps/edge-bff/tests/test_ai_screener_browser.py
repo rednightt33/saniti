@@ -106,8 +106,10 @@ def side_by_side(q):
                  'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
                                                                                   pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
         return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
-    if 'sehari-hari' in q:
-        return tabled('free', [], {'free': {'by': 'day', 'cols': []}}, by='day', stock={'t': 'AAXX', 'name': 'PT ' + 'Nama Yang Panjang ' * 2, 'last': 1030}, cols=[{'h': 'Net', 's': '', 'u': 'Rp B', 'c': 1}], rows=[{'t': '', 'name': f'{23 - k} Dec', 'v': [k - 2.5]} for k in range(4)], of=4, next={'id': [], 'en': []}, notes=[]) | {'says': {'id': 'Per hari.', 'en': 'x'}}
+    if 'satu kolom' in q:
+        y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': 'PT ' + 'Nama Yang Panjang ' * 2, 'last': 1030}, cols=[{'h': 'Net', 's': '', 'u': 'Rp B', 'c': 1}], rows=[{'t': c, 'name': '', 'v': [k - 1.5]} for k, c in enumerate(('YU', 'BK', 'SQ'))], of=3, next={'id': [], 'en': []}, notes=[])
+        y['data']['figures'] = [FIGURE]
+        return y | {'says': {'id': 'Tiga broker.', 'en': 'x'}}
     if 'tiap broker' in q:
         heads = [('Net', '10 days', 'Rp B', 1), ('Avg buy', 'Rp', 'Rp', 0), ('Avg sell', 'Rp', 'Rp', 0), ('Bought', '10 days', 'Rp B', 0), ('Last vs avg buy', '', '%', 1), ('% of value', '10 days', '%', 0)]
         y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030}, cols=[{'h': h, 's': s, 'u': u, **({'c': 1} if c else {})} for h, s, u, c in heads],
@@ -979,7 +981,7 @@ def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_t
         assert m['pins'] == ['1', '2', '3'] and m['told'] == (['1', '2', '3'] if notes else []) and m['notes'] == notes, m
         assert sorted(m['rows']) == ['1', '2', '3'] and m['over'] and m['in'] and m['on'] and m['apart'] and m['page'] <= 0 and max(m['line']) - min(m['line']) <= 1, m
     # a head wider than its table: the rows still reach both edges of the card (ERRORS M1949)
-    ask(page, 'angka sehari-hari')
+    ask(page, 'angka satu kolom')
     w = page.locator('.an').last.evaluate("e => { const t = e.querySelector('.rt table'), b = t.closest('.rt'); return [t.getBoundingClientRect().width, b.clientWidth, b.querySelector('.kx-h').getBoundingClientRect().width] }")
     assert abs(w[0] - w[1]) <= 1 and abs(w[1] - w[2]) <= 1, w
 
