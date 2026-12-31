@@ -6,6 +6,7 @@
     python3 verification/service_watch/watch.py --sql "SELECT ..."    # satu pertanyaan ke database (peran pgweb, baca saja)
     python3 verification/service_watch/watch.py --log '@event:ask' --hours 2   # log semua layanan, juga deployment yang sudah diganti
     python3 verification/service_watch/watch.py --memory edge-bff-live --hours 6   # memori satu layanan per menit
+    python3 verification/service_watch/watch.py --integrity           # hanya bagian B2: skala harga di harga, intraday, broker, indikator, kapitalisasi
 
 Railway lewat GraphQL (scripts/railway_reference_consumers.py), database lewat pgweb (PGWEB_AUTH_USER, PGWEB_AUTH_PASS). Tidak ada rahasia
 yang dicetak. Skrip hanya menyajikan angka: yang menilai wajar atau tidak adalah pemeriksanya. Pertanyaan pengguna ikut dicetak bila view-nya
@@ -249,6 +250,66 @@ SELECT * FROM (
 }
 
 
+# ---------- integritas skala harga (user 2026-12-31: "mendeteksi seperti case PKPK yang mana ada split terjadi kemarin tapi di saat kita masih mereflect data harga yang lama") ----------
+# Tanpa nama saham dan hampir tanpa ambang: sebuah rata-rata tidak mungkin di luar rentang angka yang dirata-rata, dan candle pendek tidak mungkin di luar candle hariannya. Dijalankan satu per satu
+# (TEMUAN.md T14), dan bar intraday 60 hari hanya dibaca untuk saham yang baru punya aksi atau patahan skala.
+ACTED = """SELECT ticker::text t FROM idx_event_annotation WHERE ex_date BETWEEN current_date - 60 AND current_date + 1 AND event_type ~ 'SPLIT|BONUS|RIGHT|STOCK_DIVIDEND'
+  UNION SELECT ticker FROM price_scale_break WHERE last_seen > current_date - 60"""
+OUTSIDE = """SELECT trim(p.ticker) saham, p.date::text tanggal, '{tf}' candle, count(*) jumlah, min(i.low)::float || ' - ' || max(i.high)::float rentang_candle, min(p.low)::float || ' - ' || max(p.high)::float rentang_harian
+  FROM "Price_Stock_Indonesia_IDX" p JOIN price_stock_idx_intraday_{tf} i ON i.ticker = p.ticker AND i.timeframe = '{tf}' AND i.bar_time >= p.date AND i.bar_time < p.date + 1
+  WHERE p.date > current_date - {days} AND {who} AND (i.close < p.low * .97 OR i.close > p.high * 1.03) GROUP BY 1, 2"""
+INTEGRITY = {
+    'Rata-rata harga beli broker di luar rentang harga periodenya (lot dan harga beda skala; "tertulis" = untung-rugi yang tampil di situs)': '''
+WITH k AS (SELECT ticker, period_key, period_start, as_of, last_close, held_cost / held_lots modal FROM "Feature_09_Broker_Stock"
+  WHERE show_key = 'all' AND investor_key = 'all' AND period_key IN ('1M', '3M', 'YTD') AND held_lots > 0),
+r AS (SELECT k.ticker, k.period_key, min(p.low) lo, max(p.high) hi FROM k JOIN "Price_Stock_Indonesia_IDX" p ON p.ticker = k.ticker AND p.date BETWEEN k.period_start AND k.as_of WHERE p.date >= date_trunc('year', current_date) - interval '7 days' GROUP BY 1, 2)
+SELECT k.ticker saham, k.period_key periode, round(modal::numeric, 1) modal, lo::float terendah, hi::float tertinggi, last_close::float harga, round((last_close / modal * 100 - 100)::numeric, 1) || '%' tertulis
+FROM k JOIN r USING (ticker, period_key) WHERE modal < lo * .99 OR modal > hi * 1.01 ORDER BY 1, 2''',
+    'Candle intraday di luar rentang candle hariannya: semua saham, 1h, 7 hari': OUTSIDE.format(tf='1h', days=7, who='true'),
+    'Sama, 60 hari dan empat timeframe, untuk saham yang baru punya aksi korporasi atau patahan skala': f'WITH a AS ({ACTED}) ' + ' UNION ALL '.join(
+        OUTSIDE.format(tf=tf, days=60, who='p.ticker IN (SELECT t FROM a)') for tf in ('5m', '15m', '1h', '4h')) + ' ORDER BY 1, 2, 3',
+    'SMA tersimpan di luar rentang penutupan yang dirata-rata (indikator belum dihitung ulang sesudah riwayatnya berubah)': '''
+WITH p AS (SELECT trim(ticker) t, date, close c, row_number() OVER (PARTITION BY ticker ORDER BY date DESC) r FROM "Price_Stock_Indonesia_IDX" WHERE date > current_date - 1100),
+g AS (SELECT t, max(date) d, count(*) n, min(c) FILTER (WHERE r <= 20) l20, max(c) FILTER (WHERE r <= 20) h20, min(c) FILTER (WHERE r <= 50) l50, max(c) FILTER (WHERE r <= 50) h50 FROM p GROUP BY 1)
+SELECT f.ticker saham, f.trade_date::text tanggal, round(sma_20::numeric, 1) sma_20, l20::float || ' - ' || h20::float rentang_20, round(sma_50::numeric, 1) sma_50, l50::float || ' - ' || h50::float rentang_50
+FROM g JOIN "Feature_04_Technical_Indicator" f ON f.ticker = g.t AND f.trade_date = g.d AND f.timeframe = 'Daily'
+WHERE n >= 50 AND (sma_20 NOT BETWEEN l20 * .999 AND h20 * 1.001 OR sma_50 NOT BETWEEN l50 * .999 AND h50 * 1.001) ORDER BY 1''',
+    'Lompatan harga harian lebih dari 36% dalam setahun (melebihi batas bursa: riwayat harga patah)': '''
+WITH p AS (SELECT trim(ticker) t, date, close c, lag(close) OVER w pc, lag(date) OVER w pd FROM "Price_Stock_Indonesia_IDX" WHERE date > current_date - 370 WINDOW w AS (PARTITION BY ticker ORDER BY date))
+SELECT t saham, pd::text dari, date::text ke, pc::float sebelum, c::float sesudah, round((c / pc * 100 - 100)::numeric, 1) || '%' berubah FROM p WHERE pc > 0 AND (c / pc > 1.36 OR c / pc < .64) ORDER BY 3 DESC LIMIT 20''',
+    'Jumlah saham tersirat (kapitalisasi / harga) yang berubah lalu kembali lagi, 15 hari: kapitalisasi hari itu salah': '''
+WITH p AS (SELECT trim(ticker) t, date, market_cap / nullif(close, 0) s, lag(market_cap / nullif(close, 0)) OVER w ps, lead(market_cap / nullif(close, 0)) OVER w ns FROM "Price_Stock_Indonesia_IDX" WHERE date > current_date - 15 WINDOW w AS (PARTITION BY ticker ORDER BY date))
+SELECT date::text tanggal, count(*) saham, count(*) FILTER (WHERE s / ps NOT BETWEEN .8 AND 1.25) "beda di atas 20%", (array_agg(t || ' x' || round((s / ps)::numeric, 2) ORDER BY abs(ln(s / ps)) DESC))[1:6]::text terbesar
+FROM p WHERE s / ps NOT BETWEEN .98 AND 1.02 AND ns / ps BETWEEN .99 AND 1.01 GROUP BY 1 ORDER BY 1''',
+    'Aksi korporasi yang mengubah skala harga, 30 hari terakhir sampai 14 hari ke depan': '''
+SELECT trim(e.ticker) saham, e.event_type aksi, e.ratio_old::float || ':' || e.ratio_new::float rasio, e.ex_date::text ex, b.close::float "harga sebelum ex", a.close::float "harga di ex", k.ratio::float "patahan tersisa",
+  CASE WHEN e.ex_date > current_date THEN 'akan datang' WHEN e.ex_date > (SELECT max("Date") FROM "IDX_Broker_Summary") THEN 'data broker belum sampai ex' ELSE 'data broker melewati ex' END broker
+FROM idx_event_annotation e LEFT JOIN LATERAL (SELECT close FROM "Price_Stock_Indonesia_IDX" p WHERE p.ticker = e.ticker AND p.date < e.ex_date ORDER BY date DESC LIMIT 1) b ON true
+LEFT JOIN LATERAL (SELECT close FROM "Price_Stock_Indonesia_IDX" p WHERE p.ticker = e.ticker AND p.date >= e.ex_date ORDER BY date LIMIT 1) a ON true
+LEFT JOIN price_scale_break k ON k.ticker = e.ticker AND k.resolved_on IS NULL
+WHERE e.ex_date BETWEEN current_date - 30 AND current_date + 14 AND e.event_type ~ 'SPLIT|BONUS|RIGHT|STOCK_DIVIDEND' ORDER BY e.ex_date''',
+}
+
+
+def integrity():
+    """Satu per satu, supaya tidak berebut dengan situs; tiap jawaban disertai lamanya."""
+    out = {}
+    for k, q in INTEGRITY.items():
+        t = D.datetime.now(UTC)
+        try: out[k] = (sql(q), None, (D.datetime.now(UTC) - t).total_seconds())
+        except Exception as e: out[k] = (None, e, (D.datetime.now(UTC) - t).total_seconds())
+    return out
+
+
+def show_integrity(found):
+    print('\n## B2. INTEGRITAS SKALA HARGA (semua bagian seharusnya "tidak ada", kecuali daftar aksi korporasi)')
+    for k, (got, bad, took) in found.items():
+        print(f'\n{k} [{took:.1f} dtk]:')
+        if bad: print(f'  TIDAK TERBACA: {bad}')
+        elif got[1]: table(got[0], got[1][:25], 110); print(f'  ({len(got[1])} baris)' if len(got[1]) > 25 else '', end='')
+        else: print('  tidak ada')
+
+
 def questions(start):
     if sql(f"SELECT to_regclass('{VIEW}')")[1][0][0] is None:       # ditanya dulu, supaya log Postgres tidak berisi error dari pemeriksaan ini
         raise RuntimeError('does not exist')
@@ -380,10 +441,12 @@ def engines(S, F, start):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--since'); p.add_argument('--sql'); p.add_argument('--log'); p.add_argument('--memory'); p.add_argument('--hours', type=float, default=2)
+    p.add_argument('--since'); p.add_argument('--sql'); p.add_argument('--log'); p.add_argument('--memory'); p.add_argument('--integrity', action='store_true'); p.add_argument('--hours', type=float, default=2)
     a = p.parse_args(); ago = NOW - D.timedelta(hours=a.hours)
     if a.sql:
         return table(*sql(a.sql), 300)
+    if a.integrity:
+        return show_integrity(integrity())
     S = services()
     if a.log:
         for l in logs(a.log, ago):
@@ -409,6 +472,7 @@ def main():
              'asks': x.submit(logs, '@event:ask', start), 'http': x.submit(logs, '@event:http AND @status:>=400', start), 'questions': x.submit(questions, start),
              'stopped': x.submit(stopped), 'clean': x.submit(logs, 'PG_RESTART', start), 'cpu': x.submit(metric, late, 900, 'CPU_USAGE'),
              'cpu7': x.submit(metric, NOW - D.timedelta(days=7), 900, 'CPU_USAGE'), 'sites': {k: x.submit(answers, u) for k, u in SITES.items()}}
+        F['integrity'] = x.submit(integrity)
         R = {s: x.submit(executions, s) for s, v in S.items() if v.get('cronSchedule')}
         Q = {k: x.submit(sql, v) for k, v in QUERIES.items()} | {k: x.submit(sql, v.format(s=iso(late))) for k, v in SINCE_QUERIES.items()}
 
@@ -418,6 +482,7 @@ def main():
         part('memori', lambda: memory(S, start, {k: F[k].result() for k in ('day', 'week', 'limit', 'b1', 'b7', 'deploys')}))
         part('jadwal', lambda: crons(S, start, {s: f.result() for s, f in R.items()}))
         for k, f in Q.items(): show_sql(k, f)
+        part('integritas', lambda: show_integrity(F['integrity'].result()))
         part('penerbitan', lambda: feeds(S, F))
         part('log', lambda: trouble(S, F['bad'].result()))
         part('Screener', lambda: engines(S, F, start))
