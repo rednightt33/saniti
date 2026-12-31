@@ -176,7 +176,6 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.board', match:'exact', area:'local', kind:'user', sync:true, cap:'strategy_monitor.view', merge:true, where:'a lab tab\'s page', what:'the tickers and columns of its table, with their settings' },
   { key:'aitr.sort', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the order of its list' },
   { key:'aitr.folded', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the parts of its lists that are folded' },
-  { key:'aitr.result', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'whether its results are in dollars or in percent' },
   { key:'aitr.text', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the text size of its reading window' },
   { key:'edge.ai_talk_seen', match:'exact', area:'local', kind:'user', cache:true, where:'a lab tab\'s page', what:'up to when its answers were read, on this device' },
 ]);
