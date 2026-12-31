@@ -83650,6 +83650,33 @@
    "author_test": "By its author only: tests/holders.test.ts, free.test.ts.",
    "recheck_action": "After five kinds of answers ask for one more figure in as many words, and as \"tambah kolom\": where it stands, and what the sentence tells.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1880"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/screener-UD1141",
+   "finding_id": "UD1141",
+   "title": "What each broker holds, and a row for each broker in each stock",
+   "finding": "Brokers as rows with their floating profit or loss, average cost and profit taken, of one stock, several, a sector or the market; each broker in each stock as a row of its own, the name on every row; brokers named; stock figures beside them; \"Di saham apa saja?\" under a table of brokers.",
+   "fix_commits": [
+    "b3a180b21",
+    "7078c5d4f",
+    "b2c151152"
+   ],
+   "fix_note": "EXEC UD1141; AI_SCREENER.md section 12",
+   "author_test": "By its author only: tests/holders.test.ts against the Broker P&L page's file added up by hand; on the figures of 23 December with the model's answers written by hand; the page in a browser, desktop and phone.",
+   "recheck_action": "Ten questions for brokers and their stocks in your own words (\"per saham\", \"di saham apa saja\", two brokers named, with a figure of the stock, net buying of a sector), each row read against the Broker P&L page of the same day; the button after a table of brokers, then the other side.",
+   "evidence": "EXEC.md UD1141"
   }
  ]
 }
