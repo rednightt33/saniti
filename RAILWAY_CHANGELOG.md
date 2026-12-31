@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-AI-TRADER, a trade near its stop or target does not call its AI over and over; `ai-trader-engine` `1e3d9e1f`
+
+- **The user's go (2026-12-31 WIB):** "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu. ... Ok jalankan itu saja". The live site is untouched.
+- `ai-trader-engine` `1e3d9e1f` (it was `6a355e80`), SUCCESS 01:01 UTC. No migration, no text of a scheduled task, no other service.
+- **Rollback:** `6a355e80`; nothing kept in the database changes its meaning.
+
 ## 2026-12-30 — EXEC-AI-TRADER, what is new must be proven, and when a trade went in and whose it was; `ai-trader-engine` `6a355e80`, `ai-gateway` `a05c63ff`, `edge-bff` `407958be` on `8a19a6bda`
 
 - **The user's go (2026-12-31 WIB):** "yang kita tambahkan adalah 1, 2, 3. Empat. ... Setuju untuk Claude yang disebut saja."; "Ya, syarat 1-3 juga berlaku untuk trade yang AI buka sendiri."; "Langsung kerjakan saja, tidak perlu kasih mockup." The live site is untouched.

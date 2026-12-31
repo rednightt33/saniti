@@ -136,6 +136,11 @@ with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, options='
     for x in c.execute("SELECT r.strategy_id, x.ticker::text AS ticker, x.trades, x.win_rate_pct, x.average_net_pct FROM ai_trader.replay r JOIN ai_trader.experiment_coin x ON x.experiment_id = (r.figures -> 'test' ->> 0)::bigint AND x.rule = r.figures -> 'test' ->> 1"):
         own.setdefault(x['strategy_id'], {})[x['ticker']] = [x['trades'], two(x['win_rate_pct']), two(x['average_net_pct'])]
     late = c.execute("SELECT s.trader, s.name, s.version, s.launched, r.counted_at, r.wrong FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE r.wrong IS NOT NULL OR r.counted_at < now() - interval '26 hours' ORDER BY s.launched DESC, 1, 2").fetchall()
+    NEAR = c.execute("""SELECT trade, trader, level, array_agg(at ORDER BY at) AS at FROM (
+          SELECT r.run_id, r.trader, m[1]::bigint AS trade, m[3] AS level, m[2] AS far, max(w.at) AT TIME ZONE 'Asia/Jakarta' AS at FROM ai_trader.run r
+          CROSS JOIN LATERAL (SELECT r.called_at AS at, r.reasons::text AS words UNION ALL SELECT a.at, a.words FROM ai_trader.added a WHERE a.run_id = r.run_id) w
+          CROSS JOIN LATERAL regexp_matches(w.words, 'Trade (\\d+), your [a-z]+ in [^ ]+, is ([0-9.]+)%% from its (stop|target)', 'g') m WHERE r.called_at > to_timestamp(%s) GROUP BY 1, 2, 3, 4, 5) x
+        GROUP BY 1, 2, 3 ORDER BY 1, 3""", (SINCE,)).fetchall()
 for x in late:
     say('FAILED', x)
 
@@ -176,6 +181,10 @@ for t in mine:
             there = 'not yet: its end is not in the count'
     say('TRADE', {'trade': t['trade_id'], 'trader': t['trader'], 'coin': t['ticker'], 'side': t['side'], 'strategy': f'{t["name"]} v{t["version"]}', 'status': t['status'], 'signal': t['candle_closed_at'], 'in the count': there,
                   'by the count %': two(r['trades'].get(when)) if r else None, 'made %': two(made), 'made R': two(t['result_r']), 'by the rule R': two(t['rule_r']), 'ended_by': t['ended_by'], 'rule ended_by': t['rule_ended_by'], 'by its rules': t['by_rule']})
+# how often a trade called its AI because the price came near its stop or target (the user 2026-12-31: "Cek nanti dipanggil brp kali masukan schedule"). What came while its AI was at work stands in the call and as added: counted once
+for r in NEAR:
+    at = r['at']
+    say('NEAR', {'trade': r['trade'], 'trader': r['trader'], 'level': r['level'], 'times': len(at), 'at (WIB)': [f'{x:%d %H:%M}' for x in at], 'least minutes between two': min((round((b - a).total_seconds() / 60) for a, b in zip(at, at[1:])), default=None)})
 # all that ended, beside what was to be expected of the rules they went in by
 done = [t for t in T if t['status'] == 'closed' and t['figures'] and t['figures']['all'][0]]
 if done:
