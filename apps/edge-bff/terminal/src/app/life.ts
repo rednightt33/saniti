@@ -100,7 +100,7 @@ export const pageShipped = () => shipped !== null;
    shared/focus-modality.ts's data-modality (the kind of the last input: the grey keyboard ring shows for the keyboard
    only). Its listeners are not the life's (main.ts loads it before trackLives), so a switch keeps what it last wrote, as
    its next input would write it again after a reload. */
-export const PAGE_ATTRS: readonly string[] = ['data-modality'];
+export const PAGE_ATTRS: readonly string[] = ['data-modality', 'data-head'];   // data-head: who draws the page's head (shared/phone-head.ts), told once
 /** <body> and <html> as a reload leaves them before the sections start; `carry`: <html> classes kept if present */
 export function restorePage(carry: readonly string[] = []) {
   if (!shipped) throw new Error('Terminal: the page was not kept at boot');

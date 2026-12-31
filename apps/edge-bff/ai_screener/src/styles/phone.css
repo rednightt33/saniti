@@ -1,0 +1,29 @@
+/* The AI Screener on a phone (src/phone.ts; EXEC-MOBILE-LOOK stage 4), while EDGE's bar draws its head: everything stands under html[data-head=bar], so a desktop,
+   a narrow window of its own and the page beside a chart of the Terminal keep page.css as it is. */
+html[data-head=bar] body{background:var(--surface);overflow:hidden}
+html[data-head=bar] .askp{padding:0}
+html[data-head=bar] .askp .hw{gap:0}
+html[data-head=bar] .askp .hw .ai{flex:1 1 auto;width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
+html[data-head=bar] .askp .hw .ai .ai-t{padding:14px 12px;gap:14px;border-bottom:1px solid var(--border)}
+/* a table stands from edge to edge, its first words under those of the answer: both start 12 px in (list.ts gaps) */
+html[data-head=bar] .an>.rt{margin:0 -12px;border-width:1px 0;border-radius:0}
+/* what a question was read as says it by its marks; the words before them stay for a reader of the screen */
+html[data-head=bar] .un:not(.gn)>span:first-child:not([class]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-head=bar] .un:not(.gn):not(:has(>:nth-child(2))){display:none}
+/* the box: the field, the reasoning and Send on one line; it grows with its words, and its bar makes it taller, as before */
+html[data-head=bar] .askp .hw .ai .cp{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 4px;margin:14px 12px calc(10px + env(safe-area-inset-bottom));padding:3px 3px 3px 12px;border-color:var(--border-2);border-radius:var(--r-2xl,14px)}
+html[data-head=bar] .cp:focus-within{border-color:transparent!important}
+html[data-head=bar] .cp>.cx{grid-column:1/-1;margin:3px 0 0 -8px}
+html[data-head=bar] :is(.cp textarea,.cp .hl){padding:10px 0 10px 8px}html[data-head=bar] .cp textarea{min-height:40px}
+html[data-head=bar] .cp-b{gap:2px}
+html[data-head=bar] .mt0{height:40px;margin:0;padding:0 6px;gap:3px}html[data-head=bar] .mt0>:is(.ml,.mn0){display:none}
+html[data-head=bar] .cp [type=submit]{width:40px;height:40px;border-radius:11px}
+html[data-head=bar] .gr{top:-29px}
+html[data-head=bar] .cp-n{display:none}
+html[data-head=bar] .tst{bottom:84px}
+/* an iPhone draws the field at 13/16 (page.css): 40 px as it is seen */
+@supports(-webkit-touch-callout:none){@media(pointer:coarse){html[data-head=bar] :is(.cp textarea,.cp .hl){padding:12.3px 0 12.3px 8px}html[data-head=bar] .cp textarea{min-height:49.2px}}}
+/* the history over the whole page */
+html[data-head=bar] .hy{border:0;border-radius:0}html[data-head=bar] .hy-h{min-height:52px;padding:0 6px 0 16px}html[data-head=bar] .hy-h .iconbtn{width:44px;height:44px}
+/* the models in their sheet (shared/phone-sheet.css draws its frame) */
+.ps .amm{position:static;width:auto!important;padding:0;border-radius:0;box-shadow:none;background:none}.ps .mh0{padding:0 0 10px}.ps .mh0 strong{display:none}.ps .mo0{max-height:none!important}

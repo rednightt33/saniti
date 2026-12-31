@@ -11,6 +11,8 @@ import { evenCols, evenGaps, fillList, refillList, type ListFit, inkOf, listMetr
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
+import { ownHead } from '../../shared/phone-own-head.ts';
+import { phoneFilters } from '../../shared/phone-filters.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -484,6 +486,12 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     $$('.srch').forEach(s => s.classList.remove('has'));
     filterChanged();
   }
+
+  /* ---------- on a phone EDGE's bar draws the head and the filters are one row (EXEC-MOBILE-LOOK stage 5) ---------- */
+  ownHead({ watch: $('.head'), about: () => $('#ppurpose').textContent!, pills: () => $('#meta').children });
+  phoneFilters({ view: $('#view'), bar: '.cbar.h2.tb', row: '#grid', also: [{ at: '#types', label: 'Type', before: '#sortG' }, { at: '#qW' }, { at: '#kwW' }],
+    changed: g => (g.querySelector('#stseg') ? S.f.status.size !== M.STATUSES.length : g.querySelector('#range') ? S.f.period !== '3m' : g.querySelector('#sortSel') ? !M.isDefaultSort(S.sort)
+      : [...present].some(k => S.f.kinds.has(k) !== defaults.has(k))), reset: () => { S.sort = []; reset() } });
 
   /* ---------- interactions (delegated, attached once) ---------- */
   let wired = false;

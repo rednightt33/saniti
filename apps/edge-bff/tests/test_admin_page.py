@@ -287,7 +287,8 @@ def test_every_view_fits_each_width_in_both_themes(settings, store, monkeypatch,
                 page.wait_for_function("() => window.Edge && Edge.auth !== null")
                 if width > 640:
                     page.locator('.side-nav .side-admin').click()                 # the rail's shield
-                else:                                                             # the phone: the account menu
+                else:                                                             # the phone: the account, under the pages
+                    page.locator('.topbar .pages-btn').click()
                     page.get_by_role('button', name='Account menu').filter(visible=True).first.click()
                     page.get_by_role('menuitem', name='Admin page').click()
                 f = frame_of(page)

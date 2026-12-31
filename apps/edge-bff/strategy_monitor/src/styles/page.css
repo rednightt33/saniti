@@ -184,3 +184,5 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 @media (max-width:760px){.hl .ex{flex-wrap:wrap;row-gap:4px}.past .fr{display:block;line-height:18px}.past .fr .lnk{margin-right:10px;vertical-align:bottom}.past .fr>span{white-space:normal}}@media (max-width:380px){.swh .dsw{margin-left:0}}
 @media (min-width:1011px){.kp{grid-template-columns:repeat(5,minmax(max-content,1fr))}@container (max-width:600px){.kp{gap:6px}.kc,.kc:first-child{padding-left:8px;padding-right:8px}}@container (max-width:560px){.kc small,.kc span{font-size:10.5px}}}
 #stip .t1 span{white-space:nowrap}#stip{max-width:340px}
+/* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
+html[data-head=bar] .hl .ex{flex-wrap:wrap;row-gap:4px}html[data-head=bar] .pg{padding-top:12px}html[data-head=bar] .head{margin-bottom:12px}

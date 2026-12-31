@@ -19,6 +19,8 @@ import { FW, fwClose, fwDraw, fwEscape, fwGroup, fwOpen, route, winCustom, winSt
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
 import { fitList } from '../../shared/table-fit.ts';
+import { phoneFilters } from '../../shared/phone-filters.ts';
+import { phoneHead, type PageHead } from '../../shared/phone-head.ts';
 import { BEH, W } from './words.ts';
 import { ariaSort, clickSort, keysOf, labelHtml, noteHtml, orderBy, roomAttr, type SortKey } from './sort.ts';
 
@@ -29,13 +31,19 @@ const NEXT = '<svg class="ic ic-sm" aria-hidden="true"><use href="#i-next"/></sv
 const CHEV = (d: 'l' | 'r') => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${d === 'l' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------- the header and the filter bar ---------- */
-function pills() {
-  const m = S.meta; if (!m) return '';
+/** what the page says of its data: a short period, the publisher's notes, the stocks whose broker basis is open */
+function dataNotes(): string[] {
+  const m = S.meta; if (!m) return [];
   const res = result(), per = res.per, short = per && per.preset && per.sessions < (({ '20D': 20, '1M': 21, '3M': 63, '6M': 126 } as Record<string, number>)[per.key] ?? 0);
   // the price date and its note come with the price returns (UD129: the meta's stamp ignores the later prices)
   // check C1207-G04: the stocks whose broker basis is open, named (the publisher's note counts them only)
   const ob = [...(S.u?.open.values() ?? [])].flat(), obNote = ob.length ? [W.basis.note(ob.map(b => `${b.t} ${W.basis.action(b.type, M.fDY(b.ex), b.status)}`).join(', '))] : [];
   const notes = [...(short && per ? [W.notes.short(per.sessions)] : []), ...(Array.isArray(m.notes) ? m.notes : m.notes ? [m.notes] : []), ...obNote, ...S.retNotes].map(String);
+  return notes;
+}
+function pills() {
+  const m = S.meta; if (!m) return '';
+  const notes = dataNotes();
   const px = pricesThrough();
   return `${px ? `<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fDW(px)))}</span>` : ''}<span class="pill warn" title="${esc(W.pills.brokerTip)}"><span class="dot"></span>${esc(W.pills.broker(M.fDW(m.as_of)))}</span>${notes.length ? `<span class="pill dnote" tabindex="0" title="${esc(notes.slice(0, 12).join('\n'))}"><span class="dot"></span>${esc(W.pills.notes(notes.length))}</span>` : ''}`;
 }
@@ -50,12 +58,21 @@ function toolbar() {
     ${note || gone ? `<div class="nt" role="status">${[note, gone].filter(Boolean).map(x => esc(x)).join(' ')}</div>` : ''}
   </div>`;
 }
+/** on a phone EDGE's bar draws the head (shared/phone-head.ts) and the filter bar is one row (shared/phone-filters.ts): EXEC-MOBILE-LOOK stage 2 */
+let say: (h: PageHead) => void = () => { /* until start */ };
+function sayHead() {
+  const m = S.meta; if (!m) return;
+  const px = pricesThrough(), d = (name: string, iso: string, tone: 'pos' | 'warn') => ({ name, at: W.pills.to(M.fDW(iso)), short: `${name} ${M.fD(iso)}`, tone });
+  say({ about: W.page.purpose, dates: [...(px ? [d(W.pills.pricesName, px, 'pos')] : []), d(W.pills.brokerName, m.as_of, 'warn')], notes: dataNotes(), acts: [] });
+}
+const filterOf = (g: HTMLElement) => (g.querySelector<HTMLElement>('.seg[data-f]')?.dataset.f ?? 'uni') as keyof M.Filters;
+const resetFilters = () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() };
 function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === 'per') { for (const z in LWZ) delete LWZ[z]; resetViews() } render() }
 function setFs(p: Partial<M.Filters>) { Object.assign(S.F, p); render() }
 /** the filter bar's (and the Stocks card head's) controls: the page's filters (filters.ts), Reset, the ticker box */
 function bindToolbar(root: HTMLElement) {
   wireFilters(root);
-  const r = $('#rst', root); if (r) r.addEventListener('click', () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() });
+  const r = $('#rst', root); if (r) r.addEventListener('click', resetFilters);
   const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
 }
 /** the page's Custom period (beta: broker_pnl_lab.custom). EXEC-REFINE-17DEC RF3 (UD400 "1B"): a period picked with Alt+B
@@ -264,7 +281,7 @@ function renderMain(keepScroll = false) {
   const tw0 = $('#stk .tbl-wrap', view), keep = keepScroll && tw0 ? [tw0.scrollLeft, tw0.scrollTop] : null;
   lwDrop(view);
   view.innerHTML = `
-  <div class="frz"><div class="head"><div><h1>${W.page.title}</h1><p class="muted">${W.page.purpose}</p></div><div class="rt">${pills()}</div></div>
+  <div class="frz"><div class="head" data-page-head><div><h1>${W.page.title}</h1><p class="muted">${W.page.purpose}</p></div><div class="rt">${pills()}</div></div>
   ${toolbar()}</div>
   ${crow('charts', `<div class="rowA">
     <section class="card tc" id="trap" aria-label="${W.trap.title}"></section>
@@ -482,6 +499,7 @@ export function render(keepScroll = false) {
   const y = view.scrollTop, fk = focusKey();
   if (S.status !== 'ready') { lwDrop(view); view.innerHTML = statusHtml(); const b = $('.es-retry', view); if (b) b.onclick = () => void boot(S.api); if (FW) fwClose(); return }
   renderMain(keepScroll);
+  sayHead();
   if (FW) fwDraw();
   if (keepScroll) view.scrollTop = y;
   if (fk && (document.activeElement === document.body || !document.activeElement)) (document.querySelector(fk) as HTMLElement | null)?.focus({ preventScroll: true });
@@ -567,6 +585,8 @@ function wire() {
 }
 export function start(api: PnlApi, el: HTMLElement) {
   view = el; S.api = api;
+  say = phoneHead(() => { /* the head has no button of its own */ });
+  phoneFilters({ view, bar: '.frz .tb', changed: g => { const k = filterOf(g); return k !== 'per' && !isDef(S.F, k) }, reset: resetFilters });
   hooks.render = (keep?: boolean) => render(!!keep);
   hooks.select = (t: string) => pickFromChart(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
   hooks.inv = invChanged; hooks.top = topChanged; hooks.setF = setF; hooks.setFs = setFs; hooks.setCustom = setCustom;

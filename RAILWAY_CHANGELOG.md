@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-MOBILE-LOOK stages 1 to 5: EDGE on a phone (the bar, the menu, the filters, the Terminal, the AI Screener and the other pages); `edge-bff` `77329668` on `e3db4e023`
+
+- **The user's go:** "Ok", to "Mau saya pasang tahap 1 sampai 5 ke beta sekarang?" (asked with what each page changes, what was tested and what was not, the seven conditions they had not approved, and that the live site does not change).
+- **Sync:** `main` moved to `9c1653eef` (an AI trader that does not open its account) after the go; merged, `edge-bff`'s part of it already ran on the beta (`f337312f`). This branch's ERRORS M1876 became M1877.
+- **`main` `9c1653eef` to `e3db4e023`: `edge-bff` `77329668`** (it was `f337312f`) SUCCESS 13:04 UTC, `/version` read back, `/ready` 200, the new files served. No migration, no variable, no other service (all others skipped).
+- **Before it:** every page built from the commit with only the files the Dockerfile copies; the unit tests of the pages, the server's tests that touch them, `filters_check`, `pages_check` and `terminal_check` pass; the pages' older look checks give what the version before gives; the generated-file checks and the record tests pass.
+- **Not seen:** the pages on the beta behind the sign-in, and a real iPhone.
+- **Way back:** `f337312f`.
+
 ## 2026-12-31 — EXEC-ASSET-DERIVATIVES: the futures indicators full beyond the reference line and pale within it, no orange (EXEC UD1121); `edge-bff` `8f49fd2c` on `6a8076373`
 
 - **The user's go:** "Pasang ke beta" (asked with what changes, two things to know, what was tested and by whom, and that the beta alone is reached).
@@ -43,6 +52,13 @@ The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
 - **`main` `cd2504007` to `780cb01d0`: `edge-bff` `20c31bf2`** (it was `445a4f76`) SUCCESS 10:03 UTC, `/version` read back, `/ready` 200. No migration, no variable, no other service: `alert-worker` stays on its commit (the new setting is how it is drawn, no part of an alert).
 - **Before it:** the Terminal's suite 2,887 pass and 1 fails, which is not of this work: a public page of the Screener reaches the lab's list of a share's indicators since `6402a9c66`; its session was told. `look_check11` PASS, `ticker_switch_check` pass, `derivatives_check` paths 0 to 27 pass, `alert-worker` and `asset-indicator-worker` suites pass.
 - **Way back:** `445a4f76`.
+
+## 2026-12-31 — EXEC-AI-TRADER, an AI that was called and does not open its account is told on Telegram (ERRORS M1876); `ai-trader-engine` `199ecab4` on `85d05a927`, and edge-bff on the beta
+
+- **The user's go (2026-12-31 WIB):** "Ok pasang, konektornya sudah saya aktifkan semua, coba cek", to "Boleh saya buat dan pasang peringatan Telegram 3 menit itu di mesin AI Trader (dev)?". The live site and the look of the page are untouched.
+- **1. `ai-trader-engine` `199ecab4`** (it was `2428e4bc`), CLI upload of `85d05a927`, SUCCESS 12:24 UTC. No migration, no variable. `/v1/state` says `unopened` for each AI.
+- **2. `edge-bff` `f337312f` on the beta** (`main` `9c1653eef`), which sends the AI traders' messages, by the push to `main`, SUCCESS 12:26 UTC, `/version` read back, `/ready` 200: one message more; its first two were sent at 12:26:23 UTC. An edge-bff and an engine of different versions understand each other.
+- **Rollback:** the engine's deployment named; the sender by a revert of `85d05a927`.
 
 ## 2026-12-31 — EXEC-AI-TRADER, the guidance of the tools says what a launch asks (ERRORS M1832); `ai-gateway` `b56c276e` on `0d2a9c17a`
 

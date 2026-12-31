@@ -28820,6 +28820,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1864 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed in `1619dfe25`, on the beta since `e3db4e023`; tested by the author only)
+
+- **Symptom:** a visitor on a phone saw no "Sign in" in the bar, on any page.
+- **Verified root cause (code):** the button is a `.btn` of `.top-actions`, and `static/index.html` hid every such button up to 1,050 px of width, a rule written when "Research" was the only one there.
+- **General class:** a rule that hides by what a control is made of, not by which it is: what is added later to the same place vanishes with it. It can meet every bar that hides its children by their class or their number (`:nth-of-type`) at a width.
+- **Solution (permanent):** the phone's bar holds what it shows and nothing else (EXEC-MOBILE-LOOK); the visitor's button has its rule there, and the word EDGE gives it its room.
+- **Covers:** every page of the shell at up to 720 px. **Not:** between 721 and 1,050 px nothing changes: the left menu holds the way in.
+- **Verified:** `apps/edge-bff/tests/test_phone_bar_browser.py` `test_a_visitor_finds_the_way_in_on_a_phone`, at 360 px.
+- **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site.
+- **Lesson:** a control that comes to a bar is looked at once at each width, as each kind of reader.
+
+### M1877 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed in `1619dfe25`, on the beta since `e3db4e023`; tested by the author only)
+
+- **Symptom:** Sector Analysis on a phone: the 2 px line of the open tab ran along the top of the tab bar.
+- **Verified root cause (code, computed style):** a tab draws its line with `::after`; `sector/src/touch.ts` gives the tabs the class `.hit`, whose invisible tap area is `::after` as well, by a stronger selector. The line kept its height and took the area's `top: 0`.
+- **General class:** one pseudo-element with two owners, the look of a control and its tap area. It can meet every control that draws with `::after` and takes `.hit` or stands in the shared list (the switch was spared: its area is `::before`). Watchlist, Leaderboard and Strategy Monitor draw the same tabs without `.hit` and were right.
+- **Solution (permanent):** the design system's touch block (decision 14) gives a tab its area by `::before`, as the switch's; in the canonical layer, its copies, the five pages that carry the block themselves, and Sector's own block.
+- **Covers:** every `.tabs` button of every page, also one that takes `.hit` later. **Not:** another control that draws with `::after` and takes `.hit`: none stands on a page now.
+- **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
+- **Status:** on the beta (`edge-bff` `77329668`, 2026-12-31), not on the live site. The claude.ai copy of the design system is not rebuilt yet.
+- **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
 ### M1863 — Three of five questions on the beta answered beside the words: "median" with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again (found 2026-12-31 by the agent, reading the paid answers after the deploy of EXEC UD1106; "median" and "minimal" fixed in `2262a75ac` and running in the beta's engine; "tampilkan sahamnya" fixed whole in `dd4068d72`, which the beta's engine does not run yet; tested by its author only)
 
 - **Symptom:** (1) "industri yang median kenaikan sebulannya di atas 5%" gave the industries whose average is above 5%, and the chip said "average". (2) "sahamnya minimal 10" became "Number of stocks, above 10": a sector of exactly ten is lost (none had ten that day). (3) "tampilkan sahamnya", the table's own chip after a table of kinds, gave the table of kinds once more. All three without a word that anything was left out.
@@ -28880,6 +28901,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Why it was not seen:** the checks put an indicator on the chart by a saved list and read only that the menu lists it; nobody pressed Add on a coin after the share's came.
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
+
+### M1876 — An AI trader was called, stood before the account of another AI, and its owner was not told (2026-12-31 18:33 WIB; found when the user asked whether alarms reach the AIs; the word on it built in `85d05a927`)
+
+- **Symptom:** Claude 10 (call 223, 18:33 WIB) and Claude 5 (call 224, 19:01 WIB, a trade EDGE had just opened) read the account of Claude 4, saw that it was not theirs, wrote nothing and ended. EDGE showed the first as silent after 15 minutes. A Telegram message came only after two silent calls in a row, which is hours.
+- **Verified root cause (the sessions' own records, `ai_trader.call`, the scheduled tasks):** each scheduled task still named the connector of its own AI. The session reached the server of the connector "EDGE AI Trader 4" under the other's name. The switch happened outside EDGE, in the owner's Claude account, between 18:03 and 18:33 WIB. **Suspected, not verified:** the other connectors were switched off while Trader 4's was made ready for a research chat.
+- **General class:** a call goes out and nobody looks whether it arrived where it was meant to. The same silence comes from a connector that is off, a sign-in that ran out, a task that does not start, for any AI trader.
+- **Solution (permanent, for the word on it):** the engine says of each AI since when it was called without having opened its account (`desk.unopened`: a call, and no use of the gateway by that AI after it, for `OPENED_S` 180 s), and edge-bff tells Telegram, once an outage. Of 223 calls the slowest first use took 17 s.
+- **Covers:** every AI trader, whatever kept its session from its account. **Not:** the connector itself, which only its owner can switch on; an AI that opened its account and stopped half way (told as before, after two calls). A note could not have gone to the wrong account: a call's number is refused by any account but its own (`checks.session`).
+- **Status:** FIXED 2026-12-31. The owner switched the connectors on again at about 19:20 WIB; the next calls of Claude 10 (19:33 WIB) and Claude 5 (20:01 WIB) opened their own accounts. Telegram had been told of both at 19:26 WIB, seconds after the word on it was on the beta. Tests: `test_a_call_whose_account_is_not_opened_is_told_after_three_minutes`, `test_an_ai_that_does_not_open_its_account_is_told_once_an_outage`.
+- **Lesson:** a call is made when it arrived, not when it was sent.
 
 ### M1857 — A strategy that goes to another AI trader would have lost the tests it stands on (found 2026-12-31 by EXEC-AI-TRADER before the strategies of Claude 4 went to Claude 7; fixed in `a9580ff68`)
 

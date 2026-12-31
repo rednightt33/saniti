@@ -71,13 +71,13 @@ svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-
 
 /* ---- decision 14 (the user 2026-11-27, UD72 "3A": every EDGE page): touch hit areas ----
    On a touch screen the small shared controls take at least 44 × 44 px to tap, an invisible box around them (::after;
-   ::before on the switch, whose ::after is its knob), so nothing moves and nothing changes look. The box grows from the
+   ::before on the switch, whose ::after is its knob, and on a tab, whose ::after is its bar), so nothing moves and nothing changes look. The box grows from the
    control's middle to 44 px; --hit-x and --hit-y cap how far it reaches past each side, so that where two controls stand
    closer than 44 px each stops halfway (a segmented control's buttons grow up and down only). A page's own small
    control takes the class .hit, and a row of them sets --hit-x / --hit-y to half its gaps. */
 @media (pointer:coarse){
   :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit){position:relative}
-  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit)::after,.switch::before{content:"";position:absolute;
+  :is(.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill,.hit:not(.tabs button))::after,.switch::before,.tabs .hit::before{content:"";position:absolute;
     top:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));bottom:max(calc(-1 * var(--hit-y,22px)),min(0px,calc(50% - 22px)));
     left:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)));right:max(calc(-1 * var(--hit-x,22px)),min(0px,calc(50% - 22px)))}
   .seg{--hit-x:0px}

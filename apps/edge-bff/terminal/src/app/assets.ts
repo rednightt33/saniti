@@ -29,6 +29,7 @@ import { liveFeed } from '../data/liveFeed';
 import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
 import { holdAtAxis } from './holdAtAxis';
 import { withRoom } from '../data/priceRoom';
+import { AXIS_LEAST, phoneHooks } from './phoneMode';
 
 export const MAX_ASSETS = 2;
 export const ASSET_COLORS = ['#2962ff', '#f57c00'];
@@ -391,7 +392,7 @@ export function initAssets(ctx: Ctx) {
       defs.value = '';
     };
     document.addEventListener('keydown', onKey, true);
-    back.hidden = false; paint();
+    back.hidden = false; paint(); phoneHooks.settings?.({ host:back, row:a.row });
     (back.querySelector(`[data-tab="${tab}"]`) as HTMLElement).focus();
   }
 
@@ -462,7 +463,7 @@ export function initAssets(ctx: Ctx) {
         vertLine:{ color:'#a1a1a1', width:1, style:L.LineStyle.Dashed, labelBackgroundColor:'#171717' },
         horzLine:{ color:'#a1a1a1', width:1, style:L.LineStyle.Dashed, labelVisible:false } },
       rightPriceScale:{ visible:true, borderColor:'#eaeaea', ticksVisible:false, scaleMargins:{ top:.16, bottom:.08 }, minimumWidth:ctx.axisWidths?.right || 0 },
-      leftPriceScale:{ visible:true, borderColor:'#eaeaea', ticksVisible:false, scaleMargins:{ top:.16, bottom:.08 }, minimumWidth:ctx.axisWidths?.left || 112 },
+      leftPriceScale:{ visible:true, borderColor:'#eaeaea', ticksVisible:false, scaleMargins:{ top:.16, bottom:.08 }, minimumWidth:ctx.axisWidths?.left ?? AXIS_LEAST },
       timeScale:{ borderColor:'#eaeaea', rightOffset:3, barSpacing:7, minBarSpacing:.4, timeVisible:false, secondsVisible:false },
       handleScroll:{ mouseWheel:true, pressedMouseMove:true, horzTouchDrag:true, vertTouchDrag:false },
       handleScale:{ axisPressedMouseMove:{ time:true, price:true }, axisDoubleClickReset:{ time:true, price:true }, mouseWheel:true, pinch:true },
