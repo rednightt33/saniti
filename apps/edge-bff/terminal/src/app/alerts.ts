@@ -13,7 +13,7 @@ import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { justLinked } from '../../../shared/telegram-link';
 import type { TelegramState } from '../../../shared/telegram-link';
-import { alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
+import { alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf, ofTheDay, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -133,7 +133,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
       const own = x.unit ?? (x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null), unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
-      out.push({ id: x.key, label, source, kind, unit, flow: !!x.flowId, ...(x.bands ? { bands: x.bands } : {}),
+      out.push({ id: x.key, label, source, kind, unit, flow: ofTheDay(source), ...(x.bands ? { bands: x.bands } : {}),
         group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }

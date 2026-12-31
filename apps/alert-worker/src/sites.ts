@@ -13,7 +13,7 @@ import type { AlertCondition, DrawingCondition } from './conditions.ts';
 import { TRIGGERS, stateOf } from './engine.ts';
 import type { AlertState, Firing, Trigger } from './engine.ts';
 import { ASSET_TIMEFRAMES, isAsset, rolls } from './coins.ts';
-import { contractNeed } from './contract.ts';
+import { contractNeed, readsDay } from './contract.ts';
 import type { ContractNeed } from './contract.ts';
 import type { Blind } from './market.ts';
 import { ALERT_TIMEFRAMES } from './market.ts';
@@ -33,6 +33,8 @@ export interface HeldAlert {
   conditions: AlertCondition[];        // checked and normalized, each drawing condition with its geometry
   reads_flow: boolean;
   reads_bars: boolean;                  // with reads_flow: read on the live bar too (conditions.ts Checked)
+  /** reads a share's HAKA/HAKI beside its broker rows (contract.ts readsDay): its files are loaded with it, and a day counts once both are there */
+  reads_day: boolean;
   /** a coin's: a condition reads a futures indicator, so the alert is read on whole candles (coins.ts) */
   reads_contract: ContractNeed | null;
   def: string;                          // the definition's identity (conditions without geometry, timeframe, trigger)
@@ -65,14 +67,14 @@ export function heldOf(a: unknown, before: HeldAlert | undefined, limits?: Gramm
   const state = before && before.def === def ? before.state : stateOf(a.state);
   const rev = typeof a.revision === 'number' && Number.isInteger(a.revision) ? a.revision : null;
   const base = { alert_id: a.alert_id, ticker, timeframe, trigger, def, look, state, rev };
-  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: null, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
+  if (!ticker || !timeframe) return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_day: false, reads_contract: null, error: { code: 'INVALID_ALERT', field: !ticker ? 'ticker' : 'timeframe', message: 'the alert names no ticker or timeframe the worker reads' } };
   try {
     const checked = checkConditions(raw, limits, isAsset(ticker), rolls(ticker, timeframe));
     const conditions = checked.conditions.map((c, k): AlertCondition => c.kind === 'drawing' ? { ...c, geometry: (raw[k] as DrawingCondition).geometry ?? null } : c);
-    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars, reads_contract: contractNeed(checked.conditions) };
+    return { ...base, conditions, reads_flow: checked.reads_flow, reads_bars: checked.reads_bars, reads_day: readsDay(checked.conditions), reads_contract: contractNeed(checked.conditions) };
   } catch (e) {
     const x = e as { code?: string; field?: string; message?: string };
-    return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_contract: null, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
+    return { ...base, conditions: [], reads_flow: false, reads_bars: false, reads_day: false, reads_contract: null, error: { code: x.code ?? 'INVALID_CONDITION', field: x.field ?? 'conditions', message: x.message ?? String(e) } };
   }
 }
 

@@ -3,7 +3,7 @@
 import { num } from '../../shared/fmt.ts';
 import type { AiApi, AiCount, AiOne, AiReplay, AiStrategy } from './ai-types.ts';
 import { logo } from './logo.ts';
-import { day, sg, ud } from './model.ts';
+import { day, sg, stamp, ud } from './model.ts';
 import { esc } from './tables.ts';
 
 const AGAIN_MS = 5 * 60_000, SOON_MS = 30_000, name = (t: string) => t.split(':').at(-1)!;
@@ -31,6 +31,14 @@ export function onPast(t: AiOne, s: AiStrategy, r: AiReplay | null | undefined, 
   const seg = one ? `<b>${esc(name(C[0]))}</b>` : `<span class="seg sm" role="group" aria-label="Group by">${([['s', 'By statistic'], ['c', 'By coin']] as const).map(([k, w]) => `<button type="button" data-by="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${w}</button>`).join('')}</span>`;
   const pick = one || by === 'c' ? `<span>${esc(r?.timeframe ?? s.timeframe ?? '')}, after costs</span>` : `<select class="inp sm" data-other aria-label="Which coin">${['*', ...C].map(c => `<option value="${esc(c)}"${c === at ? ' selected' : ''}>${c === '*' ? all : esc(name(c))}</option>`).join('')}</select>`;
   return `<div class="pst"><div class="pq">${seg}${pick}</div>${body}${said}${lost.length ? P('', `EDGE could not count ${lost.map(c => esc(name(c))).join(', ')}. ${stays}`) : ''}${(s.own ?? []).map(q => `<p class="sm_"><button type="button" class="lnk" data-idea="${esc(`${t.trader}|e|${q.experiment_id}`)}">Open its test ${q.experiment_id}, rule ${esc(q.rule)}</button></p>`).join('')}</div>`;
+}
+
+const WAYS = { stop: 'Stop', gap: 'Stop', target: 'Target', time: 'Time limit' } as const, SHOWN = 20;
+/** the signals of a launched strategy on the coins it is not launched on (`not`: their names), which are followed and not traded (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies") */
+export function aside(r: AiReplay | null | undefined, not: string): string {
+  const A = r?.aside; if (!A) return ''; const over = A.filter(x => x.r !== null), sum = over.reduce((a, x) => a + x.r!, 0), won = over.filter(x => x.r! > 0).length, R = (v: number) => `<span class="${ud(v)}">${sg(v)}R</span>`;
+  const head = '<h4>Signals on coins it is not launched on</h4>'; if (!A.length) return `${head}<p class="tell">No signal on ${esc(not)} yet.</p>`;
+  return `${head}<p class="tell">EDGE opened no position on these. It follows each one to its stop, target or time limit.</p><div class="pst"><table class="sgn"><thead><tr><th scope="col">Coin</th><th scope="col">Signal, WIB</th><th scope="col">Ended</th><th scope="col">Result</th></tr></thead><tbody><tr class="sum"><th scope="row">${A.length} signal${A.length === 1 ? '' : 's'}</th><td></td><td>${over.length ? `${won} of ${over.length} won` : 'None yet'}</td><td>${over.length ? `${R(sum / over.length)} avg` : ''}</td></tr>${A.slice(0, SHOWN).map(x => `<tr><th scope="row">${logo(x.ticker, 16)}${esc(name(x.ticker))}</th><td><span>${stamp(x.at)}</span></td><td>${x.ended_by ? `${WAYS[x.ended_by]}, <span>${stamp(x.over!)}</span>` : '<span class="n0">Still going</span>'}</td><td>${x.r === null ? '<span class="n0">—</span>' : R(x.r)}</td></tr>`).join('')}</tbody></table>${A.length > SHOWN ? `<p class="say">The newest ${SHOWN} of ${A.length}.</p>` : ''}</div>`;
 }
 
 /** EDGE's counts as they were read: one is asked for when it is first shown, and again after some minutes */

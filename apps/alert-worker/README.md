@@ -25,6 +25,8 @@ read-only). The contract it serves: [`apps/edge-bff/alerts/CONTRACT.md`](../edge
 - **Coins (EXEC-COIN-ALERTS):** `src/coins.ts` reads an instrument of the asset door with the readers the AI traders' engine has (`apps/asset-indicator-worker/src/files.ts`, `live.ts`): the published candles, those of Redis-Assets after them,
   joined by their links, on the coin's own clock (UTC, a week to its Sunday, 30m too). `src/contract.ts` makes a futures indicator a series of the grammar: the Terminal's formulas on the page's own rows (`derivativeRows.ts`), whole candles
   alone. `tests/coins.test.ts` holds every output of every indicator equal to what the pane draws.
+- **The lab indicators of a share** (EXEC-BREAKOUT-ALERTS; Exhaustion, Breakout Quality, Absorption): the same kind of series, the Terminal's own formulas (`terminal/src/app/lab/shares`). What the prices alone tell is judged when the candle has closed
+  (`loop.ts`); what reads the brokers and HAKA/HAKI is a Flow alert whose days are those with both files (`conditions.ts` `dataDaysOf(c, true)`; `market.ts` loads `trade_flow` for these alone). Proof on real rows: `verification/terminal_api/alerts/share_replay/run.mjs`.
 
 ## Routes
 

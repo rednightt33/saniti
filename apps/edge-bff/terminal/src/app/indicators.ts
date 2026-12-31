@@ -1198,8 +1198,9 @@ export function initIndicators(ctx: Ctx) {
       el.onclick = (e: any) => { const b = e.target.closest('button'); if(!b) return; const eye = b.classList.contains('ldb-eye');
         inst.params = { ...inst.params, ...(eye ? { legendShut:!inst.params.legendShut } : { legend:'Hide' }) }; if(!eye) recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange(); if(eye) (el.querySelector('.ldb-eye') as HTMLElement | null)?.focus({ preventScroll:true }) } }
     const el = inst.keysEl, said = JSON.stringify([shut, keys]), eye = `${shut ? 'Show' : 'Hide'} the colour legend`;
-    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = (shut ? '' : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')) + `<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
-      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') }
+    if(el.dataset.said !== said) { el.dataset.said = said; const words = shut ? [] : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`), tail = words.pop() ?? '';   // the buttons stay with the last words: alone on a line they belonged to nothing
+      el.innerHTML = words.join('') + `<div class="ind-keys-end">${tail}<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
+      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') + '</div>' }
     /* as large as the indicator's name, whatever size that has here (the user 2026-12-28: "Kotak hitam samakan dengan kotak biru, font size"): 10 px under a mouse, larger on a touch screen */
     const name = inst.row.querySelector(':scope > .ind-k'); if(name) el.style.fontSize = getComputedStyle(name).fontSize;
     el.hidden = false; el.classList.toggle('over', slim); el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + (slim ? 0 : 4)) + 'px';
@@ -2265,8 +2266,9 @@ export function initIndicators(ctx: Ctx) {
     for(let i = Math.max(0, from); i < ohlc.length; i++){
       BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
     }
-    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again) */
-    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again). One that reads the candles too, a coin's or a share's (`followsPrice`: a breakout is a close), follows both */
+    const run = ++liveRun, todo = list.filter(inst => inst.def.followsPrice ? !(DAY && inst.def.flow) : inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    if(todo.some(inst => inst.def.followsPrice && inst.def.flow)) (ctx as any).flowPricesMoved?.();
     const life = lifeId();
     const next = () => {
       if(run !== liveRun || life !== lifeId()) return;           // a newer change, or the page was built again
@@ -3152,7 +3154,7 @@ export function initIndicators(ctx: Ctx) {
      line, titleParams) */
   Ind.alertSources = () => list.filter(i => !i.def.noAlert && ((i.def.reg && !i.def.flow) || i.def.flow) && !i.def.served?.(i.params)).flatMap(i => {
     /* EXEC-COIN-ALERTS: of a futures indicator what the alert worker reads with these settings, each with its unit */
-    const futures = !i.def.flow && derivHooks.alerts?.has(i.def.reg?.id) ? derivHooks.alerts.outputs(i.def.reg.id, i.params) : null;
+    const id = i.def.flow ? i.def.id : i.def.reg?.id, futures = derivHooks.alerts?.has(id) ? derivHooks.alerts.outputs(id, i.params) : null, share = !!futures && derivHooks.alerts!.share(id);
     const outs = (futures ?? (i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
@@ -3162,15 +3164,15 @@ export function initIndicators(ctx: Ctx) {
     /* UD545 (the user 2026-12-23): while the indicator's Reference line is drawn, where each of its values is against that
        line, as the alert engine reads it (calc/flow.ts withRefTests: `<k>_above`, `<k>_below`, a band's `<k>_out`), after the
        value itself and in the line's own words (shared/alert-words.ts) */
-    const lines = i.def.flow ? outs.filter(o => o.refOf && !o.bandOf) : [];
+    const lines = i.def.flow && !futures ? outs.filter(o => o.refOf && !o.bandOf) : [];
     const named = (k: string) => lines.length > 1 ? String(outs.find(o => o.k === k)?.label || k) : '';
     const tests = lines.flatMap(l => REF_TESTS.filter(t => t !== 'out' || i.params.ref === 'sd').map(t => ({ k:`${l.refOf}_${t}`, label:refTestWords(`${l.refOf}_${t}`, i.params, named(l.refOf)) })));
     /* ERRORS M1026: the settings an alert keeps (a start date the chart takes from the view: the date in use) */
-    const kept = i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
+    const kept = share ? { params:derivHooks.alerts!.params(id, i.params), moves:[] } : i.def.alertParams ? i.def.alertParams(i.params) : { params:undrawn(i.def.reg, i.params), moves:[] };
     return [...outs, ...tests].map(o => ({ key:`${list.indexOf(i)}:${o.k}`, output:o.k, label:o.label || o.k, title:i.def.title(i.params, (k: string) => k === o.k),
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
-      reg:i.def.flow ? null : i.def.reg, flowId:i.def.flow ? i.def.id : null, params:kept.params, moves:kept.moves,
+      reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:kept.params, moves:kept.moves,
       ...(futures ? { unit:(o as any).unit as string } : {}), bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */

@@ -13,7 +13,7 @@
    one manifest unless a file changed). */
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { DataError, INDEX_TICKER } from '../../edge-bff/backtest/src/core/datafile.ts';
-import type { BrokerColumns, BasisAction } from '../../edge-bff/backtest/src/core/datafile.ts';
+import type { BrokerColumns, BasisAction, TradeDays } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { Bars } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import { aggregateRows, bucketKey } from '../../edge-bff/terminal/src/data/timeframe.ts';
@@ -31,10 +31,12 @@ const DAY_END = 'T16:30:00+07:00';
 export interface History {
   dates: string[]; bars: Bars; generated: string | null;
   broker?: { columns: BrokerColumns; basis?: readonly BasisAction[] } | null;
+  /** the stock's HAKA/HAKI by session, for an alert that reads it (contract.ts readsDay) */
+  trade?: TradeDays | null;
 }
 export interface HistorySource {
   /** null when terminal-api does not publish the ticker's bars of that timeframe */
-  history(ticker: string, timeframe: 'D' | string, flow: boolean): Promise<History | null>;
+  history(ticker: string, timeframe: 'D' | string, flow: boolean, trade?: boolean): Promise<History | null>;
   classification(): Promise<Record<string, string>>;
   /** after a reading: what no alert has read for a while is let go (ERRORS M1764) */
   sweep?(now: number): void;
@@ -96,8 +98,8 @@ function publishedOf(h: History, base: string): Rows {
     the bars as one (`live` null, or no live bar: the published bars themselves, the same object while the file does not
     change; never mutated). */
 interface Read { stamp: string; live: boolean; why: Blind | null; history: History; join(): Rows }
-async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null): Promise<Read | null> {
-  const h = await src.history(ticker, base, flow);
+async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null, trade = false): Promise<Read | null> {
+  const h = await src.history(ticker, base, flow, trade);
   if (!h) return null;
   const p = publishedOf(h, base), n = p.dates.length;
   if (!live) return { stamp: p.stamp, live: false, why: null, history: h, join: () => p };
@@ -206,9 +208,9 @@ export function whats(closes: () => readonly number[], make: (C: number[]) => Ca
     bars after the broker data, a candle inside it without a value: CalcMeta.carryFlow, ERRORS T-07; check round r2 P-01:
     a transform over a Flow line, such as gap, reads it so, and its result is never carried as a whole). */
 export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
-  once: Map<string, Promise<unknown>> = new Map(), mixed = false): Promise<Frame | null> {
+  once: Map<string, Promise<unknown>> = new Map(), mixed = false, trade = false): Promise<Frame | null> {
   const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live, period = timeframe === '1W' || timeframe === '1M';
-  const own = await rows(ticker, base, flow, src, liveOf);
+  const own = await rows(ticker, base, flow, src, liveOf, trade);
   if (!own) return null;
   let ix: Read | null = null;
   if (ticker !== INDEX_TICKER) {
@@ -216,7 +218,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
     if (!once.has(k)) once.set(k, rows(INDEX_TICKER, base, false, src, liveOf).catch(() => null));
     ix = await once.get(k) as Read | null;
   }
-  const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}) } } : {};
+  const broker = flow && own.history.broker ? { broker: { columns: own.history.broker.columns, classification: await src.classification(), ...(own.history.broker.basis ? { basis: own.history.broker.basis } : {}), ...(own.history.trade ? { trade: own.history.trade } : {}) } } : {};
   // the bars themselves (the copy that takes the live bars, the weekly or monthly bars) and the Calc are made when an alert
   // of the frame is read: a reading where the stamp did not change makes neither
   let r: Rows | undefined, calc: Calc | undefined;
@@ -256,8 +258,8 @@ export class TerminalHistory implements HistorySource {
   /** files decoded and refreshes answered by the kept History (for the tests and the log) */
   stats = { loads: 0, same: 0 };
   constructor(client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
-  async history(ticker: string, timeframe: string, flow: boolean): Promise<History | null> {
-    const k = `${ticker}|${timeframe}|${flow}`, got = this.kept.get(k); if (got) got.used = this.now();
+  async history(ticker: string, timeframe: string, flow: boolean, trade = false): Promise<History | null> {
+    const k = `${ticker}|${timeframe}|${flow}|${trade}`, got = this.kept.get(k); if (got) got.used = this.now();
     if (got && this.now() - got.at < this.refreshMs) return got.h;
     // check round r2 L-05: while terminal-api is down (gate.ts) no file is asked for: the kept bars are read (a ticker never
     // read yet waits); asked again after the backoff
@@ -265,7 +267,7 @@ export class TerminalHistory implements HistorySource {
       if (got) return got.h;
       throw new Error('The published files are not readable now (terminal-api down); asked again shortly.');
     }
-    const datasets: Dataset[] = flow ? ['price', 'broker', 'events'] : ['price'], tf = timeframe !== 'D' ? timeframe : undefined;
+    const datasets: Dataset[] = flow ? ['price', 'broker', 'events', ...(trade ? ['trade_flow'] as Dataset[] : [])] : ['price'], tf = timeframe !== 'D' ? timeframe : undefined;
     const filesOf = (generated: string | null, files: readonly { dataset: string; sha256: string }[]) => `${generated ?? ''}|${files.map(f => `${f.dataset}:${f.sha256}`).sort().join(',')}`;
     let h: History | null = null, files: string | null = null, brokerFiles: string | null = null;
     try {
@@ -282,10 +284,10 @@ export class TerminalHistory implements HistorySource {
         // the broker data and its basis come from the broker and events files alone: while those are the same files, the
         // new History holds the broker data object it held before, so a new price file (the day's bar, in the evening
         // before the broker data) does not make the ticker's Flow lines be computed again (flowShare goes by the object)
-        brokerFiles = flow ? filesOf(null, t.files.filter(f => f.dataset !== 'price' && f.dataset !== 'intraday')) : null;
+        brokerFiles = flow ? filesOf(null, t.files.filter(f => f.dataset !== 'price' && f.dataset !== 'intraday' && f.dataset !== 'trade_flow')) : null;
         const before = flow && got?.h?.broker && got.broker !== null && got.broker === brokerFiles ? got.h.broker : null;
         h = { dates: s.dates, bars: s.bars, generated: t.generated_at,
-          broker: before ?? (flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null) };
+          broker: before ?? (flow && t.broker_columns ? { columns: t.broker_columns, ...(t.broker_basis ? { basis: t.broker_basis } : {}) } : null), ...(trade ? { trade: t.trade_flow ?? null } : {}) };
         files = filesOf(t.generated_at, t.files);
       }
       this.gate.ok(this.now());

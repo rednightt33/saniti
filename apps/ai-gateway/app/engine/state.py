@@ -1,6 +1,7 @@
 """What the page of the owner shows of every trader (edge-bff asks for it, /v1/state). Read only."""
 from .. import alarms
 from ..checks import HANDED, sought
+from ..replayed import whole
 from .desk import LATEST, midnight
 from .rules import open_value
 
@@ -105,6 +106,11 @@ async def known_themes(c):
     return await rows(c, 'SELECT name, words FROM (SELECT DISTINCT ON (name) name, words, min(theme_id) OVER (PARTITION BY name) AS first FROM ai_trader.theme ORDER BY name, theme_id DESC) t ORDER BY first')
 
 
+async def wholes(c, ids):
+    """{strategy: replayed.whole} of what EDGE counted of these strategies (measured 2026-12-31: 6 ms for all 140)"""
+    return {r['strategy_id']: whole(r['sums'] or {}) for r in await rows(c, "SELECT r.strategy_id, (SELECT jsonb_object_agg(k, v -> 'sums') FROM jsonb_each(r.figures -> 'coins') x(k, v)) AS sums FROM ai_trader.replay r WHERE r.strategy_id = ANY(%s) AND r.figures IS NOT NULL", ids)}
+
+
 async def of(c, trader, desk, late, catalog=None):
     acc = (await rows(c, 'SELECT * FROM ai_trader.account WHERE trader = %s', trader))
     if not acc:
@@ -159,7 +165,8 @@ async def of(c, trader, desk, late, catalog=None):
     newest, went_in = {}, {t['strategy_id'] for t in (*alive, *closed[:CLOSED])}
     for s in strategies:
         newest.setdefault(s['name'], s['strategy_id'])
-    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'launched_on', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'at': secs(s['created_at'])}      # noqa: E731
+    together = await wholes(c, [s['strategy_id'] for s in strategies if s['status'] == 'active' and s['strategy_id'] in newest.values()])
+    as_read = lambda s: {**{k: s[k] for k in ('name', 'version', 'status', 'launched', 'launched_on', 'rules', 'reason', 'experiments')}, **{k: (s['entry'] or {}).get(k) for k in ('side', 'coins', 'timeframe')}, 'own': own.get(s['strategy_id'], []), 'whole': together.get(s['strategy_id']), 'at': secs(s['created_at'])}      # noqa: E731
     return {
         'trader': trader, 'paused': acc['paused'], 'connected': desk.caller.connected(trader), 'read_at': secs(eng['ticked_at']), 'trouble': trouble, 'silent': silent, 'hold_until': secs(eng['hold_until']),
         # the coins it holds, else those it waits for: a coin that left the list hides no open trade's

@@ -1247,8 +1247,8 @@ class WorkerClient:
             raise invalid('trigger', 'a Flow condition reads daily broker data: the timeframe is 1D and the trigger once or bar '
                           '(right: 1D, once per bar; wrong: 15m, once per minute)')
         if got.get('reads_contract') and a['trigger'] == 'minute':
-            raise invalid('trigger', "futures figures are read when their candle has closed: the trigger is Once only, Once per bar or Once per bar close "
-                          '(right: 1h, Once per bar close; wrong: 1h, Once per minute)')
+            raise invalid('trigger', 'this figure is read when its candle has closed: the trigger is Once only, Once per bar or Once per bar close '
+                          '(right: Once per bar close; wrong: Once per minute)')
         return got
 
     def exchange(self, site, alerts, version, acks):
