@@ -28578,8 +28578,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
-<<<<<<< HEAD
-### M1858 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1861 — On a phone a visitor had no way in from EDGE's bar (found 2026-12-31 by the agent while building the phone's new bar; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** a visitor on a phone saw no "Sign in" in the bar, on any page.
 - **Verified root cause (code):** the button is a `.btn` of `.top-actions`, and `static/index.html` hid every such button up to 1,050 px of width, a rule written when "Research" was the only one there.
@@ -28590,7 +28589,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch.
 - **Lesson:** a control that comes to a bar is looked at once at each width, as each kind of reader.
 
-### M1857 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
+### M1860 — On a touch screen the mark of the open tab stood over its word, not under it (found 2026-12-31 by the agent on the Sector page at 390 px; fixed on the branch `claude/mobile-look-1798704306`; tested by the author only)
 
 - **Symptom:** Sector Analysis on a phone: the 2 px line of the open tab ran along the top of the tab bar.
 - **Verified root cause (code, computed style):** a tab draws its line with `::after`; `sector/src/touch.ts` gives the tabs the class `.hit`, whose invisible tap area is `::after` as well, by a stronger selector. The line kept its height and took the area's `top: 0`.
@@ -28600,7 +28599,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `sector/tests/check2.styles.test.mjs`; the line's place measured at 360 and 390 px (`test_phone_bar_browser.py`).
 - **Status:** on the branch. The claude.ai copy of the design system is not rebuilt yet.
 - **Lesson:** a shared rule that adds a pseudo-element says which one it takes, and the controls that own it are excepted there.
-=======
 ### M1859 — The names beside the rows of Exhaustion and Breakout Quality were larger than the pane's title, and in a low pane stood on another row (found 2026-12-31 by the user, with a picture; fixed in `780cb01d0`, on the beta; tested by its author only)
 
 - **Symptom:** the user, on a share's Breakout V2: "fontnya bisa dibuat lebih proper lagi dari sisi font size"; "HAKA/HAKI" cut by the fold arrow. Measured in a pane of 140 px: the seven names 0, 2.5, 4, 6, 8, 5 and 7.5 px off their rows of 15 px, so "Foreign joins" was read beside the row of the retest.
@@ -28631,7 +28629,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** the journal and EDGE's count, for any strategy that moves. **Not:** `find` in the journal and the list of an AI's own tests, which are its own by design; the signals and trades of before, which stay with the AI that made them.
 - **Status:** FIXED 2026-12-31. Tests: `test_a_strategy_that_came_from_another_ai_keeps_the_dates_its_test_had_seen`, and the journal's in `test_the_journal_shows_what_runs_first_and_says_it_from_the_rule`.
 - **Lesson:** before something changes hands, look for every place that asks who holds it.
->>>>>>> origin/main
 
 ### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
 

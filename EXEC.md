@@ -33030,7 +33030,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Satu pintu untuk semua halaman:** halaman mengatakan judulnya sendiri (`apps/edge-bff/shared/phone-head.ts`) dan kerangka EDGE menggambarnya (`static/edge-app.js`, "edge-head"); kerangka tidak menyimpan daftar halaman. Halaman yang
   belum ikut tampil dengan namanya di bar dan tetap memakai judulnya sendiri.
 - **Yang hilang dari bar HP:** kotak pencarian "Coming soon" (tidak punya fungsi). **Yang pindah ke menu:** akun, Contact support, Sign out.
-- **Tambahan di luar mockup:** tombol Sign in untuk pengunjung (M1858); keterangan kecil di kotak angka Sector tetap ada (mockup meringkasnya); urutan nama sektor di atas grafik tetap seperti sekarang (mockup menaruh yang aktif dulu).
+- **Tambahan di luar mockup:** tombol Sign in untuk pengunjung (M1861); keterangan kecil di kotak angka Sector tetap ada (mockup meringkasnya); urutan nama sektor di atas grafik tetap seperti sekarang (mockup menaruh yang aktif dulu).
 - **Diuji:** `tests/test_phone_bar_browser.py` di kerangka asli (360 dan 390 px), tes HP yang sudah ada disesuaikan dengan tata letak baru. **Belum:** iPhone sungguhan, HP mendatar, huruf sistem yang diperbesar.
 
 ### Tahap 2
@@ -33046,4 +33046,4 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 ### Menunggu user
 
 - Izin memasang tahap 1 dan 2 ke beta.
-- Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1857).
+- Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1860).

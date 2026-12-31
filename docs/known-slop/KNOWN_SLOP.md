@@ -1669,12 +1669,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1853 | The next resistance named on a running candle was the one of the candle after it | KS-16, KS-21 |
 | M1854 | Three indicators on the Terminal that the Screener, the AI and the connector knew nothing of | KS-24, KS-29 |
 | M1855 | A ranking asked for beside its own event, so no stock was left; a refusal that named another cause | KS-22, KS-26 |
-<<<<<<< HEAD
-| M1857 | On a touch screen the mark of the open tab stood over its word | KS-08 |
-=======
 | M1858 | Three indicators of a coin that could not be added: the window found an indicator by its name, and a share's has the same one | KS-24, KS-29 |
 | M1859 | Names beside rows larger than the title, and pushed onto the row of another | KS-02, KS-21 |
->>>>>>> origin/main
+| M1860 | On a touch screen the mark of the open tab stood over its word | KS-08 |
 
 ### Checker findings with no ERRORS entry
 
