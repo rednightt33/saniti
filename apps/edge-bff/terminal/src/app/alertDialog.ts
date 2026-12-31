@@ -745,8 +745,8 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     /* EXEC-COIN-ALERTS: a futures figure is whole when its candle has closed and its last reading has come: said, for a price condition is read while the candle runs */
     if (futuresNow() && !flow) {
       const n = document.createElement('div'); n.className = 'al-note'; n.innerHTML = `${INFO}<span></span>`;
-      (n.lastChild as HTMLElement).textContent = share ? 'Checked when the candle has closed (a day at 16:30): a breakout is a close beyond the level. So is the price beside it.'
-        : 'Checked when a candle has closed, usually within 2 minutes: a futures figure is whole only then. So is the price beside it.'; cell('', n);
+      (n.lastChild as HTMLElement).textContent = share ? 'Checked when the candle has closed (a day at 16:30): a breakout is a close beyond the level.'
+        : 'Checked when a candle has closed, usually within 2 minutes: a futures figure is whole only then.'; if (JSON.stringify(read()).includes('"kind":"price"')) n.lastChild!.textContent += ' The price condition is read then too.'; cell('', n);
     }
     /* UD545: the indicator and its output side by side (ALERTS_MOCKUP box 4) while the output's words fit; an output whose
        words would be cut ("Above Percentile 90 (40)") takes a line of its own, the indicator above it */
@@ -756,7 +756,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
        (ERRORS M1777). The server refuses the last */
     const futures = futuresNow() && !flow;
     // UD1071 (the user 2026-12-30: "Ok agree"): of the last price, one that only touched the level counts, but for a close (apps/alert-worker/src/touch.ts)
-    const priced = !futures && (o.edit ? JSON.stringify(o.edit.conditions).includes('"field":"close"') : conds.some(c => { const s = byId.get(c.src)?.source; return s?.kind === 'price' && s.field === 'close' }));
+    const priced = !futures && !JSON.stringify(read()).includes('"kind":"contract"') && (o.edit ? JSON.stringify(o.edit.conditions).includes('"field":"close"') : conds.some(c => { const s = byId.get(c.src)?.source; return s?.kind === 'price' && s.field === 'close' }));
     if (futures && trigger !== 'once') trigger = 'bar_close';
     // UD343 (boxes 5 and 6): each trigger with its icon and what it does; on daily broker data, why two are not offered
     // box 5: on broker data only Once only and Once per bar are offered, and a line under them says why

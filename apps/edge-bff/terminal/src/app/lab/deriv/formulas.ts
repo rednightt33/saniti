@@ -107,8 +107,10 @@ function sided(above: Col, below: Col, p: Params) { const a = aLine(measure(abov
 const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0);
 const LARGE = { big_pct:95, big_len:300 }, byPct = (p: Params): Params => ({ ref:'Percentile', ref_pct:p.big_pct, ref_len:p.big_len });
 
+/** the ones that read the candles beside the contract's figures: they follow the running price as well (app/indicators.ts liveIndicators, ERRORS M1848) */
+export const READS_CANDLES = new Set<string>();
 function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number, B: { C: number[]; H?: number[]; L?: number[] }) => Record<string, Col>) {
-  DEFAULTS[key] = defaults;
+  DEFAULTS[key] = defaults; if (calc.length > 3) READS_CANDLES.add(key);
   F[key] = ((B: any, given: Params = {}) => {
     const n = B.C.length, D = B.D as ContractBars | undefined;
     const p = { ...defaults, ...given }; return bothForms(D ? withLit(calc(D, p, n, B), p) : Object.fromEntries(outs.map(o => [o, empty(n)])));
@@ -262,8 +264,10 @@ add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p
 
 /* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */
 /* DV21: how well a breakout is supported; the rule stands in breakout.ts */
+/** what is usual, by the contract's figures: a new price counts the breakouts again, not these */
+const USUAL = new WeakMap<object, Map<string, Col>>();
 add('dv_breakout', BREAKOUT, BREAK_OUTS, (D, p, n, B) => {
-  const N = Math.max(5, Math.floor(+p.usual_len || 300)), /** a support that is off is not counted, nor its figures read: an alert waits for what it reads alone (open interest comes after the candle) */ usual = (on: string, v: () => Col, pct: unknown) => p[on] === false ? [] : measure(v(), { ref:'Percentile', ref_pct:pct, ref_len:N }).st, C = B.C, H = B.H ?? C, L = B.L ?? C, clear = +p.clear_atr || 0;
+  const N = Math.max(5, Math.floor(+p.usual_len || 300)), /** a support that is off is not counted, nor its figures read: an alert waits for what it reads alone (open interest comes after the candle) */ usual = (on: string, v: () => Col, pct: unknown): Col => { if (p[on] === false) return []; const k = `${on}|${pct}|${N}`; let kept = USUAL.get(D); if (!kept) USUAL.set(D, kept = new Map()); let st = kept.get(k); if (!st) kept.set(k, st = measure(v(), { ref:'Percentile', ref_pct:pct, ref_len:N }).st); return st }, C = B.C, H = B.H ?? C, L = B.L ?? C, clear = +p.clear_atr || 0;
   const flow = usual('on_flow', () => D.fu, p.flow_pct), vol = usual('on_vol', () => D.fv, p.vol_pct), spot = usual('on_spot', () => D.su, p.spot_pct), oi = usual('on_oi', () => D.oi.map((x, i) => { const a = i ? D.oi[i - 1] : null; return x === null || !a ? null : x / a - 1 }), p.oi_pct), fr = usual('fund', () => D.fr, p.fund_pct);
   const of = (v: Col, is: (x: number, s: number) => boolean) => (i: number, s: 1 | -1) => v[i] === null || v[i] === undefined ? -1 : +is(v[i]!, s);
   /** what funding stands at while nobody pays more: the rate seen most often in the candles before, where it stands on a tenth of them or more; zero without one */

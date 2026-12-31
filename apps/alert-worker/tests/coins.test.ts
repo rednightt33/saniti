@@ -88,6 +88,15 @@ test('Exhaustion: a mark that its switches cannot reach is refused for that reas
   assert.deepEqual([look(() => 5), look(i => i > n - 5 ? null : 5), look(() => null)], [[false, false], [true, false], [true, true]]);
 });
 
+test('an alert made while a candle runs: what holds since the last close rings at once, what happened on that candle does not; the next one does (ERRORS M1838)', async () => {
+  const { momentary } = await import('../src/conditions.ts'), { default: _ } = { default: 0 }, said = (test: any) => momentary({ kind: 'test', test } as any); void _;
+  const happens = { kind: 'event', within: 1, signal: { op: 'crosses_above', lhs: contract('DV03', 'oi'), rhs: { value: 1 } } }; assert.deepEqual([said(happens), said({ ...happens, within: 5 }), said(over(contract('DV20', 'mark_b'), .5)), said(over(contract('DV21', 'new_up'), .5)), said(over(contract('DV20', 'is_buy'), .5)), said(over(contract('DV03', 'oi'), 1))], [true, false, true, true, false, false]);
+  assert.deepEqual(['crosses', 'crosses_above', 'gt', 'inside', 'enters', 'target_hit'].map(op => momentary({ kind: 'drawing', op } as any)), [true, true, false, false, true, true]);
+  const w = new World(), t = D0 + 5 * 3600, holds = over(contract('DV03', 'oi'), 0), once = { kind: 'event', within: 1, signal: { op: 'crosses_above', lhs: contract('DV03', 'oi'), rhs: { kind: 'transform', fn: 'shift', of: contract('DV03', 'oi'), args: { n: 1 } } } };
+  w.feed(alert(1, '1h', holds), alert(2, '1h', { kind: 'state', lhs: contract('DV03', 'oi'), op: 'gt', rhs: { value: 0 } })); assert.equal((await w.at(t + 1800)).length, 2, 'it holds since the last close: at once'); void once;
+  const { step } = await import('../src/engine.ts'), e = (past: boolean) => ({ keys: ['a', 'b'], closeMs: [1, 2], signal: [0, 1], values: (i: number) => ({ close: 1, value: null, target: null, time: 'ab'[i] }), ...(past ? { past } : {}) }); assert.deepEqual([step('x', 'bar_close', e(true), null, 5).firings.length, step('x', 'bar_close', e(false), null, 5).firings.length, step('x', 'bar_close', e(true), { v: 1, seen: 'a' }, 5).firings.length], [0, 1, 1]);
+});
+
 test('Breakout Quality: only a strong one waits for open interest, and only while that support is on; what its switches cannot reach is refused (EXEC-BREAKOUT-ALERTS)', () => {
   const ask = (output: string, params: any = {}) => ({ kind: 'contract', indicator: 'DV21', output, params }), need = (output: string, params?: any) => contractNeed([{ kind: 'test', test: { lhs: ask(output, params) } }]);
   for (const k of ['new_up', 'held_dn', 'failed_up', 'retest_dn']) assert.equal(need(k), 'flow', k); assert.equal(need('strong_up'), 'reading'); assert.equal(need('strong_up', { on_oi: false }), 'flow');

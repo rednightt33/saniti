@@ -106,12 +106,12 @@ def broke(coin,tf,v2):
             ev[f'{end}_{w[s]}'][i]=True; open_=None
             if end=='failed': beyond[s]=-99
         if fresh:
-            s,lv=got; far=s*(c[i]-lv)/atr(i); q=sum(map(int,(haka[i]==s,vol[i]==1,far>=.5-1e-9,oi[i]==1,spot[i]==s))); ev[f'new_{w[s]}'][i]=True; ev[f'strong_{w[s]}'][i]=q>=3; open_=(i,s,lv); back=[i,s,lv,atr(i),far>=.5,False]
+            s,lv=got; far=s*(c[i]-lv)/atr(i); q=sum(map(int,(haka[i]==s,vol[i]==1,far>=.5-1e-9,oi[i]==1,spot[i]==s))); ev[f'new_{w[s]}'][i]=True; ev[f'strong_{w[s]}'][i]=q>=3; open_=(i,s,lv); back=[i,s,lv,atr(i),far>=.5-1e-9,False]
         elif back:     # the way back to the level: only after half an ATR away, within 20 candles, and not once it has closed inside
             i0,s,lv,a,left,done=back
             if s*(c[i]-lv)<0 or i-i0>20: back=None
-            elif not done and left and s*((l if s>0 else h)[i]-lv)<=.1*a: ev[f'retest_{w[s]}'][i]=True; back[5]=True
-            elif s*(c[i]-lv)>=.5*a: back[4]=True
+            elif not done and left and s*((l if s>0 else h)[i]-lv)<=(.1+1e-9)*a: ev[f'retest_{w[s]}'][i]=True; back[5]=True
+            elif s*(c[i]-lv)>=(.5-1e-9)*a: back[4]=True
         if got: beyond[got[0]]=i
     return ev
 if __name__=='__main__':

@@ -8,7 +8,7 @@ import { flowLab } from '../../../src/app/flowLab';
 import { FLOW_REG, flowRegWithLab, historyNeed } from '../../../src/app/flowIndicators';
 import { levels } from '../../../src/app/lab/deriv/levels';
 import { shareAbsorption } from '../../../src/app/lab/shares/absorption';
-import { shareBreakout } from '../../../src/app/lab/shares/breakout';
+import { shareBreakout, stillRuns } from '../../../src/app/lab/shares/breakout';
 import { shareExhaustion } from '../../../src/app/lab/shares/exhaustion';
 import { said as exhaustedSays } from '../../../src/app/lab/shares/index';
 import { ABSORB_DRAWN, absorbSays, BREAK_DRAWN, breakSays, compute } from '../../../src/app/lab/shares/breakoutAbsorption';
@@ -42,7 +42,7 @@ describe('Breakout Quality of a share', () => {
     const o = brk({ show:'signs' }); expect(o.re.some((x: any) => x === 1) && o.re.some((x: any) => x === -1)).toBe(true); expect(o.r5.some((x: any) => x !== null)).toBe(true); expect([...o.r6, ...o.hot, ...o.rate].every((x: any) => x === null)).toBe(true); expect(BREAK_DRAWN.some(x => ['r6', 'hot', 'rate'].includes(x.k) || x.warnFrom)).toBe(false);
   });
   it('says what it counted, in the words of a share', () => {
-    const o = brk(), all = close.map((_, i) => breakSays(o, i, PB)).join('\n').replace(/<[^>]*>/g, ''); for (const t of ['HAKA large', 'top brokers buying', 'foreigners selling', 'above resistance', 'below support', 'retest of', 'No breakout · resistance']) expect(all, t).toContain(t); expect(all).not.toMatch(/NaN|undefined|null|spot|funding/);
+    const o = brk(), all = close.map((_, i) => breakSays(o, i, PB)).join('\n').replace(/<[^>]*>/g, ''); for (const t of ['HAKA large', 'top brokers buying', 'foreigners selling', 'closed beyond resistance', 'closed beyond support', 'retest of', 'No breakout · resistance']) expect(all, t).toContain(t); expect(all).not.toMatch(/NaN|undefined|null|spot|funding/);
   });
 });
 
@@ -64,8 +64,15 @@ describe('Absorption of a share', () => {
   });
 });
 
+describe('the running candle of a share', () => {
+  it('a day runs until 16:30 of its own day, a week until its Friday, a month until its last weekday', () => {
+    const at = (t: string) => Date.parse(t + ':00+07:00'), D = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28', '2026-12-29'], W = ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'], M = ['2026-08-03', '2026-09-01', '2026-10-01', '2026-11-02', '2026-12-01'];
+    expect([stillRuns(D, at('2026-12-29T16:29')), stillRuns(D, at('2026-12-29T16:30')), stillRuns(W, at('2027-01-01T16:29')), stillRuns(W, at('2027-01-01T16:31')), stillRuns(M, at('2026-12-31T16:29')), stillRuns(M, at('2026-12-31T16:31')), stillRuns([], 0)]).toEqual([true, false, true, false, true, false, false]);
+  });
+});
+
 describe('on a phone', () => {
-  it('each pane says one thing, short enough for the 85 px beside its filters at 360 px: 13 letters (KS-01, ERRORS M1834)', () => {
+  it('each pane says one thing, short enough for the 85 px beside its filters at 360 px: 13 letters (KS-01, ERRORS M1835)', () => {
     const was = (globalThis as any).document; (globalThis as any).document = { documentElement:{ classList:{ contains:(x: string) => x === 'ind-narrow' } } }; const seen = new Set<string>();
     try { const b = brk(), a = shareAbsorption(days(), PA), e = shareExhaustion(days(), firsts('FL901')); close.forEach((_, i) => { for (const t of [breakSays(b, i, PB), absorbSays(i, a, PA), exhaustedSays(i, e, firsts('FL901'))]) if (t) seen.add(t.replace(/<[^>]*>/g, '')) }) } finally { (globalThis as any).document = was }
     expect([...seen].filter(t => t.length > 13)).toEqual([]); for (const w of [/^Up \d\/\d (held|failed|open)$/, /^Dn/, /^Retest held$/, /^No breakout$/, /^Near average$/, /^(Buyers|Sellers) \d\/\d$/, /^(Buy|Sell) absorbed$/, /^Followed$/]) expect([...seen].some(t => w.test(t)), String(w)).toBe(true);

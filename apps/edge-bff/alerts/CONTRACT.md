@@ -53,7 +53,7 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 - the indicators are lab items (`allow.py` REFERENCES `contract`): the beta's admin holds them, no plan does. The Alerts page's build has no lab item's name: `src` carries the figure in words (`says`, `out`; M1775);
 - of a breakout (`DV21`; EXEC-BREAKOUT-ALERTS, the user 2026-12-31: "Oke, tambah alert juga") each thing that happens is an event of the candle on which it is known: `new_up`, `strong_up` (as many supports as the mark, counted on the
   breakout's own candle), `held_up`, `failed_up`, `retest_up`, and the same with `_dn`. Only a strong one reads the supports, so only it waits for open interest (while that support is on); one that ends on the very candle another
-  begins is told there (ERRORS M1832);
+  begins is told there (ERRORS M1833);
 - `{{ticker}}` reads BTC, the time of a candle is said in UTC, and the exchange's "delayed about 10 minutes" is not said.
 
 **The lab indicators of a share (EXEC-BREAKOUT-ALERTS):** `{"kind": "contract", "indicator": "FL902", "output": "new_up", "params": {...}}`, of the same list: FL901 Exhaustion, FL902 Breakout Quality, FL903 Absorption (`terminal/src/app/lab/shares`), on the

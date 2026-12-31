@@ -4,7 +4,7 @@ import './shares.css';
 import { computeFlow, registerFlow } from '../../../calc/flow';
 import { flowLab } from '../../flowLab';
 import { asked, EXHAUSTION_OUTS, SIGNS } from '../deriv/exhaustion';
-import { exhaustionKeys, exhaustionSays, narrow, ROWS_NEED } from '../deriv/look';
+import { exhaustionKeys, exhaustionSays, narrow, BARS_NEED, ROWS_NEED } from '../deriv/look';
 import COIN from '../deriv/registry.json';
 import ROWS from './registry.json';
 import { ON, shareExhaustion } from './exhaustion';
@@ -39,7 +39,7 @@ flowLab.line = id => id === ID ? 'Tanda bahwa pembeli atau penjual mulai habis s
 flowLab.def = (r, base) => {
   if (r.id !== ID) return null; const reason = base.note, signs = (p: any) => p.show === 'signs', { meaning, ...rest } = base; void meaning;
   Object.assign(rest.reg, { outs:OUTS, guides:[0] });
-  return { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], outsOf:outsFor, noteOnly:true, noteClass:'dv-note', noteOuts:OUTS.map(o => o.k), markOf:(p: any) => asked(p, ON), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 : 0, minMove:1, format:(v: number) => String(Math.abs(v)),
+  return { ...rest, followsPrice:true /* how far the price is from its average */, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], outsOf:outsFor, noteOnly:true, noteClass:'dv-note', noteOuts:OUTS.map(o => o.k), markOf:(p: any) => asked(p, ON), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 : BARS_NEED + 32, minMove:1, format:(v: number) => String(Math.abs(v)),
     axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:0, maxValue:SIGNS + .6 },
     keys:(p: any) => exhaustionKeys(p, signs(p)), title:(p: any) => `Exhaustion (${signs(p) ? 'signs' : 'number of signs'})`, note:(i: number, raw: any, p: any) => said(i, raw, p) || reason(i, raw, p) };
 };

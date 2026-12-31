@@ -43,7 +43,7 @@ import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { ty
 import { drawingSeries, opsOf } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertDrawing } from '../../edge-bff/shared/alert-geometry.ts';
 import type { AlertState } from './engine.ts';
-import { contractEvent, contractLabel, contractRunning, readsContract, readsDay, readsShare } from './contract.ts';
+import { contractEvent, contractFlag, contractLabel, contractRunning, readsContract, readsDay, readsShare } from './contract.ts';
 import KINDS from '../../edge-bff/shared/alert-output-kinds.json' with { type: 'json' };
 
 export const MAX_CONDITIONS = 5;
@@ -253,6 +253,13 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
 const KIND_OF = KINDS as { indicators: Record<string, Record<string, string>>; flows: Record<string, Record<string, string>> };
 const eventOutput = (r: unknown) => isObj(r) && ((r.kind === 'indicator' && KIND_OF.indicators[String(r.indicator)]?.[String(r.output)] === 'event')
   || (r.kind === 'flow' && KIND_OF.flows[String(r.metric)]?.[String(r.output)] === 'event') || contractEvent(r));
+/** an output that holds or happens (1 or 0), beside the 0.5 the window writes for it */
+const flagged = (r: unknown): boolean => { const kind = isObj(r) ? r.kind === 'indicator' ? KIND_OF.indicators[String(r.indicator)]?.[String(r.output)] : r.kind === 'flow' ? KIND_OF.flows[String(r.metric)]?.[String(r.output)] : contractFlag(r) : null; return kind === 'event' || kind === 'state' };
+const halved = (g: Record<string, unknown> | undefined): boolean => isObj(g?.rhs) && !('kind' in g!.rhs) && g!.rhs.value === 0.5 && flagged(g!.lhs);
+/** Whether a condition is about such an output, so its message has no figure to tell */
+export const tellsAFlag = (c: AlertCondition | undefined): boolean => { const t = (c as { test?: Record<string, unknown> } | undefined)?.test; return !!t && (halved(t) || isObj(t.signal) && halved(t.signal)) };
+/** Whether what a condition asks for happens on one candle (a crossing, a new breakout), rather than holding from then on */
+export const momentary = (c: AlertCondition): boolean => { const t = (c as { test?: Record<string, unknown> }).test; return c.kind === 'drawing' ? !['gt', 'lt', 'inside', 'outside'].includes(c.op) : !!t && (t.kind === 'event' && (t.within ?? 1) === 1 || t.kind === 'state' && eventOutput(t.lhs)) };
 export function appearsOf(t: unknown): unknown {
   if (!isObj(t) || t.kind !== 'event' || (t.within ?? 1) !== 1 || !isObj(t.signal)) return t;
   const g = t.signal as Record<string, unknown>, rhs = g.rhs as Record<string, unknown> | undefined;
@@ -357,6 +364,8 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
   if (rolls) out.forEach((c, k) => noLevelOfASum(c, `conditions[${k}]`));
+  // a share's figure of the day beside anything else, or a Flow figure beside what its prices tell: read with the day's files, all of it on that day's candle (ERRORS M1839)
+  if (flow && readsShare(out)) bars = false;
   return { reads_flow: flow, reads_bars: bars, line_gap: readsGap(out), conditions: out };
 }
 

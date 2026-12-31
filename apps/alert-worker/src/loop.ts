@@ -12,7 +12,7 @@
      computed when its alerts are read (conditions.ts releaseCalc). */
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
-import { dataDaysOf, readCondition, readingLabel, releaseCalc } from './conditions.ts';
+import { dataDaysOf, momentary, readCondition, readingLabel, releaseCalc, tellsAFlag } from './conditions.ts';
 import type { AlertCondition, ConditionRead } from './conditions.ts';
 import { step } from './engine.ts';
 import { readsPrice, touched } from './touch.ts';
@@ -52,6 +52,8 @@ export function tailOf(keys: readonly string[], closeMs: readonly (number | null
   while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] > floor) hi = m; else lo = m + 1 }
   // UD470 B: a Flow alert's first reading may fire its newest data date (engine.ts step), so that date's values are kept
   if (dataDays && state?.day === undefined && data !== undefined) { const i = keys.indexOf(data); if (i >= 0 && i < lo) lo = i }
+  // the candles whose broker data is still waited for (ERRORS M1836)
+  if (dataDays) for (const k of state?.open ?? []) { const i = keys.indexOf(k); if (i >= 0 && i < lo) lo = i }
   return { from: lo, floor };
 }
 
@@ -86,7 +88,9 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
   if (a.reads_contract) for (let i = from; i < n; i++) if (f.closeMs[i] === null) signal[i] = 0;
   const first = reads[0], C = c.bars.C, label = readingLabel(a.conditions[0]);
   const tail: Values[] = [];
-  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first ? at(first.value, i) : null, target: first ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
+  // what holds or happens has no figure to tell: its 1 beside 0.5 said nothing (ERRORS M1840)
+  const flag = tellsAFlag(a.conditions[0]);
+  for (let i = from; i < n; i++) tail.push({ close: r12(C[i]), value: first && !flag ? at(first.value, i) : null, target: first && !flag ? at(first.target, i) : null, time: keys[i], ...(label ? { label } : {}), ...(f.pair ? { pair: f.pair } : {}) });
   /* a price alert keeps the bars its state has not read and the one before them (step names the newest closed one), not the frame's whole list: with hundreds of (ticker, timeframe) those lists were most of what the engine
      held (ERRORS M1764). An alert that reads the broker data looks for its data dates further back and keeps them all */
   const last = n - 1, live = n > 0 && f.closeMs[last] === null, b = c.bars, forming: Began | null = live && [b.H[last], b.L[last], C[last]].every(Number.isFinite) ? { k: keys[last], h: b.H[last], l: b.L[last], c: C[last] } : null;
@@ -98,7 +102,7 @@ export function evaluate(a: HeldAlert, f: Frame, state: AlertState | null, limit
       const t = touched(a.conditions, f, i, (minute ? before : state.began)!, limits); if (t) touch.set(i, t);
     }
   const cut = dataDays ? 0 : Math.max(0, from - 1), part = <T>(x: ArrayLike<T> & { slice(a: number): unknown }) => cut ? x.slice(cut) as typeof x : x;
-  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark), never: !a.reads_flow && reads.some(r => r.never) };
+  return { e: { keys: part(keys as string[]), closeMs: part(f.closeMs), signal: part(signal), values: keptValues(a.alert_id, from - cut, tail), dataDays, intraday: a.reads_flow && a.reads_bars, forming, ...(a.reads_contract && isAsset(a.ticker) && a.conditions.some(momentary) ? { past: true } : {}), ...(touch.size ? { touch: new Map([...touch].map(([i, t]) => [i - cut, { price: r12(t.price)!, value: r12(t.value), target: r12(t.target) }])) } : {}) }, prev: Object.keys(prev).length ? prev : undefined, floor, dark: !a.reads_flow && reads.some(r => r.dark), never: !a.reads_flow && reads.some(r => r.never) };
 }
 
 /** One reading's report. `read`: the alerts whose conditions were computed again (a stamp or a definition they had not

@@ -1198,8 +1198,9 @@ export function initIndicators(ctx: Ctx) {
       el.onclick = (e: any) => { const b = e.target.closest('button'); if(!b) return; const eye = b.classList.contains('ldb-eye');
         inst.params = { ...inst.params, ...(eye ? { legendShut:!inst.params.legendShut } : { legend:'Hide' }) }; if(!eye) recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange(); if(eye) (el.querySelector('.ldb-eye') as HTMLElement | null)?.focus({ preventScroll:true }) } }
     const el = inst.keysEl, said = JSON.stringify([shut, keys]), eye = `${shut ? 'Show' : 'Hide'} the colour legend`;
-    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = (shut ? '' : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')) + `<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
-      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') }
+    if(el.dataset.said !== said) { el.dataset.said = said; const words = shut ? [] : keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`), tail = words.pop() ?? '';   // the buttons stay with the last words: alone on a line they belonged to nothing
+      el.innerHTML = words.join('') + `<div class="ind-keys-end">${tail}<button type="button" class="ldb-eye${shut ? ' off' : ''}" aria-pressed="${!shut}" aria-label="${eye}" title="${eye}">${eyeSvg(!shut)}</button>`
+      + (shut ? '' : '<button type="button" class="ind-keys-x" aria-label="Remove this legend" title="Remove this legend (Settings brings it back)">×</button>') + '</div>' }
     /* as large as the indicator's name, whatever size that has here (the user 2026-12-28: "Kotak hitam samakan dengan kotak biru, font size"): 10 px under a mouse, larger on a touch screen */
     const name = inst.row.querySelector(':scope > .ind-k'); if(name) el.style.fontSize = getComputedStyle(name).fontSize;
     el.hidden = false; el.classList.toggle('over', slim); el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + (slim ? 0 : 4)) + 'px';
@@ -2265,8 +2266,9 @@ export function initIndicators(ctx: Ctx) {
     for(let i = Math.max(0, from); i < ohlc.length; i++){
       BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
     }
-    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again) */
-    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again). One that reads the candles too, a coin's or a share's (`followsPrice`: a breakout is a close), follows both */
+    const run = ++liveRun, todo = list.filter(inst => inst.def.followsPrice ? !(DAY && inst.def.flow) : inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    if(todo.some(inst => inst.def.followsPrice && inst.def.flow)) (ctx as any).flowPricesMoved?.();
     const life = lifeId();
     const next = () => {
       if(run !== liveRun || life !== lifeId()) return;           // a newer change, or the page was built again

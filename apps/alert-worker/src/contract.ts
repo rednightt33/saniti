@@ -115,5 +115,7 @@ export function contractLabel(x: unknown): string | null {
 }
 /** an output that is a sum since the first candle loaded */
 export const contractRunning = (x: unknown): boolean => isObj(x) && x.kind === 'contract' && !!ALERT_OUTPUTS[BY_ID.get(String(x.indicator))?.key ?? '']?.find(o => o.k === x.output)?.running;
+/** what an output is; null: no reference to one */
+export const contractFlag = (x: unknown): string | null => isObj(x) && x.kind === 'contract' ? ALERT_OUTPUTS[BY_ID.get(String(x.indicator))?.key ?? '']?.find(o => o.k === x.output)?.kind ?? null : null;
 /** an output that is 1 on the candle it happens */
 export const contractEvent = (x: unknown): boolean => { if (!isObj(x) || x.kind !== 'contract') return false; const row = BY_ID.get(String(x.indicator)); return !!row && ALERT_OUTPUTS[row.key]?.find(o => o.k === x.output)?.kind === 'event' };

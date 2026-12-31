@@ -8,12 +8,14 @@ export interface SignMark { i: number; /** how many; below zero: over the candle
 /** a broken level: from the candle that made it to where it is known how it ended (1 held, -1 failed, 0 not yet) */
 /** left, top, right, bottom */
 export type Box = [number, number, number, number];
-/** where the name of a level stands, [its left, its baseline]: over the beginning of its line (a support's under it), or as near to that as nothing else is, then on the line's other side; where all of it is
-    taken, over the beginning after all */
+/** where the name of a level stands, [its left, its baseline]: over the beginning of its line (a support's under it), or as near to that as it covers nothing drawn: to the right or lifted off the line first, for its other side
+    is where the candles are and before its beginning it names nothing (ERRORS M1834); where all of it is taken, over the beginning after all */
 export function nameAt(x0: number, y: number, w: number, over: boolean, right: number, taken: readonly Box[]): [number, number] {
   const last = right - w, first = Math.min(x0, last), free = (x: number, ty: number) => !taken.some(([l, t, r, b]) => x < r + 2 && x + w > l - 2 && ty - 9 < b && ty + 3 > t);
-  for (const up of [over, !over]) { const ty = up ? y - 5 : y + 12; for (const x of [first, ...taken.flatMap(b => [b[2] + 4, b[0] - 4 - w]).filter(x => x >= 4 && x < last).sort((a, b) => Math.abs(a - first) - Math.abs(b - first)), last]) if (free(x, ty)) return [x, ty] }
-  return [first, over ? y - 5 : y + 12];
+  let best: [number, number] | null = null, least = Infinity; const s = over ? -1 : 1, home = over ? y - 5 : y + 12;
+  for (const x of [first, last, ...taken.flatMap(b => [b[2] + 4, b[0] - 4 - w])]) { if (x < 4 && x !== first || x > last) continue;
+    for (let k = 0; k <= 48; k += 4) for (const ty of [home + s * k, ...(k ? [] : [over ? y + 12 : y - 5])]) { const cost = (x < first ? 3 * (first - x) : x - first) + 1.5 * k + (k || ty === home ? 0 : 90); if (ty > 12 && cost < least && free(x, ty)) { best = [x, ty]; least = cost } } }
+  return best ?? [first, home];
 }
 export interface LevelLine { from: number; to: number; price: number; color: string; strong: boolean; end: number; up?: boolean; /** a level not broken yet, by its name */ next?: string; /** the candle that came back to it, and whether it held there */ retest?: { at: number; ok: boolean } }
 export interface MarkLook { style: MarkStyle; /** of how many: the boxes of one mark */ of: number }

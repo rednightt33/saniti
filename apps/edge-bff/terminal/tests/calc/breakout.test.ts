@@ -74,13 +74,36 @@ describe('how it ends', () => {
     /* held, then the breakout failed within its five candles: it failed too */
     const both = made([up, [102, 101.1, 104], [100, 99.5, 102]]); expect(both.re.slice(20)).toEqual([0, 1, -1]); expect(levels(both, { ...P, next:false })[0].retest).toEqual({ at:21, ok:false, touched:true }); expect(made([up, flat], { retest:false }).re.every(x => x === null)).toBe(true);
   });
-  it('one that ends on the very candle another begins is told and counted there: broken back by the other side, or held by its age (ERRORS M1832)', () => {
+  it('one that ends on the very candle another begins is told and counted there: broken back by the other side, or held by its age (ERRORS M1833)', () => {
     /* 25 quiet candles in 99 to 101, up through 101, and two candles later down through the low of the last 20 */
     const quiet = Array.from({ length:25 }, () => [100, 99, 101]), go = (more: number[][], p: any = {}) => { const all = [...quiet, ...more], [c, l, h] = [0, 1, 2].map(k => all.map(x => x[k])); return breakout(c, h, l, { ...P, level_by:'V1 Range', ...p }, [], []) };
     const o = go([[103, 101, 104], [102, 101.5, 103], [97, 96, 102], [96, 95, 97]]); expect([o.dot[25]! > 0, o.dot[27]! < 0, o.state[27], o.side[27]]).toEqual([true, true, 0, -1]); expect([o.was[27], o.was_s[27]]).toEqual([-1, 1]); expect(o.was.filter(x => x !== null)).toHaveLength(1);
     const out = (k: string) => ALERT_OUTPUTS.dv_breakout.find(x => x.k === k)!.from(o as any, P).flatMap((x, i) => x === 1 ? [i] : []); expect([out('new_up'), out('failed_up'), out('new_dn'), out('failed_dn'), out('held_up')]).toEqual([[25], [27], [27], [], []]);
     expect(o.rec_n[27]).toBe(1); expect(o.rec_k[27]).toBe(0);
     expect(said('dv_breakout', 27, { ...o, hot:o.hot }, { ...P, level_by:'V1 Range' }, 28, 'ready', false).replace(/<[^>]*>/g, '')).toContain('this candle · the breakout up before it failed');
+  });
+  it('the record holds only what can be told: one that lacks supports to know is neither strong nor weak (ERRORS M1841)', () => {
+    /* every breakout fails at once; the first two supports are there or cannot be told */
+    const n = 900, c = Array.from({ length:n }, (_, i) => i % 30 === 25 ? 110 : 100), h = c.map(x => x + 1), l = c.map(x => x - 1), go = (f: (i: number) => number) => breakout(c, h, l, { ...P, level_by:'V1 Range', mark:3 }, [f, f, f, () => 0, () => 0]), at = (o: any) => begins(o).at(-1)!;
+    const no = go(() => 0), unknown = go(() => -1), half = go(i => i < 450 ? -1 : 0), yes = go(() => 1); expect([no, unknown, yes].map(o => o.rec_n[at(o)])).toEqual([begins(no).length - 1, 0, begins(yes).length - 1]); expect(half.rec_n[at(half)]).toBe(begins(half).filter(i => i >= 450).length - 1);
+  });
+  it('a level the close stands beyond already is not told as the next one; it is again when the price is back within (ERRORS M1843)', () => {
+    for (const by of both) { const o = run({ level_by:by }); C.forEach((c, i) => { if (o.hi[i] !== null) expect(c, `${by} ${i}`).toBeLessThanOrEqual(o.hi[i]!); if (o.low[i] !== null) expect(c, `${by} ${i}`).toBeGreaterThanOrEqual(o.low[i]!); expect(o.hi[i] === null).toBe(o.hi_from[i] === null) }) }
+    /* the breakouts are the ones of EDGE Price Structure V2 all the same, each beyond a level that was open the candle before or crossed from within */
+    const e = (F as any).alpha_price_structure_v2({ O:C, H, L, C, V:C }, DEFAULTS.alpha_price_structure_v2); expect(begins(run({ level_by:'V2 Structure' }))).toEqual(C.flatMap((_, i) => e.break_high[i] === 1 || e.break_low[i] === 1 ? [i] : []));
+  });
+  it('while the newest candle runs the levels are the ones it has to break itself; once it has closed, the next one\'s (ERRORS M1853)', () => {
+    /* a price that falls a step a candle: the oldest of the 20 is the highest, and leaves with every candle */
+    const c = Array.from({ length:60 }, (_, i) => 200 - i), h = c.map(x => x + .5), l = c.map(x => x - .5), go = (more: any = {}, last = c[59]) => breakout([...c.slice(0, 59), last], [...h.slice(0, 59), Math.max(h[59], last)], l, { ...P, level_by:'V1 Range', ...more }, [], []);
+    expect(go().hi[59]).toBe(h[40]); const run_ = go({ running:true }); expect([run_.hi[59], run_.hi_from[59]]).toEqual([h[39], 39]);
+    /* between the two: beyond the next candle's level and not a breakout; beyond its own: one */
+    expect(go({ running:true }, h[40] + .3).dot[59]).toBeNull(); expect(go({ running:true }, h[40] + .3).hi[59]).toBe(h[39]); expect(go({ running:true }, h[39] + .1).dot[59]).not.toBeNull(); expect(go({ running:true }).hi.slice(0, 59)).toEqual(go().hi.slice(0, 59)); expect(go({ running:true }).bar).toEqual(go().bar);
+  });
+  it('exactly half an ATR away is away, whatever came before; a price that never left its level has no retest to fail (ERRORS M1845, M1846)', () => {
+    /* closes and ranges in thousandths, the breakout exactly half an ATR beyond; the same candles after 0 to 400 others */
+    const tail = [...Array.from({ length:25 }, () => [.9, .894, .906]), [.912, .9, .912], [.914, .908, .916], [.907, .905, .913]], at = (k: number) => { const all = [...Array.from({ length:k }, (_, i) => { const x = .9 + .001 * (i % 3); return [x, x - .0063 - .0001 * (i % 7), x + .0051 + .0001 * (i % 5)] }), ...tail]; const [c, l, h] = [0, 1, 2].map(j => all.map(x => x[j])), o = breakout(c, h, l, { ...P, level_by:'V1 Range', len:20, retest_atr:.1 }, [], []), i = k + 25; return [o.dot[i] !== null, o.re.slice(i)] };
+    const base = at(0); for (const k of [1, 7, 50, 199, 400]) expect(at(k), String(k)).toEqual(base);
+    const never = [100.5, 100.2, 100.8], quiet = Array.from({ length:21 }, () => [100, 99, 100.4]), all = [...quiet, never, never, [99.8, 99.5, 100.4]], [c, l, h] = [0, 1, 2].map(j => all.map(x => x[j])), o = breakout(c, h, l, { ...P, level_by:'V1 Range' }, [], []); expect([o.state[23], o.re[23], o.re[22]]).toEqual([-1, null, 0]);
   });
   it('funding is crowded where it is far to that side by its own habit and truly so: over its resting rate, or below zero; it is no part of the score', () => {
     const o = run({ level_by:'V1 Range' }), none = run({ level_by:'V1 Range', fund:false }); let hot = 0;
@@ -101,7 +124,7 @@ describe('what is shown', () => {
     expect(drawn({ show:'Signs', retest:false, fund:false })).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'dot']); expect(drawn({ marks:'Off' })).toContain('dot'); expect(drawn({ marks:'Off', level:false, next:false })).not.toContain('dot'); expect(run({ marks:'Off' }).dotted.every(x => !x)).toBe(true);
   });
   it('the sentence: which supports, how far, how it stands, its retest, and between two breakouts the levels', () => {
-    const o = run(), say = (i: number) => said('dv_breakout', i, o, P, N - 1, 'ready', false).replace(/<[^>]*>/g, ''), i = begins(o).find(k => k > 400)!; expect(say(i)).toMatch(/^Breakout (up|down) \d of 5 · .*ATR (above resistance|below support) [\d.,]+ · this candle/); expect(say(i + 1)).toMatch(/1 of 5 to hold|failed: closed back/);
+    const o = run(), say = (i: number) => said('dv_breakout', i, o, P, N - 1, 'ready', false).replace(/<[^>]*>/g, ''), i = begins(o).find(k => k > 400)!; expect(say(i)).toMatch(/^Breakout (up|down) \d of 5 · .*closed beyond (resistance|support) [\d.,]+ by [\d.]+ ATR · this candle/); expect(say(i + 1)).toMatch(/1 of 5 to hold|failed: closed back/);
     const all = C.map((_, k) => say(k)).join('\n'); for (const t of ['retest of', 'not yet, ', ' held', 'failed: closed back', 'No breakout · resistance', 'the next one is not formed yet', 'funding crowded: ']) expect(all, t).toContain(t); expect(all).not.toMatch(/NaN|undefined|null/); expect([o.bar[5], lacking('dv_breakout', 5, o, P), lacking('dv_breakout', 24, { bar:Array(30).fill(null) }, P)]).toEqual([null, '', 'No resistance or support has formed yet']);
   });
 });

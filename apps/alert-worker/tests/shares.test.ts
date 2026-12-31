@@ -88,3 +88,21 @@ test('refused, each with its reason: another timeframe, the other market, a sett
   assert.match(says(ask(rings(ref('FL902', 'strong_up', { on_flow: false, on_vol: false, on_foreign: false })))), /can count 2 of its supports/); assert.match(says(ask(rings(ref('FL901', 'mark_b', { scope: 'all', mark: 5 })))), /4 of its signs/); assert.match(says(ask(rings(ref('FL903', 'large_l', { scope: 'selected' })))), /none is chosen/); assert.match(says(ask(rings(ref('FL902', 'retest_up', { retest: false })))), /no "retest_up"/);
   const w = new World(); w.now = evening(N - 1); w.trades = 0; const c = checkConditions([{ kind: 'test', test: rings(ref('FL903', 'large_l')) }]).conditions; assert.match((await w.ev.lacking('AAAA', '1D', c))!, /no day with both/); w.trades = N; assert.equal(await w.ev.lacking('AAAA', '1D', c), null);
 });
+
+/* the audit of 2026-12-31 (three agents), each finding as it was shown */
+test('a day whose second file comes after the next day\'s is read when it comes, for that day, once (ERRORS M1836)', async () => {
+  const raw = page('FL903', {}), v = ALERT_OUTPUTS.FL903.find(o => o.k === 'large_l')!.from(raw, {}), hit = v.findIndex((x, i) => i > FROM && x === 1 && v[i + 1] !== 1), w = new World(), lost = [trade[hit]]; assert.ok(hit > 0);
+  w.price = w.broker = w.trades = hit; w.now = evening(hit); w.feed([alert(1, rings(ref('FL903', 'large_l')), 'bar')]); await w.read(); trade.splice(hit, 1);
+  try { w.price = w.broker = hit + 2; w.trades = hit + 1; w.now = evening(hit + 1); assert.deepEqual(await w.read(), [], 'the next day is whole, this one is not'); assert.deepEqual((w.sites.alerts('beta')[0].state as any).open, [days[hit]]) } finally { trade.splice(hit, 0, ...lost) }
+  w.trades = hit + 2; w.now += 3600_000; const f = await w.read(); assert.deepEqual(f.map(x => [x.bar_time, x.data_date]), [[days[hit], days[hit]]]); assert.equal((w.sites.alerts('beta')[0].state as any).open, undefined); w.price = w.broker = w.trades = hit + 3; w.now = evening(hit + 2); assert.ok((await w.read()).every(x => x.bar_time !== days[hit]));
+  /* a state handed back by edge-bff keeps what is waited for, the newest ten */
+  const { stateOf } = await import('../src/engine.ts'); assert.deepEqual(stateOf({ v: 1, day: 'd', open: ['a', 'b'] }), { v: 1, day: 'd', open: ['a', 'b'] }); assert.equal(stateOf({ v: 1, open: Array.from({ length: 30 }, (_, i) => String(i)) })!.open!.length, 10); assert.equal(stateOf({ v: 1, open: [1] })!.open, undefined);
+});
+
+test('with a second condition: read with the day\'s files, all of it on that day; told also when the engine was away over the close (ERRORS M1837, M1839)', async () => {
+  const v = ALERT_OUTPUTS.FL902.find(o => o.k === 'strong_up')!.from(page('FL902', {}), {}), hit = v.findIndex((x, i) => i > FROM && x === 1), two = (k: number, a: any, trigger: string) => ({ ...alert(k, a, trigger), conditions: [{ kind: 'test', test: a }, { kind: 'test', test: rings(ref('FL902', 'strong_up')) }] });
+  const both = [two(1, above({ kind: 'price', field: 'close' }, 1), 'bar'), two(2, above({ kind: 'price', field: 'close' }, 1), 'once'), two(3, rings(ref('FL902', 'new_up')), 'bar'), two(4, above({ kind: 'price', field: 'close' }, 1e9), 'bar')]; for (const a of both) { const r = validateBody({ ticker: 'AAAA', timeframe: '1D', conditions: a.conditions }) as any; assert.deepEqual([r.ok, r.reads_flow, r.reads_bars, r.line_gap], [true, true, false, false]) }
+  for (const back of ['T17:00:00+07:00', 'T21:00:00+07:00']) { const w = new World(); w.price = w.broker = w.trades = hit; w.now = evening(hit - 1); w.feed(both); await w.read(); w.price = w.broker = w.trades = hit + 1; w.now = evening(hit, back); const f = await w.read(); assert.deepEqual(f.map(x => [+x.alert_id.slice(2), x.data_date, !!x.log_only]).sort(), [[1, days[hit], false], [2, days[hit], false], [3, days[hit], false]], back) }
+  /* what holds or happens tells no figure */
+  const w = new World(); w.price = w.broker = w.trades = hit; w.now = evening(hit - 1); w.feed([both[2], alert(5, above(ref('FL903', 'took_l'), 0), 'bar')]); await w.read(); for (let i = hit; i < hit + 6; i++) { w.price = w.broker = w.trades = i + 1; w.now = evening(i); for (const x of await w.read()) if (+x.alert_id.slice(2) === 3) assert.deepEqual([x.values.value, x.values.target], [null, null]); else assert.ok(x.values.value! > 0) }
+});

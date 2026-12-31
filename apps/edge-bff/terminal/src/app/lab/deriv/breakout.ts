@@ -38,33 +38,42 @@ export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLik
   const n = C.length, out: Record<string, Col> = Object.fromEntries(BREAK_OUTS.map(k => [k, new Array(n).fill(null)])), len = count(p.len, 20, 2), hold = count(p.hold, 5, 1), mark = markOf(p), on = keys.map(k => p[k] !== false), rows = String(p.show).toLowerCase() === 'signs', atr = atr14(C, H, L);
   /** how the breakouts before it ended, the strong ones and the others: [held, all], only those that had ended by then */
   const record: [number, number][] = [[0, 0], [0, 0]]; let rec = [0, 0];
+  /** strong (1) or not (0); -1: supports that cannot be told decide it, and it stands in neither count (ERRORS M1841: most "weak" ones of a share were of years without HAKA/HAKI) */
+  const kind = (b: { q: number; miss: number }): number => { if (b.q >= mark) return 1; let m = b.q; for (let x = b.miss; x; x &= x - 1) m++; return m < mark ? 0 : -1 };
+  const settle = (b: { q: number; miss: number }, held: boolean) => { const r = record[kind(b)]; if (r) { r[1]++; if (held) r[0]++ } };
   const v2 = byStructure(p), src = v2 ? structure(C, H, L, p) : range(C, H, L, len);
   let now: { i: number; s: 1 | -1; at: number; from: number; q: number; bits: number; miss: number; far: number } | null = null; const last = { 1:-Infinity, [-1]:-Infinity } as Record<number, number>;
   /* the retest of the last breakout: once the price had left the level, the first candle that comes back to it and closes on the breakout's side held it; one that closes back inside lost it */
   let hot = -1;
   const back = p.retest === true, within = count(p.retest_within, 20, 1), touch = +p.retest_atr || 0, away = +p.retest_away || 0; let w: { i: number; s: 1 | -1; at: number; left: boolean; res: 0 | 1 | -1; k: number } | null = null;
   const retest = (i: number) => { if (!w) return; const q = w, a = atr[q.i], beyond = q.s * (C[i] - q.at);
-    if (i > q.i) { if (beyond < 0) { if (q.res !== 1 || i - q.i <= hold) { q.res = -1; q.k = i } else { w = null; return } } else if (!q.res) { if (q.left && q.s * ((q.s > 0 ? L : H)[i] - q.at) <= touch * a) { q.res = 1; q.k = i } else if (beyond >= away * a) q.left = true } }
+    /* `tie`: exactly half an ATR is half an ATR, however the sum was rounded (ERRORS M1845) */
+    const tie = 1e-9 * a; if (i > q.i) { if (beyond < 0) { if (!q.left) { w = null; return } /* it never left the level: no retest, the breakout failed (M1846) */ if (q.res !== 1 || i - q.i <= hold) { q.res = -1; q.k = i } else { w = null; return } } else if (!q.res) { if (q.left && q.s * ((q.s > 0 ? L : H)[i] - q.at) <= touch * a + tie) { q.res = 1; q.k = i } else if (beyond >= away * a - tie) q.left = true } }
     out.re[i] = q.res; out.re_i[i] = q.i; out.re_at[i] = q.at; out.re_age[i] = i - q.i; out.re_s[i] = q.s; if (rows) { out.r5[i] = -.5; out.c5[i] = !q.res ? 4 : (q.s > 0 ? 2 : 0) + +(q.res > 0) }
     if (q.res < 0 || (q.res ? i >= Math.max(q.i + hold, q.k + 2) : i - q.i >= within)) w = null };
   let known = false;      // from the first level on
   for (let i = src.start; i < n; i++) {
-    const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null; if (known) { out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark; if (rows) { out.r0[i] = SUPPORTS - .1; out.c0[i] = 5 /* no colour: between two breakouts a row is empty, and a pane with nothing in view has no scale to put the names of its rows on */ } }
+    const hit = src.at(i), s = hit?.[0] ?? 0; [out.hi[i], out.hi_from[i], out.low[i], out.low_from[i]] = src.next(i); known ||= !v2 || out.hi[i] !== null || out.low[i] !== null;
+    /* a level the close already stands beyond is no resistance (support): only a new close from within breaks it (V2, a swing confirmed late; ERRORS M1843) */
+    if (out.hi[i] !== null && C[i] > out.hi[i]!) out.hi[i] = out.hi_from[i] = null; if (out.low[i] !== null && C[i] < out.low[i]!) out.low[i] = out.low_from[i] = null;
+    if (known) { out.bar[i] = 0; out.up[i] = mark; out.lo[i] = -mark; if (rows) { out.r0[i] = SUPPORTS - .1; out.c0[i] = 5 /* no colour: between two breakouts a row is empty, and a pane with nothing in view has no scale to put the names of its rows on */ } }
     /* V1: a run of new highs is one breakout: the next one counts after as many candles without a close beyond as it takes to hold, or once this one has failed. V2: a level is broken once */
     if (hit && s && (v2 || !(now && now.s === s) && i - last[s] > hold)) { let bits = 0, miss = 0; const far = s * (C[i] - hit[1]) / atr[i]; supports.forEach((f, k) => { if (!on[k]) return; const x = f(i, s, far); if (x > 0) bits |= 1 << k; else if (x < 0) miss |= 1 << k }); let q = 0; for (let x = bits; x; x &= x - 1) q++;
-      /* the one before it may end on this very candle: closed back inside its level by the breakout to the other side, or held by its age. Told here (`was`, `was_s`), for the pane goes on with the new one (ERRORS M1832) */
-      if (now) { const f = now.s * (C[i] - now.at) < 0; if (f || i - now.i >= hold) { out.was[i] = f ? -1 : 1; out.was_s[i] = now.s; const r = record[+(now.q >= mark)]; r[1]++; if (f) last[now.s] = -Infinity; else r[0]++ } }
-      now = { i, s, at:hit[1], from:hit[2], q, bits, miss, far }; rec = [...record[+(q >= mark)]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
-    if (back) { if (now?.i === i) w = { i, s:now.s, at:now.at, left:now.far >= away, res:0, k:-1 }; retest(i) }
+      /* the one before it may end on this very candle: closed back inside its level by the breakout to the other side, or held by its age. Told here (`was`, `was_s`), for the pane goes on with the new one (ERRORS M1833) */
+      if (now) { const f = now.s * (C[i] - now.at) < 0; if (f || i - now.i >= hold) { out.was[i] = f ? -1 : 1; out.was_s[i] = now.s; settle(now, !f); if (f) last[now.s] = -Infinity } }
+      now = { i, s, at:hit[1], from:hit[2], q, bits, miss, far }; rec = [...record[kind(now)] ?? [0, 0]]; out.dot[i] = s * (q || 1e-9); out.dotted[i] = p.marks === 'Off' || p.marks === 'Strong' && q < mark ? 0 : 1; out.pale[i] = +(q < mark) }
+    if (back) { if (now?.i === i) w = { i, s:now.s, at:now.at, left:now.far >= away - 1e-9, res:0, k:-1 }; retest(i) }
     if (now?.i === i && crowded && p.fund !== false) { hot = crowded(i, now.s, now.far); if (hot > 0) out.hot[i] = 1 }
     if (s) last[s] = i; if (!now) continue;
     if (crowded && p.fund !== false && hot >= 0) { out.rate[i] = hot; if (rows) { out.r6[i] = -1.5; out.c6[i] = hot } }
     const age = i - now.i, failed = now.s * (C[i] - now.at) < 0, held = !failed && age >= hold, up = now.s > 0, strong = now.q >= mark;
     out.side[i] = now.s; out.bits[i] = now.bits; out.miss[i] = now.miss; out.level[i] = now.at; out.play[i] = now.i; out.origin[i] = now.from; out.age[i] = age; out.dist[i] = now.far; out.rec_k[i] = rec[0]; out.rec_n[i] = rec[1]; out.state[i] = failed ? -1 : held ? 1 : 0; out.bar[i] = now.s * now.q; out.tone[i] = failed ? 4 : (up ? 2 : 0) + +strong;
     if (rows) for (let k = 0; k < SUPPORTS; k++) if (on[k] && !(now.miss >> k & 1)) { out[`r${k}`][i] = SUPPORTS - 1 - k + .9; out[`c${k}`][i] = now.bits >> k & 1 ? (up ? 2 : 0) + +!failed : 4 }
-    if (failed || held) { record[+strong][1]++; if (held) record[+strong][0]++ }
+    if (failed || held) settle(now, held);
     if (failed) last[now.s] = -Infinity;      // back inside: the next close beyond is a breakout of its own
     if (failed || held) now = null;
   }
+  /* while the newest candle runs (`running`, said by the page) the levels are the ones it has to close beyond itself, those from before it; its own high and low belong to the next one's (ERRORS M1853) */
+  const z = n - 1; if (p.running && z > 0 && out.dot[z] === null) { const c = C[z]; for (const [k, from, s] of [['hi', 'hi_from', 1], ['low', 'low_from', -1]] as const) { const v = out[k][z - 1], has = v !== null && s * (c - v) <= 0; out[k][z] = has ? v : null; out[from][z] = has ? out[from][z - 1] : null } }
   return out;
 }

@@ -153,8 +153,8 @@ export const conditionsWords = (a: Pick<Alert, 'conditions'> & { drawing_kinds?:
 export const groupOf = (s: Status): Group => (s === 'expired' ? 'stopped' : s);
 export const STATUS_WORDS: Record<Status, string> = { active: 'Active', paused: 'Paused', triggered: 'Triggered · stopped', expired: 'Stopped · expired' };
 export const TRIGGER_WORDS: Record<Trigger, string> = { once: 'Once only', bar: 'Once per bar', bar_close: 'Once per bar close', minute: 'Once per minute' };
-/** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP) */
-export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' ? 'Daily' : tf;
+/** an alert's interval: its timeframe; a Flow alert's "Daily" (it reads the day's broker data, ALERTS_PAGE_MOCKUP); a share's breakout is read on weeks and months too (ERRORS M1839) */
+export const intervalWords = (tf: string, kind?: Kind) => kind === 'Flow' && tf === '1D' ? 'Daily' : tf;
 /** the Terminal's own timeframe key for an alert's (data/timeframe.ts: D, W, M, 5m ... 4h) */
 export { terminalTf } from '../../shared/alert-open.ts';
 
