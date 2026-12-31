@@ -25977,15 +25977,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every page source, every key of the shell. **Not:** a key kept under a name that does not end in "key" and compared there: write `e.code`.
 - **Verified:** of the four places the reader named on the real pages only this one went, the three real bindings stay; the made-up faults are still found, all six; a week behind a `key` is among its good examples.
 - **Lesson:** a session that changes the Terminal reads the end of GitHub's run on `main`: this one had been cancelled or replaced four times before it ended.
-### M1833 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch, not tried on Railway yet)
+### M1833 — A job that prints thousands of lines at once leaves the shared test runner busy for every session (found 2026-12-31 by its author, twice, on jobs of its own; fixed in `c9f2d1f74`, on the branch; two short jobs ran with it on Railway, one of thousands of lines did not yet)
 
 - **Symptom:** After a read-only job of 2,300 lines (`5980569c`, 04:07 UTC) every start on `orc-test-runner` said "RUNNER_BUSY ... its job has not finished", though it had ended within seconds. The same after the test of a first fix (`05a7ee25`, 04:15 UTC).
 - **Verified root cause (the deployment's log):** "Railway rate limit of 500 logs/sec reached for replica ... Messages dropped: 4428". `JOB_EXIT`, the line `runner_guard.sh` waits for, is among those dropped, and the guard has no other sign that the latest job ended. A pause of 3 seconds before that line (the first fix) did not save it: lines were still dropped some 15 seconds after the burst.
 - **General class:** a state read from a log that may lose lines. Every job through `run_job.sh` and the Screener's job scripts can meet it; the services' own JSON logs too, where a check reads one line of them.
 - **Solution:** `declare_job.py` hands on what the job prints at 300 lines a second at most, in order and whole, and keeps its exit code; a process the job left running holds it no longer than 5 seconds.
-- **Tests:** `test_run_job_guard.py` (1,000 lines whole and paced, the exit code, a process left running). Not yet: a run on Railway.
-- **Status:** fixed on the branch; tested by its author only. The runner's latest job is still `05a7ee25` without its end line, so it reads as busy until a deployment replaces it.
+- **Tests:** `test_run_job_guard.py` (1,000 lines whole and paced, the exit code, a process left running). Not yet: a job of thousands of lines on Railway.
+- **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
+
+### M1834 — The Trading settings window of the Strategy Monitor does not show its setups (found 2026-12-31 by its author while making mockup v13; fixed in `0b57b803f`, on the branch)
+
+- **Symptom:** the window opens with the exchange, the balance, the limits and Telegram; the rows of the setups (Signals only or Paper, risk, most leverage) are missing. Since 2026-12-28, on the beta (measured there on this branch's build: five rows of 1 by 1 pixel).
+- **Root cause (verified):** one class name with two uses. `.sr` was a row of that window (`page.css`, 2026-12-27); `6c0faec4` (UD991) gave the same name to the words for a screen reader in the list of conditions, with a rule that takes whatever wears it out of sight. The checks passed: they read the fields with `textContent` and `fill`, which reach what nobody sees.
+- **Class:** a style sheet of a page has one space of names, so a class that hides what wears it hides every other thing of that name. It can happen on every page with a sheet of its own.
+- **Solution:** the words for a screen reader wear `.vh`, and only inside their list. `tests/styles.test.mjs` reads the sheets and refuses a class that hides by itself and is laid out elsewhere (it holds on the old sheet). `tests/look/check.mjs` measures the size of every control of the window at 1440 and 390 px.
+- **Not covered:** the other pages' sheets: the test stands in this page alone.
+- **Lesson:** a check of a window measures its controls; reading their text proves nothing about seeing them.
 
 ### M1831 — A choice made with buttons did not bring, or take away, the settings that hang on it (found 2026-12-31 by the agent building Breakout Quality; fixed in `37961e9fb`, on the beta; tested by its author only)
 
