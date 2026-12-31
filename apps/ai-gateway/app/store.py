@@ -39,8 +39,8 @@ NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')})
 OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.experiment_id, x.rule, x.ticker::text AS ticker, x.verdict, x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct, x.average_win_pct, x.average_loss_pct, x.ci_low_pct, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
 # what holds by the owner's three figures and is not launched, the best rule of each test on each coin; and what lacks one of the three. Told, no more: what is launched is the AI's to decide
 HOLDS = f"SELECT * FROM (SELECT DISTINCT ON (ticker, trades, round(average_net_pct::numeric, 2)) * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY ticker, trades, round(average_net_pct::numeric, 2), experiment_id DESC) q ORDER BY average_net_pct DESC LIMIT 20"
-ALMOST = f'''SELECT * FROM ({OF_TESTS} x.rule <> '' AND x.verdict <> 'supported' AND (x.average_net_pct > 0)::int + (x.average_net_pct > x.without_signal_pct)::int + coalesce(x.ci_low_pct > 0, false)::int = 2 AND {NOT_TRADED}
-    ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY trades DESC LIMIT 10'''
+# those that gained and hold not: which of them lack one figure alone is told by the rule itself (cases.near), and not written here a second time
+GAINED = f"SELECT x.* FROM ({OF_TESTS.replace('DISTINCT ON (x.experiment_id, x.ticker) ', '')} x.rule <> '' AND x.verdict <> 'supported' AND x.average_net_pct > 0 AND {NOT_TRADED}) x ORDER BY average_net_pct DESC"
 # what the entry rule of each strategy made, whatever its AI did with it
 # newest: the version in use now, where that is another; its signals before are those of a rule that was changed since
 SIGNALS_MADE = '''SELECT s.name, s.version, (SELECT max(n.version) FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name) AS newest, count(*) FILTER (WHERE room) AS signals, count(*) FILTER (WHERE g.answer = 'taken') AS taken, count(*) FILTER (WHERE g.answer = 'passed' AND room) AS passed, count(g.ended_by) FILTER (WHERE room) AS ended, count(*) FILTER (WHERE g.result_r > 0 AND room) AS won,
@@ -71,6 +71,15 @@ def brief(asked):
     """what a tool was asked for, in a few words: the names in it, not its long texts"""
     words = [str(x) for k, v in (asked or {}).items() if k != 'call' for x in (v if isinstance(v, list) else [v]) if isinstance(x, (str, int)) and not isinstance(x, bool) and len(str(x)) <= 40]
     return ', '.join(words)[:120]
+
+
+def almost(gained, most=10):
+    """what lacks one of the three figures: the best rule of each test on each coin, the most trades first, and those whose interval nobody wrote down (tests until 30 Dec 2026) last. `gained`: the rows of GAINED, the best average first"""
+    best = {}
+    for r in gained:
+        if (r['experiment_id'], r['ticker']) not in best and cases.near(r):
+            best[r['experiment_id'], r['ticker']] = r
+    return sorted(best.values(), key=lambda r: (r['ci_low_pct'] is None, -r['trades']))[:most]
 
 
 class Store:
@@ -340,7 +349,7 @@ class Store:
             # what no later note corrected
             'points': await self.points(trader, 5),
             'shared': await self._all(SHARED.format(where='') + ' LIMIT 500'),
-            'holds': await self._all(HOLDS, {'t': trader}), 'almost': await self._all(ALMOST, {'t': trader}), 'to_judge': await self._all(TO_JUDGE, (trader,)), 'milestones': await self._all(MILESTONES, {'t': trader}),
+            'holds': await self._all(HOLDS, {'t': trader}), 'almost': almost(await self._all(GAINED, {'t': trader})), 'to_judge': await self._all(TO_JUDGE, (trader,)), 'milestones': await self._all(MILESTONES, {'t': trader}),
         }
 
     async def account(self, trader):

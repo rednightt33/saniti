@@ -376,7 +376,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         out.append('# Strategies to judge: they made their 10th or 20th trade. After 10 say how it looks, after 20 decide: proven, changed or retired. A note that names the strategy settles it\n'
                    + '\n'.join(f'- {m["name"]} v{m["version"]}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}' for m in j['milestones']))
     if j['holds']:
-        out.append(f'# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED ({THREE}; those of tests from before 31 Dec 2026: 30 trades, and a gain without the best 5% in place of the last). For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
+        out.append(f'# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED ({THREE}). By the figures of your own test, in percent; a launch asks the same of those EDGE counts, in R. For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
     if j['almost']:
         out.append('# ALMOST: two of the three figures hold. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
     if j['shared']:
@@ -855,7 +855,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         if not await store.finish_experiment(trader, experiment_id, cases.checked(results, e['tickers']), note):
             raise Refused(f'Experiment {experiment_id} has a result already. A new test is a new experiment.')
         rows = [(r.rule, c, cases.weak(c.model_dump())) for r in results for c in r.coins]
-        holds, almost = [f'{rule} on {cases.short(c.ticker)}' for rule, c, lacks in rows if not lacks], [f'{rule} on {cases.short(c.ticker)} ({lacks[0]})' for rule, c, lacks in rows if len(lacks) == 1]
+        holds, almost = [f'{rule} on {cases.short(c.ticker)}' for rule, c, lacks in rows if not lacks], [f'{rule} on {cases.short(c.ticker)} ({lacks[0]})' for rule, c, lacks in rows if cases.near(c.model_dump())]
         whole = ', '.join(f'{r.rule} {cases.signed(net)} in {n}' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([c.model_dump() for c in r.coins])) else '') if n else f'{r.rule} no trade' for r in results for n, _, net in [cases.together(r.coins)])
         odd = [f'{rule} on {cases.short(c.ticker)} gives {cases.signed(v)}, not {cases.signed(c.average_net_pct)}' for rule, c, _ in rows if (v := cases.odd_sum(c.model_dump())) is not None]
         return (f'Experiment {experiment_id} is finished: {cases.holds_on("", len(holds), len(rows))}. A trade over all its coins together: {whole}. ' + (f'All three hold for {", ".join(holds)}. Of many tried some do by chance. Whether to launch it is yours to decide.' if holds else 'No rule meets all three on a coin.')

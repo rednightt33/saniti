@@ -230,7 +230,7 @@ def test_what_the_task_says_is_what_the_gateway_does():
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
     for words in (f'Risk Reward minimal {comma(LEAST_REWARD)}:', f'sekurangnya {comma(LEAST_REWARD)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
-                  'untung sesudah biaya, lebih baik dari masuk tanpa sinyal', 'batas bawah confidence interval 90%', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
+                  'adalah tiga nomor di SYARAT WAJIB STRATEGI BARU', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
                   'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
         assert words in said, words
     from app.replayed import LEAST_ABOVE, LEAST_CI, LEAST_FACTOR
