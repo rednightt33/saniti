@@ -95,20 +95,22 @@ Yang mengubah skala harga (split, bonus, rights issue) dan pencatatan baru. Kolo
 
 ## 5. Belum selesai
 
+Semua baris 5.1 dan 5.2 disebut di setiap laporan (user 2026-12-31: "Setiap laporan harus mengikutsertakan pending item atau isu yang belum diadres"). Baris dihapus hanya sesudah selesai atau diputuskan user.
+
 ### 5.1 Menunggu keputusan user
 
 | Id | Tentang | Yang diusulkan | Ditanyakan | Temuan |
 |---|---|---|---|---|
-| U1 | Angka broker sesudah split | Penerbit data memakai aturan yang sudah ada di Terminal (`shared/price-basis.ts brokerSteps`): lompatan skala dibaca dari datanya, tanpa menunggu 21 hari; aksi yang ex-nya sesudah hari broker terakhir ikut. Hanya split, reverse split, saham bonus. Mengubah keputusan user 16/11 "A". Disarankan pertama, sebelum ADES | 31/12 09:08 | T15 |
+| U1 | Angka broker sesudah split (PKPK, PRDA; berikutnya ADES) | Penerbit data memakai aturan yang sudah ada di Terminal (`shared/price-basis.ts brokerSteps`): lompatan skala dibaca dari datanya, tanpa menunggu 21 hari; aksi yang ex-nya sesudah hari broker terakhir ikut. Hanya split, reverse split, saham bonus. Mengubah keputusan user 16/11 "A". Disarankan pertama, sebelum ADES | 31/12 09:08 | T15 |
 | U2 | Riwayat harga sesudah split | Tarik ulang otomatis bila patahannya cocok dengan rasio aksi yang tercatat | 31/12 09:08 | M3 |
-| U3 | Candle intraday salah skala | Dibetulkan otomatis; penentunya harga hari sebelum dan sesudahnya | 31/12 09:08 | T16 |
-| U4 | Kapitalisasi pasar | Kolom cadangan TradingView tidak dicampur; bila kolom utama kosong, jumlah saham kemarin dipakai. Data 28/12 dibetulkan sekali (menulis ke database) | 31/12 09:08 | T17 |
-| U5 | Kesalahan AI Screener | Selidiki dan siapkan perbaikan, sesudah melihat pekerjaan sesi AI Screener. Uji ke AI berbayar perlu izin terpisah, paling banyak 5 pertanyaan | 31/12 01:57 | T8 T9 T11 T12 T13 |
+| U3 | Candle intraday salah skala (PKPK 28/12) | Dibetulkan otomatis; penentunya harga hari sebelum dan sesudahnya | 31/12 09:08 | T16 |
+| U4 | Kapitalisasi pasar salah sehari (46 saham, 28/12) | Kolom cadangan TradingView tidak dicampur; bila kolom utama kosong, jumlah saham kemarin dipakai. Data 28/12 dibetulkan sekali (menulis ke database) | 31/12 09:08 | T17 |
+| U5 | Lima kesalahan AI Screener | Selidiki dan siapkan perbaikan, sesudah melihat pekerjaan sesi AI Screener. Uji ke AI berbayar perlu izin terpisah, paling banyak 5 pertanyaan | 31/12 01:57 | T8 T9 T11 T12 T13 |
 | U6 | Pembersih cache dan jendela baca belum ada di `main` | Gabungkan branch `claude/service-watch-fix-postgres-cache` dan migrasi `20261230_150` sesudah pantauannya baik. Sebelum itu, unggahan postgres-memory-cron dari `main` oleh sesi lain menghapus perubahannya | belum; sesudah 02/01 | P2 P3 P4 |
-| U7 | Token Stockbit baru | Putaran M1: data broker 28 sampai 30/12, dan memastikan split ADES masuk | 31/12 | D8 T18 |
+| U7 | Token Stockbit baru: data broker berhenti di 23/12 | Putaran M1: data broker 28 sampai 30/12, dan memastikan split ADES masuk | 31/12 | D8 T18 |
 | U8 | Dokumen ini belum ada di `main` | Gabungkan supaya sesi lain ikut membacanya | belum | |
 | U10 | Cakupan pemeriksaan harian | Daftar lengkapnya dikirim ke user 31/12: jawaban Screener, alert, email dan Telegram ke pengguna, tiket bantuan, login, pembayaran, halaman, harga langsung. Tabel alert, email, tiket, dan pembayaran belum terbaca (peran pgweb hanya boleh membaca `ai_screener_questions` dan `jobs`): perlu jendela baca tanpa identitas, seperti untuk Screener | 31/12 | |
-| U9 | Angka dan batas yang ditambahkan pemeriksa | Belum disetujui user: lonjakan mulai 100 MB; waktu selesai jadwal 45 menit; pembersih 10 menit dan 0,5 GB; "lebih lama" 1,5 kali dan 3 menit; kelonggaran 1%, 3%, 0,1%, 2%; lompatan harian 36%; intraday 7 hari semua saham dan 60 hari saham beraksi; pengingat aksi 3 hari; database dibaca satu per satu; berita dicari pukul 07:50; 3 saham per hari dicocokkan dengan TradingView; tanggal akhir pantauan P1 sampai P4 | 31/12 | |
+| U9 | Angka dan batas yang ditambahkan pemeriksa, belum disetujui | Belum disetujui user: lonjakan mulai 100 MB; waktu selesai jadwal 45 menit; pembersih 10 menit dan 0,5 GB; "lebih lama" 1,5 kali dan 3 menit; kelonggaran 1%, 3%, 0,1%, 2%; lompatan harian 36%; intraday 7 hari semua saham dan 60 hari saham beraksi; pengingat aksi 3 hari; database dibaca satu per satu; berita dicari pukul 07:50; 3 saham per hari dicocokkan dengan TradingView; tanggal akhir pantauan P1 sampai P4 | 31/12 | |
 
 ### 5.2 Menunggu waktu
 

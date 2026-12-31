@@ -558,6 +558,11 @@ def main():
     wrong = [c for c in cells(note.split('\n## 1.', 1)[-1].split('\n## 2.', 1)[0]) if len(c) == 5 and c[0] != 'Masalah']
     print(f'\nMASIH SALAH DI SITUS ({len(wrong)}): ' + ('laporan dan pemberitahuan HP diawali PERLU DILIHAT, dan semuanya disebut satu per satu:' if wrong else 'tidak ada'))
     for c in wrong: print('  - ' + '; '.join(f'{k} {v}' for k, v in zip(('', 'tampil:', 'benar:', 'sejak:', 'menunggu:'), c)))
+    todo = note.split('\n## 5.', 1)[-1].split('\n## 6.', 1)[0]
+    ask, wait = ([c for c in cells(x) if c[0] not in ('Id', 'Kapan')] for x in (todo.split('### 5.2')[0], todo.split('### 5.2')[-1].split('### 5.3')[0]))
+    print(f'\nBELUM SELESAI: semua baris ini wajib disebut di laporan, di luar batas 10 baris (user 2026-12-31: "Setiap laporan harus mengikutsertakan pending item atau isu yang belum diadres")')
+    print(f' Menunggu keputusan user ({len(ask)}):'); [print(f'  - {c[0]} {c[1]}; ditanyakan: {c[3]}') for c in ask]
+    print(f' Menunggu waktu ({len(wait)}):'); [print(f'  - {c[0]}: {c[1][:170]}') for c in wait]
     print('\nWAJIB sesudah ini: perbarui SYSTEM_HEALTH.md (baris "Pemeriksaan terakhir", semua bagian) dan bukti di TEMUAN.md, jalankan watch.py --doc sampai "lengkap", commit, push.')
     print(f'\nSelesai dalam {(D.datetime.now(UTC) - NOW).total_seconds():.0f} detik.')
 
