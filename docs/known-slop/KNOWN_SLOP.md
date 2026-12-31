@@ -1685,6 +1685,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
+| M1883 | A note written before the program put the answer right, shown against its own table; brokers named beside one another as columns with the same heads | KS-21, KS-24 |
+| M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
+| M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
+| M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
 | M1890 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
 | M1891 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
 | M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |

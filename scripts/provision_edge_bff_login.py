@@ -102,8 +102,8 @@ AI_HISTORY_TABLES = set(AI_HISTORY_GRANTS)
 # EXEC-STRATEGY-ENGINE (migration 20261227_100): the strategy engine's signals, paper trades and settings are read, added and moved on, never deleted
 STRATEGY_GRANTS = {t:{'SELECT','INSERT','UPDATE'} for t in ('strategy_engine','strategy_trades','strategy_settings')}
 STRATEGY_TABLES = set(STRATEGY_GRANTS)
-# UD1120 (migration 20261231_150): the strategies of the AI traders on the Setups table, and the view of their rules, which is read only (ERRORS M1905)
-ADDED_GRANTS = {'strategy_added':{'SELECT','INSERT','UPDATE'}, 'ai_trader_rules':{'SELECT'}}
+# UD1120 (migration 20261231_150): the strategies of the AI traders put on the Setups table, and the rules of theirs that are read for it
+ADDED_GRANTS = {'strategy_added':{'SELECT','INSERT','UPDATE'},'ai_trader_rules':{'SELECT'}}
 ADDED_TABLES = set(ADDED_GRANTS)
 # a table of a later migration is held to exactly its grants, TRUNCATE included
 EXACT_GRANTS = {**BACKTEST_GRANTS, **SCREENER_GRANTS, **LAYOUT_GRANTS, **PRESET_GRANTS, **DRAWING_GRANTS, **WATCHLIST_GRANTS, **THROTTLE_GRANTS, **ACCOUNT_GRANTS, **REGISTRATION_GRANTS, **CATALOG_GRANTS, **EXAMPLE_GRANTS, **SUPPORT_GRANTS, **PAYMENT_GRANTS, **NOTICE_GRANTS, **ALERT_GRANTS, **PATTERN_GRANTS, **PATTERN_CANDLE_GRANTS, **LAYOUT_DRAWING_GRANTS, **TELEGRAM_GRANTS, **AI_HISTORY_GRANTS, **STRATEGY_GRANTS, **ADDED_GRANTS}

@@ -289,7 +289,12 @@ def plan_rows_kept(request):
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
     # sign-in throttle, so one test's wrong passwords never limit another's sign-in
-    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.strategy_engine,edge_bff.strategy_trades,edge_bff.strategy_settings,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
+    # ERRORS M1886: every table that holds a person's rows (owner_key or user_id) as well, read from the schema: a table a later migration adds is
+    # emptied with no line here. Until then what test_alerts_page.py left failed a test of another file, once the parts of CI's run were dealt anew
+    with psycopg.connect(database) as c:
+        named='edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.strategy_engine,edge_bff.strategy_trades,edge_bff.strategy_settings,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders'.split(',')
+        owned=[f"edge_bff.{r[0]}" for r in c.execute("SELECT DISTINCT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid WHERE n.nspname='edge_bff' AND c.relkind='r' AND a.attname IN ('owner_key','user_id') AND NOT a.attisdropped")]
+        c.execute('TRUNCATE '+','.join(sorted({*named,*owned}))+' CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
     s = RoleStore(database, APP_ROLE) if APP_ROLE else Store(database)
     # ERRORS M539: the store's pool is closed after each test; left to the garbage collector, idle connections piled up
     # (68 idle after 116 tests, a peak of 98 of 100) until a later test failed 'too many clients already'
