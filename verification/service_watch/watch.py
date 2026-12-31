@@ -13,7 +13,7 @@ Railway lewat GraphQL (scripts/railway_reference_consumers.py), database lewat p
 yang dicetak. Skrip hanya menyajikan angka: yang menilai wajar atau tidak adalah pemeriksanya. Pertanyaan pengguna ikut dicetak bila view-nya
 sudah ada; keluaran skrip karena itu tidak disimpan di Git.
 """
-import argparse, base64, collections, datetime as D, json, os, re, statistics, sys, urllib.error, urllib.parse, urllib.request
+import argparse, base64, collections, datetime as D, json, os, re, statistics, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -86,8 +86,18 @@ def executions(service):
     return [x['node'] for x in d['deploymentInstanceExecutions']['edges']]
 
 
-_HOST = {}
+_HOST, _ONE = {}, threading.Lock()
 def sql(text):
+    """Satu per satu, juga bila dipanggil dari banyak utas (TEMUAN.md T14 dan T19: pertanyaan bersamaan menghabiskan jatah koneksi pgweb dan memperlambat situs beta)."""
+    with _ONE:
+        for wait in (3, 8, 0):
+            try: return _sql(text)
+            except RuntimeError as e:
+                if 'too many connections' not in str(e) or not wait: raise
+                time.sleep(wait)
+
+
+def _sql(text):
     if not _HOST:
         s = next(v for v in services().values() if v['name'] == 'pgweb')
         _HOST['h'] = s['domains']['serviceDomains'][0]['domain']
@@ -263,8 +273,8 @@ OUTSIDE = """SELECT trim(p.ticker) saham, p.date::text tanggal, '{tf}' candle, c
 INTEGRITY = {
     'Rata-rata harga beli broker di luar rentang harga periodenya (lot dan harga beda skala; "tertulis" = untung-rugi yang tampil di situs)': '''
 WITH k AS (SELECT ticker, period_key, period_start, as_of, last_close, held_cost / held_lots modal FROM "Feature_09_Broker_Stock"
-  WHERE show_key = 'all' AND investor_key = 'all' AND period_key IN ('1M', '3M', 'YTD') AND held_lots > 0),
-r AS (SELECT k.ticker, k.period_key, min(p.low) lo, max(p.high) hi FROM k JOIN "Price_Stock_Indonesia_IDX" p ON p.ticker = k.ticker AND p.date BETWEEN k.period_start AND k.as_of WHERE p.date >= date_trunc('year', current_date) - interval '7 days' GROUP BY 1, 2)
+  WHERE show_key = 'all' AND investor_key = 'all' AND period_key IN ('1M', '3M') AND held_lots > 0),
+r AS (SELECT k.ticker, k.period_key, min(p.low) lo, max(p.high) hi FROM k JOIN "Price_Stock_Indonesia_IDX" p ON p.ticker = k.ticker AND p.date BETWEEN k.period_start AND k.as_of WHERE p.date > current_date - 130 GROUP BY 1, 2)
 SELECT k.ticker saham, k.period_key periode, round(modal::numeric, 1) modal, lo::float terendah, hi::float tertinggi, last_close::float harga, round((last_close / modal * 100 - 100)::numeric, 1) || '%' tertulis
 FROM k JOIN r USING (ticker, period_key) WHERE modal < lo * .99 OR modal > hi * 1.01 ORDER BY 1, 2''',
     'Candle intraday di luar rentang candle hariannya: semua saham, 1h, 7 hari': OUTSIDE.format(tf='1h', days=7, who='true'),

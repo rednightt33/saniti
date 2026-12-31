@@ -4,14 +4,14 @@ Apa saja yang diperiksa terjadwal, hasil terakhirnya, dan yang belum selesai (us
 apakah sistem health kita dalam artian data yang di display dan lain-lain sudah correct atau belum"). Diperbarui pada setiap pemeriksaan (01:50, 04:50, 07:50, 10:50, 13:50, 16:50, 19:50, 22:50 WIB). Sesudah chat diringkas, mulai dari sini.
 Bukti dan rincian tiap temuan (T1, T2, dan seterusnya) ada di `verification/service_watch/TEMUAN.md`.
 
-Pemeriksaan terakhir: 2026-12-31T09:00:09+07:00
+Pemeriksaan terakhir: 2026-12-31T10:50:35+07:00
 
 Aturan mengisi: `python3 verification/service_watch/watch.py --doc` harus menjawab "lengkap" sebelum commit. Status: BENAR, SALAH (menyebut temuannya), SEBAGIAN (sebagian tidak terbaca), TERLAMBAT, BELUM DICEK. BENAR hanya bila sungguh
 diperiksa pada waktu yang tertulis. Pertanyaan pengguna Screener tidak pernah ditulis di sini.
 
-## 1. Keadaan sekarang (31/12/2026 09:20 WIB)
+## 1. Keadaan sekarang (31/12/2026 10:58 WIB)
 
-- Sistem: normal. Pembaruan harian: berhasil. Data broker berhenti di 23/12.
+- Sistem: normal. Pembaruan harian: berhasil. Bursa libur 31/12 dan 01/01, jadi tidak ada harga saham baru sampai 04/01 sore. Data broker berhenti di 23/12.
 - **Yang salah di situs:** angka broker PKPK dan PRDA (T15); candle intraday PKPK 28/12 (T16); kapitalisasi 46 saham pada 28/12 (T17); AI Screener salah menjawab dalam lima cara (T8, T9, T11, T12, T13).
 - **Yang akan datang:** stock split ADES 1:10, menurut berita mulai 15/01/2027, belum ada di database (T18).
 
@@ -19,34 +19,34 @@ diperiksa pada waktu yang tertulis. Pertanyaan pengguna Screener tidak pernah di
 
 | Id | Yang diperiksa | Cara | Seberapa sering | Terakhir (WIB) | Hasil |
 |---|---|---|---|---|---|
-| S1 | Situs beta dan live menjawab | `/ready` | 3 jam | 31/12 09:00 | BENAR |
-| S2 | Memori tiap layanan dan lonjakannya | Railway | 3 jam | 31/12 09:00 | BENAR: 3,77 GB; screener-table-beta 199 MB dilihat lagi 10:50 |
+| S1 | Situs beta dan live menjawab | `/ready` | 3 jam | 31/12 10:50 | BENAR |
+| S2 | Memori tiap layanan dan lonjakannya | Railway | 3 jam | 31/12 10:50 | BENAR: 3,76 GB; screener-table-beta sudah turun ke 113 MB |
 | S3 | Isi disk tiap volume | Railway | harian | 31/12 09:16 | SEBAGIAN: Postgres 72,3 GB; Postgres-Assets naik 1,4 ke 30,6 GB dalam 7 hari. Batas volumenya belum terbaca |
-| S4 | Error di log semua layanan | log Railway | 3 jam | 31/12 09:00 | BENAR: tidak ada yang baru |
-| S5 | Jadwal berjalan, selesai, dan tidak lebih lama dari biasanya | Railway | 3 jam | 31/12 09:00 | BENAR |
-| S6 | Dampak perubahan P1 sampai P4 | TEMUAN bagian 6 | 3 jam | 31/12 09:00 | BENAR: tidak ada tanda bahaya |
-| D1 | Harga harian saham: jumlah, tanggal, isi | database | 3 jam | 31/12 09:00 | BENAR: 902 baris, sampai 30/12 |
-| D2 | Harga dan yield obligasi Indonesia dan AS | database | 3 jam | 31/12 09:00 | BENAR: sampai 30/12; ID20Y memang gagal tiap hari |
-| D3 | Candle intraday saham 5m, 15m, 1h, 4h | database | 3 jam | 31/12 09:00 | BENAR: 858 saham sampai 30/12 (selain T16) |
-| D4 | Indikator harian (Feature 01, Feature 04) | database | 3 jam | 31/12 09:00 | BENAR |
-| D5 | Data sektor (Feature 08) | database | 3 jam | 31/12 09:00 | SEBAGIAN: tanggalnya 30/12; dampak T17 ke bobot 28 dan 29/12 belum diukur |
-| D6 | Harga koin | log saja | 3 jam | 31/12 09:00 | SEBAGIAN: 486 koin terbit menurut log; isi harganya tidak terbaca dari sini |
-| D7 | Penerbitan ke situs | log penerbit | 3 jam | 31/12 09:00 | BENAR |
-| D8 | Data broker dan Trade Flow | database | 3 jam | 31/12 09:00 | TERLAMBAT: sampai 23/12, 3 hari bursa di belakang harga (28, 29, 30). Lihat M1 |
+| S4 | Error di log semua layanan | log Railway | 3 jam | 31/12 10:50 | SEBAGIAN: preferensi pengguna gagal dibaca dua kali di beta pukul 09:06 (T19) |
+| S5 | Jadwal berjalan, selesai, dan tidak lebih lama dari biasanya | Railway | 3 jam | 31/12 10:50 | BENAR |
+| S6 | Dampak perubahan P1 sampai P4 | TEMUAN bagian 6 | 3 jam | 31/12 10:50 | BENAR: tidak ada tanda bahaya |
+| D1 | Harga harian saham: jumlah, tanggal, isi | database | 3 jam | 31/12 10:50 | BENAR: 902 baris, sampai 30/12 |
+| D2 | Harga dan yield obligasi Indonesia dan AS | database | 3 jam | 31/12 10:50 | BENAR: sampai 30/12; ID20Y memang gagal tiap hari |
+| D3 | Candle intraday saham 5m, 15m, 1h, 4h | database | 3 jam | 31/12 10:50 | BENAR: 858 saham sampai 30/12 (selain T16) |
+| D4 | Indikator harian (Feature 01, Feature 04) | database | 3 jam | 31/12 10:50 | BENAR |
+| D5 | Data sektor (Feature 08) | database | 3 jam | 31/12 10:50 | SEBAGIAN: tanggalnya 30/12; dampak T17 ke bobot 28 dan 29/12 belum diukur |
+| D6 | Harga koin | log saja | 3 jam | 31/12 10:50 | SEBAGIAN: 486 koin terbit menurut log; isi harganya tidak terbaca dari sini |
+| D7 | Penerbitan ke situs | log penerbit | 3 jam | 31/12 10:50 | BENAR |
+| D8 | Data broker dan Trade Flow | database | 3 jam | 31/12 10:50 | TERLAMBAT: sampai 23/12, 3 hari bursa di belakang harga (28, 29, 30). Lihat M1 |
 | D9 | Harga langsung saat jam bursa | hasil pemeriksaan harian idx-redis-worker | harian | - | BELUM DICEK |
-| I1 | Rata-rata harga beli broker di dalam rentang harga | `--integrity` | 3 jam | 31/12 09:08 | SALAH: PKPK, PRDA (T15) |
-| I2 | Candle intraday di dalam rentang candle harian | `--integrity` | 3 jam | 31/12 09:08 | SALAH: PKPK 28/12 (T16) |
-| I3 | SMA di dalam rentang harga yang dirata-rata | `--integrity` | 3 jam | 31/12 09:08 | BENAR |
-| I4 | Tidak ada lompatan harga harian di atas batas bursa, setahun | `--integrity` | 3 jam | 31/12 09:08 | BENAR |
-| I5 | Kapitalisasi pasar tidak melompat sehari | `--integrity` | 3 jam | 31/12 09:08 | SALAH: 46 saham pada 28/12 (T17) |
+| I1 | Rata-rata harga beli broker di dalam rentang harga | `--integrity` | 3 jam | 31/12 10:50 | SALAH: PKPK, PRDA (T15) |
+| I2 | Candle intraday di dalam rentang candle harian | `--integrity` | 3 jam | 31/12 10:50 | SALAH: PKPK 28/12 (T16) |
+| I3 | SMA di dalam rentang harga yang dirata-rata | `--integrity` | 3 jam | 31/12 10:50 | BENAR |
+| I4 | Tidak ada lompatan harga harian di atas batas bursa, setahun | `--integrity` | 3 jam | 31/12 10:50 | BENAR |
+| I5 | Kapitalisasi pasar tidak melompat sehari | `--integrity` | 3 jam | 31/12 10:50 | SALAH: 46 saham pada 28/12 (T17) |
 | I6 | Harga sama dengan TradingView: saham yang baru punya aksi, dan 3 saham lain bergantian | konektor TradingView | harian | 31/12 09:16 | BENAR: PKPK harian, 108 bulan sama persis |
 | N1 | Berita stock split, reverse split, saham bonus, dividen saham | pencarian berita | harian | 31/12 09:16 | SALAH: ADES belum ada di database (T18) |
 | N2 | Berita rights issue | pencarian berita | harian | 31/12 09:16 | BENAR: GIAA, IRSX, ULTJ, KOTA sudah ada di database |
 | N3 | Berita IPO, delisting, suspensi, ganti kode atau nama | pencarian berita | harian | 31/12 09:16 | SEBAGIAN: IPO dicari (WANG, RAIN); yang lain belum |
-| N4 | Kalender libur bursa 2027 | pencarian berita | mingguan | 31/12 09:16 | SEBAGIAN: belum ditemukan sumber resminya |
-| C1 | Pertanyaan orang ke AI Screener dijawab benar | dibaca dan dihitung ulang | 3 jam | 31/12 09:00 | SALAH: sejak 31/12 23 pertanyaan, 10 benar, 9 salah, 4 tidak bisa diperiksa |
-| C2 | Hasil Screener sama dengan database | 3 uji sendiri | 3 jam | 31/12 09:00 | BENAR: 15 dari 15 uji sejak 30/12 |
-| C3 | Tabel Screener (live dan beta) dari hari bursa terakhir | log | 3 jam | 31/12 09:00 | BENAR |
+| N4 | Kalender libur bursa 2027 | pencarian berita | mingguan | 31/12 10:56 | BENAR: lihat bagian 4. Tanggal Maret dan Juni ke atas dicocokkan lagi mendekati waktunya |
+| C1 | Pertanyaan orang ke AI Screener dijawab benar | dibaca dan dihitung ulang | 3 jam | 31/12 10:50 | SALAH: sejak 31/12 23 pertanyaan, 10 benar, 9 salah, 4 tidak bisa diperiksa |
+| C2 | Hasil Screener sama dengan database | 3 uji sendiri | 3 jam | 31/12 10:50 | BENAR: 18 dari 18 uji sejak 30/12 |
+| C3 | Tabel Screener (live dan beta) dari hari bursa terakhir | log | 3 jam | 31/12 10:50 | BENAR |
 | V1 | Angka yang tergambar di halaman (Terminal, Overview, Leaderboard, Broker P&L, Radar, Sector) sama dengan database | belum ada caranya: halamannya perlu login | harian | - | BELUM DICEK |
 
 ## 3. Pekerjaan yang masih manual
@@ -81,6 +81,9 @@ Yang mengubah skala harga (split, bonus, rights issue) dan pencatatan baru. Kolo
 | ADES | STOCK_SPLIT | 1:10 | 2027-01-15 | belum | Disetujui RUPSLB 16/12 (journalarta.com 19/12); tanggalnya dari berita sebelum RUPSLB (investor.id), belum ada pengumuman resmi yang ditemukan |
 | PACK | RIGHT_ISSUE | 627:1000 | 2027-02-18 | ya | Database |
 
+**Libur bursa** (Pengumuman BEI Peng-00169/BEI.POP/09-2026 menurut berita; dibaca 31/12): 31/12/2026 dan 01/01/2027, buka 04/01, libur lagi 05/01 (Isra Mikraj), buka 06/01. Lalu 05/02, 08/03 sampai 12/03, 25/03, 19/05 dan 20/05, 01/06,
+17/08 (sebagian berita berbeda), 24/12, 31/12. Pada hari libur tidak ada harga saham baru: itu wajar.
+
 ## 5. Belum selesai
 
 ### 5.1 Menunggu keputusan user
@@ -102,10 +105,9 @@ Yang mengubah skala harga (split, bonus, rights issue) dan pencatatan baru. Kolo
 
 | Kapan | Apa |
 |---|---|
-| 31/12 10:50 | screener-table-beta: turun lagi dari 199 MB atau tidak (sebelumnya 88) |
-| 31/12 17:00 sampai 19:30 | Harga hari ini masuk; "patahan tersisa" PKPK tertutup sendiri; pembersih cache di sela pekerjaan sore (P2) |
-| 31/12 18:05 | Sesi lain memeriksa candle intraday PKPK 28/12 (UD1062): lihat hasilnya sebelum mengerjakan U3 |
-| 02/01 malam | Laporan hemat sebenarnya P2 dan P3, lalu tanyakan U6 |
+| 04/01 17:00 sampai 19:30 | Harga hari bursa pertama 2027 masuk; "patahan tersisa" PKPK tertutup sendiri; pembersih cache di sela pekerjaan sore (P2). 31/12 dan 01/01 libur |
+| 31/12 18:05 (bursa libur, jadi mungkin baru 04/01) | Sesi lain memeriksa candle intraday PKPK 28/12 (UD1062): lihat hasilnya sebelum mengerjakan U3 |
+| 02/01 malam | Laporan hemat sebenarnya P2 dan P3, lalu tanyakan U6. Hanya satu hari bursa penuh sesudah pemasangan (30/12 malam): bandingkan juga sesudah 04/01 |
 | 06/01 | Pantauan P1 dan P4 selesai |
 | 08/01 | Tanpa U1, PRDA baru benar sesudah tanggal ini; PKPK 19/01, dan hanya bila data brokernya sudah sampai |
 | 08/01 sampai 19/01 | ULTJ, KOTA, WANG, RAIN, ADES: periksa satu per satu di semua tabel, sebelum dan sesudah tanggalnya |
@@ -119,6 +121,7 @@ Pemeriksaan harian idx-redis-worker di proses terpisah (sekitar 90 MB); idx-redi
 
 | Waktu (WIB) | Hasil | Memori | Pembaruan data | Screener: pertanyaan / uji sendiri | Yang baru |
 |---|---|---|---|---|---|
+| 31/12 10:50 | normal | 3,76 GB (24 jam 4,68) | bursa libur; penerbitan koin tiap jam selesai | 0 / 3 benar | T19 |
 | 31/12 09:00 | normal; sesudahnya pemeriksaan integritas dan berita dibuat dan menemukan empat masalah | 3,77 GB (24 jam 4,78) | semua jadwal pagi selesai, 486 koin terbit | 0 / 3 benar | T15, T16, T17, T18 |
 | 31/12 07:50 | normal | 7,03 GB (24 jam 4,82) | saham dan obligasi lengkap; koin masih diterbitkan | 0 / 3 benar | T14 |
 | 31/12 04:50 | perlu dilihat | tidak dicatat | tidak ada yang jatuh tempo | 6: 4 benar, 2 salah / 3 benar | T11, T12, T13 |
