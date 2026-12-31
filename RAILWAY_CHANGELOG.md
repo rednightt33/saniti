@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-31 — A test's words mended, CI red on `main` after the breakout alerts (ERRORS M1856); `edge-bff` `445a4f76` on `332c8d00e`
+
+- **The user's go:** "Kirim ke main" (asked with what it reaches: the beta is started again with the same application, the live site is not touched).
+- **`main` `67e16e4a9` to `332c8d00e`: `edge-bff` `445a4f76`** (it was `bf1cd164`) SUCCESS 09:02 UTC, `/version` read back, `/ready` 200. No migration, no variable, no other service.
+- **What moved:** `tests/test_alerts.py`, `apps/edge-bff/README.md` (how a cloud session runs the database tests) and the record. Railway deploys `edge-bff` on any change under `apps/edge-bff`, a test included.
+- **Before it:** `bf1cd164` is another session's (EXEC UD1105, the Terminal's three indicators in the Screener; SUCCESS 08:58 UTC), without a record here yet; its two ERRORS headings (M1854, M1855) now say that the beta runs them.
+- **Way back:** `bf1cd164`.
 ## 2026-12-31 — EXEC UD1105 on the beta: Exhaustion, Breakout Quality and Absorption in the new Screener, the AI Screener, the chat beside a chart and the connector; `screener-table-beta` `29769cf7`, `edge-bff` on `67e16e4a9`
 
 The user: "Pasang ke beta", then "Pasang, lalu bangun" (asked with what moves, the tests and the way back).

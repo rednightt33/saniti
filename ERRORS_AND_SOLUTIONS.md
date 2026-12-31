@@ -28589,6 +28589,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson:** with a new ability, search the rules for the place that says it is not there.
 
 ### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta since 2026-12-31; tested by its author only)
+### M1856 — CI red on `main` after the breakout alerts' beta deploy (Backend tests, edge-bff job 1/2): a test looked for the old words of a refusal (found 2026-12-31 in the CI read at the end of the work; fixed in `332c8d00e`, on the beta)
+
+- **Symptom:** run `52923455663` of `8cb119ef3` (and `52923312198` of `0e5be74e8`): 1 failed, 1,231 passed; `test_alerts.py::test_a_futures_alert_cannot_be_once_per_minute`. The refusal itself works: the answer is 422 on `trigger`, as before.
+- **Verified root cause:** `30e4ad206` reworded that refusal in `app/alerts.py` (a share's indicator meets it too), and the test holds the old words. The test needs a database; run here without one it was among 53 "skipped", which the author reported and did not run.
+- **General class:** a changed text whose test leaves itself out on the author's machine (ERRORS M774: no database, no browser, no built page).
+- **Solution (permanent):** the test looks for the present words. `apps/edge-bff/README.md` (Local validation) now says how a cloud session starts the Postgres 16 it already holds; with `EDGE_TEST_REQUIRE_NODE=1` a test that leaves itself out fails instead of being skipped (it was there since M774 and was not used).
+- **Covers:** every edge-bff test that needs the database. **Not:** the database tests of terminal-publisher, terminal-api and market-ai-orc, which have their own variables; the same Postgres serves them.
+- **Verified:** the four alert suites with the database and nothing left out: 105 pass.
+- **Lesson:** "skipped" in the tests of a change is a check that is owed.
+
+### M1855 — "Saham yang jualannya paling banyak diserap": no stock; "kapan terakhir BBRI breakout terus bertahan": "cannot" (found 2026-12-31 by the agent, two paid questions of the trial `own.mjs`; fixed the same day in `ec0bcc5e2`, on the beta; tested by its author only)
 
 - **Symptom:** (1) asked for the stocks whose selling was absorbed most, the AI ranked by the amount and asked beside it for the event of the day: no stock of the 97 had both, where ten could have been told. (2) Asked when BBRI last broke out and held, it wrote the breakout and then the one that held, was refused twice with "ask for days with a filter of the kind number", and ended in "cannot".
 - **Verified root cause, two:** (1) the word is told to the model as its event ("diserap": `FL903.s1`), and no rule said that what is ranked needs no condition. (2) The calculator refused for "one after the other", the second reader for another reason, and the second one's words were sent (`src/chat.ts`): the model put right what was not wrong.
