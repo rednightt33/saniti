@@ -83088,6 +83088,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1874",
+   "finding_id": "M1874",
+   "title": "The score's history of an AI strategy knew how a candle would end",
+   "errors": [
+    "M1874"
+   ],
+   "finding": "The score of the last 24 hours of a strategy of an AI trader, computed again after a start, is another number than the one shown at that hour, for conditions of a contract's figure.",
+   "fix_note": "ERRORS M1874, Solution",
+   "author_test": "By its author only: tests/setups.test.ts, 102 rules before and after.",
+   "recheck_action": "Keep the scores of every row for a day, start the worker anew, and hold the two histories together; the same for a chart of a moment of the past.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1874",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "50903bd66"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1872",
    "finding_id": "M1872",
    "title": "Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker",
