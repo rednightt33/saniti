@@ -295,7 +295,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1120` | The AI traders' strategies on the Setups table, and the button that adds one | `431e95a67`, `2dbc988d5`, `6475528a4` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -344,7 +344,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1102` | Breakout Quality for coins and shares, and Absorption for shares | `37961e9fb` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
-| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 
 ## Menunggu uji ulang: 1857 item
 
@@ -354,8 +354,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Area | Eksekusi | Item | live | beta | branch | bukan kode | tanpa commit |
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
-| Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 0 | 2 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 8 | 4 | 0 | 0 |
+| Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 12 | 0 | 12 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -721,7 +721,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 5 | 0 | 2 | 3 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 5 | 0 | 5 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -793,17 +793,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | branch | M1873 | 0 |
-| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | branch | M1870 | 0 |
+| `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
+| `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
 ### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (12)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | branch | M1875 | 0 |
-| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | branch | M1874 | 0 |
-| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | branch | M1872 | 0 |
-| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | branch | M1871 | 0 |
+| `errors/M1875` | A chart looked at just after a candle closed took that candle's signal from the table | `173d32388` | beta | M1875 | 0 |
+| `errors/M1874` | The score's history of an AI strategy knew how a candle would end | `50903bd66` | beta | M1874 | 0 |
+| `errors/M1872` | Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker | `e51366959` | beta | M1872 | 0 |
+| `errors/M1871` | The Trading settings window of the Strategy Monitor does not show its setups | `0b57b803f` | beta | M1871 | 0 |
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 | `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
 | `errors/M1570` | The chart moved as the pointer went over its candles, on the Strategy Monitor and on Pattern Scan | `8a3f55be`, `969fe163`, `f06a8a41` | beta | M1570 | 0 |
@@ -4425,9 +4425,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agent_20261231-sql/M1862` | CI red: a list of lab items the public-build guard did not know | `ba367cde7` | branch | M1862 | 0 |
-| `agent_20261231-sql/M1861` | A number said of each group read as a condition of the stocks, and a limit lost | `b0f0cbaeb` | branch | M1861 | 0 |
-| `agent_20261231-sql/M1860` | Two lines of the AI's rules said a thing is not there that another line teaches | `f0116946d` | branch | M1860 | 0 |
+| `agent_20261231-sql/M1862` | CI red: a list of lab items the public-build guard did not know | `ba367cde7` | beta | M1862 | 0 |
+| `agent_20261231-sql/M1861` | A number said of each group read as a condition of the stocks, and a limit lost | `b0f0cbaeb` | beta | M1861 | 0 |
+| `agent_20261231-sql/M1860` | Two lines of the AI's rules said a thing is not there that another line teaches | `f0116946d` | beta | M1860 | 0 |
 | `agent_20261231-own/M1854` | Three indicators of the Terminal unknown to the Screener, the AI and the connector | `6402a9c66` | beta | M1854 | 0 |
 | `agent_20261231-own/M1855` | A ranking beside its own event; a refusal that named another cause | `ec0bcc5e2` | beta | M1855 | 0 |
 

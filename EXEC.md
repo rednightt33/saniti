@@ -32258,13 +32258,12 @@ User: "Ok", atas pertanyaan "Boleh saya pasang Strategy Monitor di beta dengan e
 - **Belum terbukti:** halaman di beta sesudah masuk sebagai admin (login milik user), dan pesan Telegram sungguhan. **Koreksi 2026-12-27:** chat user yang tersambung adalah bot situs live (@EDGEAlertsPublicBot), bukan bot beta (@EDGEAlertsBetaBot) yang dipakai mesin ini, jadi sinyal belum sampai ke Telegram sebelum user menyambungkan bot beta
   (Alerts, Notification settings, Link Telegram). `Keeper.tell` membuang jawaban `telegram_not_linked` tanpa memberi tahu siapa pun, dan halaman tidak mengatakannya: ERRORS M1539, dibetulkan bersama UD970.
 
-### Strategi AI Trader di tabel Setups (UD1120, 2026-12-31): dibangun di branch; migrasinya sudah diterapkan, layanannya belum dipasang
+### Strategi AI Trader di tabel Setups (UD1120, 2026-12-31): di beta (`3b0fcede8`)
 
 The user: "arahnya adalah kita mau tambahkan strategi yg dipakai AI ke menu kita / tapi tidak semua, hanya selektif"; "Oke, B14 cukup 2 koin ... mau minta kamu untuk tambahkan atau mau dibuat button di sebelah AI trade agar bisa ditambahkan secara mandiri. Either way, tolong siapkan mockup dulu"; "Ok" to mockup v13
 (`verification/strategy_monitor/mockup/v13`): 15 rows of five strategies, the button "+ Setups", at most 6 open trades. The user picks; a signal does what one of Merah does (Telegram and a Paper trade of the Setups account); the version stays until the user changes it.
 
-**Deploy (2026-12-31):** asked ("Boleh saya pasang ketiganya ke beta sekarang?": the database, the asset-indicator-worker, the beta); the user asked how it works and what it costs, then "Ok". Done: 1. the migration `20261231_150` (10:15 UTC; `DATABASE_CHANGELOG.md`). Left: 2. `apps/asset-indicator-worker/deploy.sh`; 3. `INDICATOR_WORKER_URL` and
-`INDICATOR_WORKER_KEY` (a reference) on edge-bff, then `main`.
+**Deploy (2026-12-31):** asked ("Boleh saya pasang ketiganya ke beta sekarang?": the database, the asset-indicator-worker, the beta); the user asked how it works and what it costs, then "Ok". Done the same day: the migration `20261231_150` (10:15 UTC), the asset-indicator-worker (10:23), the beta (10:33); all 15 rows judged and watched (`RAILWAY_CHANGELOG.md`). Left: the first signal with its Paper trade and message seen, the worker's memory and processor after a day beside those measured before.
 
 | Part | Where |
 |---|---|

@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: fifteen rows of the AI traders' strategies on the Setups table; `asset-indicator-worker` `ba818294` on `ff9fa103e`, `edge-bff` `07a99c99` on `3b0fcede8`
+
+- **The user's go:** "Ok" to the three steps asked together (database, asset-indicator-worker, beta), and the upload of the worker allowed by them as one command. The live site is untouched.
+- **1. Migration `20261231_150`** (10:15 UTC, DATABASE_CHANGELOG.md). **2. `asset-indicator-worker` `ba818294`** (it was `f0380b95`), CLI upload of `ff9fa103e`, SUCCESS 10:23 UTC: `POST /v1/setups`, `/v1/setups/bars`, `/v1/setups/chart`. The AI traders' engine was told "still being read" for two signals in its first two minutes, nothing since. Asked by a job at 10:32: 15 rows judged, none that cannot be.
+- **3. `edge-bff` variables** `INDICATOR_WORKER_URL` (the private address) and `INDICATOR_WORKER_KEY` (a reference to the worker's own), set without a deployment; then **`main` `0c968da52` to `3b0fcede8`: `edge-bff` `07a99c99`** (it was `0382a49f`) SUCCESS 10:33 UTC, `/version` read back, `/ready` 200. `alert-worker` stays on its commit. No other service.
+- **Read back from the database (10:34):** `edge_bff.strategy_engine` watches seven coins with the 15 rows beside Merah A, C, D and E; no exchange failed; the two open trades of Merah go on.
+- **With it:** the Trading settings window shows its setups again (ERRORS M1871). The window "+ Setups" is in the code and shut.
+- **Way back:** `edge-bff` `0382a49f` and the two variables away: the table then shows Merah alone. `asset-indicator-worker` `f0380b95` (nothing else asks for the new routes). The database: DATABASE_CHANGELOG.md.
+
 ## 2026-12-31 — EXEC-BREAKOUT-ALERTS: a coin's three indicators can be added again, the names beside the rows, and thin bars on the days without a breakout (EXEC UD1107; ERRORS M1858, M1859); `edge-bff` `20c31bf2` on `780cb01d0`
 
 - **The user's go:** "Pasang ketiganya" (asked with the three changes, what was tested and by whom, and that the beta alone is reached).
