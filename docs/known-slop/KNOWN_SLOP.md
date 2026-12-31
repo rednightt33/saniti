@@ -1682,6 +1682,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
 | M1883 | A note written before the program put the answer right, shown against its own table; brokers named beside one another as columns with the same heads | KS-21, KS-24 |
+| M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

@@ -349,7 +349,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1141` | What each broker holds, and a row for each broker in each stock | `b3a180b21`, `7078c5d4f`, `b2c151152` | beta |
 
-## Menunggu uji ulang: 1864 item
+## Menunggu uji ulang: 1865 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -724,7 +724,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 18 | 0 | 18 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 12 | 0 | 11 | 1 | 0 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 13 | 0 | 11 | 2 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4424,7 +4424,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (12)
+### The new Screener, the AI Screener and the connector (lab) (13)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4440,12 +4440,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `user_20261231-ask/M1879` | One timeframe for all marks of a chart | `b3a180b21`, `7078c5d4f` | beta | M1879 | 0 |
 | `user_20261231-ask/M1880` | The figure asked for stood out of sight and the sentence told another | `b3a180b21`, `7078c5d4f` | beta | M1880 | 0 |
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | branch | M1883 | 0 |
+| `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | branch | M1884 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1864 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1865 |
 | `fixed` | diuji ulang agen lain: beres | 511 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4455,7 +4456,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 323 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 125 |
-| **Total** | | **3049** |
+| **Total** | | **3050** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

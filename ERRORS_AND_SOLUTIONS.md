@@ -28631,6 +28631,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_aside.py` (the server process never parses a scan; a process that fails, hangs or refuses; none left behind; none of the variables), `tests/test_pattern_scan.py`.
 - **Lesson for new data:** a job that reads more than a few MB of JSON at once in a server that stays up is run through `aside.run`.
 
+### M1884 — "Backend tests" on main red since the Setups table of the AI traders' strategies: the login script does not know its two tables (found 2026-12-31 by the agent, reading CI after a deploy; fixed the same day in `de5b8d1af`, on the branch, not deployed (a script, no service runs it); tested by its author only)
+
+- **Symptom:** on `main` `8e35ad8e3` and `9c1653eef` both parts of `edge-bff` in "Backend tests" fail in two tests with "EDGE has unexpected reachable relations; provisioning rolled back".
+- **Verified root cause:** migration `20261231_150` (EXEC UD1120) gives `edge_bff_runtime` the tables `strategy_added` and `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists every table the login may reach and had neither. Run here on the migrated test database: the same two tests fail, and pass with the two tables listed.
+- **General class:** the same as ERRORS M1431: a migration that grants a table, and the script's list left as it was. The two tests are there to say so.
+- **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
+- **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
+
 ### M1883 — "Modal KZ dan BB di ISAT, BBRI, BNGA, BBCA" stood as columns of each broker beside one another, and a note of the model said otherwise than the table (found 2026-12-31 by the agent, reading the five paid answers after the deploy of EXEC UD1141; fixed the same day in `508db4681`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** (1) two brokers over four stocks came as nine columns with the same four heads twice, where the user had asked the same hour for rows with the name repeated; and "modal" was the average price of 10 days, with the note "rata-rata harga beli 20 hari terakhir". (2) "Broker asing institusi yang paling banyak nyangkut di saham telco, di saham apa saja?" had the right table, of institutional brokers, under the note "angka rugi broker tidak memisahkan jenis broker institusi, jadi dipakai investor asing lewat semua broker".
