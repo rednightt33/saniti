@@ -374,9 +374,9 @@ export function releaseCalc(c: Calc): void {
 /** One condition on every bar: its signal and, for the message, its subject and its other side per bar. */
 export interface ConditionRead { signal: Uint8Array; value: ArrayLike<number | null | undefined> | null; target: ArrayLike<number | null | undefined> | number | null;
   /** nothing to judge on the newest bars: a figure or its line that has no value there (too few candles for it), a drawing that cannot be read. Such an alert cannot ring (ERRORS M1769) */
-  dark: boolean }
-/** no value on the newest three bars */
-const empty = (s: ArrayLike<number | null | undefined>): boolean => { for (let i = Math.max(0, s.length - 3); i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) return false } return true };
+  dark: boolean; /** and none on the newest 300 either: not a reading that is late or missing just now, but one that is not there */ never: boolean }
+/** no value on the newest three bars, or on the newest `of` */
+const empty = (s: ArrayLike<number | null | undefined>, of = 3): boolean => { for (let i = Math.max(0, s.length - of); i < s.length; i++) { const v = s[i]; if (typeof v === 'number' && Number.isFinite(v)) return false } return true };
 
 /** The current-only Flow entries a series reads (flowRegistry `current_only`: FL34, FL56, FL57; CONTRACT 2.4). */
 export function currentOnlyIn(r: ResolvedSeries): boolean {
@@ -553,7 +553,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const target = rhs && typeof rhs.value === 'number' ? rhs.value : b.series.length > 1 ? full(b.series[1]) : null;
     // UD545: a Flow value against its own Reference line is a 0/1 output; the message says the value and the line it is past
     const ref = b.series.length ? refReading(c, b.series[0], field, limits, shared) : null;
-    return { signal, ...(ref ?? { value, target }), dark: b.series.some(r => empty(full(r))) };
+    return { signal, ...(ref ?? { value, target }), dark: b.series.some(r => empty(full(r))), never: b.series.some(r => empty(full(r), 300)) };
   }
   // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
   // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)
@@ -561,12 +561,12 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   try { subjectRef = resolveSeries(cond.subject as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
   const subject = series(cond.subject, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
-  const signal = new Uint8Array(n), dark = !geo || empty(subject);
-  if (!geo) return { signal, value: subject, target: null, dark };
+  const signal = new Uint8Array(n), dark = !geo || empty(subject), never = !geo || empty(subject, 300);
+  if (!geo) return { signal, value: subject, target: null, dark, never };
   const kind = String(cond.geometry?.type ?? cond.geometry?.kind ?? '');
   if (geo.value) {
     const sig = compare(subject as never, cond.op as Op, geo.value as never, 0, n);
-    return { signal: sig, value: subject, target: geo.value, dark };
+    return { signal: sig, value: subject, target: geo.value, dark, never };
   }
   if (geo.upper && geo.lower && (cond.op === 'target_hit' || cond.op === 'stop_hit')) {
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
@@ -582,8 +582,8 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
       hit = above ? typeof h === 'number' && h >= lv : typeof l === 'number' && l <= lv;
       signal[i] = +hit;
     }
-    return { signal, value: subject, target: level, dark };
+    return { signal, value: subject, target: level, dark, never };
   }
-  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper, dark };
-  return { signal, value: subject, target: null, dark };
+  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper, dark, never };
+  return { signal, value: subject, target: null, dark, never };
 }

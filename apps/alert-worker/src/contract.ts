@@ -43,6 +43,7 @@ export function checkContract(ref: unknown, field: string): { row: Row; ref: Con
   }
   const why = alertRefusal(row.key, params); if (why) refuse(`${field}: ${row.name} ${why}.`, field);
   const outs = ALERT_OUTPUTS[row.key].filter(o => !o.when || o.when(params)), out = outs.find(o => o.k === x.output) ?? refuse(`${field}.output: ${row.name} with these settings has no "${String(x.output)}" to read; one of ${outs.map(o => o.k).join(', ')}.`, `${field}.output`, outs.map(o => o.k)) as never;
+  const never = alertRefusal(row.key, params, out.k); if (never) refuse(`${field}: ${row.name} ${never}.`, field);
   return { row, ref: { kind: 'contract', indicator: row.id, output: out.k, params } };
 }
 

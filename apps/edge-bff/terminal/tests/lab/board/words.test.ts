@@ -21,7 +21,7 @@ describe('the words of the board', () => {
     }
   });
   it('Exhaustion: its bars and the two lines of the mark, without the dots that stand on the Terminal\'s price', () => {
-    const p = defaultsOf('dv_exhaustion'); expect(paneOf('dv_exhaustion', 'BTC', '1h', p).under.map(l => [l.k, l.bars, l.limit])).toEqual([['buy', true, false], ['sell', true, false], ['up', false, true], ['lo', false, true]]); expect(figureText('dv_exhaustion', 'BTC', '1h', p, 'sell', -3)).toBe('3 of 5');
+    const p = defaultsOf('dv_exhaustion'); expect(paneOf('dv_exhaustion', 'BTC', '1h', p).under.map(l => [l.k, l.bars, l.limit])).toEqual([['buy', true, false], ['sell', true, false], ['up', false, true], ['lo', false, true]]); expect(figureText('dv_exhaustion', 'BTC', '1h', p, 'sell', -3)).toBe('3 signs');
   });
   it('names a figure as the Terminal writes it', () => {
     const f = (key: string, k: string, v: number, x = {}) => figureText(key, 'BTC', '1h', { ...defaultsOf(key), ...x }, k, v);

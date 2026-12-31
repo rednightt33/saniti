@@ -4746,6 +4746,36 @@
 "cond": ""
 },
 {
+"k": "past_b",
+"label": "past_b",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "past_s",
+"label": "past_s",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "dist",
+"label": "dist",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
 "k": "miss",
 "label": "miss",
 "r": "state",
@@ -4789,7 +4819,7 @@
 "def": true,
 "ev": "PROPOSED_DEFAULT",
 "drawn": true,
-"hint": "A dot and the number of signs on the first candle that reaches the mark"
+"hint": "A dot and the number of signs where the mark is reached; again only after it was under the mark for as many candles as a sign counts"
 },
 {
 "k": "avg_len",
@@ -4810,7 +4840,7 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 0.5,
 "step": 0.5,
-"hint": "No sign is counted while the price is nearer"
+"hint": "Signs are counted while the price is this far, and as many candles after as a sign counts"
 },
 {
 "k": "on_fade",
@@ -4819,7 +4849,7 @@
 "def": true,
 "ev": "PROPOSED_DEFAULT",
 "group": "Signs",
-"hint": "A new high, and the net aggressive buying is well under its best; the mirror at a new low"
+"hint": "A new high came, and the net aggressive buying is well under its best; the mirror at a new low"
 },
 {
 "k": "fade_left",
@@ -4838,7 +4868,7 @@
 "type": "boolean",
 "def": true,
 "ev": "PROPOSED_DEFAULT",
-"hint": "A large flow that hardly moves the price, as in Absorption"
+"hint": "A large flow that hardly moves the price: Absorption, with two limits of its own"
 },
 {
 "k": "held_pct",
@@ -4868,7 +4898,7 @@
 "type": "boolean",
 "def": true,
 "ev": "PROPOSED_DEFAULT",
-"hint": "The price moves and open interest falls: a rise on short covering, a fall on long unwinding"
+"hint": "The price moves and open interest falls: positions are being closed, not opened"
 },
 {
 "k": "close_pct",
@@ -4879,7 +4909,7 @@
 "min": 50,
 "step": 1,
 "max": 99.9,
-"hint": "80: among the largest 20 % of its falls and rises"
+"hint": "80: a larger fall than 80 % of its changes before"
 },
 {
 "k": "on_liq",
@@ -4898,7 +4928,7 @@
 "min": 50,
 "step": 1,
 "max": 99.9,
-"hint": "97: among the largest 3 %"
+"hint": "97: among the largest 3 % of the candles. Not told where hardly a candle had any"
 },
 {
 "k": "on_crowd",
@@ -4906,7 +4936,7 @@
 "type": "boolean",
 "def": true,
 "ev": "PROPOSED_DEFAULT",
-"hint": "Funding or the accounts that are long unusually high in a rise, unusually low in a fall"
+"hint": "Funding or the accounts that are long unusually high in a rise, unusually low in a fall, each against its own candles before"
 },
 {
 "k": "crowd_pct",
@@ -4928,7 +4958,7 @@
 "min": 1,
 "step": 1,
 "group": "Candles",
-"hint": "The aggressive buying and selling of this many candles together"
+"hint": "For HAKA/HAKI fading: the aggressive buying and selling of this many candles together"
 },
 {
 "k": "trend",
@@ -4948,7 +4978,7 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 1,
 "step": 1,
-"hint": "How long a sign stays after its candle"
+"hint": "How long a far price, a flow held back, liquidations and a crowded side still count, and how fresh a new high or low must be"
 },
 {
 "k": "usual_len",
@@ -4958,7 +4988,7 @@
 "ev": "PROPOSED_DEFAULT",
 "min": 5,
 "step": 1,
-"hint": "What unusual is measured against, never later candles"
+"hint": "What unusual is measured against, never later candles. A week or a month chart has fewer candles: take a shorter one there"
 },
 {
 "k": "legend",
@@ -4980,7 +5010,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh.",
-"info": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Titik di harga menandai candle pertama yang mencapai batas. Pilihan Signs menampilkan tanda yang mana. Likuidasi yang dikirim Binance hanya sebagian. Menggambarkan keadaan, bukan kepastian harga berbalik.",
+"info": "Exhaustion menghitung tanda bahwa pihak yang menggerakkan harga mulai habis, setelah harga jauh dari rata-ratanya: 0 sampai 5 tanda. Merah ke atas: pembeli mulai habis. Hijau ke bawah: penjual mulai habis. Titik di harga menandai saat batas tercapai. Harga jauh, dorongan tertahan, likuidasi, dan sisi ramai masih dihitung beberapa candle sesudah muncul (A sign counts for). Pilihan Signs menampilkan tanda yang mana. Di candle yang belum tutup, angkanya masih bisa berubah. Likuidasi yang dikirim Binance hanya sebagian. Menggambarkan keadaan, bukan kepastian harga berbalik.",
 "display": "",
 "position": "Separate indicator pane"
 }
