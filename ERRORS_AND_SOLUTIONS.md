@@ -26021,6 +26021,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
+### M1942 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
+
+- **Symptom:** "slow catalog: the page is ready before it" and "reduced motion: the ring keeps its one speed" failed on `main`. The same tree had passed a minute before (`29d0decea`), and the repeat of the run passed.
+- **Root cause (verified: a browser made six times slower, `SMOKE_SLOW=6`, fails both steps, and the first fails already on a busy machine at full speed):** the first asked for the builder within 2 s of opening the page, the load of the page included; the second read the loading ring after the page had loaded, while the prices came 1.5 s after its script began.
+- **Class:** KS-29, a test that holds the page to a time of the machine. "slow prices: the chart shows the loading ring" had it too.
+- **Solution (permanent):** the three steps read the state inside the page at the moment it stands: the builder with "Loading tickers…" still in the list, the ring while the chart waits.
+- **Test:** all 61 steps at full speed; the three at six times slower. `SMOKE_SLOW=<times>` stays for the next such question.
+- **Not covered:** the other steps with a limit of their own (`timeout:` 1,000 to 5,000 ms), none of which has failed.
+
 ### M1941 — An alert against a line in standard deviations that no candle can pass was taken, and could never ring (found 2026-12-31 by its author while building EXEC UD1146; fixed in `8e1331b64`, on the beta since 2026-12-31 18:38 UTC; tested by its author only)
 
 - **Symptom:** none seen by a person. An alert "beyond its reference line" with Reference line Standard deviation, 2 deviations over the last 5 candles, was created like any other and stayed silent for good.
