@@ -350,7 +350,7 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
         return {t['setup'] + str(int((t['signal_at'].timestamp() - T0) // 300)): t['skipped_for'] for t in trades(store)}
     now = engine.state()
     engine.trades.save({**now['settings'], 'max_open': 3}, now['revision'])
-    # the stop is too far: stored, and told at once (the user 2026-12-31: every reason is kept and told; ERRORS M1884)
+    # the stop is too far: stored, and told at once (the user 2026-12-31: every reason is kept and told; ERRORS M1898)
     worker.signal('merah_a', dist=2.4, too_far=True)
     engine.once()
     assert reasons() == {'merah_a-1': 'stop_too_far'} and [p['text'] for _, p in told] == ['Buy signal at 100.00.\nMerah A: stop 97.60, 2.4% away. Paper did not buy: that is farther than this setup allows.']

@@ -38,7 +38,7 @@ export const MOST_COINS = 20;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for; SPOT_TRADED: what was traded on spot by the contract's own feed, null where that has no spot of the coin */
-const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, WAIT_S = 120, /** the feed asks once more, 130 s after a candle, for a reading that did not come (asset-derivative-feed FILL_AT): judged before that, a close was read on a figure that then changed (ERRORS M1882) */ READINGS_WAIT_S = 150;
+const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, WAIT_S = 120, /** the feed asks once more, 130 s after a candle, for a reading that did not come (asset-derivative-feed FILL_AT): judged before that, a close was read on a figure that then changed (ERRORS M1896) */ READINGS_WAIT_S = 150;
 /** a computation lets the others be answered after this long */
 /** the open of the newest 5 minutes of the coin's contract whose readings came (its open interest and its accounts); null: it has none */
 export const contractRead = (c: Coin | undefined): number | null => { const l = c?.live?.rows ?? []; for (let i = l.length - 1; i >= 0; i--) if (typeof l[i][OI] === 'number' && typeof l[i][ACCOUNTS] === 'number') return l[i][0]; return null };

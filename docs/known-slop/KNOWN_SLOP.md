@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M1876 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M1890 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px

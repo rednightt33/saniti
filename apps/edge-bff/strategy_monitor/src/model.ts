@@ -42,7 +42,7 @@ export function ordersOf(trades: readonly Trade[], most = 40): Order[] {
     const buy = t.side === 'long' ? 'Buy' : 'Sell', out: Order[] = [], add = (n: number, at: number, order: string, type: string, price: number, status: Order['status']) => out.push({ id: `${t.id}-${n}`, t: at * 10 + n, at, trade: t, order, type, price, status });
     if (t.status === 'entering') { add(0, t.signal_t + 300, buy, 'Market', t.close, 'Sending'); return out }
     const rest = (by: End): Order['status'] => t.status === 'open' ? 'Waiting' : t.ended_by === by ? 'Filled' : 'Cancelled';
-    /** the price of an order that ends the trade: once filled the one it was filled at, which a jump of the price puts beyond the order's own (ERRORS M1880) */
+    /** the price of an order that ends the trade: once filled the one it was filled at, which a jump of the price puts beyond the order's own (ERRORS M1894) */
     const at = (by: End, own: number) => rest(by) === 'Filled' ? t.exit ?? own : own;
     add(0, t.entry_t!, buy, 'Market', t.entry!, 'Filled');
     if (t.target !== null) add(1, t.entry_t!, 'Take profit', 'Limit, reduce only', at('target', t.target), rest('target'));

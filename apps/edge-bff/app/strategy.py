@@ -95,7 +95,7 @@ def name_of(setups, setup, title=None):
 
 
 def decimals_of(price):
-    """The digits a price is written with where no engine names them: the asset-indicator-worker's own rule (src/setups.ts decimalsOf), so that a coin under a cent is never 0.00 (ERRORS M1878)."""
+    """The digits a price is written with where no engine names them: the asset-indicator-worker's own rule (src/setups.ts decimalsOf), so that a coin under a cent is never 0.00 (ERRORS M1892)."""
     return 2 if price >= 1000 else 3 if price >= 1 else min(10, 3 - math.floor(math.log10(price)))
 
 
@@ -135,7 +135,7 @@ def signal_message(d, ticker, at, side, group):
     if len(group) == 1:
         (t, _, why), = group
         return {**note, 'text': why or f'{bought(t)}\n{held_words(t, d["decimals"])}'}
-    if not any(why for _, _, why in group) and len({(t['entry'], t['entry_at']) for t, _, _ in group}) == 1:        # else each says where it went in: Merah a candle before a strategy of an AI trader (ERRORS M1879)
+    if not any(why for _, _, why in group) and len({(t['entry'], t['entry_at']) for t, _, _ in group}) == 1:        # else each says where it went in: Merah a candle before a strategy of an AI trader (ERRORS M1893)
         return {**note, 'text': bought(group[0][0]), 'parts': [[name, held_words(t, d['decimals'])] for t, name, _ in group]}
     return {**note, 'text': f'{"Buy" if long else "Sell short"} signal at {group[0][0]["close"]:,.{d["decimals"]}f}', 'parts': [[name, why or f'{bought(t)}\n{held_words(t, d["decimals"])}'] for t, name, why in group]}
 
@@ -410,7 +410,7 @@ class Keeper:
         return out
 
     def contracts(self, got, setups, now, settings, notes):
-        """Futures figures that do not come any more, told once and once more when they are back (ERRORS M1883): the candles go on, so the engine runs, but a setup that reads the figures gives no signal.
+        """Futures figures that do not come any more, told once and once more when they are back (ERRORS M1897): the candles go on, so the engine runs, but a setup that reads the figures gives no signal.
         An edge-bff that starts meanwhile writes the same id, and the outbox keeps one."""
         late, clock, symbols = contracts_late(got, now), lambda at: clock_words(when(at)), lambda coins: ', '.join(k.split(':')[1] for k in coins)
         # a coin no row reads any more is let go of; while its engine is away nothing is known of it, and it stays as it was
@@ -576,7 +576,7 @@ def closed_today(c, now):
 
 def trade_out(t):
     keep = ('close_tf', 'ticker', 'setup', 'version', 'side', 'close', 'dist_pct', 'facts', 'status', 'skipped_for', 'entry', 'stop', 'target', 'emergency', 'size_usd', 'risk_usd', 'leverage', 'exit', 'ended_by', 'result_pct', 'result_r', 'result_usd')
-    # name and decimals: for a strategy or a coin that has left the table, where no engine tells them any more (ERRORS M1878)
+    # name and decimals: for a strategy or a coin that has left the table, where no engine tells them any more (ERRORS M1892)
     return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'name': t['title'], 'decimals': decimals_of(t['close']), 'signal_t': secs(t['signal_at']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
 
 

@@ -190,7 +190,7 @@ export class Setups {
     const frame = this.room.coins.get(t.ticker)?.frames.get('5m'), f = frame?.bars; if (!f?.t.length) return { id: t.id, error: 'its 5-minute candles are not there' }; let h = t.held, entry: object | undefined;
     if (!h) {
       const rule = ask && ruleOf({ id: ask.id, entry: { ...ask.entry, coins: null }, hours: ask.hours }); if (!rule || typeof rule === 'string') return { id: t.id, error: 'its rule is not there' };
-      const go = goesInAt(t), i = closedBy(f.t, 1, go) + 1, runs = frame!.next;        // the first candle that opens 5 minutes after the close or later: its open is known while it still runs (ERRORS M1877)
+      const go = goesInAt(t), i = closedBy(f.t, 1, go) + 1, runs = frame!.next;        // the first candle that opens 5 minutes after the close or later: its open is known while it still runs (ERRORS M1891)
       const open = i < f.t.length ? { t: f.t[i], price: f.o[i] } : runs && runs.t >= go ? { t: runs.t, price: runs.o } : null; if (!open) return { id: t.id };
       const far = laid(rule, t.extreme, t.atr, {}, TERMS)!, stop = open.price - rule.up * far.stop[0], target = open.price + rule.up * far.target[0];
       h = { side: rule.up > 0 ? 'long' : 'short', entry_t: open.t, stop, target, until: open.t + rule.hours * 3600 }; entry = { t: open.t, price: open.price, stop, target, emergency: null, until: h.until, close_tf: AT_TOUCH, dist_pct: Math.abs(open.price - stop) / open.price * 100, too_far: false };

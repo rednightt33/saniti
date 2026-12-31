@@ -60,7 +60,7 @@ class Engine:
         c, out = self.worker.candle, []
         for t in body['trades']:
             a, rule = {'id': t['id']}, next((r for r in body['rules'] if r['id'] == t['setup']), None)
-            if t['held'] is None and self.worker.now >= t['signal_t'] + 600:            # the first candle that opens 5 minutes after the close, from its first moment (ERRORS M1877)
+            if t['held'] is None and self.worker.now >= t['signal_t'] + 600:            # the first candle that opens 5 minutes after the close, from its first moment (ERRORS M1891)
                 u = -1 if rule['entry']['side'] == 'short' else 1
                 a['entry'] = {'t': t['signal_t'] + 600, 'price': self.price, 'stop': self.price * (1 - .01 * u), 'target': self.price * (1 + .05 * u), 'emergency': None, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 600 + 48 * 3600, 'close_tf': 'touch'}
             if t['setup'] in self.ends:
@@ -148,7 +148,7 @@ def test_a_short_is_sold_five_minutes_after_the_close_and_ends_at_its_price(engi
 
 
 def test_a_trade_keeps_its_name_and_its_digits_when_its_strategy_leaves_the_table(engine, worker, rules, store, told):
-    """ERRORS M1878: a coin under a cent was 0.00 and the strategy its number once nothing on the table watched them."""
+    """ERRORS M1892: a coin under a cent was 0.00 and the strategy its number once nothing on the table watched them."""
     rules.signal('ai_354', ETH)
     engine.once()
     step(worker, engine)
@@ -165,7 +165,7 @@ def test_a_trade_keeps_its_name_and_its_digits_when_its_strategy_leaves_the_tabl
 
 
 def test_futures_figures_that_stop_are_told_once_and_again_when_they_are_back(engine, worker, rules, store, told):
-    """ERRORS M1883: the candles went on, the figures a strategy reads did not, and nobody heard that it gives no signal."""
+    """ERRORS M1897: the candles went on, the figures a strategy reads did not, and nobody heard that it gives no signal."""
     said = lambda: [(p['ticker'], p['name'], p['text']) for _, p in told]      # noqa: E731
     rules.contract = 600                                                    # they are of 10 minutes ago
     engine.once()
@@ -191,7 +191,7 @@ def test_futures_figures_that_stop_are_told_once_and_again_when_they_are_back(en
 
 
 def test_setups_that_went_in_at_two_candles_each_say_their_price(told):
-    """ERRORS M1879: Merah and a strategy of an AI trader on one candle of HYPE, both entries read in one answer."""
+    """ERRORS M1893: Merah and a strategy of an AI trader on one candle of HYPE, both entries read in one answer."""
     trade = lambda price, minute, tf: {'entry': price, 'entry_at': S.when(1798700000 + 60 * minute), 'stop': price * .99, 'target': price * 1.06, 'side': 'long', 'close_tf': tf, 'size_usd': 1000, 'risk_usd': 20, 'until_at': S.when(1798800000), 'close': 31.46}      # noqa: E731
     d, two = {'symbol': 'HYPE', 'decimals': 2}, [(trade(31.46, 0, '1h'), 'Merah A', None), (trade(31.47, 5, 'touch'), 'Short bayar', None)]
     m = S.signal_message(d, HYPE, 1798699700, 'long', two)

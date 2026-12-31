@@ -1737,19 +1737,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1876",
-   "finding_id": "M1876",
+   "key": "errors/M1890",
+   "finding_id": "M1890",
    "title": "On a phone the rows of Trading settings lay over each other, and prices of a coin under a cent over their neighbours",
    "errors": [
-    "M1876"
+    "M1890"
    ],
    "finding": "At 390 and 360 px each of the nine rows of the window Trading settings lies over the next one. In the tab Trades the stop and the target price of PEPE touch, the columns after them end past the card, and the closed trades run past a phone's card.",
-   "fix_note": "ERRORS M1876, Solution",
+   "fix_note": "ERRORS M1890, Solution",
    "author_test": "By its author only: the look check part aitrades at nine widths, and the probe of KNOWN_SLOP at every laptop width in the shell.",
    "recheck_action": "With nine strategies and paper trades of PEPE, BTC and a short: Trading settings and the tab Trades (open, closed, orders) at 360, 390, 768, 1152 and 1440 px in both themes.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1876",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1890",
    "run": "",
    "open_row": "",
    "recheck": [],
