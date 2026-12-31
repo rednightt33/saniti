@@ -693,7 +693,7 @@ def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
 
 
 def test_a_text_chosen_in_an_older_answer_takes_the_question_back_to_that_answer(page):
-    """The user's pictures of 2026-12-31 (ERRORS M1942): banks, then other sectors, then the text of the banks' answer chosen
+    """The user's pictures of 2026-12-31 (ERRORS M1943): banks, then other sectors, then the text of the banks' answer chosen
     again; the question was answered from the newest list, for the text went along without the answer it stands in."""
     for q in ('saham bank', 'saham teknologi', 'saham energi', 'saham tambang', 'saham properti', 'saham ritel'):
         ask(page, q)
@@ -980,7 +980,7 @@ def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_t
         m = card.evaluate(shape)
         assert m['pins'] == ['1', '2', '3'] and m['told'] == (['1', '2', '3'] if notes else []) and m['notes'] == notes, m
         assert sorted(m['rows']) == ['1', '2', '3'] and m['over'] and m['in'] and m['on'] and m['apart'] and m['page'] <= 0 and max(m['line']) - min(m['line']) <= 1, m
-    # a head wider than its table: the rows still reach both edges of the card (ERRORS M1949)
+    # a head wider than its table: the rows still reach both edges of the card (ERRORS M1950)
     ask(page, 'angka satu kolom')
     w = page.locator('.an').last.evaluate("e => { const t = e.querySelector('.rt table'), b = t.closest('.rt'); return [t.getBoundingClientRect().width, b.clientWidth, b.querySelector('.kx-h').getBoundingClientRect().width] }")
     assert abs(w[0] - w[1]) <= 1 and abs(w[1] - w[2]) <= 1, w

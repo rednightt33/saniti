@@ -29095,12 +29095,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **What is left:** the thought of the model where the program has the form already. Two ways, for the user to choose (EXEC UD1147).
 - **Lesson:** read what the model wrote before naming why it was slow; and tokens a second are the provider's of that minute, so a promise in seconds is measured before it is made.
 
-### M1946 — "Detail EDGE Support/Resistance untuk BBCA": the word EDGE of the indicator's name was taken for the stock EDGE, and a second call was paid for it (found 2026-12-31 by the agent, running each of the 183 indicators as a question; fixed the same day in `e138ddf41`, on the branch, not deployed; tested by its author only)
+### M1947 — "Detail EDGE Support/Resistance untuk BBCA": the word EDGE of the indicator's name was taken for the stock EDGE, and a second call was paid for it (found 2026-12-31 by the agent, running each of the 183 indicators as a question; fixed the same day in `e138ddf41`, on the branch, not deployed; tested by its author only)
 
 - **Verified root cause:** `lost` leaves out the names of the indicators an answer uses, and looked for them in conditions, rank and like alone; in a table, a column or the calculator they were not seen. Eleven of the catalog's names begin with EDGE, and EDGE and BULL are stocks.
 - **Solution:** the indicators of every part of the answer count. **Covers** every name of the catalog.
 
-### M1947 — How far an indicator moved was answered with how far the PRICE moved (found 2026-12-31 by the agent, following the user's pictures of "berapa peningkatan broker institusi dr tgl 3 dec sampai latest data"; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
+### M1948 — How far an indicator moved was answered with how far the PRICE moved (found 2026-12-31 by the agent, following the user's pictures of "berapa peningkatan broker institusi dr tgl 3 dec sampai latest data"; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user's own question was answered with the sum bought in those days (Rp 10.1B), then with 2.38% of the value traded, over a chart without the indicator. Asked of the calculator as "change", 47 of 47 flow figures gave "AMRT naik 2,4% sejak 3 Des": the price.
 - **Verified root cause:** `measureOf` (`measure.ts`) put the price in place of any figure for "change", by design for a condition ("naik berapa selama RSI di bawah 30") and without a word for a figure written as such.
@@ -29108,14 +29108,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader of the form.** "change" of a figure without a condition is that figure's own move, of any figure of the catalog, for up to 10 stocks, on the page and through the connector: "naik Rp 144 miliar, dari jual bersih Rp 193 miliar (3 Des) menjadi jual bersih Rp 48,7 miliar (23 Des)", the chart with the stretch marked and a table of its first, highest, lowest and newest day (EXEC UD1152). It replaces the TEMPORARY reading of `e138ddf41` (the indicator day by day, several stocks refused), which is out of the code. PERMANENT.
 - **Does not cover:** "change" beside a condition, a period or another stock stays the price's, and says so.
 
-### M1941 — "Pattern nya ada apa saja yang bullish timeframe 15m dan 1h" was answered with the whole card of BBCA: filters first, the daily patterns, a bearish one among them (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+### M1942 — "Pattern nya ada apa saja yang bullish timeframe 15m dan 1h" was answered with the whole card of BBCA: filters first, the daily patterns, a bearish one among them (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
 
 - **Verified root cause:** the card of a stock has parts (levels, why, sides, brokers), none for its patterns; the model wrote the whole card, and `about.ts` cut the patterns of every timeframe to six, the stage first, without looking at the question. The scans of 15m, 1h, 4h and 1D were all there.
 - **General class:** a part of a question that no field of the answer holds, dropped without a word (KS-44).
 - **Solution, layer: the engine reads the question itself.** `patternsAsked` takes the timeframes and the direction from the words, `patternsOf` tells those alone; none there is said, with those that are; a timeframe Pattern Scan does not read is said. "Yang bearish?" and "kalau 4 jam?" go on from it.
 - **Covers** every stock, timeframe and pattern of the catalog. **Does not cover** patterns asked beside filters or the Radar in one question: those keep the whole card.
 
-### M1942 — A text chosen in an older answer: the question was answered from the newest list (found 2026-12-31 by the user, with pictures: "it doesnt understand which context"; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+### M1943 — A text chosen in an older answer: the question was answered from the newest list (found 2026-12-31 by the user, with pictures: "it doesnt understand which context"; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** banks bought through ZP, then questions about other sectors, then the text of the banks' answer chosen as context with one more filter: the answer was of the last sector.
 - **Verified root cause (simulated: 35 of 56 Infrastructures stocks in place of the banks):** the page sent the chosen text as a sentence, without the answer it stands in, and the last four turns as they were; the engine's "above" is the last turn.
@@ -29123,25 +29123,25 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the page, which knows.** `answerAt` finds the answer the text stands in, and the turns sent end there: "above" is that answer in every rule there is, and no rule of the engine is new. A stock's code that was chosen is itself what "itu" is.
 - **Covers** every kind of answer, the history opened again and the chat beside the Terminal's chart (one page). **Does not cover** "balik ke yang bank tadi" said in words only: the last four turns and the first are what the model sees (M1754). A branch of the conversation is proposed (EXEC UD1150).
 
-### M1943 — "Filter saham yang ZP-Fnya sekarang sedang rugi": "Yang belum bisa dibaca seperti itu: Profit or loss" (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
+### M1944 — "Filter saham yang ZP-Fnya sekarang sedang rugi": "Yang belum bisa dibaca seperti itu: Profit or loss" (found 2026-12-31 by the user, with a picture; fixed the same day in `eafd07808`, on the branch, not deployed; tested by its author only)
 
 - **Verified root cause (beta log 16:48 UTC, `refused_at` "conditions[0].set[1]"):** the model wrote it right, broker ZP with clients=Foreign. The figure of a stock (`pnl_held`) knows a broker's clients together alone, so the setting was refused, though the rows of the Broker P&L page kept beside the table hold them apart.
 - **General class:** a figure that one way of answering has and another refuses (as M1816, M1878).
 - **Solution, layer: the engine.** One broker's clients of one kind, as a condition, a ranking or a figure of what brokers hold, is told by that broker in each stock, from the page's own rows; the other conditions of the question still narrow the stocks. "ZP-F" and "ZP-D" are read off the question where the model leaves them out.
 - **Covers** `pnl_held`, `pnl_taken`, `pnl_net` for every broker, period and both kinds of clients. **Does not cover** the Screener page's own card, which has no such choice.
 
-### M1944 — "Kapan terakhir mereka punya pattern tersebut": the refusal held out "kapan terakhir Bullish Flag di BBCA?", which is refused as well (found 2026-12-31 by the user, with a picture; the sentence fixed the same day in `eafd07808`, on the branch, not deployed; the history itself OPEN, EXEC UD1151; tested by its author only)
+### M1945 — "Kapan terakhir mereka punya pattern tersebut": the refusal held out "kapan terakhir Bullish Flag di BBCA?", which is refused as well (found 2026-12-31 by the user, with a picture; the sentence fixed the same day in `eafd07808`, on the branch, not deployed; the history itself OPEN, EXEC UD1151; tested by its author only)
 
 - **Verified root cause:** the engine holds Pattern Scan's newest scan alone, so no earlier pattern is known there; `whyNot` made its example from the kind of filter (a signal has a last time) and did not ask whether it has a past.
 - **Solution:** for a chart pattern the sentence says what is there (the newest scan) and what is not, with two questions that are answered. The history needs data: `edge_bff.pattern_scan_events` keeps the patterns new at each scan for 90 days (1D, 4h, 1h).
 
-### M1945 — "5 hari kemudian gimana?" and "sorted by aggressive and consistency" of Aggressive buys − sells: "EDGE tidak dapat menjawab" (found 2026-12-31 by the user, with pictures; OPEN, EXEC UD1151)
+### M1946 — "5 hari kemudian gimana?" and "sorted by aggressive and consistency" of Aggressive buys − sells: "EDGE tidak dapat menjawab" (found 2026-12-31 by the user, with pictures; OPEN, EXEC UD1151)
 
 - **Verified root cause, of two kinds:** (1) the test of the past reads prices and sums of net buying alone (`after.ts:33`), and refused the third condition, a figure of trade flow (log 16:21:58 UTC, `conditions[2].i`), though the calculator had just counted that same condition for those four stocks since February 2025. (2) The second was refused by nothing: the model gave up by itself twice, after 24 s (log 16:47, no `refused_at`), though the calculator ranks how often it was above 0 (AYAM 141 days, simulated).
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1950 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the branch, not deployed; tested by its author only)
+### M1951 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the words told to the model beside a chart named FL903 `s3` (selling absorbed above the band) for the lower band. The same for "tembus ke bawah" and "breakout ke bawah" (I64 `s1`, up).
 - **Verified root cause:** `wordsIn` (`apps/screener-table/src/marks.ts`) takes the longest way of saying a word that stands in the question ("absorption menembus band") and strikes it out; the side said right after it is read by nobody.
@@ -29149,7 +29149,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader of the words.** The two sides of one thing are read from the list itself (`terms.json`): a way of saying one, with its side turned round, is a way of saying the other, and both are signals of one indicator. Such a word takes the side beside it ("... ke bawah", "... band bawah", "... di bawah band", "... lower band"). Today breakout and breakdown, and the two spikes of Absorption; a new pair is covered by being listed. PERMANENT.
 - **Does not cover:** a side of something else stays out of it on purpose ("breakout di bawah 1000", "pantul dari support ke atas"); of a list of stocks the model is not told of a word that is the indicator's own name, its dictionary tells it.
 
-### M1949 — A card wider than its table: the lines of its rows ended short of the edge (found 2026-12-31 by the agent, on a picture of its own build; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
+### M1950 — A card wider than its table: the lines of its rows ended short of the edge (found 2026-12-31 by the agent, on a picture of its own build; fixed the same day in `2bcf74aa2`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** a narrow table of one stock by day under its head (logo, code, name, last price): the card was 334 px wide, the table 315, and every line between the rows ended 19 px before the right edge.
 - **Verified root cause:** the card takes the width of its widest part, the head; the table keeps the width of its words (`even` in `ai_screener/src/list.ts`).
@@ -29157,7 +29157,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the one place that sets the gaps.** What is left is shared out between the columns (`fill` in `list.ts`). PERMANENT.
 - **Does not cover:** a table wider than its card scrolls sideways, as before.
 
-### M1948 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5` and `762c238f0`, on the branch, not deployed, EXEC UD1148; tested by its author only)
+### M1949 — "Dari saham itu mana yang RSI-nya di bawah 50 1 hour dan daily sedang uptrend" was answered from the whole market, and "paling banyak di akum broker ZP-F" by percent (found 2026-12-31 by the user, with two pictures: "ini jadi makin bego?"; fixed the same day in `ab89dbea5` and `762c238f0`, on the branch, not deployed, EXEC UD1148; tested by its author only)
 
 - **Symptom:** the list for ZP-F began with AMOR, traded for Rp 54.9 million a day; the question that went on from it gave seven stocks "dari 521", none of them of the ten.
 - **Verified root cause (simulated without a model, and the beta's log, 16:09 and 16:10 UTC, `refused_at` "rank.set clients" and "same"):** the program sent both answers back, and what came after was not checked. (1) `again()` (chat.ts:361) refuses "same" true beside a condition, and `changed()` (free-said.ts:127) gives way to a topic: a condition alone is taken, a topic alone is taken, both together have no way through, and the refusal itself asks for "same false and the whole screen". (2) the 13 checks of chat.ts:687 and `lost()` run on the first answer alone (`k ? null`), so FL11 in percent passed on the second, where the rule for rupiah (M1640) stands. In rupiah ZP's foreign clients bought most of BBRI (434 billion), BBCA (413) and TLKM (141) over the same five days. Not verified: the words of the model's first answers, which the log does not hold.

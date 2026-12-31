@@ -1,4 +1,4 @@
-/* What a question says and an answer of the model does not hold (ERRORS M1948, EXEC UD1148). Three things are done with it, in this order:
+/* What a question says and an answer of the model does not hold (ERRORS M1949, EXEC UD1148). Three things are done with it, in this order:
 
    1. What the program knows it writes itself: the broker the question names, a number in the unit of its figure, how many stocks, the settings of a ranking, rupiah in place of a percent. A refusal asks the model for all of its answer once more, for something that is known here.
    2. What only the model can say is asked for once (chat.ts `question`).

@@ -4498,15 +4498,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ask/M1883` | Brokers named over several stocks as columns; a note against its own table | `508db4681` | beta | M1883 | 0 |
 | `agent_20261231-ci/M1884` | The login script does not know the two tables of UD1120 | `de5b8d1af` | beta | M1884 | 0 |
 | `agent_20261231-ask/M1889` | Half a minute and a first "cannot" for institutional brokers of foreign clients | `98843a63b`, `5e9c39563`, `94e0952e7` | beta | M1889 | 0 |
-| `agent_20261231-review/M1948` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1948 | 0 |
-| `user_20261231/M1941` | The whole card in place of the patterns asked for | `eafd07808` | branch | M1941 | 0 |
-| `user_20261231/M1942` | A chosen text without its answer | `eafd07808` | branch | M1942 | 0 |
-| `user_20261231/M1943` | A broker’s foreign clients at a loss | `eafd07808` | branch | M1943 | 0 |
-| `user_20261231/M1944` | A refusal that offers a refused question | `eafd07808` | branch | M1944 | 0 |
-| `agent_20261231-ind/M1946` | An indicator’s name read as a stock | `e138ddf41` | branch | M1946 | 0 |
-| `agent_20261231-ind/M1947` | The move of an indicator told as the move of the price | `2bcf74aa2` | branch | M1947 | 0 |
-| `agent_20261231-ind/M1949` | A card wider than its table | `2bcf74aa2` | branch | M1949 | 0 |
-| `user_20261231/M1950` | The side said beside a word is read by nobody | `9debbfe3b` | branch | M1950 | 0 |
+| `agent_20261231-review/M1949` | Right answers turned away, second answers unchecked, words taken for others | `ab89dbea5`, `762c238f0` | branch | M1949 | 0 |
+| `user_20261231/M1942` | The whole card in place of the patterns asked for | `eafd07808` | branch | M1942 | 0 |
+| `user_20261231/M1943` | A chosen text without its answer | `eafd07808` | branch | M1943 | 0 |
+| `user_20261231/M1944` | A broker’s foreign clients at a loss | `eafd07808` | branch | M1944 | 0 |
+| `user_20261231/M1945` | A refusal that offers a refused question | `eafd07808` | branch | M1945 | 0 |
+| `agent_20261231-ind/M1947` | An indicator’s name read as a stock | `e138ddf41` | branch | M1947 | 0 |
+| `agent_20261231-ind/M1948` | The move of an indicator told as the move of the price | `2bcf74aa2` | branch | M1948 | 0 |
+| `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | branch | M1950 | 0 |
+| `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | branch | M1951 | 0 |
 
 ## Hitungan per status
 

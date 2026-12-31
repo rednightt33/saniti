@@ -84703,47 +84703,20 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1948"
+    "M1949"
    ],
-   "key": "agent_20261231-review/M1948",
-   "finding_id": "M1948",
+   "key": "agent_20261231-review/M1949",
+   "finding_id": "M1949",
    "title": "Right answers turned away, second answers unchecked, words taken for others",
    "finding": "\"dari saham itu mana yang RSInya dibawah 50 1hour dan daily sedang uptrend\" was answered from 521 stocks and not from the ten above; \"saham yang paling banyak di akum broker ZP-F\" began with AMOR (Rp 54.9M a day). With them: a table of stocks \"without stocks\", the answer above judged by the new question, a count or a unit asked for again, \"di luar kebiasaan\" as \"kecuali\", \"tahun ini\" as 5 days, \"1 tahun\" as 3 months, \"retel\" as every broker, \"4 hr\" as four hours, Low asked twice.",
    "fix_commits": [
     "ab89dbea5",
     "762c238f0"
    ],
-   "fix_note": "ERRORS M1948, Solution",
+   "fix_note": "ERRORS M1949, Solution",
    "author_test": "By its author only: tests/goes-on.test.ts, chat, holders, audit3; 43 cases with the answers of a model written by hand, before and after, on the data of 23 December. No question to the model itself.",
    "recheck_action": "Go on from ten kinds of answers with a condition, a trend, a sector and a ranking, alone and two at once: are they the stocks above? Then twenty questions with a number, a unit, a broker, a period, \"atau\", \"selain\": is anything of them lost without a word, and how many calls were made?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1948"
-  },
-  {
-   "run": "user_20261231",
-   "open_row": "",
-   "recheck": [],
-   "step8_fate": null,
-   "step8_key": null,
-   "runs_on": "branch",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "area": "The new Screener, the AI Screener and the connector (lab)",
-   "tested_out_by": "none",
-   "status": "waiting",
-   "from": "fix",
-   "errors": [
-    "M1941"
-   ],
-   "key": "user_20261231/M1941",
-   "finding_id": "M1941",
-   "title": "The whole card in place of the patterns asked for",
-   "finding": "\"pattern nya ada apa saja yang bullish timeframme 15m dan 1h\" of BBCA: the whole card, with the daily patterns and a bearish one.",
-   "fix_commits": [
-    "eafd07808"
-   ],
-   "fix_note": "ERRORS M1941",
-   "author_test": "By its author only: tests/goes-on.test.ts, on scans written by hand. No question to the model itself.",
-   "recheck_action": "Patterns of five stocks by timeframe and direction, against Pattern Scan’s own page; then \"yang bearish?\" and \"kalau 4 jam?\".",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1941"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1949"
   },
   {
    "run": "user_20261231",
@@ -84762,14 +84735,14 @@
    ],
    "key": "user_20261231/M1942",
    "finding_id": "M1942",
-   "title": "A chosen text without its answer",
-   "finding": "The text of an older answer chosen as context, with one more filter, was answered from the newest list.",
+   "title": "The whole card in place of the patterns asked for",
+   "finding": "\"pattern nya ada apa saja yang bullish timeframme 15m dan 1h\" of BBCA: the whole card, with the daily patterns and a bearish one.",
    "fix_commits": [
     "eafd07808"
    ],
    "fix_note": "ERRORS M1942",
-   "author_test": "By its author only: tests/test_ai_screener_browser.py (1440 and 390 px), tests/goes-on.test.ts. No question to the model itself.",
-   "recheck_action": "Eight questions about different things, then a text of the second, the fifth and the last answer chosen, with a filter: are the stocks of that answer?",
+   "author_test": "By its author only: tests/goes-on.test.ts, on scans written by hand. No question to the model itself.",
+   "recheck_action": "Patterns of five stocks by timeframe and direction, against Pattern Scan’s own page; then \"yang bearish?\" and \"kalau 4 jam?\".",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1942"
   },
   {
@@ -84789,14 +84762,14 @@
    ],
    "key": "user_20261231/M1943",
    "finding_id": "M1943",
-   "title": "A broker’s foreign clients at a loss",
-   "finding": "\"Filter saham yang ZP-Fnya sekarang sedang rugi\" was not read.",
+   "title": "A chosen text without its answer",
+   "finding": "The text of an older answer chosen as context, with one more filter, was answered from the newest list.",
    "fix_commits": [
     "eafd07808"
    ],
    "fix_note": "ERRORS M1943",
-   "author_test": "By its author only: tests/holders.test.ts, against the page’s rows added up by hand. No question to the model itself.",
-   "recheck_action": "Five brokers with -F and -D, at a loss and in profit, with a sector and an RSI beside it, against the Broker P&L page.",
+   "author_test": "By its author only: tests/test_ai_screener_browser.py (1440 and 390 px), tests/goes-on.test.ts. No question to the model itself.",
+   "recheck_action": "Eight questions about different things, then a text of the second, the fifth and the last answer chosen, with a filter: are the stocks of that answer?",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1943"
   },
   {
@@ -84816,18 +84789,18 @@
    ],
    "key": "user_20261231/M1944",
    "finding_id": "M1944",
-   "title": "A refusal that offers a refused question",
-   "finding": "\"kapan terakhir mereka punya pattern tersebut\" was refused with \"kapan terakhir Bullish Flag di BBCA?\" as the way.",
+   "title": "A broker’s foreign clients at a loss",
+   "finding": "\"Filter saham yang ZP-Fnya sekarang sedang rugi\" was not read.",
    "fix_commits": [
     "eafd07808"
    ],
    "fix_note": "ERRORS M1944",
-   "author_test": "By its author only: tests/goes-on.test.ts. No question to the model itself.",
-   "recheck_action": "Ask each example a refusal gives: is it answered?",
+   "author_test": "By its author only: tests/holders.test.ts, against the page’s rows added up by hand. No question to the model itself.",
+   "recheck_action": "Five brokers with -F and -D, at a loss and in profit, with a sector and an RSI beside it, against the Broker P&L page.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1944"
   },
   {
-   "run": "agent_20261231-ind",
+   "run": "user_20261231",
    "open_row": "",
    "recheck": [],
    "step8_fate": null,
@@ -84839,19 +84812,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1946"
+    "M1945"
    ],
-   "key": "agent_20261231-ind/M1946",
-   "finding_id": "M1946",
-   "title": "An indicator’s name read as a stock",
-   "finding": "\"detail EDGE Support/Resistance untuk BBCA\" was asked twice, for the stock EDGE.",
+   "key": "user_20261231/M1945",
+   "finding_id": "M1945",
+   "title": "A refusal that offers a refused question",
+   "finding": "\"kapan terakhir mereka punya pattern tersebut\" was refused with \"kapan terakhir Bullish Flag di BBCA?\" as the way.",
    "fix_commits": [
-    "e138ddf41"
+    "eafd07808"
    ],
-   "fix_note": "ERRORS M1946",
-   "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
-   "recheck_action": "Ask for each indicator whose name begins with EDGE: one call?",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1946"
+   "fix_note": "ERRORS M1945",
+   "author_test": "By its author only: tests/goes-on.test.ts. No question to the model itself.",
+   "recheck_action": "Ask each example a refusal gives: is it answered?",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1945"
   },
   {
    "run": "agent_20261231-ind",
@@ -84870,14 +84843,14 @@
    ],
    "key": "agent_20261231-ind/M1947",
    "finding_id": "M1947",
-   "title": "The move of an indicator told as the move of the price",
-   "finding": "\"berapa peningkatan broker institusi dari 3 Des\" as a change of the calculator: \"AMRT naik 2,4%\".",
+   "title": "An indicator’s name read as a stock",
+   "finding": "\"detail EDGE Support/Resistance untuk BBCA\" was asked twice, for the stock EDGE.",
    "fix_commits": [
-    "2bcf74aa2"
+    "e138ddf41"
    ],
    "fix_note": "ERRORS M1947",
-   "author_test": "By its author only: tests/goes-on.test.ts and tests/remarks.test.ts, each figure against the same table by day.",
-   "recheck_action": "The change since a day of ten flow figures and three price figures, against the indicator’s own values on the two days.",
+   "author_test": "By its author only: tests/goes-on.test.ts; every flow figure of the catalog once on the data of 23 December.",
+   "recheck_action": "Ask for each indicator whose name begins with EDGE: one call?",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1947"
   },
   {
@@ -84893,19 +84866,46 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1949"
+    "M1948"
    ],
-   "key": "agent_20261231-ind/M1949",
-   "finding_id": "M1949",
+   "key": "agent_20261231-ind/M1948",
+   "finding_id": "M1948",
+   "title": "The move of an indicator told as the move of the price",
+   "finding": "\"berapa peningkatan broker institusi dari 3 Des\" as a change of the calculator: \"AMRT naik 2,4%\".",
+   "fix_commits": [
+    "2bcf74aa2"
+   ],
+   "fix_note": "ERRORS M1948",
+   "author_test": "By its author only: tests/goes-on.test.ts and tests/remarks.test.ts, each figure against the same table by day.",
+   "recheck_action": "The change since a day of ten flow figures and three price figures, against the indicator’s own values on the two days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1948"
+  },
+  {
+   "run": "agent_20261231-ind",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1950"
+   ],
+   "key": "agent_20261231-ind/M1950",
+   "finding_id": "M1950",
    "title": "A card wider than its table",
    "finding": "A table of one stock by day under its head: the card 334 px wide, the table 315, the lines of the rows ending 19 px before the edge.",
    "fix_commits": [
     "2bcf74aa2"
    ],
-   "fix_note": "ERRORS M1949",
+   "fix_note": "ERRORS M1950",
    "author_test": "By its author only: measured in a browser on the figures of 23 December, desktop and phone.",
    "recheck_action": "Tables by day, by broker and by month of one stock at 360, 390, 1152 and 1440 px: every row reaches both edges, the gaps between the columns are equal.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1949"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1950"
   },
   {
    "run": "user_20261231",
@@ -84920,19 +84920,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1950"
+    "M1951"
    ],
-   "key": "user_20261231/M1950",
-   "finding_id": "M1950",
+   "key": "user_20261231/M1951",
+   "finding_id": "M1951",
    "title": "The side said beside a word is read by nobody",
    "finding": "\"absorption menembus band bawah bollinger\": the hint for the AI still points to the upper band; \"breakout ke bawah\" is told as a breakout up.",
    "fix_commits": [
     "9debbfe3b"
    ],
-   "fix_note": "ERRORS M1950",
+   "fix_note": "ERRORS M1951",
    "author_test": "By its author only: tests/heard.test.ts, 21 ways of saying it.",
    "recheck_action": "Twenty questions of your own with breakout, tembus, jebol and absorption, each with and without a side, beside a chart: the condition marked is of the side said; a side that belongs to a price or an average changes nothing.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1950"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1951"
   },
   {
    "key": "handed_20261231-strategy/M1910",

@@ -65,7 +65,7 @@ test('where the question names the buyer, a word of buying is not told as one of
 test('a share asked for is told as a share, not as a count alone', async () => {
   const a = await ask('berapa persen saham yang RSI-nya di bawah 90?', [C('I13', 'below', 90)]), n = a.answer; assert.equal(a.note, `${n.match} dari ${n.eligible} saham, yaitu ${(100 * n.match / n.eligible).toFixed(1).replace('.', ',')}%.`); assert.equal((await ask('saham yang naik lebih dari 5 persen', [C('chg_1d_pct', 'above', 5)])).note, '');
 });
-test('a word that says no side is of the side the question says beside it, one of its own indicator; a side of something else is not its own (ERRORS M1950)', () => {
+test('a word that says no side is of the side the question says beside it, one of its own indicator; a side of something else is not its own (ERRORS M1951)', () => {
   const by = (q: string) => termsIn(q, () => false).map(t => t.i![0]); const up = 'FL903.s3!', down = 'FL903.s4!', out = 'I64.s1!', fell = 'I64.s2!';
   for (const [q, ...xs] of [['absorption menembus band bawah bollinger', down], ['absorption menembus bollinger bawah', down], ['absorption menembus lower band', down], ['absorption tembus bollinger band bawah', down], ['spike absorption di band bawah', down], ['lonjakan absorption di bawah band', down], ['absorption spike below the lower band', down], ['absorption menembus band atas', up], ['absorption menembus upper bollinger', up], ['absorption menembus band', up], ['lonjakan absorption', up],
     ['breakout ke bawah', fell], ['tembus ke bawah', fell], ['jebol ke atas', out], ['breakout ke atas', out], ['jebol', fell], ['breakout ke atas atau breakout ke bawah', out, fell]]) assert.deepEqual(by(q), xs, q);
