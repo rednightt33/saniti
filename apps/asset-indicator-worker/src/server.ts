@@ -15,6 +15,7 @@ import { AssetFiles } from './files.ts';
 import { glance, readLive, withContract } from './live.ts';
 import { askOf } from './replay.ts';
 import { Room } from './room.ts';
+import { Setups, Wrong } from './setups.ts';
 import { mapText, sheetText } from './text.ts';
 
 export const KEY_HEADER = 'x-indicator-worker-key';
@@ -107,11 +108,20 @@ export async function asked(room: Room, path: string, body: any): Promise<unknow
   if (path === '/v1/rehearse') { const q = body?.quiet_seconds; if (!Number.isFinite(q) || q < 0) throw new Refusal(422, 'INVALID_INPUT', 'quiet_seconds is a number from 0.'); return room.rehearse(one(body.alarm), q) }
   throw new Refusal(404, 'NOT_FOUND', 'No such route.');
 }
+/** the strategies of the owner's Setups table (setups.ts); edge-bff asks */
+export async function setupsAsked(setups: Setups, path: string, body: any): Promise<unknown> {
+  const to = body?.to ?? null; if (to !== null && !Number.isFinite(to)) throw new Refusal(422, 'INVALID_INPUT', 'to is a time in seconds, or null.');
+  try {
+    if (path === '/v1/setups') return await setups.exchange(body); const got = path === '/v1/setups/bars' ? setups.bars(String(body?.ticker), to) : path === '/v1/setups/chart' ? setups.chart(body?.rule, String(body?.ticker), to, !!body?.trade) : undefined;
+    if (got === undefined) throw new Refusal(404, 'NOT_FOUND', 'No such route.'); if (got === null) throw new Refusal(404, 'NO_CANDLES', 'No candles are held of it.'); return got;
+  } catch (e) { if (e instanceof Wrong) throw new Refusal(422, 'INVALID_INPUT', e.message); throw e }
+}
 async function bodyOf(req: http.IncomingMessage): Promise<unknown> {
   let s = ''; for await (const part of req) { s += part; if (s.length > MOST_BODY) throw new Refusal(413, 'TOO_LARGE', 'The request is too large.') }
   try { return JSON.parse(s) } catch { throw new Refusal(422, 'INVALID_INPUT', 'The request is not JSON.') }
 }
 export function makeServer(workerKey: string, room: Room, past = askPast(), replay = askReplay()): http.Server {
+  const setups = new Setups(room);
   const key = Buffer.from(workerKey), known = (got: unknown) => { if (typeof got !== 'string') return false; const g = Buffer.from(got); return g.length === key.length && crypto.timingSafeEqual(g, key) };
   const send = (res: http.ServerResponse, status: number, body: unknown, type = 'application/json') => { const s = typeof body === 'string' ? body : JSON.stringify(body); res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(s), 'cache-control': 'no-store' }); res.end(s) };
   return http.createServer(async (req, res) => {
@@ -120,7 +130,7 @@ export function makeServer(workerKey: string, room: Room, past = askPast(), repl
       if (req.method !== 'GET' && req.method !== 'POST') throw new Refusal(404, 'NOT_FOUND', 'No such route.');
       if (url.pathname === '/health' && req.method === 'GET') return send(res, 200, room.health());
       if (!known(req.headers[KEY_HEADER])) throw new Refusal(401, 'UNAUTHORIZED', 'The key is missing or wrong.');
-      if (req.method === 'POST') { const body = await bodyOf(req); return send(res, 200, await (url.pathname === '/v1/replay' ? replay(room, body) : asked(room, url.pathname, body))) }
+      if (req.method === 'POST') { const body = await bodyOf(req); return send(res, 200, await (url.pathname === '/v1/replay' ? replay(room, body) : url.pathname.startsWith('/v1/setups') ? setupsAsked(setups, url.pathname, body) : asked(room, url.pathname, body))) }
       if (url.pathname === '/v1/then') return send(res, 200, await then(room, url.searchParams));
       if (url.pathname === '/v1/price') { const t = one(url.searchParams, 'ticker'), p = await room.price(t); if (!p) throw nothing(room, t); return send(res, 200, p) }
       if (url.pathname === '/v1/past') return await past(room, url.searchParams, res);

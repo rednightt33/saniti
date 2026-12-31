@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: the AI traders' strategies of the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Ok" (2026-12-31), taken as the answer to "Boleh saya pasang ketiganya ke beta sekarang?" after two questions of theirs (how the system works, what it costs).
+- **`20261231_150_edge_bff_strategy_added.sql`** (sha256 `cad121cf…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back, 09:54 UTC), then applied (10:15 UTC). New: the view `edge_bff.ai_trader_rules` (324 rules, 228 of them counted) and the table `edge_bff.strategy_added` with five strategies on 15 coins (`ai_163`, `ai_288`, `ai_354`,
+  `ai_366`, `ai_457`: "Long terjebak" as Claude 7's, which took it over from Claude 4 the same day). Changed: `edge_bff.strategy_settings` `max_open` 3 to 6, in force for Merah on the beta from then on. Read back: 5 rows, 15 coins, `max_open` 6; `edge_bff_runtime` reads the table.
+- **Rollback:** the first lines of the migration. edge-bff reads both since `3b0fcede8`; deploy the one before it first.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-AI-TRADER: the strategies of Claude 4 go to Claude 7, and Claude 4 rests
 
 - **The user's go (2026-12-31 WIB):** "Ok pasang, pindahkan semua 11 strategi, lalu nonaktifkan Claude 4 (biarkan claude 4 tetap di EDGE), matikan schedulenya (claude 4)".

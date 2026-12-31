@@ -1,0 +1,71 @@
+"""Puts a strategy of an AI trader on the Setups table, changes its coins or its name, or takes it off (EXEC-STRATEGY-ENGINE UD1120; the user 2026-12-31: "kalau mau nambah strategi, lewat AI kamu secara manual OK, nnt buat saja prosedurnya").
+The procedure: apps/strategy-worker/README.md "A strategy of an AI trader". It asks and writes with edge-bff's own code (app/strategy_added.py), so what may stand there is decided in one place. edge-bff reads the table every few seconds: no deploy.
+
+params.json: {"mode": "SHOW", "trader": "claude-1", "name": "tembus_20hari_ramai"}                         what was counted on every coin (one nobody counted yet is counted, about a minute each); writes nothing
+             {"mode": "ADD", "trader": ..., "name": ..., "version": 2, "coins": ["ETH", "GRAM"], "title": "Tembus 20 hari"}     also for other coins or another name of one that stands there
+             {"mode": "REMOVE", "setup": "ai_354"}                                                            its open trades keep their stop and target
+             {"mode": "LIST"}                                                                                 what stands there
+Prints OUT lines and what the engine makes of the table afterwards. A new one opens Paper trades at 2% risk: the owner changes that in Trading settings."""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import psycopg
+from psycopg.rows import dict_row
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app.layouts import LayoutError  # noqa: E402
+from app.strategy_added import Rules  # noqa: E402
+
+COLUMNS = ('trades', 'won %', 'avg win', 'avg loss', 'a trade', 'from', 'to', 'factor')
+TIERS = {95: 'Strong', 80: 'Enough', 0: 'No', -1: 'Too few'}
+
+
+def said(*a):
+    print('OUT', *a, flush=True)
+
+
+def shown(rules, trader, name):
+    o = rules.offer(trader, name, None)
+    said(f"{trader} {name} version {o['version']} (newest {o['newest']}), {o['side']}, {o['timeframe']}, stop {o['stop_atr']} ATR, target {o['target_atr']} ATR, {o['hours']} hours; on the table: {o['on']}")
+    for c in o['coins']:
+        if c['all'] is None:
+            try:
+                c = rules.count(trader, name, c['ticker'])
+            except LayoutError as e:
+                said(f"  {c['ticker'][7:]:6} {e.error['message']}")
+                continue
+        said(f"  {c['ticker'][7:]:6} {TIERS[c['tier']]:8}", ' '.join(f'{k} {v}' for k, v in zip(COLUMNS, c['all'])))
+
+
+def run(p, rules):
+    mode = p['mode']
+    rules.exchange(int(time.time()), [])                 # the coins there are
+    if mode == 'SHOW':
+        return shown(rules, p['trader'], p['name'])
+    if mode == 'REMOVE':
+        said('taken off' if rules.store.remove(p['setup']) else 'it does not stand on the table', p['setup'])
+    elif mode == 'ADD':
+        coins = [c if ':' in c else f'CRYPTO:{c}' for c in p['coins']]
+        for c in coins:                                  # one that was not counted is counted now, as the rule of `add` asks
+            rules.count(p['trader'], p['name'], c)
+        rule, coins, title, figures = rules.add({'trader': p['trader'], 'name': p['name'], 'version': p['version'], 'coins': coins, 'title': p['title'], 'mode': 'paper'})
+        said('stands on the table:', rules.store.put(rule, coins, title, figures)['setup'], title, coins)
+    elif mode != 'LIST':
+        raise SystemExit(f'mode {mode} is not SHOW, ADD, REMOVE or LIST')
+    got = rules.exchange(int(time.time()), [])
+    for s in got['setups']:
+        said(f"{s['id']} {s['name']}: {s['ai']['trader']} {s['ai']['key']} version {s['ai']['version']} on", ', '.join(c[7:] for c in s['watched']) or 'no coin (a trade still runs)')
+    said(len(got['rows']), 'rows judged;', 'cannot be judged:', sorted('|'.join(k) for k in got['unread']))
+
+
+if __name__ == '__main__':
+    connect = lambda: psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, options='-c lock_timeout=5000 -c statement_timeout=20000')      # noqa: E731
+    try:
+        run(json.loads(Path('/job/params.json').read_text()), Rules(SimpleNamespace(indicator_worker_url='http://asset-indicator-worker.railway.internal:8080', indicator_worker_key=os.environ['INDICATOR_WORKER_KEY']), SimpleNamespace(connect=connect)))
+    except LayoutError as e:
+        raise SystemExit(f"REFUSED {e.error['message']}")
+    print('JOB_DONE')

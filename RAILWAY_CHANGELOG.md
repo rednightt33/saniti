@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: fifteen rows of the AI traders' strategies on the Setups table; `asset-indicator-worker` `ba818294` on `ff9fa103e`, `edge-bff` `07a99c99` on `3b0fcede8`
+
+- **The user's go:** "Ok" to the three steps asked together (database, asset-indicator-worker, beta), and the upload of the worker allowed by them as one command. The live site is untouched.
+- **1. Migration `20261231_150`** (10:15 UTC, DATABASE_CHANGELOG.md). **2. `asset-indicator-worker` `ba818294`** (it was `f0380b95`), CLI upload of `ff9fa103e`, SUCCESS 10:23 UTC: `POST /v1/setups`, `/v1/setups/bars`, `/v1/setups/chart`. The AI traders' engine was told "still being read" for two signals in its first two minutes, nothing since. Asked by a job at 10:32: 15 rows judged, none that cannot be.
+- **3. `edge-bff` variables** `INDICATOR_WORKER_URL` (the private address) and `INDICATOR_WORKER_KEY` (a reference to the worker's own), set without a deployment; then **`main` `0c968da52` to `3b0fcede8`: `edge-bff` `07a99c99`** (it was `0382a49f`) SUCCESS 10:33 UTC, `/version` read back, `/ready` 200. `alert-worker` stays on its commit. No other service.
+- **Read back from the database (10:34):** `edge_bff.strategy_engine` watches seven coins with the 15 rows beside Merah A, C, D and E; no exchange failed; the two open trades of Merah go on.
+- **With it:** the Trading settings window shows its setups again (ERRORS M1871). The window "+ Setups" is in the code and shut.
+- **Way back:** `edge-bff` `0382a49f` and the two variables away: the table then shows Merah alone. `asset-indicator-worker` `f0380b95` (nothing else asks for the new routes). The database: DATABASE_CHANGELOG.md.
+
+## 2026-12-31 — EXEC UD1106 on the beta: questions shaped like a query (CASE, HAVING, two groupings, brackets in brackets) in the AI Screener, the chat beside a chart and the connector; `screener-table-beta` `3c1bbee9`, `edge-bff` on `0c968da52`
+
+The user: "Pasang ke beta" (asked with what moves, the tests and the way back).
+
+- **Sync:** `780cb01d0` and `834b84055` (the Terminal, EXEC UD1107) merged, and `f8a16ba1b` (records of the AI trader) while the tests ran; the numbers M1858 and M1859 of this branch became M1861 and M1862. Tests again on the merged result.
+- **`screener-table-beta` `3c1bbee9`** SUCCESS, listening 10:13:56 UTC (CLI upload; it was `29769cf7`) with the table it had. Its first round took 50 s, for another session's change in the formula file of the three indicators: that one group was worked out again (865 stocks), none of any other; 133 MB of memory at rest.
+- **`edge-bff`** by the push of `main` `f8a16ba1b` → `0c968da52`; `/version` read back (it was `780cb01d0`).
+- **Read on the beta:** through the connector the kinds of LQ45 (21, 1, 23) against the count by the older road (21 of 45), and the sectors past a limit on their average and on their number. Five questions to the AI (US$ 0.012): the shapes right, three beside a word (ERRORS M1863; its fix is not deployed).
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `29769cf7` for the engine and `main` `f8a16ba1b` for the page, together.
+
 ## 2026-12-31 — EXEC-BREAKOUT-ALERTS: a coin's three indicators can be added again, the names beside the rows, and thin bars on the days without a breakout (EXEC UD1107; ERRORS M1858, M1859); `edge-bff` `20c31bf2` on `780cb01d0`
 
 - **The user's go:** "Pasang ketiganya" (asked with the three changes, what was tested and by whom, and that the beta alone is reached).

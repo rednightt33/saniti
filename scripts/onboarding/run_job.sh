@@ -37,7 +37,8 @@ for extra in "$@"; do
 done
 cp "$DOCKERFILE" "$STAGE/Dockerfile"
 EXTRA=${RUN_JOB_EXTRA_VARS:-}
-NAMES="DATABASE_URL"; for pair in $EXTRA; do NAMES="$NAMES ${pair%%=*}"; done
+# DATABASE_URL last: while it is there the guard holds the next job back (runner_guard.sh held). Taken off first, a job that started then lost its other variables to the rest of this clean-up (ERRORS M1873)
+NAMES=""; for pair in $EXTRA; do NAMES="$NAMES ${pair%%=*}"; done; NAMES="$NAMES DATABASE_URL"
 cleanup() {
   for _ in 1 2 3; do
     for name in $NAMES; do timeout 60 railway variable delete "$name" -p $P -e $E -s $S >/dev/null 2>&1; done

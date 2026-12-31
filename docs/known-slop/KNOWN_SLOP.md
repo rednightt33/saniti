@@ -1674,7 +1674,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1860 | Two lines of the AI's rules called a thing not there that another line teaches | KS-23, KS-30 |
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
-| M1863 | On a touch screen the mark of the open tab stood over its word | KS-08 |
+| M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
+| M1876 | On a touch screen the mark of the open tab stood over its word | KS-08 |
 
 ### Checker findings with no ERRORS entry
 
