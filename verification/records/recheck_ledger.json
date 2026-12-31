@@ -83034,6 +83034,33 @@
    "from": "feature"
   },
   {
+   "key": "errors/M1873",
+   "finding_id": "M1873",
+   "title": "A job on the shared runner starts without its extra variables",
+   "errors": [
+    "M1873"
+   ],
+   "finding": "KeyError of a variable that had just been set: the clean-up of the job before took it off after DATABASE_URL, whose absence tells the next job that the runner is free.",
+   "fix_note": "ERRORS M1873, Solution",
+   "author_test": "By its author only: scripts/tests/test_run_job_guard.py (44).",
+   "recheck_action": "Start a job with two extra variables in the minute another one with the same names ends, five times: each has all of its variables.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1873",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-PG-EVICT",
+   "area": "Mesin uji bersama (orc-test-runner)",
+   "fix_commits": [
+    "6450317c8"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1870",
    "finding_id": "M1870",
    "title": "A job that prints thousands of lines at once leaves the shared test runner busy for every session",
