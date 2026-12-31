@@ -21,6 +21,7 @@ from .study import Study
 WIB, STEP = timezone(timedelta(hours=7)), timedelta(minutes=5)
 ANSWER_MINUTES, AFTER_SILENCE_MINUTES = 15, 60              # an AI that has neither handed over nor decided by then gave no answer; called again after this long, twice as long after each further one
 MOST_SILENCE_MINUTES = 480
+OPENED_S = 180                                              # an AI that was called opens its account within this long, or its owner is told (the user 2026-12-31). Of 223 calls the slowest took 17 s
 STILL_AT_IT = timedelta(seconds=90)                         # a session that the engine did not wake (its owner began it by hand) uses the gateway: a call waits this long after the last use
 TESTING = timedelta(minutes=60)                             # before that it may work this long in its own shell, or with sub-agents that ask one another, without a word (the user 2026-12-29: the same for all ten)
 SETTLE_S = 150                                              # a close is judged for all coins of an alarm at once: those that come later are waited for this long (the contract's last values take 70 s)
@@ -659,6 +660,14 @@ class Desk:
         r = await self.one(c, "SELECT count(*) AS n, (array_agg(reasons ORDER BY run_id DESC))[1] AS reasons FROM ai_trader.run WHERE trader = %s AND state = 'silent' "
                            "AND called_at > coalesce((SELECT max(created_at) FROM ai_trader.ended WHERE trader = %s), '-infinity')", trader, trader)
         return r['n'], r['reasons'] or []
+
+    async def unopened(self, c, trader):
+        """an AI that was called and has not opened its account since: {since: when it was called, last: when it was last heard of, which tells one outage from the next}, or None. Its session did not start, or stands before
+        another account or none (2026-12-31: two were given the connector of a third, and EDGE knew no more than that they were silent)"""
+        now = self.now()
+        r = await self.one(c, '''SELECT min(r.called_at) AS since, l.at AS last FROM (SELECT max(created_at) AS at FROM ai_trader.call WHERE trader = %s) l
+            JOIN ai_trader.run r ON r.trader = %s AND r.state <> 'refused' AND r.called_at > greatest(l.at, %s) GROUP BY l.at''', trader, trader, now - timedelta(days=1))
+        return {'since': r['since'], 'last': r['last']} if r and now - r['since'] > timedelta(seconds=OPENED_S) else None
 
     async def next_check(self, c, acc, latest):
         """when the AI is called even if nothing happens: as long after its last handoff as that asked for; after a call that brought nothing, an hour after that call, then two, four and eight"""

@@ -28713,6 +28713,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
 
+### M1876 — An AI trader was called, stood before the account of another AI, and its owner was not told (2026-12-31 18:33 WIB; found when the user asked whether alarms reach the AIs; the word on it built in `85d05a927`)
+
+- **Symptom:** Claude 10 (call 223, 18:33 WIB) and Claude 5 (call 224, 19:01 WIB, a trade EDGE had just opened) read the account of Claude 4, saw that it was not theirs, wrote nothing and ended. EDGE showed the first as silent after 15 minutes. A Telegram message came only after two silent calls in a row, which is hours.
+- **Verified root cause (the sessions' own records, `ai_trader.call`, the scheduled tasks):** each scheduled task still named the connector of its own AI. The session reached the server of the connector "EDGE AI Trader 4" under the other's name. The switch happened outside EDGE, in the owner's Claude account, between 18:03 and 18:33 WIB. **Suspected, not verified:** the other connectors were switched off while Trader 4's was made ready for a research chat.
+- **General class:** a call goes out and nobody looks whether it arrived where it was meant to. The same silence comes from a connector that is off, a sign-in that ran out, a task that does not start, for any AI trader.
+- **Solution (permanent, for the word on it):** the engine says of each AI since when it was called without having opened its account (`desk.unopened`: a call, and no use of the gateway by that AI after it, for `OPENED_S` 180 s), and edge-bff tells Telegram, once an outage. Of 223 calls the slowest first use took 17 s.
+- **Covers:** every AI trader, whatever kept its session from its account. **Not:** the connector itself, which only its owner can switch on; an AI that opened its account and stopped half way (told as before, after two calls). A note could not have gone to the wrong account: a call's number is refused by any account but its own (`checks.session`).
+- **Status:** the word on it FIXED; the connectors: watched at the next calls. Tests: `test_a_call_whose_account_is_not_opened_is_told_after_three_minutes`, `test_an_ai_that_does_not_open_its_account_is_told_once_an_outage`.
+- **Lesson:** a call is made when it arrived, not when it was sent.
+
 ### M1857 — A strategy that goes to another AI trader would have lost the tests it stands on (found 2026-12-31 by EXEC-AI-TRADER before the strategies of Claude 4 went to Claude 7; fixed in `a9580ff68`)
 
 - **Symptom (none seen, found in the code before the move):** the journal would have said "Never tested coin by coin", and EDGE's count would no longer have known which dates a rule had seen when it was picked.
