@@ -28633,9 +28633,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 
 ### M1884 — "Backend tests" on main red since the Setups table of the AI traders' strategies: the login script does not know its two tables (found 2026-12-31 by the agent, reading CI after a deploy; fixed the same day in `de5b8d1af`, on the branch, not deployed (a script, no service runs it); tested by its author only)
 
-- **Symptom:** on `main` `8e35ad8e3` and `9c1653eef` both parts of `edge-bff` in "Backend tests" fail in two tests with "EDGE has unexpected reachable relations; provisioning rolled back".
-- **Verified root cause:** migration `20261231_150` (EXEC UD1120) gives `edge_bff_runtime` the tables `strategy_added` and `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists every table the login may reach and had neither. Run here on the migrated test database: the same two tests fail, and pass with the two tables listed.
-- **General class:** the same as ERRORS M1431: a migration that grants a table, and the script's list left as it was. The two tests are there to say so.
+- **Symptom:** on `main` `a8e2dcbd7`, `8e35ad8e3` and `9c1653eef` both parts of `edge-bff` in "Backend tests" fail in the ten tests of the provisioned login (2 and 8) with "EDGE has unexpected reachable relations; provisioning rolled back".
+- **Verified root cause:** migration `20261231_150` (EXEC UD1120) gives `edge_bff_runtime` the tables `strategy_added` and `ai_trader_rules`; `scripts/provision_edge_bff_login.py` lists every table the login may reach and had neither. Run here on the migrated test database: two of them (`test_backtest.py`, `test_screener.py`) fail before, and all twelve tests of the login pass with the two tables listed.
+- **General class:** the same as ERRORS M1431: a migration that grants a table, and the script's list left as it was. These tests are there to say so.
 - **Solution (permanent for these tables):** a group of their own in the script (`ADDED_GRANTS`), as each migration has one.
 - **Covers / does not:** the login of `edge-bff`; the running sites were never touched by it. The next migration that grants a table needs its line too: the tests turn red again without it.
 
