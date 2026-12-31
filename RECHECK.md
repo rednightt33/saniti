@@ -343,7 +343,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1102` | Breakout Quality for coins and shares, and Absorption for shares | `37961e9fb` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1121` | Futures indicators: full beyond the reference line, pale within it, no orange | `6a8076373` | beta |
-| Terminal: indikator koin dan saham (lab) | `feature/UD1146` | Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener | `8e1331b64` | beta |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1146` | Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener | `8e1331b64`, `691976974` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |

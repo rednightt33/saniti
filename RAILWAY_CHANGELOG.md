@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1146, the words of the Bollinger Bands on Absorption made easier; `screener-table-beta` `117eff97` and `edge-bff` `b5c4ed85`, on `691976974`
+
+- **The user's go:** "untuk katanya dibuat lebih mudah untuk para beginner. Dan langsung deploy.", to "Mau saya lanjutkan memasang perbaikan kata itu ke mesin Screener beta?". The names of the alerts and the settings' hints stand on the beta's page, so that went with it.
+- **Sync:** `main` at `bec75fcd2`, held by the branch; nothing BUILDING, `screener-table-beta` still on this session's `75eed039`.
+- **1. `screener-table-beta` `117eff97`** (CLI upload; it was `75eed039`) SUCCESS, listening 19:16:28 UTC with the table it had (`2026-12-30-75cb36c6e346`: no figure changed). **2. `main` `bec75fcd2` to `691976974`: `edge-bff` `b5c4ed85`** (it was `d175c7a0`) SUCCESS, `/version` read back 19:17 UTC, `/ready` 200. `alert-worker` stays on `8e1331b64` (it reads an alert by its key, never by its name). The live site (`f2f7c047d`) is not touched. No migration, no variable.
+- **Read back** (the connector): the filters are "Spike in selling absorbed" and "Spike in buying absorbed", with the new texts; the same 12 stocks as before.
+- **Way back:** `75eed039` and `d175c7a0`.
+
 ## 2026-12-31 — EXEC UD1146, Bollinger Bands on Absorption (shares and coins, in the chart, the alerts, the coins' board and the new Screener; ERRORS M1941); `screener-table-beta` `75eed039`, `edge-bff` `d175c7a0` and `alert-worker` `c3c53d13` on `8e1331b64`
 
 - **The user's go:** "Pasang ke beta", to "Mau saya pasang Bollinger Bands ke beta sekarang, termasuk mesin alert dan mesin Screener beta?" (asked with the three services, that the alert engine is shared with the live site, and that the live pages do not change).
@@ -404,6 +412,14 @@ The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 
 - **Sync:** `origin/main` merged before each upload; nothing WAITING or BUILDING.
 - **1. `asset-indicator-worker` `150bd150`** (it was `7b6b49f2`) SUCCESS 13:04 UTC. **2. `ai-gateway` `5420ce14`** (it was `2197c863`) and **`ai-trader-engine` `a143fcb8`** (it was `e1a0d899`) SUCCESS 13:05 UTC (ERRORS M1802). **3.** `20261230_130_ai_trader_signals_as_live.sql` (DATABASE_CHANGELOG). All 117 strategies counted again by 13:23 UTC. No variable, no change of cost.
 - **Rollback:** the three deployments before, engine first; then the migration's UPDATE once more, and the counts are due at the next day's round.
+
+## 2026-12-30 — EXEC-INDICATOR-BOARD: charts moved by a finger, the audit's nine fixes of the Indicators tab, a window in front of the phone's panel; `edge-bff` `de30fd85` on `f70276fbc`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang semuanya ke beta sekarang?" (charts by finger, the Terminal's window on a phone, the nine fixes of the Indicators tab). The live site is not in it.
+- **Sync:** `origin/main` `a3829feb6` was merged before the push; nothing WAITING or BUILDING. No migration, no variable, no change of cost.
+- **`main` `a3829feb6` to `f70276fbc`: `edge-bff` `de30fd85`** (it was `3a19f294`, `c3bcbef49`) SUCCESS 13:23 UTC. Every other service SKIPPED. GitHub's image builds and page smoke had passed on the commit, its longer checks were still queued.
+- **What changes:** ERRORS M1790 to M1801; `CHART_INTERACTIONS.md` C12.
+- **Rollback:** `edge-bff` `3a19f294`, alone: no data and no other service depends on it.
 
 ## 2026-12-30 — EXEC-AI-TRADER: a file that was dropped on the way is asked for once more; `asset-indicator-worker` `7b6b49f2`
 

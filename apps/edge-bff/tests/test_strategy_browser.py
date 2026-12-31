@@ -134,6 +134,45 @@ def test_the_table_of_the_indicators_tab_is_the_account_s_on_every_device(settin
                 assert 'f17' not in ids and 't:CRYPTO:CVX' not in ids and len(ids) == 1 + 10 + 15, ids
                 a.locator('#indT tr[data-t="CRYPTO:CVX"]').wait_for(state='detached')
                 assert a.locator('#indT th.ic_').count() == 15
+
+                # layouts (the user 2026-12-30: "minta opsi untuk save layout. Layout isinya table-table saja"): one saved on a device is in the menu of the other, Main keeps its place, and what
+                # both change of it stays from both. One deleted while another device shows it: that one is told, and shows Main
+                def layouts():
+                    rows = db(store, "SELECT value #>> '{}' AS value FROM edge_bff.user_preferences WHERE pref_key = 'edge.board_layouts'")
+                    return json.loads(rows[0]['value']) if rows else []
+
+                def name(f, act, to):
+                    f.locator('#indLy').click()
+                    f.locator(f'.ind-menu [data-a="{act}"]').click()
+                    f.locator('.ind-nam input').fill(to)
+                    f.locator('.ind-nam [data-ok]').click()
+                main = kept()
+                name(a, 'copy', 'Liquidations')
+                until(lambda: any(i.get('name') == 'Liquidations' for i in layouts()))
+                remove(a, a.locator('#indT th.ic_').nth(0))
+                until(lambda: len(layouts()) == 1 + 1 + 10 + 14)
+                c = device(browser)
+                assert c.locator('#indLy b').inner_text() == 'Main' and c.locator('#indT th.ic_').count() == 15
+                c.locator('#indLy').click()
+                c.locator('.ind-menu .lys button', has_text='Liquidations').click()
+                assert c.locator('#indLy b').inner_text() == 'Liquidations' and c.locator('#indT th.ic_').count() == 14
+                remove(c, c.locator('#indT tr[data-t="CRYPTO:DATA"] td.s1'))
+                until(lambda: len(layouts()) == 1 + 1 + 9 + 14)
+                remove(a, a.locator('#indT th.ic_').nth(0))
+                until(lambda: len(layouts()) == 1 + 1 + 9 + 13)
+                a.locator('#indT tr[data-t="CRYPTO:DATA"]').wait_for(state='detached')
+                assert kept() == main, 'a layout is not Main'
+                remove(c, c.locator('#indT th.ic_').nth(5))
+                until(lambda: len(layouts()) == 1 + 1 + 9 + 12)
+                c.locator('#indLy').click()
+                c.locator('.ind-menu [data-a="del"]').click()
+                until(lambda: layouts() == [])
+                a.locator('#indLy').click()
+                a.locator('.ind-menu [data-a="name"]').click()                # it still shows what the other deleted: a new name for it meets the newer version, and is told that it is gone
+                a.locator('.ind-nam input').fill('Mine')
+                a.locator('.ind-nam [data-ok]').click()
+                a.locator('#toast', has_text='was deleted on another device').wait_for()
+                assert a.locator('#indLy b').inner_text() == 'Main' and a.locator('#indT th.ic_').count() == 15 and kept() == main
             finally:
                 browser.close()
     finally:

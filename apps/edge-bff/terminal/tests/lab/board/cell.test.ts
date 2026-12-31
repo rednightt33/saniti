@@ -1,7 +1,7 @@
 /* EXEC-INDICATOR-BOARD stage 1: a cell is extreme exactly where the Terminal says so, against its own words and against a plain computation written another way */
 import { describe, expect, it } from 'vitest';
 import { said } from '../../../src/app/lab/deriv/index';
-import { type Bars, type Col, middleOf, seen, seriesOf, signalWord } from '../../../src/app/lab/board/cell';
+import { type Bars, type Col, middleOf, seen, seriesOf, signalWord, timesOut } from '../../../src/app/lab/board/cell';
 import { COLUMNS, defaultsOf, DISTANCES, figuresOf, isContract, paramsOf } from '../../../src/app/lab/board/columns';
 import { paneOf, titleOf } from '../../../src/app/lab/board/words';
 
@@ -72,6 +72,12 @@ describe('a cell of a technical indicator', () => {
     expect(up.v.map(x => x === null)).toEqual(C.map((_, i) => i < 30)); expect(up.raw.break_a.slice(30).some(x => x === null), 'a level that is not there is N').toBe(true);
     const e = of('alpha_extract'); let was: number | null = null; e.v.forEach((x, i) => { was = e.raw.bull[i] === 1 ? 1 : e.raw.bear[i] === 1 ? -1 : was; expect(x).toBe(was); expect(e.side[i]).toBe(e.raw.bull[i] === 1 ? 1 : e.raw.bear[i] === 1 ? -1 : 0) }); expect(new Set(e.side).size).toBe(3);
   });
+  /* the user 2026-12-31: "Y kalau dia break swing high N candles back", with the two marks of the Terminal beside it */
+  it('Price Structure V2 Break: the Terminal\'s own marks, on the side asked, each a close beyond the swing known before it', () => {
+    const [up, down, both, every] = [{}, { dir:'Swing Low' }, { dir:'Both' }, { dir:'Both', one_signal_per_level:false }].map(p => of('price_structure_break', p)), raw = of('alpha_price_structure_v2').raw; let n = 0;
+    both.side.forEach((x, i) => { expect(up.side[i]).toBe(raw.break_high[i] === 1 ? 1 : 0); expect(down.side[i]).toBe(raw.break_low[i] === 1 ? -1 : 0); expect(x).toBe(up.side[i] || down.side[i]); if (!x) return; n++; const level = (x > 0 ? raw.swing_high : raw.swing_low)[i - 1]!; expect((C[i] - level) * x).toBeGreaterThan(0); expect((C[i - 1] - level) * x).toBeLessThanOrEqual(0) });
+    expect(n).toBeGreaterThan(5); expect(new Set(both.side).size).toBe(3); expect(every.side.filter(x => x).length).toBeGreaterThanOrEqual(n); expect(up.v.findIndex(x => x !== null)).toBe(raw.swing_high.findIndex(x => x !== null)); expect(up.v.slice(up.v.findIndex(x => x !== null)).every(x => x === 0 || x === 1)).toBe(true);
+  });
   it('EDGE Stochastic, Stochastic and RSI: beyond the outer two levels, also where the user moves them; EMA: the distance of the price', () => {
     for (const [key, more, over, under] of [['alpha_stochastic', {}, 60, -60], ['alpha_stochastic', { ob_level:40, os_level:-30 }, 40, -30], ['stochastic', {}, 80, 20], ['stochastic', { over:90, under:10 }, 90, 10], ['rsi', {}, 70, 30], ['rsi', { over:60, under:45 }, 60, 45]] as const) {
       const s = of(key, more); let n = 0; s.v.forEach((x, i) => { const want = x === null ? 0 : x > over ? 1 : x < under ? -1 : 0; n += +!!want; expect(s.side[i]).toBe(want) }); expect(n, key).toBeGreaterThan(0); expect([s.up![9], s.lo![9]]).toEqual([over, under]) }
@@ -93,5 +99,12 @@ describe('how far back a signal still counts', () => {
     const word = (key: string, n: number, at = 0) => signalWord(key, s, seen(s, 'both', n, at), at);
     expect([0, 1, 2, 5].map(n => word('alpha_volatile', n))).toEqual(['N', 'N', 'Y', 'Y']); expect(word('price_action_buy', 3, 6)).toBe('–');
     const e = { side:s.side, v:[null, -1, -1, -1, 1, 1, 1] as Col } as any; expect([0, 2].map(n => signalWord('alpha_extract', e, seen(e, 'both', n)))).toEqual(['BULL', 'BULL']); expect(signalWord('alpha_extract', e, seen(e, 'both', 0, 3), 3)).toBe('BEAR');
+  });
+});
+
+describe('how far out of its band', () => {
+  it('Absorption against Bollinger Bands: 1 on the band and 0 on its average, also where a band stands beyond zero', () => {
+    const s = (v: Col, by: any) => ({ v, side:new Int8Array(v.length), up:null, lo:null, raw:{}, by }) as any, mid = -10, up = -4, x = 2; expect(timesOut(s([x], { size:[x - mid], limit:[up - mid] }), 0, true)).toBe(2);
+    let lit = 0; for (const [k, way] of [['took_l', 1], ['took_s', -1]] as const) for (const more of [{}, { ref_avg:10, ref_sd:1 }]) { const q = seriesOf('dv_absorption', { ...defaultsOf('dv_absorption'), ref:'Bollinger Bands', ...more }, k, B); q.v.forEach((v, i) => { const t = timesOut(q, i, true); if (v === null || q.raw.up[i] === null) { expect(t).toBeNull(); return } expect(t).toBeCloseTo(Math.max(0, (v - q.raw.mid[i]!) * way) / (q.raw.up[i]! - q.raw.mid[i]!), 9); if (q.side[i]) { lit++; expect(t!).toBeGreaterThan(1) } }) } expect(lit).toBeGreaterThan(5);
   });
 });
