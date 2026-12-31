@@ -349,7 +349,18 @@ def test_a_figure_over_time_is_a_sentence_and_its_table_and_its_indicator_goes_b
     bad, text = call(site, 'measure_over_time', conditions=[{'i': 'I13'}], measure={'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}, rows=1)
     assert not bad and asked(engine, '/v1/said')[0]['body'] == {'conditions': [{'i': 'I13'}], 'measure': {'of': ['BBTN'], 'tell': 'lowest', 'per': 'period'}} and asked(engine, '/v1/said/measure')[0]['body'] == {'ask': ASK, 'measure': parts, 'rows': 1}
     assert text.startswith('Read as: BBTN, RSI (14), below 40\n') and 'BBTN: 24.1 on 14 Dec 2026.\n\nPeriod | Lowest\n10 – 14 Dec | 24.1\n2 more are not shown here.\n\nPrices to 23 Dec.' in text
-    assert 'measure is missing' in call(site, 'measure_over_time', conditions=[{'i': 'I13'}])[1] and "no 'stocks' here" in call(site, 'measure_over_time', measure={'of': ['BBTN']}, stocks={})[1]
+    assert 'measure is missing' in call(site, 'measure_over_time', conditions=[{'i': 'I13'}])[1] and "no 'rank' here" in call(site, 'measure_over_time', measure={'of': ['BBTN']}, rank={})[1]
+
+
+def test_a_figure_over_time_of_every_stock_of_a_kind_is_one_table(site, engine):
+    """EXEC UD1092: measure.by, with which stocks in stocks."""
+    one = {'shape': 'free', 'free': {'by': 'sector', 'cols': [{'over': {'tell': 'share'}}]}}
+    engine.answers['/v1/said'] = (200, {'ask': ASK, 'table': one}, {})
+    engine.answers['/v1/said/measure'] = (200, {'ask': ASK, 'table': one, 'says': 'Highest: Healthcare (29.1%).', 'parts': ['by sector', 'Share of days up'], 'heads': ['sector', 'stocks', '% of days'], 'rows': [['Healthcare', '38 stocks', '29.1%']], 'of': 12, 'notes': [], 'dates': DATES}, {})
+    said = {'conditions': [{'i': 'chg_1d_pct'}], 'stocks': {'value_from': 1}, 'measure': {'tell': 'share', 'by': 'sector'}}
+    bad, text = call(site, 'measure_over_time', **said, rows=1)
+    assert not bad and asked(engine, '/v1/said')[0]['body'] == said and asked(engine, '/v1/said/measure')[0]['body'] == {'ask': ASK, 'table': one, 'rows': 1}
+    assert text.startswith('Read as: by sector, Share of days up\n') and 'Highest: Healthcare (29.1%).\n\nsector | stocks | % of days\nHealthcare | 38 stocks | 29.1%\n11 more are not shown here.' in text
 
 
 def test_the_brokers_that_bought_each_stock_most_are_told_by_name(site, engine):

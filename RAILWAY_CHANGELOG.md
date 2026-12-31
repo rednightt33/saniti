@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-31 — EXEC UD1092 on the beta: one table for any rows and columns, and ERRORS M1819 to M1823; `screener-table-beta` `758da1eb`, `edge-bff` `d5a159ee`, both on `48e6e0c8f`
+
+The user: "Ok", to "Boleh saya pasang ke beta?" (asked with what moves, the tests and the way back).
+
+- **Sync:** `origin/main` `7e6bf91a3` (EXEC-AI-TRADER, the engine of the AI trader alone) merged before; the generated files and the engine's tests run again on the merged result.
+- **`screener-table-beta` `758da1eb`** SUCCESS, listening 01:38:57 UTC (CLI upload; it was `44c57266`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 00:35 UTC was in use at once; 143 MB.
+- **`edge-bff` `d5a159ee`** SUCCESS by the push of `main` `7e6bf91a3` → `48e6e0c8f` (it was `407958be` on `8a19a6bda`). `/version` and `/ready` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `407958be` for the page, `44c57266` for the engine, together: the page of before does not know a table of the new kind.
+
 ## 2026-12-31 — EXEC-AI-TRADER, a trade near its stop or target does not call its AI over and over; `ai-trader-engine` `1e3d9e1f`
 
 - **The user's go (2026-12-31 WIB):** "EDGE baru memanggil lagi kalau harga sempat menjauh dua kali jarak itu. ... Ok jalankan itu saja". The live site is untouched.
@@ -41,6 +51,15 @@
 - **Asked after the install** (`verification/terminal_api/alerts/coins_install/exhaustion_ask.log`): the running engine takes the six readings, on HYPE and BTC, and refuses a switch that is a number, nine signs and a share, each with its reason; the same code on the live files and Redis of all 11 coins, 5m and 1h: every one has its signs on the newest closed candle, none of the last 300 holds a sign that cannot be told.
 - **The live site** (`f2f7c047d`) shares the engine and holds no alert; its pages do not name the indicator (lab). `asset-indicator-worker` and `screener-table` are not touched: neither is told of it.
 - **Rollback:** `alert-worker`: its source to `c3bcbef49`, after alerts on Exhaustion are taken away (the older engine calls them unreadable); `edge-bff` `d5bca63b`.
+
+## 2026-12-30 — EXEC UD1089 on the beta: the brokers of each stock by name (ERRORS M1816, M1818); `edge-bff` `cd6b4133`, `screener-table-beta` `44c57266`, both on `428e3a608`
+
+The user: "ok", to "Apakah saya pasang tabel nama broker ke beta sekarang?".
+
+- **`screener-table-beta` `44c57266`** SUCCESS 18:52:57 UTC (CLI upload; it was `f85ee39d`). The engine's fingerprint is unchanged (`f7953d8d`), so the table of 12:07 UTC was in use at once.
+- **`edge-bff` `cd6b4133`** SUCCESS 18:53:59 UTC by the push of `main` `2f1459dd4` → `428e3a608` (it was `06c26020` on `2f1459dd4`, another session's DV20). `/version` read back.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, every other service. No migration, no variable.
+- **Way back:** `06c26020` for the page, `f85ee39d` for the engine; a page of today with the engine before it answers "top 3 broker" with a refusal and everything else as it was.
 
 ## 2026-12-30 — EXEC UD1087 stage 1, UD1084 and ERRORS M1804 to M1817 on the beta: questions over time, what goes on from an answer; `edge-bff` `d5bca63b` on `2c99e039a`, `screener-table-beta` `f85ee39d` on `12f8354dc`
 

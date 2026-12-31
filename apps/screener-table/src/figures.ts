@@ -20,15 +20,15 @@ import { esc, rupiah, spoken } from '../../edge-bff/ai_screener/src/table-words.
 /** stocks of a table, and brokers of each side */
 export const MOST_ROWS = 40, EACH_SIDE = 5;
 /** columns of a table; stocks each told in the sentence above it; stocks whose weekly figure is worked out alone; and what a stock's file costs the person's units (charge.ts) */
-const WIDE = 12, FEW = 4, ALONE = 12, A_FILE = 4;
-/** a column: its head in two lines, the candles it is read on, the unit of its figures; `g`: the head over some columns together, `c`: green and red; `b`: a broker stands in it, its code in the row's `k` */
-export interface Col { h: string; s: string; u: string; tf?: string; g?: string; c?: 1; b?: 1 }
+const WIDE = 12, FEW = 4, ALONE = 12; export const A_FILE = 4;
+/** a column: its head in two lines, the candles it is read on, the unit of its figures; `g`: the head over some columns together, `c`: green and red; `b`: a broker stands in it, its code in the row's `k`; `w`: words or a day in place of a figure, in the row's `k` too, the figure beside it for their order */
+export interface Col { h: string; s: string; u: string; tf?: string; g?: string; c?: 1; b?: 1; w?: 1 }
 export interface Sheet { by?: 'broker'; cols: Col[]; rows: { t: string; name: string; last?: number | null; v: (number | null)[]; /** beside `v`: the broker whose figure it is */ k?: (string | null)[] }[]; /** the brokers in it by their codes */ who?: Record<string, string>; /** stocks there are, where not all are shown */ of: number; /** of brokers: the stock they are of */ stock?: { t: string; name: string; last: number | null }; chart?: Drawing; says: Record<'id' | 'en', string>; next: Record<'id' | 'en', string[]>; notes: string[]; aside?: Aside[] }
 
 const short = (x: number | null) => x === null || !Number.isFinite(x) ? null : Number(x.toPrecision(7)), BN = 1e9, at = (v: number, id: boolean) => id ? rupiah(v).replace(/[.,]/g, x => x === ',' ? '.' : ',') : rupiah(v), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-const over = (r: Range, now: string, id: boolean): string => r.sessions === 1 ? id ? `Pada ${dayT(r.to, true, now)}` : `On ${dayT(r.to, false, now)}` : id ? `Dalam ${r.sessions} hari sampai ${dayT(r.to, true, now)}` : `Over the ${r.sessions} days to ${dayT(r.to, false, now)}`;
+export const over = (r: Range, now: string, id: boolean): string => r.sessions === 1 ? id ? `Pada ${dayT(r.to, true, now)}` : `On ${dayT(r.to, false, now)}` : id ? `Dalam ${r.sessions} hari sampai ${dayT(r.to, true, now)}` : `Over the ${r.sessions} days to ${dayT(r.to, false, now)}`;
 /** "10 days", "1–23 Dec" */
-const lasting = (a: Average, r: Range, now: string) => a.dates ? shortSpan(r, now) : `${r.sessions} ${r.sessions === 1 ? 'day' : 'days'}`;
+export const lasting = (a: Average, r: Range, now: string) => a.dates ? shortSpan(r, now) : `${r.sessions} ${r.sessions === 1 ? 'day' : 'days'}`;
 /** what an average price is asked as, for its chip */
 export const averageT = (a: Average, S: Screener, by = false): string => `Average price${by ? ` by${TYPE[a.who] ? ` ${TYPE[a.who][1]}` : ''} broker${a.clients ? `, ${a.clients.toLowerCase()} clients` : ''}` : `, ${whoseT(a).replace(/^[FDIRMN](?=oreign|omestic|nstitutional|etail|ixed|iche)/, x => x.toLowerCase())}`} (${lasting(a, rangeOf(a, S), S.table.file.meta.price ?? '')})`;
 const HOW = 'Average price: rupiah traded over shares traded, in the regular market', TYPES = 'Institutional, retail, mixed and niche: by the clients a broker mostly has today';
@@ -86,14 +86,14 @@ async function sheet(S: Screener, a: Ask, t: TableAsk): Promise<Sheet> {
   return { cols, rows, of: all.length, ...(tops.length ? { who: whoseB } : {}), says: { id: say(true), en: say(false) }, next, notes, ...(gone.length && a.conds.length ? { aside: gone } : {}) };
 }
 /** a figure of these stocks, by their places. A weekly one of a few stocks is worked out for them alone, not for the market */
-function valuesOf(S: Screener, f: Cond, ks: readonly number[]): Float64Array { try { return S.column({ ...f, op: 'gt', v: 0, v2: null, n: 1 } as Cond).v } catch (e) { if (!(e instanceof Later) || !S.made || ks.length > ALONE || f.with) throw e; const v = new Float64Array(S.n).fill(NaN); for (const k of ks) v[k] = S.alone(e.key, S.stock(k).ticker); return v } }
+export function valuesOf(S: Screener, f: Cond, ks: readonly number[]): Float64Array { try { return S.column({ ...f, op: 'gt', v: 0, v2: null, n: 1 } as Cond).v } catch (e) { if (!(e instanceof Later) || !S.made || ks.length > ALONE || f.with) throw e; const v = new Float64Array(S.n).fill(NaN); for (const k of ks) v[k] = S.alone(e.key, S.stock(k).ticker); return v } }
 /** the newest candle of a week or a month is one that goes on: an RSI of a week with one trading day was told as the week's (ERRORS M1680) */
-const running = (S: Screener, tfs: readonly string[]): string => { const xs = [...new Set(tfs)].filter(tf => tf in LONG), day = (S.table.file.meta.price ?? '') as string; return xs.length && day ? `${xs.map(tf => tf[0].toUpperCase() + tf.slice(1)).join(' and ')} candles: the newest runs to ${dayT(day)} and can change.` : '' };
+export const running = (S: Screener, tfs: readonly string[]): string => { const xs = [...new Set(tfs)].filter(tf => tf in LONG), day = (S.table.file.meta.price ?? '') as string; return xs.length && day ? `${xs.map(tf => tf[0].toUpperCase() + tf.slice(1)).join(' and ')} candles: the newest runs to ${dayT(day)} and can change.` : '' };
 /** so many at a time */
-async function each<T, R>(xs: readonly T[], n: number, get: (x: T) => Promise<R>): Promise<R[]> { const out: R[] = new Array(xs.length); let k = 0; await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => { while (k < xs.length) { const j = k++; out[j] = await get(xs[j]) } })); return out }
-const unitIn = (S: Screener, f: Cond): string => { const i = S.ind(f.i) as any; return f.with ? f.with.how === 'per' ? '×' : unitOf(i, i.f.find((x: any) => x.k === f.f), f.p) : unitOf(i, i.f.find((x: any) => x.k === f.f), f.p) };
+export async function each<T, R>(xs: readonly T[], n: number, get: (x: T) => Promise<R>): Promise<R[]> { const out: R[] = new Array(xs.length); let k = 0; await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => { while (k < xs.length) { const j = k++; out[j] = await get(xs[j]) } })); return out }
+export const unitIn = (S: Screener, f: Cond): string => { const i = S.ind(f.i) as any; return f.with ? f.with.how === 'per' ? '×' : unitOf(i, i.f.find((x: any) => x.k === f.f), f.p) : unitOf(i, i.f.find((x: any) => x.k === f.f), f.p) };
 /** the heads of the figures; two of the same name and settings are told apart by the candles beside them */
-const apart = (S: Screener, fs: readonly Cond[]): { h: string; s: string }[] => fs.map(f => { const i = S.ind(f.i) as any, l = i.f.find((y: any) => y.k === f.f).l as string, x = headOf(f, i, (S.table.file.meta.price ?? '') as string), many = i.f.length > 1, len = x.head.startsWith(l) ? x.head.slice(l.length) : / \d+$/.exec(x.head)?.[0] ?? '' /* the length it is read with, and no number of the name itself ("Distance to high 1") */, name = `${i.s ?? i.h}${len}`, bare = x.head.slice(0, x.head.length - len.length);
+export const apart = (S: Screener, fs: readonly Cond[]): { h: string; s: string }[] => fs.map(f => { const i = S.ind(f.i) as any, l = i.f.find((y: any) => y.k === f.f).l as string, x = headOf(f, i, (S.table.file.meta.price ?? '') as string), many = i.f.length > 1, len = x.head.startsWith(l) ? x.head.slice(l.length) : / \d+$/.exec(x.head)?.[0] ?? '' /* the length it is read with, and no number of the name itself ("Distance to high 1") */, name = `${i.s ?? i.h}${len}`, bare = x.head.slice(0, x.head.length - len.length);
   if (f.with) return { h: 'Difference', s: x.sub }; if (!many || bare === (i.s ?? i.h)) return { h: x.head, s: x.sub }; if (bare === 'Distance in %') return { h: `vs ${name}`, s: x.sub };
   // a name that says it by itself stands alone; else the indicator over it and what is told of it under: "Volume vs SMA 20: Average volume" was cut in the middle, with its timeframe (KS-40)
   return alone(S, l) && l.length <= 24 ? { h: bare, s: x.sub || name } : { h: name, s: [bare, x.sub].filter(Boolean).join(', ') } });
@@ -114,7 +114,7 @@ async function drawn(S: Screener, t: string, ask: TableAsk, vs: (number | null)[
 const unsure = (t: string, o: { ex: string; name: string }, now: string): string => `${t}: no average price. Its ${o.name} of ${dayT(o.ex, false, now)} lies in these days, and the broker data is not yet on the new number of shares.`;
 
 /** the types of brokers in a sentence of each language */
-const TYPE: Record<string, [string, string]> = { Institutions: ['institusi', 'institutional'], Retail: ['ritel', 'retail'], Mixed: ['campuran', 'mixed'], Niche: ['niche', 'niche'] };
+export const TYPE: Record<string, [string, string]> = { Institutions: ['institusi', 'institutional'], Retail: ['ritel', 'retail'], Mixed: ['campuran', 'mixed'], Niche: ['niche', 'niche'] };
 /** the brokers of one stock that bought and sold it most on balance, each with its average prices */
 async function brokers(S: Screener, a: Ask, y: Average, now: string): Promise<Sheet> {
   const t = a.uni.only[0], r = rangeOf(y, S), x = oneOf(S, t), f = await one(S).brokers(t, reach(r, S)), type = TYPE[y.who], o = openIn(f.open, r, now), all = everyBroker(f.rows, r, y.clients, type ? { who: y.who, classes: S.classes() } : undefined).map(b => o ? { ...b, p: { ...b.p, buy: null, sell: null } } : b), names = new Map<string, string>(((S.table.file.meta as any).brokers ?? []).map((b: any) => [b.code, String(b.name ?? '').replace(/(?: and)? Sekuritas(?: Indonesia$)?/i, '')])), net = (b: (typeof all)[number]) => b.p.bought - b.p.sold;

@@ -1635,6 +1635,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1816 | Three brokers asked for by name, a sum without a name shown | KS-44 |
 | M1817 | A ranking by a figure every stock of the list has the same of | KS-21 |
 | M1818 | "Cannot" for a week the broker data does not reach yet: the model told of the gap and not of the way out | KS-26 |
+| M1819 | "Asing lewat YP" told and drawn of all of YP's clients: a setting one of two sources does not know | KS-44, KS-24 |
+| M1820 | "Rp 2,156 triliun": one of the two marks of a number turned to Indonesian | KS-21, KS-07 |
+| M1821 | Two figures of opposite signs held against each other: no answer after 51 s, for "minus" is true of all of them; a condition added to a list refused by its form | KS-44, KS-26 |
+| M1822 | The day's money looked at in one step and booked in a later one: 30 questions at once found it unspent | KS-22 |
+| M1823 | "Paling sering beli" answered with who bought most, without a word | KS-44, KS-21 |
 | M1824 | Exhaustion wrote 0 where nothing could be counted | KS-14, KS-21 |
 | M1825 | A liquidation of eight cents was "unusual" on a quiet coin | KS-14, KS-19 |
 | M1826 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |

@@ -81525,6 +81525,170 @@
    "from": "feature"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/UD1092",
+   "finding_id": "UD1092",
+   "title": "The one table: any rows and columns, changed one thing at a time",
+   "finding": "What no display holds is a plain table (stocks, sectors, days, months, brokers of one stock; up to 12 columns; sum, average, median and the like), and any answer of rows and columns can be gone on from: a column more or less, another group, another way, another order. The displays there were keep their questions.",
+   "fix_commits": [
+    "42c9fefb5",
+    "7d06cca88",
+    "df9160406",
+    "4a097f555",
+    "6c91cbd40"
+   ],
+   "fix_note": "EXEC UD1092",
+   "author_test": "By its author only.",
+   "recheck_action": "Questions of each kind of row and column against the raw data; chains of five changes and more from every kind of answer, in both languages; old questions that were right still answered in their own display with the same figures; 1440, 390 and 360 px and the chat, both themes; the connector: no brokers as rows, no average price, no single day of a named broker.",
+   "evidence": "AI_SCREENER.md section 12, apps/screener-table/tests/free.test.ts"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1819"
+   ],
+   "key": "agent_20261230-parts/M1819",
+   "finding_id": "M1819",
+   "title": "Whose clients are asked about is whose days are told",
+   "finding": "Asked for the days a broker's (or a type of broker's) foreign or domestic clients bought, the calculator told the days of all of its clients, and a chart drew the line of all of them, under the name of the part.",
+   "fix_commits": [
+    "df9160406"
+   ],
+   "fix_note": "ERRORS M1819, Solution",
+   "author_test": "By its author only: tests/measure.test.ts, tests/free.test.ts, and the raw broker files of BBCA.",
+   "recheck_action": "FL11, FL23 and FL56 by foreign and by domestic clients, of one broker and of a type, over time and as a chart, on the page and over a chart, against the raw broker files.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1819"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1820"
+   ],
+   "key": "agent_20261230-parts/M1820",
+   "finding_id": "M1820",
+   "title": "The thousands of an Indonesian sentence",
+   "finding": "\"Rp 2,156 triliun\" in an Indonesian sentence for 2,156 trillion.",
+   "fix_commits": [
+    "42c9fefb5"
+   ],
+   "fix_note": "ERRORS M1820, Solution",
+   "author_test": "By its author only: ai_screener/tests/tables.test.ts.",
+   "recheck_action": "Sentences with figures over 1,000 of each unit, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1820"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1821"
+   ],
+   "key": "agent_20261230-parts/M1821",
+   "finding_id": "M1821",
+   "title": "Two figures of opposite signs by their size; a condition added to a list",
+   "finding": "\"Dan net buy 5D-nya lebih besar dari net sell 20D\" under a list of 35 stocks: \"EDGE tidak dapat menjawab pertanyaan ini\" after 51.2 s and US$ 0.0052.",
+   "fix_commits": [
+    "4a097f555"
+   ],
+   "fix_note": "ERRORS M1821, Solution",
+   "author_test": "By its author only: tests/free.test.ts; 18 of 18 stocks by hand on the figures of 23 December 2026.",
+   "recheck_action": "The user's own conversation on the beta; buying against selling of others, a rise against a fall, both ways round and in English; a condition added to a list, to \"A or B\", to a ranking, to a past day; \"ganti 10 hari\" against \"dan 10 hari juga\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1821"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1822"
+   ],
+   "key": "agent_20261230-parts/M1822",
+   "finding_id": "M1822",
+   "title": "The day's dollars of questions asked at once",
+   "finding": "With US$ 0.02 a day and US$ 0.004 a question thirty questions sent together were all answered.",
+   "fix_commits": [
+    "4a097f555"
+   ],
+   "fix_note": "ERRORS M1822, Solution",
+   "author_test": "By its author only: tests/topics.test.ts.",
+   "recheck_action": "Many questions at once against a small budget, with calls that fail and with calls given up; what is booked goes back to nothing when all are done.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1822"
+  },
+  {
+   "run": "agent_20261230-parts",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1823"
+   ],
+   "key": "agent_20261230-parts/M1823",
+   "finding_id": "M1823",
+   "title": "How often a broker bought, not how much",
+   "finding": "\"Asing lewat broker mana yang paling sering beli BBCA 3 bulan ini?\" was answered with the brokers by how much they bought, without a word.",
+   "fix_commits": [
+    "6c91cbd40"
+   ],
+   "fix_note": "ERRORS M1823, Solution",
+   "author_test": "By its author only: tests/free.test.ts; 46 of 46 brokers of BBCA against the raw broker files.",
+   "recheck_action": "\"Paling sering\", \"konsisten\", \"rajin\", \"most often\" of buying and of selling, for several stocks, with and without days and clients, against the raw files; \"paling banyak\" stays by amount.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1823"
+  },
+  {
    "key": "agents_20261230-exhaustion/A-F1",
    "finding_id": "A-F1",
    "title": "\"Unusual liquidations\" fires on any liquidation, even a few cents",

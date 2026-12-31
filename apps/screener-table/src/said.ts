@@ -16,8 +16,9 @@ import { meaning, thingsOf, type Thing } from './explain.ts';
 import { titleOf, unitIn } from './words.ts';
 import { inForm } from './form.ts';
 import { isOwnFig, type MeasureAsk, type MeasureTold } from './measure.ts';
-import { tableM } from '../../edge-bff/ai_screener/src/measure-words.ts';
+import { cellT, tableM } from '../../edge-bff/ai_screener/src/measure-words.ts';
 import { MEASURE, readMeasure } from './measure-said.ts';
+import { byForm, manyOf } from './free-said.ts';
 
 /* What this caller can do is what the AI Screener can do, and stays so (the user 2026-12-28: "connector ini harus berubah selaras dengan kemampuan AI kita di new screener menjawab"): the form is SCHEMA itself, the rules are the
    parts of the AI Screener's own prompt, the texts are the catalog's. Nothing of them is written here a second time. A new kind of answer is a new entry below (tests/said.test.ts fails without it), and edge-bff's
@@ -76,7 +77,7 @@ function filled(x: unknown, form: any, cat: any, S: Screener, at: string): any {
   const nums = (i?.f ?? []).filter((x: any) => x.kind === 'number'), f = known.f ?? (form === COND_ON ? undefined : (nums.find((x: any) => x.k === i.d) ?? nums[0])?.k) ?? i?.d; return { ...usual(form), ...known, ...(f === undefined ? {} : { f }), ...Object.fromEntries((['minus', 'per'] as const).filter(k => known[k]).map(k => [k, filled(known[k], OTHER, cat, S, `${at}.${k}`)])) };
 }
 export const list = (x: unknown, at: string): unknown[] => { if (x == null) return []; if (!Array.isArray(x)) throw new Refused(at, `${at} must be a list.`); return x };
-export interface Form extends Partial<Pick<GroupAsk, 'by' | 'first' | 'order'>> { ask: Ask; /** the calculator's parts (measure.ts) */ measure?: MeasureAsk; /** the one stock asked about, when there is one */ stock?: string; /** numbers wanted beside the answer, as conditions without a side; `last`: on each of the newest so many candles */ figures?: Seen[] }
+export interface Form extends Partial<Pick<GroupAsk, 'by' | 'first' | 'order'>> { ask: Ask; /** the calculator's parts (measure.ts) */ measure?: MeasureAsk; /** of many stocks: the one table (free.ts) */ table?: TableAsk; /** the one stock asked about, when there is one */ stock?: string; /** numbers wanted beside the answer, as conditions without a side; `last`: on each of the newest so many candles */ figures?: Seen[] }
 type Every = 'week' | 'month'; type Seen = Cond & { last?: number; /** of each week or month of `dates` */ every?: Every; /** of groups (groups.ts) */ how?: string };
 /** A form as the request the pages send. Nothing is screened yet. */
 export function readForm(b: any, cat: any, S: Screener, /** of groups: no condition is every stock */ any = false): Form {
@@ -103,10 +104,28 @@ export function readForm(b: any, cat: any, S: Screener, /** of groups: no condit
 }
 /** a form with `measure`: the same reading as of the AI Screener's own model. A broker by name is told as everywhere (given.ts) */
 function overTime(b: any, cat: any, S: Screener): Form {
-  const odd = Object.keys(b).find(k => b[k] != null && !['conditions', 'logic', 'need', 'measure'].includes(k)); if (odd) throw new Refused(odd, `${odd} has no part in a figure over time. It takes conditions, logic, need and measure; its names stand in measure.of.`); if (!b.measure.of?.length) throw new Refused('measure.of', 'Of which stocks? Write 1 to 10 codes, or "IHSG".');
+  const odd = Object.keys(b).find(k => b[k] != null && !['conditions', 'logic', 'need', 'measure', ...(b.measure.by ? ['stocks'] : [])].includes(k)); if (odd) throw new Refused(odd, `${odd} has no part in a figure over time. It takes conditions, logic, need and measure; its names stand in measure.of${odd === 'stocks' ? ', and which of many in stocks with measure.by "stock"' : ''}.`); if (!b.measure.of?.length && !b.measure.by) throw new Refused('measure.of', 'Of which stocks? Write 1 to 10 codes, or "IHSG"; for each stock of a kind measure.by "stock" and which in stocks.');
+  if (b.measure.by) return ofMany(b, cat, S);
   try { const { ask, measure } = readMeasure({ answer: 'measure', language: 'en', note: '', logic: b.logic ?? 'all', need: b.need ?? 1, conditions: list(b.conditions, 'conditions').map((x, k) => filled(x, COND_ON, cat, S, `conditions[${k}]`)), stocks: {}, rank: null, like: null, question: '', choices: [], missing: [], measure: { figure: null, per: null, which: null, from: null, to: null, against: null, ...b.measure } } as unknown as Said, cat, S, '', { q: '', turns: [], again: false, prompt: '' });
     mayAsk(S, { ask: { ...ask, uni: { only: [...measure.of, ...(measure.against ? [measure.against] : [])] } }, figures: isOwnFig(measure.fig) ? [] : [measure.fig] }); return { ask, measure };
   } catch (e) { if (e instanceof WhichStock) throw new Refused('measure.of', `There is no stock ${e.word}.${e.near.length ? ` Did you mean ${e.near.map(([t, n]) => `${t} (${n})`).join(', ')}?` : ' Look it up by its name.'}`); throw e instanceof Refused ? helped(e, b, cat, S) : e }
+}
+/** The same of many stocks, each a row, or put together by sector, index ...: the one table of the AI Screener (free.ts, EXEC UD1092). The brokers of a stock are not told here one by one: that is top_brokers, three of them */
+function ofMany(b: any, cat: any, S: Screener): Form {
+  if (String(b.measure.by).trim().toLowerCase() === 'broker') throw new Refused('measure.by', 'Which brokers bought or sold a stock most is the tool top_brokers: three of them. The whole list of its brokers is not given out here.');
+  try { const said = { answer: 'measure', language: 'en', note: '', logic: b.logic ?? 'all', need: b.need ?? 1, conditions: list(b.conditions, 'conditions').map((x, k) => filled(x, COND_ON, cat, S, `conditions[${k}]`)), stocks: b.stocks ?? {}, rank: null, like: null, question: '', choices: [], missing: [], measure: { figure: null, per: null, which: null, from: null, to: null, against: null, ...b.measure, of: b.measure.of ?? [] } } as unknown as Said, x = manyOf(said, '', S, cat, ''); if (!x?.table?.free) throw new Refused('measure.by', 'Of a few named stocks leave by out.');
+    mayTable(S, x.ask, x.table); return { ask: x.ask, table: x.table };
+  } catch (e) { throw e instanceof Refused ? helped(byForm(e), b, cat, S) : e }
+}
+/** What of the one table is told here: answers over time alone, a broker by name as everywhere (given.ts); no average price of a broker, and no list of a stock's brokers. Held where it is read and where it is worked out */
+export function mayTable(S: Screener, a: Ask, t: TableAsk): void {
+  const f = t.free; if (!f || f.by === 'broker' || f.held || !f.cols.every(c => 'over' in c)) throw new Refused('measure', 'This tool tells what a figure was over time, of stocks or of their groups.');
+  for (const c of f.cols) if ('over' in c) mayAsk(S, { ask: { ...a, conds: [...a.conds, ...c.over.conds] }, figures: isOwnFig(c.over.fig) ? [] : [c.over.fig], by: f.by === 'stock' ? [] : [f.by] });
+}
+/** the one table as texts */
+export function freeTold(x: any, rows: number) {
+  const d = x.data, cell = (c: any, v: number | null, w: string | null | undefined) => c.w ? w ?? '' : v === null ? '' : c.u === 'days' || c.u === 'times' || c.u === 'stocks' ? `${Number(v.toFixed(1))} ${c.u}` : cellT(v, c.u, !!c.c), own = d.rows.slice(0, rows);
+  return { ask: x.ask, table: x.table, says: x.says.en.replace(/<[^>]+>/g, ''), parts: [...(d.kind ? [`by ${d.kind[0]}`] : []), ...d.figures.map((f: any) => f.text)], heads: [d.kind?.[0] ?? 'stock', ...d.cols.map((c: any) => [c.h, c.s].filter(Boolean).join(', ').toLowerCase())], rows: own.map((r: any) => [r.t || r.name, ...r.v.map((v: number | null, k: number) => cell(d.cols[k], v, r.k?.[k]))]), of: d.of, notes: d.notes, dates: x.dates };
 }
 /** a refusal with the nearest thing there is, so the caller need not ask again: an indicator by the word written in its place, a name of a list by its letters. What the form's own model could also answer ("ask", "cannot") is not for this caller */
 function helped(e: Refused, b: any, cat: any, S: Screener): Refused {
