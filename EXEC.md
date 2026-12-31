@@ -32327,7 +32327,7 @@ Still true and told to the user: a target is told up to five minutes after it wa
 
 **A review of its own code (2026-12-31, `/code-review`, then "Perbaiki 11 temuan"):** eleven faults of what had gone to the beta that day, fixed on the branch in `76af13c48` with a test each (ERRORS M1930 to M1940): a drag cut by a new state; HYPE's charts, Merah's marks and its
 stop where one of the two engines is silent or has just started; "nobody traded the coin" of a feed that stood still; the futures warning (which figures a rule reads, "back" without a figure, a message lost with a failed write); a row nobody can read; a trade lost twice; the risk of a coin in the
-settings window. Not on the beta: that waits for the user's go. The worker and edge-bff go together, the asset-indicator-worker first (its rows name the figures each reads; the edge-bff before it takes that for none).
+settings window. On the beta since 2026-12-31 17:21 UTC (`568c5c0d5`, the user's "Pasang ke beta"; RAILWAY_CHANGELOG.md), tested by its author only. The worker and edge-bff go together, the asset-indicator-worker first (its rows name the figures each reads; the edge-bff before it takes that for none).
 
 Not applied, told to the user: "average win rate per average loss. Paling sedikit 2 kali" (cut off, not sent again): five of the 15 are under 2 (Pantulan funding ETH 1.53, BTC 1.08, RAY 1.91; Tembus 20 hari ETH 1.82; Short bayar ETH 1.77).
 Left for later: a strategy that goes in by a waiting order, or whose stop or target follows a line, is refused with the reason.

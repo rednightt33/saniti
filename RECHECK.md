@@ -357,7 +357,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 68 | 0 | 57 | 11 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 68 | 0 | 68 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -859,17 +859,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `handed_20261231-strategy/M1924` | Twenty coins do not fit the memory of the asset-indicator-worker | `405b84aa0` | beta | M1924 | 0 |
 | `handed_20261231-strategy/M1925` | Two strategies added at the same moment could pass the most rows | `eaf41ea81` | beta | M1925 | 0 |
 | `handed_20261231-strategy/M1926` | The page said another moment, another side or another figure than what happens | `3badf8b66`, `eaf41ea81` | beta | M1926 | 0 |
-| `review_20261231-strategy/M1940` | A drag on the chart was cut when a new state came | `76af13c48` | branch | M1940 | 0 |
-| `review_20261231-strategy/M1930` | No chart of HYPE could be drawn while Merah's engine was silent | `76af13c48` | branch | M1930 | 0 |
-| `review_20261231-strategy/M1931` | An engine that answered without a candle was never told as stopped | `76af13c48` | branch | M1931 | 0 |
-| `review_20261231-strategy/M1932` | Merah's signals were marked as taken back while its engine started | `76af13c48` | branch | M1932 | 0 |
-| `review_20261231-strategy/M1933` | A feed that stood still was told as "nobody traded the coin" | `76af13c48` | branch | M1933 | 0 |
-| `review_20261231-strategy/M1934` | That futures figures stopped could be lost with a failed write | `76af13c48` | branch | M1934 | 0 |
-| `review_20261231-strategy/M1935` | The futures warning did not ask which figures a rule reads | `76af13c48` | branch | M1935 | 0 |
-| `review_20261231-strategy/M1936` | "Futures figures are back" was told when there were none left | `76af13c48` | branch | M1936 | 0 |
-| `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | branch | M1937 | 0 |
-| `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | branch | M1938 | 0 |
-| `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | branch | M1939 | 0 |
+| `review_20261231-strategy/M1940` | A drag on the chart was cut when a new state came | `76af13c48` | beta | M1940 | 0 |
+| `review_20261231-strategy/M1930` | No chart of HYPE could be drawn while Merah's engine was silent | `76af13c48` | beta | M1930 | 0 |
+| `review_20261231-strategy/M1931` | An engine that answered without a candle was never told as stopped | `76af13c48` | beta | M1931 | 0 |
+| `review_20261231-strategy/M1932` | Merah's signals were marked as taken back while its engine started | `76af13c48` | beta | M1932 | 0 |
+| `review_20261231-strategy/M1933` | A feed that stood still was told as "nobody traded the coin" | `76af13c48` | beta | M1933 | 0 |
+| `review_20261231-strategy/M1934` | That futures figures stopped could be lost with a failed write | `76af13c48` | beta | M1934 | 0 |
+| `review_20261231-strategy/M1935` | The futures warning did not ask which figures a rule reads | `76af13c48` | beta | M1935 | 0 |
+| `review_20261231-strategy/M1936` | "Futures figures are back" was told when there were none left | `76af13c48` | beta | M1936 | 0 |
+| `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | beta | M1937 | 0 |
+| `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | beta | M1938 | 0 |
+| `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | beta | M1939 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
