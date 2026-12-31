@@ -9,6 +9,7 @@ of its data, and the theme.
 - Sector Analysis itself, on its made-up data (cd apps/edge-bff/sector && npm run build:fixture), with the bar of its tabs under their words.
 - Broker P&L on its made-up data: its dates in the bar, its notes behind its name, its filters one row (verification/mobile_look/filters_check.mjs has the rest).
 - the Terminal on made-up rows: the chart from edge to edge under the bar, its tools at the foot (verification/mobile_look/terminal_check.mjs has the rest).
+- the AI Screener on invented answers: New question a button of the bar, its history behind its name (test_ai_screener_phone_browser.py has the rest).
 Needs EDGE_TEST_POSTGRES_URL and Playwright with EDGE_TEST_CHROMIUM."""
 import dataclasses
 import datetime
@@ -290,3 +291,49 @@ def test_the_terminal_stands_from_edge_to_edge_with_its_tools_at_the_foot(site, 
         assert errors == []
     finally:
         node.kill()
+
+
+def test_the_ai_screener_has_new_question_in_the_bar_and_its_history_behind_its_name(site):
+    import test_ai_screener_browser as answers
+    if not (ROOT / 'static/ai_screener-app/index.html').is_file():
+        pytest.skip('the AI Screener is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    browser, origin, _ = site
+    for width in (390, 360):
+        page = phone(browser, width)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        owner_signs_in(page, origin)
+        page.locator('.topbar').wait_for()
+
+        def session(route):
+            got = route.fetch()
+            route.fulfill(response=got, json={**got.json(), 'lab_tabs': [{'id': 'ai_screener', 'label': 'AI Screener', 'path': '/ai_screener', 'app': '/ai_screener-app/', 'icon': ['M4 20h16']}]})
+        page.route('**/api/v1/auth/session', session)
+        page.route('**/ai_screener-app/**', answers.serve)
+        page.route('**/api/ai-screener/**', answers.serve)
+        page.route(origin + '/ai_screener', lambda route: route.fulfill(response=route.fetch(url=origin + '/sector')))
+        page.goto(origin + '/ai_screener')
+        page.locator('h1.page-name small i').first.wait_for()
+        f = page.frames[-1]
+        f.locator('.hello').wait_for()
+        f.fill('.cp textarea', 'RSI di bawah 40')
+        f.press('.cp textarea', 'Enter')
+        f.locator('.an .by').wait_for()
+        page.wait_for_timeout(500)
+        shot(page, f'ai_{width}')
+        box, name = page.locator('.topbar').bounding_box(), page.locator('h1.page-name').bounding_box()
+        assert box['height'] == 52 and page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        # what stands in the bar is whole: a date that has no room is not there, never a part of it
+        assert page.evaluate("""() => { const b = document.querySelector('h1.page-name small'), r = b.getBoundingClientRect(); return [...b.children].every(i => { const q = i.getBoundingClientRect(); return i.scrollWidth <= i.clientWidth && (q.right <= r.right + 1 && q.top < r.bottom || q.top >= r.bottom - 1) }) }""")
+        new = page.locator('.top-actions button[aria-label="New question"]')
+        assert new.bounding_box()['x'] >= name['x'] + name['width'] - 1
+        page.locator('h1.page-name > button').tap()
+        assert page.locator('.phone-sheet .sheet-row').all_inner_texts() == ['Open the history'] and 'a typo can be read as something else' in page.locator('.phone-sheet').inner_text()
+        shot(page, f'ai_sheet_{width}')
+        page.locator('.phone-sheet .sheet-row').tap()
+        f.locator('#hist:not([hidden]) .hy-r').first.wait_for()
+        new.tap()
+        f.locator('.hello').wait_for()
+        assert not f.locator('.me').count() and not f.locator('#hist').is_visible()
+        assert errors == []
+        page.close()

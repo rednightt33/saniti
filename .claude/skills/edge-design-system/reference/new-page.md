@@ -36,7 +36,8 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
   (`{path:"/<page>", names:["<page>"], auth:true, title:"<page>"}`) and the switch that renders it; the phone ☰ menu.
 
 - The phone (EXEC-MOBILE-LOOK, the user 2026-12-31): EDGE's bar draws the page's head. The page marks its own head `data-page-head`, imports
-  `shared/phone-head.css` and says its head with `phoneHead` (`shared/phone-head.ts`: what it is, the dates of its data, its buttons); nothing is
+  `shared/phone-head.css` and says its head with `phoneHead` (`shared/phone-head.ts`: what it is, the dates of its data, its buttons, of which the
+  one pressed all the time takes `bar: true` and stands in the bar); nothing is
   added to the shell. A page that says nothing stands in the bar by its name and keeps its own head. Example: `sector/src/app.ts` `renderHead`.
 - Its filters on a phone (stage 2): one call of `phoneFilters` (`shared/phone-filters.ts`) with the bar, what counts as changed and how to reset; the
   bar holds groups `.g` of a `.plab` and a `.seg` or one button. Check: a row in `verification/mobile_look/filters_check.mjs` `PAGES`.

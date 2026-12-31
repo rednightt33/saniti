@@ -478,7 +478,7 @@ addEventListener("message", e => {
    the page's name and the dates of its data, and one tap on the name opens the rest of its head. The page says them itself
    (shared/phone-head.ts: {type:"edge-head", head}), so the shell holds no list of pages; a page that says nothing keeps its own
    head and stands in the bar by its name alone. Read from a frame of this document only, as words, never as markup. */
-const HEAD_ICONS = { date: "navCorp_actions", terminal: "navTerminal", notes: "info", history: "history" };
+const HEAD_ICONS = { date: "navCorp_actions", terminal: "navTerminal", notes: "info", history: "history", new: "plus" };
 const words = (v, most = 200) => typeof v === "string" ? v.slice(0, most) : "";
 const listOf = (v, most) => Array.isArray(v) ? v.slice(0, most).filter(x => x && typeof x === "object") : [];
 let pageHead = null;
@@ -488,7 +488,7 @@ addEventListener("message", e => {
     if (!frame || !h || typeof h !== "object") return;
     pageHead = { frame, tab: frameTab(frame), about: words(h.about, 600), notes: (Array.isArray(h.notes) ? h.notes : []).slice(0, 12).map(n => words(n, 400)).filter(Boolean),
         dates: listOf(h.dates, 6).map(d => ({ name: words(d.name), at: words(d.at), short: words(d.short), tone: ["pos", "warn"].includes(d.tone) ? d.tone : "" })),
-        acts: listOf(h.acts, 8).map(a => ({ id: words(a.id), label: words(a.label), value: words(a.value), icon: HEAD_ICONS[a.icon] || "info", off: a.off === true,
+        acts: listOf(h.acts, 8).map(a => ({ id: words(a.id), label: words(a.label), value: words(a.value), icon: HEAD_ICONS[a.icon] || "info", off: a.off === true, bar: a.bar === true,
             options: listOf(a.options, 400).map(o => ({ id: words(o.id), label: words(o.label), on: o.on === true })) })) };
     if (appView) updateValue(appView, "wsTick", n => n + 1);
 });
@@ -972,6 +972,7 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
                 : element("div", { className: "page-name" }, element("span", null, pageName)),
             element("div", { className: "top-actions" },
                 guest && element(Button, { kind: "primary", onClick: () => go("/login") }, EdgeLabels.auth.login.signInTop),
+                head && head.acts.filter(a => a.bar).map(a => element(IconButton, { key: a.id, icon: a.icon, onClick: () => tellPage(head, a.id), title: a.label })),
                 element(IconButton, { icon: "theme", onClick: toggle, title: `Switch to ${theme === "dark" ? "light" : "dark"} theme` }))),
         /* EXEC-NAV-LEFT (user 2026-11-09: "kita akan pindahkan 4 tersebut ke kiri", menu A: icons only, the name in the
            tooltip): the four pages in a 56 px menu on the left, under the top bar */
@@ -1099,7 +1100,7 @@ function PageSheet({ head, name, close, returnFocusRef }) {
  return element(PhoneSheet, { title: name, description: head.about, close, returnFocusRef },
    head.dates.map(d => element("div", { key: d.name, className: `sheet-date ${d.tone}` }, element("span", null, d.name), element("small", null, d.at))),
    head.notes.map((n, i) => element("p", { key: i, className: "sheet-note" }, n)),
-   head.acts.map(a => element("button", { key: a.id, type: "button", className: "sheet-row", disabled: a.off, onClick: () => a.options.length ? setPick(a.id) : tell(a.id) },
+   head.acts.filter(a => !a.bar).map(a => element("button", { key: a.id, type: "button", className: "sheet-row", disabled: a.off, onClick: () => a.options.length ? setPick(a.id) : tell(a.id) },
      element(Icon, { name: a.icon, size: 18 }), element("span", null, a.label), a.value && element("small", null, a.value))));
 }
 

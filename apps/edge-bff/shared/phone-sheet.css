@@ -1,4 +1,5 @@
-/* shared/phone-sheet.ts: a window from below on a phone; its measures are those of the filters' (shared/phone-filters.css) */
+/* shared/phone-sheet.ts: a window from below on a phone; its measures are those of the filters' (shared/phone-filters.css).
+   A page whose sheets stand in a layer imports it into that layer: outside it the button rule here would win over the page's own buttons in a sheet */
 .ps-veil{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.35)}
 .ps{position:fixed;inset:auto 0 0;z-index:90;display:flex;flex-direction:column;max-height:min(86%,calc(100% - 48px));border-radius:16px 16px 0 0;background:var(--surface);color:var(--text);font-size:14px;outline:0;animation:ps-in .2s cubic-bezier(0,0,.2,1)}
 @keyframes ps-in{from{transform:translateY(102%)}}

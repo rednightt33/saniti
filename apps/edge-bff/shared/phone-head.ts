@@ -11,7 +11,7 @@ import { exampleMode } from './example-view.ts';
 
 export type HeadDate = { name: string; at: string; short: string; tone?: 'pos' | 'warn' };
 /** `icon`: one of the shell's (HEAD_ICONS); `options`: the choices of a button that has some (a date), asked back by their id */
-export type HeadAct = { id: string; label: string; icon: 'date' | 'terminal' | 'notes' | 'history'; value?: string; off?: boolean; options?: { id: string; label: string; on?: boolean }[] };
+export type HeadAct = { id: string; label: string; icon: 'date' | 'terminal' | 'notes' | 'history' | 'new'; value?: string; off?: boolean; /** stands in the bar itself, as its icon: what is pressed all the time (one, for the bar is narrow) */ bar?: true; options?: { id: string; label: string; on?: boolean }[] };
 /** `notes`: what the page says of its data (a short period, an open split), read in full behind the name */
 export type PageHead = { about: string; dates: HeadDate[]; acts: HeadAct[]; notes?: string[] };
 

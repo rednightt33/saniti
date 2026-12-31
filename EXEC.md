@@ -33054,7 +33054,7 @@ memunculkan garis silang, atas-bawah tetap menggulung halaman.
 
 Telegram (hitungan berhenti saat tab ditutup), indikator broker flow, situs live, "Save as preset".
 
-## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, dan tahap 3, Terminal, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
+## EXEC-MOBILE-LOOK — tampilan EDGE di HP: bar atas, menu, judul halaman, filter, Terminal (mockup disetujui dan go user 2026-12-31: "Ok gas"; tahap 1, bar atas dan Sector Analysis, tahap 2, Broker P&L dan Leaderboard, tahap 3, Terminal, dan tahap 4, AI Screener, dibangun di branch `claude/mobile-look-1798704306`; belum dipasang di beta atau live)
 
 **Kata user (2026-12-31).** "Kalau kita akan edit di mobile banyak yang bug dari sisi tampilan"; "sector analysis dulu"; "bagian terminal terlalu sempit"; "border atas doesnt seem useful karna no function at all / yang paling
 penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah broker pnl and leader board filter2nya makan hampir setengah halaman"; "Tidak ada perubahan fungsi. Yang ada hanya perubahan desain dan interaksi";
@@ -33070,7 +33070,7 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 | 1 | Bar atas (menu, logo, EDGE, nama halaman dan tanggal datanya, tema), menu dari kiri, jendela dari bawah; Sector Analysis | dibangun 2026-12-31 di branch |
 | 2 | Broker P&L dan Leaderboard: baris filter, jendela Filters, judul ke bar | dibangun 2026-12-31 di branch (go user: "ok gas lanjut Broker P&L dan Leaderboard") |
 | 3 | Terminal: grafik mentok kiri, bar bawah, nama indikator, daftar dan settings indikator | dibangun 2026-12-31 di branch (go user: "Tahap 3") |
-| 4 | AI Screener | belum |
+| 4 | AI Screener | dibangun 2026-12-31 di branch (go user: "lanjut tahap 4 AI Screener") |
 | 5 | Overview, Watchlist, Radar, Corporate Actions, Pattern Scan, Strategy Monitor; lalu Screener, Alerts, Monitor (belum digambar di mockup) | belum |
 
 ### Tahap 1
@@ -33106,7 +33106,18 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Diuji:** `verification/mobile_look/terminal_check.mjs` (390 dan 360 px, desktop 1440 px, data gagal dimuat, bar dimatikan dan dinyalakan lagi), `tests/test_phone_bar_browser.py` di kerangka asli, dan pemeriksaan Terminal yang lama.
   **Belum:** iPhone sungguhan.
 
+### Tahap 4
+
+- **Layar penuh:** percakapan memakai seluruh layar, tanpa kartu, bingkai dan judul "Ask the Screener". Tabel dari tepi ke tepi: 390 px, sebelumnya 332.
+- **Bar:** New question menjadi tombol + di bar (`HeadAct.bar`, baru di `shared/phone-head.ts`: untuk yang ditekan terus-menerus). Riwayat dan kalimat tentang AI ada di balik nama halaman. Tanggal yang tidak muat di bar tidak ditulis sepotong,
+  hanya ada di balik nama (berlaku untuk semua halaman, `static/index.html` `.page-name small`).
+- **Kotak tanya:** satu baris berisi kolom tulis, tingkat berpikir dan Send; tumbuh mengikuti tulisan, dan garis untuk menarik tingginya tetap ada. Nama model hanya di jendelanya, yang muncul dari bawah.
+- **"Understood as"** tidak ditulis di HP (sesuai mockup), tetap dibacakan pembaca layar.
+- **Berkas sendiri** (`ai_screener/src/phone.ts`, 5 KB), karena skrip utama halaman hampir di batas ukurannya. Kalau berkas itu gagal datang, halaman memakai judul dan tombolnya sendiri.
+- **Diuji:** `tests/test_ai_screener_phone_browser.py` (390 px terang, 360 px gelap, dua belas jenis jawaban), `tests/test_phone_bar_browser.py` di kerangka asli. Gaya khusus iPhone untuk kolom tulis diperiksa dengan memaksanya menyala di Chromium
+  (ukurannya sama). **Belum:** iPhone sungguhan.
+
 ### Menunggu user
 
-- Izin memasang tahap 1, 2 dan 3 ke beta.
+- Izin memasang tahap 1, 2, 3 dan 4 ke beta.
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1876).

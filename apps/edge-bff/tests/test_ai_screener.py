@@ -295,7 +295,7 @@ def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, s
     service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'table', 'ask': ASK, 'table': table, 'data': data}]}, {})
     assert call(app, 'POST', '/ask', {**QUESTION, 'q': 'net asing bank', 'chat': CHAT}, app.h).status_code == 200
     kept, = rows(store)
-    assert '1.5' not in json.dumps(kept['turns']), 'no figure is kept'
+    assert '1.5' not in json.dumps([{k: v for k, v in t.items() if k != 'at'} for t in kept['turns']]), 'no figure is kept'       # a time may read 41.518543
     got, = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns']
     assert got['answer']['kind'] == 'table' and got['n'] is None
     assert service.calls[-1]['body'] == {'turns': [{'kind': 'table', 'ask': ASK, 'table': table}], 'charts': True}
