@@ -25987,6 +25987,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed on the branch; tested by its author only. The runner is free since other sessions' jobs replaced `05a7ee25` (seen 06:44 UTC); two short jobs with this file ended there with their `JOB_EXIT` (`083f4a8c`, `21207fd2`).
 - **Lesson:** a job prints a summary; a table goes out in a few long lines.
 
+### M1873 — A job on the shared runner starts without its extra variables, because the job before was still taking its own off (found 2026-12-31 by its author, on a job of its own; fixed in `FIXCOMMIT`, on the branch)
+
+- **Symptom:** `KeyError: 'INDICATOR_WORKER_KEY'` in a job whose variables had just been set; the same command had run well twice.
+- **Root cause (verified: `run_job.sh`, and the end of the job before within the same minute):** the guard of ERRORS M1501 holds a job back while `DATABASE_URL` is on the runner. The clean-up took that one off first and the extra ones after it, some seconds each: the next job saw the runner free, set its own of the same names, and the rest of the clean-up removed them.
+- **Class:** a mark that says "still at work" must be the last thing to go.
+- **Solution (permanent):** `DATABASE_URL` is taken off last. **Not covered:** two scripts that both find the runner free within the same seconds (M1501, seen afterwards as a replaced deployment).
+- **Verified:** `scripts/tests/test_run_job_guard.py`.
+
 ### M1872 — Some fifty rows of AI strategies on the Setups table end the asset-indicator-worker, which every AI trader reads (found 2026-12-31 by its author on real data, before it was deployed; fixed in `e51366959`, on the branch)
 
 - **Symptom:** a copy of the worker on the real market (`verification/strategy_monitor/ai_setups/live_check`), asked for the entry rules of the AI traders as rows of the Setups table, ended after 51 different rows, and again after each new start: "JavaScript heap out of memory". The 15 rows of UD1120 alone it answered.
