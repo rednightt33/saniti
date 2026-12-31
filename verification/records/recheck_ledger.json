@@ -81694,7 +81694,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The AI Screener and the AI chat in the Terminal's right panel (lab)",
    "tested_out_by": "none",
@@ -81714,6 +81714,34 @@
    "author_test": "By its author only: tests/test_ai_screener_beside_chart.py, the file held back.",
    "recheck_action": "The first question of an opened page over a share and over a coin on a slow line, of each kind of answer; an answer opened again from the history.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1829"
+  },
+  {
+   "run": "agent_20261231-ci",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "Dokumen dan CI",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1830"
+   ],
+   "key": "agent_20261231-ci/M1830",
+   "finding_id": "M1830",
+   "title": "Two red checks of main: a commit made on live alone, a key left in a list",
+   "finding": "\"Record statuses\" and test_every_registry_entry_is_used red on every commit of main since 2026-12-30.",
+   "fix_commits": [
+    "4651a09be",
+    "35ed95c72"
+   ],
+   "fix_note": "ERRORS M1830, Solution",
+   "author_test": "By its author only: tests/test_storage_registry.py; the nine files of the live commit held against main.",
+   "recheck_action": "CI of main: records and edge-bff green; the nine files of f2f7c047d against main once more.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1830"
   },
   {
    "key": "agents_20261230-exhaustion/A-F1",

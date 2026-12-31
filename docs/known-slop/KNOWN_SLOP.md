@@ -1645,6 +1645,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1826 | Exhaustion said more than it had read: "shorts crowded" while most accounts were long | KS-21, KS-45 |
 | M1827 | An alert silent when a sign could not be told just before the mark | KS-45, KS-26 |
 | M1829 | The first answer over a chart without its sentence, the model's line on top, until a file had come | KS-09, KS-24 |
+| M1830 | Two checks of main red for most of a day: a commit made on live alone, a key left in a list | KS-29, KS-31 |
 
 ### Checker findings with no ERRORS entry
 
