@@ -1557,13 +1557,15 @@ def test_the_handover_says_what_the_three_seekers_brought(gateway, database):
 
 
 def test_the_journal_lists_what_no_test_named(gateway, database):
+    """the user 2026-12-31: told as information, also where no Seeker is asked for"""
     t = 'claude-angle'
     with psycopg.connect(database['owner'], autocommit=True) as c:
-        c.execute('INSERT INTO ai_trader.account (trader, must_seek) VALUES (%s, true) ON CONFLICT (trader) DO UPDATE SET must_seek = true', (t,))
+        c.execute('INSERT INTO ai_trader.account (trader, must_statistician) VALUES (%s, true) ON CONFLICT (trader) DO UPDATE SET must_statistician = true, must_seek = false', (t,))
     listed = lambda: says(gateway, 'read_journal', trader=t).split('# NOT TRIED YET')[1].split('\n\n')[0].splitlines()          # noqa: E731
     keys = lambda line: set(re.findall(r'\b[a-z][a-z0-9_]+\b', line.split(': ', 1)[1]))                                        # noqa: E731
     says(gateway, 'register_experiment', trader='claude-1', hypothesis='Another AI looks at the average.', rules='Long above it, out below it.', tickers=[BTC], timeframe='1h', indicators=['sma'])
-    _, nobody, others, frames = listed()
+    head, nobody, others, frames = listed()
+    assert 'for your information: nothing asks you to try them' in head and 'Seeker' not in head and 'Handed over' in says(gateway, 'hand_over', trader=t, saw='A call that ran no Seeker at all.')
     assert 'sma' in keys(others) and 'sma' not in keys(nobody) and 'rsi' in keys(nobody) | keys(others) and frames.startswith('Your tests by timeframe: ') and '1h 0' in frames
     says(gateway, 'register_experiment', trader=t, hypothesis='The strength turns first.', rules='Long above 50, out below it.', tickers=[BTC], timeframe='1h', indicators=['rsi'])
     _, nobody, others, frames = listed()
