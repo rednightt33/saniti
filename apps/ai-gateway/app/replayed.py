@@ -45,7 +45,7 @@ def sums(rows, net):
 # 2027-01-01 (the user: "C", positive and sure enough, without a profit factor: of 1,146 strategies on a coin 21 lacked it alone); it goes on being told
 LEAST_ABOVE = 80
 # the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
-# A verdict is stored with its test: whoever changes these judges the tests again (verification/ai_trader/judged/again.py)
+# A verdict is stored with its test, and what a coin lacks with its count: whoever changes these has both judged again (verification/ai_trader/judged/again.py)
 LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades'
 
 

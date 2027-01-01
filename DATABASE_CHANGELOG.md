@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2027-01-01 — EXEC-AI-TRADER: every stored decision judged again without a profit factor (ERRORS M1984)
+
+- **The user's go:** "C" (RAILWAY_CHANGELOG.md, the same day).
+- **`verification/ai_trader/judged/again.py`** on orc-test-runner, DRYRUN, then APPLY, the same numbers both times. 06:26 UTC, `ai_trader.experiment_coin.verdict`, 27,841 results: 128 unclear to supported, none the other way; now 3,251 supported; no test as a whole moved. 06:28 UTC, `ai_trader.replay.figures -> 'short'` of 219 counts: 112 told anew, the coins that lack something 653 to 630. No migration.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE: the figures of two strategies on the Setups table, and three reasons more for a signal that is not taken (the services that read them: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** "Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas." (2026-12-31).
