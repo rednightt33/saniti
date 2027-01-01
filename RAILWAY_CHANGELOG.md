@@ -1,13 +1,21 @@
 # Railway changelog
 
+## 2027-01-01 — The link "Only the new one" and "setelah itu" of the AI chat put right (ERRORS M2021); `screener-table-beta` `b3ec98a9` on `67fbee098`
+
+- **The user's go:** "Pasang perbaikannya", to "Apakah saya pasang perbaikan ini ke beta?", told that the page and the live site stay as they are and that the records go to `main` with it.
+- **Sync:** `main` as the branch had it, nothing building or waiting. Before it: the engine's 41 suites (473), the type check, the documents.
+- **1. `main` `dfca6bb5d` to `67fbee098`:** the beta's page built nothing (SKIPPED), it stays `5a4703ee` on `dfca6bb5d`. **2. `screener-table-beta` `b3ec98a9`** (CLI upload of `67fbee098`; it was `817a98fe`) SUCCESS, listening 17:04:59 UTC with the table it had (`2026-12-30-dc2a2bfadd6c`, 128 MB). No migration, no variable; the live site (`f2f7c047d`) and `screener-table` are not touched.
+- **Read back:** the press "Hanya yang baru" under the user's own two questions, as the beta had answered them: the break of EMA 26 alone, over all the days, 0.4 s, no call to the model (US$ 0). What "setelah itu" does after a signal was tested on the code alone, not asked of the real model.
+- **Way back:** `817a98fe`.
+
 ## 2027-01-01 — The AI chat goes on from the answers above, says itself whether a question is new, and answers about the days marked with Alt+S (EXEC UD1162, UD1163, UD1164; ERRORS M2018 to M2020); `edge-bff` `5a4703ee` and `screener-table-beta` `817a98fe` on `dfca6bb5d`
 
 - **The user's go:** "Pasang ke beta", to "Apakah saya pasang ke beta sekarang?", asked with the three parts and their 16 fixes, the order (the page, then the engine), the admin alone, and at most 10 paid questions (about US$ 0.02).
 - **Sync:** `main` and `live` as the branch had them, nothing building or waiting. Before it, on the same code: the engine's 41 suites (472), the page's (245), the chat beside a chart in the browser (42), the Terminal's look check and its chat check (95), the connector's and the history's (56), documents and generated files.
 - **1. `main` `bb4ff525b` to `dfca6bb5d`: `edge-bff` `5a4703ee`** (it was `548ca4e8` on `6c40c50a5`) SUCCESS, `/version` read back. **2. `screener-table-beta` `817a98fe`** (CLI upload of `dfca6bb5d`; it was `de0a621d`) SUCCESS, listening 16:48:13 UTC with the table it had (`2026-12-30-dc2a2bfadd6c`, 120 MB). No migration, no variable; the live site (`f2f7c047d`) and `screener-table` are not touched.
 - **Read back with 10 questions to the model (1214, Low, US$ 0.0052):** one call each, none refused, 2.4 to 12.1 s. The two of the user's picture ("remark tradeflow ...", "sekarang hanya remark ketika sebelumnya ...") stand together, the break first, up to 20 days before; "kenapa yang nomor 1 itu naik?" is of that day; a new list is new, "saham yang asing juga beli" narrows it. INDY over S1, B and S2: BK +9.39, BB −16.13 billion in 6 days, as the approved picture; "di S2 saja" is that day, "sejak S1" 32 trading days, "5 hari terakhir" five, without the marks.
-- **Found by it (ERRORS M2021, fixed on the branch in `add995724`, not deployed):** the link "Only the new one" was not there under the user's own two questions.
-- **GitHub's checks of `dfca6bb5d`:** one red of this work, two shared files of the engine's image not in the watch paths of `.railway/railway.ts` (put right on the branch). The live engine's own setting gets them before the next move of `live` (`scripts/engine_lock.py --fill screener-table`): it is asked for then.
+- **Found by it (ERRORS M2021, in the engine since `b3ec98a9`):** the link "Only the new one" was not there under the user's own two questions.
+- **GitHub's checks of `dfca6bb5d`:** one red of this work, two shared files of the engine's image not in the watch paths of `.railway/railway.ts` (put right in `67fbee098`). The live engine's own setting gets them before the next move of `live` (`scripts/engine_lock.py --fill screener-table`): it is asked for then.
 - **Way back:** the page first (`548ca4e8`), then `de0a621d`.
 
 ## 2027-01-01 — The Watchlist on a phone is a compact list (EXEC-MOBILE-LOOK); `edge-bff` `548ca4e8` on `6c40c50a5`
