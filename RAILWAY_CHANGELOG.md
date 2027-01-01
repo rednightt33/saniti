@@ -8,15 +8,31 @@
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
 
-## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`
+## 2027-01-01 — EXEC-AI-TRADER, the sentence of the least figures names the coins it is asked of (ERRORS M1986); `ai-gateway` `24b401bf` on `8e1204c6e`
+
+- **The user's go:** "OK", to "Boleh saya perbaiki kalimat itu di `ai-gateway` dan memasangnya di dev?".
+- **`ai-gateway` `24b401bf`** (it was `59bec29a`), CLI upload of `8e1204c6e`, SUCCESS 07:38 UTC, `/health` ok. Before it: 103, 83 and 82 tests. **Way back:** `59bec29a`.
+
+## 2027-01-01 — EXEC-AI-TRADER, five of the ten AIs rest, and one that rests costs nothing (ERRORS M1985); `ai-trader-engine` `9ac4c3b4` on `48f916343`
+
+- **The user's go:** "saya berencana untuk menghentikan subagent, kecuali claude 8 2 9 3", then "Ok, jalankan semuanya, strategi di Setups biarkan saja", to the plan of five steps.
+- **1. Migration `20270101_100`** (07:10 UTC, DATABASE_CHANGELOG.md): claude-1, 5, 6, 7 and 10 are paused, their three positions closed: PUMP of claude-1 and claude-5 at 07:15 (-0.14 and -0.28 R), LIT of claude-6 at 07:20 (-0.32 R; nobody traded it for ten minutes, so its next candle was waited for). **2. Scheduled tasks (claude.ai, not Railway):** those five are off since 07:10 UTC, their texts as they were. None of them was at work.
+- **3. `ai-trader-engine` `9ac4c3b4`** (it was `5cb6262e`), CLI upload of `48f916343`, SUCCESS 07:11 UTC: no alarm is judged and no strategy counted for an AI that is paused, claude-4 among them. Asked of `asset-indicator-worker` from now on: 90 alarms (218 before) and 87 strategies a day (211). Read back from `/v1/state` at 07:38 UTC: of the 128 alarms of the six that rest none was judged in the last round, of the 90 of the other four every one; no ring, signal, call or entry of the six since 07:10. What goes on: 40 signals of theirs from before are followed to their end, one short read of candles an hour each, the last until 8 January 03:00 UTC.
+- **Measured before** (24 hours until 06:50 UTC, by minute): `asset-indicator-worker` 465 MB on average (p10 392, most 875) and 0.279 of a processor, in the round of the day 657 MB and 0.78 for 33 minutes; `ai-trader-engine` 125 MB, `ai-gateway` 128. Calm minutes stand at 434 MB: what is held is of the 11 coins, not of the AIs. Measured again on 2 January.
+- **Not changed:** the five strategies of the Setups table are copies and go on (8 of their 15 rows come from claude-1 and claude-7): all 15 stood at the candle of 07:30 at 07:38 UTC (`edge_bff.strategy_engine`); the live site; the beta.
+- **Before it:** the suites of the service, 103, 83 and 82.
+- **Way back:** `5cb6262e`; Continue on the page and the scheduled task on, for each.
+
+## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`, `edge-bff` `660e450e` on `9d6688234`
 
 - **The user's go:** "Ok, pasang semuanya", to "Boleh saya pasang perbaikan ini di `ai-trader-engine` dan `ai-gateway` (dev) serta halaman EDGE (beta)?"; then "C", to three ways of asking for proof (C: an average above 0 and sure enough, without a profit factor; it was said that it changes the engine, the gateway and the texts of the AIs).
 - **1.** `ai-trader-engine` `3594a6ed` (it was `b58b6dab`) and `ai-gateway` `fc8ed835` (it was `342dc4fd`), CLI uploads of `3aecaec01`, SUCCESS 06:04 UTC: the four findings. **2.** `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a`, CLI uploads of `cf3fd853b`, SUCCESS 06:22 UTC, `/health` ok: the rule without a profit factor.
 - **3.** The texts of the scheduled tasks of claude-1 to 3 and 5 to 10, 06:24 to 06:26 UTC: what was sent compared with the files letter for letter. Claude 4, which is off, was left as it is. Claude 5's call of 06:23 began with the text of before; the gateway told it the new rule.
 - **4.** What is stored judged again (DATABASE_CHANGELOG.md, the same day).
-- **Before it:** the suites of the service, 103, 82 and 82, on each of the two.
+- **5. `main` `8e22b3077` to `9d6688234`: `edge-bff` `660e450e`** (it was `3428ac0f` on `8e22b3077`), SUCCESS, `/version` read back 06:47 UTC; the go: "Ok, masukkan ke main dan perbarui beta". The page's sentence for a strategy held back on every coin (M1980); none is now. The live site is not touched.
+- **Before it:** the suites of the service, 103, 82 and 82, on each of the two; the page's 135 and edge-bff's 17 of the AI Trader.
 - **Read back 06:32 UTC from `/v1/state`:** `tembus_20hari_ramai` of claude-1 goes in on BTC again (75 trades, profit factor 1.27); CVX of `long_dua_sisi_disapu` stays held back (1 trade).
-- **Way back:** `b58b6dab` and `342dc4fd`, the texts of `07c359b72`, then `verification/ai_trader/judged/again.py` once more.
+- **Way back:** `b58b6dab`, `342dc4fd` and `3428ac0f`, the texts of `07c359b72`, then `verification/ai_trader/judged/again.py` once more.
 
 ## 2027-01-01 — Trapped Buyers stands in the Indicators window (ERRORS M1979); `edge-bff` `b5988d88` on `48b62210a`
 
