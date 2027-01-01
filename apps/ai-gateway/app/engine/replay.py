@@ -53,7 +53,8 @@ class Replay:
 
     async def held_back(self):
         """after every count, and every minute"""
-        self.desk.held_back = {r['strategy_id']: r['short'] for r in await self.rows(HELD_BACK, {'t': None})}
+        rows = await self.rows(HELD_BACK, {'t': None})
+        self.desk.held_back, self.desk.held_rules = {r['strategy_id']: r['short'] for r in rows}, {(r['trader'], r['name']): r for r in rows}
 
     async def points(self):
         """counts the points an AI asked for and waits for, its own coin first, and once a day those an open trade went in by -> how many"""

@@ -32599,6 +32599,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Syarat bukti tanpa profit factor, dan empat temuan tinjauan kode (user 2027-01-01: "Ok, pasang semuanya"; lalu "C")
+
+- [x] Strategi yang semua koinnya ditahan tidak lagi disebut Draft (ERRORS M1980); koin yang ditahan tetap ditahan saat strateginya disimpan ulang (M1981); peluncuran dinilai dengan hitungan yang cara masuknya sama (M1982); jurnal penuh menyebut nama strategi yang tidak muat (M1983)
+- [x] Pilihan user C: syarat koin adalah rata-rata di atas nol dan cukup yakin (80% dari interval 90% di atas nol, minimal 5 trade). Profit factor 1,3 tidak diminta lagi, tetapi tetap ditampilkan. Dari 1.146 pasangan strategi dan koin, 21 gagal karena itu saja
+- [x] Putusan yang tersimpan dinilai ulang: 128 hasil uji menjadi memenuhi, koin yang ditahan dihitung dengan aturan baru (M1984)
+- [x] Uji 267 lulus; terpasang `5cb6262e` dan `59bec29a` (dev); teks Claude 1-3 dan 5-10 diganti; BTC di `tembus_20hari_ramai` aktif lagi
+- [ ] Halaman beta (kalimat "Launched on no coin now"): menunggu jawaban user
+
 ### Tiga tulisan dan formulir yang menyandung AI (user 2027-01-01: "Ok", untuk ketiga perbaikan di `ai-gateway`)
 
 - [x] Risiko posisi terbuka dihitung dari stop yang berlaku sekarang, angka saat masuk disebut di sampingnya (ERRORS M1957)

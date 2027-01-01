@@ -18,7 +18,7 @@ CAUSES = {'as_planned': 'it went as the idea said', 'luck': 'it won for another 
 LEAST, CHANCE, SHOWN = 8, .01, 12
 MOVED = 25                                                 # and one that went this many places between the entry and the exit has changed
 # what the owner calls passed: the least figures a launch asks for (replayed.unproven), read from what the AI reports of its test, and better than without the signal (the user 2026-12-31: "Ok", to one rule for the label and the launch)
-THREE = f'{replayed.LEAST_SAID}; and more than without the signal'
+TWO = f'{replayed.LEAST_SAID}; and more than without the signal'
 WANTED = 2                                                  # what the owner looks for: an average win so many times the average loss. An aim, no condition (2026-12-30)
 ODD = 5                                                    # a reading in the outer 5% on either side of its own 30 days was unusual
 
@@ -88,21 +88,21 @@ def measured(r):
 
 
 def weak(r):
-    """which of the owner's three figures a rule lacks on a coin, by the very rule a launch is judged by"""
+    """which of the owner's two figures a rule lacks on a coin, by the very rule a launch is judged by"""
     if not r['trades']:
         return ['no trade']
-    net, other, lost = r['average_net_pct'], r['without_signal_pct'], r['win_rate_pct'] < 100
+    net, other = r['average_net_pct'], r['without_signal_pct']
     asked = [w if r['ci_low_pct'] is not None or r['trades'] < replayed.LEAST_CI else 'ci_low_pct is not known: count it from the same trades again' for w in replayed.unproven(measured(r))]
-    return asked + ['average_loss_pct is not known'] * (lost and r['average_loss_pct'] is None and r['ci_low_pct'] is not None) + (['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net <= other))
+    return asked + (['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net <= other))
 
 
 def near(r):
-    """a rule that gained on a coin and lacks one of the three"""
+    """a rule that gained on a coin and lacks one of the two"""
     return bool(r['trades']) and r['average_net_pct'] > 0 and len(weak(r)) == 1
 
 
 def judged(r):
-    """the verdict of a rule on a coin, by the owner's three figures and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
+    """the verdict of a rule on a coin, by the owner's two figures and nothing else (2026-12-29: "Jangan kamu kasih kondisi yang saya nggak pernah setuju"): supported, all of them hold; rejected, it lost or did no better than
     without the signal; unclear, anything between"""
     if not weak(r):
         return 'supported'
@@ -123,7 +123,7 @@ def overall(results):
 def holds_on(verdict, holds, pairs):
     """the verdict in words. A test counts as supported when one rule holds on one coin; of many tried some do by chance, so it is said of how many (the user 2026-12-30: "lolos di 3 dari 33 kombinasi"). `pairs`: rules times coins; none of them
     are kept of the oldest tests"""
-    return f'the three figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
+    return f'the two figures hold on {holds} of {pairs} (a rule on a coin)' if pairs else verdict
 
 
 def payoff(rows):

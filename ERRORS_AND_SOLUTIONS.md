@@ -29585,6 +29585,56 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M1984 — A rule that had changed went on deciding by what was stored under the one before (found 2027-01-01 while it was read back; fixed in `verification/ai_trader/judged/again.py`)
+
+- **Symptom:** with the profit factor gone from the code, BTC of `tembus_20hari_ramai` was still held back for it.
+- **Verified root cause (code, `/v1/state`, the rows):** what a coin lacks is decided when it is counted and stored with the count (`replay.figures -> 'short'`); the engine reads what is stored. A new rule would have held from the next day's count on.
+- **General class:** a decision that is stored and not derived outlives the rule it was made by: here the verdicts of tests and the coins held back; anything kept as "passed" would do the same.
+- **Solution (permanent):** the one script that judges again what is stored does both, by the code in force. It is part of changing the rule (`app/replayed.py` says so where the rule stands).
+- **Covers:** every strategy and test, and any change of `LEAST_*`. **Not:** on which coins a strategy is launched (`launched_on`): that is the AI's to decide.
+- **Status:** FIXED, read back at 06:32 UTC. The engine reads the list again within a minute, later while it counts what an AI waits for.
+- **Lesson:** look for what was stored under a rule before saying that the new one holds.
+
+### M1983 — A full journal left strategies out without naming them (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom:** with 24 launched strategies and a journal at its limit, one of them and the 20 that were only followed were not mentioned at all.
+- **Verified root cause (code, a trial):** `shorter()` cut the section from its end, and with it the list of names that stood there.
+- **General class:** a text that is cut must say what it left out, or its reader takes the rest for the whole.
+- **Solution (permanent):** every strategy that finds no place is named, the launched ones first.
+- **Covers:** every AI; 40 launched and 20 followed were all named. **Not:** sections that are lists of the past: they say how to open the rest.
+- **Status:** FIXED, by `test_a_journal_full_of_rules_gives_way_from_its_least_part`.
+- **Lesson:** a cut keeps the names.
+
+### M1982 — A launch and the count of the day judged two ways of going in (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** a rule whose positions stack could be launched by a point counted one position at a time, and be held back a minute later by its own count, with no datum changed.
+- **Verified root cause (code):** `count_entry` always counts one position per coin; `same_test` leaves `one_at_a_time` out, for what an AI tested itself.
+- **General class:** two answers to one question, each from a count of its own.
+- **Solution (permanent):** a launch takes the counts that go in as the strategy will; where there is none it is refused with the two ways on.
+- **Covers:** every launch. **Not:** an entry of the AI's own, which is one position and is counted as one.
+- **Status:** FIXED, by `test_edge_counts_the_very_way_an_ai_means_to_go_in`.
+- **Lesson:** what decides and what checks read the same count.
+
+### M1981 — A coin that was held back could be bought again for minutes after its strategy was saved (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** a new version of a strategy had none of its coins held back until the next count was kept, which during the round of the day takes up to half an hour.
+- **Verified root cause (code):** the list in the engine's memory went by the number of the version, and each saving gives a new number.
+- **General class:** a guard that is keyed by what an ordinary save replaces.
+- **Solution (permanent):** the engine keeps the list by AI and name with the rule it was counted for, and a version with the same rule is held as the one before.
+- **Covers:** every strategy and coin. **Not:** a changed rule: that one was judged by its own count at its launch.
+- **Status:** FIXED, by `test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before`.
+- **Lesson:** key a guard by what it guards, not by its newest copy.
+
+### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; the service fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** with all its coins held back a launched strategy was told as not launched, so the page said "Draft" and left out why.
+- **Verified root cause (code):** `as_read` gave `launched: false` as soon as no coin was left.
+- **General class:** "none left" told as "never".
+- **Solution (permanent):** `/v1/state` gives `launched: true` with `launched_on: []`; the page says "Launched on no coin now" and why.
+- **Covers:** the page and the copied text. **Not:** the journal, which told it rightly already.
+- **Status:** FIXED, by `test_a_strategy_held_back_on_every_coin_goes_in_nowhere` and the page's `ai.test.ts`.
+- **Lesson:** an empty list and no list are two answers.
+
 ### M1959 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
 
 - **Symptom:** `save_strategy` answered "Extra inputs are not permitted" to `hold_hours` inside `entry`, the very form `count_entry` had just taken.
