@@ -176,7 +176,8 @@
     "[data-a=now]",
     ".tk-eye svg",
     "#res tbody :is(input,.ckb)",
-    "#det .dt-f button"
+    "#det .dt-f button",
+    "[data-a=hdone]"
    ],
    "free_at": [
     ".f-presets",
@@ -187,7 +188,8 @@
     ".qwin",
     "#condList .none button",
     "#det [data-a=closed]",
-    "#res tbody tr"
+    "#res tbody tr",
+    "#res th .hv"
    ]
   },
   "radar": {
@@ -281,7 +283,8 @@
     "[data-a=now]",
     ".tk-eye svg",
     "#res tbody :is(input,.ckb)",
-    "#det .dt-f button"
+    "#det .dt-f button",
+    "[data-a=hdone]"
    ],
    "free_at": [
     ".f-presets",
@@ -292,7 +295,8 @@
     ".qwin",
     "#condList .none button",
     "#det [data-a=closed]",
-    "#res tbody tr"
+    "#res tbody tr",
+    "#res th .hv"
    ]
   },
   "radar": {
