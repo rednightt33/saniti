@@ -114,6 +114,16 @@ def test_a_ci_bullet_or_a_bare_service_name_is_not_a_deploy():
     assert [s for s, _ in bad] == ['beta'], bad                                    # the same words as a deploy bullet
 
 
+def test_a_bullet_that_says_the_page_was_skipped_is_not_its_deploy():
+    """ERRORS M2035: a push of `main` that built an engine alone ("no service built from it (`edge-bff` SKIPPED)") named its
+    commits, and the check took them for the page's."""
+    log = (f'# Railway changelog\n\n## 2027-01-01 — an engine of the beta\n\n- **1. `main` to `{NEW}`:** no service built from it (`edge-bff` SKIPPED). **2. `screener-table-beta`** SUCCESS\n'
+           f'- **Live:** unchanged (`edge-bff-live` stays on `{OLD}`)\n\n## 2026-11-20 — older\n\n- `edge-bff` `{OLD}`\n')
+    assert record_status.deployed_unrecorded({'beta': OLD, 'live': OLD}, log) == []
+    bad = record_status.deployed_unrecorded({'beta': OLD, 'live': OLD}, log.replace('`edge-bff` SKIPPED', '`edge-bff` SUCCESS'))
+    assert [s for s, _ in bad] == ['beta'], bad
+
+
 def test_the_deploy_record_check_catches_a_file_the_changelog_does_not_name():
     log = (f'# Railway changelog\n\n## 2026-11-23 — something on the beta\n\n- **Commit `{NEW}`:** `edge-bff` SUCCESS\n'
            f'- **Live:** unchanged (`edge-bff-live` stays on `{OLD}`)\n\n## 2026-11-20 — older\n\n- `edge-bff` `{OLD}`\n')

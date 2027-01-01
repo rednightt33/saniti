@@ -29660,7 +29660,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M2033 — A question about the period just picked was answered of the marks taken off before it (found 2027-01-01 by the user, with two pictures: "1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S"; fixed in `caf2abe74`, on the branch, not deployed, tested by its author only)
+### M2034 — "rata2 broker yg nyangkut di ptro" took 30 and 34 seconds: the model thought to the end of its room and was asked again (found 2027-01-01 by the user, with a picture: "ini lama juga, kenapa ya coba cek apa karna provider"; open, waits for the user's word, EXEC UD1171)
+
+- **Symptom:** two questions one after the other, "rata2 broker yg nyanfkut di ptro" (34.4 s) and the same spelt right (30.5 s), both "asked twice". The table leads with the loss in rupiah; the average price that was asked for stands third.
+- **Not the provider (the engine's log):** the first letter after 1.1 and 1.2 s, never still for more than 0.43 s, some 250 tokens a second, as in 189 questions before (median 245).
+- **Root cause (verified):** the first call wrote 6,000 tokens, all a reply may have on Low, without a whole answer, which took some 24 s; the second answered with 1,727 and 2,863. The room of 6,000 is from 2026-12-29 (UD1033); the user's "10k token" of UD1161 is not reached on Low, and a call that is cut off is asked again only then.
+- **Why it thinks so long:** the program reads this question itself and hands the model the form of its answer (`holdersForm`), but that form leaves out "rata2" (the loss in rupiah, `n2`, in place of the average price, `n3`, which only "modal" and "average cost" give), and says that what else the question says goes before it; spelt wrong, the question gets no form. Beside it the instructions have five places for these words (Broker P&L, FL39, FL20, the average price, the top brokers on the losing side). That this is what it weighed is suspected, for the thinking is not kept: to be confirmed by the same question after the fix.
+- **How often:** of 189 questions on Low answered in one call, 12 wrote over 3,000 tokens and 4 over 5,000.
+- **General class:** a question the program has read in part, told to the model as if it were whole (KS-44); and a limit that is found out at its end.
+- **Proposed (not built):** (1) every word of a question is in the form handed over, or the form says which is not; the words for an average price in one place; a word one letter off is read as the word. (2) A second call beside the first once it has thought for about 3,000 tokens (12 s) with no answer begun, the first whole one taken. (3) The provider's name in the log of a question.
+
+### M2033 — A question about the period just picked was answered of the marks taken off before it (found 2027-01-01 by the user, with two pictures: "1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S"; fixed in `caf2abe74`, in the beta's engine `screener-table-beta` `38061860` since 2027-01-01, tested by its author only)
 
 - **Its number** was M2022 on the branch (the message of `caf2abe74` says so); `main` took that one.
 - **Symptom:** over BBRI, S1 (14 Oct) and S2 (17 Dec) were asked about, then taken off, and 29 Oct to 30 Dec picked with Alt+B. The same question, "broker yang membeli di yang saya remark?", was answered of S1 and S2 again. Nothing said so but the days over the question.
@@ -29950,6 +29960,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   be told apart, the form stays as it was written.
 - **Risk:** the days are fewer than before the first 20 candles of the data, for what came before them is not known. The engine and the page go together: an older page would read two events as of one day, so the page goes first.
 - **Test:** `tests/one-after.test.ts`: the user's two questions, each way the model may leave the order out, held against both conditions read by themselves and joined by hand; twelve questions in a row; the calculator, the test of the past, a coin; 200 random pairs candle by candle. It found one defect of its own making: "di atas SMA 9" and "di atas SMA 12" were taken for one condition.
+
+### M2035 — The check of the records red on `main` for 45 minutes: a ledger row named the session branch's commit, which `main` never holds (found 2027-01-01 in GitHub's checks of `d14cd2e81`; a records mistake, put right in `43b9a5fde` by another session)
+
+- **Symptom:** job `records`, `test_recheck_ledger.py` "fix commits not in git: ['ebe61bf52']", of the row `feature/UD1165`; green in the session.
+- **Root cause (verified):** this session sends its branch to `main` as one new commit. The row went with it and named the commit of the branch, which the branch's history holds and `main`'s does not; the test, run on the branch, could not see it.
+- **Class:** M598's (a hash of before the copy), here by a squash in place of a cherry-pick; any record written before `main` has the commit it names (the ledger, EXEC, an ERRORS heading).
+- **Solution:** a row, a heading or a changelog line that names a commit goes with the records after the push, when `main` holds that commit; `INDICATOR_BETA_TO_LIVE.md` (mistakes) says so, and the session's own push stops when a ledger row it sends names a commit `main` does not hold. Nothing on a page was touched by it.
+- **A second red of the same check, on `8bc856345` and `ae6375fb6`:** "the newest record of its service names a newer commit". The newest entry says of an engine's push "no service built from it (`edge-bff` SKIPPED)", and `record_status.py` took every bullet that names the page and a commit for a deploy of the page. A
+  mention that says SKIPPED is left out now (`SKIPPED`, `test_a_bullet_that_says_the_page_was_skipped_is_not_its_deploy`).
 
 ### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
 
