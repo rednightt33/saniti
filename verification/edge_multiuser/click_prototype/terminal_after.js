@@ -12,9 +12,14 @@
   html[data-veil=C] .veil{background:repeating-linear-gradient(135deg,rgba(146,64,14,.07) 0 6px,transparent 6px 12px),var(--surface,#fff)} html[data-veil=C] .veil.hist{border-right:1px dashed #f59e0b}
   html[data-veil=C] .veil button{height:26px;padding:0 9px;border:0;border-radius:4px;background:rgb(254 243 199/.95);color:#92400e;font-size:12px;box-shadow:none} html[data-veil=C] .veil .c{display:inline} html[data-veil=C] .veil svg{width:15px;height:15px}
   .veil.narrow span{display:none!important} .veil.slim button{display:none} .veiled{position:relative;overflow:hidden;min-height:150px} .veiled>*:not(.veil){pointer-events:none;user-select:none}
+  /* the brokers' names and figures inside what is open: blurred by the sheet itself, so a redraw never shows them for a moment */
+  :is(#invLegend,.iw-chips,.iw-tg2,.ir-side){position:relative} :is(#invLegend,.iw-chips,.ir-side)>*:not(.veil),.iw-t{filter:blur(6px);pointer-events:none;user-select:none}
+  .iw-tg2>.veil{top:40px} .iw-chips{overflow:hidden} .iw-chips>.veil button{height:22px;padding:0 6px;box-shadow:none} html[data-veil=B] .iw-chips>.veil button{padding:0 10px 0 8px;border-radius:6px;font-size:12px} .iw-chips>.veil svg{width:14px;height:14px}
   #rpRail .rb[data-view=chat]{display:none}</style>`);
   const veil = (cls, b, c) => { const v = document.createElement('div'); v.className = 'veil ' + cls; v.innerHTML = `<button type="button" tabindex="0" aria-label="${b}">${EYE}<span class="b">${b}</span><span class="c">${c}</span></button>`; return v };
   const close = () => { for (const k of CLOSED) { const body = document.querySelector(`#rightScroll .st[data-sec=${k}] .st-body`); if (body && !body.querySelector('.veil')) { body.classList.add('veiled'); body.append(veil('sect', 'Sign in to view', 'Not available')) } } };
+  const inside = () => { for (const q of ['#invLegend', '.iw-chips', '.iw-tg2', '.ir-side']) for (const h of document.querySelectorAll(q)) if (h.childElementCount && !h.querySelector(':scope>.veil')) h.append(veil('in', 'Sign in to view', 'Not available')) };
+  new MutationObserver(inside).observe(document.body, { childList: true, subtree: true }); inside();
   // the chart: a veil from its left edge to the first candle that is shown, over the prices with their events and over the Flow Timeline
   let ctx; const hist = [veil('hist', 'Sign in for earlier history', 'Not available'), veil('hist', 'Sign in for earlier history', 'Not available')];
   const x0 = chart => { const i = ctx.dates.findIndex(d => d >= FROM), ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (i < 1 || !r || i <= r.from) return 0; const w = ts.width(); return Math.max(0, Math.min(w, ts.logicalToCoordinate(Math.min(i, Math.max(0, Math.floor(r.to)))) - ts.options().barSpacing / 2 + (i > r.to ? w : 0))) };

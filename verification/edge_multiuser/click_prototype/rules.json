@@ -55,8 +55,12 @@
     ".gp-backdrop li",
     ".gp-backdrop [data-t]",
     ".veil",
-    ".st:has(.veil) .st-pop",
-    "#rpRail .rb:not([data-view=broker])"
+    ".st:has(.veil.sect) .st-pop",
+    "#rpRail .rb:not([data-view=broker])",
+    ".iw-ctl .seg button",
+    ".iw-ctl select",
+    ".ir-wctl .ir-g:not(.ir-push) button",
+    ".ir-wctl .ir-g:not(.ir-push) select"
    ]
   }
  },

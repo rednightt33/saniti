@@ -19,3 +19,5 @@ class Conn:
 c=Conn(); lo,hi='2025-09-01','2100-01-01'; last=c.execute(A.LAST_SQL,(T,A.RULE)).fetchone()[0]; st=c.execute(A.NEWEST_PICK_SQL,(T,A.RULE)).fetchone()[1]
 new,old=A.parts(T,A.read_rows(c,T,lo,hi),([],[],[]),last,st,lo); k=new['picks']['columns']; g=lambda n:new['picks']['rows'][-1][k.index(n)]; new['status']={'state':'ok','from':g('from'),'sessions':g('sessions'),'followers':len(g('F')),'absorbers':len(g('A')),'window':[g('window_from'),g('window_to')]}; json.dump(new,open(f'{out}/algo_{T}_recent.json','w'),default=str); json.dump(old,open(f'{out}/algo_{T}_older.json','w'),default=str); print('algo',last,st,len(new['days']['d']))
 rows=c.execute(P.EVENTS_SQL,(T,)).fetchall(); ev=[list(r[:-1])+[json.loads(r[-1]) if isinstance(r[-1],str) else r[-1]] for r in rows]; d=P.events_doc(T,P.event_rows(ev)); json.dump(d,open(f'{out}/evdoc_{T}.json','w'),default=str); print('events',len(ev))
+# a visitor's broker rows begin where the shown history begins: no window of them can go further back
+f=f'{out}/bk_{T}.json'; b=json.load(open(f)); b['rows']=[r for r in b['rows'] if r[0]>=lo]; json.dump(b,open(f,'w')); print('broker rows from',lo,len(b['rows']))
