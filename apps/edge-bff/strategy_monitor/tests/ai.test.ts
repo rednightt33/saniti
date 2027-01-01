@@ -99,8 +99,8 @@ describe('words and figures', () => {
   });
   it('on which coins a strategy is launched, and on which its signals are only written down', () => {
     const s = { ...T.strategies[0], status: 'active' as const, launched: true, coins: ['CRYPTO:BTC', 'CRYPTO:ETH', 'CRYPTO:RAY'], launched_on: ['CRYPTO:BTC'] }, every = [...s.coins, 'CRYPTO:LIT'];
-    expect(launchedOn(s, every)).toEqual({ on: 'BTC', not: 'ETH, RAY', off: 2 }); expect(launchedOn({ ...s, coins: null }, every)!.not).toBe('ETH, RAY, LIT'); expect(launchedOn({ ...s, launched_on: null }, every)).toBeNull(); expect(launchedOn({ ...s, launched: false }, every)).toBeNull();
-    expect(strategyText('Claude 1', 'x', s, [])).toContain('launched on BTC, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: null }, [])).toContain('launched, written');
+    expect(launchedOn(s, every)).toEqual({ on: 'BTC', not: 'ETH, RAY', off: 2 }); expect(launchedOn({ ...s, coins: null }, every)!.not).toBe('ETH, RAY, LIT'); expect(launchedOn({ ...s, launched_on: null }, every)).toBeNull(); /* held back on every coin: launched all the same, and it says where not */ expect(launchedOn({ ...s, coins: ['CRYPTO:BTC'], launched_on: [] }, every)).toEqual({ on: 'no coin now', not: 'BTC', off: 1 }); expect(launchedOn({ ...s, launched: false }, every)).toBeNull();
+    expect(strategyText('Claude 1', 'x', s, [])).toContain('launched on BTC, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: null }, [])).toContain('launched, written'); expect(strategyText('Claude 1', 'x', { ...s, launched_on: [] }, [])).toContain('launched on no coin now, written');
   });
   it('an AI\'s names without their underscores, a coin and an indicator in capitals', () => expect(['btc_eth_rebut_ema_1h', 'btc_turun_lewat_sma50_4h', 'long_crush'].map(n => called(n, ['BTC', 'ETH']))).toEqual(['BTC ETH rebut EMA 1h', 'BTC turun lewat SMA 50 4h', 'Long crush']));
   it('the deepest fall from a high', () => { expect(drop([100, 120, 90, 130, 117])).toBeCloseTo(-25, 9); expect(drop([1, 2, 3])).toBe(0) });

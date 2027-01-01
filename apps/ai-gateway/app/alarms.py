@@ -268,7 +268,7 @@ BESIDE_THE_TEST = ('coins', 'risk_pct', 'risks', 'near_stop_pct', 'near_target_p
 # {coin: what it lacks} of every launched strategy (of one AI, or all: t NULL) with a coin that no longer meets the least figures by EDGE's newest count of its rule, also where that is the count of the version before with the same rule. A coin that was
 # never counted is not among them. Whatever changes a count is covered by it, whether an indicator was mended (ERRORS M1929), older data were revised, or the strategy became worse
 _RULE = "{0}.entry - ARRAY['" + "','".join(BESIDE_THE_TEST) + "']"
-HELD_BACK = f'''SELECT s.strategy_id, r.short FROM (SELECT DISTINCT ON (trader, name) * FROM ai_trader.strategy WHERE %(t)s::text IS NULL OR trader = %(t)s ORDER BY trader, name, version DESC) s JOIN ai_trader.account a USING (trader)
+HELD_BACK = f'''SELECT s.strategy_id, s.trader, s.name, s.entry, s.hold_hours, r.short FROM (SELECT DISTINCT ON (trader, name) * FROM ai_trader.strategy WHERE %(t)s::text IS NULL OR trader = %(t)s ORDER BY trader, name, version DESC) s JOIN ai_trader.account a USING (trader)
     CROSS JOIN LATERAL (SELECT r.figures -> 'short' AS short FROM ai_trader.strategy v JOIN ai_trader.replay r USING (strategy_id) WHERE v.trader = s.trader AND v.name = s.name AND {_RULE.format("v")} = {_RULE.format("s")}
         AND v.hold_hours IS NOT DISTINCT FROM s.hold_hours AND r.figures ? 'short' ORDER BY v.version DESC LIMIT 1) r WHERE s.launched AND s.status = 'active' AND a.must_prove AND r.short <> '{{}}'::jsonb'''
 
