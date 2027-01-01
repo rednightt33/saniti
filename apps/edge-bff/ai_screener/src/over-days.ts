@@ -4,6 +4,7 @@
 import '@edge-lab';
 import { everyBar, holdsOn, oneBroker, reader, type Bound, type OnDays, type SeriesDef } from '../../shared/every-bar.ts';
 import { bindAll } from '../../shared/own-bar.ts';
+import { keepOrder, onTheDay, type Turn } from '../../shared/in-order.ts';
 import { holds } from '../../shared/screen-parts.ts';
 import { stateOn, type Limits, type State } from '../../shared/states.ts';
 import { BOARDS, INVESTORS, type FlowRows } from '../../terminal/src/calc/flow.ts';
@@ -12,7 +13,7 @@ import type { BrokerRowsLike } from '../../screener/src/core/flowmetrics.ts';
 /** the same of a coin's chart, in one file with the formulas (over-coin.ts) */
 export { bigCoin, levelsOf, nowOf, overCoin } from './over-coin.ts';
 
-export interface ReadCond { /** its own candles, where the answer stands on others */ tf?: string; id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; /** and on none newer than so many back */ ago?: number; with?: { def: SeriesDef; br: string; /** how large the two are is held together, whatever their signs (ERRORS M1821) */ size?: 1 }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
+export interface ReadCond { /** its own candles, where the answer stands on others */ tf?: string; id: string; def: SeriesDef; br: string; how: OnDays; /** on so many of its newest candles alone */ back?: number; /** and on none newer than so many back */ ago?: number; /** another one came before it (shared/in-order.ts) */ turn?: Turn; with?: { def: SeriesDef; br: string; /** how large the two are is held together, whatever their signs (ERRORS M1821) */ size?: 1 }; /** a state of its indicator in place of a number (EXEC UD1052) */ st?: Marked }
 /** what a state is read by, as the service writes it (apps/screener-table src/marks.ts) */
 export interface Marked { s: State; l: Limits; gap?: SeriesDef; pct?: 1; lo?: SeriesDef; hi?: SeriesDef; up?: SeriesDef; dn?: SeriesDef; meas?: Record<string, unknown>; flow?: 1; plain?: 1 }
 type Bar = ReturnType<typeof everyBar>;
@@ -89,8 +90,8 @@ export function overChart(read: DaysRead, x: ChartData): OverChart | null {
   const N = x.dates.length; if (!N) return null; if (!x.index && read.conds.some(beside) || read.conds.some(c => c.tf && beside(c))) return null;
   const own = frameOf(read, x), frames = new Map<string, ReturnType<typeof frameOf>>(), frame = (tf: string) => { const y = x.more?.[tf]; if (!y?.dates.length) return null; let f = frames.get(tf); if (!f) frames.set(tf, f = frameOf(read, y)); return f }, here = (c: ReadCond): Got | null => { if (!c.tf) return own.one(c); const g = frame(c.tf)?.one(c); return g ? onto(g, x.dates, read.tf, x.more![c.tf]!.dates, c.tf, event(c.how), x.now) : null };
   const got: Got[] = []; for (const c of read.conds) { const g = here(c); if (!g) return null; got.push(g) } const met = got.map(g => g.on), figs = got.map(g => g.fig), sides = got.map(g => g.side), signed = got.findLast(g => g.side)?.signed;
-  const { need, from, to, each } = toldOver(read, met, got.map(g => g.lo), got.map(g => g.hi), N), on: OverChart['on'] = [];
-  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });
+  const lo = got.map(g => g.lo), hi = got.map(g => g.hi), parts = onTheDay(read.parts, keepOrder(met, lo, hi, read.conds.map(c => c.turn))), { need, from, to, each } = toldOver({ ...read, parts }, met, lo, hi, N), on: OverChart['on'] = [];
+  for (let k = from; k <= to; k++) if (parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => { const y = figs[j]?.(k); return [c.id, y === undefined || Number.isNaN(y) ? null : y / c.how.scale] })) });
   let fig: (number | null)[] | undefined; if (read.fig) { const c = read.fig, f = c.tf ? frame(c.tf)?.figure(c) : own.figure(c); if (!f) return null; if (!c.tf) fig = f; else { const at = onto({ on: new Uint8Array(f.length), side: null, fig: k => f[k] ?? NaN, lo: 0, hi: f.length - 1 }, x.dates, read.tf, x.more![c.tf]!.dates, c.tf, false, x.now); fig = Array.from({ length: N }, (_, k) => { const v = at.fig!(k); return Number.isNaN(v) ? null : v }) } }
   return { on, from: Math.min(from, N), to, ...(fig ? { fig } : {}), ...(signed === undefined ? {} : { signed }), ...(each ? { each } : {}) };
 }

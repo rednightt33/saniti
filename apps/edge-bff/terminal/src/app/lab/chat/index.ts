@@ -15,6 +15,8 @@ import { bucketKey, isIntraday, tfText, type Timeframe } from '../../../data/tim
 import { contractOf, SECONDS, startOf } from '../../../data/derivatives';
 import { longer } from './frames';
 import { NONE, alike, wayOf, type Figure, type Two } from '../../../../../shared/alike';
+import { MOST_MARKS, inOrder, type DayMark } from '../../../../../shared/day-marks';
+import { typingIn } from '../../../ui/typing';
 import { level, trend, turns, type Bars } from './geometry';
 import { overlay, type Overlay } from './overlay';
 
@@ -41,9 +43,14 @@ function lineOf(c: Ctx, id: string, pane: any): ((i: number) => number | null) |
   return best && (i => { const z = at(best!.s, i); return z === null ? null : best!.s.priceToCoordinate(z) as number | null });
 }
 const bars = (c: Ctx): Bars => ({ keys:c.dates, H:c.ohlc.map(k => k.high), L:c.ohlc.map(k => k.low), C:c.ohlc.map(k => k.close) }), at = (c: Ctx, i: number) => (isIntraday(tf(c)) ? `${words(c.dates[i])}, ${c.dates[i].slice(11, 16)}` : words(c.dates[i]));
-/** what is on the chart now: on the one in front, and on no other */
+/** the charts there are beside the one in front; the page's own only as it is built now */
+const beside = (c: Ctx | null): Ctx[] => [...new Set([...(main ? [main] : []), ...(gridHooks.all?.() ?? [])])].filter(x => x !== c && (x === main || x.container.ownerDocument !== document) && x.container.isConnected);
+const markedOn = (c: Ctx) => marksOf(c.SYMBOL).map(m => ({ ...m, date:dateOf(m.from) }));
+/** What is on the charts now: the drawings of an answer and the days picked on the one in front, and on no other; the days marked with Alt+S on every chart of their ticker, whichever is in front and with the chat folded too: they are the person's own */
 function paint(): void {
-  const c = front(); if (drawnOn && drawnOn !== c) { over.get(drawnOn)?.off(); over.delete(drawnOn) } drawnOn = c; if (!c) return; const on = !!place?.shown(); layerOf(c).set(shapes); layerOf(c).light(lit); layerOf(c).days(on && picked && picked.t === c.SYMBOL ? picked : null);
+  const c = front(), others = beside(c); if (drawnOn && drawnOn !== c && !others.includes(drawnOn)) { over.get(drawnOn)?.off(); over.delete(drawnOn) } drawnOn = c;
+  for (const x of others) { const ms = markedOn(x), had = over.get(x); if (ms.length) { const o = layerOf(x); if (had) { o.set([]); o.light(null); o.days(null) } o.marks(ms) } else if (had) { had.off(); over.delete(x) } }
+  if (!c) return; const on = !!place?.shown(); layerOf(c).set(shapes); layerOf(c).light(lit); layerOf(c).days(on && picked && picked.t === c.SYMBOL ? picked : null); layerOf(c).marks(markedOn(c));
 }
 
 /* ---- the days: Alt+B is Broker activity's own (app/broker.ts); the chat hears what it picked ---- */
@@ -55,6 +62,33 @@ function hear(c: Ctx): void {
   if (heard.has(c)) return; heard.add(c); let was = '', soon = 0; const told = () => { soon = 0; const now = JSON.stringify(host.kept!()); if (front() === c && now !== was) { was = now; tell() } }; drawer(c)?.manager.on('change', () => { soon ||= requestAnimationFrame(told) }) /* one kept was moved away, or came back */; const select = c.selectRangeOnChart, doc = c.container.ownerDocument;
   c.selectRangeOnChart = (done, cancelled) => { const own = mine; mine = false; select((from, to, candles) => { if (own) { picked = { t:c.SYMBOL, ...(c.M.market && isIntraday(tf(c)) ? { from:candles[0].slice(0, 16), to:candles[1].slice(0, 16) } /* a coin trades through the day: its candles, not their days */ : { from:day(from), to:day(to) }) }; paint(); tell() } done(from, to, candles) }, cancelled) };
   doc.addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB' && !e.repeat && !coinOf(c)) { mine = true; setTimeout(() => { mine = false }) } }, true);
+  c.container.addEventListener('pointermove', e => pointer.set(c, { x:e.clientX, y:e.clientY })); c.container.addEventListener('pointerleave', () => pointer.delete(c));
+  doc.addEventListener('keydown', e => { if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.code !== 'KeyS' || e.repeat || typingIn(e.target) || front() !== c) return; e.preventDefault(); markDay(c) });
+}
+
+/* ---- the days marked with Alt+S (EXEC UD1164; the user 2027-01-01: "seperti fungsi ALT H ... yang mana meremark hanya 1 tanggal"): S1, S2 ... of each ticker, kept in this browser until they are taken off ---- */
+const MARKS = 'aiscrn.marks', MOST_TICKERS = 60; let readAs: string | null = null, held: [string, DayMark[]][] = [];
+function allMarks(): [string, DayMark[]][] {
+  let raw: string | null = null; try { raw = localStorage.getItem(MARKS) } catch { /* storage off: they last as long as the page */ return held } if (raw === readAs) return held; readAs = raw; held = [];
+  try { const at = /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/, xs: unknown = JSON.parse(raw ?? '[]'); if (Array.isArray(xs)) held = xs.flatMap((x): [string, DayMark[]][] => Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1]) ? [[x[0], x[1].filter((m: any) => m && /^S\d{1,2}$/.test(m.n) && at.test(m.from) && at.test(m.to) && m.from <= m.to).map(({ n, from, to }: DayMark) => ({ n, from, to })).slice(0, MOST_MARKS)]] : []) } catch { /* written by something else */ } return held;
+}
+const marksOf = (t: string): DayMark[] => allMarks().find(x => x[0] === t)?.[1] ?? [];
+function putMarks(t: string, xs: DayMark[]): void { held = [...allMarks().filter(x => x[0] !== t), ...(xs.length ? [[t, inOrder(xs)] as [string, DayMark[]]] : [])].slice(-MOST_TICKERS); try { localStorage.setItem(MARKS, readAs = JSON.stringify(held)) } catch { /* storage off */ } paint(); tell() }
+addEventListener('storage', e => { if (e.key === MARKS) { paint(); tell() } }) /* marked in another tab */;
+/** its date as the time axis says it: "10 Nov '26", a candle of a coin with its time */
+const dateOf = (key: string) => key.length > 10 ? `${words(key)} ${key.slice(11, 16)}` : `${words(key)} '${key.slice(2, 4)}`;
+/** where the pointer stands over each chart */
+const pointer = new WeakMap<Ctx, { x: number; y: number }>();
+/** the candle under the pointer, where nothing stands over the chart there; -1 for none */
+function candleAt(c: Ctx): number { const p = pointer.get(c), el = p && c.container.ownerDocument.elementFromPoint(p.x, p.y); if (!p || !el || !c.container.contains(el)) return -1; const i = Math.round((c.chart.timeScale().coordinateToLogical(p.x - c.container.getBoundingClientRect().left - c.chart.priceScale('left').width()) as number | null) ?? NaN); return i >= 0 && i < c.N ? i : -1 }
+/** a word over the chart that goes by itself */
+function hint(c: Ctx, text: string): void { const wrap = c.container.parentElement, doc = c.container.ownerDocument; if (!wrap) return; wrap.querySelector('.rs-hint.said')?.remove(); const h = doc.createElement('div'); h.className = 'rs-hint said'; h.setAttribute('role', 'status'); h.textContent = text; wrap.append(h); setTimeout(() => h.remove(), 3500) }
+/** Alt+S: the day of the candle under the pointer is marked at once, as Alt+H places its line; on a marked one the mark goes. A week's candle is its week, a candle of 5 minutes its whole day (what brokers did is told by the day), a coin's its own time.
+    One press takes off one mark: that of the very candle, else of those whose line stands on it (a month holds several days) the one made last. One that is longer than a candle here is a band over others too, and a candle within it is marked by itself */
+function markDay(c: Ctx): void {
+  const coin = coinOf(c), M = c.M as any; if (!coin && !(M.mode === 'live' && !M.market && !M.fixedIncome && !M.index)) return; const i = candleAt(c); if (i < 0) return; const key = c.dates[i], m = coin && isIntraday(tf(c)) ? { from:key.slice(0, 16), to:key.slice(0, 16) } : { from:day(key), to:day(isIntraday(tf(c)) ? key : c.endDates?.[i] ?? key) };
+  const xs = marksOf(c.SYMBOL), last = (ys: DayMark[]) => ys.reduce<DayMark | undefined>((a, y) => !a || Number(y.n.slice(1)) > Number(a.n.slice(1)) ? y : a, undefined), off = xs.find(x => x.from === m.from && x.to === m.to) ?? last(xs.filter(x => { const at = candleOf(c, x.from, true); return at === i && (x.to === x.from || candleOf(c, x.to) === i) })); if (off) return putMarks(c.SYMBOL, xs.filter(x => x !== off));
+  if (xs.length >= MOST_MARKS) return hint(c, `${MOST_MARKS} days are marked. Take one off first: Alt+S on its line.`); const top = Math.max(0, ...xs.map(x => Number(x.n.slice(1)))), free = top < 99 ? top + 1 : Array.from({ length:99 }, (_, k) => k + 1).find(k => !xs.some(x => x.n === `S${k}`)) /* a name has two figures at most */; putMarks(c.SYMBOL, [...xs, { n:`S${free}`, ...m }]);
 }
 
 /* ---- the indicators shown on it, and the times that were like some of its candles (alike.ts) ---- */
@@ -75,11 +109,12 @@ const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number
 const runs = (began: string | undefined, t: Timeframe): boolean => !!began && (t === 'M' ? Date.UTC(+began.slice(0, 4), +began.slice(5, 7), 1) / 1000 : startOf(began.slice(0, 16)) + (SECONDS[t] ?? (t === 'W' ? 7 : 1) * 86400)) > Date.now() / 1000;
 /** a coin, or another instrument of the asset door, as the chat is told of it */
 const coinOf = (c: Ctx): ChatChart['coin'] => { const M = c.M as any, m = M.market; return M.mode === 'live' && m ? { name:m.unit || m.label, pair:m.label, contract:!!M.perpetual, spot:!!M.perpetual?.spot, clock:m.timezone || 'UTC', live:runs(c.dates[c.N - 1], tf(c)), ...(logoVersion(c.SYMBOL) ? { logo:logoVersion(c.SYMBOL) } : {}) } : undefined };
-const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, stamp:[c.N, c.dates[c.N - 1], c.closes[c.N - 1], c.volume.at(-1)?.value, M.perpetual && coinOf(c) && place?.shown() ? contractOf(c.SYMBOL, t).version : '' /* read for a chat that is seen: a chart alone asks nothing for it */].join(' '), ...(coinOf(c) ? { coin:coinOf(c) } : {}), ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}) } };
+const chartNow = (): ChatChart | null => { const c = front(); if (!c) return null; const t = tf(c), M = c.M as any; return { t:c.SYMBOL, name:labelOf(c.SYMBOL), tf:SCREENER_TF[t] ?? t, tfName:SCREENER_TF[t] ? `1${t}` : tfText(t), to:day(c.endDates?.[c.N - 1] ?? c.dates[c.N - 1] ?? ''), chg:c.N > 1 ? (c.closes[c.N - 1] / c.closes[c.N - 2] - 1) * 100 : 0, idx:M.mode === 'live' && !M.market && !M.fixedIncome && !M.index, stamp:[c.N, c.dates[c.N - 1], c.closes[c.N - 1], c.volume.at(-1)?.value, M.perpetual && coinOf(c) && place?.shown() ? contractOf(c.SYMBOL, t).version : '' /* read for a chat that is seen: a chart alone asks nothing for it */].join(' '), ...(coinOf(c) ? { coin:coinOf(c) } : {}), ...(picked && picked.t === c.SYMBOL ? { days:{ from:picked.from, to:picked.to } } : {}), ...((ms => ms.length ? { marks:ms } : {})(marksOf(c.SYMBOL))) } };
 const host: ChatHost = {
-  chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => { const d = front()?.container.ownerDocument; if (e.key === 'Escape' && !d?.querySelector('.rs-layer')) return /* the chat's own: a menu of it that closes */; if (e.key !== 'Escape' && document.activeElement === frame) { frame?.blur(); window.focus() } /* what it begins hears the keys that follow */ d?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })) },
+  chart:chartNow, go:route => { try { window.parent.postMessage({ type:'edge-nav', route }, location.origin) } catch { /* not in EDGE's frame */ } }, watch:fn => { hearers.add(fn) }, fold:() => place?.fold(), key:e => { const d = front()?.container.ownerDocument; if (e.key === 'Escape' && !d?.querySelector('.rs-layer')) return /* the chat's own: a menu of it that closes */; if (e.key !== 'Escape' && e.code !== 'KeyS' /* a day marked while a question is being typed: its field keeps the focus */ && document.activeElement === frame) { frame?.blur(); window.focus() } /* what it begins hears the keys that follow */ d?.dispatchEvent(new KeyboardEvent('keydown', { key:e.key, code:e.code, altKey:e.altKey, ctrlKey:e.ctrlKey, metaKey:e.metaKey, shiftKey:e.shiftKey, bubbles:true, cancelable:true })) },
   pick:() => { const c = front(); if (!c) return; const d = c.container.ownerDocument, ask = () => { mine = true; c.selectRangeOnChart(() => { /* heard above */ }) }; frame?.blur(); window.focus(); if (coinOf(c)) return ask() /* Alt+B there is Futures & Spot Loaders' own, which adds itself to the chart */; d.dispatchEvent(new KeyboardEvent('keydown', { key:'b', code:'KeyB', altKey:true, bubbles:true })); if (!d.querySelector('.rs-layer')) ask() /* Broker activity is not ready, or holds no broker data */ },
   unpick:() => { picked = null; paint(); tell() },
+  unmark:n => { const c = front(); if (c) putMarks(c.SYMBOL, marksOf(c.SYMBOL).filter(m => m.n !== n)) }, hovers:() => { const c = front(); return !!c && candleAt(c) >= 0 },
   open:t => { const c = front(); if (!c || c.SYMBOL === t) return; const w = c.container.ownerDocument.defaultView as any; if (c === main) pickTicker(t, c.SYMBOL); else w?.__mcChart?.pick(t) },
   levels:xs => { const c = front(); if (!c) return []; const b = bars(c), ss = turns(b); return xs.map((x): Shape => { const l = level(b, x.v, x.tone === 'down', ss); return { id:x.id, kind:'level', v:x.v, tone:x.tone, label:x.label, note:l.touches > 1 ? `turned ${l.touches} times` : l.at < 0 ? '' : `${l.high ? 'peak' : 'bottom'} of ${at(c, l.at)}`, ...(l.lo !== undefined ? { lo:l.lo, hi:l.hi, at:c.dates[l.from!] } : {}) } }) },
   trend:() => { const c = front(); if (!c) return null; const x = trend(bars(c)); return x && { id:'trend', kind:'trend', tone:x.up ? 'up' : 'down', label:x.up ? 'Uptrend, now at' : 'Downtrend, now at', note:`${x.up ? 'bottoms' : 'peaks'} of ${at(c, x.a.i)} and ${at(c, x.b.i)}`, a:{ at:c.dates[x.a.i], v:x.a.v }, b:{ at:c.dates[x.b.i], v:x.b.v }, now:x.now } },
@@ -161,6 +196,7 @@ function open(): void {
 }
 const inFrame = (what: string) => (frame?.contentDocument?.querySelector(`[data-a="${what}"]`) as HTMLElement | null)?.click();
 
+gridHooks.onCharts = () => paint();
 gridHooks.onFront = () => { const c = front(); if (c) hear(c); paint(); tell(); head(); ready() };
 function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.coin?.pair ?? x.name, x.tfName, x.coin?.live ? 'Live' : `data to ${long(x.to)}`].join(' · ') }
 

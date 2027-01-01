@@ -17,7 +17,7 @@ describe('the days an answer is of', () => {
   it('a period over the turn of a year says both years', () => { expect([span('2025-12-23', '2026-01-06'), span('2024-10-09', '2025-04-29', true), span('2026-10-12', '2026-10-23', true)]).toEqual(['23 Dec 2025 – 6 Jan', '9 Okt 2024 – 29 Apr', '12 – 23 Okt']) });
   it('why it fell over the days picked: what they came to, then the big days among them, by fewer times where none moved so much', () => {
     const c = [1000]; for (let k = 1; k < 90; k++) c.push(c[k - 1] * (1 + (k === 80 ? -2.4 : k % 2 ? .5 : -1) / 100)); const x = { dates, o: c, h: c, l: c, c, v: c.map(() => 1) } as any, f = bigFound(x, 4, at({ a: 75, z: 85, picked: true }), true);
-    expect(text(f.say)).toMatch(/^INDY turun \|[\d,]+%\| pada 15 – 25 Des\. \|1 hari besar\| INDY pada 15 – 25 Des: geraknya 3 kali hari biasa atau lebih\. Terbesar 20 Des, turun 2,4%/); expect(text(bigFound(x, 4, at({ a: 75, z: 85, picked: true })).say)).toMatch(/^\|Tidak ada hari besar\|/); expect(text(bigFound(x, 4, at({ a: 61, z: 61, picked: true }), true).say)).toMatch(/Tidak ada hari besar\| di INDY pada 1 Des: geraknya belum pernah 2 kali/);
+    expect(text(f.say)).toMatch(/^INDY turun \|[\d,]+%\| pada 15 – 25 Des\. \|1 hari besar\| INDY pada 15 – 25 Des: geraknya 3 kali hari biasa atau lebih\. Terbesar 20 Des, turun 2,4%/); expect(text(bigFound(x, 4, at({ a: 75, z: 85, picked: true })).say)).toMatch(/^\|Tidak ada hari besar\|/); expect(text(bigFound(x, 4, at({ a: 61, z: 61, picked: true }), true).say)).toMatch(/^\|INDY naik 0,5%\| pada 1 Des, 0,7 kali hari biasa\.$/) /* one day by itself is told whatever it did (EXEC UD1163) */;
   });
 });
 

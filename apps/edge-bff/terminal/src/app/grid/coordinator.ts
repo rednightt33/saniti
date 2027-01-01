@@ -276,7 +276,7 @@ export function startGrid() {
   go();
 
   /* a pop-up of a chart frame stands above the whole page, the grid's lines under it */
-  let rested = false, front: Ctx | null = null;
+  let rested = false, front: Ctx | null = null, built: Ctx[] = [];
   const tick = () => { let up = false;
     if (!pageSeen() && rested) { setTimeout(tick, 250); return }
     rested = !pageSeen();
@@ -285,6 +285,7 @@ export function startGrid() {
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
     readRights(); if (S.active) mirror(); labels(); watch(); hook(); align(); layoutTick();
     const f = ctxOf(S.active); if (f !== front) { front = f; gridHooks.onFront?.() }
+    const cs = charts().flatMap(k => ctxOf(k) ?? []); if (cs.length !== built.length || cs.some((c, k) => c !== built[k])) { built = cs; gridHooks.onCharts?.() }
     setTimeout(tick, 250) };
   setTimeout(tick, 250);
   /* EXEC-REFINE-17DEC RF26: a chart's floating dialog (ui/floatDialog.ts: a settings or alert dialog with no grey layer, so its

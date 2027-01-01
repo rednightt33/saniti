@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { coinFound, figureOf, finerNote, helloCoin, long, readsOn, usd, type Asked } from '../src/beside-coin.ts';
 import type { CoinData } from '../src/over-coin.ts';
+import { bigDays } from '../src/past.ts';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'), N = 60, dates = Array.from({ length: N }, (_, k) => new Date(Date.UTC(2026, 11, 28) + k * 3600e3).toISOString().slice(0, 16)), c = dates.map((_, k) => 100 + k), X: CoinData = { dates, o: c.map(v => v - 1), h: c.map(v => v + 1), l: c.map(v => v - 2), c, v: c.map(() => 5), running: true };
 const price = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), H = { price, levels: (xs: any[]) => xs.map(x => ({ ...x, kind: 'level', note: x.id === 'Support' ? 'turned 2 times' : 'peak of 29 Dec, 04:00' })), trend: () => ({ id: 'trend', kind: 'trend', tone: 'down', label: 'Downtrend, now at', note: 'peaks of 28 Dec, 02:00 and 29 Dec, 04:00', a: { at: dates[2], v: 1 }, b: { at: dates[9], v: 1 }, now: 170 }), chart: () => ({ coin: { clock: 'UTC' } }) } as unknown as Asked['H'];
@@ -21,6 +22,16 @@ describe('support and resistance', () => {
   });
   it('a trend line only where it is asked for, and only on the chart\'s own candles', () => {
     expect(find(r, L(), { trend: true }).shapes.at(-1)!.id).toBe('trend'); expect(text(find(r, L(), { trend: true }).own(null, false))).toMatch(/\|Downtrend\|170\.00\|\+6\.92%\|2 peaks\|/); const f = find(r, L(), { trend: true, own: false }); expect(f.shapes).toHaveLength(2); expect(f.say).toMatch(/Garis tren ditarik di candle chart ini sendiri\.$/); expect(find(r, L(), { trend: true, H: { ...H, trend: () => null } as any }).say).toMatch(/Garis tren belum bisa ditarik/);
+  });
+});
+describe('why it moved on candles that are named or picked (ERRORS M2020)', () => {
+  const M = 200, ds = Array.from({ length: M }, (_, k) => new Date(Date.UTC(2026, 11, 20) + k * 3600e3).toISOString().slice(0, 16)), cs = [1000]; for (let k = 1; k < M; k++) cs.push(cs[k - 1] * (1 + (k === 150 ? -1.6 : k % 2 ? 1 : -1) / 100)); const Y = { dates: ds, o: cs, h: cs, l: cs, c: cs, v: cs.map(() => 5), contract: { lo: cs.map(() => 9000), sh: cs.map(() => 10), fu: cs.map(() => -5e7) } } as unknown as CoinData, /* as over-coin.ts finds them, with what the contract has of each */ bigCoin = (x: any, times: number, _: boolean, a: number, z: number) => ({ times, xs: bigDays(x, times, a, z).map(b => ({ ...b, side: 'Longs', forced: 9000 * x.c[b.k], net1: -5e7 })) }), why = (a: number, z: number, x: object = {}) => find(R({ seek: { big: 2, any: 1, from: ds[a], to: ds[z] }, ...x }), { bigCoin }, { x: Y, at: { a, z, picked: true } as any });
+  it('one candle is told however large it was, with what came with it; its row and its card stand', () => {
+    const f = why(150, 150); expect(text(f.say)).toBe('|BTC turun 1,6%| pada 26 Des 06:00, 1,6 kali jam biasa: long senilai $8,9 juta dilikuidasi dan penjual agresif unggul $50,0 juta.'); expect([f.shapes.length, f.chips, f.rows]).toEqual([1, ['Move of 26 Dec 06:00'], 1]); expect(text(why(150, 150, { language: 'en' }).say)).toMatch(/^\|BTC fell 1\.6%\| on 26 Dec 06:00, 1\.6 times a usual hour: \$8\.9M of longs were liquidated/);
+    expect(text(why(0, 0).say)).toBe('|20 Des 00:00| adalah candle pertama BTC di chart ini.'); expect(text(why(5, 5).say)).toMatch(/^\|BTC (naik|turun) 1,0%\| pada 20 Des 05:00\.$/);
+  });
+  it('several with none so large: what they came to is told first; asked for big candles alone it is as it was', () => {
+    expect(text(why(148, 152).say)).toMatch(/^BTC turun 1,6% pada 26 Des 04:00 – 08:00\. \|Tidak ada jam besar\| di BTC /); expect(text(find(R({ seek: { big: 4 } }), { bigCoin }, { x: Y, at: { a: 148, z: 152, picked: true } as any }).say)).toMatch(/^\|Tidak ada jam besar\| di BTC .*: geraknya belum pernah 4 kali jam biasa\.$/);
   });
 });
 describe('its big candles', () => {

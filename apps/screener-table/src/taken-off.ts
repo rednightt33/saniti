@@ -12,7 +12,7 @@ export function chipsOn(a: Ask, cat: { indicators: any[]; radar: { id: string; n
   return [...w.conds.map(c => ({ text: c.text, form: 'conditions' })), ...(w.rank ? [{ text: w.rank.text, form: 'rank' }] : []), ...(w.topics ?? []).map(t => ({ text: t.text, form: `topics ${t.v}`, more: TOPICS[t.v].id })), ...w.stocks.filter(p => !p.fix).map(p => ({ text: p.text, form: 'stocks' }))];
 }
 /* a word of taking off stands first, politeness aside: "asing buang BBRI" sells, and "tanpa bank" within a question is a condition of it. A column has a way of its own (`columns`, off) */
-const POLITE = String.raw`(?:(?:ok|oke|okay|tolong|coba|please|pls|bisa|can you|now|sekarang|terus|trus|lalu)[ ,]+)*`, OFF = new RegExp(String.raw`^\s*${POLITE}(?:remove|delete|drop|take (?:off|out)|hapus(?:kan)?|buang|hilangkan|hilangin|copot|cabut|lepas(?:kan)?)\s+(?!.*\b(?:kolom|columns?)\b)(.+)$`, 'i');
+const POLITE = String.raw`(?:(?:ok|oke|okay|tolong|coba|please|pls|bisa|can you|now|sekarang|terus|trus|lalu)[ ,]+)*`, OFF = new RegExp(String.raw`^\s*${POLITE}(?:remove|delete|drop|take (?:off|out)|hapus(?:kan)?|hilangkan|hilangin|copot|cabut)\s+(?!.*\b(?:kolom|columns?)\b)(.+)$`, 'i');
 const FILLER = new Set('the a filter filters syarat syaratnya kondisi condition conditions topik topic yang yg itu ini that dong ya aja saja please from dari screen indikator indicator deh nya all semua'.split(' '));
 const wordsOf = (x: string): string[] => (x.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).map(w => w.length > 3 ? w.replace(/s$/, '') : w);
 /** the chips a question takes off, by the words of each thing it names; `whole` where it names nothing else. null where it takes nothing off that stands there by name */

@@ -46,6 +46,10 @@ def turn_of(question, answer):
     turn = {'q': ' '.join(question.split())[:600], 'kind': answer['kind'], 'language': 'en' if answer.get('language') == 'en' else 'id'}
     if isinstance(answer.get('note'), str) and answer['note']:
         turn['note'] = answer['note'][:300]              # a part of the question that is not in the data stays said (ERRORS M1510)
+    if type(answer.get('above')) is int and 0 <= answer['above'] < 10_000:      # which answer above it went on from, 0 for none, and the link to the other reading beside its chips (EXEC UD1163)
+        turn['above'] = answer['above']
+        if isinstance(answer.get('other'), dict):
+            turn['other'] = {k: str(answer['other'].get(k) or '')[:60] for k in ('t', 'id', 'en')}
     if answer['kind'] in WORDS:                          # a question that found nothing is the person's to find again as well (ERRORS M1595)
         turn['said'] = {k: clipped(answer.get(k)) for k in WORDS[answer['kind']] if k in answer}
         if answer['kind'] == 'explain' and isinstance(answer.get('own'), dict) and isinstance(answer['own'].get('of'), dict):
@@ -71,7 +75,7 @@ def turn_of(question, answer):
         if isinstance(answer.get('term'), dict):
             turn['term'] = {k: v for k, v in answer['term'].items() if k in ('w', 'at', 'i', 'near', 'st', 'n')}       # a trader's word and the indicator it was taken for (UD1052)
         if isinstance(answer.get('seek'), dict):
-            turn['seek'] = {k: v for k, v in answer['seek'].items() if k in ('big', 'named', 'who', 'test', 'levels', 'now')}       # its big days, a broker's trail, or what came after: worked out on that chart (stage 2); a coin's levels and figures too (UD1045)
+            turn['seek'] = {k: v for k, v in answer['seek'].items() if k in ('big', 'any', 'from', 'to', 'named', 'who', 'test', 'levels', 'now')}       # its big days, a broker's trail, or what came after: worked out on that chart (stage 2); a coin's levels and figures too (UD1045)
         return turn
     found, like = answer.get('answer') or {}, (answer.get('words') or {}).get('like') or {}
     rows = [r for r in found.get('rows') or [] if r.get('t') != like.get('t')]

@@ -28,8 +28,8 @@ export interface LayoutGridHook {
 export const gridHooks: { boot?: () => void; life?: (ctx: Ctx) => void;
   /** the chart in front of several, the page's own or a frame's; `onFront` hears each change of it (another chart chosen, or one of them built again) */
   front?: () => Ctx | null; onFront?: () => void;
-  /** every chart of the page that is built, the one in front too */
-  all?: () => Ctx[];
+  /** every chart of the page that is built, the one in front too; `onCharts` hears that one of them was built, built again or taken away */
+  all?: () => Ctx[]; onCharts?: () => void;
   cell?: () => boolean; layoutGrid?: LayoutGridHook;
   /** this build of the page runs on the grid's own value of the setting (a new chart's timeframe), which nobody chose;
       answered once, for the first build after it was set */
