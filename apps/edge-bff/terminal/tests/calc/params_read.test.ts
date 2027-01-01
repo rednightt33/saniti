@@ -26,7 +26,7 @@ const changes = (r: any, q: any): boolean => {
 };
 describe('every offered parameter of a price indicator changes the answer', () => {
   for (const r of REG) { if (!F[r.key]) continue;
-    const asked = readParams<any>(r.key, r.params).filter(q => !['fixed', 'types'].includes(q.type) && !ELSEWHERE[r.key]?.test(q.k));
+    const asked = readParams<any>(r.key, r.params).filter(q => !q.drawn /* how it is drawn: the formula does not take it */ && !['fixed', 'types'].includes(q.type) && !ELSEWHERE[r.key]?.test(q.k));
     if (asked.length) it(`${r.id} ${r.name}`, () => { for (const q of asked) expect(changes(r, q), `${r.id} ${q.k}`).toBe(true) }) }
   it('the parameters left out are read by no formula, and each is in the registry', () => {
     for (const [key, ks] of Object.entries(UNREAD_PARAMS)) { const r = REG.find(x => x.key === key); expect(r).toBeTruthy();

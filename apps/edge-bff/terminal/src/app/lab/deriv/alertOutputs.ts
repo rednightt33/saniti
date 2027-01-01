@@ -3,7 +3,7 @@
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
 import { BANDS, lineOver, trapDays, PUBLISHED_DAYS } from './formulas';
 import { asked, markOf } from './exhaustion';
-import { BREAK_ON } from './breakout';
+import { BREAK_ON, endedAt, retestAt } from './breakout';
 import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
 import { BREAK_SHARE_ON } from '../shares/breakout';
 import SHARES from '../shares/registry.json' with { type:'json' };
@@ -53,12 +53,12 @@ const tired = (can?: (p: P) => number): AlertOut[] => [ran('mark_b', 'New buyer 
 /** Breakout Quality: what happens to a breakout, each an event of the candle on which it is known (the pane says it on that very candle). A strong one is counted on the breakout's own candle; the others are
     told by the prices alone, so they are read without the supports (`light`) and wait for no figure of the contract. `can`: how many supports can be counted with these settings */
 const ALONE: P = { ...Object.fromEntries(BREAK_ON.map(k => [k, false])), fund:false };
-const breaks = (can: (p: P) => number): AlertOut[] => [[1, 'up'], [-1, 'dn']].flatMap(([side, k]) => { const way = side === 1 ? 'up' : 'down', on = (label: string, name: string, at: (o: O, i: number, p: P) => boolean, more: Partial<AlertOut> = { light:ALONE }): AlertOut => ({ k:`${name}_${k}`, label, unit:'flag', kind:'event', from:(o, p) => o.bar.map((v, i) => v === null ? null : +at(o, i, p)), ...more });
-  const mine = (o: O, i: number) => o.side[i] === side, ended = (o: O, i: number, how: number) => o.state[i] === how && mine(o, i) || o.was[i] === how && o.was_s[i] === side;
+const breaks = (can: (p: P) => number): AlertOut[] => ([[1, 'up'], [-1, 'dn']] as [number, string][]).flatMap(([side, k]) => { const way = side === 1 ? 'up' : 'down', on = (label: string, name: string, at: (o: O, i: number, p: P) => boolean, more: Partial<AlertOut> = { light:ALONE }): AlertOut => ({ k:`${name}_${k}`, label, unit:'flag', kind:'event', from:(o, p) => o.bar.map((v, i) => v === null ? null : +at(o, i, p)), ...more });
+  const mine = (o: O, i: number) => o.side[i] === side, ended = (o: O, i: number, how: number) => endedAt(o, i, side, how);
   return [on(`New breakout ${way}`, 'new', (o, i) => o.dot[i] !== null && mine(o, i)),
     on(`New strong breakout ${way}`, 'strong', (o, i, p) => o.dot[i] !== null && mine(o, i) && Math.abs(o.bar[i]!) >= markOf(p), { refusal:p => can(p) >= markOf(p) ? null : `can count ${can(p)} of its supports with these settings and is strong from ${markOf(p)}, so this could never ring: switch more supports on, or lower the number` }),
     on(`Breakout ${way} held`, 'held', (o, i) => ended(o, i, 1)), on(`Breakout ${way} failed`, 'failed', (o, i) => ended(o, i, -1)),
-    on(`Retest held after a breakout ${way}`, 'retest', (o, i) => o.re[i] === 1 && o.re_s[i] === side && !(o.re[i - 1] === 1 && o.re_i[i - 1] === o.re_i[i]), { light:ALONE, when:p => p.retest !== false })] });
+    on(`Retest held after a breakout ${way}`, 'retest', (o, i) => retestAt(o, i, side), { light:ALONE, when:p => p.retest !== false })] });
 /* the indicators of a share's flow that are on the beta alone (lab/shares). What reads the day's broker files and HAKA/HAKI (`day`) is told once those are published, for their day; the rest at the close */
 const nobody = (p: P): boolean => p.scope === 'selected' ? !p.brokers?.length : p.scope === 'all' && (p.investors ?? ['', '']).length > 1;
 /** how many of a share's signs or supports can be counted: the brokers' own is never known of no broker, nor of all of them (every purchase is a sale) */

@@ -87253,6 +87253,58 @@
     "3077e4737"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1987",
+   "finding_id": "M1987",
+   "title": "A level of Breakout Quality was drawn from a later candle than the swing it stands on",
+   "errors": [
+    "M1987"
+   ],
+   "finding": "With the level \"V2 Structure\" the line of a broken resistance or support begins some candles to the right of its peak or bottom (BBRI, 15 minutes): 62 of 283 lines on nine daily series, by up to 28 candles.",
+   "fix_note": "ERRORS M1987, Solution",
+   "author_test": "By its author only: tests/calc/breakout.test.ts, tests/calc/alpha_price_structure_v3.test.ts, the count on nine real series before and after.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1987",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "7fd6400cc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1160",
+   "finding_id": "UD1160",
+   "title": "EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener",
+   "errors": [],
+   "finding": "Check what EXEC UD1160 says: the swings and breaks are V2's; held after 5 candles without a close back inside, failed with the first one, the retest within 20 candles; the drawing keeps clear of candles, words and the legend on a computer and a phone; the title's sentence on any candle; the settings that only draw change no alert; the alerts ring on the candle the chart shows, on every timeframe; the Screener's nine filters on daily and intraday candles and the words that find them, for shares and coins.",
+   "fix_note": "EXEC UD1160",
+   "author_test": "By its author only: `tests/calc/alpha_price_structure_v3.test.ts`, `apps/alert-worker/tests/coins.test.ts`, the 36 test files of `apps/screener-table`, `derivatives_check.mjs` path 30, and the pictures of the mock-up compared to the pixel.",
+   "recheck_action": "Count the breaks, the retests and the structure of one share and one coin from their candles; make its alerts and read when they ring; ask the Screener for what held, failed or was retested and look at a stock it names.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1160",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "7fd6400cc"
+   ],
+   "from": "feature"
   }
  ]
 }

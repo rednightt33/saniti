@@ -98,6 +98,10 @@
       "sma",
       "upper",
       "lower"
+    ],
+    "I69": [
+      "swing_high",
+      "swing_low"
     ]
   }
 }
