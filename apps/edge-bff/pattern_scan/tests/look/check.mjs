@@ -1277,8 +1277,8 @@ await step('S3 a timeframe the publication does not serve (CP76): the Screen scr
 });
 await step('S4 the service down at the first screen: the page says so and how to go on', async () => {
   await open(1440, 'light', { set: 'fail=1', expect: [/status of 503/] });
-  must(/did not answer/.test(await page.locator('#tF').innerText()) && /Press Screen to try again/.test(await page.locator('#tF').innerText()), 'no message in the table');
-  must(/did not answer/.test(await page.locator('#cMsg').innerText()), 'no message in the chart');
+  must(/did not answer/.test(await page.locator('#tF').innerText()) && await page.locator('#tF [data-again]').isVisible(), 'no message in the table');
+  must(/did not answer/.test(await page.locator('#cMsg').innerText()) && await page.locator('#cMsg [data-again]').isVisible(), 'no message in the chart');
 });
 
 for (const s of done) console.log(s);

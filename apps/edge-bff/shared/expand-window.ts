@@ -57,7 +57,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
     + `<button class="iconbtn sm xw-x" type="button" aria-label="${esc(o.closeLabel || 'Close')}" title="${esc(o.closeLabel || 'Close')} (Esc)">${X_ICON}</button></div><div class="xw-b"></div>`;
   document.body.append(bd, el);
   const head = el.querySelector('.xw-h') as HTMLElement, body = el.querySelector('.xw-b') as HTMLElement, tools = el.querySelector('.xw-tools') as HTMLElement;
-  const phone = () => innerWidth < 640;
+  const phone = () => innerWidth < 640 || matchMedia('(pointer:coarse) and (max-height:480px)').matches;      // upright, or lying
   const place = (w: number, h: number) => {
     if (phone()) { el.classList.add('xw-full'); el.style.cssText = ''; return }
     el.classList.remove('xw-full');

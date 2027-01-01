@@ -1032,3 +1032,4 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 html[data-box] .menu.pf-win>:is(button,a){min-height:44px}
 /* a small control takes a finger's width around it (finding 15); nothing looks different */
 html[data-box] :is(button.x,.xinfo,.fchip.more){position:relative}html[data-box] :is(button.x,.xinfo,.fchip.more)::after{content:"";position:absolute;inset:-11px -9px;opacity:0;border:0;background:none}
+@media (max-height:480px){#cw{padding:0}#cw .qwin{min-width:0;min-height:0;width:100%;height:100%;max-width:100%;max-height:100%;border-radius:0;resize:none}#cw .qwin-h{padding:8px 16px 6px}#cw .qwin-h small{display:none}}

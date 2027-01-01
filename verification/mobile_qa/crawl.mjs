@@ -108,12 +108,13 @@ async function field(path, inBox) {
     const q = await h.evaluate(e => __QA.reach(e)); if (q.f !== 'ok') { out({ ...o, bad: 'UNREACHABLE', note: q.f }); return } await h.selectOption(v[1]).catch(() => {}); await rest(350); const now = await h.evaluate(e => e.isConnected ? e.value : null).catch(() => null); out({ ...o, typed: true, bad: now !== null && now !== v[1] ? 'NOT CHOSEN' : errs.length ? 'SCRIPT ERROR' : undefined, note: errs[0] }); if (now !== null) await h.selectOption(v[0]).catch(() => {}); await rest(200); return }
   if (/range|color|file|date/.test(o.type)) { const q = await h.evaluate(e => __QA.reach(e)); out({ ...o, only: 'in reach', bad: q.f === 'ok' ? undefined : 'UNREACHABLE', note: q.f === 'ok' ? '' : q.f }); return }
   const q = await h.evaluate(e => __QA.reach(e)); if (q.f !== 'ok') { out({ ...o, bad: 'UNREACHABLE', note: q.f }); return }
-  await page.touchscreen.tap(q.x, q.y + BAR); await rest(250); const on = await f.evaluate(e => document.activeElement === e || !e.isConnected, h).catch(() => false); if (!on) { out({ ...o, bad: 'NO CURSOR', note: await f.evaluate(() => document.activeElement?.className ?? '') }); return }
+  await page.touchscreen.tap(q.x, q.y + BAR); await rest(250); const on = await f.evaluate(e => document.activeElement === e || !e.isConnected, h).catch(() => false); // a field that opens a list of its own (the cursor is the list's): closed again, so that what stands under it can be tapped
+  const list = () => f.evaluate(() => [...document.querySelectorAll('.pf-win')].some(e => e !== window.__root && !e.contains(window.__root) && e.getClientRects().length)).catch(() => false);
+  if (await list()) { await page.keyboard.press('Escape'); await rest(350); out({ ...o, typed: true, note: 'opens its list', bad: await list() ? 'STAYS OPEN' : undefined }); return }
+  if (!on) { out({ ...o, bad: 'NO CURSOR', note: await f.evaluate(() => document.activeElement?.className ?? '') }); return }
   const num = o.type === 'number' || await h.evaluate(e => /numeric|decimal/.test(e.inputMode)).catch(() => false), was = await h.evaluate(e => e.value).catch(() => ''); await page.keyboard.type(num ? '7' : 'ba', { delay: 40 }); await rest(350);
   const now = await f.evaluate(e => e.isConnected ? e.value : document.activeElement?.value ?? '', h).catch(() => ''); out({ ...o, typed: true, bad: now === was ? 'NOT TYPED' : errs.length ? 'SCRIPT ERROR' : undefined, note: errs[0] ?? '' });
   for (let i = 0; i < (num ? 1 : 2); i++) await page.keyboard.press('Backspace'); await rest(250);
-  // a field that opens a list of its own: closed again, so that what stands under it can be tapped
-  if (await f.evaluate(() => [...document.querySelectorAll('.pf-win')].some(e => e !== window.__root && !e.contains(window.__root) && e.getClientRects().length)).catch(() => false)) { await page.keyboard.press('Escape'); await rest(300) }
 }
 async function step(path, inBox) {
   const c = path.at(-1), names = path.map(x => x.l), r = await tap(c, inBox), o = { path: names, kind: 'control', size: c.box.slice(2), tag: c.tag };
