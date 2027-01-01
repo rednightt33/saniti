@@ -38,6 +38,8 @@ def turn(q, r):
         return {'q': q, 'said': r['question']}
     if k == 'table':
         return {'q': q, 'ask': r['ask'], 'table': r['table']}
+    if k == 'measure':
+        return {'q': q, 'ask': r['ask'], 'measure': r['measure']}
     if k == 'days':
         return {'q': q, 'stock': r['stock'], 'ask': r['ask'], **{x: r[x] for x in ('alike', 'seek') if r.get(x)}, **({'term': {k: r['term'][k] for k in ('w', 'at', 'i', 'near', 'st', 'n') if r['term'].get(k) is not None}} if r.get('term') else {})}
     if k == 'stock':
