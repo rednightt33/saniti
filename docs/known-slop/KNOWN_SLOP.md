@@ -1776,6 +1776,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1978 | A question after an answer forgets its figures or its periods | KS-44 |
 | M1979 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
 | M2018 | A press on an empty spot asked to sign in: the guard stood round the whole page (the user, 2027-01-01) | KS-22 |
+| M2019 | The first letter in a window's search field asked to sign in, before anything was to be kept (the user, 2027-01-01) | KS-22 |
 
 ### Checker findings with no ERRORS entry
 

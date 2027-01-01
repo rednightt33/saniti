@@ -29166,6 +29166,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M2019 — In the prototype's Watchlist the first key pressed in Add stocks asked to sign in (found by the user 2027-01-01 in version 2; fixed in `d41bd99a8`; a file outside the sites, nothing deployed)
+
+- **Symptom:** the user: "kalau kita klik add ticker, kemudian we click any button on the keyboard, maka tulisannya langsung PI."
+- **Verified cause:** the window puts the cursor in its search field by itself, and the player asks at every key in a field that asks (`player.html`, `FIELD`): a person who had pressed nothing was asked at the first letter.
+- **General class (KS-22):** the guard stood at the first touch instead of at the step that keeps something.
+- **Solution (permanent):** a rule may name what asks inside what is open (`yet_at` in `rules.json`): in Add stocks and Indicators one searches, adds and changes, Done and Save ask, and a window closed any other way leaves the list as it was. `open_watchlist.cjs` types, adds, drags and closes each way, 0 wrong.
+- **To look at in the next modules:** every other window whose field takes the cursor by itself.
+- **Lesson for new data:** none.
+
 ### M2018 — A press on an empty spot asked to sign in, on the click prototype and on the live site's sample pages (found by the user 2027-01-01; fixed in the prototype in `5e66e9705`; the sites still do it, EXEC UD1047)
 
 - **Symptom:** the user, with a box drawn on an empty spot of Sector Analysis: "Harusnya kan hanya mengklik yang memang bisa diklik akan keluar PI, bukan mengklik yang tidak bisa diklik keluar PI dong ... Berlaku untuk semua modul."
