@@ -29159,6 +29159,54 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M1979 — Trapped Buyers was installed and stood nowhere in the Indicators window (found 2027-01-01 by the user, a picture of the search "trapp": "ga ada"; fixed in `48b62210a`, on the beta since 2027-01-01, tested by its author only)
+
+- **Symptom:** on the beta the window said "No indicators match." for "trapp"; "All indicators 129" was the count of before.
+- **Root cause (verified in the code and in a browser, on the old and the new build):** its entry named the family "Broker cost", the Screener's word; `indMenu.ts` `menuItems` walks the families of `flowRegistry.json` and left out every entry of another family, without a word.
+- **Why the checks missed it:** `derivatives_check.mjs` puts an indicator on the chart through the saved list and never through the window; the path that presses every row read the rows that were there, so a row that was not there failed nothing.
+- **Class:** a list that is filled by names kept elsewhere, and drops what has none (KS-24). The like: an entry of `lab/shares/registry.json` or of `flowRegistry.json` with a new or misspelt family. Not the technical indicators and the futures': their groups are made from the entries.
+- **Solution (permanent):** the family is the window's own, "Buy VWAP & Implied Cost", beside the other figures of what buyers paid; and `menuItems` lists a family nobody named after the others, so a row can be in the wrong place but never missing.
+- **Test:** `tests/data/ind_menu.test.ts` (every entry, the lab's own too, stands in the window under a family it names and is found by its name); `derivatives_check.mjs` path 25 (each of a share's own indicators, in the browser).
+
+### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.
+- **Verified root cause (code):** `exampleOf` (`explain.ts`) takes its example from the conditions or the rank of an earlier screen; a card of the calculator keeps its figure in `measure` and a card of one stock is passed over, so there is no example. `markOn` (`beside-chart.ts`) sends the periods of marked states alone (`isStates` leaves `alike` out), and the brokers of one stock are told over one stretch (`stretch`, `facts.ts`).
+- **General class:** what stands in the answer above is sent on for some kinds of answers and not for others: every pair of an answer's kind and a question after it.
+
+### M1977 — "EDGE tidak dapat menjawab": the reason the model gave is thrown away (found 2027-01-01 by the user, pictures 1 and 3; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "kapan 2 bulan terakhir BBCA ada pattern rising wedge" and "remark kondisi ... KZ Foreign membeli on weekly basis" got "Coba sebutkan indikator atau angkanya, misalnya RSI di bawah 30", which has nothing to do with them.
+- **Verified root cause (asked again on the beta):** the answer is `cannot` with the reason in `missing` ("Pola rising wedge hanya diketahui keadaannya di hari terakhir"), and the page shows `note` or `why` alone (`page.ts`). M1945 put its sentence on refused forms (`unread`), not on this path. That the days of past patterns are not in this data is true (EXEC UD1151, open); that nobody is told so is the defect.
+- **General class:** every `cannot` whose reason stands in `missing` alone. The model's words may be poor ("basis"), so the line is to be made by the program where the thing missing has a name in the dictionary.
+
+### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; OPEN, the fix asked in EXEC UD1159)
+
+- **Verified root cause (worked out again on the figures of 23 December, no model):** the calculator lays a figure that is itself of 20 days out by the week and takes the week's last day: −7.49, −10.2, −11.0, −5.10, +1.08, the very table of the picture. The sentence and the head "Week" say it is the week's own. Of 5 days it is −1.83 on 18 December.
+- **The other way round:** "on weekly basis" of a broker, written as weekly candles or as "1 week", is refused (`conditions[0].tf`, `set[2]`): broker data is by the day, and a week of it is 5 days, which the program could write itself.
+- **General class:** every figure of so many days laid out by a period of another length (week, month), and every period asked of data that is kept by the day.
+
+### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F": 8 days, where the three months hold 14; "... yang ketika dijumlah positif": 13, where they hold 32 of 65 days. What is listed is right; the two months before are not looked at, and the answer does not say so.
+- **Verified root cause (code and figures):** the chart reads no figure by whose clients and none of several brokers added up (`readOf` in `on-chart.ts` is null for them), so the answer falls back on `Screener.days`, which looks at 21 days, and the time asked for is not held against it. The daily sums of every broker by whose clients are there (`sumsByDay`).
+- **General class:** every answer about days that falls back to the 21: whose clients, several brokers, a place among stocks, a comparison with its own past.
+
+### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "apakah KZ dan ZP sblmnya juga pernah net buy dalam seminggu?" was asked back which net buy, with "foreigners" and "biggest brokers" to choose from, and the answer named ZP alone.
+- **Verified root cause (run again without a model):** `meant` (`chat.ts`) takes the words "net buy" for an open word although the condition names its buyer, and `optionsOf` (`marks.ts`) writes each other choice anew with no broker and the usual length. Of the four choices three were of no broker; the one that was pressed did count KZ, but its label is the word and the indicator's name, without the broker (`statesFound`, `beside-marks.ts`).
+  Worse without "KZ dan ZP": a right form for "asing KZ beli bersih seminggu" (KZ, foreign clients, 5 days) came out as "Foreign net 1D".
+- **General class:** a right form bent by a rule of the program about what a word may mean: every open word (net buy, akumulasi, asing) beside a condition that names whose or how long.
+
+### M1973 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, in the engine `screener-table-beta` `29b102be`; tested by its author only)
+
+- **Symptom:** the form was refused twice at `conditions[0].set[1]`, and the person was told that SMA cannot be read like that.
+- **Verified root cause:** a filter of two lengths takes the fast one in `set` and the slow one in `second`. Both written in `set` ("period=20" and "period=50", or "second=50") are refused, with no way out (run again without the model; which of the two it wrote is not logged).
+- **General class:** a refusal where only one thing can be meant: every filter of two lengths (SMA, EMA and the like).
+- **Solution, layer: the reader of the form** (`apart` in `chat.ts`): two lengths in the settings are the fast and the slow one, however the second is named; three, or one that is no choice, are refused as before. PERMANENT.
+- **Tested on:** every filter of two lengths, in five spellings, against the right form.
+
 ### M1972 — An empty Trapped Buyers said "nothing to measure here" where it lacked history (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** "No value: nothing to measure here" on a monthly chart of 48 months, or a share listed 20 days ago.
@@ -29237,13 +29285,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the answer names the conditions whose percent no stock of the table has below nothing (`screen.ts` `unsigned`, `Answer.flat`), judged on the column itself with the settings the person chose, from 20 stocks with a figure on; the page writes those without a plus. A change over days and a figure less another keep their sign.
 - **Covers:** every percent of the catalog, a new one without a word more. Not covered: an answer of fewer than 20 known figures keeps the plus.
 - **Test:** `apps/screener-table/tests/table.test.ts` ("the Radar, the lists and the notes come from their files"); the page looked at in the browser with a figure that is never below nothing.
-### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; tested by its author only)
+### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; its second half in `982373115`, in the engine `29b102be`; tested by its author only)
 
 - **Symptom:** the answer was a screen of BBRI alone with two conditions (this week above the week before; this week above 0), and "0 stocks". Neither week's figure was told.
 - **Verified root cause:** the model wrote a comparison of one named stock as a filter and added "above 0" by itself. Foreigners had sold Rp 280 billion net, after Rp 558 billion the week before, so the added condition did not hold. The program had no rule for a list asked of named stocks alone that holds none of them, and showed it empty.
 - **General class:** a question about a named stock answered as a filter it does not pass: two weeks, two buyers, a figure against a limit or another stock ("apakah RSI BBCA di atas 70?").
 - **Solution, layer: the engine's answer** (`src/unmet.ts`, `Questions.unmet`): the figures its conditions are about are told for those stocks in the table (or the chart) there is, of a crossing or a signal the number of its indicator, with the columns asked for, and a sentence says which conditions hold and which do not. No second call of the model. PERMANENT.
 - **Tested on:** both weeks against the broker sums; every filter of every indicator as a condition that does not hold (235 told); columns; several stocks; the stock it is held against. The sweep found a fault of the first version before it was deployed: a column of the list's own ("change") broke the whole answer. What goes wrong here now leaves the list as it was.
+- **The second half** (found the same day by asking the question again on the beta): the model now wrote it as how far the figure of 5 days moved, without a first day, and was told "naik Rp 241 miliar" since 8 January 2025. Held against the days right before, a figure of so many days now starts that many days back (`turnOf` in `measure-said.ts`, `againstBefore` in `said-in.ts`): Rp 278 billion up, from
+  −Rp 558 billion to −Rp 280 billion. One question has several right forms, and each is tried in `tests/unmet.test.ts`.
 - **Does not cover:** a list that holds at least one of the stocks (it is the answer), stocks the question does not name ("dari saham itu"), a chart pattern, and the average of a sector a figure is held against, which is told in words alone.
 
 ### M1956 — A conversation opened again waited for the calculator's file, and stayed empty while that was slow (found 2026-12-31 by CI, `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way`; on the beta since `1ca4608ac`; fixed the same day in `418c07d54`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
