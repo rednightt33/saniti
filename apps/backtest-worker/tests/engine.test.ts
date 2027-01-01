@@ -600,12 +600,13 @@ test('price lines are the price levels of the overlay indicators (the page\'s LE
   // 2026-12-06), its break, classes and structure do not; EXEC-ALPHA-STOCHASTIC (2026-12-14): EDGE Price Structure V2's
   // last swing levels and developing swing price and EDGE SMA Band's SMA and its percent bands join them (a level times
   // a constant is a price level since UD254 A, ERRORS M709), no 0/1 flag; EXEC-TERMINAL-ALERTS A2 (2026-12-17): the
-  // smoothing lines of SMA and EMA (their average and bands, price levels) join them
+  // smoothing lines of SMA and EMA (their average and bands, price levels) join them; EXEC UD1160 (2027-01-01): EDGE Price Structure V3's
+  // resistance and support, V2's own
   assert.deepEqual(LEVEL_LINES, [...ids('I01', ['sma', 'smooth_ma', 'smooth_upper', 'smooth_lower']), ...ids('I02', ['ema', 'smooth_ma', 'smooth_upper', 'smooth_lower']), ...ids('I03', ['wma']), ...ids('I04', ['hma']), ...ids('I05', ['kama']),
     ...ids('I09', ['supertrend']), ...ids('I10', ['upper', 'basis', 'lower']), ...ids('I11', ['upper', 'basis', 'lower']), ...ids('I12', ['sar']),
     ...ids('I27', ['upper', 'basis', 'lower']), ...ids('I42', ['vwma']), ...ids('I43', ['vwap', 'upper1', 'lower1']),
     ...ids('I56', ['level_1', 'level_a', 'level_b']), ...ids('I57', ['level_1', 'level_a', 'level_b']), ...ids('I58', ['kama', 'ema_x']), ...ids('I60', ['swing_high', 'swing_low']),
-    ...ids('I61', ['swing_high', 'swing_low']), ...ids('I64', ['swing_high', 'swing_low', 'developing_price']), ...ids('I65', ['sma', 'upper', 'lower'])]);
+    ...ids('I61', ['swing_high', 'swing_low']), ...ids('I64', ['swing_high', 'swing_low', 'developing_price']), ...ids('I65', ['sma', 'upper', 'lower']), ...ids('I69', ['swing_high', 'swing_low'])]);
   // derived, not named: every line is an output the unit probe marks as a price, of an indicator drawn on the price
   for (const l of LEVEL_LINES) assert.ok(priceLevels(l.indicator).includes(l.output), `${l.indicator}.${l.output}`);
   const m = market({ AAA: { bars: put(flat(10), 3, { v: 2000 }) } });

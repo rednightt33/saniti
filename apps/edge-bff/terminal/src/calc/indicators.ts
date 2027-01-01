@@ -359,7 +359,17 @@ export interface Drawing {
   /** EXEC-CHART-PATTERNS F4: whole chart patterns (area, lines, badges, target, invalidation, the card's figures), drawn and
       hit-tested by app/indicators.ts DrawingPrim; their layers are area, lines, names, points and levels */
   patterns?: any[];
+  /** a price structure: the swings by their names, the broken levels with how each ended and its retest, and the next ones, drawn by app/structureMarks.ts */
+  structure?: StructureDrawing;
 }
+export interface StructureLevel { from: number; to: number; price: number; up: boolean; /** 1 held, -1 failed, 0 not yet */ end: number; /** not broken yet: its name */ next?: string; retest?: { at: number; ok: boolean } }
+export interface StructureDrawing {
+  /** `up`: higher than the one before it on its side, null: the first; `open`: not confirmed yet */
+  swings: { i: number; price: number; high: boolean; up: boolean | null; open?: boolean }[];
+  levels: StructureLevel[]; breaks: { i: number; up: boolean; failed: boolean }[]; words: 'HH / HL' | 'Swing High' | 'Off'; line: boolean }
+/** what an indicator on the price says in its title row in place of its settings' numbers and its outputs' values: short parts, each with its ink. `price` writes a price as the chart does */
+export interface SaidPart { t: string; ink?: 'up' | 'down' | 'plain' }
+export const SAYS: Record<string, (out: Record<string, Series>, i: number, price: (v: number) => string) => SaidPart[]> = {};
 export const DRAWINGS: Record<string, (B: Bars, p: Params) => Drawing> = {};
 
 /* ---- the 53 indicators ---- */

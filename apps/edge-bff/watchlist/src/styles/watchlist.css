@@ -650,7 +650,7 @@ html[data-head=bar] .page.wl-phone{padding:0 0 24px}
 .wl-phone .wbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0;margin:0;padding:0 4px 0 0;background:var(--surface);border-bottom:1px solid var(--border)}
 .wl-phone .wbar .tabs{flex:1;min-width:0;gap:20px;padding:0 16px}.wl-phone .wbar .tabs button{flex:none;height:44px;padding:0}
 .pic{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--text)}.pic:active{background:var(--sel)}
-.ptl{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none}.ptl .btn{flex:none;font-weight:var(--fw-regular);color:var(--text-2)}.ptl b{font-weight:var(--fw-semibold);color:var(--text)}.ptl .set{border-color:var(--text)}
+.ptl{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none}.ptl .btn{flex:none;font-weight:var(--fw-regular);color:var(--text-2)}.ptl b{font-weight:var(--fw-semibold);color:var(--text)}.ptl .set{background:var(--sel)}
 .wrs{border-top:1px solid var(--border)}
 .wr{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--surface);box-shadow:none;text-align:left;font-weight:var(--fw-regular);color:var(--text)}.wr:active{background:var(--sel)}
 .wr .id{flex:1;min-width:0}.wr .id b{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:var(--fw-semibold)}.wr .id>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-3)}

@@ -14,7 +14,7 @@ import { hasAlertKind, undrawn } from './alertModel';
    in shared/alert-output-kinds.json): Loaders (FL51, FL52) and the lab Chart Patterns (I68) have none */
 const alertable = (inst: any) => !inst.def.noAlert && !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow) && !inst.def.served?.(inst.params);   // UD664: a served display has no output an alert reads
 import { A_MARK } from './autoMark';
-import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
+import { DEFAULTS, DRAWINGS, F, SAYS, isN } from '../calc/indicators';
 import '../calc/edgeIndicators';      // I61-I68 in the same tables
 import { eyeSvg, initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
@@ -28,6 +28,8 @@ import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { derivHooks } from './derivHooks';
 import { putMarks } from './signMarks';
+import { StructurePrim } from './structureMarks';
+import { priceText } from '../data/priceText';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
 import { dayWords, isIntraday, isYearDefault, onCandles, periodsPerYear, tfLabel, UNIT, type Timeframe } from '../data/timeframe';
@@ -291,7 +293,9 @@ export function initIndicators(ctx: Ctx) {
       },
       // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams); a
       // list of ticks as "N of M", a choice the registry leaves out at one value (`title_omit`) not named then (typeChoice.ts)
-      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR)))
+      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR))),
+      /* an indicator with a sentence of its own (calc/indicators.ts SAYS): its name alone, then what it says, and none of its settings' numbers */
+      ...(SAYS[r.key] ? { title:() => r.short, noteOnly:true, noteAlways:true, noteClass:'dv-note', note:(i: number, raw) => SAYS[r.key](raw, i, priceText).slice(0, document.documentElement.classList.contains('ind-narrow') ? 1 : undefined) /* a phone has room for what it is; the prices stand on their chips */.map((x, k) => { const tag = k ? 'span' : 'b'; return x.ink ? `<${tag} style="color:var(--${x.ink === 'up' ? 'green' : x.ink === 'down' ? 'red' : 'text'})">${x.t}</${tag}>` : x.t }).join(' · ') } : {})
     };
   }
   /* UD664: an entry with a served display (app/heat.ts). In the public build the entry is that display; in the lab build it is
@@ -468,6 +472,8 @@ export function initIndicators(ctx: Ctx) {
     if(avoid && left < avoid[2] + 6 && left + bw > avoid[0] - 6 && top < avoid[3] + 6 && top + bh > avoid[1] - 6) top = Math.max(8, Math.min(host.clientHeight - bh - 8, y + 22));
     el.style.left = left + 'px'; el.style.top = top + 'px';
   }
+  /** what lies over this chart's plot: the legend's rows and its button, and the notes at its top right, in the page's coordinates */
+  const overlaid = (): [number, number, number, number][] => [...stage.querySelectorAll('.chart-legend > *, .tf-notes > *')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0).map(r => [r.left, r.top, r.right, r.bottom]);
   class DrawingPrim {
     d: any; views: any[]; chart: any; series: any; req: any; h = 0; w = 0;
     hot = null; sel = null; hits: any[] = []; names = new Map<number, number[]>(); tip = null; esc = null; el = null; onMove = null; onLeave = null; onClick = null; onDown = null;
@@ -1634,6 +1640,11 @@ export function initIndicators(ctx: Ctx) {
         patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, op, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)), locked:new Set(cpLockedOf(st, CP_SCOPE)),
           on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
       if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus), lock:(pt: any, on: boolean) => cpLockPattern(inst, pt, on) }; cpChipOf(inst) }
+      /* the swings and levels of a price structure (app/structureMarks.ts), on the series the drawing sits on */
+      if(D?.structure || inst.structPrim) {
+        if(!inst.structPrim || inst.structHost !== host) { if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } } inst.structPrim = new StructurePrim(overlaid); host.attachPrimitive(inst.structPrim); inst.structHost = host }
+        inst.structPrim.set(D?.structure ?? null, { off, conv, op });
+      }
       paintCpChip(inst);
     }
     (inst.fillPrims || []).forEach(({ f, prim }) => {
@@ -2386,7 +2397,7 @@ export function initIndicators(ctx: Ctx) {
          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
       const about = inst.def.noteOuts as string[] | undefined;
       /* ERRORS M1407 (B5-F4): with every output switched off in the Style tab there is nothing to explain, the user hid it */
-      if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
+      if((!h || about || late) && inst.def.note && inst.on && (inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden)) && (inst.def.box || inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
       if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip">${n}</span>` }
@@ -2546,6 +2557,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.box) inst.box.remove();
     if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
     closeBrokerAdd();
+    if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } }
     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
     if(inst.drawMarks) inst.drawMarks.detach();
     if(inst.guideHost) { chart.removeSeries(inst.guideHost); inst.guideHost = null }

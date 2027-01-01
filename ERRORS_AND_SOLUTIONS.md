@@ -29660,6 +29660,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M1987 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed in `7fd6400cc`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** with the level "V2 Structure" the line of a broken resistance or support began some candles to the right of its peak or bottom (BBRI, 15 minutes). Counted on the daily prices of eight shares and IHSG: 62 of 283 lines, by up to 28 candles. The breakouts, their scores, retests and alerts were right: only the line's beginning is drawn from it.
+- **Root cause (verified in the code and on those prices):** a swing is known some candles after it was made, and `structure()` looked for its candle by walking back from there to the nearest one with that very price. Prices stand on ticks, so a later candle often has the same high or low.
+- **Class:** a place looked up again by a value that is not unique, where the code that made the value knew the place. The like: any drawing or date that is found by comparing prices. Not the "N-day high/low" levels: there the latest candle of that price is the one meant.
+- **Solution (permanent):** `calc/edgeIndicators.ts` `swingsV2` gives each swing with the candle that made it; the labels of Price Structure V2, the levels of the Breakout (`calc/breakoutRule.ts`) and Price Structure V3 all read it. The Breakout's rule moved there from `app/lab/deriv/breakout.ts`, number for number.
+- **Test:** `tests/calc/breakout.test.ts` (each level begins on a swing's own candle, with three settings), `tests/calc/alpha_price_structure_v3.test.ts`.
+
 ### M2012 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449` and `d629977fd`, in the engine `702f83ae` and the page on `441115fdb`, on the beta; tested by its author only)
 
 None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code. Held on the real figures after the fix, without a model: ARTO's weeks of 14 and 21 December opened for the price, for foreign clients over 20 days and by the day and for how often KZ bought; the four types of broker; BBRI's RSI on 1h, weekly and daily candles. Of 13 the first fix (`135712449`) was not enough, which its test showed: the page drew anew before it said which conversation stands there.

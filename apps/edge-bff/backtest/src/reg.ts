@@ -26,7 +26,7 @@ const ABBR = abbreviationsOf(IND_REG as any[]);
 export const optionText = (o: unknown): string => optionWords(String(o), ABBR);
 export const REG: RegRow[] = (IND_REG as any[]).map(r => ({
   id:r.id, cat:r.cat, name:r.name, key:r.key, data:r.req, zone:r.zone, out:r.outs.map((o: any) => o.k), short:r.tip, detail:r.info, disp:r.display,
-  p:r.params.map((q: any) => ({ k:q.k, l:paramLabel(q.label, ABBR), cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts, ...(Array.isArray(q.of) ? { of:q.of } : {}) })),
+  p:r.params.filter((q: any) => !q.drawn /* how it is drawn on a chart: no setting of a figure */).map((q: any) => ({ k:q.k, l:paramLabel(q.label, ABBR), cls:q.type==='fixed'?'Fixed':'Calculation', t:q.type, ev:q.ev, min:q.min, max:q.max, step:q.step, m:q.hint, d:q.def, opt:q.opts, ...(Array.isArray(q.of) ? { of:q.of } : {}) })),
   ...(r.release ? { release:r.release } : {})
 }));
 export const REG_BY: Record<string, RegRow> = Object.fromEntries(REG.map(r => [r.id, r]));
