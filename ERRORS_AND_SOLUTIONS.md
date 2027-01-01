@@ -29859,6 +29859,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Root cause (verified):** this session sends its branch to `main` as one new commit. The row went with it and named the commit of the branch, which the branch's history holds and `main`'s does not; the test, run on the branch, could not see it.
 - **Class:** M598's (a hash of before the copy), here by a squash in place of a cherry-pick; any record written before `main` has the commit it names (the ledger, EXEC, an ERRORS heading).
 - **Solution:** a row, a heading or a changelog line that names a commit goes with the records after the push, when `main` holds that commit; `INDICATOR_BETA_TO_LIVE.md` (mistakes) says so, and the session's own push stops when a ledger row it sends names a commit `main` does not hold. Nothing on a page was touched by it.
+- **A second red of the same check, on `8bc856345` and `ae6375fb6`:** "the newest record of its service names a newer commit". The newest entry says of an engine's push "no service built from it (`edge-bff` SKIPPED)", and `record_status.py` took every bullet that names the page and a commit for a deploy of the page. A
+  mention that says SKIPPED is left out now (`SKIPPED`, `test_a_bullet_that_says_the_page_was_skipped_is_not_its_deploy`).
 
 ### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
 
