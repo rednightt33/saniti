@@ -29585,7 +29585,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M1986 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and the commit after it, on the branch, not deployed; tested by its author only)
+### M1986 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.
 - **Verified root cause (measured):** the boxes of the calculator's parts were of one fixed height with no line break allowed (`.uc.prt`), and their width ends at the card's; the longest names are longer than that. The boxes of a list's conditions wrap.

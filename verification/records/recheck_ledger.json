@@ -85162,7 +85162,8 @@
    "title": "The words of a part stand over the border of its box",
    "finding": "\"Net buying by type (Institutions, Foreign clients, All markets)\" ran out of its box at the right at 315 and 390 px.",
    "fix_commits": [
-    "14777afb6"
+    "14777afb6",
+    "9b956e183"
    ],
    "fix_note": "ERRORS M1986",
    "author_test": "By its author only: measured at 315 and 430 px, and tests/test_ai_screener_beside_chart.py.",
