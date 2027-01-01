@@ -126,7 +126,13 @@ export function start(api: Api & AiApi) {
   }
   $('#scL').innerHTML = SCORE_BANDS.map((q, k) => `<span><i style="background:var(${q.c})"></i>${k ? k < SCORE_BANDS.length - 1 ? `${q.from} to ${SCORE_BANDS[k + 1].from}` : `${q.from} and over` : `Under ${SCORE_BANDS[1].from}`}</span>`).join('');
   /** the score of the chosen setup over the last 24 hours, every 15 minutes */
-  function drawScore(r: Row) {
+  function drawScore(r: Row) { $('#dl').style.maxHeight = ''; scoreOf(r); wholeConds() }
+  /** a list of conditions that scrolls ends on a whole row, and not on a heading with nothing under it (KNOWN SLOP KS-03, ERRORS M2059) */
+  function wholeConds() {
+    const el = $('#dl'), room = el.clientHeight; if (!room || el.scrollHeight <= room + 1) return; const at = el.scrollTop; el.scrollTop = 0; const top = el.getBoundingClientRect().top; let h = 0;
+    for (const li of el.children) { const b = li.getBoundingClientRect().bottom - top; if (b > room + .5) break; if (!li.classList.contains('hd')) h = b } if (h) el.style.maxHeight = h + 'px'; el.scrollTop = at;
+  }
+  function scoreOf(r: Row) {
     const el = $('#sc'), box = $('#scw'), pn = box.parentElement!; el.innerHTML = ''; pn.classList.remove('nosc'); if (!box.offsetParent) return; if (el.clientHeight < 64) { pn.classList.add('nosc'); return }
     const v = r.scores; if (v.length < 2) return; const a = v[0].t, z = v[v.length - 1].t, W = el.clientWidth, H = el.clientHeight, L = 28, R = W - 8, T = 6, B = H - 20, X = (t: number) => L + (t - a) / (z - a) * (R - L), Y = (q: number) => T + (100 - q) / 100 * (B - T); let g = '';
     for (const q of [0, 50, 100]) g += `<line class="grid" x1="${L}" x2="${R}" y1="${Y(q)}" y2="${Y(q)}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${Y(q) + 3.5}" text-anchor="end">${q}</text>`;

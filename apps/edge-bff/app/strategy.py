@@ -82,7 +82,7 @@ SIDES = ('long', 'short')
 DEFAULTS = {'balance': 1000, 'max_open': 6, 'day_loss_pct': 5, 'telegram': {'signal': True, 'closed': True, 'stopped': True}}
 LIMITS = {'risk_pct': (0.1, 10, 'a risk from 0.1 to 10%'), 'max_leverage': (1, 20, 'a leverage from 1 to 20'), 'balance': (10, 10_000_000, 'a balance from $10 to $10,000,000'),
           'max_open': (1, 20, '1 to 20 open trades'), 'day_loss_pct': (0.5, 50, 'a daily loss from 0.5 to 50%')}
-SKIP_WORDS = {'already_open': 'Paper did not buy: this strategy still has an open trade on this coin.', 'coin_held': 'Paper did not buy: its AI trader keeps one trade a coin, and another strategy of it has one open on this coin.', 'max_open': 'Paper did not buy: the most open trades is reached.',
+SKIP_WORDS = {'already_open': 'Paper did not buy: this strategy still had an open trade on this coin.', 'coin_held': 'Paper did not buy: another strategy of the same trader has a trade open on this coin, and the rule allows one a coin.', 'max_open': 'Paper did not buy: the most open trades is reached.',
               'day_loss': 'Paper did not buy: the daily loss limit is reached.', 'paused': 'Paper did not buy: new trades are paused.', 'signals_only': 'Signal only: no paper trade.',
               'not_watched': 'Paper did not buy: the setup was changed or taken off before the next candle.', 'late': 'Paper did not buy: the signal was read more than 10 minutes after its candle closed.',
               'stop_too_far': 'Paper did not buy: that is farther than this setup allows.', 'taken_back': 'Paper did not buy: the candles were corrected and no longer give this signal.',
@@ -562,7 +562,8 @@ class Keeper:
                 if e is not None and now_ - e['t'] > LATE_SECONDS:                   # its engine was away over the entry: nobody could have gone in with it (ERRORS M1901)
                     return not_bought('late', f'Paper did not {buy}: its entry at {e["price"]:,.{k}f}, {clock_words(when(e["t"]))}, was read more than 10 minutes late.')
                 # a strategy of an AI trader goes in five minutes after its signal: a switch turned off or a pause in between stops it (ERRORS M1908)
-                shut = 'signals_only' if not trades_row(settings, t['ticker'], t['setup']) else 'paused' if not sides[t['side']] else None
+                # and so does the loss of the day, when it is reached in between (ERRORS M2056)
+                shut = 'signals_only' if not trades_row(settings, t['ticker'], t['setup']) else 'paused' if not sides[t['side']] else 'day_loss' if spent(c, settings, now_) else None
                 if e is not None and shut:
                     return not_bought(shut)
             if a.get('error') and t['trade_id'] not in self.unfollowed:
@@ -672,15 +673,16 @@ class Keeper:
             return 'paused'
         # a strategy of an AI trader is another setup in each of its versions, and holds one trade a coin all the same (ERRORS M1903)
         # `kin`: another strategy of its AI, where the rule of this one says one trade of that AI a coin (`one_at_a_time`, as apps/ai-gateway engine/desk.py `holds`; ERRORS M1910)
-        running = c.execute('''SELECT t.ticker, t.setup = %s OR coalesce(k.same, false) AS same, coalesce(k.kin, false) AS kin FROM edge_bff.strategy_trades t
+        # a trade that ended after the signal's close was open when it came, though the signal is read later: the count of the past leaves it out too (ERRORS M2056)
+        running = c.execute('''SELECT t.ticker, t.status = 'closed' AS over, t.setup = %s OR coalesce(k.same, false) AS same, coalesce(k.kin, false) AS kin FROM edge_bff.strategy_trades t
             LEFT JOIN LATERAL (SELECT a.name = b.name AS same, b.entry->>'one_at_a_time' = 'coin' AS kin FROM edge_bff.strategy_added a JOIN edge_bff.strategy_added b USING (trader) WHERE a.setup = t.setup AND b.setup = %s) k ON true
-            WHERE t.status = ANY(%s)''', (s['setup'], s['setup'], list(RUNNING))).fetchall()
+            WHERE t.status = ANY(%s) OR t.status = 'closed' AND t.ended_at > %s''', (s['setup'], s['setup'], list(RUNNING), when(closed))).fetchall()
         here = [r for r in running if r['ticker'] == s['ticker']]
         if any(r['same'] or r['kin'] for r in here):
             return 'already_open' if any(r['same'] for r in here) else 'coin_held'
-        if len(running) >= settings['max_open']:
+        if sum(not r['over'] for r in running) >= settings['max_open']:
             return 'max_open'
-        if closed_today(c, now) <= -settings['balance'] * settings['day_loss_pct'] / 100:
+        if spent(c, settings, now):
             return 'day_loss'
         return None
 
@@ -705,6 +707,11 @@ class Keeper:
         taken = {(r['ticker'], r['setup'], r['version']): r['skipped_for'] for r in c.execute(
             'SELECT DISTINCT ON (ticker, setup, version) ticker, setup, version, skipped_for FROM edge_bff.strategy_trades WHERE signal_at > %s ORDER BY ticker, setup, version, signal_at DESC', (when(now - 3 * CANDLE_SECONDS),)).fetchall()}
         return {'running': running, 'taken': taken, 'balance': settings['balance'] + row['usd'], 'closed_today': closed_today(c, now), 'over': f'{over["n"]}:{secs(over["at"])}'}
+
+
+def spent(c, settings, now):
+    """Whether the trades that ended today lost as much as a day may."""
+    return closed_today(c, now) <= -settings['balance'] * settings['day_loss_pct'] / 100
 
 
 def closed_today(c, now):
@@ -945,11 +952,12 @@ class Strategy:
         engines = [is_added(setup)] if setup else self.readers(shown)
         old = trade is not None and newest and newest - secs(trade['signal_at']) > OLD_TRADE_SECONDS
         to = secs(trade['ended_at'] or trade['until_at'] or trade['signal_at']) + 86400 if old else None
-        key = (path, ticker, setup, to, newest, trade is not None)              # a trade's chart holds other levels than its row's (ERRORS M1915)
+        signal = secs(trade['signal_at']) + CANDLE_SECONDS if trade else None                   # the panes of a trade are those its signal came from (ERRORS M2053)
+        key = (path, ticker, setup, to, newest, signal if setup else trade is not None)          # a trade's chart holds other levels than its row's (ERRORS M1915)
         if key not in self.charts:
             for added in engines:
                 try:
-                    r = self.rules.candles(path.removeprefix('/v1'), ticker, setup, to, trade is not None) if added else self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup, 'trade': trade is not None} if setup else {})})
+                    r = self.rules.candles(path.removeprefix('/v1'), ticker, setup, to, signal) if added else self.client.post(path, {'ticker': ticker, 'to': to, **({'setup': setup, 'trade': trade is not None} if setup else {})})
                 except httpx.HTTPError:
                     r = None
                 if r is not None and r.status_code == 200:

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 334 item
+## Fitur baru menunggu cek pertama: 333 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -295,7 +295,6 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1170` | The owner's own ten strategies of HYPE on the Setups table | `0ad5b616b`, `2093fbc6e` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -360,7 +359,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1164` | Alt+S marks a day on the chart, and the AI chat answers about the marks | `0fb527390` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2020 item
+## Menunggu uji ulang: 2032 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -369,7 +368,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 80 | 0 | 80 | 0 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 92 | 0 | 71 | 21 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -811,7 +810,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
 | `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (80)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (92)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -883,18 +882,30 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | beta | M1937 | 0 |
 | `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | beta | M1938 | 0 |
 | `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | beta | M1939 | 0 |
-| `errors/M2029` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | beta | M2029 | 0 |
-| `errors/M2030` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | beta | M2030 | 0 |
-| `errors/M2031` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | beta | M2031 | 0 |
-| `code-review-2027-01-01-rp/1` | Two steps in a row are shown as one candle | `bac731214`, `0077ec29f` | beta | M2022 | 0 |
-| `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | beta | M2023 | 0 |
-| `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | beta | M2023 | 0 |
-| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | beta | M2032 | 0 |
-| `code-review-2027-01-01-rp/5` | An older engine's wrong count is stored unnoticed | `bac731214` | beta | M2026 | 0 |
-| `code-review-2027-01-01-rp/6` | The entry of a strategy file is not checked | `bac731214` | beta | M2027 | 0 |
-| `code-review-2027-01-01-rp/7` | After a signal the row says "Trigger passed" | `bac731214`, `0077ec29f` | beta | M2024 | 0 |
-| `code-review-2027-01-01-rp/8` | The way back leaves open RP trades unwatched | `bac731214` | beta | M2028 | 0 |
-| `code-review-2027-01-01-rp/9` | A negated SMI cross reads as the opposite | `bac731214` | beta | M2025 | 0 |
+| `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | beta | M2023 | 1 |
+| `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | beta | M2023 | 1 |
+| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | beta | M2032 | 1 |
+| `agents_20270101-rp/P1` | Medium (highest). "All active · Signal already given" when no signal was given (rp_6, rp_9, rp_10) | `3eabf9928` | branch | M2051 | 0 |
+| `agents_20270101-rp/P2` | Medium. Marks of "in the last N" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2052 | 0 |
+| `agents_20270101-rp/P3` | Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8) | `3eabf9928` | branch | M2053 | 0 |
+| `agents_20270101-rp/P4` | Medium. "Needs" of a crossing reads as met when it is not (rp_3, rp_5, rp_8) | `3eabf9928` | branch | M2054 | 0 |
+| `agents_20270101-rp/P5` | Medium. "Needs over 0%" or "under 0%" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2054 | 0 |
+| `agents_20270101-rp/P6` | Medium. The Waiting column says "3 on one candle" for events that may be candles apart (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2054 | 0 |
+| `agents_20270101-rp/P7` | Medium. rp_1 "time left" and "N candles ago" are wrong (`left` of an "in the last 13" condition) | `3eabf9928` | branch | M2054 | 0 |
+| `agents_20270101-rp/P9` | Low. "Now top 5% · Needs top 5%" or "Now lowest 49% · Needs lowest 50%" while not met | `3eabf9928` | branch | M2054 | 0 |
+| `agents_20270101-rp/P8` | Medium. rp_1 and rp_4 marked triggers are drawn as "Active at the signal" | `3eabf9928` | branch | M2055 | 0 |
+| `agents_20270101-rp/T1` | A signal is bought although the strategy's position was still open at the signal's close. Proven | `3eabf9928` | branch | M2056 | 0 |
+| `agents_20270101-rp/T2` | The daily loss limit is not checked again at the entry. Proven | `3eabf9928` | branch | M2056 | 0 |
+| `agents_20270101-rp/T3` | A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars | `3eabf9928` | branch | M2057 | 0 |
+| `agents_20270101-rp/T4` | A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven | `3eabf9928` | branch | M2058 | 0 |
+| `agents_20270101-rp/T5` | An own-research file with `one_at_a_time: "coin"` is accepted. Proven | `3eabf9928` | branch | M2058 | 0 |
+| `agents_20270101-rp/T6` | A typo in a condition field gets a refusal that points the wrong way. Proven | `3eabf9928` | branch | M2058 | 0 |
+| `agents_20270101-rp/T7` | The documents say 1h or 4h candles, but RP J runs on 15m | `3eabf9928` | branch | M2058 | 0 |
+| `agents_20270101-rp/S1` | High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle | `3eabf9928` | branch | M2060 | 0 |
+| `agents_20270101-rp/S2` | High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing | `3eabf9928` | branch | M2061 | 0 |
+| `agents_20270101-rp/S3` | Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current | `3eabf9928` | branch | M2062 | 0 |
+| `agents_20270101-rp/S4` | Low, proven: the spec's 150 s wait for liquidations does not exist | `3eabf9928` | branch | M2062 | 0 |
+| `errors/M2059` | The last condition of a long list was cut where the list scrolls | `3eabf9928` | branch | M2059 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4618,17 +4629,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2020 |
-| `fixed` | diuji ulang agen lain: beres | 515 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2032 |
+| `fixed` | diuji ulang agen lain: beres | 524 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 334 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3221** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 333 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
+| **Total** | | **3242** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

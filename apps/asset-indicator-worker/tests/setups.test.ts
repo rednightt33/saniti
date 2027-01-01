@@ -15,6 +15,7 @@ import type { Rule } from '../src/replay.ts';
 import { KEY_HEADER, makeServer } from '../src/server.ts';
 import { AT_TOUCH, figured, MOST_ROWS, Setups, spotsOf } from '../src/setups.ts';
 import type { AskRule } from '../src/setups.ts';
+import { join } from '../src/live.ts';
 import { figures, named, sentence } from '../src/setup-words.ts';
 import { contractOf, KEY, walk } from './fakes.ts';
 import { closers, DAY, days, end, mkt, stand, T } from './stand.ts';
@@ -100,10 +101,50 @@ test('a step that was met by another of its alternatives is shown, drawn and sto
 test('a trigger that has passed says whether it gave a signal (ERRORS M2024)', async () => {
   // RSI goes over the level at candle i; twenty minutes later the same beginning gave a signal where the rest of the rule held, and none where it did not
   const past = s.room.pastFor(A, '1h', [itemOf('rsi')!])!, v = past.values.get('rsi')!.rsi as number[], b = past.bars, i = b.t.findIndex((t, i) => t > end && v[i] - v[i - 1] > 3), hot = fig('rsi', 'rsi', 'above', (v[i] + v[i - 1]) / 2, { trigger: true }), x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], b.t[i] + 3600 + 1200); await x.look();
-  const { rows, signals } = await new Setups(x.room).exchange({ rules: [rule('gave', '1h', [hot, fig('rsi', 'rsi', 'above', 1)]), rule('none', '1h', [hot, fig('rsi', 'rsi', 'above', 99)])], trades: [], since: b.t[i] - 3 * DAY }) as any; assert.ok(signals.some((q: any) => q.setup === 'gave' && q.t + STEP === b.t[i] + 3600)); assert.ok(rows.every((r: any) => r.conditions[0].passed && !r.signal)); assert.deepEqual(rows.map((r: any) => r.given), [true, undefined]);
+  const { rows, signals } = await new Setups(x.room).exchange({ rules: [rule('gave', '1h', [hot, fig('rsi', 'rsi', 'above', 1)]), rule('none', '1h', [hot, fig('rsi', 'rsi', 'above', 99)])], trades: [], since: b.t[i] - 3 * DAY }) as any; assert.ok(signals.some((q: any) => q.setup === 'gave' && q.t + STEP === b.t[i] + 3600)); assert.ok(rows.every((r: any) => r.conditions[0].passed && !r.signal)); assert.deepEqual(rows.map((r: any) => r.given), [true, false]);
 });
 test('that an SMI cross did not happen is not said as if it had (ERRORS M2025)', () => {
   for (const o of ['x12_ob', 'x12_os', 'smi1_ob', 'smi2_out']) { const say = (op: string) => sentence(fig('alpha_smi_mtf', o, op, .5) as any, '1h', A); assert.match(say('below'), /\bnot\b/, say('below')); assert.doesNotMatch(say('above'), /\bnot\b/); assert.notEqual(say('below'), say('above')) }
+});
+/** the row of a rule some minutes into a candle of the made-up market */
+const rowAt = async (r: AskRule, t: number) => { const x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], t); await x.look(); const Q = new Setups(x.room); return { Q, row: (await Q.exchange({ rules: [r], trades: [], since: t - 3 * DAY }) as any).rows[0] } };
+const hours = () => { const b = s.room.coins.get(A)!.frames.get('1h')!.bars, f = s.room.coins.get(A)!.frames.get('5m')!.bars; return { b, f, at: (t: number) => f.t.indexOf(t) } };
+test('all of a rule on the candle that runs is no signal yet, and is not told as one that was given (ERRORS M2051)', async () => {
+  const { b, f, at } = hours(), r = rule('green', '1h', [px(null, 'above', { indicator: 'price', output: 'open' }), fig('rsi', 'rsi', 'above', 1)]), up = (i: number) => b.c[i] > b.o[i], on = (i: number) => f.c[at(b.t[i]) + 3] > b.o[i] * 1.0005, i = b.t.findIndex((t, i) => t > end && !up(i - 1) && on(i)), k = b.t.findIndex((t, i) => t > end && up(i - 1) && on(i)); assert.ok(i > 0 && k > 0);
+  for (const [n, given] of [[i, false], [k, true]] as const) { const { row } = await rowAt(r, b.t[n] + 1200); assert.ok(row.conditions.every((c: any) => c.met), JSON.stringify(row.conditions)); assert.equal(row.signal, false); assert.equal(row.given, given) }
+});
+test('what held some candles ago is marked on the candle it held on, and "this candle" is the one that runs (ERRORS M2052, M2054)', async () => {
+  const r = rule('within', '1h', [px(null, 'above', { indicator: 'price', output: 'open' })], { setup: { within: 6, conditions: [fig('rsi', 'rsi', 'below', 42, { within: 7 }), px(null, 'above', { indicator: 'price', output: 'open' })] } }), got = await S.exchange({ rules: [r], trades: [], since: now - 25 * DAY }) as any, past = s.room.pastFor(A, '1h', [itemOf('rsi')!])!, v = past.values.get('rsi')!.rsi as number[]; let moved = 0;
+  assert.ok(got.signals.length > 8); for (const x of got.signals) { const m = x.facts.marks.find((q: any) => q.n === 1), at = v[past.bars.t.indexOf(m.t)]; assert.ok(at < 42 && Math.abs(at - m.v) < 1e-2, `${m.v} ${at}`); if (m.t + 3600 < x.facts.met[0].t) moved++ } assert.ok(moved > 2, String(moved));
+  // RSI under the level at the last closed candle alone: twenty minutes into the next one that is one candle ago, and the wait ends where the seven candles do
+  const low = past.bars.t.findIndex((t, i) => t > end && v[i] < v[i - 1] - 1 && Math.min(...v.slice(i - 7, i)) > v[i] + .5), held = rule('held', '1h', [fig('rsi', 'rsi', 'below', v[low] + .2, { within: 7 }), fig('rsi', 'rsi', 'above', 99)]), t = past.bars.t[low]; assert.ok(low > 0);
+  const { row } = await rowAt(held, t + 3600 + 1200); assert.equal(row.conditions[0].now, '1 candle ago'); assert.equal(row.left_s, 7 * 3600 - 3600 - 1200);
+});
+test('the chart of a trade draws the alternative its signal came from, whenever it is opened (ERRORS M2053)', async () => {
+  const r = rule('either', '1h', [px(null, 'above', { indicator: 'price', output: 'open' })], { setup: { within: 3, conditions: [{ ...fig('rsi', 'rsi', 'above', 60), or: [fig('rsi', 'rsi', 'below', 42)] }] } }), { signals } = await S.exchange({ rules: [r], trades: [], since: now - 25 * DAY }) as any, sides = new Set<number>();
+  for (const x of signals) { const m = x.facts.marks.find((q: any) => q.n === 1), want = m.v < 42 ? 42 : 60; sides.add(want); const p = (S.chart(r, A, null, true, x.t + STEP) as any).panes[0]; assert.equal(p.ref, want, `${m.v}`); assert.equal(p.below, want === 42) } assert.equal(sides.size, 2);
+});
+test('what a condition needs is said as the rule has it: a crossing, a line that was passed some candles ago, an edge (ERRORS M2054)', () => {
+  const o = { decimals: 2, met: false, place: null, ago: 0 }, place = (op: string, level: number) => ({ indicator: 'dv_open_interest', output: 'oi', compare: 'percentile', op, level }) as any, need = (c: any, x: number, y: number, more = {}) => { const f = figures(c, x, y, { ...o, ...more }); return [f.now, f.needs] };
+  assert.deepEqual(need(fig('rsi', 'rsi', 'crosses_below', 60), 58.1, 60), ['58.1', 'down through 60']); assert.deepEqual(need(fig('rsi', 'rsi', 'crosses_below', 60), 68, 60), ['68', 'under 60']); assert.deepEqual(need(fig('rsi', 'rsi', 'crosses_above', 40), 71.7, 40), ['71.7', 'up through 40']); assert.deepEqual(need(fig('rsi', 'rsi', 'below', 60), 58.1, 60), ['58.1', 'under 60']);
+  assert.deepEqual(need(place('above', 95), 94.8, 95), ['top 5.2%', 'top 5%']); assert.deepEqual(need(place('above', 95), 95, 95), ['just outside', 'top 5%']); assert.deepEqual(need(place('below', 50), 50.3, 50), ['lowest 50.3%', 'lowest 50%']); assert.deepEqual(need(place('above', 95), 95.2, 95, { met: true }), ['top 5%', 'top 5%']); assert.deepEqual(need(place('above', 95), 60, 95), ['top 40%', 'top 5%']);
+  for (const q of OWN) for (const t of Array.from({ length: 60 }, (_, k) => end - k * 7 * 3600)) { const x = (S as any).read(q, A, Infinity), { conditions } = (S as any).told(x, (S as any).moment(x, t)); for (const c of conditions) if (/more than 1%/.test(c.rule)) assert.doesNotMatch(c.needs, /(over|under) 0%/, `${q.id} ${c.rule}`) }
+});
+test('marked triggers say that they have to begin, where no setup comes before them (ERRORS M2055)', async () => {
+  const { rows } = await S.exchange({ rules: OWN, trades: [], since: now - DAY }) as any, of = (id: string) => rows.find((r: any) => r.setup === id).conditions.map((c: any) => !!c.begins); assert.deepEqual([of('rp_1'), of('rp_4')], [[true, true, true, false, false, false], [true, true, true, false]]); assert.ok(rows.filter((r: any) => !['rp_1', 'rp_4'].includes(r.setup)).every((r: any) => r.conditions.every((c: any) => !c.begins)));
+});
+test('a figure of the contract that did not come is not shown as the one of the candle before, and is told (ERRORS M2062)', async () => {
+  const r = rule('liq', '1h', [fig('dv_liquidations', 'short', 'above', 1e5, { trigger: true }), px(null, 'above', { indicator: 'price', output: 'low' })]), close = T + 9 * 3600; let had = 0;
+  for (const [late, hole] of [[40, true], [1200, true], [1200, false]] as const) {
+    const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], close + late), h = q.r.h[`asset:derivatives:5m:${A}`], gone = close - 1800; if (hole) { const x = JSON.parse(h[String(gone)]); x[13] = x[14] = x[15] = x[16] = null; h[String(gone)] = JSON.stringify(x) } await q.look();
+    const { rows: [row] } = await new Setups(q.room).exchange({ rules: [r], trades: [], since: close - DAY }) as any, now = row.conditions[0].now.replace(' ✓', ''), newest = row.contracts[A];
+    if (late === 40) had = newest; else if (hole) { assert.equal(now, 'no reading'); assert.equal(row.conditions[0].holds, false); assert.equal(newest, gone - STEP, 'as old as the last five minutes before the hole') } else { assert.notEqual(now, 'no reading'); assert.ok(newest > close) }
+  } assert.ok(had >= close - 2 * STEP, 'right after the close it is waited for, and nothing is told');
+});
+test('a candle the publication lacks and the live ones have ends a trade all the same (ERRORS M2057)', () => {
+  const T0 = 1_796_000_400, k = ['o', 'h', 'l', 'c'] as const, bars: any = { t: [], o: [], h: [], l: [], c: [], v: [] }, row = (i: number) => [100, i === 5 ? 104 : 100.1, i === 3 ? 97 : 99.9, 100, 1]; for (const i of [0, 1, 2, 4, 5, 6]) { bars.t.push(T0 + i * STEP); k.forEach((q, n) => bars[q].push(row(i)[n])); bars.v.push(1) }
+  const j = join(bars, [1, 2, 3, 4, 5, 6].map(i => ({ b: T0 + i * STEP, row: row(i), closed: true, p: T0 + (i - 1) * STEP })) as any, 100), Q = new Setups({ coins: new Map([[A, { frames: new Map([['5m', j]]) }]]) } as any, () => T0 + 10 * STEP);
+  const end_ = (Q as any).follow({ id: '1', ticker: A, setup: 's', signal_t: T0 - STEP, atr: 1, extreme: 100, held: { side: 'long', entry_t: T0 + STEP, stop: 98, target: 103, until: T0 + 100 * STEP } }, undefined).end; assert.deepEqual(end_, { t: T0 + 4 * STEP, price: 98, why: 'stop' }); assert.equal(j.bars.t.length, 6, 'the candles the indicators read stay the published ones');
 });
 test('the chart of a row that signals shows its signal, asked for before the table is or after (UD1170)', async () => {
   const [r, t] = OFTEN.flatMap(r => counted(r, end).at.map((t): [AskRule, number] => [r, t])).sort((a, b) => b[1] - a[1])[0], x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], t + 90); await x.look(); const first = new Setups(x.room), early = first.chart(r, A, null, false) as any, { rows: [row] } = await first.exchange({ rules: [r], trades: [], since: t - DAY }) as any;
@@ -177,8 +218,13 @@ test('a close is judged when every candle that closes with it is there, another 
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at - 10); await q.look(); const src = (q.room as any).src, live = src.live, was = await live(BTC); q.set(at + 5); src.live = (t: string) => t === BTC ? was : live(t); await q.look();
   const Q = new Setups(q.room), rang = async () => (await Q.exchange({ rules: [r], trades: [], since: at - DAY }) as any).signals.map((x: any) => x.t + STEP).includes(at); assert.equal(await rang(), false, 'not judged on the candle before'); assert.equal(await rang(), false);
   src.live = live; for (const c of q.room.coins.values()) c.seen = ''; await q.look(at + 10); assert.equal(await rang(), true, 'read once it is there');
-  // one that never comes, for nobody traded it, is waited for two minutes
-  const p = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at + 130), key = `asset:bars:4h:${BTC}`; for (const t of [at - 14400, at]) delete p.r.h[key][String(t)]; await p.look(); const P = new Setups(p.room); assert.ok((await P.exchange({ rules: [r], trades: [], since: at - DAY }) as any).signals.some((x: any) => x.t + STEP === at));
+  // while it does not come no close is judged without it, and after ten minutes the row says so: an older candle of BTC gave a signal the rule does not have (ERRORS M2060)
+  for (const [late, said] of [[130, undefined], [700, /^BTC has no 4h candle of .* UTC yet, and without it the rule cannot be judged\.$/]] as const) {
+    const p = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at + late), key = `asset:bars:4h:${BTC}`; for (const t of [at - 14400, at]) delete p.r.h[key][String(t)]; await p.look(); const got = await new Setups(p.room).exchange({ rules: [r, rule('alone', '1h', [fig('rsi', 'rsi', 'above', 1)])], trades: [], since: at - DAY }) as any;
+    assert.ok(!got.signals.some((x: any) => x.setup === r.id && x.t + STEP === at)); const e = got.errors[`${A}|${r.id}`]; if (said) assert.match(e, said); else assert.equal(e, undefined); assert.ok(got.rows.some((x: any) => x.setup === 'alone'), 'a rule that reads the coin alone goes on');
+  }
+  // the alarms of the AI traders wait for a candle that has to come, for the coin was traded in it
+  const w = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], at + 130); delete w.r.h[`asset:bars:4h:${BTC}`][String(at - 14400)]; delete w.r.h[`asset:bars:4h:${BTC}`][String(at)]; await w.look(); const closes = w.room.check([alarmOf({ id: 'x', tickers: [A], timeframe: '1h', match: 'all', conditions: r.entry.conditions }) as Alarm], at + 130)[0].coins; assert.ok(!closes.some(x => x.closes.some(y => y.at === at)) && closes[0].waits);
 });
 test('it says of every row how old the futures figures are that its own rule reads (ERRORS M1897, M1935)', async () => {
   const q = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], now); await q.look(); const Q = new Setups(q.room), oi = (o = {}) => fig('dv_open_interest', 'change', 'below', 0, o), funding = fig('dv_funding', 'rate', 'below', 0), ema = fig('ema', 'ema', 'above', 0);

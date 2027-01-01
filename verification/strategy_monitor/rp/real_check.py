@@ -32,7 +32,7 @@ def conditions(v):
 
 
 with psycopg.connect(os.environ['DATABASE_URL'], options='-c default_transaction_read_only=on -c statement_timeout=60000') as c:
-    standing = [{'id': s, 'version': v, 'name': t, 'coins': k, 'entry': e, 'hours': h} for s, v, t, k, e, h in c.execute('SELECT setup, version, title, coins, entry, hold_hours FROM edge_bff.strategy_added WHERE removed_at IS NULL ORDER BY setup')]
+    standing = [{'id': s, 'version': v, 'name': t, 'coins': k, 'entry': e, 'hours': h} for s, v, t, k, e, h in c.execute("SELECT setup, version, title, coins, entry, hold_hours FROM edge_bff.strategy_added WHERE removed_at IS NULL AND setup LIKE 'ai%' ORDER BY setup")]
     table = c.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'ai_trader' AND data_type = 'jsonb' AND table_name <> 'call' ORDER BY 1, 2").fetchall()
     seen, held = Counter(), {}
     for t, k in table:

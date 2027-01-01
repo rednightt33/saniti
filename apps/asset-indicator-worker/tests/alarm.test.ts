@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '@edge-lab';
-import { alarmOf, all, judge, met, reach, rings, truth } from '../src/alarm.ts';
+import { alarmOf, all, judge, met, reach, rings, trackOf, truth } from '../src/alarm.ts';
 import type { Alarm, Past } from '../src/alarm.ts';
 import { itemOf, ITEMS, MARKS } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
@@ -174,4 +174,14 @@ test('a trigger whose figure is missing at a candle has not begun anew when it i
     const a = alarm('all', { ...c(k, out, 'value', 'above', (v[0] + v[1]) / 2), trigger: true }, c('ema', 'ema', 'value', 'above', 0)); return rings(a, q.bars, own(a, q.bars, values, 700), 700, 0).at.map(t => q.bars.t.indexOf(t - S)) };
   // the trigger stands from i - 2 on, the other condition holds from i + 1 on: too late, whether the figure of candle i is there or not. Where the trigger was off at i it begins at i + 1
   for (const [k, out, v] of [['rsi', 'rsi', [40, 60]], ['dv_open_interest', 'change', [-1, 1]], ['dv_liquidations', 'bar_s', [0, 1]]] as [string, string, number[]][]) { assert.deepEqual(at(k, out, v, null), [], k); assert.deepEqual(at(k, out, v, -99), [], `${k}: missing`); assert.deepEqual(at(k, out, v, v[0]), [i + 1], `${k}: off and on again`) }
+});
+test('of two alternatives that held some candles ago, the one that is told is the newest (ERRORS M2054)', () => {
+  const hot = { ...c('rsi', 'rsi', 'value', 'above', 62), within: 13, or: [{ ...c('rsi', 'rsi', 'value', 'below', 38), within: 13 }] }, a = alarm('all', hot), v = got.values.get('rsi')!.rsi as number[], j = judge(a, all(a).map((x, k) => trackOf(x, own(a, q.bars, got.values, 400)[k], q.bars, S))); let many = 0;
+  for (let i = 700; i < v.length; i++) { const last = (f: (x: number) => boolean) => { for (let g = 0; g < 13; g++) if (f(v[i - g])) return g; return 99 }, up = last(x => x > 62), down = last(x => x < 38), x = j.at(i); if (Math.min(up, down) > 12) continue; if (up < 99 && down < 99) many++; assert.equal(x.ago[0], Math.min(up, down), `candle ${i}`); assert.equal(x.by[0], up <= down ? 0 : 1) }
+  assert.ok(many > 5, String(many));
+});
+test('where the candle before cannot be told, a strategy does not begin: a signal one candle late is none of its rule (ERRORS M2061)', () => {
+  const n = q.bars.t.length, i = 1000, rows = (hole: number | null, from: number) => q.bars.t.map((_, j) => j === hole ? null : j >= from && j <= i + 3 ? 60 : 40), at = (marked: boolean, hole: number | null, from: number, sure = true) => { const values = new Map<string, any>([['rsi', { rsi: rows(hole, from) }], ['ema', { ema: q.bars.c.map(x => x * .5) }]]), a = alarm('all', { ...c('rsi', 'rsi', 'value', 'above', 50), ...(marked ? { trigger: true } : {}) }, c('ema', 'ema', 'value', 'above', 0)); return rings(a, q.bars, own(a, q.bars, values, 700), 700, 0, undefined, sure).at.map(t => q.bars.t.indexOf(t - S)) };
+  for (const marked of [true, false]) { assert.deepEqual(at(marked, null, i), [i]); assert.deepEqual(at(marked, i, i), [], 'it stood from the candle that is missing on, or not: nobody knows'); assert.deepEqual(at(marked, i - 1, i + 1), [i + 1], 'the candle before is there'); assert.deepEqual(at(marked, i - 1, i), [], 'the candle before is the one that is missing') }
+  assert.deepEqual(at(false, i, i, false), [i + 1], 'the alarms of the AI traders go on as they were'); assert.equal(n, q.bars.t.length);
 });

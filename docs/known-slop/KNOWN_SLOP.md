@@ -1800,6 +1800,19 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
 | M2036 | "Which patterns are there" of two stocks answered as a filter: a column took numbers alone, and one stock was gone | KS-44 |
 | M2037 | A new question answered over the stocks of the list above it: two parts of one form denied each other, and nobody held them together | KS-44 |
+| M2038 | The columns a person chose on the Screener page never came: the sender named the parts it passes on, and a part added later was not among them | KS-44 |
+| M2051 | The page said "Signal already given" before any signal | KS-21 |
+| M2052 | The marks of "in the last 7 candles" stood on a candle on which the condition did not hold | KS-16 |
+| M2053 | The chart of a trade drew the liquidations of the other side under the mark of its signal | KS-24 |
+| M2054 | Five ways in which "Now", "Needs", "Waiting" and "Time left" said something else than the rule | KS-21, KS-15 |
+| M2055 | Triggers that have to begin on the candle of the signal were told as conditions that only have to hold | KS-21 |
+| M2056 | Two moments between a signal and its trade in which Paper bought what it should leave out | KS-24 |
+| M2057 | A stop touched in a five-minute candle the publication lacks was missed | KS-24, KS-19 |
+| M2058 | Four small faults of the way in for a strategy from a file | KS-22, KS-26, KS-30 |
+| M2059 | The last condition of a long list was cut where the list scrolls | KS-03 |
+| M2060 | RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come | KS-45 |
+| M2061 | A strategy could signal one candle late where the figure of the candle before was missing | KS-14 |
+| M2062 | A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged | KS-45, KS-14 |
 
 ### Checker findings with no ERRORS entry
 

@@ -112,7 +112,7 @@ export async function asked(room: Room, path: string, body: any): Promise<unknow
 export async function setupsAsked(setups: Setups, path: string, body: any): Promise<unknown> {
   const to = body?.to ?? null; if (to !== null && !Number.isFinite(to)) throw new Refusal(422, 'INVALID_INPUT', 'to is a time in seconds, or null.');
   try {
-    if (path === '/v1/setups') return await setups.exchange(body); const got = path === '/v1/setups/bars' ? setups.bars(String(body?.ticker), to) : path === '/v1/setups/chart' ? setups.chart(body?.rule, String(body?.ticker), to, !!body?.trade) : undefined;
+    if (path === '/v1/setups') return await setups.exchange(body); const got = path === '/v1/setups/bars' ? setups.bars(String(body?.ticker), to) : path === '/v1/setups/chart' ? setups.chart(body?.rule, String(body?.ticker), to, !!body?.trade, Number.isFinite(body?.signal) ? body.signal : null) : undefined;
     if (got === undefined) throw new Refusal(404, 'NOT_FOUND', 'No such route.'); if (got === null) throw new Refusal(404, 'NO_CANDLES', 'No candles are held of it.'); return got;
   } catch (e) { if (e instanceof Wrong) throw new Refusal(422, 'INVALID_INPUT', e.message); throw e }
 }
