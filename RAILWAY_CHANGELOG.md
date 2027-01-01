@@ -1,9 +1,9 @@
 # Railway changelog
 
-## 2027-01-01 — EXEC-AI-TRADER, three things the AIs stumbled over (ERRORS M1952 to M1954); `ai-gateway` `342dc4fd` on `90f7eadc0`
+## 2027-01-01 — EXEC-AI-TRADER, three things the AIs stumbled over (ERRORS M1957 to M1959); `ai-gateway` `342dc4fd` on `90f7eadc0`
 
 - **The user's go:** "Ok", to "Boleh saya buat dan pasang ketiga perbaikan itu di `ai-gateway` (dev)?" (asked with the cause of each, what changes and what does not).
-- **1. `ai-gateway` `342dc4fd`** (it was `2d6c9e04`), CLI upload of the tree of `90f7eadc0` (uploaded as `d04811d01`, whose message alone was changed since), SUCCESS 03:24 UTC, `/health` ok. No migration, no variable, no text of a scheduled task, no other service, no added cost. `ai-trader-engine` stays on `b58b6dab`: no rule of a trade changed.
+- **1. `ai-gateway` `342dc4fd`** (it was `2d6c9e04`), CLI upload of the tree of `90f7eadc0` (uploaded as `d04811d01`, whose message alone was changed since; it names them M1952 to M1954, numbers another session took first), SUCCESS 03:24 UTC, `/health` ok. No migration, no variable, no text of a scheduled task, no other service, no added cost. `ai-trader-engine` stays on `b58b6dab`: no rule of a trade changed.
 - **Before it:** 266 tests of the two services pass.
 - **Read back:** trade 28 of Claude 1 stands with "1.5% at risk at its stop of now (3.0% when it went in)"; `pantulan_pita_atas_short` of Claude 5 with "13 of them before 07 Sep 2020 and 0 since 30 Dec 2026". The third was seen in the tests alone: to try it live is to save a strategy.
 - **Way back:** `2d6c9e04`.

@@ -29364,7 +29364,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
 
-### M1952 — The risk told of an open trade was that of its first stop (told by Claude 1 in four handovers from 2026-12-31; fixed 2027-01-01 in `90f7eadc0`)
+### M1957 — The risk told of an open trade was that of its first stop (told by Claude 1 in four handovers from 2026-12-31; fixed 2027-01-01 in `90f7eadc0`)
 
 - **Symptom:** `read_account` said "3.0% at risk" of a trade whose stop had been moved half the way to its entry, where 1.5% could be lost.
 - **Verified root cause (code):** `trade.risk_pct` is written when the trade goes in and by nothing after; the account printed it beside the stop of now.
@@ -29374,7 +29374,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, `ai-gateway` `342dc4fd`, seen on trade 28. Test: `test_a_stop_or_a_target_of_an_open_trade_moves_with_proof_or_at_its_owners_word`.
 - **Lesson:** a figure beside one of now is of now, or says of when it is.
 
-### M1953 — Trades of 2020 read as what a strategy had made since its test (told by Claude 5 on 2027-01-01, which had taken its strategy for one that became worse; fixed in `90f7eadc0`)
+### M1958 — Trades of 2020 read as what a strategy had made since its test (told by Claude 5 on 2027-01-01, which had taken its strategy for one that became worse; fixed in `90f7eadc0`)
 
 - **Symptom:** "dates outside of them: 13 trades, -3.24% a trade" of `pantulan_pita_atas_short`. All 13 were of before September 2020; there was none since the test.
 - **Verified root cause (code):** `replayed.figures` puts what came before the dates of the first test and what came after into one count, and the line did not say so.
@@ -29384,7 +29384,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M1954 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
+### M1959 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
 
 - **Symptom:** `save_strategy` answered "Extra inputs are not permitted" to `hold_hours` inside `entry`, the very form `count_entry` had just taken.
 - **Verified root cause (code):** both tools take the same rule, but the field stood in the form of a point (`alarms.Point`) and not in that of an entry (`alarms.Entry`), and a form takes no field it does not know.
