@@ -1777,6 +1777,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1979 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
 | M2018 | A press on an empty spot asked to sign in: the guard stood round the whole page (the user, 2027-01-01) | KS-22 |
 | M2019 | The first letter in a window's search field asked to sign in, before anything was to be kept (the user, 2027-01-01) | KS-22 |
+| M2020 | A small chart that follows the big one drew blank room where its own data had not begun (the user, 2027-01-01) | KS-02 |
 
 ### Checker findings with no ERRORS entry
 

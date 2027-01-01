@@ -29166,6 +29166,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M2020 — The Terminal's small Institutional vs Retail panel drew blank room before its first figure when the chart was zoomed out (found by the user 2027-01-01 in the click prototype; fixed there in `d660ee0c7`; the real page still does it where broker data begins later than prices, EXEC UD1047)
+
+- **Symptom:** the user, a red box on the empty half of the panel: "insti dan indi panel kanan jangan sampai ada kotak putih". Measured: 197 of 235 px blank, chart zoomed out past 1 Sep 2025.
+- **Verified cause:** `instRetail.ts` `viewWin` takes the chart's view as it is and `S.F.x0` is the first candle, though the broker data begin later; Broker inventory beside it starts at its own first day.
+- **General class (KS-02):** a chart that follows another takes its dates and not its own data's.
+- **Solution (prototype):** both begin at the first figure of the window chosen (`PATCH` in `build.py`); `open_terminal.cjs blank` measures both panels in every choice, zoomed by the chart and by itself; the file before fails it.
+- **Open:** the same in `apps/edge-bff/terminal/src/app/instRetail.ts` with the real build.
+- **Lesson for new data:** none.
+
 ### M2019 — In the prototype's Watchlist the first key pressed in Add stocks asked to sign in (found by the user 2027-01-01 in version 2; fixed in `d41bd99a8`; a file outside the sites, nothing deployed)
 
 - **Symptom:** the user: "kalau kita klik add ticker, kemudian we click any button on the keyboard, maka tulisannya langsung PI."
