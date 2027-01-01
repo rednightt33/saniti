@@ -31,3 +31,11 @@ export function replaced(q: string, a: Ask, note: string, ind: (id: string) => E
   if (all.size && !conds.some(c => c.dates) && days.length === 1 && !all.has(days[0]) && !told(days[0]) && !conds.some(c => c.v === days[0] || c.v2 === days[0] || c.v === days[0] - 1 || Math.abs(c.v ?? 0) === days[0] - 1)) { const xs = [...all].join(', '); out.push(id ? `${days[0]} hari tidak ada untuk daftar ini, jadi dipakai ${xs} hari.` : `${days[0]} days is not there for this list, so ${xs} days is used.`) }
   return out.join(' ');
 }
+const NOT_OFFERED = /\b(?:terdekat|nearest|closest|tidak (?:ada|tersedia)|(?:nggak|gak|ga) ada|not (?:offered|available|there)|isn't (?:offered|available))\b/i;
+/** The model's note without what it says of a setting that is taken as it was asked: "EMA 26 tidak ada di pilihan, dipakai yang terdekat: 26", where 26 is one of the choices (ERRORS M2018). Every number of such a sentence is then a setting it wrote, and one there is: a choice of the catalog, or over a chart
+    any number. "RSI 10 tidak ada, dipakai 9" names one that it did not write, and stays. The program's own sentences are not read by this */
+export function takenAsAsked<T extends { note?: unknown; conditions?: unknown; rank?: unknown; columns?: unknown }>(said: T, ind: (id: string) => { p: { k: string; o: { t: string }[] }[] } | undefined, chart = false): T {
+  const note = said.note; if (typeof note !== 'string' || !NOT_OFFERED.test(note)) return said; const numbers = (t: string) => (t.match(/\d+(?:[.,]\d+)?/g) ?? []).map(x => Number(x.replace(',', '.'))), list = (x: unknown) => Array.isArray(x) ? x : x ? [x] : [];
+  const used = new Set([...list(said.conditions), ...list(said.rank), ...list(said.columns)].flatMap((c: any) => list(c?.set).flatMap(y => { const [, key = '', word = ''] = /^\s*([^=]+?)\s*=\s*(.*?)\s*\*?\s*$/.exec(String(y)) ?? [], q = ind(String(c.i))?.p.find(q => q.k === key); return q && (chart || q.o.some(o => o.t.toLowerCase() === word.toLowerCase())) ? numbers(word) : [] })));
+  const kept = note.split(/(?<=[.!?;])\s+/).filter(s => { const ns = numbers(s); return !(NOT_OFFERED.test(s) && ns.length && ns.every(n => used.has(n))) }).join(' '); return kept === note ? said : { ...said, note: kept };
+}

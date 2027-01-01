@@ -33,6 +33,7 @@ import { codesIn as smallCodes } from './said-in.ts';
 import { askedOf, isOwnFig, measureKept, measured, type MeasureAsk } from './measure.ts';
 import { withChart } from './beside.ts';
 import { hereRead } from './measure-said.ts';
+import { SPAN } from '../../edge-bff/shared/in-order.ts';
 import { onOf, readOf, seekOf, stateRead, wordsHere, type On, type Seek } from './on-chart.ts';
 import { READS, itemOf, meantOf, nextStates, optionsOf, refitted, shortName, termOf, type Meant } from './marks.ts';
 import type { State } from '../../edge-bff/shared/state-names.ts';
@@ -40,7 +41,7 @@ import { againOfCoin, bookOf, coinOf, isCoin, ofShares, pressedOnCoin, questionO
 import { DAY } from './keys.ts';
 import { condsOf, topicsAre } from './topics.ts';
 import { filled, likeActs, onThatDay, type LikeChart, type Likening, type Need } from './stocks-like.ts';
-import { tellCols, tellWords, type Part as Piece, type Told } from './words.ts';
+import { tellCols, tellWords, type Part as Piece, type Told, spelled } from './words.ts';
 import { without } from '../../edge-bff/ai_screener/src/without.ts';
 import { sentence } from '../../edge-bff/ai_screener/src/table-words.ts';
 
@@ -113,12 +114,13 @@ export class Questions {
     if (!read || !on) return { stock: t, ask: a, words, found: r, dates: this.dates(S, a), ...(read ? { read, next } : {}) }; const { acts, ...more } = this.states(S, a, on, term); return { stock: t, ask: a, words, found: r, dates: this.dates(S, a), read, ...more, ...(acts.length ? { acts } : {}), next: more.term && !more.term.i ? { id: acts.map(x => x.id), en: acts.map(x => x.en) } : { id: [...acts.map(x => x.id), next.id[0], ...(acts.length ? [] : [next.id[1]])], en: [...acts.map(x => x.en), next.en[0], ...(acts.length ? [] : [next.en[1]])] } };
   }
   /** the words of the conditions of an answer about days; `tf`: as a chart reads them */
-  private said(S: Screener, a: Ask, tf?: string, ref?: Parameters<typeof tellWords>[5], shown?: On['shown']) { const w = tellWords({ ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })) }, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, ref); return tf ? { ...w, conds: w.conds.map((c, k) => wordsHere(S, a.conds[k], c, tf, shown)) } : w }
+  private said(S: Screener, a0: Ask, tf?: string, ref?: Parameters<typeof tellWords>[5], shown?: On['shown']) { const s = spelled(a0, tf), a = s?.a ?? a0, w = tellWords({ ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })) }, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, ref), conds = tf ? w.conds.map((c, k) => wordsHere(S, a.conds[k], c, tf, shown)) : w.conds; return { ...w, conds: s ? conds.map(s.put) : conds } }
   /** Of states marked on a chart (marks.ts): the indicators the trader's word of the question may mean, each read already, so that the page counts them and marks the one picked without another question; and what can be asked next as it is, no model in between */
   private states(S: Screener, a: Ask, on: On, term?: Meant) {
     const ind = (id: string) => { try { return S.ind(id) as any } catch { return undefined } }, t = term && termOf(term.w), base = term && a.conds[term.at], put = (c: Cond, at = term?.at ?? 0) => S.ask({ ...a, conds: a.conds.map((y, k) => k === at ? c : y) }), xs = !t || !base ? [] : optionsOf(t, term.st ?? null, base, ind, on.shown ?? [], false, c => { try { return !!readOf(S, put(c), on.tf) } catch (e) { if (e instanceof Refused) return false; throw e } }, ' ', term.n ?? null);
     const items = xs.map(({ x, i, c, on: here }) => { const ask = put(c), read = readOf(S, ask, on.tf)!; return { i: x.id, n: shortName(i), r: READS[x.id] ?? '', ...(here ? { on: 1 as const } : {}), ask, words: this.said(S, ask, read.tf, undefined, on.shown ?? []), read } }), told = t && term && items.length ? { term: { ...term, k: t.k, m: t.m, ...(t.en ? { en: t.en } : {}), items } } : {}, own = (i: string): Meant => ({ ...term!, i }), acts: { id: string; en: string; ask?: Ask; term?: Meant; tells?: string }[] = [];
     if (told.term && !term!.i) { const now = term!.st, other: State = now === 'positive' ? 'negative' : 'positive', w = t!.w; if (!t!.s) { const cs = optionsOf(t!, other, { ...base!, st: other }, ind, on.shown ?? [], false, () => true, ' ', term!.n ?? null); if (cs.length) acts.push({ id: `Saat ${w} ${other === 'positive' ? 'masuk' : 'keluar'}`, en: `When ${w} ${other === 'positive' ? 'comes in' : 'goes out'}`, ask: put(cs[0].c), term: { ...term!, st: other } }) } acts.push({ id: `${w[0].toUpperCase()}${w.slice(1)} itu apa?`, en: `What is ${w}?`, tells: w }); return { ...told, acts } }
+    const later = a.conds.find(c => c.after !== undefined && c.span !== 0); if (later) { const was = later.span ?? SPAN, n = was > 5 ? 5 : SPAN, ask = S.ask({ ...a, conds: a.conds.map(c => c.after === undefined || c.span === 0 ? c : { ...c, span: n }) }), u = on.tf === DAY ? ['hari', 'days'] : ['candle', 'candles']; acts.push({ id: `Kalau dalam ${n} ${u[0]} sebelumnya?`, en: `And within ${n} ${u[1]} before?`, ask }) }
     const at = a.conds.length === 1 ? 0 : -1, c = a.conds[at]; if (c?.st) { const r = stateRead(S, c, on.tf); if (r) for (const x of nextStates(ind(c.i), c, r)) { const ask = put({ ...c, ...x.c }, at); if (readOf(S, ask, on.tf)) acts.push({ id: x.id, en: x.en, ask, ...(term && x.c.v === undefined ? { term: { ...own(term.i!), ...(x.c.st ? { st: x.c.st } : {}) } } : {}) }) } }
     for (const x of items.filter(x => x.i !== term?.i).slice(0, 2)) acts.push({ id: `Kalau ${x.n}?`, en: `And ${x.n}?`, ask: x.ask, term: own(x.i) }); return { ...told, acts: acts.slice(0, 4) };
   }
