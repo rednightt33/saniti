@@ -1259,7 +1259,7 @@ export function initIndicators(ctx: Ctx) {
     const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
     if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
     const room = placeKeys(inst, er, sr, axis), low = room ? Math.min(.45, Math.max(.06, room / er.height)) : .06;
-    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow'),
+    const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow') || !!inst.parts?.some((pt: any) => pt.dots) /* a dot past a bar's end is never behind the words (EXEC UD1172) */,
       boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
       strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
     if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01 || Math.abs((inst.lowMargin ?? .06) - low) > .01) { inst.topMargin = want; inst.lowMargin = low; const k = inst.series.getPane().paneIndex();

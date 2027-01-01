@@ -30,7 +30,7 @@ export function withViews({ def, look, sides, onCandles, rupiah }: ViewApi): any
     imb:[...(r === 'histogram' ? [line('value', VIEW_NAMES.imb, UP, { r, ...inked(MONEY_INKS, 'mtone', ['Buyers ahead, small money', 'Buyers ahead', 'Buyers ahead, large money', 'Sellers ahead, small money', 'Sellers ahead', 'Sellers ahead, large money'], { dotFrom:'dot' }) })] : [line('imb_l', VIEW_NAMES.imb, UP)]),
       ...def.reg.outs.filter((o: any) => o.k === 'slow').map((o: any) => ({ ...o, hidden:!p?.slow }))],
     share:[line('share', VIEW_NAMES.share, UP, { r, fmt:sharePct, fk:'pct', minMove:.01, ...(r === 'histogram' ? inked([UP, DOWN], 'side', ['Buyers ahead', 'Sellers ahead'], { base:50 }) : {}) })],
-    value:[line('buy', 'Buy', UP, { r, ...money }), line('sell', 'Sell', DOWN, { r, ...money }), line('net_v', 'Net', NET_LINE, { w:1, ...money })],
+    value:[line('buy', 'Buy', UP, { r, ...money }), line('sell', 'Sell', DOWN, { r, ...money, ...(r === 'histogram' ? { mirror:true } : {}) }), line('net_v', 'Net', NET_LINE, { w:1, ...money })],
     net:[line('net', 'Net', NET_LINE, { r, ...money, ...(r === 'histogram' ? inked(NET_INKS, 'ntone', ['Net bought', 'Net bought, outside the normal range', 'Net sold', 'Net sold, outside the normal range']) : {}) })],
   } as Record<FlowView, any[]> };
   /** the outputs of a view with its reference line: the net's own range is drawn in Net and told by a dot in Imbalance, whose bars its colours never follow; Value has the net's line and no other (the mock-up) */
