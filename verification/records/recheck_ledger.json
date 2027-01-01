@@ -85020,7 +85020,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -86339,6 +86339,33 @@
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
     "61e2fb83b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1979",
+   "finding_id": "M1979",
+   "title": "Trapped Buyers was nowhere in the Indicators window",
+   "errors": [
+    "M1979"
+   ],
+   "finding": "The search \"trapp\" in the Indicators window of the beta says \"No indicators match.\", though the indicator is installed.",
+   "fix_note": "ERRORS M1979, Solution",
+   "author_test": "By its author only: `tests/data/ind_menu.test.ts`, `derivatives_check.mjs` path 25.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1979",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "40b81c3a7"
    ],
    "from": "fix"
   },
