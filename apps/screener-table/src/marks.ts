@@ -154,9 +154,11 @@ const SIDED = new Map<string, RegExp>(BY.filter(([a, t]) => MATES.has(t) && !new
 /** the traders' words a question holds, the longest first, none inside another; the code of a stock is none ("CUAN") */
 export const termsIn = (q: string, isStock: (t: string) => boolean, coin = false): Term[] => [...new Set(wordsIn(q, isStock, coin).map(([, t]) => t))];
 const COINS = new Map(TERMS_ALL.filter(t => t.ck).map(t => [t, { ...t, k: t.ck! }] as const));
+/** "on a weekly basis", "secara basis mingguan", "on the basis of" say how often, or on what ground: no basis of a futures contract. A right answer of the model was sent back for it, "There is no figure of basis here" (ERRORS M1976) */
+const HOW_OFTEN = / (?:(?:daily|weekly|monthly|quarterly|yearly|annual|regular|rolling|net|(?:per )?(?:day|week|month|year)|(?:per )?(?:hari|minggu|bulan|tahun)) basis|basis (?:harian|mingguan|bulanan|tahunan|per (?:hari|minggu|bulan|tahun)|daily|weekly|monthly|yearly|of|data))(?= )/g;
 /** each as it stands in the question */
 export function wordsIn(q: string, isStock: (t: string) => boolean, coin = false): [string, Term][] {
-  let w = plain(/[a-z]/.test(q) ? q.replace(/\b[A-Z]{4}\b/g, t => isStock(t) ? ' ; ' : t) : q).replace(/ /g, '  ') /* two words side by side share no space */; const out: [string, Term][] = []; w = ` ${w.trim().split(/\s+/).join(' ')} `;
+  let w = plain(/[a-z]/.test(q) ? q.replace(/\b[A-Z]{4}\b/g, t => isStock(t) ? ' ; ' : t) : q).replace(/ /g, '  ') /* two words side by side share no space */; const out: [string, Term][] = []; w = ` ${w.trim().split(/\s+/).join(' ')} `.replace(HOW_OFTEN, ' ;');
   const took = (said: string, t: Term) => { w = w.replaceAll(said, ' ; '); if (!out.some(x => x[1] === t)) out.push([said.trim(), t]) };
   const look = () => { for (const [a, t] of BY) { const by = SIDED.get(a); if (!by) { if (w.includes(a)) took(a, t); continue } for (let m; m = by.exec(w);) { const side = m[1] ?? m[2] ?? m[3], mate = MATES.get(t)!; took(m[0], side && isDown(side) !== mate.down ? mate.t : t) } } }; look(); if (/\S{3}nya /.test(w)) { w = w.replace(/(?<= )(\S{3,}?)nya(?= )/g, '$1'); look() } /* "dividennya", "orang dalamnya" */ return coin ? out.map(([a, t]) => [a, COINS.get(t) ?? t]) : out;
 }
