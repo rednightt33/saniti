@@ -1642,7 +1642,7 @@ export function initIndicators(ctx: Ctx) {
       if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus), lock:(pt: any, on: boolean) => cpLockPattern(inst, pt, on) }; cpChipOf(inst) }
       /* the swings and levels of a price structure (app/structureMarks.ts), on the series the drawing sits on */
       if(D?.structure || inst.structPrim) {
-        if(!inst.structPrim || inst.structHost !== host) { if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } } inst.structPrim = new StructurePrim(overlaid); host.attachPrimitive(inst.structPrim); inst.structHost = host }
+        if(!inst.structPrim || inst.structHost !== host) { if(inst.structPrim) { try { inst.structHost.detachPrimitive(inst.structPrim) } catch(e) { /* a series taken away */ } } inst.structPrim = new StructurePrim(overlaid, () => ({ text:(host === ctx.candle ? ctx.mainTitle?.candle : ctx.mainTitle?.line) || '', at:ctx.pageLabels ? ctx.N - 1 : null })); host.attachPrimitive(inst.structPrim); inst.structHost = host }
         inst.structPrim.set(D?.structure ?? null, { off, conv, op });
       }
       paintCpChip(inst);

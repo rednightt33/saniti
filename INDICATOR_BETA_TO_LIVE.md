@@ -519,6 +519,7 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 | The public AI Screener page reached a formula of the beta (`tests/lab/public-entries.test.mjs`) | a rule that a released or a shared indicator reads too stood in `terminal/src/lab/` | what two indicators share stands in `terminal/src/calc/`; only the beta's own formula in `src/lab/` |
 | GitHub's `repository-scripts` red after the deploy: "chart_patterns.json is not of the engine's files" (M2017) | the chart pattern engine is named by every file it reads, `calc/indicators.ts` among them | after any change in `terminal/src/calc/`: `node --experimental-strip-types scripts/build_chart_patterns_identity.mjs`, and the seconds-long part of `scripts/tests/test_registries_current.py` |
 | `npm run registry` of the Screener takes some 18 minutes, and a file it hashes changed meanwhile | the build runs every formula on real prices; it names the hash of `calc/indicators.ts`, `edgeIndicators.ts` and `indRegistry.json` | run the formula's own tests first, then build once, and change none of the three after |
+| The Screener's registry names an old hash of the Backtest's (2027-01-01, UD1165: only I69's explanation changed, and the 18 minutes ran twice) | the Screener's registry hashes `backtest-registry.json` as its base, and was built before it | always `npm run registry` in `apps/backtest-worker` first (a second), then in `apps/edge-bff/screener`; a changed `info` text in `indRegistry.json` needs both as well |
 
 ## Notes
 
