@@ -29864,6 +29864,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/word-cells.test.ts` (every such filter as a column, held against the same asked as a condition, stock by stock), `tests/figures.test.ts`, `tests/columns.test.ts`, `apps/edge-bff/ai_screener/tests/cols.test.ts`. By its author only.
 - **Lesson:** when an answer is known and refused, or turns into another question, look for the place that will not hold it before the model is blamed.
 
+### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1172)
+
+- **Symptom:** the table by sector has one row, Financials with 6 stocks, under the chip "Only YULE, RELI, AMOR, TRIM, PANS, PADI"; the link beside the chips gives the same answer.
+- **Root cause (verified):** the engine's log has `above` 0 for that answer, so the model said that the question stands alone. Under `above` 0 the program puts no stock of an answer above into a form (run with a form that names none, and one that names the six: only the second has them), so the model itself copied the six, against its own `above` and against its rule ("no condition, stock or length of an answer above"). Two parts of one form that deny each other were let through. Beside it `ofThose` made the five it is told of into all six, also under `above` 0. The link: `otherOf` looked at conditions and topics alone, so an answer that only narrows the stocks was no answer to take along or to leave out.
+- **General class:** two parts of a form that say opposite things, each of them right by itself, and nobody holds the one against the other.
+- **Solution (permanent, `apps/screener-table/src/stands-alone.ts`):** where the model says the question goes on from nothing, its stocks are exactly those of an answer above (or the five it was told of), three or more, and the question names none of their codes, they go, and the answer says "Dihitung dari seluruh pasar, bukan dari 6 saham di jawaban sebelumnya." No second call. The two links know of stocks too, so each reading is one press from the other (`src/other-reading.ts`).
+- **Covers:** tables by sector, industry, day and the like, lists with conditions or a ranking, every answer above. **Not:** one or two stocks, which a question may name in other words ("BCA sama BRI"), and figures side by side, whose rows are the stocks named: their chip is there to be taken off.
+- **Test:** `tests/above.test.ts`, its last. By its author only.
+- **Lesson:** where a form says one thing twice, hold the two against each other.
+
 ### M2035 — The check of the records red on `main` for 45 minutes: a ledger row named the session branch's commit, which `main` never holds (found 2027-01-01 in GitHub's checks of `d14cd2e81`; a records mistake, put right in `43b9a5fde` by another session)
 
 - **Symptom:** job `records`, `test_recheck_ledger.py` "fix commits not in git: ['ebe61bf52']", of the row `feature/UD1165`; green in the session.

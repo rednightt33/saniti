@@ -1799,6 +1799,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2034 | A question read in part handed to the model as if whole: it thinks to the end of its room and is asked again | KS-44 |
 | M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
 | M2036 | "Which patterns are there" of two stocks answered as a filter: a column took numbers alone, and one stock was gone | KS-44 |
+| M2037 | A new question answered over the stocks of the list above it: two parts of one form denied each other, and nobody held them together | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
