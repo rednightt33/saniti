@@ -29660,7 +29660,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed on `main`)
+### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
 
 - **Symptom:** `repository-scripts`: "chart_patterns.json is not of the engine's files as they are". `screener-table`: cancelled 15 minutes after its start, no test red; on `2eff53ae1`, before V3, it had taken 12 minutes once and been cut off once.
 - **Root cause (verified in the logs and the code):** (1) the identity of the chart pattern engine is taken from every file it reads, `terminal/src/calc/indicators.ts` among them, and V3 added a type there; `test_registries_current.py`, which says so, had been left out of the run before the deploy for its 18 minutes, as "covered by the Screener's own check", which it is but for this file. (2) The suite grew to 37 files, run one after another, and its limit stayed.

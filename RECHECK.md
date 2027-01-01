@@ -730,7 +730,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 58 | 0 | 53 | 3 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 58 | 0 | 56 | 0 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4558,9 +4558,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1962` | A share of money at a loss was written "+98%" in the Screener's table | `61e2fb83b` | beta | M1962 | 0 |
 | `errors/M1963` | The Screener's service test spent one person's limit on a quick machine | `61e2fb83b` | bukan kode | M1963 | 0 |
 | `errors/M1961` | CI's Backtest page smoke measured the clock | `61e2fb83b` | bukan kode | M1961 | 0 |
-| `errors/M2013` | The AI Screener's instructions taught one thing twice and differently | `b3caa0490` | branch | M2013 | 0 |
-| `errors/M2014` | Nearly every longer answer of the AI was asked for twice | `b3caa0490`, `dc769aa8f` | branch | M2014 | 0 |
-| `errors/M2015` | Three days of a broker answered with five on EDGE's own page | `b3caa0490` | branch | M2015 | 0 |
+| `errors/M2013` | The AI Screener's instructions taught one thing twice and differently | `b3caa0490` | beta | M2013 | 0 |
+| `errors/M2014` | Nearly every longer answer of the AI was asked for twice | `b3caa0490`, `dc769aa8f` | beta | M2014 | 0 |
+| `errors/M2015` | Three days of a broker answered with five on EDGE's own page | `b3caa0490` | beta | M2015 | 0 |
 
 ### EDGE on a phone (10)
 
