@@ -49,9 +49,19 @@ def counted(rule, figures):
         said(f"{rule['setup']} {rule['title']} {c[7:]:6} {TIERS[f['tier']]:8}", ' '.join(f'{k} {v}' for k, v in zip(COLUMNS, f['all'])), 'since', time.strftime('%Y-%m-%d', time.gmtime(f['since'])))
 
 
+def read(name):
+    """A strategy's file. A key that stands twice is refused: JSON would take the last without a word (ERRORS M2058)."""
+    def once(pairs):
+        twice = {k for k, _ in pairs if sum(k == q for q, _ in pairs) > 1}
+        if twice:
+            raise SystemExit(f'REFUSED {name}.json: {", ".join(sorted(twice))} stands twice in one place; keep one.')
+        return dict(pairs)
+    return json.loads((RULES / f'{name}.json').read_text(), object_pairs_hook=once)
+
+
 def run(p, rules):
     mode = p['mode']
-    files = [json.loads((RULES / f'{f}.json').read_text()) for f in p.get('files') or []]
+    files = [read(f) for f in p.get('files') or []]
     rules.exchange(int(time.time()), [])                 # the coins there are
     if mode == 'SHOW':
         return shown(rules, p['trader'], p['name'])

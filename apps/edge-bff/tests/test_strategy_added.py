@@ -379,7 +379,7 @@ def test_one_trade_a_coin_of_an_ai_whose_rule_says_so(engine, worker, rules, sto
     rules.signal('ai_336', CVX, 'short')
     engine.once()
     assert {(t['setup'], t['ticker']): t['skipped_for'] for t in trades(store)} == {('ai_354', ETH): None, ('ai_336', ETH): 'coin_held', ('ai_336', CVX): None}
-    assert [p['text'].split('away. ')[-1] for _, p in told] == ['Paper did not sell short: its AI trader keeps one trade a coin, and another strategy of it has one open on this coin.']
+    assert [p['text'].split('away. ')[-1] for _, p in told] == ['Paper did not sell short: another strategy of the same trader has a trade open on this coin, and the rule allows one a coin.']
     # a rule that says one a strategy, or nothing, leaves the other strategies of its AI alone
     db(store, "UPDATE edge_bff.strategy_added SET entry = entry || '{\"one_at_a_time\": \"strategy\"}' RETURNING setup")
     db(store, 'DELETE FROM edge_bff.strategy_trades RETURNING trade_id')
@@ -974,6 +974,90 @@ def test_a_mistake_in_the_entry_of_a_file_is_refused_by_name(engine, rules):
             R.add_own({**rule, 'entry': {**rule['entry'], **change}})
         assert words in e.value.error['message'] and e.value.error['field'] == 'entry', change
     assert rules.counts == 0 and all(R.own(own(n)) for n in range(1, 11)), 'the ten as they are'
+
+
+def rp(store):
+    return [t for t in trades(store) if t['setup'].startswith('rp')]
+
+
+def own_on_the_table(engine, store, *numbers):
+    for n in numbers:
+        engine.rules.store.put(*engine.rules.add_own(own(n)))
+    engine.once()
+    watched_since(store, T0 - 86400)
+
+
+def test_a_signal_while_its_trade_was_still_open_is_left_out_though_read_after_its_end(engine, worker, rules, store):
+    """ERRORS M2056: one position of a strategy at a time, by the close of the signal and not by the moment it is read; the count of the past has it so (replay.ts walked)"""
+    own_on_the_table(engine, store, 4, 6)
+    rules.signal('rp_4', HYPE)
+    engine.once()
+    step(worker, engine, 3)
+    worker.step()
+    close = worker.candle + 300
+    rules.ends['rp_4'] = {'t': close + 100, 'price': 49.5, 'why': 'stop'}          # the running candle touches the stop, 100 s after the close
+    rules.signal('rp_4', HYPE)
+    rules.signal('rp_6', HYPE)
+    engine.once()
+    assert [(t['setup'], t['status'], t['skipped_for']) for t in rp(store)] == [('rp_4', 'closed', None), ('rp_4', 'skipped', 'already_open'), ('rp_6', 'entering', None)]
+    # one that was over by the close holds nothing up
+    worker.step()
+    db(store, "UPDATE edge_bff.strategy_trades SET ended_at = to_timestamp(%s) WHERE setup = 'rp_4' AND status = 'closed' RETURNING 1", worker.candle + 300)
+    rules.signal('rp_4', HYPE)
+    engine.once()
+    assert rp(store)[-1]['setup'] == 'rp_4' and rp(store)[-1]['status'] == 'entering'
+
+
+def test_a_day_that_reaches_its_loss_between_a_signal_and_its_entry_buys_nothing(engine, worker, rules, store, told):
+    """ERRORS M2056: five minutes lie between the two, and ten strategies on one coin may be stopped out in them"""
+    own_on_the_table(engine, store, 4, 6)
+    rules.signal('rp_4', HYPE)
+    engine.once()
+    step(worker, engine, 3)
+    rules.signal('rp_6', HYPE)
+    engine.once()
+    db(store, "UPDATE edge_bff.strategy_trades SET size_usd = 9000 WHERE setup = 'rp_4' RETURNING 1")
+    rules.ends['rp_4'] = {'t': worker.candle + 300, 'price': 49.5, 'why': 'stop'}
+    step(worker, engine, 2)
+    assert [(t['setup'], t['status'], t['skipped_for']) for t in rp(store)] == [('rp_4', 'closed', None), ('rp_6', 'skipped', 'day_loss')]
+    assert any('daily loss limit is reached' in json.dumps(p) for _, p in told)
+
+
+def test_the_chart_of_a_trade_is_asked_for_by_its_signal(engine, worker, rules, store):
+    """ERRORS M2053: two trades of one strategy may come from two alternatives, so each has a chart of its own"""
+    own_on_the_table(engine, store, 5)
+    for _ in range(2):
+        rules.signal('rp_5', HYPE)
+        engine.once()
+        step(worker, engine, 2)
+        rules.ends['rp_5'] = {'t': worker.candle + 300, 'price': 52.0, 'why': 'target'}
+        step(worker, engine, 2)
+        rules.ends.pop('rp_5')
+    a, b = rp(store)
+    got = [json.loads(gzip.decompress(engine.candles('/v1/chart', None, 'rp_5', t['trade_id'])[0])) for t in (a, b)]
+    assert [x['signal'] for x in got] == [int(t['signal_at'].timestamp()) + 300 for t in (a, b)] and 'signal' not in json.loads(gzip.decompress(engine.candles('/v1/chart', HYPE, 'rp_5', None)[0]))
+
+
+def test_what_is_wrong_in_a_file_is_said_as_it_is(engine, rules, tmp_path):
+    """ERRORS M2058: a key written twice, hours without an end, and a slip in a condition, which is no reason to deploy an engine"""
+    spec = importlib.util.spec_from_file_location('ai_strategy_job', ROOT / 'scripts/strategy/ai_strategy_job.py')
+    job = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(job)
+    text = (ROOT / 'scripts/strategy/rules/rp_4.json').read_text()
+    (tmp_path / 'rp_4.json').write_text(text.replace('"risk_pct": 1', '"risk_pct": 1, "risk_pct": 10', 1))
+    assert text.count('"risk_pct": 1') == 1
+    job.RULES = tmp_path
+    with pytest.raises(SystemExit, match='risk_pct stands twice'):
+        job.run({'mode': 'ADD_OWN', 'files': ['rp_4']}, engine.rules)
+    for hours in (0, -5, 1e12, '24', None):
+        with pytest.raises(A.LayoutError) as e:
+            engine.rules.add_own(own(4, hold_hours=hours))
+        assert 'hold_hours' in e.value.error['message'], hours
+    slip = own(5)
+    slip['entry']['conditions'][0]['levl'] = 1
+    with pytest.raises(A.LayoutError) as e:
+        engine.rules.add_own(slip)
+    assert 'levl' in e.value.error['message'] and 'correct it in the file' in e.value.error['message'] and not engine.rules.store.one('rp_5')
 
 
 def test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not(engine, worker, rules, store):

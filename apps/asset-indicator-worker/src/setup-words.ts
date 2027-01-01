@@ -87,6 +87,8 @@ const beyond = (c: Condition, coin: string, side: string) => { const p = itemOf(
 const liquidated = (c: Condition, side: string) => c.compare === 'percentile' && !c.over ? `${side} liquidations in their ${placeWords(c, c.level!)}${pastWords(c)}` : null;
 /** the past a figure stands in, where the rule names one of its own */
 const pastWords = (c: Condition) => c.window ? ` of the last ${c.window} candles` : '';
+/** the same of where a figure stands now, for a condition that does not hold: never written as the edge it is beyond (ERRORS M2054) */
+const outside = (c: Condition, p: number): string => { const needs = placeWords(c, c.level!), now = placeWords(c, p); if (now !== needs) return now; const from = Math.round(10 * (up(c) ? 100 - p : p)) / 10; return from === Math.round(from) ? 'just outside' : now.replace(/[\d.]+%$/, `${from}%`) };
 const many = (c: Condition, what: string) => farEnd(c) ? `${what} unusually fast` : null;
 
 /** where a percentile stands, from the end the condition asks for: "top 5%"; of a figure written below zero its lowest are its largest */
@@ -123,7 +125,8 @@ export function sentence(c: Condition, tf: string, coin: string): string {
 }
 /** what a condition reads and what it needs. x, y: the number compared and the one it is held against (alarm.ts said); `place`: of a flag, where its figure stands in its past; `ago`: of one that held at a candle before, how many candles before */
 export function figures(c: Condition, x: Nn, y: Nn, o: { decimals: number; met: boolean; place: Nn; ago: number; /** the price of the moment, where the condition is read on the rule's own candles: a distance from a line is then said as the line itself */ price?: Nn }): { now: string; needs: string; val: string; ev: string } {
-  const w = up(c) ? 'over' : 'under', q = out(c), u = unitOf(c.indicator === PRICE ? null : itemOf(c.indicator)!, q), none = 'no reading', since = c.within && o.met ? o.ago ? `${o.ago} candle${o.ago > 1 ? 's' : ''} ago` : 'this candle' : null, done = (now: string, needs: string, val = `${now} → ${needs}`, ev = needs) => ({ now: since ?? now, needs, val: o.met ? since ?? now : val, ev });
+  // a crossing that stands on its far side already needs more than that side: RSI at 58 is under 60 and has not come down through it (ERRORS M2054)
+  const w = cross(c) && !o.met && x !== null && y !== null && (up(c) ? x > y : x < y) ? up(c) ? 'up through' : 'down through' : up(c) ? 'over' : 'under', q = out(c), u = unitOf(c.indicator === PRICE ? null : itemOf(c.indicator)!, q), none = 'no reading', since = c.within && o.met ? o.ago ? `${o.ago} candle${o.ago > 1 ? 's' : ''} ago` : 'this candle' : null, done = (now: string, needs: string, val = `${now} → ${needs}`, ev = needs) => ({ now: since ?? now, needs, val: o.met ? since ?? now : val, ev });
   if (q?.kind === 'flag') {
     const f = FLAG_OF[`${c.indicator}.${c.output}`], edge = f && flagEdge(c.indicator); if (f && up(c)) { const from = o.place === null ? null : f[1] === 'high' ? 100 - o.place : o.place; return done(from === null ? none : `top ${figure(Math.round(from))}%`, `top ${edge}%`) }
     return done(x === null ? none : x > .5 ? 'yes' : 'no', up(c) ? 'yes' : 'no');
@@ -131,7 +134,7 @@ export function figures(c: Condition, x: Nn, y: Nn, o: { decimals: number; met: 
   if (c.indicator === PRICE && c.over?.how !== 'place' && c.over?.how !== 'change_pct' && c.over?.how !== 'change' && field(c.output) !== 'volume') { const far = x === null || y === null || !x ? null : Math.abs(y / x - 1) * 100; if (y === null && c.than?.setup) return done(x === null ? none : priced(x, o.decimals), `its ${field(c.than.output)}`, 'not yet', up(c) ? 'Close above' : 'Close under'); return done(x === null ? none : priced(x, o.decimals), y === null ? 'its price' : `${w} ${priced(y, o.decimals)}`, far === null ? none : `${percent(far)} away`, field(c.output) === 'close' ? up(c) ? 'Close above' : 'Close under' : `${cap(field(c.output))} ${up(c) ? 'above' : 'under'}`) }
   if (q?.kind === 'line' && c.compare === 'value' && !c.over && !c.than && o.price && x !== null) { const at = o.price / (1 + x / 100) * (1 + c.level! / 100); return done(priced(o.price, o.decimals), `${w} ${priced(at, o.decimals)}`, `${percent(Math.abs(at / o.price - 1) * 100)} away`, up(c) ? 'Close above' : 'Close under') }
   if (q?.kind === 'line' && c.compare === 'value' && !c.over && !c.than) return done(x === null ? none : `${x > 0 ? '+' : ''}${percent(x)}`, `${w} ${bare(c.level!)}`, x === null ? none : `${percent(Math.abs(c.level! - x))} away`, up(c) ? 'Close above' : 'Close under');
-  if (c.compare === 'percentile') return done(x === null ? none : placeWords(c, x), placeWords(c, c.level!));
+  if (c.compare === 'percentile') return done(x === null ? none : o.met ? placeWords(c, x) : outside(c, x), placeWords(c, c.level!));
   if (c.compare === 'sd') return done(x === null ? none : `${figure(x)} SD`, `${w} ${figure(c.level!)} SD`); if (c.compare === 'average') return done(x === null ? none : `${x > 0 ? '+' : ''}${figure(x)}`, `${w} its average`);
   const k = c.over?.how === 'place' || c.over?.how === 'change_pct' ? '%' : u, say = (v: number) => k === '%' ? percent(v, c.output === 'natr' ? 2 : 1) : figure(v) + k; return done(x === null ? none : say(x), y === null ? 'its figure' : `${w} ${k === '%' ? bare(y) : figure(y) + k}`);
 }
