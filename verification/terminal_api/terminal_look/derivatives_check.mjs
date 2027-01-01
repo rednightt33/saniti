@@ -567,7 +567,7 @@ const paths = {
       const bad = seen.filter(x => x.said !== `${x.name} added` || x.count !== '1 on chart' || !x.def || x.left), by = Object.fromEntries(seen.map(x => [x.id, x.def]));
       check(`${of}: each of its ${rows.length} rows comes on the chart when it is pressed`, rows.length > 60 && !bad.length, bad.slice(0, 6));
       check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? SHARES.every(id => by[id] === id) : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
-      /* and is found by its name in the search (the user 2027-01-01, a picture of "trapp": "ga ada"; ERRORS M1973) */
+      /* and is found by its name in the search (the user 2027-01-01, a picture of "trapp": "ga ada"; ERRORS M1979) */
       if (ticker === 'BBRI') { const lost = []; for (const r of SHARE_LIST) { await page.fill('#indMenu input', r.name.slice(0, 5).toLowerCase()); await page.waitForTimeout(150); if (!await page.evaluate(id => !!document.querySelector(`.im-row[data-id="${id}"]`)?.getClientRects().length, r.id)) lost.push(r.name) } check('a share: each of its own indicators is found by the first letters of its name', !lost.length, lost) }
       check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
   },

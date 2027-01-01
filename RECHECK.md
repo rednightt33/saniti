@@ -352,7 +352,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 
-## Menunggu uji ulang: 1952 item
+## Menunggu uji ulang: 1953 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -4479,7 +4479,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1969` | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | `61e2fb83b` | beta | M1969 | 0 |
 | `errors/M1970` | Trapped Buyers was counted again at every live price, for nothing | `61e2fb83b` | beta | M1970 | 0 |
 | `errors/M1971` | The chat ignored where the person lets the full colour begin | `61e2fb83b` | beta | M1971 | 0 |
-| `errors/M1973` | Trapped Buyers was nowhere in the Indicators window | `40b81c3a7` | branch | M1973 | 0 |
+| `errors/M1979` | Trapped Buyers was nowhere in the Indicators window | `40b81c3a7` | branch | M1979 | 0 |
 | `errors/M1972` | An empty Trapped Buyers said "nothing to measure here" where it lacked history | `61e2fb83b` | beta | M1972 | 0 |
 
 ### Alert: indikator koin dan saham (lab) (7)
@@ -4537,7 +4537,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1952 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1953 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4547,7 +4547,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 326 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3145** |
+| **Total** | | **3146** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

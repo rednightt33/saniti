@@ -237,7 +237,7 @@ describe('R18: the shared indicator search over the registries', () => {
   });
 });
 
-describe('no entry is left out of the window without a word (ERRORS M1973, the user 2027-01-01: "ga ada")', () => {
+describe('no entry is left out of the window without a word (ERRORS M1979, the user 2027-01-01: "ga ada")', () => {
   const reg = { families:(FLOW as any).families as string[], indicators:[...(FLOW as any).indicators, ...SHARES as any[]] }, rows = menuItems(IND as any[], reg);
   it('every Flow indicator, the lab\'s own of a share too, stands in it under a family it names, and its name finds it', () => {
     for (const r of reg.indicators) { if (MENU_HIDDEN.has(r.id)) continue; expect(rows.some(i => i.id === r.id), `${r.id} ${r.name}: not in the window`).toBe(true); expect(reg.families, `${r.id}: its family is none of the window's`).toContain(r.family); expect(visibleItems(rows, 'all', r.name.slice(0, 5).toLowerCase(), new Set()).some(i => i.id === r.id), `${r.id}: not found by its name`).toBe(true) }

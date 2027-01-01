@@ -86261,19 +86261,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1973",
-   "finding_id": "M1973",
+   "key": "errors/M1979",
+   "finding_id": "M1979",
    "title": "Trapped Buyers was nowhere in the Indicators window",
    "errors": [
-    "M1973"
+    "M1979"
    ],
    "finding": "The search \"trapp\" in the Indicators window of the beta says \"No indicators match.\", though the indicator is installed.",
-   "fix_note": "ERRORS M1973, Solution",
+   "fix_note": "ERRORS M1979, Solution",
    "author_test": "By its author only: `tests/data/ind_menu.test.ts`, `derivatives_check.mjs` path 25.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1973",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1979",
    "run": "",
    "open_row": "",
    "recheck": [],
