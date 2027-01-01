@@ -29,6 +29,7 @@ import { bandHooks } from './bandHooks';
 import { derivHooks } from './derivHooks';
 import { putMarks } from './signMarks';
 import { StructurePrim } from './structureMarks';
+import { BarDots, DOT_INK, DOT_KEY } from './barDots';
 import { priceText } from '../data/priceText';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
@@ -1197,7 +1198,7 @@ export function initIndicators(ctx: Ctx) {
   }
   /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
      kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
-  const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
+  const keyInk = (inst: any, k: string, i: number | null) => { if(k === 'dot') return inst.parts.some(pt => pt.o.dotFrom) ? DOT_KEY : null; const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
     return o.contrast ? alpha(i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0], o.alpha ?? 1) : i !== null && o.palette ? palInk(s, o, i) : s.color };
   function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
     const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params, inst.raw).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
@@ -1546,6 +1547,7 @@ export function initIndicators(ctx: Ctx) {
           color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         setOptions(pt.series, { visible:vis });
+        if(pt.o.dotFrom) { if(!pt.dots) pt.series.attachPrimitive(pt.dots = new BarDots()); pt.dots.set({ v:a, on:inst.disp[pt.o.dotFrom] || [], color:alpha(DOT_INK, op), visible:vis }) }
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
            change a cell's shade); at least a faint cell for a value of 1 */
@@ -1653,7 +1655,8 @@ export function initIndicators(ctx: Ctx) {
       const fixed = typeof f.value === 'number', toLevel = !!f.level || fixed;
       const lvl = fixed ? f.value : f.level ? Number(inst.params[f.level]) : NaN, pa = inst.parts.find(x => x.o.k === f.a), A = inst.disp[f.a];
       const pb = toLevel ? Number.isFinite(lvl) : inst.parts.find(x => x.o.k === f.b), Bv = toLevel ? A && A.map(() => lvl) : inst.disp[f.b];
-      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (toLevel || shown(pb)), o = (f.opacity ?? .12) * op;
+      /* `with`: only while that figure is the one drawn, as bars or as a line (EXEC UD1172: the normal range of Net, not the lines of the other views) */
+      const on = st.fill.on && pa && pb && A && Bv && shown(pa) && (toLevel || shown(pb)) && (!f.with || inst.parts.some(x => x.o.k === f.with || x.o.k === `${f.with}_l`)), o = (f.opacity ?? .12) * op;
       prim.set(on ? { breaks, a:A.map(v => v === null ? null : conv(v)), b:Bv.map(v => v === null ? null : conv(v)), color:alpha(f.color, o),
         ...(f.color2 ? { colors:A.map((v, i) => v === null || Bv[i] === null ? null : alpha(v >= Bv[i] ? f.color : f.color2, o)) } : {}) } : null);
     });
@@ -2400,7 +2403,7 @@ export function initIndicators(ctx: Ctx) {
       if((!h || about || late) && inst.def.note && inst.on && (inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden)) && (inst.def.box || inst.def.noteAlways || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
-      if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip">${n}</span>` }
+      if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
         h = `<span class="ind-keys">${inst.def.key(qp ? (v: number) => quadColor(inst.style.out[qp.o.k], qp.o, v) : null)}</span>` + h }   // EXEC-DQ-SIZE: the colour key (FL49) before the reading
       if(html(h)) b.title = b.textContent || '';          // QA R2-M4: the full value or note when the row is narrow
