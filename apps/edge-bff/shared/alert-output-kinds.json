@@ -697,7 +697,8 @@
   "I60": ["swing_high", "swing_low"],
   "I61": ["swing_high", "swing_low"],
   "I64": ["swing_high", "swing_low", "developing_price"],
-  "I65": ["sma", "upper", "lower"]
+  "I65": ["sma", "upper", "lower"],
+  "I69": ["swing_high", "swing_low"]
  },
  "one_way": {
   "I10": {"upper": "crosses_above", "lower": "crosses_below"}

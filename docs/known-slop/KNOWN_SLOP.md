@@ -1775,6 +1775,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1977 | The reason of a refusal thrown away for a general line | KS-26 |
 | M1978 | A question after an answer forgets its figures or its periods | KS-44 |
 | M1979 | A new indicator missing from the window it is added from: its family was none of the list's, and a check that presses the rows there are sees none missing | KS-24, KS-29 |
+| M1985 | A line that began on a later candle than its swing: the candle was looked up again by its price, and prices repeat | KS-16, KS-23 |
 
 ### Checker findings with no ERRORS entry
 
