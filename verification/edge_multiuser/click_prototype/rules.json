@@ -41,12 +41,18 @@
    "box_at": [
     "body"
    ],
+   "yet_at": [
+    ".addd .dialog-foot [data-act=close]",
+    "[data-act=ind-save]"
+   ],
    "free_at": [
     "[data-act=open-ind]",
     "[data-act=open-add]",
     "[data-act=f-ev]",
     "[data-act=view]",
-    ".dialog [data-act=close]"
+    ".addd",
+    ".indd",
+    ".wlmenu [data-act=ad-pick]"
    ]
   },
   "terminal": {
@@ -270,12 +276,18 @@
    "box_at": [
     "body"
    ],
+   "yet_at": [
+    ".addd .dialog-foot [data-act=close]",
+    "[data-act=ind-save]"
+   ],
    "free_at": [
     "[data-act=open-ind]",
     "[data-act=open-add]",
     "[data-act=f-ev]",
     "[data-act=view]",
-    ".dialog [data-act=close]"
+    ".addd",
+    ".indd",
+    ".wlmenu [data-act=ad-pick]"
    ]
   },
   "overview": {
