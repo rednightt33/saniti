@@ -25,6 +25,11 @@
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
 
+## 2027-01-01 — EXEC-AI-TRADER, what the AIs that rest had begun is followed no more (ERRORS M1985); `ai-trader-engine` `b951e480` on `c30cefa75`
+
+- **The user's go:** "Hentikan juga 40 sinyal lama itu."
+- **`ai-trader-engine` `b951e480`** (it was `9ac4c3b4`), CLI upload of `c30cefa75`, SUCCESS 09:46 UTC: no signal is photographed or followed and no ring measured for an AI that is paused; what stands open stays as it stood, and goes on from there should the AI. Trades that ended keep their look after 72 hours. Before it: 103, 83 and 82 tests. **Way back:** `9ac4c3b4`.
+
 ## 2027-01-01 — EXEC-AI-TRADER, the sentence of the least figures names the coins it is asked of (ERRORS M1986); `ai-gateway` `24b401bf` on `8e1204c6e`
 
 - **The user's go:** "OK", to "Boleh saya perbaiki kalimat itu di `ai-gateway` dan memasangnya di dev?".

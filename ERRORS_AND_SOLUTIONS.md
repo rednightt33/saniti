@@ -29729,7 +29729,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Symptom:** claude-4 was paused on 2026-12-31 and called no more, but the last of its alarms were judged at every close until the day after.
 - **Verified root cause (code, `ai_trader.engine.judged_at`):** `paused` was read where an AI is called and where a trade goes in. What the engine asks of `asset-indicator-worker`, the alarms in force and the count of the day, did not look at it.
 - **General class:** something switched off at its end and not at its source: the work for it goes on unseen.
-- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before, and the signals that were being followed run to their end.
+- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before. The signals that were being followed ran on at first; since `c30cefa75` (the user: "Hentikan juga 40 sinyal lama itu") they stand still too (`study.AWAKE`).
 - **Covers:** every AI, now and later, without naming one. What came true while it rested is no new signal when it goes on (`signals`, not_new). **Not:** what `asset-indicator-worker` holds of the coins themselves, which the other AIs and the Setups table read too.
 - **Status:** FIXED, by `test_an_ai_that_rests_asks_nothing_of_the_services`, and read back: nothing of the five or of claude-4 was judged after the deploy.
 - **Lesson:** to switch something off, look for all that is done for it.
