@@ -10,7 +10,7 @@ if (!had) for (const m of Object.keys(MOMENTS)) {
   const shown = [...S.running, ...d['/trades'].trades.slice(0, 8)]; d['/trades'].trades = d['/trades'].trades.slice(0, 8); for (const t of shown) { d[`/bars?trade=${t.id}`] = `/bars?ticker=${q(t.ticker)}`; await put(`/chart?trade=${t.id}`) }
 }
 for (const m of Object.keys(MOMENTS)) data[m]['/telegram'] ??= await fetch(O + API + '/telegram').then(r => r.json());
-if (!had) fs.writeFileSync(KEPT, JSON.stringify(data));
+fs.writeFileSync(KEPT, JSON.stringify(data));
 const of = e => fs.readdirSync(A + '/assets').filter(f => f.endsWith(e)), esc = s => s.replace(/<\/script/g, '<\\/script').replace(/<!--/g, '<\\!--');
 const face = ['latin', 'latin-ext'].map(n => { const c = fs.readFileSync(F + '/inter-400-700.css', 'utf8').split('@font-face').find(x => x.includes(`inter-${n}-wght-normal.woff2`)); return '@font-face' + c.slice(0, c.indexOf('}') + 1).replace(/url\([^)]*\)/, `url(data:font/woff2;base64,${fs.readFileSync(`${F}/inter-${n}-wght-normal.woff2`).toString('base64')})`) }).join('\n');
 const bar = `<div class="mb"><span class="mg"><i>Keadaan</i><span class="ms" data-m="moment">${Object.entries(MOMENTS).map(([k, [w]]) => `<button type="button" data-v="${k}">${w}</button>`).join('')}</span></span><span class="mg"><i>Tema</i><span class="ms" data-m="theme"><button type="button" data-v="light">Terang</button><button type="button" data-v="dark">Gelap</button></span></span><span class="mn">Mockup. Harga contoh, angka riwayat dari riset Anda</span></div>`;

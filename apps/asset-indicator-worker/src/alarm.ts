@@ -48,6 +48,8 @@ export const reach = (a: Alarm): number => { const back = backs(a); return 2 + M
 const FIELDS: { condition: Record<keyof Condition, true>; than: Record<keyof Than, true>; over: Record<keyof Over, true>; setup: Record<keyof Setup, true> } = {
   condition: { indicator: true, output: true, compare: true, op: true, level: true, timeframe: true, ticker: true, over: true, than: true, within: true, times: true, or: true, window: true, trigger: true },
   than: { indicator: true, output: true, over: true, before: true, setup: true, ticker: true }, over: { how: true, n: true }, setup: { conditions: true, within: true, setup: true } };
+/** the fields of a condition this version judges: edge-bff takes no row of a rule that needs another (app/strategy_added.py `unfit`) */
+export const KNOWS: readonly string[] = Object.keys(FIELDS.condition);
 const strange = (v: unknown, of: keyof typeof FIELDS): string | null => { const k = v && typeof v === 'object' ? Object.keys(v).find(k => !(k in FIELDS[of])) : undefined; return k === undefined ? null : `${k.slice(0, 40)} is nothing a${of === 'over' ? 'n' : ''} ${of} has: ${Object.keys(FIELDS[of]).join(', ')}.` };
 
 /** the alarm of a request, or the words of what is wrong with it */

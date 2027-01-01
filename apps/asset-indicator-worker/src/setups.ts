@@ -6,7 +6,7 @@
    those trades (tests/setups.test.ts holds the two together).
 
    What a row shows between two closes is how it would stand if the candle that runs now closed at this price: the prices of that candle are the coin's 5 minutes so far, every indicator stands where it closed last. */
-import { all, either, judge, ofContract, others, placeOf, PRICE, priceOf, rings, steps, trackOf, windowOfIts } from './alarm.ts';
+import { all, either, judge, KNOWS, ofContract, others, placeOf, PRICE, priceOf, rings, steps, trackOf, windowOfIts } from './alarm.ts';
 import type { Alarm, Condition, Past, Setup, Track } from './alarm.ts';
 import { STEP, TF_S, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -248,7 +248,7 @@ export class Setups {
     this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) { readsOf(r.alarm, coin, this.wanted); readsOf(figured(r.alarm), coin, this.wanted) } }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
+    return { fields: KNOWS, tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {

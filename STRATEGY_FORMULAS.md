@@ -162,7 +162,7 @@ selisih harga masuknya biasanya sekitar 0,2%.
 - **Win / loss**: rata-rata untung dibagi rata-rata rugi. **Contoh:** untung rata-rata 10,2%, rugi rata-rata 3,1%: 10,2 / 3,1 = 3,3x.
 - **A trade** (expectancy): rata-rata hasil satu trade. **95% range**: kisaran yang masuk akal untuk rata-rata itu dari jumlah trade yang ada (rentang kepercayaan 95%, memakai distribusi t). Butuh paling sedikit 5 trade.
 - **Profit factor**: total untung dibagi total rugi.
-- **Passes**: *Strong* = seluruh 95% range di atas 0. *Enough* = aturan 20/80 dari user: rata-ratanya di atas 0, paling sedikit 80% dari rentang 90%-nya di atas 0, dan profit factor paling sedikit 1,3. *No* = tidak memenuhi. *Too few* = kurang dari 5 trade, tidak bisa dinilai dan tidak bisa dipilih.
+- **Passes**: *Strong* = seluruh 95% range di atas 0. *Enough* = aturan 20/80 dari user: rata-ratanya di atas 0, dan paling sedikit 80% dari rentang 90%-nya di atas 0 (tanpa syarat profit factor sejak 2027-01-01). *No* = tidak memenuhi. *Too few* = kurang dari 5 trade, tidak bisa dinilai dan tidak bisa dipilih.
 
 Angka ini dari masa lalu yang juga dilihat AI saat menyusun strateginya, jadi hasil ke depan biasanya lebih rendah. Angkanya disimpan saat strategi ditambahkan dan tidak berubah sendiri; hasil sejak itu terlihat di tab Trades, "Against the backtest".
 
