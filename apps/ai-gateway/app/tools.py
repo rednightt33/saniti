@@ -967,7 +967,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             on = [t for t in goes if t in stays or not replayed.unproven(proofs[t])]
             if not on:
                 raise Refused(f'To launch it, a new rule meets the least figures of your owner on at least one coin, each coin by itself, as EDGE counts them. {replayed.coins_said(proofs)} Save it with launch false: its signals are written down and followed, and what they make is the best proof there is.')
-            least = [f'The least figures of your owner, each coin by itself: {replayed.coins_said(proofs)}'] if proofs else []
+            least = [f'The least figures of your owner, each coin by itself{", asked only of the coins it was not launched on before: the others go on as they were" if stays else ""}: {replayed.coins_said(proofs)}'] if proofs else []
         if launched and not runs:
             if weighed is None:
                 raise Refused('To launch it also give weighed: how many cases are enough here and why, how many ways were tried, and what you decide.')
