@@ -29150,7 +29150,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, on the branch, not deployed; tested by its author only)
+### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; tested by its author only)
 
 - **Symptom:** the answer was a screen of BBRI alone with two conditions (this week above the week before; this week above 0), and "0 stocks". Neither week's figure was told.
 - **Verified root cause:** the model wrote a comparison of one named stock as a filter and added "above 0" by itself. Foreigners had sold Rp 280 billion net, after Rp 558 billion the week before, so the added condition did not hold. The program had no rule for a list asked of named stocks alone that holds none of them, and showed it empty.
