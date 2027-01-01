@@ -1320,5 +1320,18 @@
 "{\"roll\":5}"
 ]
 },
+"FL904": {
+"window": [
+"{\"days\":20}",
+"{\"days\":60}"
+],
+"who": [
+"{\"scope\":\"all\",\"brokers\":[],\"investors\":[\"Foreign\",\"Domestic\"]}",
+"{\"scope\":\"all\",\"brokers\":[],\"investors\":[\"Foreign\"]}",
+"{\"scope\":\"all\",\"brokers\":[],\"investors\":[\"Domestic\"]}",
+"{\"scope\":\"selected\",\"brokers\":[\"@inst:FD\"],\"investors\":[\"Foreign\",\"Domestic\"]}",
+"{\"scope\":\"selected\",\"brokers\":[\"@retail:FD\"],\"investors\":[\"Foreign\",\"Domestic\"]}"
+]
+},
 "FL901": {}
 }

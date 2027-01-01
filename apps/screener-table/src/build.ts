@@ -20,6 +20,7 @@ import type { StockDone } from './calc-thread.ts';
 import { bindOwn } from '../../edge-bff/shared/own-bar.ts';
 import { ownDefs } from './own.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
+import { lotSteps } from './page-pnl.ts';
 import { DAY_ONLY, PAGES, pageBeside, pageInds, pageSeries } from './pages.ts';
 import { pastSeries } from './past.ts';
 import { withPast } from './with-past.ts';
@@ -76,7 +77,7 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
     const w = new Worker(url, { workerData: { desc, stocks, next, dir: o.dir, ...more }, ...(o.thread ? { execArgv: o.thread.execArgv } : {}) }); let ended = false;
     w.on('message', (m: any) => { if (m.type === 'end') { ended = true; rss = Math.max(rss, m.rss) } else for (const d of m.done as StockDone[]) done.set(`${d.group} ${d.ticker}`, d) }); w.on('error', e => { Atomics.store(next, 0, stocks.length); no(e) }); w.on('exit', c => ended ? ok() : no(new Error(`a calculation thread ended early (code ${c})`)));
   })));
-  await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine() }); groups.push('own');
+  await run(o.thread?.url ?? new URL('./calc-thread.ts', import.meta.url), { series, past, base: engine, frames }); Atomics.store(next, 0, 0); await run(new URL('./own-thread.ts', import.meta.url), { series: own1s.series, base: ownEngine(), steps: lotSteps(docs.pages as never) }); groups.push('own');
   const all = [...done.values()], sum = (f: (d: StockDone) => number) => all.reduce((a, d) => a + f(d), 0), per = Object.fromEntries(groups.map(g => { const x = all.filter(d => d.group === g), n = x.filter(d => !d.reused); return [g, { computed: n.length, kept: x.length - n.length, ms_a_stock: n.length ? Math.round(n.reduce((a, d) => a + d.ms, 0) / n.length) : 0 }] })); lap('calculate');
 
   // a file that could not be had is not held: the next round asks for it again
@@ -116,7 +117,7 @@ const DAYS = 260, OWN = KEEP + 25;
 export function calendarOf(desc: SnapshotDesc, stocks: readonly number[], series: readonly SeriesDef[], flowLast: (ticker: string) => string | null, /** the last day a stock has both the brokers' trades and HAKA/HAKI of */ ownLast: (ticker: string) => string | null = () => null, own1: readonly SeriesDef[] = []): { meta: { days: string[]; last: Record<string, number>; kinds: Record<string, string[]> }; rows: { pos?: number[]; last?: Record<string, number> }[] } {
   const E = desc.data.evaluation_date, m = materialize(desc, desc.index).dates, days = m.slice(0, evaluationBar(m, E) + 1).slice(-DAYS).reverse(), place = new Map(days.map((d, k) => [d, k])), of = (d: string | null | undefined) => d ? days.findIndex(x => x <= d) : -1, trade = desc.trade?.dates.length ? desc.trade : null;
   const last = { flow: of(desc.data.flow_through), trade: of(desc.data.trade_flow_through), own: Math.max(of(desc.data.flow_through), of(desc.data.trade_flow_through)) }, ids = (g: string) => [...new Set(series.filter(s => s.group === g).map(s => s.key.split('.')[0]))], counted = (k: string) => pageInds(readCatalog()).filter(i => PAGES[i.from!].kind === k).map(i => i.id);
-  return { meta: { days, last, kinds: { flow: [...ids('flow'), ...counted('flow')], trade: ids('trade'), market: counted('market'), broker: counted('broker'), /* filters, not indicators: a breakout that held is known by the close, how strong it was by the brokers' day */ own: [...new Set(own1.filter(d => d.group === 'trade').map(d => d.key.split(/[:=]/)[0]))] } }, rows: stocks.map(j => {
+  return { meta: { days, last, kinds: { flow: [...ids('flow'), ...counted('flow'), ...new Set(own1.filter(d => d.group === 'flow').map(d => d.key.split('.')[0]))], trade: ids('trade'), market: counted('market'), broker: counted('broker'), /* filters, not indicators: a breakout that held is known by the close, how strong it was by the brokers' day */ own: [...new Set(own1.filter(d => d.group === 'trade').map(d => d.key.split(/[:=]/)[0]))] } }, rows: stocks.map(j => {
     const t = desc.tickers[j], b = materialize(desc, j).dates, own = b.slice(0, evaluationBar(b, E) + 1).slice(-OWN).reverse().map(d => place.get(d) ?? -1), f = of(flowLast(t)), x = of(trade ? tradeDaysOf(trade, j)?.dates.at(-1) : null), z = of(ownLast(t)), mine = { ...(z >= 0 && z !== last.own ? { own: z } : {}), ...(f >= 0 && f !== last.flow ? { flow: f } : {}), ...(x >= 0 && x !== last.trade ? { trade: x } : {}) };
     return { ...(own.length === OWN && own.every((p, k) => p === k) ? {} : { pos: own }), ...(Object.keys(mine).length ? { last: mine } : {}) } }) };
 }

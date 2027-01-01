@@ -31,7 +31,7 @@ const DAY_END = 'T16:30:00+07:00';
 export interface History {
   dates: string[]; bars: Bars; generated: string | null;
   broker?: { columns: BrokerColumns; basis?: readonly BasisAction[] } | null;
-  /** the stock's HAKA/HAKI by session, for an alert that reads it (contract.ts readsDay) */
+  /** the stock's HAKA/HAKI by session, for an alert that reads it (contract.ts readsBoth) */
   trade?: TradeDays | null;
 }
 export interface HistorySource {

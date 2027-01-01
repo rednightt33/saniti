@@ -6,7 +6,7 @@
 - **Sync:** `main` at `4b6ccf700`, held by the branch; nothing BUILDING or WAITING.
 - **`screener-table-beta` `7ed585aa`** (CLI upload of `6146b7ef3`; it was `ba09f1f0`) SUCCESS, listening 05:25:19 UTC with the table it had (`2026-12-30-21034480da8c`). The beta's page stays on `71ec45c3f`, the live site (`f2f7c047d`) and its engine as they are. No migration, no variable.
 - **Before it:** the engine's 33 suites, the generated files 66, the documents 29; three questions on the figures of 23 December, no model.
-- **Read back with 4 questions to the model (US$ 0.015, 16 to 33 s):** "apakah RSI BBCA di atas 70?" says it does not, with 57.9 and its chart; the note of BMRI is true now. **Not right yet, fixed on the branch:** the two weeks of BBRI, written by the model in another form this time, were told since January 2025 (M1960); "TLKM sudah golden cross MA20 dan MA50 belum?" was not read (M1961).
+- **Read back with 4 questions to the model (US$ 0.015, 16 to 33 s):** "apakah RSI BBCA di atas 70?" says it does not, with 57.9 and its chart; the note of BMRI is true now. **Not right yet, fixed on the branch:** the two weeks of BBRI, written by the model in another form this time, were told since January 2025 (M1960); "TLKM sudah golden cross MA20 dan MA50 belum?" was not read (M1973).
 - **Way back:** `ba09f1f0`.
 
 ## 2027-01-01 — AI Screener: what the question says is held in the form, and the nine findings of its review (EXEC UD1155; ERRORS M1952 to M1956); `screener-table-beta` `ba09f1f0` and `edge-bff` on `71ec45c3f`
