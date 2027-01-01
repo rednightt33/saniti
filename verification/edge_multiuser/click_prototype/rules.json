@@ -178,7 +178,10 @@
     "#res tbody :is(input,.ckb)",
     "#det .dt-f button",
     "[data-a=hdone]",
-    "#pop .m-cols .menu-item"
+    "#pop .m-cols .menu-item",
+    ".qrow.cl-shut",
+    ".qwin .veil",
+    ".qwin-f .lnk"
    ],
    "free_at": [
     ".f-presets",
@@ -193,7 +196,8 @@
     "#res th .hv",
     "#res th .hs",
     "#rft [data-a=clearsort]",
-    "#rsh .co"
+    "#rsh .co",
+    "#condList .cd .switch"
    ]
   },
   "radar": {
@@ -289,7 +293,10 @@
     "#res tbody :is(input,.ckb)",
     "#det .dt-f button",
     "[data-a=hdone]",
-    "#pop .m-cols .menu-item"
+    "#pop .m-cols .menu-item",
+    ".qrow.cl-shut",
+    ".qwin .veil",
+    ".qwin-f .lnk"
    ],
    "free_at": [
     ".f-presets",
@@ -304,7 +311,8 @@
     "#res th .hv",
     "#res th .hs",
     "#rft [data-a=clearsort]",
-    "#rsh .co"
+    "#rsh .co",
+    "#condList .cd .switch"
    ]
   },
   "radar": {
