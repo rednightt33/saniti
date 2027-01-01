@@ -87414,6 +87414,58 @@
     "e6deaae78"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M2019",
+   "finding_id": "M2019",
+   "title": "Whether a question is new or goes on was settled by its first words",
+   "errors": [
+    "M2019"
+   ],
+   "finding": "The rules taught the model by opening words (\"sekarang cari ...\", \"saham yang ...\", \"buang ...\") whether a question is new, the program turned its form round by word lists of its own, and of the answers above it saw four, with no word of what they had given: \"yang nomor 64 itu\" and \"yang RSI tadi\" pointed at nothing.",
+   "fix_note": "ERRORS M2019, Solution",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites, the page's, the browser tests.",
+   "recheck_action": "Write pairs of questions that begin alike and mean two things, in Indonesian and English, after a list, marks on a chart, a table, the calculator and a test, of a share and of a coin; point at an answer two, five and nine further up, and at a numbered day (\"kenapa yang nomor 1 itu naik?\"). Hold what comes back against each condition asked for alone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2019",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "baed43139"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1163-link",
+   "finding_id": "UD1163-link",
+   "title": "The link beside \"Understood as\": the other reading of a question, without a model",
+   "errors": [],
+   "finding": "Check that \"Only the new one\" and \"Add the ones above\" give what the same question asked afresh would give, in the chat beside a chart (share and coin) and on the AI Screener page, desktop and phone; that it stands beside the newest answer alone, comes back with a conversation opened again, costs nothing, is counted in the log without the question's words, and is not there where a figure was changed or conditions stand in groups.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1163",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites, the page's, the browser tests.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1163",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "baed43139"
+   ],
+   "from": "feature"
   }
  ]
 }
