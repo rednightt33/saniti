@@ -27,7 +27,7 @@ from .worker import Unavailable
 # an answer longer than this does not fit what a Claude session takes from one tool (25,000 tokens; figures are 2 to 3 characters a token)
 MOST_CHARACTERS, MOST_FRAMES, MOST_RECENT = 50_000, 3, 200
 FILE_NAME = r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$'
-REPORT_PATH, FILE_PATH, FIGURES_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', '/data/figures.json', 6, 5, 2 * 1024 * 1024
+REPORT_PATH, FILE_PATH, FIGURES_PATH, STAT_PATH, FILE_HOURS, MOST_FILES, MOST_FILE = '/data/report.csv', '/data/file', '/data/figures.json', '/data/edge_stat.py', 6, 5, 2 * 1024 * 1024
 WAIT_PATH, WAIT_S = '/data/wait', 45                       # where a session waits for its owner's next word, and how long one question there is held
 COUNT_S = 45                                               # so long count_entry waits for EDGE's count before it says to ask again
 READS = dict(readOnlyHint=True, openWorldHint=False)
@@ -54,7 +54,7 @@ read_market shows every coin in a few lines; read_unusual what stands outside it
 One indicator alone is weak evidence, and indicators of one family are one piece of evidence. list_indicators explains them; with family "Contract" it says what every futures and spot figure measures, what high and low mean, and which of them are counted from the same data. All settings are fixed.
 
 register_experiment writes an idea down and gives you the address of past candles with the indicators you named, for your own code. keep_file keeps a script, a table or a picture for your next calls. A value stands at its candle's
-close, so a test goes in at the next candle's open. Count {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too. It uses all of its data, never half of it, and gives its figures coin by coin, for each of its rules by name.
+close, so a test goes in at the next candle's open. Measure it with EDGE's calculator, edge_stat.py, which register_experiment gives with what a rule will be judged by: it counts as the count a launch is decided by, in R and with {FEE_PCT:g}% per side for fees and slippage. Report every test with finish_experiment, the failed ones too. It uses all of its data, never half of it, and gives its figures coin by coin, for each of its rules by name.
 EDGE counts whether it meets your owner's two figures: {TWO}. How many trades beyond that are enough is yours to say, by the character of the data. What your owner looks for beyond them: an average win of {WANTED} times the average loss or more. That tells you how strong it is. A new strategy is launched only on the coins that meet the first of the two as EDGE itself counts it, and EDGE refuses it where none does: save it with launch false, and its signals are written down and followed. One that meets them need not be launched: that is your judgement. It may stand on one coin alone.
 Its rules hold numbers another could follow, for every way in and out; a close says whether they asked for it (by_rule). A strategy may change at any time: save_strategy keeps every version with its reason.
 
@@ -312,6 +312,16 @@ def runs_text(s, catalog, most_hours=None):
     return f'EDGE runs: {entry_text(s["entry"], catalog)} Goes in {AGAIN[s["entry"].get("one_at_a_time")]}.{closed}' if s['entry'] else f'It has no entry rule: EDGE goes in by it only when you do.{closed}'
 
 
+def holder_text(s, counts, catalog, must_extreme):
+    """of a strategy that is not launched: who holds it and why, or, where nobody said, on which coins it passes by EDGE's count"""
+    if s['launched'] or not s['entry']:
+        return ''
+    if s['held_by']:
+        return f', {"HELD BY YOU" if s["held_by"] == "ai" else "STOPPED BY YOUR OWNER"}: {s["held_because"]}'
+    passes = [] if must_extreme and not alarms.extremes(s['entry'], catalog) else replayed.met_on(((counts or {}).get(s['strategy_id']) or [{}])[0].get('figures'), s['entry'].get('coins'))
+    return f', PASSES by EDGE\'s count on {", ".join(t.split(":")[1] for t in passes)}: launch it there, or say why you hold it (save_strategy, held_because)' if passes else ''
+
+
 def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
     """the strategies in use: first those with an open position, then the launched ones, which are never left out, then the newest. Twelve in the order of their names hid eight launched ones, one with an open trade (audit 2026-12-30)"""
     traded, tested, counts = j['traded'], j['tested'], j['replayed']
@@ -322,7 +332,7 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
     def row(s, share, least):
         """what EDGE runs is never cut; the words, the tests and the counts beside it are, the more strategies there are"""
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
-        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
+        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}{holder_text(s, counts, catalog, j.get("must_extreme"))}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
             cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 1000)] if s['entry'] and counts is not None else [])]))
     share, kept = RULES_CHARS // max(1, min(many, len(active))), sum(s['launched'] or s['name'] in held for s in active)
@@ -412,7 +422,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         parts['milestones'] = ('# Strategies to judge: they made their 10th or 20th trade. After 10 say how it looks, after 20 decide: proven, changed or retired. A note that names the strategy settles it\n'
                    + '\n'.join(f'- {m["name"]} v{m["version"]}: {m["trades"]} trades, {m["won"]} won, {m["average_r"]:+.2f} R a trade, {usd(m["usd"])}' for m in j['milestones']))
     if j['holds']:
-        parts['holds'] = (f'# MEETS YOUR OWNER\'S TWO FIGURES, NOT LAUNCHED ({TWO}). By the figures of your own test, in percent; a launch asks the same of those EDGE counts, in R. For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
+        parts['holds'] = (f'# MEETS YOUR OWNER\'S TWO FIGURES, NOT LAUNCHED ({TWO}). By the figures of your own test. What decides is EDGE\'s own count of the rule, in R (count_entry); a test told by percent is from before 2 Jan 2027 and may say something else. For you to know: whether to launch any of it is yours to decide\n' + section([f'- {result_text(r)}' for r in j['holds']], 3_000))
     if j['almost']:
         parts['almost'] = ('# ALMOST: one of the two figures holds. An idea may be changed a little and tested again: another condition, stop, target or timeframe, or this coin alone\n' + section([f'- {result_text(r)}. Lacks: {"; ".join(cases.weak(r))}' for r in j['almost']], 1_500))
     if j['shared']:
@@ -431,14 +441,16 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
 
 
 def result_text(r):
-    """a rule of a test on one coin, with the figures the two are read from"""
-    pct = lambda v: '?' if v is None else cases.signed(v)    # noqa: E731
-    return f'Experiment {r["experiment_id"]}, rule {r["rule"] or "?"}, {r["ticker"].split(":")[1]} {r["timeframe"]}: {r["trades"]} trades, {pct(r["average_net_pct"])} a trade, {pct(r["without_signal_pct"])} without the signal, {f"{pct(r['ci_low_pct'])} at its lower end" if r["ci_low_pct"] is not None else f"{pct(r['without_best_pct'])} without its best 5%"}, {number(r["win_rate_pct"])}% won' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([r])) else '')
+    """a rule of a test on one coin, with the figures the two are read from: in R, or in percent where the test is from before it was asked for"""
+    pct, rs = (lambda v: '?' if v is None else cases.signed(v)), (lambda v: '?' if v is None else f'{v:+.2f} R')
+    made = (f'{cases.said(r)} a trade, {rs(r["without_signal_r"])} without the signal, {rs(r["ci_low_r"])} at its lower end' if cases.in_r(r) else
+            f'{pct(r["average_net_pct"])} a trade, {pct(r["without_signal_pct"])} without the signal, {f"{pct(r['ci_low_pct'])} at its lower end" if r["ci_low_pct"] is not None else f"{pct(r['without_best_pct'])} without its best 5%"}, by percent and not yet in R')
+    return f'Experiment {r["experiment_id"]}, rule {r["rule"] or "?"}, {r["ticker"].split(":")[1]} {r["timeframe"]}: {r["trades"]} trades, {made}, {number(r["win_rate_pct"])}% won' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([r])) else '')
 
 
 def rules_text(named):
     """what each rule of a test made, where it held several"""
-    return 'By rule: ' + ', '.join(f'{r["rule"]} {r["trades"]} trades' + (f' {cases.signed(r["average"])}' if r['trades'] else '') for r in named) + '. ' if named and len(named) > 1 else ''
+    return 'By rule: ' + ', '.join(f'{r["rule"]} {r["trades"]} trades' + (f' {cases.said(r)}' if r['trades'] else '') for r in named) + '. ' if named and len(named) > 1 else ''
 
 
 def after(s):
@@ -549,7 +561,7 @@ def account_text(a, now=None, catalog=None):
            f'What holds for a trade, and nothing else does: at most {acc["risk_pct"]:g}% of the balance at risk; worth at least {acc["least_leverage"]:g}x the balance, unless that would risk more; all together at most {acc["max_leverage"]:g}x; closed by EDGE after {acc["hold_hours"]} hours at the latest. '
            f'Any number of positions, also of one coin. {acc["calls_per_day"]} calls a day ({a["calls_today"]} used); your owner\'s calls do not count.' + (' An entry of your own names the technical indicators that confirm it.' if acc['must_confirm'] else '')
            + ' Every entry of your own and every rule you launch stands on a count of EDGE\'s (count_entry); how good it must be is yours to judge.'
-           + (f' A strategy you launch anew and an entry of your own meet the least figures of your owner, as EDGE counts them: on each coin by itself an expectancy above 0 with at least {replayed.LEAST_ABOVE}% of its 90% interval above 0. A strategy is launched on the coins that meet them; on its others its signals are only written down. EDGE counts every one anew each day: a launched coin that no longer meets them is held back until it does, a position that is open goes on. A strength of the evidence of 3, and all coins counted together, were asked for until 31 Dec 2026, a profit factor of 1.3 until 1 Jan 2027, and are no more, whatever your notes say.' if acc['must_prove'] else '')
+           + (f' A strategy you launch anew and an entry of your own meet the least figures of your owner, as EDGE counts them: on each coin by itself an expectancy above 0 in R with at least {replayed.LEAST_ABOVE}% of its 90% interval above 0. A strategy is launched on the coins that meet them; on its others its signals are only written down. EDGE counts every one anew each day: a launched coin that no longer meets them is held back until it does, a position that is open goes on. A strength of the evidence of 3, and all coins counted together, were asked for until 31 Dec 2026, a profit factor of 1.3 until 1 Jan 2027, and are no more, whatever your notes say.' if acc['must_prove'] else '')
            + (f' A strategy you launch and a point you go in by hold at least one extreme among their conditions: {alarms.extreme_words(catalog or {})}.' if acc['must_extreme'] else '')]
     rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, {plain(t["price"], 8)} at {t["read_to"]:%H:%M} UTC, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
             f'{held_text(t, now)}, {still_at_risk(t)}, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
@@ -843,6 +855,21 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             raise Refused(f'replaces names an avoid of read_journal. There is no {replaces}.' if shared else 'replaces belongs to an avoid.')
         return f'Note {await store.add_note(trader, kind, ticker, text, trade, cause, replaces)} is kept{", and every AI trader reads it" if shared else ""}.'
 
+    def calculator(trader):
+        return f"curl -sS -o edge_stat.py '{links.make(public_url(), trader, 'GET', STAT_PATH, 60 * FILE_HOURS)}'"
+
+    async def judged_by(trader, tf):
+        """what a rule will be judged by, told where it is made (the user 2027-01-02: "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai strategi tersebut pass atau tidak"). Every figure is read from where EDGE reads it"""
+        acc, in_r = await store.terms(trader), lambda stop: f'{3 / (stop + 2 * FEE_PCT):+.1f} R'
+        asked = [f'{replayed.LEAST_SAID}, on each coin by itself: it is launched on the coins that meet this'] if acc['must_prove'] else []
+        asked += [f'at least one extreme among its conditions, those of setup too: {alarms.extreme_words(await worker.catalog())}'] if acc['must_extreme'] else []
+        asked += [f'a target at least {LEAST_REWARD:g} times as far away as the stop', f'{acc["hold_hours"]} hours at most']
+        return (f'HOW EDGE WILL JUDGE IT. Build it for this from the start: what is launched is decided by EDGE\'s own count of the rule (count_entry), in R and not in percent. R is what a trade made after costs, divided by what it would have lost at its stop, costs included: '
+                f'3% made with a stop 2% away is {in_r(2)}, with a stop 5% away {in_r(5)}. So a rule that looks good in percent may fail, and the other way round. To pass it needs: {"; ".join(asked)}.\n'
+                f'EDGE\'s calculator goes in, goes out, counts costs and judges as that count does: one file of plain Python, its head says how. Get it once a session, give it to your sub-agents, and measure with nothing else: {calculator(trader)}. '
+                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: EDGE follows the trades of the last months on them, and without them the trades of a short timeframe come out otherwise. "}Its figures() is the row finish_experiment asks for, its write() the file. '
+                'EDGE counts every candle it has, so test from the earliest day on. A rule that is MET there is worth count_entry, which decides.')
+
     def by_file(trader, call, experiment_id):
         """how the figures of a test go in without being typed again (what the AIs asked for 2026-12-30: up to 132 rows of a test had to be written out by hand)"""
         return (f'write {{"results": [{{"rule": "A", "coins": [{{"ticker": ..., "trades": ..., ...}}]}}], "note": "what was seen, and what speaks against it"}}, the arguments of finish_experiment, to a JSON file and send it, which finishes the test: '
@@ -858,13 +885,14 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         for t in tickers:
             known(t, coins, 'coin that is read')
         tickers = list(dict.fromkeys(tickers))
+        keys = list(dict.fromkeys(['atr', *keys]))          # stops and targets are laid in it: the calculator reads atr.atr
         n = await store.add_experiment(trader, hypothesis, rules, tickers, tf, keys)
         held, step = await worker.past(tickers, tf), seconds_of(tf)
         files = '\n'.join(links.make(public_url(), trader, 'GET', '/data/history.csv', 60 * FILE_HOURS, experiment=n, ticker=t) + (f' ({held[t]["past"]:,} candles, {held[t]["past"] * step / 86400:.0f} days{further(held[t], step, time.time())})' if t in held else '') for t in tickers)
         longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A row is named by the time its candle OPENED, and what stands in it is known only when that candle has closed, {timeframe} later: go in at the next open, and beside a longer timeframe take only candles that had closed by then. Live EDGE goes in one 5-minute candle after the close. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
-                f'Test over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
+                f'{await judged_by(trader, tf)}\nTest over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
 
     @tool('Finish an experiment', WRITES)
     async def finish_experiment(trader, call, experiment_id: int, results: Annotated[Results | None, Field(description='Each rule of the test, with its figures on every coin. None, and no note: the address to send both to as a file your code writes')] = None,
@@ -893,13 +921,18 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         e = await store.experiment(trader, experiment_id)
         if e is None:
             raise Refused(f'You have no experiment {experiment_id}.')
-        if not await store.finish_experiment(trader, experiment_id, cases.checked(results, e['tickers']), note):
+        try:
+            results = cases.checked(results, e['tickers'])
+        except Refused as x:
+            raise Refused(f'{x} {calculator(trader)}') if cases.IN_R in str(x) else x from None
+        if not await store.finish_experiment(trader, experiment_id, results, note):
             raise Refused(f'Experiment {experiment_id} has a result already. A new test is a new experiment.')
         rows = [(r.rule, c, cases.weak(c.model_dump())) for r in results for c in r.coins]
         holds, almost = [f'{rule} on {cases.short(c.ticker)}' for rule, c, lacks in rows if not lacks], [f'{rule} on {cases.short(c.ticker)} ({lacks[0]})' for rule, c, lacks in rows if cases.near(c.model_dump())]
-        whole = ', '.join(f'{r.rule} {cases.signed(net)} in {n}' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([c.model_dump() for c in r.coins])) else '') if n else f'{r.rule} no trade' for r in results for n, _, net in [cases.together(r.coins)])
+        in_r = lambda r, n: sum(c.trades * c.average_r for c in r.coins if c.trades) / n      # noqa: E731
+        whole = ', '.join(f'{r.rule} {in_r(r, n):+.2f} R ({cases.signed(net)}) in {n}' + (f', average win {x:.1f}x the average loss' if (x := cases.payoff([c.model_dump() for c in r.coins])) else '') if n else f'{r.rule} no trade' for r in results for n, _, net in [cases.together(r.coins)])
         odd = [f'{rule} on {cases.short(c.ticker)} gives {cases.signed(v)}, not {cases.signed(c.average_net_pct)}' for rule, c, _ in rows if (v := cases.odd_sum(c.model_dump())) is not None]
-        return (f'Experiment {experiment_id} is finished: {cases.holds_on("", len(holds), len(rows))}. A trade over all its coins together: {whole}. ' + (f'Both hold for {", ".join(holds)}. Of many tried some do by chance. Whether to launch it is yours to decide.' if holds else 'No rule meets all three on a coin.')
+        return (f'Experiment {experiment_id} is finished: {cases.holds_on("", len(holds), len(rows))}. A trade over all its coins together: {whole}. ' + (f'Both hold for {", ".join(holds)}. Of many tried some do by chance. This is your own test: what decides is EDGE\'s count of the rule, in R, so have the best of them counted with count_entry. Whether to launch it then is yours to decide.' if holds else 'No rule meets both on a coin.')
                 + (f' One is missing for {", ".join(almost[:20])}: one thing changed may be worth another test.' if almost else '')
                 + (f' CHECK YOUR FIGURES: the win rate with the average win and loss of {"; ".join(odd[:8])}. Say in a note which is wrong.' if odd else ''))
 
@@ -912,6 +945,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                             hold_hours: Annotated[int | None, Field(ge=1, le=720, description='The longest it holds a trade, in hours: then EDGE closes it. Test it with the same. None: that of the version before, for a new one the longest in read_account; more than that counts as that')] = None, entry: Annotated[alarms.Entry | None, Field(description='The entry rule as conditions EDGE judges itself. None: the one of the version before stays. Without conditions: that one with only what you give here changed, {"risk_pct": 1.5}')] = None,
                             weighed: Annotated[Weighed | None, Field(description='To launch a rule: how the figures EDGE counted of it were weighed')] = None,
                             launch: Annotated[bool | None, Field(description='Your decision. true: you agree to it, and from now on EDGE goes in by itself whenever the entry rule comes true. false: you still doubt it, its signals are only written down and followed. None: as the version before, a new one is not launched')] = None,
+                            held_because: Annotated[str | None, Field(min_length=10, max_length=400, description='Where a rule passes by EDGE\'s count on a coin and you do not launch it: why, in one sentence with its figure, in your owner\'s language. They read it beside what the rule would have made. None: as the version before')] = None,
                             retired: Annotated[bool, Field(description='true: stop using it')] = False) -> str:
         """Save a strategy or change one: a new version, the earlier ones stay. Only a strategy that is saved can open a trade. Give entry, the whole of its entry rule and nothing looser: from then on EDGE judges it at every close. With launch it goes in by itself at each new signal; where the rule is true already at this moment it waits for the next one;
         without, it writes the signals down and follows them, so that you can decide. The answer says how often it came true in the past."""
@@ -972,6 +1006,14 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             if weighed is None:
                 raise Refused('To launch it also give weighed: how many cases are enough here and why, how many ways were tried, and what you decide.')
             judge(most, weighed)
+        held = (None, None)
+        if judged and not launched and not retired:         # who holds it and why, for its owner to read (the user 2027-01-02: "AI menahan, tapi harus ada 2 hitungan ... harus di-remark bahwa strategi ini di hold oleh AI atau tidak")
+            stays = before and not before['launched'] and alarms.same_test(old, judged) and hold_hours == before['hold_hours']
+            passes = [] if not most['must_prove'] or most['must_extreme'] and not alarms.extremes(judged, await worker.catalog()) else next((
+                replayed.met_on({'coins': {t: {'sums': x} for t, x in r['sums'].items()}}, judged.get('coins')) for r in await store.counts(trader) if r['sums'] and alarms.same_test(r['entry'], judged) and r['hold_hours'] == hold_hours), [])
+            held = ('ai', held_because) if held_because else (before['held_by'], before['held_because']) if stays else held
+            if passes and not held[0]:
+                raise Refused(f'By EDGE\'s count this rule passes on {", ".join(t.split(":")[1] for t in passes)}. Launch it there, or say in held_because why you hold it, in one sentence with its figure: your owner reads that beside what it would have made. What may not hold it: waiting for a number of signals or a time, and results split by time.')
         judgement = weighed.model_dump() if weighed else before and before.get('weighed') if judged and before and alarms.same_test(old, judged) else None
         if judged:
             a = alarms.alarm_of(name, judged)
@@ -980,7 +1022,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         elif retired and mine and mine['strategy_id']:
             armed = {**mine, 'reason': 'Its strategy is retired.'}, 'removed', mine['past']
         try:
-            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched, judgement, on)
+            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched, judgement, on, held)
         except psycopg.errors.UniqueViolation as e:
             raise Refused('Another call saved a version of it at this moment. Read your journal and try again.') from e
         if retired:

@@ -24,10 +24,13 @@ ODD = 5                                                    # a reading in the ou
 
 
 class CoinResult(BaseModel):
-    """How a test ended on one coin, percent a trade after costs."""
+    """How a test ended on one coin, after costs: in R, which it is judged by as a launch is, and in percent. figures() of edge_stat.py, the calculator register_experiment gives, makes the whole of it."""
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
     ticker: str
     trades: int = Field(ge=0)
+    average_r: float | None = Field(None, ge=-1000, le=1000, description='The average in R: what each trade made after costs, divided by what it would have lost at its stop, costs included. Needed when there were trades')
+    ci_low_r: float | None = Field(None, ge=-1000, le=1000, description='The lower end of the 90% confidence interval of average_r. Needed from 5 trades on')
+    without_signal_r: float | None = Field(None, ge=-1000, le=1000, description='The average in R of going in without the signal, at every candle, on the same coin over the same time, with the same stop, target and time')
     win_rate_pct: float | None = Field(None, ge=0, le=100, description='Needed when there were trades')
     average_net_pct: float | None = Field(None, ge=-100, le=1000, description='Needed when there were trades')
     without_signal_pct: float | None = Field(None, ge=-100, le=1000, description='The average of going in without the signal, on the same coin over the same time')
@@ -50,6 +53,10 @@ class Stand(BaseModel):
     rule: str | None = Field(None, description='The name of its rule there; needed when that experiment tested several')
 
 
+IN_R = ('give average_r, without_signal_r and, from 5 trades on, ci_low_r: a launch is judged in R and no longer in percent, and so is a test. R is what a trade made after costs, divided by what it would have lost at its stop, costs included. '
+        'figures() of edge_stat.py, EDGE\'s calculator, gives the whole row from your trades.')
+
+
 def checked(results, tickers):
     """every rule under a name of its own, with every coin of the test once and its figures where it traded"""
     if len({r.rule for r in results}) < len(results):
@@ -65,8 +72,11 @@ def checked(results, tickers):
             missing = [k for k, some in (('average_win_pct', c.win_rate_pct), ('average_loss_pct', c.win_rate_pct is not None and 100 - c.win_rate_pct)) if some and getattr(c, k) is None]
             if missing:
                 raise Refused(f'Rule {r.rule}, {c.ticker}: give {" and ".join(missing)} too. Your owner looks for an average win of {WANTED} times the average loss or more, so every test says both.')
-            if c.trades and c.ci_low_pct is not None and c.ci_low_pct > c.average_net_pct:
-                raise Refused(f'Rule {r.rule}, {c.ticker}: the lower end of the interval ({c.ci_low_pct:g}) is above the average ({c.average_net_pct:g}).')
+            if c.trades and (c.average_r is None or c.trades >= replayed.LEAST_CI and c.ci_low_r is None):
+                raise Refused(f'Rule {r.rule}, {c.ticker}: {IN_R}')
+            for low, mean in ((c.ci_low_pct, c.average_net_pct), (c.ci_low_r, c.average_r)):
+                if c.trades and low is not None and low > mean:
+                    raise Refused(f'Rule {r.rule}, {c.ticker}: the lower end of the interval ({low:g}) is above the average ({mean:g}).')
     return results
 
 
@@ -80,9 +90,19 @@ def rule_of(e, name):
     return name or (names[0] if names else '')
 
 
+def in_r(r):
+    """whether a test told of a coin in R, as EDGE judges a launch (the user 2027-01-02)"""
+    return r.get('average_r') is not None
+
+
+def gain(r):
+    """what a trade made on average, and what going in without the signal did: in R, or in percent where a test told nothing else"""
+    return (r['average_r'], r['without_signal_r']) if in_r(r) else (r['average_net_pct'], r['without_signal_pct'])
+
+
 def measured(r):
-    """the figures of a test on one coin as replayed.unproven reads those EDGE counts: here in percent a trade, there in R. low None: too few trades, or not told; factor None: it never lost, or not told"""
-    n, net, low = r['trades'], r['average_net_pct'], r['ci_low_pct'] if r['trades'] >= replayed.LEAST_CI else None
+    """the figures of a test on one coin as replayed.unproven reads those EDGE counts, in R like them; a test from before 2027-01-02 told percent alone. low None: too few trades, or not told; factor None: it never lost, or not told"""
+    n, net, low = r['trades'], gain(r)[0], r['ci_low_r' if in_r(r) else 'ci_low_pct'] if r['trades'] >= replayed.LEAST_CI else None
     won, lost = (r['win_rate_pct'] or 0) * (r['average_win_pct'] or 0), (100 - (r['win_rate_pct'] or 0)) * -(r['average_loss_pct'] or 0)
     return {'trades': n, 'mean': net, 'low': low, 'above': None if low is None else replayed.above_zero(net, low), 'factor': won / lost if lost else None}
 
@@ -91,14 +111,14 @@ def weak(r):
     """which of the owner's two figures a rule lacks on a coin, by the very rule a launch is judged by"""
     if not r['trades']:
         return ['no trade']
-    net, other = r['average_net_pct'], r['without_signal_pct']
-    asked = [w if r['ci_low_pct'] is not None or r['trades'] < replayed.LEAST_CI else 'ci_low_pct is not known: count it from the same trades again' for w in replayed.unproven(measured(r))]
-    return asked + (['without_signal_pct is not given'] if other is None else ['no better than without the signal'] * (net <= other))
+    (net, other), unit = gain(r), 'r' if in_r(r) else 'pct'
+    asked = [w if r[f'ci_low_{unit}'] is not None or r['trades'] < replayed.LEAST_CI else f'ci_low_{unit} is not known: count it from the same trades again' for w in replayed.unproven(measured(r))]
+    return asked + ([f'without_signal_{unit} is not given'] if other is None else ['no better than without the signal'] * (net <= other))
 
 
 def near(r):
     """a rule that gained on a coin and lacks one of the two"""
-    return bool(r['trades']) and r['average_net_pct'] > 0 and len(weak(r)) == 1
+    return bool(r['trades']) and gain(r)[0] > 0 and len(weak(r)) == 1
 
 
 def judged(r):
@@ -106,7 +126,8 @@ def judged(r):
     without the signal; unclear, anything between"""
     if not weak(r):
         return 'supported'
-    return 'rejected' if r['trades'] and (r['average_net_pct'] <= 0 or r['without_signal_pct'] is not None and r['average_net_pct'] <= r['without_signal_pct']) else 'unclear'
+    net, other = gain(r)
+    return 'rejected' if r['trades'] and (net <= 0 or other is not None and net <= other) else 'unclear'
 
 
 def verdict_of(c):
@@ -117,7 +138,7 @@ def overall(results):
     """the verdict of a test as a whole: supported where a rule holds on a coin; else unclear while a rule gained over its coins together"""
     if any(verdict_of(c) == 'supported' for r in results for c in r.coins):
         return 'supported'
-    return 'unclear' if any((together(r.coins)[2] or 0) > 0 for r in results) else 'rejected'
+    return 'unclear' if any(sum(c.trades * gain(c.model_dump())[0] for c in r.coins if c.trades) > 0 for r in results) else 'rejected'
 
 
 def holds_on(verdict, holds, pairs):
@@ -155,11 +176,16 @@ def signed(v, digits=2):
     return f'{v:+.{digits}f}%'
 
 
+def said(r):
+    """what a trade made on average, in R and in percent; of a test from before 2027-01-02 in percent alone"""
+    return f'{r["average_r"]:+.2f} R ({signed(r["average_net_pct"])})' if in_r(r) else signed(r['average_net_pct'])
+
+
 UNNAMED = '(That test is from before rules had names: where it held several, the figures may be another rule\'s.)'
 
 
 def one_coin(r):
-    return f'{short(r["ticker"])} {signed(r["average_net_pct"])} a trade in {r["trades"]}' if r['trades'] else f'{short(r["ticker"])} no trade'
+    return f'{short(r["ticker"])} {said(r)} a trade in {r["trades"]}' if r['trades'] else f'{short(r["ticker"])} no trade'
 
 
 def short(ticker):

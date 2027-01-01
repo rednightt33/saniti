@@ -1,4 +1,4 @@
-"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. The AI's own count is the main one and no trade waits for these (the user 2026-12-30). What goes in by itself goes by one thing
+"""The statistics of a strategy as EDGE counts them (engine/replay.py) beside those its AI counted. What is launched is judged by these, coin by coin (`proof`), and no trade waits for them. What goes in by itself goes by one thing
 of them alone: a launched coin whose newest count no longer meets the least figures of the owner is held back until it does (the user 2026-12-31: "buat dan pasang pemeriksaan 20/80 harian"; `short`, alarms.HELD_BACK).
 
 A count is [trades, won %, average win %, average loss %, a trade %, its 95% confidence interval from, to, profit factor], after costs; None where there are too few trades for it."""
@@ -6,20 +6,16 @@ import bisect
 import math
 from datetime import date, datetime, timezone
 
+from . import edge_stat
+from .edge_stat import LEAST_ABOVE, LEAST_CI, Z90, Z, above_zero, interval, student      # noqa: F401 - above_zero: cases.py and the page's words read it here
+
 LEAST_GRID = 30                                             # trades below which stops and targets are not compared
-LEAST_CI = 5                                                # trades below which no confidence interval is given
 DIFFER_PCT, DIFFER_LEAST = 10, 3                            # the two differ where the number of trades does by more than this and by at least so many: on the same candles the same rule goes in as often
 SAME_HOURS = 24                                             # two entries on one coin and side this close together are told as the same trade (the user 2026-12-30: "Ok gas")
 ANOTHER_PCT = .25                                           # as often, but a trade made this much more or less (percent of the position): at the middle of 43 that agree they are .01 apart, 5 are farther than .15
-Z, Z90 = 1.959964, 1.644854                                 # of a 95% and of a 90% interval
 # the ways out every strategy is counted with beside its own, on the same entries: stops in ATR, targets in times the stop (the user 2026-12-30: a table EDGE counts for each strategy, so that an AI need not guess)
 GRID = {'stops': [1, 1.5, 2, 3, 4], 'times': [1.2, 2, 3, 5]}
-HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one for what you decide. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked (before them: older markets; since: what is new); and how much of it another AI goes in for too, so that two tests may be one proof.'
-
-
-def student(n, z=Z):
-    """how many standard errors an interval reaches with n degrees of freedom, where it reaches z with many (Student's t by Cornish-Fisher; within .01 from n = 4 on)"""
-    return z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2) + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3)
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. What is launched is judged by EDGE\'s count, in R, and your own is there to find it with. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked (before them: older markets; since: what is new); and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def count(net, z=Z):
@@ -42,17 +38,11 @@ def sums(rows, net):
 
 # the least figures of its owner for what is new, asked of each coin by itself (the user 2026-12-31: "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "20 80"): an average above 0 with at least
 # LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3. Better than without the signal stands on the AI's own tests: EDGE does not count it. A profit factor of 1.3 was asked for too until
-# 2027-01-01 (the user: "C", positive and sure enough, without a profit factor: of 1,146 strategies on a coin 21 lacked it alone); it goes on being told
-LEAST_ABOVE = 80
+# 2027-01-01 (the user: "C", positive and sure enough, without a profit factor: of 1,146 strategies on a coin 21 lacked it alone); it goes on being told.
+# The figures and the judgement itself stand in edge_stat.py, the file the AIs test with: what they measure with is what decides (the user 2027-01-02: "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai")
 # the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
 # A verdict is stored with its test, and what a coin lacks with its count: whoever changes these has both judged again (verification/ai_trader/judged/again.py)
 LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades'
-
-
-def above_zero(mean, low):
-    """the percent of an interval around `mean`, from `low` on, that is above 0"""
-    high = 2 * mean - low
-    return 100 if low > 0 else 0 if high <= 0 else 100 * high / (high - low)
 
 
 def proof(sums):
@@ -60,10 +50,7 @@ def proof(sums):
     if not sums:
         return None
     n, s, q, won, lost = sums
-    mean = s / n if n else None
-    wide = student(n - 1, Z90) * (max(0, q - n * mean * mean) / (n - 1) / n)**.5 if n >= LEAST_CI else None
-    low, high = (None, None) if wide is None else (mean - wide, mean + wide)
-    return {'trades': n, 'mean': mean, 'low': low, 'high': high, 'above': None if wide is None else above_zero(mean, low), 'factor': won / lost if lost else None}
+    return {**interval(n, s, q), 'factor': won / lost if lost else None}
 
 
 def cut(v):
@@ -73,15 +60,7 @@ def cut(v):
 
 def lacking(x):
     """what of a proof is short of the least figures: [(which of its figures, in words)]"""
-    if x is None:
-        return [('trades', 'not counted there with these sums: have it counted again with count_entry')]
-    if x['low'] is None:
-        out = [('trades', f'{x["trades"]} trade{"s" * (x["trades"] != 1)}, too few for an interval ({LEAST_CI} at least)' if x['trades'] < LEAST_CI else 'its 90% interval is not known')]
-    elif x['mean'] <= 0:
-        out = [('mean', 'the expectancy is not above 0')]
-    else:
-        out = [('above', f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%')] if x['above'] < LEAST_ABOVE else []
-    return out
+    return [('trades', 'not counted there with these sums: have it counted again with count_entry')] if x is None else edge_stat.lacking(x)
 
 
 def unproven(x):
@@ -96,6 +75,11 @@ def whole(sums):
         return None
     x, two = proof([sum(v) for v in zip(*parts.values())]), lambda v: None if v is None else round(v, 4)      # noqa: E731
     return {'trades': x['trades'], **{k: two(x[k]) for k in ('mean', 'above', 'factor')}, 'coins': len(parts), 'short': [k for k, _ in lacking(x)], 'lacks': unproven(x), 'met': [t for t, v in parts.items() if not unproven(proof(v))]}
+
+
+def met_on(figures, coins=None):
+    """the coins of a rule that meet the least figures by EDGE's count of it, each by itself. `figures`: as kept (None: not counted); `coins`: those of the rule, None: every one that was counted"""
+    return [t for t, c in ((figures or {}).get('coins') or {}).items() if c.get('sums') and not unproven(proof(c['sums'])) and (not coins or t in coins)]
 
 
 def proof_said(x):

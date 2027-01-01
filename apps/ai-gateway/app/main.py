@@ -15,6 +15,7 @@ import sys
 import time
 from contextvars import ContextVar
 from datetime import date
+from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -25,10 +26,10 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import config
 from .checks import Refused
 from .door import Door, trader_of_request
-from .links import FREE, Links
+from .links import DAYS, Links
 from .replayed import begins
 from .store import Store
-from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
+from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, STAT_PATH, WAIT_PATH, WAIT_S, build, report_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -107,17 +108,19 @@ def create_app(settings=None, store=None, worker=None):
             raise Refused('This experiment is finished. A new test is a new experiment.')
         if q.get('ticker') not in e['tickers']:
             raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
-        days = {k: q[k] for k in FREE if q.get(k)}
+        days = {k: q[k] for k in DAYS if q.get(k)}
         for k, v in list(days.items()):
             try:
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
+        # fine: the 5-minute candles EDGE follows the trades of the last months on (edge_stat.py `fine`). Written down by another name: they are not the past a test was made on
+        name, tf, keys = ('fine.csv', '5m', ['atr']) if q.get('fine') else ('history.csv', e['timeframe'], e['indicators'])
         try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same
-            frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+            frame = (await worker.past([q['ticker']], tf)).get(q['ticker'])
         except Unavailable:
             frame = None
-        past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
+        past, packed = await worker.past_csv(q['ticker'], tf, keys, days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
         began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
 
         async def parts():
@@ -129,7 +132,7 @@ def create_app(settings=None, store=None, worker=None):
                 wrong = None
             finally:
                 await past.aclose()
-                await store.note_call(trader, 'history.csv', asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
+                await store.note_call(trader, name, asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
         return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
     async def report(trader, request, q):
@@ -154,6 +157,12 @@ def create_app(settings=None, store=None, worker=None):
         body = await sent(request)
         said = await server.by_figures(trader, int(q['call']), int(q['experiment']), bytes(body))
         return Response(said + '\n', media_type='text/plain', headers={'cache-control': 'no-store'}), len(body)
+
+    stat = (Path(__file__).parent / 'edge_stat.py').read_bytes()
+
+    async def calculator(trader, request, q):
+        """what EDGE judges a rule with, for the tests of an AI: the very file this service counts with"""
+        return Response(stat, media_type='text/x-python', headers={'cache-control': 'no-store'}), len(stat)
 
     async def file(trader, request, q):
         if 'sig' not in q:                                  # its name and what it is were checked when the address was made
@@ -188,5 +197,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Route(FIGURES_PATH, data('figures.json', figures), methods=['PUT']), Mount('/', mcp)], lifespan=lifespan)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Route(FIGURES_PATH, data('figures.json', figures), methods=['PUT']), Route(STAT_PATH, data('edge_stat.py', calculator)), Mount('/', mcp)], lifespan=lifespan)
     return Door(Here(app), s.traders, links=links)
