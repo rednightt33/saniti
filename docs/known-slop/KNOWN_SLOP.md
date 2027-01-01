@@ -1786,7 +1786,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2018 | A question that narrows the marks above answered as a new one: the first condition gone; the days of one stock knew no order of events | KS-44, KS-24 |
 | M2019 | Whether a question is new or goes on settled by lists of words, in the rules and in the program | KS-44 |
 | M2020 | Sixteen defects of questions that go on and of Alt+S: a condition compared by a list of fields, a mark's name read without the word before it, one case of several built | KS-44, KS-24 |
-| M2032 | A missing figure could let a signal through that came too late | KS-14 |
+| M2021 | One state kept in two forms, and "within" read as two things: a link that is missing, or gives 1 of 17 days | KS-23, KS-44 |
 | M2022 | Two steps in a row were drawn as one candle | KS-21, KS-20 |
 | M2023 | A step met by its second alternative was shown, drawn and stored with the figures of the first | KS-24 |
 | M2024 | Right after its signal a row said that the trigger had passed | KS-21 |
@@ -1794,6 +1794,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2026 | The count of a strategy could come from an engine that does not know its rule | KS-24 |
 | M2027 | A mistake in the entry of a strategy's file was taken without a word | KS-22 |
 | M2028 | The way back of the ten strategies would have left their open trades unwatched | KS-30 |
+| M2032 | A missing figure could let a signal through that came too late | KS-14 |
 
 ### Checker findings with no ERRORS entry
 

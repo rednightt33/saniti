@@ -355,11 +355,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/ai-screener-rows-open` | A row of the calculator opens to its days and its brokers, and a figure is told of one stock first (the user 2027-01-01: "4 kalau bisa langsung di keluarin aja dengan cara klik", "Pasang & bangun mockup") | `14777afb6` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/ai-screener-rewind-branch` | Rewind and Branch under every answer (the user: "opsi to rewind chat and create branch maybe?", "Pasang & bangun mockup" 2027-01-01) | `14777afb6` | beta |
-| The new Screener, the AI Screener and the connector (lab) | `feature/UD1163-link` | The link beside "Understood as": the other reading of a question, without a model | `baed43139` | branch |
-| The new Screener, the AI Screener and the connector (lab) | `feature/UD1164` | Alt+S marks a day on the chart, and the AI chat answers about the marks | `0fb527390` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1163-link` | The link beside "Understood as": the other reading of a question, without a model | `baed43139` | beta |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1164` | Alt+S marks a day on the chart, and the AI chat answers about the marks | `0fb527390` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2018 item
+## Menunggu uji ulang: 2019 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -734,7 +734,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 76 | 0 | 56 | 18 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 77 | 0 | 74 | 1 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -4515,7 +4515,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (76)
+### The new Screener, the AI Screener and the connector (lab) (77)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4577,24 +4577,25 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2013` | The AI Screener's instructions taught one thing twice and differently | `b3caa0490` | beta | M2013 | 0 |
 | `errors/M2014` | Nearly every longer answer of the AI was asked for twice | `b3caa0490`, `dc769aa8f` | beta | M2014 | 0 |
 | `errors/M2015` | Three days of a broker answered with five on EDGE's own page | `b3caa0490` | beta | M2015 | 0 |
-| `errors/M2018` | A question that narrows the marks above answered as a new one | `e6deaae78` | branch | M2018 | 0 |
-| `errors/M2019` | Whether a question is new or goes on was settled by its first words | `baed43139` | branch | M2019 | 0 |
-| `code-review-2027-01-01/1` | A new condition is dropped as a duplicate of one above | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/2` | A follow-up about brokers jumps to the marked days | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/3` | "Since S1" is answered for the day of S1 alone | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/4` | The link under a list of a past day gives today's list | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/5` | The note that another indicator stands in is removed | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/6` | An average price fails where the newest mark has no broker data | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/7` | Why another stock moved at a mark told its newest day | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/8` | A mark that is not there is answered with the others | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/9` | Opening "Lalu ..." ties the conditions above | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/10` | Why at a marked coin candle said only "no big candle" | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/11` | Suggested S2 questions broke without the marks | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/12` | Table headings counted as rows told to the model | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/13` | Alt+S on a longer candle removed several marks at once | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/14` | In a grid, marks vanished from charts not in front | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/15` | Why of one day failed on weekly and monthly charts | `01b8aa9e8` | branch | M2020 | 0 |
-| `code-review-2027-01-01/16` | Why at a mark dropped the note on missing data | `01b8aa9e8` | branch | M2020 | 0 |
+| `errors/M2018` | A question that narrows the marks above answered as a new one | `e6deaae78` | beta | M2018 | 0 |
+| `errors/M2019` | Whether a question is new or goes on was settled by its first words | `baed43139` | beta | M2019 | 0 |
+| `errors/M2021` | The link "Only the new one" missing, or of the newest 20 days alone; "setelah itu" after a signal looked one day far | `add995724` | branch | M2021 | 0 |
+| `code-review-2027-01-01/1` | A new condition is dropped as a duplicate of one above | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/2` | A follow-up about brokers jumps to the marked days | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/3` | "Since S1" is answered for the day of S1 alone | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/4` | The link under a list of a past day gives today's list | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/5` | The note that another indicator stands in is removed | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/6` | An average price fails where the newest mark has no broker data | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/7` | Why another stock moved at a mark told its newest day | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/8` | A mark that is not there is answered with the others | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/9` | Opening "Lalu ..." ties the conditions above | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/10` | Why at a marked coin candle said only "no big candle" | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/11` | Suggested S2 questions broke without the marks | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/12` | Table headings counted as rows told to the model | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/13` | Alt+S on a longer candle removed several marks at once | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/14` | In a grid, marks vanished from charts not in front | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/15` | Why of one day failed on weekly and monthly charts | `01b8aa9e8` | beta | M2020 | 0 |
+| `code-review-2027-01-01/16` | Why at a mark dropped the note on missing data | `01b8aa9e8` | beta | M2020 | 0 |
 
 ### EDGE on a phone (10)
 
@@ -4615,7 +4616,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2018 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2019 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4625,7 +4626,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 333 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3218** |
+| **Total** | | **3219** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
