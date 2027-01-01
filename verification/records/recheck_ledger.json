@@ -84993,7 +84993,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -85020,7 +85020,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -85954,12 +85954,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "fc4bd6479",
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "feature"
   },
@@ -86009,11 +86008,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
-    "8c43b56ab"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86036,11 +86035,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86063,11 +86062,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86090,11 +86089,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86117,11 +86116,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86144,11 +86143,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86171,11 +86170,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86198,11 +86197,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86225,11 +86224,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86252,11 +86251,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "4271ab789"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86283,7 +86282,7 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
-    "f3d820395"
+    "61e2fb83b"
    ],
    "from": "fix"
   },
@@ -86310,7 +86309,7 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
-    "0582a1682"
+    "61e2fb83b"
    ],
    "from": "fix"
   }
