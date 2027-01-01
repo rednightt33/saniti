@@ -29585,6 +29585,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M1986 — "MET on none" stood beside "LAUNCHED on" six coins (told by Claude 5 on 2027-01-01; fixed in `8e1204c6e`)
+
+- **Symptom:** saving a launched strategy again answered that the least figures are met on none, and that it is launched on six coins.
+- **Verified root cause (code):** a launched rule goes on where it runs, and only coins it was not launched on are asked for the figures. The sentence told the answer and not of which coins.
+- **General class:** a figure told without what it was counted of.
+- **Solution (permanent):** where coins go on as they were, the sentence says that it is asked only of the others.
+- **Covers:** every AI and strategy. **Not:** the first launch of a rule, where every coin is asked and the sentence was right.
+- **Status:** FIXED, by `test_what_is_new_meets_the_least_figures_of_its_owner`.
+- **Lesson:** a verdict names its subject.
+- **Found beside it:** `20270101_100` refuses a database without dev's AIs, so the suite, which builds one from every migration, could not start. The suite leaves it out (`ROWS_OF_DEV`); the next migration of rows alone lets an empty database pass.
+
 ### M1985 — An AI that was paused went on costing the services what it cost before (found 2027-01-01 while five were to be turned off; fixed in `48f916343`)
 
 - **Symptom:** claude-4 was paused on 2026-12-31 and called no more, but the last of its alarms were judged at every close until the day after.
