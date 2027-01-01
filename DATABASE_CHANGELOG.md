@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2027-01-01 — EXEC-AI-TRADER: claude-1, 5, 6, 7 and 10 rest
+
+- **The user's go:** "saya berencana untuk menghentikan subagent, kecuali claude 8 2 9 3", then "Ok, jalankan semuanya, strategi di Setups biarkan saja", to the plan of five steps.
+- **`20270101_100_ai_trader_five_rest.sql`** (sha256 `f033dbbc…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (07:10 UTC). Rows only: five accounts `paused`, and a close in the owner's name for each of their positions (trades 25, 28 and 32). Their 124 strategies in use, 46 of them launched, their tests, signals and notes are untouched.
+- **Rollback:** Continue on the page; a closed position stays closed.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
 ## 2027-01-01 — EXEC-AI-TRADER: every stored decision judged again without a profit factor (ERRORS M1984)
 
 - **The user's go:** "C" (RAILWAY_CHANGELOG.md, the same day).

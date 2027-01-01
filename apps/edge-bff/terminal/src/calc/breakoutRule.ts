@@ -28,7 +28,7 @@ function structure(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<numb
   const next: [number | null, number | null, number | null, number | null][] = [], from: [number, number][] = [], open = [false, false], once = p.one_signal_per_level !== false; let a = -1, b = -1;
   for (let i = 0; i < n; i++) {
     if (once && o.break_high[i] === 1) open[0] = false; if (once && o.break_low[i] === 1) open[1] = false;
-    /* a swing is known some candles after it was made: its level begins on its own candle, not on a later one that came to the same price (ERRORS M1985) */
+    /* a swing is known some candles after it was made: its level begins on its own candle, not on a later one that came to the same price (ERRORS M1987) */
     if (o.confirmed_high[i] === 1) { a = highs[h++]; open[0] = true } if (o.confirmed_low[i] === 1) { b = lows[l++]; open[1] = true }
     from.push([a, b]); next.push([open[0] ? o.swing_high[i] : null, open[0] ? a : null, open[1] ? o.swing_low[i] : null, open[1] ? b : null]);
   }

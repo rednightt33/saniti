@@ -603,7 +603,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
 
   /* ===================== F1: the Custom period popover (one, placed under the Custom button pressed) ===================== */
   const cpop = document.createElement('div');
-  cpop.className = 'pop cpop'; cpop.setAttribute('role', 'dialog'); cpop.setAttribute('aria-label', 'Custom period'); cpop.hidden = true;
+  cpop.className = 'pop cpop pf-win'; cpop.setAttribute('role', 'dialog'); cpop.setAttribute('aria-label', 'Custom period'); cpop.hidden = true;
   document.body.append(cpop);
   let cpopFor: { key: PKey; after: () => void; button: HTMLElement } | null = null;
   const closeCustom = (focus = false) => { cpop.hidden = true; if (focus) cpopFor?.button.focus(); cpopFor = null };

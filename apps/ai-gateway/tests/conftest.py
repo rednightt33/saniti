@@ -12,7 +12,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-MIGRATIONS = sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql'))
+# one that changes rows of dev's AIs alone and refuses where they are not there (applied files are never edited). The next of its kind lets an empty database pass, as 20261231_140 does
+ROWS_OF_DEV = {'20270101_100_ai_trader_five_rest.sql'}
+MIGRATIONS = [m for m in sorted((Path(__file__).resolve().parents[3] / 'database' / 'migrations').glob('*_ai_trader_*.sql')) if m.name not in ROWS_OF_DEV]
 KEYS = {f'claude-{n}': secrets.token_urlsafe(40) for n in ('1', 'point', 'weighs', 'extreme', 'least', 'proof', '2', 'lane', 'ten', 'rung', 'rules', 'close', 'signal', 'holds', 'report', 'order', 'session', 'steps', 'beside', 'keeps', 'finds', 'versions', 'seeks', 'angle')}
 
 

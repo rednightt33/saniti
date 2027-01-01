@@ -69,8 +69,8 @@ export function typedPicker(o: TypedPickerOptions): HTMLElement {
     /* A6-01: typed "AN" puts AN first (an exact code, then codes that start with it, then codes and names holding it) */
     const brokers = o.brokers().filter(b => !have.has(b) && (!q || b.includes(q) || (o.nameOf?.(b) || '').toUpperCase().includes(q)))
       .map((b, k) => [b, k] as const).sort((x, y) => (q ? rank(x[0], q) - rank(y[0], q) : 0) || x[1] - y[1]).map(x => x[0]);
-    const pop = !open ? '' : `<div class="btp-pop" role="dialog" aria-label="Add to ${esc(label)}"><input class="btp-q" type="search" placeholder="Search code or name" aria-label="Search brokers by code or name" value="${esc(query)}">`
-      + `<div class="btp-l">${groups.length ? `<div class="btp-h">Groups</div>${groups.map(g => `<button type="button" class="btp-o grp" data-add="@${g}"><b>${esc(GROUPS[g].label)}</b><span>replaces chosen brokers</span></button>`).join('')}` : ''}`
+    const pop = !open ? '' : `<div class="btp-pop pf-win pf-fixed" role="dialog" aria-label="Add to ${esc(label)}"><input class="btp-q" type="search" placeholder="Search code or name" aria-label="Search brokers by code or name" value="${esc(query)}">`
+      + `<div class="btp-l pf-body">${groups.length ? `<div class="btp-h">Groups</div>${groups.map(g => `<button type="button" class="btp-o grp" data-add="@${g}"><b>${esc(GROUPS[g].label)}</b><span>replaces chosen brokers</span></button>`).join('')}` : ''}`
       + `<div class="btp-h">Brokers</div>${brokers.length ? `<div class="btp-grid">${brokers.map(b => brokerOpt(b, dot)).join('')}</div>` : `<div class="btp-none">${q ? `No broker matches “${esc(query)}”` : 'No more brokers'}</div>`}</div></div>`;
     host.innerHTML = `${rows}<button type="button" class="btp-add" data-open aria-expanded="${open}"${full() ? ` disabled title="At most ${o.max}"` : ''}>+ Add broker</button>${pop}`
       + (msg ? `<div class="btp-msg" role="status">${esc(msg)}</div>` : '')

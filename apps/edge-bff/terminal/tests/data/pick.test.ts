@@ -47,7 +47,8 @@ describe('another ticker', () => {
 });
 
 /* the class: a choice made on the page is built in place. What still reloads is named here with its reason: a saved layout
-   (its settings are every module's), and the way back when a build in place fails */
+   (its settings are every module's), the way back when a build in place fails, and Try again when the first load did (the phone QA of
+   2027-01-01: EDGE's frame on a phone has no reload of this page alone) */
 it('no part of the page reloads it but a saved layout and the ways back', async () => {
   // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
   const { readdirSync, readFileSync } = await import('node:fs');
@@ -57,5 +58,5 @@ it('no part of the page reloads it but a saved layout and the ways back', async 
     const code = readFileSync(new URL(f, src), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const n = (code.match(/location\.reload\(/g) || []).length; if (n) found[f] = n;
   }
-  expect(found).toEqual({ 'app/pick.ts':1, 'app/layouts.ts':1, 'main.ts':2 });
+  expect(found).toEqual({ 'app/pick.ts':1, 'app/layouts.ts':1, 'main.ts':3 });
 });

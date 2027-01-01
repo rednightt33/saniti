@@ -18,6 +18,21 @@ html[data-head=bar] .ph-bar{position:fixed;inset:auto 0 0;z-index:56;display:fle
 .ph-bar .ph-sym,.ph-bar .ph-tf{color:var(--text);gap:6px}
 .ph-bar .ph-sym{max-width:40vw;overflow:hidden;white-space:nowrap}
 .ph-bar .ph-tf b{font-weight:600}
+.ph-bar .ph-tf{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ph-bar .ph-tf>*{pointer-events:none}
+/* above the row at the foot: the timeframes while theirs is held, and a chosen drawing's removal */
+.ph-strip,.ph-pick{display:none}
+html[data-head=bar] :is(.ph-strip,.ph-pick):not([hidden]){position:fixed;bottom:calc(var(--ph-foot) + 8px);z-index:56;display:flex;align-items:center;height:44px;box-sizing:border-box;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:var(--sel-shadow)}
+html[data-head=bar] .ph-strip:not([hidden]){z-index:58;left:8px;right:8px;overflow:hidden;pointer-events:none}
+.ph-strip>div{display:flex;margin-left:50%;transform:translateX(calc((var(--at) + .5) * -56px));transition:transform .12s ease-out}
+.ph-strip span{flex:none;display:grid;place-items:center;width:56px;height:34px;border-radius:17px;color:var(--text-2);font:500 14px var(--sans)}
+.ph-strip span.on{background:var(--text);color:var(--surface);font-weight:600}
+@media(prefers-reduced-motion:reduce){.ph-strip>div{transition:none}}
+.ph-pick{left:50%;transform:translateX(-50%);max-width:calc(100vw - 16px);padding:0 0 0 16px;white-space:nowrap;font:500 13px var(--sans);color:var(--text)}
+.ph-pick>span{overflow:hidden;text-overflow:ellipsis}
+.ph-pick button{flex:none;display:flex;align-items:center;gap:6px;height:42px;margin-left:12px;padding:0 16px 0 12px;border:0;border-left:1px solid var(--border);border-radius:0 21px 21px 0;background:none;color:var(--red);font:600 13px var(--sans);-webkit-tap-highlight-color:transparent}
+.ph-pick button:active{background:var(--sel)}
+.ph-pick svg{width:18px;height:18px}
 
 /* the chart: its names on one line each, over a light ground so that they read on the candles */
 html[data-head=bar] .chart-legend{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);align-items:center;justify-items:start;gap:0 6px;left:var(--ax-l);right:8px;top:6px;max-height:calc(var(--p0-h,60vh) - 12px)}
@@ -108,3 +123,11 @@ html[data-head=bar] .ph-step input.idlg-in{width:64px;height:auto;min-width:0;pa
 .ph-acts svg{width:16px;height:16px}
 /* Broker activity over the chart, down to the foot */
 html[data-head=bar] .workspace.rp-drawer .side.right{top:0;bottom:52px;width:100vw!important;box-shadow:none;border:0}
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts): the search closes by its x, without the keys' words; the words of an empty Flow Timeline not over its folded head */
+.gp-x{display:none}
+html[data-box] .gp-x{display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;border-radius:8px;color:var(--text-2)}html[data-box] .gp-x:active{background:var(--sel)}
+html[data-box] .gp-foot,html[data-box] .gp-shortcuts{display:none}html[data-box] .gp-backdrop{padding-top:24px}html[data-box] .gp-results{max-height:min(480px,calc(100dvh - 170px))!important;overflow-y:auto}
+html[data-head=bar] .main-col.flow-collapsed #flowNote{display:none}
+html[data-box] .btp-pop.pf-win>.btp-q{height:40px;margin:0 0 8px}
+.notice-again{display:block;height:36px;margin:10px auto 0;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-weight:600}

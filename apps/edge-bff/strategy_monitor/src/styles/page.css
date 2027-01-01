@@ -187,3 +187,6 @@ table.su .cs{white-space:nowrap;text-overflow:clip}table.su .cs>span:last-child{
 /* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
 html[data-head=bar] .hl .ex{flex-wrap:wrap;row-gap:4px}html[data-head=bar] .pg{padding-top:12px}html[data-head=bar] .head{margin-bottom:12px}
 .sr b .own{display:block;font-size:12px;font-weight:400;line-height:16px;color:var(--text-3)}.sr b .own:empty{display:none}   /* the coins an AI trader puts another risk on (UD1120) */
+
+/* on a phone it comes from below with its name over it (shared/phone-box.ts) */
+html[data-box] .pmenu.pf-win>b:first-child{display:none}html[data-box] .pmenu.pf-win>label{min-height:44px}

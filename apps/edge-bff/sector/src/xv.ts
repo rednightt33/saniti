@@ -10,6 +10,7 @@
      chart whose value axis follows the dates in view, a scatter with labels that never overlap and the selection as opsi 2
      (C6a), a zoomable market map; the legend's hover spotlights its series (C16, the user "8 aja").
    The windows themselves (what each one shows) are in xv-ov.ts, xv-rs.ts, xv-rot.ts, xv-pm.ts and xv-br.ts. */
+import { phoneStrip } from '../../shared/phone-strip.ts';
 import * as M from './model.ts';
 import { cloneState, type Ctx, type State, type StocksState } from './ctx.ts';
 import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide, tipShow } from './ui.ts';
@@ -85,7 +86,7 @@ const narrowAt = (def: XDef) => vw() < 700 || vw() - 48 - 24 < 300 + 7 + (def.mo
 
 export function openXv(def: XDef, page: Ctx, host: { ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean } }, from: HTMLElement | null, title: string, hi: readonly string[] = []) {
   const S = cloneState(page.S);
-  const win = openExpandWindow({ title, cls: 'xvw', width: Math.min(vw() - 48, 1400), height: Math.min(vh() - 48, 880), from, closeLabel: W.win.close,
+  const win = openExpandWindow({ controls: phoneStrip, title, cls: 'xvw', width: Math.min(vw() - 48, 1400), height: Math.min(vh() - 48, 880), from, closeLabel: W.win.close,
     keepEsc: '.xv-q input:not(:placeholder-shown)', onEsc: () => !!x?.esc?.(),
     onResize: () => { if (x) { if (narrowAt(def) !== x.el.wb.classList.contains('narrow')) fit(def, x); else clampLw(x); x.repaint(); regapAll(x) } },
     onClose: () => { if (c) c.alive = false; tipHide(); removeEventListener('resize', onVp) } });

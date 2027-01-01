@@ -1,6 +1,7 @@
 /* Phase 4, the admin page's look: the EDGE design system (.claude/skills/edge-design-system, user decisions
    2026-11-18): 1. spec v1.2 and 2. the canonical layer, copied as they are from its assets/ (change them there, then copy
    again), then 3. the page's own rules below, unlayered, so they win without !important. Every value is a token. */
+@import '../../../shared/phone-box.css';
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
 

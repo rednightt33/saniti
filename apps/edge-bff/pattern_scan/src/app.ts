@@ -236,7 +236,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   /* the chosen row: its own lines at once (chart.message with the row), its drawing once its bars are read; PS-R5: under the
      Candles switch the bars of that timeframe too, and its own (the formation's length) */
   function drawChart(r: Row | null) {
-    if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || waitWords()); return }
+    if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || waitWords(), undefined, undefined, !S.result && !!S.error); return }
     const k0 = rowKey(r); if (S.vtfFor !== k0) { S.vtf = null; S.vtfFor = k0 }
     const tf = S.vtf || r.tf, k = `${k0}|${tf}`; if (S.chartFor === k) return; S.chartFor = k;
     /* CP241: the candles kept since the scan, read before the click (ahead.ts), are drawn at once; the stock's whole history is read
@@ -314,7 +314,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     headRow($('mS').parentElement as HTMLElement);   // CP77: the heatmap's title row (its count's length varies)
     const shown = S.rows.filter(r => match(r, F));
     if (S.sel && !shown.some(r => rowKey(r) === S.sel)) S.sel = null;
-    const empty = !S.result ? (S.error ? `${esc(S.error)} Press Screen to try again.` : esc(waitWords()))
+    const empty = !S.result ? (S.error ? `${esc(S.error)}<br><button class="btn sm" type="button" data-again style="margin-top:12px">Try again</button>` : esc(waitWords()))
       : 'No pattern matches these filters. Widen the timeframe, pattern, stage or liquidity, or <button class="lnk" type="button" id="emptyR">reset the filters</button>.';
     table.set(shown, S.sel, { empty, keepScroll: o.keepScroll });
     if (!S.sel && shown.length) S.sel = rowKey(table.first() as Row);
@@ -324,6 +324,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   }
 
   /* ---------- the screen ---------- */
+  let ranLast = false;                                         // what failed last, for Try again: the screen, or the read of the stored ones
   async function screen() {
     if (S.busy) return;
     if (!S.scope.size) { toast('Choose at least one timeframe to screen'); return }
@@ -361,7 +362,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       const msg = e instanceof PatternScanError ? e.message : 'The screen could not be finished. Try again in a minute.';
       for (const t of unservedOf(e, tfs)) S.unserved.add(t);
       controls();
-      if (!S.result) { S.error = msg; all() }
+      if (!S.result) { S.error = msg; ranLast = true; all() }
       toast(msg);
     } finally {
       if (my === S.seq) { S.busy = false; scanMarks(null); btn.textContent = 'Screen'; $('bScr').removeAttribute('aria-busy'); dirtyMark() }
@@ -483,12 +484,12 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       /* CP56, PS-R12: the stored results, and no screen (a Screen wakes the pattern-worker; opening the page does not): older
          than the newest data, they show with their own date and the Screen button is marked ready; none stored, the page
          says to press Screen; a refused read says why */
-      const tfs = tfOrder(S.scope);
-      try {
+      const read = async () => { const tfs = tfOrder(S.scope); try {
         const kept = await api.stored(tfs, S.profile);
-        if (S.result || S.busy) { /* a screen pressed meanwhile answers */ } else if (kept) show(kept.result, tfs, S.profile, kept.stale); else { S.none = true; all() }
-      } catch (e) { if (!S.result && !S.busy) { S.error = e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.'; all() } }
-      handed(); addEventListener('storage', e => { if (e.key === 'pscan.open' && e.newValue) handed() });
+        if (S.result || S.busy) { /* a screen pressed meanwhile answers */ } else if (kept) show(kept.result, tfs, S.profile, kept.stale); else { S.none = true; S.error = ''; all() }
+      } catch (e) { if (!S.result && !S.busy) { ranLast = false; S.error = e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.'; all() } } };
+      document.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-again]'); if (!b || S.busy) return; if (ranLast) void screen(); else { b.disabled = true; void read().then(() => { b.disabled = false }) } });
+      await read(); handed(); addEventListener('storage', e => { if (e.key === 'pscan.open' && e.newValue) handed() });
       root.setAttribute('aria-busy', 'false'); document.body.dataset.ready = '1';
     },
     rerender() { chart.redraw() },

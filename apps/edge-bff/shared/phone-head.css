@@ -1,3 +1,4 @@
+@import './phone-box.css';
 /* shared/phone-head.ts: the page's own head gives way to EDGE's bar on a phone. Until the script has said who draws it, a narrow
    page shows none, so it does not come and go while the page opens. */
 @media (max-width:720px){html:not([data-head]) [data-page-head]{display:none}}

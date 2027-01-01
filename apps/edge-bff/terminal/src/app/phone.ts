@@ -19,8 +19,10 @@ const I = {
   off: ic('<path d="M3.500 3.500l13 13M8 5.200A8 8 0 0 1 17.500 10a10 10 0 0 1-2 2.600M5.200 6.600A10 10 0 0 0 2.500 10a8 8 0 0 0 10 4.500M8.400 8.500a2.200 2.200 0 0 0 3 3.100"/>'),
   on: ic('<path d="M2.500 10a8.200 8.200 0 0 1 15 0 8.200 8.200 0 0 1-15 0z"/><circle cx="10" cy="10" r="2.300"/>'), list: ic('<path d="M4 5h12M4 10h12M4 15h12"/>'),
   tune: ic('<path d="M3 6h9M16 6h1M3 14h1M8 14h9"/><circle cx="14" cy="6" r="2"/><circle cx="6" cy="14" r="2"/>'),
-  plus: ic('<path d="M10 4v12M4 10h12"/>'), up: ic('<path d="M10 16V4M5 9l5-5 5 5"/>'), dn: ic('<path d="M10 4v12M5 11l5 5 5-5"/>'), bell: ic('<circle cx="10" cy="11" r="5.500"/><path d="M10 8v3l2 1.500M4 4.500L6 3M16 4.500L14 3"/>'),
+  bin: ic('<path d="M4 5.500h12M8 5.500V3.500h4v2M5.500 5.500l.7 11h7.600l.7-11"/>'), plus: ic('<path d="M10 4v12M4 10h12"/>'), up: ic('<path d="M10 16V4M5 9l5-5 5 5"/>'), dn: ic('<path d="M10 4v12M5 11l5 5 5-5"/>'), bell: ic('<circle cx="10" cy="11" r="5.500"/><path d="M10 8v3l2 1.500M4 4.500L6 3M16 4.500L14 3"/>'),
 };
+/** a timeframe held this long opens the strip, as a slide this far does at once; each step of the finger is one timeframe */
+const HOLD_MS = 250, SLIDE_PX = 16, STEP_PX = 24;
 const button = (cls: string, html: string, press: (e: MouseEvent) => void, label = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.onclick = press; if (label) b.setAttribute('aria-label', label); return b };
 const text = (t: string) => { const s = document.createElement('span'); s.textContent = t; return s };
 const shown = (e: Element) => !(e as HTMLElement).hidden && getComputedStyle(e).display !== 'none';
@@ -32,7 +34,7 @@ export function initPhone(ctx: Ctx): void {
 
   /* ---- the row at the foot ---- */
   const bar = document.createElement('nav'); bar.className = 'ph-bar'; bar.setAttribute('aria-label', 'Chart tools');
-  const sym = button('ph-sym', '', () => ($('symbolPill') as HTMLElement).click()), tf = button('ph-tf', '', () => timeframes());
+  const sym = button('ph-sym', '', () => ($('symbolPill') as HTMLElement).click()), tf = button('ph-tf', '', () => { if (!held()) timeframes() });
   const draw = button('', `${I.draw}<span>Draw</span>`, () => drawing(!root.classList.contains('ph-draw')));
   const ind = button('', `${$('indBtn').querySelector('svg')?.outerHTML ?? ''}<span>Indicators</span>`, () => indicators()), more = button('', `${I.more}<span>More</span>`, () => rest());
   tf.setAttribute('aria-haspopup', 'dialog'); ind.setAttribute('aria-haspopup', 'dialog'); more.setAttribute('aria-haspopup', 'dialog');
@@ -57,6 +59,35 @@ export function initPhone(ctx: Ctx): void {
   };
   const timeframes = () => phoneSheet({ title: 'Timeframe', body: (at, close) => at.append(choices(frames, close)) });
 
+  /* the timeframe held (the user 2027-01-01: "D, kalau di hold kemudian di fingertipnya dinaikin diturunin, akan merubah time frame"): the timeframes
+     stand in a strip above the row, the one under the finger in its middle; up is longer, down is shorter; the release takes it */
+  const held = (() => {
+    const strip = document.createElement('div'), row = document.createElement('div'); strip.className = 'ph-strip'; strip.hidden = true; strip.setAttribute('aria-hidden', 'true'); strip.append(row); document.body.append(strip);
+    let id = -1, y = 0, from = 0, at = 0, timer = 0, all: string[] = [], quiet = 0;
+    const show = () => {
+      const b = [...frames.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]; if (!b.length) return;
+      all = b.map(x => x.dataset.timeframe!); from = at = Math.max(0, b.findIndex(x => x.classList.contains('active')));
+      row.replaceChildren(...b.map(x => text(x.textContent!.trim()))); strip.hidden = false; mark();
+    };
+    const mark = () => { row.style.setProperty('--at', String(at)); [...row.children].forEach((c, i) => c.classList.toggle('on', i === at)) };
+    const end = (take: boolean) => {
+      clearTimeout(timer); id = -1; if (strip.hidden) return;
+      strip.hidden = true; quiet = performance.now() + 400;
+      if (take && at !== from) frames.querySelector<HTMLButtonElement>(`button[data-timeframe="${CSS.escape(all[at])}"]`)?.click();
+    };
+    tf.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; id = e.pointerId; y = e.clientY; tf.setPointerCapture(id); clearTimeout(timer); timer = window.setTimeout(show, HOLD_MS) });
+    tf.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      if (strip.hidden) { if (Math.abs(e.clientY - y) > SLIDE_PX) { clearTimeout(timer); show() } else return }
+      const want = from + Math.round((y - e.clientY) / STEP_PX), to = Math.max(0, Math.min(all.length - 1, want));
+      if (want !== to) y = e.clientY + (to - from) * STEP_PX;     // past the last one: the way back starts here
+      if (to !== at) { at = to; mark() }
+    });
+    tf.addEventListener('pointerup', e => { if (e.pointerId === id) end(true) }); tf.addEventListener('pointercancel', e => { if (e.pointerId === id) end(false) });
+    tf.addEventListener('contextmenu', e => e.preventDefault());
+    return () => performance.now() < quiet;                  // the click a browser sends after the hold
+  })();
+
   /* what else is on the toolbar, in its order: a button is a line, a group its choices on a line. Left out: what stands on the row at the foot
      itself, and the opener of a panel this width does not have (terminal.css hides Statistics at 900 px and below) */
   const rest = () => phoneSheet({ title: 'More', body: (at, close) => {
@@ -69,6 +100,15 @@ export function initPhone(ctx: Ctx): void {
       }
     }
   } });
+
+  /* ---- a drawing chosen by a tap: its name and its removal above the row (the user 2027-01-01: "should appear option untuk remove. Ini berlaku
+     untuk semua drawing") ---- */
+  const picked = document.createElement('div'); picked.className = 'ph-pick'; picked.hidden = true; picked.setAttribute('role', 'toolbar'); picked.setAttribute('aria-label', 'Chosen drawing');
+  const what = text(''); picked.append(what, button('', `${I.bin}<span>Remove</span>`, () => phoneHooks.drawings?.remove())); document.body.append(picked);
+  phoneHooks.chose = () => { const n = phoneHooks.drawings?.chosen() ?? []; picked.hidden = !n.length; if (!n.length) return; what.textContent = n.length > 1 ? `${n.length} drawings` : n[0];
+    /* a low chart at the foot (the Flow Timeline) would stand under it, with the line just chosen: then it stands above that chart */
+    const on = phoneHooks.drawings!.on()?.getBoundingClientRect(); picked.style.bottom = ''; if (on && on.height < innerHeight * .4 && on.bottom > picked.getBoundingClientRect().top) picked.style.bottom = `${innerHeight - on.top + 4}px` };
+  phoneHooks.chose();
 
   /* ---- the indicators on the chart: a line each, its settings and its eye ---- */
   const rows = () => [...wrap.querySelectorAll<HTMLElement>('.ind-row')].filter(r => !r.hidden && r.style.display !== 'none');

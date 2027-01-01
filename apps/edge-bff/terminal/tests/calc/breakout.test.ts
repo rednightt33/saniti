@@ -34,7 +34,7 @@ describe('where a breakout is', () => {
     for (const p of [{}, { smi_threshold:35, smi_k_length:10 }, { one_signal_per_level:false }]) {
       const o = run(p), s = (F as any).alpha_price_structure_v2({ O:C, H, L, C, V:C }, { ...p }), want = C.flatMap((_, i) => s.break_high[i] === 1 ? [[i, 1, s.swing_high[i - 1]]] : s.break_low[i] === 1 ? [[i, -1, s.swing_low[i - 1]]] : []); expect(begins(o).map(i => [i, o.side[i], o.level[i]]), JSON.stringify(p)).toEqual(want); expect(want.length).toBeGreaterThan(5);
       const made = new Set(swingsV2({ H, L, C } as any, { ...p }).swings.map(x => `${x.high} ${x.i}`));
-      for (const i of begins(o)) { expect((o.side[i]! > 0 ? H : L)[o.origin[i]!]).toBe(o.level[i]); expect(made.has(`${o.side[i]! > 0} ${o.origin[i]}`), `the swing's own candle, not a later one of that price (ERRORS M1985): ${i}`).toBe(true); if (!('one_signal_per_level' in p) && s.confirmed_high[i] !== 1 && s.confirmed_low[i] !== 1) expect((o.side[i]! > 0 ? o.hi : o.low)[i]).toBeNull() }
+      for (const i of begins(o)) { expect((o.side[i]! > 0 ? H : L)[o.origin[i]!]).toBe(o.level[i]); expect(made.has(`${o.side[i]! > 0} ${o.origin[i]}`), `the swing's own candle, not a later one of that price (ERRORS M1987): ${i}`).toBe(true); if (!('one_signal_per_level' in p) && s.confirmed_high[i] !== 1 && s.confirmed_low[i] !== 1) expect((o.side[i]! > 0 ? o.hi : o.low)[i]).toBeNull() }
     }
   });
   it('reads a candle and the ones before it only', () => {
