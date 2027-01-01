@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-01 — AI Screener: rows that open, "untuk ARTO apa artinya", Rewind and Branch, and a stretch of time written in a condition (EXEC UD1159, UD1150; ERRORS M2010 to M2012); `screener-table-beta` `702f83ae`, `edge-bff` `66ba08ed` on `441115fdb`
+
+- **The user's go:** "Perbaiki & pasang", to "Boleh saya perbaiki 16 temuan ini, tes, lalu pasang ke beta bersama kedua mockup?".
+- **Sync:** `main` `cb6000bb6` (EDGE on a phone, the resting AI traders) merged before the tests of the documents and the upload; nothing building or waiting. Before it: the engine's 37 suites, the page's 235, the browser and server tests 162, the type check; the generated files and the documents on the merged code.
+- **1. `screener-table-beta` `702f83ae`** (CLI upload of `441115fdb`; it was `b2999930`) SUCCESS, listening 08:15:44 UTC with the table it had (`2026-12-30-61b2d376b8aa`). **2. `main` `cb6000bb6` to `441115fdb`: `edge-bff` `66ba08ed`** (it was `7a8a9c2a` on `9860fcbdb`) SUCCESS, `/version` read back. The live site (`f2f7c047d`) and `screener-table` are not touched. No migration, no variable.
+- **Read back with 5 questions to the model (US$ 0.011, 4 to 24 s):** BBRI's three months: 8 times, 14 days, 24 September to 23 December, two of its stretches opened to the three brokers (M2010); KZ in ARTO from 1 October, its highest; ARTO's foreign clients by the week, 14 weeks. "analisa pergerakan broker inventory ARTO dua minggu terakhir" came as the card of its top brokers, and "untuk ARTO apa artinya" after that card told how it is read and nothing of ARTO: open, EXEC UD1159.
+- **Way back:** `b2999930`, and the page on `9860fcbdb`.
+
 ## 2027-01-01 — EDGE on a phone: boxes from below, Back closes what is in front, a drawing removed by a tap, the timeframe held (EXEC-MOBILE-LOOK; ERRORS M1990 to M1999); `edge-bff` `7a8a9c2a` on `9860fcbdb`
 
 - **The user's go:** "ok pasang ke beta kalau semua sudah hijau"; one check was red, which was told with its cause; then "ok pasang ke beta sekarang", to "Mau saya pasang perubahan tampilan HP ini ke beta sekarang, walaupun satu uji AI Trader itu masih merah?".

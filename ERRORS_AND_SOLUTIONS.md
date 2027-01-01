@@ -29660,9 +29660,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M2012 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449`, on the branch, not deployed; tested by its author only)
+### M2012 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449` and `d629977fd`, in the engine `702f83ae` and the page on `441115fdb`, on the beta; tested by its author only)
 
-None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code.
+None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code. Held on the real figures after the fix, without a model: ARTO's weeks of 14 and 21 December opened for the price, for foreign clients over 20 days and by the day and for how often KZ bought; the four types of broker; BBRI's RSI on 1h, weekly and daily candles. Of 13 the first fix (`135712449`) was not enough, which its test showed: the page drew anew before it said which conversation stands there.
 
 | # | Symptom | Verified root cause | Solution |
 |---|---|---|---|
@@ -29688,7 +29688,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/inside.test.ts` (the days of a week of price, value and change against the closes, how often, 20 days, a split on a day without trade, the four types, a short stretch, 1h and weekly candles, two stocks), `tests/whole.test.ts` (`FL23` with a stretch as last, average, highest and when; a request kept from before, opened again, sent by a page, asked on from), `tests/test_ai_screener.py` (stopped questions, over 40, deleted and asked on in, Undo beside another tab's writing), the browser tests of both chats.
 - **Lesson:** a part that is opened is held beside the row it opens from, for every kind of thing a row can say, before it is shown.
 
-### M2011 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
+### M2011 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, in the engine `702f83ae` and the page on `441115fdb`, on the beta; tested by its author only)
 
 - **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.
 - **Verified root cause (measured):** the boxes of the calculator's parts were of one fixed height with no line break allowed (`.uc.prt`), and their width ends at the card's; the longest names are longer than that. The boxes of a list's conditions wrap.
@@ -29696,7 +29696,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Solution, layer: the style of the part** (`page.css`, `beside-look.ts`): a least height and a line break, so a long part takes two lines; a short one looks as before. PERMANENT.
 - **Tested on:** every part of five answers at 315 and 430 px: the words lie inside the box; `test_ai_screener_beside_chart.py` with a name of 90 letters.
 
-### M2010 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, on the branch, not deployed; tested by its author only)
+### M2010 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, in the engine `702f83ae` and the page on `441115fdb`, on the beta; tested by its author only)
 
 - **Symptom:** "24 kali ZP, BK dan RX (asing) beli bersih sejak 2025, total 49 hari", where three months were asked for, 47 seconds after the question; and the days were of net buying over 5 days, not of a day.
 - **Verified root cause (the answer's own request, and a test that fails without the fix):** the model wrote the three months as `dates` in every condition, beside `window=1 day`. A list adds such a stretch up as one figure, so the reader refuses a window beside dates; the model's second answer left the window out (the usual 5 days then), and the calculator, which tells every day by itself, never looks at a condition's dates.
