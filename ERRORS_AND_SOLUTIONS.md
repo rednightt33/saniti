@@ -29756,8 +29756,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the strategy-worker's `setups.json` (Merah) has a reader of its own, which refuses unknown kinds of conditions but no unknown field.
 - **Test:** `tests/alarm.test.ts` "a field nothing knows is refused", `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`.
 
-### M2020 — Sixteen defects of the questions that go on, the link beside "Understood as" and Alt+S, found in review before their deploy (found 2027-01-01 by `/code-review` over UD1162, UD1163 and UD1164, the user: "Perbaiki 16 temuan"; fixed in `01b8aa9e8`, on the branch, not deployed, tested by its author only)
-
 ### M2021 — The link "Only the new one" was missing under a mark of a state, gave the newest 20 days alone where it stood, and "setelah itu" after a signal looked one day far (found 2027-01-01 by the questions asked of the beta after its deploy; fixed in `add995724`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** (1) under the user's own two questions ("remark tradeflow beralih ...", "sekarang hanya remark ketika sebelumnya baru tembus EMA26") there is no link. (2) Where it stands, its press marks the breaks of EMA 26 "in the last 20 days": 1 of 17 on the test's stock. (3) "setelah itu tradeflow positif" under marked breaks of EMA 26 holds on the next day alone, not on any of the 20 after it.
