@@ -1787,6 +1787,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2019 | Whether a question is new or goes on settled by lists of words, in the rules and in the program | KS-44 |
 | M2020 | Sixteen defects of questions that go on and of Alt+S: a condition compared by a list of fields, a mark's name read without the word before it, one case of several built | KS-44, KS-24 |
 | M2021 | One state kept in two forms, and "within" read as two things: a link that is missing, or gives 1 of 17 days | KS-23, KS-44 |
+| M2022 | A question over the period just picked answered of the marks taken off before it | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
