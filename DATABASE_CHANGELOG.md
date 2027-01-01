@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?".
+- **`20270101_120_edge_bff_strategy_own.sql`** (sha256 `175a60c4…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (17:23 UTC), then applied (17:24 UTC), read back. `edge_bff.strategy_added.setup` also takes `rp_` and a number; a new column `remark`. The five rows of the AI traders as they were.
+- **Ten rows**, `rp_1` to `rp_10`, by `scripts/strategy/ai_strategy.sh` `ADD_OWN` from `scripts/strategy/rules` (17:29:54 to 17:31:10 UTC), each counted by the engine of the beta first. All on HYPE, version 1, 1% risk, one trade of each at a time. Trades counted: 20, 33, 41, 20, 29, 27, 46, 67, 25 and 20 (EXEC.md UD1170 has the rest). Read back: 15 rows stand, no trade of an `rp_` strategy, the settings as they were.
+- **Rollback:** `{"mode": "REMOVE", "setup": "rp_1"}` for each (its open trade goes on); the migration's own way back stands in its first lines.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2027-01-01 — EXEC-AI-TRADER: the theme of Claude 9 without "jangan terburu-buru membuka posisi"
 
 - **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one); the sentence was named in the question.

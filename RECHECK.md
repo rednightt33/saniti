@@ -295,7 +295,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-timeframes` | Every step says its timeframe; an indicator by a name that is no other's | `8a3f55be` | beta |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-trade-switch` | A switch per row, and one for every long or short setup, that keeps a signal from opening a trade | `d33144352` | beta |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1170` | The owner's own ten strategies of HYPE on the Setups table | `0ad5b616b`, `2093fbc6e` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/UD1170` | The owner's own ten strategies of HYPE on the Setups table | `0ad5b616b`, `2093fbc6e` | beta |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | beta |
 | AI Trader: the paper engine and its page | `feature/ai-trader-engine` | The AI traders' paper engine and the AI Trader tab | `bfc4071a6`, `1ed2f9805` | beta |
@@ -369,7 +369,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 80 | 0 | 68 | 12 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 80 | 0 | 80 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -735,7 +735,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 78 | 0 | 74 | 2 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 78 | 0 | 75 | 1 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -883,18 +883,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | beta | M1937 | 0 |
 | `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | beta | M1938 | 0 |
 | `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | beta | M1939 | 0 |
-| `errors/M2029` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | branch | M2029 | 0 |
-| `errors/M2030` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | branch | M2030 | 0 |
-| `errors/M2031` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | branch | M2031 | 0 |
-| `code-review-2027-01-01-rp/1` | Two steps in a row are shown as one candle | `bac731214`, `0077ec29f` | branch | M2022 | 0 |
-| `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | branch | M2023 | 0 |
-| `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | branch | M2023 | 0 |
-| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | branch | M2032 | 0 |
-| `code-review-2027-01-01-rp/5` | An older engine's wrong count is stored unnoticed | `bac731214` | branch | M2026 | 0 |
-| `code-review-2027-01-01-rp/6` | The entry of a strategy file is not checked | `bac731214` | branch | M2027 | 0 |
-| `code-review-2027-01-01-rp/7` | After a signal the row says "Trigger passed" | `bac731214`, `0077ec29f` | branch | M2024 | 0 |
-| `code-review-2027-01-01-rp/8` | The way back leaves open RP trades unwatched | `bac731214` | branch | M2028 | 0 |
-| `code-review-2027-01-01-rp/9` | A negated SMI cross reads as the opposite | `bac731214` | branch | M2025 | 0 |
+| `errors/M2029` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | beta | M2029 | 0 |
+| `errors/M2030` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | beta | M2030 | 0 |
+| `errors/M2031` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | beta | M2031 | 0 |
+| `code-review-2027-01-01-rp/1` | Two steps in a row are shown as one candle | `bac731214`, `0077ec29f` | beta | M2022 | 0 |
+| `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | beta | M2023 | 0 |
+| `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | beta | M2023 | 0 |
+| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | beta | M2032 | 0 |
+| `code-review-2027-01-01-rp/5` | An older engine's wrong count is stored unnoticed | `bac731214` | beta | M2026 | 0 |
+| `code-review-2027-01-01-rp/6` | The entry of a strategy file is not checked | `bac731214` | beta | M2027 | 0 |
+| `code-review-2027-01-01-rp/7` | After a signal the row says "Trigger passed" | `bac731214`, `0077ec29f` | beta | M2024 | 0 |
+| `code-review-2027-01-01-rp/8` | The way back leaves open RP trades unwatched | `bac731214` | beta | M2028 | 0 |
+| `code-review-2027-01-01-rp/9` | A negated SMI cross reads as the opposite | `bac731214` | beta | M2025 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4580,7 +4580,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2015` | Three days of a broker answered with five on EDGE's own page | `b3caa0490` | beta | M2015 | 0 |
 | `errors/M2018` | A question that narrows the marks above answered as a new one | `e6deaae78` | beta | M2018 | 0 |
 | `errors/M2019` | Whether a question is new or goes on was settled by its first words | `baed43139` | beta | M2019 | 0 |
-| `errors/M2021` | The link "Only the new one" missing, or of the newest 20 days alone; "setelah itu" after a signal looked one day far | `add995724` | branch | M2021 | 0 |
+| `errors/M2021` | The link "Only the new one" missing, or of the newest 20 days alone; "setelah itu" after a signal looked one day far | `add995724` | beta | M2021 | 0 |
 | `errors/M2033` | A question about the period just picked answered of the marks taken off before it | `caf2abe74` | branch | M2033 | 0 |
 | `code-review-2027-01-01/1` | A new condition is dropped as a duplicate of one above | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/2` | A follow-up about brokers jumps to the marked days | `01b8aa9e8` | beta | M2020 | 0 |
