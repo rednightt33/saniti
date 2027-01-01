@@ -29166,6 +29166,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M1979 — The click prototype for Guest and Free: its sign-in box could not be closed, and Sector Analysis, Watchlist, Screener and Radar did not lead back to Overview (found by the user 2027-01-01 in the file of 2026-12-28; fixed in `62c834b86`; a file outside the sites, nothing deployed)
+
+- **Symptom:** the user, with a picture: "Saya tidak bisa balik ke tab market overview ... saya tidak bisa klik X ataupun sign in".
+- **Verified cause (the sent file pressed by a real mouse, 52 of 154 presses wrong as Guest):** the player caught every click on the document and stopped it there, before the box's own listener. The example pages borrowed the presses written down on Overview, where "Overview" stays; the closed pages those of Corporate Actions. In Free's Terminal the rail is put away and nothing brought it back.
+- **Why it was sent:** `check.cjs` called the player's own function for each button and never pressed one.
+- **General class (KS-29):** a check that goes past the way a person goes in.
+- **Solution (permanent):** the box answers its presses, Escape closes it; a rail button leads to its page from every page; the pointer at the left edge brings the Terminal's rail, as on the site. `mouse.cjs`: 308 presses by mouse as Guest and Free, 0 wrong.
+- **Lesson for new data:** none.
+
 ### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; OPEN, the fix asked in EXEC UD1159)
 
 - **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.

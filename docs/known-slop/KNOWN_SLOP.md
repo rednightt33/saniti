@@ -1774,6 +1774,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1976 | A week told with the sum of 20 days | KS-21 |
 | M1977 | The reason of a refusal thrown away for a general line | KS-26 |
 | M1978 | A question after an answer forgets its figures or its periods | KS-44 |
+| M1979 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
