@@ -1,0 +1,63 @@
+{
+ "setup": "rp_10",
+ "trader": "riset-pribadi",
+ "name": "dua_sisi_sapu",
+ "version": 1,
+ "title": "RP Dua Sisi Sapu",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 120,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "alpha_sma_band",
+     "output": "below_lower",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5,
+     "within": 7
+    },
+    {
+     "indicator": "rsi",
+     "output": "rsi",
+     "compare": "value",
+     "op": "below",
+     "level": 35,
+     "within": 7
+    },
+    {
+     "indicator": "dv_liquidations",
+     "output": "short",
+     "compare": "percentile",
+     "op": "above",
+     "level": 97,
+     "within": 7
+    }
+   ],
+   "within": 6
+  },
+  "conditions": [
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "above",
+    "level": null,
+    "than": {
+     "indicator": "price",
+     "output": "open"
+    }
+   }
+  ],
+  "stop_atr": 2,
+  "target_atr": 6,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "setup": "rp_3",
+ "trader": "riset-pribadi",
+ "name": "saat_btc_kuat",
+ "version": 1,
+ "title": "RP Saat BTC Kuat",
+ "remark": "Unproven, judged from 31 Dec 2026",
+ "hold_hours": 24,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "short",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "alpha_sma_band",
+     "output": "above_upper",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5
+    },
+    {
+     "indicator": "rsi",
+     "output": "rsi",
+     "compare": "value",
+     "op": "above",
+     "level": 65
+    }
+   ],
+   "within": 3,
+   "setup": {
+    "conditions": [
+     {
+      "indicator": "dv_liquidations",
+      "output": "short",
+      "compare": "percentile",
+      "op": "above",
+      "level": 95
+     }
+    ],
+    "within": 3
+   }
+  },
+  "conditions": [
+   {
+    "indicator": "rsi",
+    "output": "rsi",
+    "compare": "value",
+    "op": "crosses_below",
+    "level": 60
+   },
+   {
+    "indicator": "alpha_sma_band",
+    "output": "sma",
+    "compare": "value",
+    "op": "above",
+    "level": 0,
+    "ticker": "CRYPTO:BTC",
+    "timeframe": "4h"
+   }
+  ],
+  "stop_atr": 4,
+  "target_atr": 8,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

@@ -9,7 +9,7 @@ import { DAY, HOUR, slice, STEP, TF_S, TIMEFRAMES, WINDOW_DAYS, windowOf } from 
 import type { Bars } from './bars.ts';
 import { itemOf, ITEMS, MARKS } from './catalog.ts';
 import type { Item, Mark } from './catalog.ts';
-import { all, alongside, judge, ofContract, others, placeOf, PRICE as CLOSE, priceOf, reach, rings } from './alarm.ts';
+import { all, alongside, judge, ofContract, others, placeOf, PRICE as CLOSE, priceOf, reach, rings, windowOfIts } from './alarm.ts';
 import type { Alarm, Past, Seen, Track } from './alarm.ts';
 import { compute, computing, yearBarsOf } from './compute.ts';
 import type { Input, Values } from './compute.ts';
@@ -188,9 +188,9 @@ export class Room {
       const rule = JSON.stringify([a.timeframe, a.match, a.conditions, a.setup]), far = reach(a) + CLOSES, gone = this.coins.size ? others(a).find(t => !this.coins.has(t)) : undefined; if (gone) return { id: a.id, coins: [], error: `${gone} is not read any more.` };
       return { id: a.id, coins: (a.tickers ?? [...this.coins.keys()]).flatMap(ticker => {
         const f = this.coins.get(ticker)?.frames.get(a.timeframe); if (!f?.bars.t.length || f.gap) return []; const s = TF_S[a.timeframe], b = f.bars, n = b.t.length - 1, of = all(a).map(c => this.source(a, c, ticker, b, far)); if (of.some(q => q === null)) return [];
-        let held = this.judged.get(rule + ticker); if (!held) this.judged.set(rule + ticker, held = new Map()); const { at: now_ } = judge(a, of as Track[]), at = (j: number): Seen => { let x = held!.get(j); if (!x) held!.set(j, x = now_(j)); return x }, close = (j: number) => b.t[j] + s;
+        let held = this.judged.get(rule + ticker); if (!held) this.judged.set(rule + ticker, held = new Map()); const { at: now_, opened } = judge(a, of as Track[]), at = (j: number): Seen => { let x = held!.get(j); if (!x) held!.set(j, x = now_(j)); return x }, close = (j: number) => b.t[j] + s;
         const some = Array.from({ length: Math.min(CLOSES, n + 1) }, (_, k) => n - k).reverse().filter(j => of.every(q => q!.there(close(j), now))), top = some.at(-1) ?? -1;
-        return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: at(j - 1).met })) }].filter(x => x.closes.length);
+        return [{ ticker, waits: top < n, closes: some.filter(j => j === top || a.after != null && close(j) > a.after).map(j => ({ at: close(j), ...at(j), was: opened ? opened(j - 1) : at(j - 1).met })) }].filter(x => x.closes.length);
       }) };
   }
   /** what a condition reads for a coin now; `there`: whether its candle closed by a moment has come. A coin that did not trade has none: after WAIT_S the one before it stands, but never an older one, nor for a contract, whose every
@@ -203,8 +203,8 @@ export class Room {
     const last = (x: Item) => x.source === 'contract' ? f.contractAt === null ? -1 : t.lastIndexOf(f.contractAt - s) : t.length - 1;
     const raw = (indicator: string, output: string | null, k: number): number | null => { if (k < 0 || k > end) return null; if (indicator === CLOSE) return priceOf(bars, output, k); const x = itemOf(indicator)!, v = this.tail(q, f, x, output!, far), y = v[v.length - 1 - (last(x) - k)]; return typeof y === 'number' && Number.isFinite(y) ? y : null };
     const point = (k: number): Point | null => {
-      if (k < 0 || k > end || !it) return null; const back = last(it) - k; if (back <= CLOSES) return list?.[CLOSES - back] ?? null;
-      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return ownPointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, it.window);
+      if (k < 0 || k > end || !it) return null; const back = last(it) - k; if (back <= CLOSES && c.window === undefined) return list?.[CLOSES - back] ?? null;
+      const v = this.tail(q, f, it, c.output!, far), off = last(it) - (v.length - 1); return ownPointAt(comparedOf(it.outs.find(o => o.k === c.output)!.kind, v, bars.c.slice(off, off + v.length)), k - off, windowOfIts(c));
     };
     const spot = (i: number): number => { if (i < 0) return -1; if (bars === b) return Math.min(i, end); const T = b.t[i] + step; let k = end; while (k >= 0 && t[k] + s > T) k--; return k };
     // the other coin that a figure beside it is of: read like a condition of its own, and waited for like one

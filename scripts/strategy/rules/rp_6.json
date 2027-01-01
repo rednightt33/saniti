@@ -1,0 +1,80 @@
+{
+ "setup": "rp_6",
+ "trader": "riset-pribadi",
+ "name": "masuk_kembali",
+ "version": 1,
+ "title": "RP Masuk Kembali",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 48,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "price",
+     "output": "close",
+     "compare": "value",
+     "op": "below",
+     "level": null,
+     "than": {
+      "indicator": "keltner",
+      "output": "lower"
+     }
+    },
+    {
+     "indicator": "dv_liquidations",
+     "output": "short",
+     "compare": "percentile",
+     "op": "above",
+     "level": 97,
+     "or": [
+      {
+       "indicator": "dv_liquidations",
+       "output": "long",
+       "compare": "percentile",
+       "op": "below",
+       "level": 3
+      }
+     ]
+    }
+   ],
+   "within": 1
+  },
+  "conditions": [
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "above",
+    "level": null,
+    "than": {
+     "indicator": "keltner",
+     "output": "lower"
+    }
+   },
+   {
+    "indicator": "alpha_smi_mtf",
+    "output": "smi1_out",
+    "compare": "value",
+    "op": "above",
+    "level": 0.5
+   },
+   {
+    "indicator": "alpha_smi_mtf",
+    "output": "smi3_os",
+    "compare": "value",
+    "op": "below",
+    "level": 0.5
+   }
+  ],
+  "stop_atr": 2.5,
+  "target_atr": 3,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

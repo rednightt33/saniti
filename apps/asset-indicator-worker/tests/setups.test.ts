@@ -13,7 +13,7 @@ import { looksAt } from '../src/compute.ts';
 import { ruleOf, trades } from '../src/replay.ts';
 import type { Rule } from '../src/replay.ts';
 import { KEY_HEADER, makeServer } from '../src/server.ts';
-import { AT_TOUCH, MOST_ROWS, Setups, spotsOf } from '../src/setups.ts';
+import { AT_TOUCH, figured, MOST_ROWS, Setups, spotsOf } from '../src/setups.ts';
 import type { AskRule } from '../src/setups.ts';
 import { figures, named, sentence } from '../src/setup-words.ts';
 import { contractOf, KEY, walk } from './fakes.ts';
@@ -31,7 +31,12 @@ const OFTEN: AskRule[] = [
   rule('chain', '15m', [fig('rsi', 'rsi', 'above', 50), px(null, 'above', { indicator: 'price', output: 'open' })], { setup: { within: 12, conditions: [fig('rsi', 'rsi', 'crosses_above', 40)], setup: { within: 24, conditions: [px('low', 'below', { indicator: 'price', output: 'low', over: { how: 'min', n: 24 }, before: 1 })] } } }),
   rule('two_coins', '1h', [fig('ema', 'ema', 'above', 0, { ticker: BTC }), fig('rsi', 'rsi', 'crosses_above', 50), fig('ema', 'ema', 'above', -20, { timeframe: '4h' })]),
   rule('flags', '1h', [fig('dv_liquidations', 'bar_s', 'above', .5, { within: 4 }), fig('dv_open_interest', 'change', 'below', 0)]), rule('places', '1h', [{ indicator: 'dv_cvd_futures', output: 'delta', compare: 'percentile', op: 'above', level: 80 }, fig('dv_cvd_spot', 'delta', 'above', 0, { over: { how: 'sum', n: 6 } })]),
+  // triggers beside what only has to hold, and a longer past to stand beside (UD1170): in one step, and after a setup
+  rule('marked', '1h', [fig('rsi', 'rsi', 'above', 55, { trigger: true }), { indicator: 'dv_open_interest', output: 'oi', compare: 'percentile', op: 'below', level: 60, window: 300 }]),
+  rule('marked_after', '1h', [px(null, 'above', { indicator: 'price', output: 'open' }, { trigger: true }), { indicator: 'stddev', output: 'stddev', compare: 'percentile', op: 'below', level: 60, window: 200 }], { setup: { within: 12, conditions: [fig('rsi', 'rsi', 'below', 45)] } }),
 ];
+/** the owner's own ten of HYPE, as the files hold them (scripts/strategy/rules) */
+const OWN: AskRule[] = (d => fs.readdirSync(d).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(new URL(f, d), 'utf8'))).map(x => ({ id: x.setup, version: x.version, name: x.title, coins: [A], entry: x.entry, hours: x.hold_hours })).sort((a, b) => +a.id.slice(3) - +b.id.slice(3)))(new URL('../../../scripts/strategy/rules/', import.meta.url));
 /** the signals and the trades of a rule by the functions that count its past */
 function counted(r: AskRule, since: number) {
   const q = ruleOf({ id: r.id, entry: { ...r.entry, coins: null }, hours: r.hours }) as Rule, a = q.alarm, keys = new Map<string, Set<string>>(), put = (t: string, tf: string, k: string) => { const id = `${t}|${tf}`; keys.set(id, (keys.get(id) ?? new Set()).add(k)) }; put(A, a.timeframe, 'atr');
@@ -59,6 +64,31 @@ test('a row says of every condition where it stands and what it needs; 100 is a 
     assert.equal(r.score === 100, r.signal, r.setup); assert.ok(r.scores.length === 97 && r.scores.slice(0, -1).every((q: any) => q.t % 900 === 0), 'every quarter of an hour of a day, and now'); assert.equal(r.scores.at(-1).v, r.score); assert.ok(r.plan.stop > 0 && r.plan.target > 0 && r.plan.dist_pct >= .2); assert.deepEqual(r.conditions.map((c: any) => c.n), r.conditions.map((_: any, i: number) => i + 1));
     for (const c of r.conditions) { assert.ok(c.near >= 0 && c.near <= 1 && (c.near === 1) === c.met, `${r.setup} ${c.n} ${c.near}`); assert.doesNotMatch(JSON.stringify(c), /undefined|NaN|"null"/) }
   }
+});
+test('a trigger that stood at the candle before opens nothing any more: the row says so, and counts it as two steps away (UD1170)', async () => {
+  // RSI stood over the level at the last candle and at the one before; what else the rule needs is not there, so nothing signalled, and nothing can until RSI has been under it again
+  const past = s.room.pastFor(A, '1h', [itemOf('rsi')!])!, v = past.values.get('rsi')!.rsi as number[], n = past.bars.t.findLastIndex(t => t + 3600 <= now), level = Math.min(v[n], v[n - 1]) - 1, never = fig('rsi', 'rsi', 'above', 99), ask = async (id: string, more: object) => (await S.exchange({ rules: [rule(id, '1h', [fig('rsi', 'rsi', 'above', level, more), never])], trades: [], since: now - DAY }) as any).rows[0];
+  const row = await ask('marked_rsi', { trigger: true }), [t, other] = row.conditions; assert.equal(row.signal, false); assert.deepEqual([t.passed, t.holds, t.met, t.near], [true, true, false, .5]); assert.equal(other.passed, undefined);
+  const plain = await ask('plain_rsi', {}); assert.deepEqual([plain.conditions[0].passed, plain.conditions[0].met || plain.conditions[0].near], [undefined, true], 'not marked, it only has to hold'); assert.ok(plain.score > row.score);
+});
+test('the owner\'s own ten stand on the table as their files have them, each with its words, and give the signals of their count (UD1170)', async () => {
+  assert.deepEqual(OWN.map(r => r.id), Array.from({ length: 10 }, (_, i) => `rp_${i + 1}`)); const since = now - 30 * DAY, got = await S.exchange({ rules: OWN, trades: [], since }) as any; assert.deepEqual(got.errors, {}); assert.equal(got.rows.length, 10);
+  for (const r of OWN) { assert.deepEqual(got.signals.filter((x: any) => x.setup === r.id).map((x: any) => x.t + STEP), counted(r, since).at, r.id); assert.equal(r.entry.risk_pct, 1); assert.equal(r.entry.one_at_a_time, 'strategy') }
+  const words = Object.fromEntries(got.rows.map((r: any) => [r.setup, r.conditions.map((c: any) => `${c.active ? '*' : c.grp ? '+' : '>'} ${c.ind}: ${c.rule}`)])); assert.ok(words.rp_2.at(-1).endsWith('of the last 300 candles'), words.rp_2.at(-1)); assert.ok(words.rp_7.some((w: string) => /of the last 300 candles/.test(w))); if (process.env.SAY) console.log(JSON.stringify(words, null, 1));
+  const order = Object.fromEntries(got.rows.map((r: any) => [r.setup, r.order])); assert.deepEqual([order.rp_1, order.rp_4, order.rp_2, order.rp_7, order.rp_5], ['together', 'together', 'sequence', 'sequence', 'sequence']);
+  assert.deepEqual([words.rp_2[3], words.rp_4[0], words.rp_5[3], words.rp_6[4], words.rp_9[0], words.rp_3[4]], ['> Candle: A red candle', '* KC 20: A close under the lower band of KC 20', '* EDGE SMI 1h: SMI 1h overbought or oversold', '* EDGE SMI daily: SMI daily not oversold', '+ %B: A close under the lower Bollinger band', '* BTC SMA Band: BTC above its average of 50 candles']);
+});
+test('a flag shown as the figure it is of is true at the same candles, either way round, and the row says figures, not yes (UD1170)', async () => {
+  const KEYS: [string, string][] = [['alpha_sma_band', 'above_upper'], ['alpha_sma_band', 'below_lower'], ['alpha_stochastic', 'in_ob'], ['alpha_stochastic', 'in_os'], ['alpha_volatile', 'outside_up'], ['alpha_volatile', 'outside_down'], ...[1, 2, 3].flatMap(n => ['ob', 'os', 'out'].map(k => ['alpha_smi_mtf', `smi${n}_${k}`] as [string, string]))];
+  const past = s.room.pastFor(A, '1h', [...new Set(KEYS.map(k => k[0]))].map(k => itemOf(k)!))!, alarm = (c: object) => alarmOf({ id: 'z', tickers: null, timeframe: '1h', match: 'all', conditions: [c] }) as Alarm, rang = (a: Alarm) => rings(a, past.bars, all(a).map(() => past), past.from, 0).at; let many = 0;
+  for (const [k, o] of KEYS) for (const op of ['above', 'below']) for (const more of [{}, { within: 4 }]) { const a = alarm(fig(k, o, op, .5, more)), b = figured(a), two = o.endsWith('_out') && op === 'below'; assert.equal(b === a, two, `${k}.${o} ${op}`); if (!two) assert.ok(all(b).every(c => c.output !== o)); const at = rang(a); many += at.length; assert.deepEqual(rang(b), at, `${k}.${o} ${op} ${JSON.stringify(more)}`) }
+  assert.ok(many > 500, String(many)); const three = alarm(fig('alpha_smi_mtf', 'smi1_out', 'above', .5, { within: 8, times: 3 })); assert.equal(figured(three), three, 'so many of the last candles, each at either end, is no figure of one end');
+  const mixed = alarm({ ...fig('alpha_volatile', 'outside_up', 'above', .5), or: [fig('rsi', 'rsi', 'above', 70), fig('alpha_smi_mtf', 'smi3_out', 'above', .5)] }); assert.deepEqual(all(figured(mixed)).map(c => c.output), ['distance', 'rsi', 'smi3', 'smi3']);
+  const { rows } = await S.exchange({ rules: OWN, trades: [], since: now - DAY }) as any, left = rows.flatMap((r: any) => r.conditions.filter((c: any) => c.needs === 'yes' || c.needs === 'no').map((c: any) => `${r.setup} ${c.rule}`)); assert.deepEqual(left, []);
+});
+test('the chart of a row that signals shows its signal, asked for before the table is or after (UD1170)', async () => {
+  const [r, t] = OFTEN.flatMap(r => counted(r, end).at.map((t): [AskRule, number] => [r, t])).sort((a, b) => b[1] - a[1])[0], x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], t + 90); await x.look(); const first = new Setups(x.room), early = first.chart(r, A, null, false) as any, { rows: [row] } = await first.exchange({ rules: [r], trades: [], since: t - DAY }) as any;
+  assert.equal(row.signal, true, r.id); assert.deepEqual(first.chart(r, A, null, false), early); assert.deepEqual(early.levels, [], 'nothing is left to break'); assert.equal(early.candle_t, t - STEP);
 });
 test('the five rules in the owner\'s words, and which of their conditions are one candle, in order, or needed at the signal', () => {
   const said = FIVE.map(r => { const a = alarmOf({ id: r.id, tickers: null, timeframe: r.entry.timeframe, match: 'all', conditions: r.entry.conditions, ...(r.entry.setup ? { setup: r.entry.setup } : {}) }) as Alarm; return spotsOf(a).map(x => `${x.active ? '*' : x.d ? '+' : '>'} ${named(x.c, 'CRYPTO:ETH').ind}: ${sentence(x.c, x.c.timeframe ?? a.timeframe, 'CRYPTO:ETH')}`) });
