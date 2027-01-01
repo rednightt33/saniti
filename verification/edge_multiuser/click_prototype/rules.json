@@ -83,6 +83,9 @@
     ".iw-chips",
     ".iw-t th[data-sk=b]",
     ".iw-rm"
+   ],
+   "free_at": [
+    ".fl-pop .fl-search"
    ]
   },
   "corp_actions": {
@@ -347,6 +350,9 @@
     ".iw-chips",
     ".iw-t th[data-sk=b]",
     ".iw-rm"
+   ],
+   "free_at": [
+    ".fl-pop .fl-search"
    ]
   }
  }
