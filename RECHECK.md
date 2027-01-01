@@ -4567,7 +4567,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2018` | A question that narrows the marks above answered as a new one | `e6deaae78` | beta | M2018 | 0 |
 | `errors/M2019` | Whether a question is new or goes on was settled by its first words | `baed43139` | beta | M2019 | 0 |
 | `errors/M2021` | The link "Only the new one" missing, or of the newest 20 days alone; "setelah itu" after a signal looked one day far | `add995724` | branch | M2021 | 0 |
-| `errors/M2022` | A question about the period just picked answered of the marks taken off before it | `caf2abe74` | branch | M2022 | 0 |
+| `errors/M2033` | A question about the period just picked answered of the marks taken off before it | `caf2abe74` | branch | M2033 | 0 |
 | `code-review-2027-01-01/1` | A new condition is dropped as a duplicate of one above | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/2` | A follow-up about brokers jumps to the marked days | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/3` | "Since S1" is answered for the day of S1 alone | `01b8aa9e8` | beta | M2020 | 0 |

@@ -29660,8 +29660,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M2022 — A question about the period just picked was answered of the marks taken off before it (found 2027-01-01 by the user, with two pictures: "1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S"; fixed in `caf2abe74`, on the branch, not deployed, tested by its author only)
+### M2033 — A question about the period just picked was answered of the marks taken off before it (found 2027-01-01 by the user, with two pictures: "1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S"; fixed in `caf2abe74`, on the branch, not deployed, tested by its author only)
 
+- **Its number** was M2022 on the branch (the message of `caf2abe74` says so); `main` took that one.
 - **Symptom:** over BBRI, S1 (14 Oct) and S2 (17 Dec) were asked about, then taken off, and 29 Oct to 30 Dec picked with Alt+B. The same question, "broker yang membeli di yang saya remark?", was answered of S1 and S2 again. Nothing said so but the days over the question.
 - **Root cause (asked again of the beta, the same figures; then by the code):** the marks an answer above was of are kept for a conversation opened again ("Kalau di S2 saja?", M2020). They were kept beside what is on the chart too: the model was told both, copied the names of the answer above, and a name that stands for a mark was taken before the period picked (`brokersOver` in `marked.ts`).
 - **General class:** what the conversation remembers taken before what the person has in front of them (KS-44). The like: "kenapa naik di yang saya tandai?" had it by the same way; any choice on the page that a question is asked over (the days picked, the marks, the indicators shown).
