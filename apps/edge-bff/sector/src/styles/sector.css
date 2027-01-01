@@ -7,6 +7,7 @@
 @import './edge-canonical.css';
 /* the shared parts of every EDGE page (EXEC-UI-CONSISTENCY decisions 4 and 10): the expand window's frame, the legend */
 @import '../../../shared/expand-window.css';
+@import '../../../shared/phone-strip.css';
 @import '../../../shared/legend.css';
 @import '../../../shared/phone-head.css';
 
@@ -741,3 +742,6 @@ html[data-head=bar] .bar1{top:0;margin:0 calc(-1 * var(--s-8)) var(--s-8);paddin
   .xlg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.xlg::-webkit-scrollbar{display:none}
   .xlg-i{flex:none}
 }
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts) */
+html[data-box] .sx-rpop.pf-win>.ph{display:none}html[data-box] .sx-rpop.pf-win input{height:40px;width:100%}html[data-box] .sx-rpop.pf-win .btn{height:36px;padding:0 16px}

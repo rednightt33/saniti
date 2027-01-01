@@ -24,6 +24,8 @@ export interface ExpandWindowOptions {
   keepEsc?: string;
   /** Esc asks the window first (a picked row to clear): true keeps the window open */
   onEsc?: () => boolean;
+  /** what the controls over the window's content become on a phone (shared/phone-strip.ts `phoneStrip`); given by the page, for a window without controls needs none of it */
+  controls?: (body: HTMLElement) => () => void;
   /** the close button's name (English UI) */
   closeLabel?: string;
 }
@@ -55,7 +57,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
     + `<button class="iconbtn sm xw-x" type="button" aria-label="${esc(o.closeLabel || 'Close')}" title="${esc(o.closeLabel || 'Close')} (Esc)">${X_ICON}</button></div><div class="xw-b"></div>`;
   document.body.append(bd, el);
   const head = el.querySelector('.xw-h') as HTMLElement, body = el.querySelector('.xw-b') as HTMLElement, tools = el.querySelector('.xw-tools') as HTMLElement;
-  const phone = () => innerWidth < 640;
+  const phone = () => innerWidth < 640 || matchMedia('(pointer:coarse) and (max-height:480px)').matches;      // upright, or lying
   const place = (w: number, h: number) => {
     if (phone()) { el.classList.add('xw-full'); el.style.cssText = ''; return }
     el.classList.remove('xw-full');
@@ -73,6 +75,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
   setTitle(o.title, o.sub);
   const key = (e: KeyboardEvent) => {
     if ((e.target as Element).closest?.('dialog[open]')) return;     // a dialog over the window keeps its own keys
+    if (document.querySelector('.ps.ps-top')) return;                // and a sheet of its controls on a phone (phone-strip.ts)
     if (e.key === 'Escape') {
       const t = e.target as Element;
       if (o.keepEsc && t.closest?.(o.keepEsc)) return;             // an open native select keeps its Esc (it never reaches the page)
@@ -103,7 +106,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
   const onWin = () => { if (!alive) return; if (phone()) place(0, 0); else if (el.classList.contains('xw-full')) place(o.width ?? 1240, o.height ?? 800); else { const r = el.getBoundingClientRect(); if (r.right > innerWidth || r.bottom > innerHeight) place(r.width, r.height) } };
   function close() {
     if (!alive) return;
-    alive = false; ro.disconnect(); clearTimeout(t);
+    alive = false; ro.disconnect(); clearTimeout(t); strip?.();
     document.removeEventListener('keydown', key, true); removeEventListener('resize', onWin);
     el.remove(); bd.remove();
     if (current === win) current = null;
@@ -127,6 +130,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
     head.classList.add('drag'); head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
   });
   ro.observe(body);
+  const strip = o.controls?.(body);                                  // on a phone its controls are one row
   const win: ExpandWindow = { el, head, tools, body, setTitle, close, get alive() { return alive } };
   current = win;
   requestAnimationFrame(() => alive && el.focus({ preventScroll: true }));

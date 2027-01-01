@@ -979,7 +979,10 @@ export function initIndicators(ctx: Ctx) {
   const ownerOfKey = (v: string | null) => { const b = (v || '').split('|')[0]; return b === 'price' ? 'price' : /^ind:\d+$/.test(b) ? list[+b.slice(4)] ?? null : null };
   let maxMine: PanelName[] = [], holdingMax = false;        // the panels opened in the maximised pane before this life (its key)
   const layoutMax = (panes) => {
-    panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : 0.0001));
+    /* the library draws every pane at least 2 px high and does not take that from the others: a share under it, the panes together stood lower than
+       their box and the dates were cut under the events' rail (six panes: 12 px of 28). So the others are given a little more than those 2 px */
+    const least = 2.5 / Math.max(120, document.getElementById('chart')?.clientHeight || 0);
+    panes.forEach((pn, k) => pn.setStretchFactor(k === maxPane ? 1 : least));
     const text = (chart.options() as any).layout?.textColor || '#191919';
     panes.forEach((pn, k) => { if(!k) return; const c = k === maxPane ? text : 'rgba(0,0,0,0)';
       for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ textColor:c }) } catch(e) { /* no such scale */ } });

@@ -8,6 +8,7 @@
    `html[data-head]` says who draws the head: "bar" (the page's own is hidden) or "page" (a desktop, a page opened alone, a shell
    that does not draw it: the page's own head stands as before). */
 import { exampleMode } from './example-view.ts';
+import { phoneBoxes } from './phone-box.ts';
 
 export type HeadDate = { name: string; at: string; short: string; tone?: 'pos' | 'warn' };
 /** `icon`: one of the shell's (HEAD_ICONS); `options`: the choices of a button that has some (a date), asked back by their id */
@@ -20,6 +21,7 @@ const FLAG = 'data-phone-bar';
 const shell = (): Document | null => { try { return parent !== window && parent.document ? parent.document : null } catch { return null } };
 
 export function phoneHead(on: (id: string, value?: string) => void): (h: PageHead) => void {
+  phoneBoxes();
   const d = shell(), root = document.documentElement;
   let last: PageHead | null = null, sent = '';
   const drawn = () => !!d?.documentElement.hasAttribute(FLAG);

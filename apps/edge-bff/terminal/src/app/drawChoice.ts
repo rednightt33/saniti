@@ -64,3 +64,27 @@ export function choiceOnPress(el: HTMLElement, all: () => DrawManager[], own: ()
   el.addEventListener('pointerdown', down, true);
   return () => el.removeEventListener('pointerdown', down, true);
 }
+
+/** how far a finger may tap from a drawing: rings of px around the point, on top of the library's own 6 (a line is then 40 px wide to a tap) */
+export const TAP_RINGS = [7, 14];
+const STILL = 10, SHORT_MS = 400;
+
+/** the drawing at the point, else the nearest a ring reaches */
+export function nearest(m: Pick<DrawManager, 'hitTopmost'>, p: { x: number; y: number }) {
+  for(const r of [0, ...TAP_RINGS]) for(let k = 0; k < (r ? 8 : 1); k++) {
+    const h = m.hitTopmost({ x:p.x + r * Math.cos(k * Math.PI / 4), y:p.y + r * Math.sin(k * Math.PI / 4) }); if(h) return h;
+  }
+  return null;
+}
+
+/** a finger's tap beside a drawing chooses it: the library takes a press within 6 px, too little for a finger. The tap only, not the press: a
+    press takes the chart's pan, so a finger that moves the chart from beside a line still moves it */
+export function tapNear(el: HTMLElement, all: () => DrawManager[], own: () => DrawManager[], on: () => boolean) {
+  let at: { x: number; y: number; t: number; id: number } | null = null;
+  el.addEventListener('pointerdown', e => { at = e.pointerType === 'touch' && e.isPrimary && on() && !all().some(m => m.tool()) ? { x:e.clientX, y:e.clientY, t:e.timeStamp, id:e.pointerId } : null }, true);
+  el.addEventListener('pointerup', e => {
+    const p = at; at = null;
+    if(!p || e.pointerId !== p.id || e.timeStamp - p.t > SHORT_MS || Math.hypot(e.clientX - p.x, e.clientY - p.y) > STILL || all().some(m => m.selection().length)) return;
+    for(const m of own()) { const h = nearest(m, m.panePoint(e)); if(h) { m.select([h.drawing.id]); return } }
+  }, true);
+}

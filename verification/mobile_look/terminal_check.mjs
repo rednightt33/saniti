@@ -89,6 +89,66 @@ async function phone(w, h) {
   say('without EDGE\'s bar it is as before: toolbar, tools, both axes', d.left >= 112 && d.right > 0 && await f.evaluate(() => getComputedStyle(document.querySelector('.tvbar')).visibility === 'visible' && document.querySelector('.dr-bar').offsetWidth === 41 && !document.querySelector('.ph-bar').offsetWidth), JSON.stringify(d));
   await p.evaluate(() => document.documentElement.setAttribute('data-phone-bar', '')); await sleep(1200); const u = await plot(f); say('and back', u.left < 64 && u.right === 0, JSON.stringify(u));
 }
+/** touches of the browser itself, as a finger's: `path` from the first point on, `rest` ms before it moves */
+async function finger(p, path, { wait = 0, before } = {}) {
+  const c = await p.context().newCDPSession(p), send = (type, at) => c.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1], id: 1 }] : [] });
+  await send('touchStart', path[0]); await sleep(wait); for (const q of path.slice(1)) { await send('touchMove', q); await sleep(16) } await before?.(); await send('touchEnd'); await sleep(350);
+}
+/** every tool, drawn as the page keeps it: a tap chooses it, by the finger's width, and Remove takes it and no other */
+async function drawn(p, f, say, shot) {
+  const pick = () => f.evaluate(() => { const e = document.querySelector('.ph-pick'), r = e.getBoundingClientRect(); return r.width ? { t: e.firstChild.textContent, in: r.left >= 0 && r.right <= innerWidth && r.bottom <= document.querySelector('.ph-bar').getBoundingClientRect().top, hit: Math.min(...[...e.querySelectorAll('button')].map(b => b.offsetHeight)) } : null });
+  const kinds = await f.evaluate(() => { return ['horizontal-line', 'vertical-line', 'trend-line', 'horizontal-ray', 'ray', 'parallel-channel', 'rectangle', 'fib-retracement', 'long-position', 'price-range', 'date-range', 'date-and-price-range', 'brush', 'text', 'xabcd-pattern'] });
+  const wrong = [];
+  for (const kind of kinds) {
+    /* placed in the middle of the price chart's plot, clear of the names; the place beside it is found by the library's own rule: the nearest point it does not take itself */
+    const at = await f.evaluate(kind => { const m = window.marketLabDrawings.manager, { w, h } = m.paneSize(), P = (x, y) => m.dataAt({ x: w * x, y: h * y }), pts = { 1: [P(.5, .7)], 5: [P(.25, .8), P(.4, .62), P(.5, .75), P(.62, .6), P(.75, .8)] };
+      m.importJSON('[]'); m.add({ id: 'other', kind: 'horizontal-line', points: [P(.5, .97)], style: { color: '#171717', width: 1 } });
+      if (kind === 'brush' || kind === 'text') m.add({ id: 'it', kind, points: kind === 'text' ? pts[1] : pts[5], style: { color: '#171717', width: 1, fontSize: 14 }, ...(kind === 'text' ? { text: 'Note' } : {}) });
+      else { m.setTool(kind); for (const [x, y] of { 1: [[.5, .7]], 2: [[.35, .6], [.65, .78]], 3: [[.35, .6], [.65, .7], [.35, .78]], 5: [[.25, .8], [.4, .62], [.5, .75], [.62, .6], [.75, .8]] }[m.spec.pointCount]) if (m.tool()) m.placementClick({ x: w * x, y: h * y }) }
+      m.select([]); const it = m.drawings().find(d => d.id !== 'other')?.id;
+      const own = (x, y) => m.hitTopmost({ x, y })?.drawing.id === it, box = m.el.getBoundingClientRect(), left = m.chart.priceScale('left').width();
+      for (let y = h * .5; y < h * .9; y += 2) for (let x = w * .3; x < w * .8; x += 2) if (!own(x, y) && [[0, 13], [0, -13], [13, 0], [-13, 0]].some(([a, b]) => own(x + a, y + b)) && ![[0, 6], [0, -6], [6, 0], [-6, 0]].some(([a, b]) => own(x + a, y + b))) return { x: box.left + left + x, y: box.top + y };
+      return null }, kind);
+    const top = await p.evaluate(() => document.querySelector('iframe').getBoundingClientRect().top);
+    if (!at) { wrong.push(`${kind}: not on the chart`); continue }
+    await finger(p, [[at.x, at.y + top]]); const c = await pick(); if (kind === 'horizontal-line') await shot('chosen');
+    if (!c || !c.in || c.hit < 42) { wrong.push(`${kind}: ${JSON.stringify(c)}`); continue }
+    await f.locator('.ph-pick button').tap(); await sleep(150);
+    const left = await f.evaluate(() => window.marketLabDrawings.manager.drawings().map(d => d.id).join()); if (left !== 'other' || await pick()) wrong.push(`${kind} removed: ${left}`);
+  }
+  say(`a tap beside a drawing offers its removal, all ${kinds.length} tools`, !wrong.length, wrong.join(' | '));
+  await f.evaluate(() => { const m = window.marketLabDrawings.manager; m.select(['other']) }); await sleep(100); const box = await f.evaluate(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x: r.left + r.width * .6, y: r.top + r.height * .3 } });
+  const was = await pick(); await finger(p, [[box.x, box.y + await p.evaluate(() => document.querySelector('iframe').getBoundingClientRect().top)]]); say('a tap away from it puts the removal away', was?.t === 'Horizontal line' && !await pick(), JSON.stringify(was));
+  await f.evaluate(() => window.marketLabDrawings.manager.importJSON('[]'));
+  /* the Flow Timeline and an indicator's pane have drawings of their own */
+  await tap(f, foot(4)); await f.locator('.ps-btn.pri').tap(); await f.locator('.im-search input').waitFor(); await f.fill('.im-search input', 'Relative Strength Index'); await sleep(250); await f.evaluate(() => document.querySelector('.im-list [aria-label^="Add Relative Strength Index"]').click()); await f.evaluate(() => document.querySelector('.im-x').click()); await sleep(800);
+  if (await f.evaluate(() => document.querySelector('#flowChart').offsetHeight < 60)) { await tap(f, '#flowCollapse'); await sleep(600) }
+  for (const [n, q] of [['pane', '#chart tr:nth-child(3)'], ['Flow Timeline', '#flowChart']]) {
+    const r = await f.locator(q).first().boundingBox(); if (!r || r.height < 40) { say(`${n}: there to draw on`, false, JSON.stringify(r)); continue }
+    const at = [r.x + r.width * .6, r.y + r.height * .55]; await f.evaluate(() => window.marketLabDrawings.manager.setTool('horizontal-line')); await finger(p, [at]); const made = await pick();
+    await finger(p, [[at[0], at[1] - 60 > r.y ? at[1] - 30 : at[1] + 30]]); const off = await pick(); await finger(p, [[at[0] - 40, at[1] + 12]]); const c = await pick(); if (c) await f.locator('.ph-pick button').tap(); await sleep(200); await finger(p, [at]);
+    say(`${n}: a line just drawn, let go, chosen by a tap 12 px off, removed`, made?.t === 'Horizontal line' && !off && c?.t === 'Horizontal line' && !await pick(), JSON.stringify([made, off, c]));
+  }
+  /* two taps give the price chart the whole height: the dates stay whole however many panes stand under it */
+  const low = () => f.evaluate(() => { const c = document.querySelector('#chart'); return [document.querySelector('#workspace').classList.contains('chart-max'), c.querySelector('table').offsetHeight - c.clientHeight] });
+  await f.evaluate(() => { const e = document.querySelector('#chart tr td:nth-child(2)'), r = e.getBoundingClientRect(); e.querySelector('canvas:last-child').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: r.left + 100, clientY: r.top + 100, detail: 2 })) }); await sleep(900);
+  const m = await low(); await shot('whole'); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))); await sleep(700); say('the price chart alone: its dates are not cut', m[0] && m[1] <= 0 && !(await low())[0], JSON.stringify(m));
+}
+/** the timeframe held: up is longer, down is shorter, the release takes it; a tap still opens the list */
+async function held(p, f, say, shot) {
+  const now = () => f.evaluate(() => document.querySelector('.ph-tf b').textContent), on = () => f.evaluate(() => { const e = document.querySelector('.ph-strip'), r = e.querySelector('.on')?.getBoundingClientRect(); return e.hidden ? null : { t: e.querySelector('.on').textContent, mid: Math.abs(r.left + r.width / 2 - innerWidth / 2) } });
+  const b = await f.locator('.ph-tf').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2, all = await f.evaluate(() => [...document.querySelectorAll('#timeframeGroup button:not(:disabled)')].map(e => e.textContent.trim())), i = all.indexOf(await now());
+  const up = n => Array.from({ length: Math.abs(n) * 2 + 1 }, (_, k) => [x, y - Math.sign(n) * k * 12]), settled = t => f.waitForFunction(t => document.querySelector('.ph-tf b')?.textContent === t && !document.querySelector('.ml-switch') && document.querySelector('#chart canvas'), t, { timeout: 20000 }).then(() => sleep(900));
+  let s; await finger(p, [[x, y]], { wait: 450, before: async () => { s = await on(); await shot('held') } }); say('the timeframe held shows the strip, its own in the middle; let go it changes nothing', s?.t === all[i] && s.mid < 2 && await now() === all[i] && !await on() && !await f.evaluate(() => document.querySelector('.ps')), JSON.stringify(s));
+  const to = i > 0 ? i - 1 : i + 1; await finger(p, up(to - i), { wait: 450, before: async () => { s = await on() } }); await settled(all[to]); say(`the finger ${to < i ? 'down is the shorter' : 'up is the longer'} one, taken at the release`, s?.t === all[to] && await now() === all[to], JSON.stringify([s, all]));
+  await finger(p, up(i - to), { wait: 0, before: async () => { s = await on() } }); await settled(all[i]); say('and back the other way, slid at once', s?.t === all[i], JSON.stringify(s));
+  await finger(p, [...up(all.length + 2), [x, y - (all.length + 2) * 24 + 24], [x, y - (all.length + 2) * 24 + 26]], { wait: 300, before: async () => { s = await on() } }); say('past the longest it stands there, and the way back starts at once', s?.t === all[all.length - 2], JSON.stringify(s)); await settled(all[all.length - 2]);
+  if (all[all.length - 2] !== all[i]) { await f.evaluate(t => [...document.querySelectorAll('#timeframeGroup button')].find(e => e.textContent.trim() === t).click(), all[i]); await settled(all[i]) }
+  await tap(f, '.ph-tf'); say('a tap opens the list as before', await f.evaluate(() => /Timeframe/.test(document.querySelector('.ps')?.textContent ?? ''))); await tap(f, '.ps-x');
+}
+async function touched(w, h) {
+  const { p, f, shot } = await open(w, h, true), say = (x, c, m) => ok(`${w} ${x}`, c, m); await drawn(p, f, say, shot); await held(p, f, say, shot);
+}
 /** the prices do not come: the Terminal's own toolbar stays, so another instrument can be picked */
 async function failed() {
   const c = await b.newContext({ viewport: { width: 390, height: 716 }, isMobile: true, hasTouch: true }), p = await c.newPage();
@@ -100,5 +160,5 @@ async function desktop() {
   const { f, shot } = await open(1440, 900, false), d = await plot(f); await shot('open');
   ok('1440 a desktop is as it was', d.left >= 112 && await f.evaluate(() => document.documentElement.dataset.head === 'page' && !['.ph-bar', '.ph-hid', '.ph-net', '.ph-flt'].some(q => document.querySelector(q).offsetWidth) && document.querySelector('.tvbar').getBoundingClientRect().top === 0 && document.querySelector('.dr-bar').offsetWidth === 41), JSON.stringify(d));
 }
-for (const r of await Promise.allSettled([phone(390, 844), phone(360, 640), desktop(), failed()])) if (r.status === 'rejected') ok('ran to its end', false, String(r.reason).slice(0, 500));
+for (const r of await Promise.allSettled([phone(390, 844), phone(360, 640), touched(390, 700), touched(360, 640), desktop(), failed()])) if (r.status === 'rejected') ok('ran to its end', false, String(r.reason).slice(0, 500));
 await b.close(); S.close(); console.log(bad ? `FAILED: ${bad}` : 'ALL OK'); process.exit(bad ? 1 : 0);

@@ -135,7 +135,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       (st.view === 'table' ? `<span class="meta snote">${sortLine()}</span>` : '') +
       `<div class="seg" role="group" aria-label="View"><button data-act="view" data-v="table" class="${st.view === 'table' ? 'on' : ''}" aria-pressed="${st.view === 'table'}">${ic('table')}Table</button><button data-act="view" data-v="cards" class="${st.view === 'cards' ? 'on' : ''}" aria-pressed="${st.view === 'cards'}">${ic('grid')}Cards</button></div></div>`;
   }
-  const symBtn = (t: string) => `<button class="symb" data-act="detail" data-t="${esc(t)}" title="Open ${esc(t)} in Terminal">${esc(t)}</button>`;
+  const symBtn = (t: string) => `<button class="symb hit" data-act="detail" data-t="${esc(t)}" title="Open ${esc(t)} in Terminal">${esc(t)}</button>`;
   const menuBtn = (t: string) => `<button class="iconbtn sm mbtn" data-act="menu" data-t="${esc(t)}" aria-label="Actions for ${esc(t)}" aria-haspopup="menu">${ic('more')}</button>`;
   function card(t: string, l: WList) {
     const s = S(t), shown = ind(l).slice(0, CARD_IND);

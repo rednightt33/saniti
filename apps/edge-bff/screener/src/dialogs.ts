@@ -70,7 +70,7 @@ export type MenuItem = [string, string, () => void, string?] | null;
 export function openMenu(anchor: HTMLElement, items: MenuItem[]) {
   const m = $('menu'), r = anchor.getBoundingClientRect();
   m.innerHTML = items.map((it, i) => it ? `<button data-mi="${i}" role="menuitem" ${it[3] ? `disabled aria-describedby="miwhy${i}"` : ''}>${ico(it[1], 's')}${it[3] ? `<span class="mi-l"><span>${esc(it[0])}</span><small id="miwhy${i}">${esc(it[3])}</small></span>` : esc(it[0])}</button>` : '<hr>').join('');
-  m.setAttribute('role', 'menu');
+  m.setAttribute('role', 'menu'); m.setAttribute('aria-label', (anchor.getAttribute('aria-label') || anchor.textContent || 'Menu').trim());
   m.hidden = false;
   m.style.top = r.bottom + 6 + 'px';
   m.style.left = Math.max(8, Math.min(innerWidth - 240, r.right - 220)) + 'px';

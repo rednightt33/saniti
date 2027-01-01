@@ -8,6 +8,7 @@
 @import './edge-canonical.css';
 /* EXEC-UI-CONSISTENCY (the user 2026-12-12): the one expand window (decision 4) and the one chart legend (decision 10) */
 @import '../../../shared/expand-window.css';
+@import '../../../shared/phone-strip.css';
 @import '../../../shared/legend.css';
 @import '../../../shared/phone-head.css';
 @import '../../../shared/phone-filters.css';
@@ -628,3 +629,19 @@ svg text.lbl.faint{fill:var(--text-3);font-weight:500}
 html[data-head=bar] :is(.page,.page:has(.crow)){padding-top:0}
 html[data-head=bar] .frz{display:contents}
 html[data-head=bar] .pf-row{margin:0 -16px 16px}
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts): the pickers from below, one list that scrolls between the search and Cancel/Apply; what is added stands first */
+html[data-box] .pf-win>:is(.pk-hd,.cusp-t,.cusp-h){display:none}
+html[data-box] .pf-win>.pk-q{height:40px;margin:0 16px}
+html[data-box] .pf-win>.pk-sec{flex-wrap:nowrap;margin:0;padding:10px 16px 2px;overflow-x:auto;scrollbar-width:none}
+html[data-box] .pf-win>.pk-sec button{flex:none;height:32px;padding:0 12px}
+html[data-box] .pf-win>.pk-b{grid-template-columns:1fr;align-content:start}
+html[data-box] .pf-win .pk-list{height:auto;max-height:none;overflow:visible}
+html[data-box] .pf-win .pk-a{order:-1;border-bottom:1px solid var(--border)}html[data-box] .pf-win .pk-a:has(.pk-e){display:none}html[data-box] .pf-win .pk-l{border:0}
+html[data-box] .pf-win :is(.pk-r,.pk-o){min-height:40px}
+html[data-box] .pf-win>.pk-f{padding:10px 16px 0;border-top:1px solid var(--border)}html[data-box] .pf-win>.pk-f .btn{height:36px;padding:0 16px}
+html[data-box] .cusp.pf-win input{width:100%;height:40px}
+/* a screen too low for the head and the filters to stay (a phone that lies): they scroll with the page */
+@media (max-height:480px){.frz,.page:has(.crow) .frz{position:static}}
+/* and a window there is as on a phone upright, one thing under the other, its whole body scrolling: side by side the chart had 60 px beside its table */
+@media (max-height:480px) and (pointer:coarse){.xw-b{overflow-y:auto}.xw-b>:is(.fw-k,.fw-c,.fw-f){flex:none}.xw-b>.fw-c{grid-template-columns:1fr!important;height:auto;overflow:visible}.fw-l{border-right:0;border-bottom:1px solid var(--border);min-height:300px;height:300px}.fw-r{min-height:420px}}

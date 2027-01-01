@@ -8,6 +8,8 @@ export interface PhoneSheetOpts {
   /** the buttons at the foot */
   foot?: (at: HTMLElement, close: () => void) => void;
   closed?: () => void;
+  /** over an expand window (expand-window.css), which stands over the page's sheets */
+  top?: boolean;
 }
 export const PULL_PX = 70;                                   // a pull down this far closes, as EDGE's own sheets (static/edge-app.js dragClose)
 const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -33,8 +35,8 @@ export const closeSheet = (): void => open?.close();
 export function phoneSheet(o: PhoneSheetOpts): PhoneSheet {
   open?.close();
   const back = document.activeElement as HTMLElement | null, veil = document.createElement('div'), el = document.createElement('div');
-  veil.className = 'ps-veil';
-  el.className = 'ps'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.title);
+  veil.className = `ps-veil${o.top ? ' ps-top' : ''}`;
+  el.className = `ps${o.top ? ' ps-top' : ''}`; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.title);
   el.innerHTML = `<div class="ps-h"><i class="ps-grip" aria-hidden="true"></i><strong></strong><button type="button" class="ps-x" aria-label="Close ${o.title.replace(/["&<>]/g, '')}">${SHEET_ICON.close}</button></div><div class="ps-b"></div>`;
   const head = el.firstElementChild as HTMLElement, body = el.lastElementChild as HTMLElement;
   head.querySelector('strong')!.textContent = o.title;
@@ -47,7 +49,7 @@ export function phoneSheet(o: PhoneSheetOpts): PhoneSheet {
   };
   const close = () => {
     if (gone) return; gone = true; if (open === me) open = null;
-    document.removeEventListener('keydown', key, true); veil.remove(); el.remove(); o.closed?.();
+    window.removeEventListener('keydown', key, true); veil.remove(); el.remove(); o.closed?.();
     if (back?.isConnected && (document.activeElement === document.body || !document.activeElement)) back.focus({ preventScroll: true });
   };
   const me: PhoneSheet = { el, body, close };
@@ -56,7 +58,7 @@ export function phoneSheet(o: PhoneSheetOpts): PhoneSheet {
   if (o.foot) { const f = document.createElement('div'); f.className = 'ps-f'; o.foot(f, close); el.append(f) }
   head.querySelector('button')!.onclick = close; veil.onclick = close;
   pullDown(head, el, close);
-  document.addEventListener('keydown', key, true);
+  window.addEventListener('keydown', key, true);              // before the page's own keys: an Escape is the sheet's, not the window's under it
   document.body.append(veil, el); el.focus({ preventScroll: true });
   return me;
 }
