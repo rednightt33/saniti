@@ -29168,11 +29168,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the family is the window's own, "Buy VWAP & Implied Cost", beside the other figures of what buyers paid; and `menuItems` lists a family nobody named after the others, so a row can be in the wrong place but never missing.
 - **Test:** `tests/data/ind_menu.test.ts` (every entry, the lab's own too, stands in the window under a family it names and is found by its name); `derivatives_check.mjs` path 25 (each of a share's own indicators, in the browser).
 
-### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; OPEN, the fix asked in EXEC UD1159)
+### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; fixed the same day in `9cda9bc6d`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.
 - **Verified root cause (code):** `exampleOf` (`explain.ts`) takes its example from the conditions or the rank of an earlier screen; a card of the calculator keeps its figure in `measure` and a card of one stock is passed over, so there is no example. `markOn` (`beside-chart.ts`) sends the periods of marked states alone (`isStates` leaves `alike` out), and the brokers of one stock are told over one stretch (`stretch`, `facts.ts`).
 - **General class:** what stands in the answer above is sent on for some kinds of answers and not for others: every pair of an answer's kind and a question after it.
+- **Solution, layers: the page and the engine.** The page sends the periods of the answer above (`spansOn`, `on.spans`), and the brokers are added up over all of them, each period with its own first buyer, those before the broker data named (`stretches`, `facts.ts`); the calculator's card is the example its figure is explained with (`exampleIn`). PERMANENT. Does not cover: the average price over several periods (the answer says it is of the days picked alone), and a table of several columns as the example.
+- **Tested on:** `tests/whole.test.ts` (three periods against the sums of every day, one before the data, "periode ini", five ways of saying it), the page's browser test, ARTO's real figures.
 
 ### M1977 — "EDGE tidak dapat menjawab": the reason the model gave is thrown away (found 2027-01-01 by the user, pictures 1 and 3; OPEN, the fix asked in EXEC UD1159)
 
@@ -29180,19 +29182,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (asked again on the beta):** the answer is `cannot` with the reason in `missing` ("Pola rising wedge hanya diketahui keadaannya di hari terakhir"), and the page shows `note` or `why` alone (`page.ts`). M1945 put its sentence on refused forms (`unread`), not on this path. That the days of past patterns are not in this data is true (EXEC UD1151, open); that nobody is told so is the defect.
 - **General class:** every `cannot` whose reason stands in `missing` alone. The model's words may be poor ("basis"), so the line is to be made by the program where the thing missing has a name in the dictionary.
 
-### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; OPEN, the fix asked in EXEC UD1159)
+### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; fixed the same day in `9cda9bc6d`, on the branch, not deployed; tested by its author only)
 
 - **Verified root cause (worked out again on the figures of 23 December, no model):** the calculator lays a figure that is itself of 20 days out by the week and takes the week's last day: −7.49, −10.2, −11.0, −5.10, +1.08, the very table of the picture. The sentence and the head "Week" say it is the week's own. Of 5 days it is −1.83 on 18 December.
 - **The other way round:** "on weekly basis" of a broker, written as weekly candles or as "1 week", is refused (`conditions[0].tf`, `set[2]`): broker data is by the day, and a week of it is 5 days, which the program could write itself.
 - **General class:** every figure of so many days laid out by a period of another length (week, month), and every period asked of data that is kept by the day.
+- **A third cause, found while fixing it:** the program itself refused the model's right answer to "... on weekly basis": `basis` is a word EDGE has no figure of (the basis of a futures contract), so the model was told to answer "cannot", with "basis" missing.
+- **Solution, layer: the reader.** An amount by the week, month or year is what was bought in it (`measureOf`); a percent says "di akhir minggu"; "weekly" and "1 week" of brokers are 5 days (`byDays`); "weekly basis" is how often (`HOW_OFTEN`). PERMANENT. Does not cover: a figure of the Top 3 buyers by the week, whose brokers change by the day; it is told as of the week's end.
+- **Tested on:** every flow indicator with a length of 5 days, institutions and retail by week and month against the sum between the two dates; ARTO 14 to 18 December −Rp 1.83 billion.
 
-### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; OPEN, the fix asked in EXEC UD1159)
+### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; fixed the same day in `9cda9bc6d` and `f5ac75c96`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F": 8 days, where the three months hold 14; "... yang ketika dijumlah positif": 13, where they hold 32 of 65 days. What is listed is right; the two months before are not looked at, and the answer does not say so.
 - **Verified root cause (code and figures):** the chart reads no figure by whose clients and none of several brokers added up (`readOf` in `on-chart.ts` is null for them), so the answer falls back on `Screener.days`, which looks at 21 days, and the time asked for is not held against it. The daily sums of every broker by whose clients are there (`sumsByDay`).
 - **General class:** every answer about days that falls back to the 21: whose clients, several brokers, a place among stocks, a comparison with its own past.
+- **Solution, layer: the reader of a question over a chart** (`beyond`, `chat.ts`): such days go to the calculator, which has every day and draws them on the chart; what cannot be held to the stretch says so (`shortOf`). PERMANENT. The sentence names the brokers and how many days in all.
+- **Tested on:** two brokers by foreign clients over 2 months and over 40 days, several as one, RSI over 3 months, days picked on the chart, a pattern, a word of several indicators; BBRI on real figures: 14 and 32 days.
 
-### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN, the fix asked in EXEC UD1159)
+### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN in part: a named broker stays since `9cda9bc6d`, on the branch, not deployed; the rest not asked for, EXEC UD1159)
 
 - **Symptom:** "apakah KZ dan ZP sblmnya juga pernah net buy dalam seminggu?" was asked back which net buy, with "foreigners" and "biggest brokers" to choose from, and the answer named ZP alone.
 - **Verified root cause (run again without a model):** `meant` (`chat.ts`) takes the words "net buy" for an open word although the condition names its buyer, and `optionsOf` (`marks.ts`) writes each other choice anew with no broker and the usual length. Of the four choices three were of no broker; the one that was pressed did count KZ, but its label is the word and the indicator's name, without the broker (`statesFound`, `beside-marks.ts`).
@@ -29577,6 +29584,56 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every strategy, old and new. **Not:** where trades lie on both sides the average a trade is still that of both together.
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
+
+### M1984 — A rule that had changed went on deciding by what was stored under the one before (found 2027-01-01 while it was read back; fixed in `verification/ai_trader/judged/again.py`)
+
+- **Symptom:** with the profit factor gone from the code, BTC of `tembus_20hari_ramai` was still held back for it.
+- **Verified root cause (code, `/v1/state`, the rows):** what a coin lacks is decided when it is counted and stored with the count (`replay.figures -> 'short'`); the engine reads what is stored. A new rule would have held from the next day's count on.
+- **General class:** a decision that is stored and not derived outlives the rule it was made by: here the verdicts of tests and the coins held back; anything kept as "passed" would do the same.
+- **Solution (permanent):** the one script that judges again what is stored does both, by the code in force. It is part of changing the rule (`app/replayed.py` says so where the rule stands).
+- **Covers:** every strategy and test, and any change of `LEAST_*`. **Not:** on which coins a strategy is launched (`launched_on`): that is the AI's to decide.
+- **Status:** FIXED, read back at 06:32 UTC. The engine reads the list again within a minute, later while it counts what an AI waits for.
+- **Lesson:** look for what was stored under a rule before saying that the new one holds.
+
+### M1983 — A full journal left strategies out without naming them (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom:** with 24 launched strategies and a journal at its limit, one of them and the 20 that were only followed were not mentioned at all.
+- **Verified root cause (code, a trial):** `shorter()` cut the section from its end, and with it the list of names that stood there.
+- **General class:** a text that is cut must say what it left out, or its reader takes the rest for the whole.
+- **Solution (permanent):** every strategy that finds no place is named, the launched ones first.
+- **Covers:** every AI; 40 launched and 20 followed were all named. **Not:** sections that are lists of the past: they say how to open the rest.
+- **Status:** FIXED, by `test_a_journal_full_of_rules_gives_way_from_its_least_part`.
+- **Lesson:** a cut keeps the names.
+
+### M1982 — A launch and the count of the day judged two ways of going in (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** a rule whose positions stack could be launched by a point counted one position at a time, and be held back a minute later by its own count, with no datum changed.
+- **Verified root cause (code):** `count_entry` always counts one position per coin; `same_test` leaves `one_at_a_time` out, for what an AI tested itself.
+- **General class:** two answers to one question, each from a count of its own.
+- **Solution (permanent):** a launch takes the counts that go in as the strategy will; where there is none it is refused with the two ways on.
+- **Covers:** every launch. **Not:** an entry of the AI's own, which is one position and is counted as one.
+- **Status:** FIXED, by `test_edge_counts_the_very_way_an_ai_means_to_go_in`.
+- **Lesson:** what decides and what checks read the same count.
+
+### M1981 — A coin that was held back could be bought again for minutes after its strategy was saved (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** a new version of a strategy had none of its coins held back until the next count was kept, which during the round of the day takes up to half an hour.
+- **Verified root cause (code):** the list in the engine's memory went by the number of the version, and each saving gives a new number.
+- **General class:** a guard that is keyed by what an ordinary save replaces.
+- **Solution (permanent):** the engine keeps the list by AI and name with the rule it was counted for, and a version with the same rule is held as the one before.
+- **Covers:** every strategy and coin. **Not:** a changed rule: that one was judged by its own count at its launch.
+- **Status:** FIXED, by `test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before`.
+- **Lesson:** key a guard by what it guards, not by its newest copy.
+
+### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; the service fixed in `ca4b98aa1`)
+
+- **Symptom (by reading; none was seen):** with all its coins held back a launched strategy was told as not launched, so the page said "Draft" and left out why.
+- **Verified root cause (code):** `as_read` gave `launched: false` as soon as no coin was left.
+- **General class:** "none left" told as "never".
+- **Solution (permanent):** `/v1/state` gives `launched: true` with `launched_on: []`; the page says "Launched on no coin now" and why.
+- **Covers:** the page and the copied text. **Not:** the journal, which told it rightly already.
+- **Status:** FIXED, by `test_a_strategy_held_back_on_every_coin_goes_in_nowhere` and the page's `ai.test.ts`.
+- **Lesson:** an empty list and no list are two answers.
 
 ### M1959 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
 

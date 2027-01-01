@@ -1951,7 +1951,7 @@ def test_the_page_is_told_what_all_coins_of_a_strategy_make_together(stand):
     assert set(got.values()) == {None} and s['needs'].startswith('an average above 0 after costs, with at least 80%'), 'none is counted yet'
     keep([40, 12, 40, 60, 30], [40, -14, 40, 30, 60], T0)
     _, got = told()
-    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean', 'factor'], 'lacks': ['the expectancy is not above 0', 'the profit factor is 1.00, not 1.3'], 'met': [A]} and 40 < got['push']['above'] < 50
+    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean'], 'lacks': ['the expectancy is not above 0'], 'met': [A]} and 40 < got['push']['above'] < 50
     keep([40, 12, 40, 60, 30], [40, 14, 40, 60, 30], T0 + 9)
     _, got = told()
     assert got['push']['short'] == got['push']['lacks'] == [] and got['push']['met'] == [A, B], 'counted again: read again'
@@ -2359,6 +2359,24 @@ def test_a_launched_coin_that_no_longer_meets_the_least_figures_is_held_back_unt
     assert replayed(stand) == 1 and stand.e.desk.held_back == {} and shown() == (True, [A, B]) and comes_true()[A] == ('taken', None)
 
 
+def test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before(stand):
+    """the round of the day takes half an hour: until its next count was kept, a coin that was held back went in again once its AI had changed the risk"""
+    armed(stand, hold=9)
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.m.said = {A: in_r(1, 0), B: GOOD}
+    assert replayed(stand) == 1
+
+    def saved(**change):
+        """as the gateway saves the next version, with its alarm -> how its next signal is answered"""
+        stand.sql("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, hold_hours, entry, launched) SELECT trader, name, version + 1, status, rules, reason, hold_hours, entry || %s, true FROM ai_trader.strategy WHERE trader = %s AND name = 'push' ORDER BY version DESC LIMIT 1", Jsonb(change), stand.trader)
+        stand.sql("UPDATE ai_trader.alarm SET strategy_id = (SELECT max(strategy_id) FROM ai_trader.strategy WHERE trader = %s AND name = 'push') WHERE trader = %s AND name = 'push'", stand.trader, stand.trader)
+        stand.step(100, 100, 100, 100)
+        stand.step(100, 106, 100, 106)
+        return signals(stand)[-1]['answer'], signals(stand)[-1]['why_not']
+    assert saved(risk_pct=1) == ('passed', 'not_launched') and signals(stand)[-1]['strategy_id'] not in stand.e.desk.held_back
+    assert saved(stop_atr=1.5) == ('taken', None), 'another rule was judged by its own count when it was launched'
+
+
 def test_a_strategy_held_back_on_every_coin_goes_in_nowhere_and_one_whose_owner_asks_for_nothing_goes_on(stand):
     armed(stand, hold=9)                                    # launched on every coin of its rule
     for bar in ((100, 100, 100, 100), (100, 106, 100, 106), (106, 106, 106, 106), (106, 107, 106, 107)):
@@ -2369,7 +2387,7 @@ def test_a_strategy_held_back_on_every_coin_goes_in_nowhere_and_one_whose_owner_
     assert replayed(stand) == 1
     with stand.page() as page:
         s = next(s for t in page('/v1/state')[1]['traders'] if t['trader'] == stand.trader for s in t['strategies'])
-    assert (s['launched'], s['launched_on']) == (False, None)
+    assert (s['launched'], s['launched_on']) == (True, []), 'launched all the same, and on no coin now: the page says so'
     # a new process reads them before it goes in for anything, also while another still holds the lock; what is open goes on
     assert stand.e.desk.held_back == {}
 

@@ -3,7 +3,8 @@
    language of the question. What it writes is checked: a number, or a stock's code, that stands in neither is refused, once with the reason, and then the catalog's own words are shown. */
 import { byBrokers } from './own.ts';
 import { condsOf } from './free-parts.ts';
-import type { MeasureAsk } from './measure.ts';
+import { isOwnFig, type MeasureAsk, type MeasureTold } from './measure.ts';
+import { figureT } from '../../edge-bff/ai_screener/src/measure-words.ts';
 import { notOurs } from './own-words.ts';
 import { presetAsk } from './about.ts';
 import { ownNames } from './names.ts';
@@ -66,6 +67,11 @@ export function usedInMeasure(S: Screener, a: Ask, m: MeasureAsk, parts: string[
   const by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i])), M = S.table.file.meta as any, cs = [...a.conds, ...('own' in m.fig ? [] : [m.fig])], tf = cs[0]?.tf ?? 'daily', flow = cs.some(c => S.ofBrokers(c)), days = [id ? `harga sampai ${dayT(M.price, true)}` : `prices to ${dayT(M.price)}`, ...(flow ? [id ? `data broker sampai ${dayT(S.flows?.last ?? M.broker, true)}` : `broker data to ${dayT(S.flows?.last ?? M.broker)}`] : [])].join(', ');
   return [{ n: m.of.join(', '), text: `${id ? 'Dihitung dari candle' : 'Worked out on'} ${CANDLES[tf]?.[id ? 'id' : 'en'] ?? tf}${id ? '' : ' candles'}; ${days}. ${id ? 'Bagiannya' : 'Its parts'}: ${parts.filter(p => !m.of.includes(p)).join(', ')}.` }, ...cs.filter(c => by.has(c.i) && !['chg_1d_pct', 'last'].includes(c.i)).map(c => settingsT(c, by.get(c.i))).filter((x, k, xs) => x.text && xs.findIndex(y => y.n === x.n && y.text === x.text) === k)];
 }
+/** What the calculator told above, as the example of what its figure means: of ARTO "untuk ARTO apa artinya" got the general text again, for its figure stands in `measure` and no condition holds it (ERRORS M1978). Its own sentence, and the turning points it showed */
+export function exampleIn(S: Screener, m: MeasureAsk, x: MeasureTold, things: Thing[], cat: any): Example | null {
+  if (isOwnFig(m.fig) || m.against) return null; const f = m.fig, n = x.names.find(y => y.m); if (!n?.m || !things.some(y => y.id === f.i)) return null; const i = cat.indicators.find((y: any) => y.id === f.i), at = (d: string) => dayT(d, false, x.pack.now), val = (v: number) => figureT(v, x.pack.fig.u, false), way = n.m.way?.filter(w => w.k === 'high' || w.k === 'low').map(w => `its ${w.k === 'high' ? 'highest' : 'lowest'} was ${val(w.v)} on ${at(w.at)}`) ?? [];
+  return { id: f.i, t: n.t, figure: [x.says.en.replace(/<[^>]+>/g, '').trim(), ...way].join(' ; '), of: titleOf(f, i) };
+}
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {
   if (!a) return null; const c: Cond | undefined = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' }] : [])].find(c => things.some(x => x.id === c.i)); if (!c) return null;
@@ -81,7 +87,7 @@ const RULES = `A person who looks for Indonesian stocks (IDX) with a screen asks
 - "This group", "they" in the text are those the line "Here" names (a broker, foreigners): name them, never the line. Without that line: whoever is chosen. Leave out "Worked out with" unless the question asks how it is worked out.
 - Words people here use stay as they are: net buy, breakout, oversold, support, volume.
 - A number may stand in your answer only when it stands in the text, in "Here" or in the example, written the same (in Indonesian with a decimal comma: 53.7% is 53,7%). No other stock than the example's.
-- Where there is an example, the last sentence of its thing gives it: the stock, the figure, and what that figure says by the text.
+- Where there is an example, the last sentence of its thing gives it: the stock, the figure, and what that figure says by the text. Where the question asks of that stock ("untuk ARTO apa artinya"), begin with it: one sentence of what the matter is, then what its figures say, where they stood and where they stand.
 Answer with one JSON object {"texts": [...]}, one text for each thing, in their order.
 Right: "Ini selisih beli dan jual broker YP, dibandingkan dengan seluruh nilai transaksi sahamnya. Di atas 0 artinya YP lebih banyak beli daripada jual, dan makin besar angkanya makin besar perannya di saham itu. Contoh dari hasil Anda: ABCD 12,5%, jadi selisih beli YP dalam 10 hari setara 12,5% dari semua transaksi ABCD."
 Wrong: "Net buying, % of value traded: selisih beli dikurangi jual kelompok ini, sebagai persen seluruh perdagangan.": a translation, and nobody is named.

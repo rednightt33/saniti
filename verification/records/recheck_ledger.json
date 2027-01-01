@@ -85070,6 +85070,88 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1973"
   },
   {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1975"
+   ],
+   "key": "user_20270101-pictures/M1975",
+   "finding_id": "M1975",
+   "title": "A stretch of time over a chart",
+   "finding": "\"kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F\": 8 days of the last 21 told for three months, without a word.",
+   "fix_commits": [
+    "9cda9bc6d",
+    "f5ac75c96"
+   ],
+   "fix_note": "ERRORS M1975",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and two questions on BBRI on the figures of 23 December.",
+   "recheck_action": "Ten questions over a chart with a stretch of time (whose clients, several brokers, prices, patterns): every day of the stretch is told and marked, or the answer says what is not looked at.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1975"
+  },
+  {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1976"
+   ],
+   "key": "user_20270101-pictures/M1976",
+   "finding_id": "M1976",
+   "title": "A week of net buying, and \"weekly\" of a broker",
+   "finding": "ARTO \"minggu 14 – 18 Des jual bersih Rp 5,10 miliar\" was the sum of 20 days; \"KZ Foreign membeli on weekly basis\" was not answered.",
+   "fix_commits": [
+    "9cda9bc6d"
+   ],
+   "fix_note": "ERRORS M1976",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and four questions on ARTO on the figures of 23 December.",
+   "recheck_action": "Net buying by week and by month for five stocks against the daily sums; five ways of asking for a broker by the week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1976"
+  },
+  {
+   "run": "user_20270101-pictures",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1978"
+   ],
+   "key": "user_20270101-pictures/M1978",
+   "finding_id": "M1978",
+   "title": "A question after an answer",
+   "finding": "After \"5 periode ARTO serupa\" the brokers \"dalam periode2 tsb\" were told of the one period picked; \"untuk ARTO apa artinya\" had none of its figures.",
+   "fix_commits": [
+    "9cda9bc6d"
+   ],
+   "fix_note": "ERRORS M1978",
+   "author_test": "By its author only: tests/whole.test.ts, the page's browser test, and three questions on ARTO on the figures of 23 December.",
+   "recheck_action": "After an answer with several periods ask for the brokers in all of them, and after a card of the calculator what its figure means for that stock.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1978"
+  },
+  {
    "run": "agent_20261231-five",
    "open_row": "",
    "recheck": [],

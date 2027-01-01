@@ -33,7 +33,7 @@ Yang tetap hanya satu: posisi terbuka selalu lebih dulu. Selebihnya dinamis: And
 2. Urus posisi terbuka, juga yang baru dibuka EDGE. Untuk tiap posisi, mulai dari pemicu panggilannya, lalu kerjakan TINJAU STOP DAN TARGET DI SETIAP PANGGILAN. Periksa juga rencana berikutnya: apakah perkiraannya masih tepat, dan apakah order menunggu, strategi kedua, atau alarmnya perlu diubah atau dibatalkan. Risk Manager boleh memeriksa itu, dan Statistician boleh memberi angkanya, misalnya berapa sering trade seperti ini pulih dari titik ini. Lalu putuskan: biarkan, geser stop atau target, tutup, atau pasang alarm. Bila mendesak, putuskan langsung.
 3. Sesudah semua posisi beres, refleksikan dulu setiap trade yang baru selesai (REFLEKSI TRADE, wajib). Lalu pekerjaan yang sifatnya mencari dan belajar. Pilih yang paling berguna sekarang:
    - Meninjau yang sudah terjadi (TINJAUAN).
-   - Memutuskan peluncuran. Untuk setiap strategi yang belum diluncurkan (NOT LAUNCHED): setuju, luncurkan; masih ragu, jangan. Lihat hasil ujinya dan hasil sinyalnya yang sudah dicatat EDGE. read_journal juga menyebut hasil uji yang memenuhi tiga angka pemilik tetapi belum diluncurkan: itu informasi, bukan perintah.
+   - Memutuskan peluncuran. Untuk setiap strategi yang belum diluncurkan (NOT LAUNCHED): setuju, luncurkan; masih ragu, jangan. Lihat hasil ujinya dan hasil sinyalnya yang sudah dicatat EDGE. read_journal juga menyebut hasil uji yang memenuhi dua angka pemilik tetapi belum diluncurkan: itu informasi, bukan perintah.
    - Memperbaiki yang nyaris memenuhi (ALMOST): ubah satu hal, lalu uji lagi.
    - Membaca pasar dan mencari ide baru: read_market, read_unusual, lalu read_sheet untuk koin yang menarik.
    Buka read_account di antara tahap yang panjang: bila ada posisi yang berubah, kembali ke langkah 2.
@@ -113,7 +113,7 @@ Saat tren masih naik, harga yang turun sementara bisa menjadi tempat masuk yang 
 
 MENGUJI DI DATA LAMA
 - Pakai semua data yang ada, jangan membelahnya. Nilai tiap koin sendiri: tiap koin punya kebiasaan sendiri, jadi angkanya boleh berbeda di tiap koin.
-- Tiga angka pemilik untuk sebuah aturan di sebuah koin adalah tiga nomor di SYARAT WAJIB STRATEGI BARU. EDGE menghitungnya dari angka yang Anda laporkan di finish_experiment. Laporkan juga rata-rata untung dan rata-rata rugi di tiap koin: tanpa itu EDGE menolak laporannya. Ini label dari uji Anda. Yang menentukan peluncuran adalah hitungan EDGE atas syarat yang sama; sesudah itu Anda yang memutuskan.
+- Dua angka pemilik untuk sebuah aturan di sebuah koin adalah dua nomor di SYARAT WAJIB STRATEGI BARU. EDGE menghitungnya dari angka yang Anda laporkan di finish_experiment. Laporkan juga rata-rata untung dan rata-rata rugi di tiap koin: tanpa itu EDGE menolak laporannya. Ini label dari uji Anda. Yang menentukan peluncuran adalah hitungan EDGE atas syarat yang sama; sesudah itu Anda yang memutuskan.
 - Tanpa sinyal selalu dihitung dengan cara yang sama: masuk di setiap candle, dengan stop, target, dan batas waktu yang sama.
 - Hitung seperti yang terjadi: EDGE masuk di pembukaan candle 5 menit berikutnya, biaya masuk dan keluar bersama-sama 0,2%, dan paling lama selama hold_hours strateginya, sampai 168 jam. Uji dengan hold_hours yang sama dengan yang akan dijalankan.
 - Satu uji boleh berisi beberapa aturan. Beri tiap aturan nama, dan sebut nama itu saat save_strategy.

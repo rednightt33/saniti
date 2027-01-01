@@ -18,7 +18,7 @@ import { today } from './clock.ts';
 import { dayT } from './idle.ts';
 import { log } from '../../screener-worker/src/log.ts';
 import { INDEX } from './prices.ts';
-import { FORM, WRITES, exampleOf, explain, usedInMeasure, usedInTable, usedOf, type Explained } from './explain.ts';
+import { FORM, WRITES, exampleIn, exampleOf, explain, usedInMeasure, usedInTable, usedOf, type Explained } from './explain.ts';
 import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type Reply } from './model.ts';
 import { Refused, figuresOf, type Ask, type Screener, type Cond } from './screen.ts';
 import { tabled, tableOf } from './tables.ts';
@@ -196,7 +196,7 @@ export class Questions {
       else if (r.kind === 'explain') {
         // asked about a line of a stock's card ("itu timeframe berapa?" as support itself): the text of the catalog names no candles, the card does (ERRORS M1598)
         if (!card.ask && card.stock && card.part === 'levels') { const C = CANDLES[candlesOf(card.over)]; for (const x of r.things) if (['I64', 'I01', 'I31'].includes(x.id)) x.facts = [...x.facts, `In the card above, of ${card.stock}, it is read on ${C.en} candles: one candle is ${C.one.en}.`] }
-        const before = top?.table ? undefined : turns.findLast(t => t.ask && !t.stock && !t.table)?.ask, ex = exampleOf(S, before, r.things, this.cat, `${selected} ${q}`), k2 = JSON.stringify([m.id, r.things.map(x => x.id), a.language, ex, card.stock, card.over, q.toLowerCase()]), have = this.told.get(k2), mine: Reply[] = [];
+        const before = top?.table ? undefined : turns.findLast(t => t.ask && !t.stock && !t.table)?.ask, ex = top?.measure && top.ask ? await measured(S, top.ask, top.measure, String(S.table.file.meta.price ?? '')).then(y => exampleIn(S, top.measure!, y, r.things, this.cat), (e: unknown) => { if (e instanceof Refused || e instanceof Away || e instanceof Later) return null; throw e }) : exampleOf(S, before, r.things, this.cat, `${selected} ${q}`), k2 = JSON.stringify([m.id, r.things.map(x => x.id), a.language, ex, card.stock, card.over, q.toLowerCase()]), have = this.told.get(k2), mine: Reply[] = [];
         const going = have ?? explain(r.things, ex, q, a.language, S, async ms => { const x = await call(WRITES, FORM)(ms); mine.push(x); return x }).then(x => ({ ...x, calls: mine })); if (!have) { this.told.set(k2, going); going.then(x => { if (x.plain) this.told.delete(k2) }, () => this.told.delete(k2)); if (this.told.size > HELD) this.told.delete(this.told.keys().next().value!) }
         const { calls: more, ...x } = await going; if (!have) calls.push(...more); said = x }
       const by = { model: m.id, name: m.name, level: used, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd) + (known ? 0 : dropped), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries: tries + (known ? 0 : twice), ...(!known && used !== level ? { slow: level } : {}) /* the level chosen, which took too long */, ...(a.calls.length ? {} : { none: 1 as const }) /* the code of a stock, as the reply to "which one?" (chat.ts told1) */ };
