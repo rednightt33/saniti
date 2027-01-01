@@ -46,7 +46,7 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
 - **Every box a page opens beside its button** (a menu, a picker, two dates) takes the class `pf-win` and an `aria-label` (the user 2027-01-01, the phone QA): on a phone it
   comes from below with its name and a × always in sight, whole on the screen; a list between a search and its buttons takes `pf-fixed` and `pf-body`. The page behind a box
   stands still and the phone's Back closes the box in front, without a word in the page (`shared/phone-box.ts`; `phoneHead` starts it, a page without one calls
-  `phoneBoxes()`). Never a key's words without a button that does the same, never a failure without a Try again. Check: `verification/mobile_qa/crawl.mjs <page>` taps all of it.
+  `phoneBoxes()`; the Screener, which may hold no MutationObserver, that of `shared/phone-box-press.ts`). Never a key's words without a button that does the same, never a failure without a Try again. Check: `verification/mobile_qa/crawl.mjs <page>` taps all of it.
 - The controls of a window (`shared/expand-window.ts`, `.fw-k`) are one row on a phone: `openExpandWindow({ controls: phoneStrip, … })` and `shared/phone-strip.css` (`shared/phone-strip.ts`): groups `.g` of a `.plab` and a `.seg`, a `select` or a button.
 - A `title` is read on a phone by a finger that rests on it (`shared/touch-hints.ts`); what one must know to act stands on the page.
 - A list or a menu of its own on a phone (stage 3): `phoneSheet` (`shared/phone-sheet.ts`), never a new window from below; its lines are `.ps-li`, its buttons `.ps-btn`.
