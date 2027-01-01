@@ -138,7 +138,8 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `A_MINUTE` | `apps/screener-table/src/ask.ts` | 10 | questions a minute of one person |
 | `WHOLE_MS` | `apps/screener-table/src/ask.ts` | 60000 | milliseconds for the model in all; edge-bff waits 75 seconds |
 | `MOST_AGAIN` | `apps/screener-table/src/ask.ts` | 10 | answers of a kept conversation worked out again at once |
-| `SLOW_MS` | `apps/screener-table/src/model.ts` | 4000 | after so long the model is asked a second time, the first answer is taken (6000 until UD1063: about half of the questions are asked twice now, US$ 0.0001 to 0.0003 more each) |
+| `QUIET_MS` | `apps/screener-table/src/model.ts` | 10000 | milliseconds without a letter, from the start or after the last one, after which the model is asked a second time and the first whole answer is taken (the user's number, UD1161; until 2027-01-01 every answer that was not whole after 4 s was: 137 of 191 questions) |
+| `THOUGHT` | `apps/screener-table/src/model.ts` | 10000 | tokens of thinking with no answer begun, after which it is too; on Low a reply ends at `SOON`, so it is reached on High and Max alone |
 | `MOST_STOCKS` | `apps/screener-table/src/average.ts` | 150 | stocks whose average prices are told in one table; each has a broker file of its own (48 banks: 3.5 s; the largest sector, 139 stocks: 8.6 s, 3.5 s of them CPU, up to 55 MB for the moment; ERRORS M1771) |
 | `LONGEST` | `apps/screener-table/src/model.ts` | 12000 | tokens of a reply on High and Max |
 | `SOON` | `apps/screener-table/src/model.ts` | 6000 | tokens of a reply on Low |
@@ -153,7 +154,7 @@ the file says its figures and readings. `SCREENER_TABLE_TOPICS=false` switches t
 | `LARGEST` | `apps/screener-table/src/remarks.ts` | 3 | largest days marked on a chart |
 | `MOST_MARKS` | `apps/screener-table/src/remarks.ts` | 5 | stretches marked on a chart |
 | `MOST_BROKERS` | `apps/screener-table/src/facts.ts` | 5 | brokers of each side on the card |
-| `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector: a named broker in many stocks, days at least |
+| `LEAST_DAYS` | `apps/screener-table/src/sums.ts` | 5 | the connector alone: a named broker in many stocks, days at least. The page tells any stretch (UD1161) |
 | `A_QUESTION` | `apps/screener-table/src/charge.ts` | 60 | units of a question, a press on an answer included; a person has 3,000 in ten seconds |
 | `A_SERIES` | `apps/screener-table/src/charge.ts` | 150 | units of a series worked out for every stock because its setting is no choice of the table |
 | `A_TEST` | `apps/screener-table/src/charge.ts` | 600 | units of a test over the years |
@@ -253,6 +254,7 @@ Read before you build; each cost a deploy, a day or the user's trust at least tw
 | Logos gone, text cut, one line thicker | a table that does not fit gives something up; two borders meet | sideways under a first column that stays; the logo gives way last; look at 360 px and at a side panel | M1484, M1550, M1644, M1668, M1689 |
 | A name on EDGE's own screen is read as another figure | the dictionary holds our plain name, not the Terminal's; every name in it is paid for with every question | such a name is told beside the question that holds it: `shownIn`, `misnamed` in `names.ts`, from the catalog's own list | M1700 |
 | A rule of the program bends an answer of the model that was right | a word of the question is taken for another thing ("weekly basis" for the basis of a futures contract, "net buy" of a named broker for an open word), and the model obeys the refusal | before a question is called unreadable, run the form a good model would write through the reader by itself, without the model (the trial kit of section 8); a rule about words yields where the form names the thing itself | M1929, M1952, M1974, M1976 |
+| The same thing is taught twice, and the two differ: the rules, the line before the question and a limit each say another thing of it, and the model weighs them for thousands of words | a rule is added where it is needed and nobody reads the whole text again | before a sentence is added, look for the word in the whole prompt (`systemPrompt`) **and** in `terms.json`, `gives.ts`, `held-said.ts`: one thing is said in one place. A word spelt otherwise than in the rules is told as that word (`heard.ts` `is`; `tests/brokers-said.test.ts`) | M1504, M1889, M2013 |
 | Raising a limit "to be safe" | a longer reply only lets a lost model run on | look at the longest right answer first (5,846 tokens of 6,000) | M1687 |
 
 ## 8. Tests, deploy, way back

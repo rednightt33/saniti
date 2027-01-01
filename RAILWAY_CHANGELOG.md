@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2027-01-01 — The chart pattern engine's fingerprint written anew, and the new Screener's tests of GitHub in two halves (ERRORS M2017); `edge-bff` `b0229bb2` on `979b3d90b`
+
+- **The user's go:** "Kirim perbaikannya", to "Boleh saya kirim dua perbaikan cek ini ke `main`, yang memasang ulang halaman beta sekali?".
+- **`main` `5a6834270` to `979b3d90b`: `edge-bff` `b0229bb2`** (it was `5ceed91e` on `167747398`) SUCCESS, `/version` read back, `/ready` 200. One file of the page's image changed, `catalog/chart_patterns.json`; the AI Screener's engine, which other commits on the way changed, had been uploaded by their session. No other service was built; the live site (`f2f7c047d`) is not touched.
+- **Way back:** `167747398`.
+
+## 2027-01-01 — AI Screener: a second call only by the user's numbers, brokers and days read by the program, the prompt without its contradictions (EXEC UD1161; ERRORS M2013 to M2015); `screener-table-beta` `de0a621d`
+
+- **The user's go:** "ok", to "Boleh saya pasang ke beta, lalu mengukurnya dengan paling banyak 5 pertanyaan AI berbayar?".
+- **Sync:** nothing on `main` that the branch had not, nothing building or waiting. Before it, on the merged code: the engine's 38 suites, the type check, the connector's and the chat beside a chart's tests (66), the documents and the generated files (one red, of another session: `chart_patterns.json`).
+- **1. `screener-table-beta` `de0a621d`** (CLI upload of `3734d6715`; it was `d70de7d9`) SUCCESS, listening 10:15:27 UTC with the table it had (`2026-12-30-cfa11e3f8054`, 122 MB; the engine's name of its figures is the same, so nothing is worked out again). **2. `main` to `3734d6715`**: no service deployed from it.
+- **The beta's page:** `edge-bff` SKIPPED, it stays on `167747398`. The live site (`f2f7c047d`) and `screener-table` are not touched. No migration, no variable.
+- **Read back with 5 questions to the model (1017, Low, US$ 0.0123):** one call each, none refused, 11.0 to 22.5 s; the three lists of brokers are those of the daily figures added up by hand; first letter after 1.1 to 1.8 s, the longest stop 0.6 s, so the limits of 10 s are far off.
+- **Way back:** `d70de7d9`.
+
 ## 2027-01-01 — EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener (EXEC UD1160; ERRORS M1987); `screener-table-beta` `d70de7d9`, `edge-bff` `5ceed91e` and `alert-worker` `bd71bfd2`, on `167747398`
 
 - **The user's go:** "Ok", to "Boleh saya pasang Price Structure V3 ke beta sekarang?". The question also named the workers of the Backtest and the old Screener: they stand still since 2026-12-28 (UD974, "Matikan keduanya") and were left alone; the user was told.
@@ -24,6 +39,19 @@
 - **The checks of `9860fcbdb`:** green but one, `test_the_figures_are_those_the_ai_trader_page_counts` in "Backend tests", red on `9d6688234` too: `apps/ai-gateway/app/replayed.py` asks for no profit factor since `0bfa22118`, `apps/edge-bff/app/counted.py` still asks for 1.3. Left to the AI Trader's work.
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
+
+## 2027-01-01 — EXEC-AI-TRADER, what an AI adds of its own holds no launch back (ERRORS M2016); texts of the scheduled tasks and the theme of Claude 9, no deploy
+
+- **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one).
+- **Scheduled tasks (claude.ai, not Railway):** the texts of Claude 2, 3, 8 and 9, 2027-01-01 from 09:58 UTC, compared letter for letter with `apps/ai-gateway/task/text.py`. Claude 2's is 65,493 of 65,536 bytes: eight passages of the common part are said shorter for it, none of them its owner's.
+- **Migration `20270101_110`** (DATABASE_CHANGELOG.md): the theme of Claude 9.
+- **TEMPORARY:** `task/once.md` asks each of the four to look once more at what it held back; it goes, with `ONCE` in `task/text.py`, when all four have noted that it is done.
+- **Before it:** 103, 83 and 82 tests. **Way back:** the texts of `c30cefa75`, and the theme before as a new row.
+
+## 2027-01-01 — EXEC-AI-TRADER, what the AIs that rest had begun is followed no more (ERRORS M1985); `ai-trader-engine` `b951e480` on `c30cefa75`
+
+- **The user's go:** "Hentikan juga 40 sinyal lama itu."
+- **`ai-trader-engine` `b951e480`** (it was `9ac4c3b4`), CLI upload of `c30cefa75`, SUCCESS 09:46 UTC: no signal is photographed or followed and no ring measured for an AI that is paused; what stands open stays as it stood, and goes on from there should the AI. Trades that ended keep their look after 72 hours. Before it: 103, 83 and 82 tests. **Way back:** `9ac4c3b4`.
 
 ## 2027-01-01 — EXEC-AI-TRADER, the sentence of the least figures names the coins it is asked of (ERRORS M1986); `ai-gateway` `24b401bf` on `8e1204c6e`
 

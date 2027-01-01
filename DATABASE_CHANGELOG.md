@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2027-01-01 — EXEC-AI-TRADER: the theme of Claude 9 without "jangan terburu-buru membuka posisi"
+
+- **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one); the sentence was named in the question.
+- **`20270101_110_ai_trader_claude_9_theme.sql`** (sha256 `592f8c1a…`), on orc-test-runner with `migration_job.py`: rehearsed on dev (rolled back), then applied (09:57 UTC). One new row of `ai_trader.theme`, the other words as they were.
+- **Rollback:** the theme before as a new row, or on the page. **`DATABASE_SCHEMA.md`** and the catalogs: unchanged.
+
 ## 2027-01-01 — EXEC-AI-TRADER: claude-1, 5, 6, 7 and 10 rest
 
 - **The user's go:** "saya berencana untuk menghentikan subagent, kecuali claude 8 2 9 3", then "Ok, jalankan semuanya, strategi di Setups biarkan saja", to the plan of five steps.

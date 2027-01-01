@@ -29660,6 +29660,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
+
+- **Symptom:** `repository-scripts`: "chart_patterns.json is not of the engine's files as they are". `screener-table`: cancelled 15 minutes after its start, no test red; on `2eff53ae1`, before V3, it had taken 12 minutes once and been cut off once.
+- **Root cause (verified in the logs and the code):** (1) the identity of the chart pattern engine is taken from every file it reads, `terminal/src/calc/indicators.ts` among them, and V3 added a type there; `test_registries_current.py`, which says so, had been left out of the run before the deploy for its 18 minutes, as "covered by the Screener's own check", which it is but for this file. (2) The suite grew to 37 files, run one after another, and its limit stayed.
+- **Class:** a check left out because another one seems to hold the same (KS-29); a limit near what the work takes (M1121, the same of the page's suite).
+- **Solution (permanent):** the fingerprint written anew; its step stands in `INDICATOR_BETA_TO_LIVE.md`. The job runs in two halves (`TEST_SHARD`, `apps/screener-table/package.json`). The number means nothing for the figures: the patterns are found as before, and the pattern-worker, locked to `live`, keeps its own name; the beta scans once more where it finds the other name (`pattern_scan.py` `engine_now`).
+- **Seen beside it, another session's and open:** `edge-bff (2/2)` is red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
+
 ### M1987 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed in `167747398`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** with the level "V2 Structure" the line of a broken resistance or support began some candles to the right of its peak or bottom (BBRI, 15 minutes). Counted on the daily prices of eight shares and IHSG: 62 of 283 lines, by up to 28 candles. The breakouts, their scores, retests and alerts were right: only the line's beginning is drawn from it.
@@ -29713,6 +29721,17 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
 - **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
+### M2016 — Strategies that met the owner's figures waited for conditions their AI had made up (found 2027-01-01 when the user asked why there was no trade; fixed in the texts of the scheduled tasks)
+
+- **Symptom:** no entry of the four AIs at work for a day. 28 strategies were launched; 54 more met the owner's figures on a coin by EDGE's count and were not.
+- **Verified root cause (their reasons, their handovers, the count):** of the 57 they held back themselves (54 of them meet the figures) 23 waited for new signals ("BTC diluncurkan bila 8 sinyal baru > +0,2R", "hanya bila 20 sinyal baru > +0,3R", which for one of them is about two years), 25 were held for a part of the time ("rugi di 2025-2026"), 15 named conditions that are gone. The text let them: "masih ragu, jangan" says nothing of what may be a reason.
+- **Not the cause:** the engine. Of every entry EDGE counted for a launched rule since 30 December none is missing among the signals. A day without an entry of what is launched is 17% of all days of the last half year.
+- **General class:** room for judgement without its borders is filled with conditions nobody agreed on, and these outlive the rules they came from, in notes, reasons and scripts.
+- **Solution (permanent):** the text names what holds nothing back: waiting for a number of signals, splitting by time, conditions that are gone; doubt may, with its reason and its figures, as the user said on 2026-12-29. **TEMPORARY:** one review of what was held back (`task/once.md`).
+- **Covers:** every AI that reads the text, and launches of every kind. **Not:** how many ideas were tried, which remains theirs to weigh; so some of the 54 will stay back. Nothing in EDGE enforces it: a reason is free text. To be looked at after each of the four has reviewed.
+- **Status:** the texts are in; whether it helps is read in their next handovers.
+- **Lesson:** ask of a rule that gives freedom what it may not be used for.
+
 ### M1986 — "MET on none" stood beside "LAUNCHED on" six coins (told by Claude 5 on 2027-01-01; fixed in `8e1204c6e`)
 
 - **Symptom:** saving a launched strategy again answered that the least figures are met on none, and that it is launched on six coins.
@@ -29729,7 +29748,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Symptom:** claude-4 was paused on 2026-12-31 and called no more, but the last of its alarms were judged at every close until the day after.
 - **Verified root cause (code, `ai_trader.engine.judged_at`):** `paused` was read where an AI is called and where a trade goes in. What the engine asks of `asset-indicator-worker`, the alarms in force and the count of the day, did not look at it.
 - **General class:** something switched off at its end and not at its source: the work for it goes on unseen.
-- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before, and the signals that were being followed run to their end.
+- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before. The signals that were being followed ran on at first; since `c30cefa75` (the user: "Hentikan juga 40 sinyal lama itu") they stand still too (`study.AWAKE`).
 - **Covers:** every AI, now and later, without naming one. What came true while it rested is no new signal when it goes on (`signals`, not_new). **Not:** what `asset-indicator-worker` holds of the coins themselves, which the other AIs and the Setups table read too.
 - **Status:** FIXED, by `test_an_ai_that_rests_asks_nothing_of_the_services`, and read back: nothing of the five or of claude-4 was judged after the deploy.
 - **Lesson:** to switch something off, look for all that is done for it.
@@ -30479,3 +30498,58 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Covers:** every such word of the page (searched). **Not:** nothing known.
 - **Status:** on the beta.
 - **Lesson:** a label is read again with the second case, here a short setup.
+
+### M2013 — The AI Screener's instructions taught one thing twice and differently: the model weighed them for thousands of words, and one word had two meanings by its spelling (found 2027-01-01, the user: "Cek kenapa costnya bisa mahal dan waktunya bisa lama", then "Cek lagi petunjuk yang sifatnya bertentangan. audit setiap kata, setiap kalimat yang ada di sistem prompt"; fixed in `b3caa0490`, in the beta's engine `screener-table-beta` `de0a621d` since 2027-01-01, tested by its author only)
+
+- **Symptom:** "saham yg paling banyak dibeli BK RX dan ZP 3 hari terakhir" took 27.6 s and 3,527 tokens on Low; five questions like it 31 to 60 s with three brokers, 6.8 s with one (n12, 2027-01-01). A usual screen has 843 tokens.
+- **Root cause (read in the whole prompt of 88,629 characters, sentence by sentence, and in the lines the program puts before a question; that these are what the thinking went into is suspected, for it is not kept):** rules were added where they were needed, over five days, and nobody read the whole text again. What contradicted or doubled:
+
+| # | One place | The other |
+|---|---|---|
+| 1 | "Several brokers are several buyers ... Only "gabungan" ... adds them up", and the program's line "BK, RX, ZP: one broker each" | a ranking has one figure; "several added up as one are AK+BK+RX" |
+| 2 | "3 hari" of a broker is window=5 days, said in note | what the question says stands in the form; the engine works out any length in 0.05 s |
+| 3 | "minggu ini" of a broker is window=5 days; "kemarin" is window=1 day, the newest | "minggu ini" is two dates; "kemarin" is the day before the newest |
+| 4 | a length not offered is the nearest (twice, in two parts) | the average price takes "any number" of days |
+| 5 | net buying over months is pnl_net | "4 bulan terakhir" is two dates of FL11, fnet, FL23 |
+| 6 | golden cross is the line I01 l2, and "a line has no is_not" | "tidak golden cross" is the example of is_not; the dictionary has the event macross |
+| 7 | "cannot": note "" (and the program writes it empty) | a sector's "kapan": "cannot", note says to name one |
+| 8 | "kapan" is "days" | "kapan terakhir?" is "measure" |
+| 9 | against its own past, no time said: within 1 | no time said, a number: within null |
+| 10 | a table: rank is null | the order of a table above: rank |
+| 11 | one kind of stock more, after a list: same true and that alone | a sector or an index after a list: the whole screen written again |
+| 12 | an average price is never of several stocks together | the average price "of stocks named or a sector" |
+| 13 | "ritel nyangkut" is the average price | which stocks those are is Trapped Buyers (FL904) |
+| 14 | "hampir breakout" is the topic | "hampir ... breakout" is a pattern that waits |
+| 15 | a month is about 21 days | a month is 20 |
+| 16 | the note is one short sentence | some twenty rules each say "said in note" |
+| 17 | one broker's buying is "FL23 or FL11", with no word which | the same question, two figures |
+| 18 | serok, guyur, buang are net buying above or below 0 | told beside the question as aggressive buying or selling |
+| 19 | a line in brackets goes before the text | the lines themselves say the question goes first; now both stand in one order |
+| 20 | the months of the year are the table "months" | "yearmonth" of "measure" |
+
+  And by spelling: 212 spellings of 40 words of the traders' dictionary were told with a filter of their own, while the word itself stood in the rules with another: "uptrend" was the topic, "uptren" the peaks and bottoms; "breakout" the high of 20 days, "bo" the last peak; "institusi" FL56, "inst" FL34.
+- **Class:** one rule in two places (KS-23). The like: any text a model reads that is put together from parts with several authors: the connector's rules (said.ts reads the same parts), the line over a chart, market-ai-orc's prompt (not read here).
+- **Solution (permanent):** each of the twenty is said once. What the program knows it says itself, before the question: the brokers as one where a ranking is asked for, else each by itself, the figure that adds their trades up in rupiah (read off the catalog), and the days ("window=3 days"; `gives.ts` `brokersSaid`, `said-in.ts` `daysSaid`). `chat.ts` `read` takes any number of days of net buying as it is said (`asLong`). A word spelt otherwise than in the rules is told as that word (`heard.ts` `is`). The text is no longer than before (the limit of 87,000 characters of the test's table holds).
+- **Covers:** every broker code, every number of days, every figure the broker sums give, every spelling in `terms.json`, the connector's rules. **Not:** a length of a technical indicator on the page ("RSI 10" is still the nearest, said in the note); "diskon" alone, which the rules use of Nego; several brokers in a plain condition stay several buyers, each with a condition ("yang dibeli BK dan RX" are stocks both bought).
+- **Test:** `tests/brokers-said.test.ts` (the sums by hand; each spelling; no second meaning), the 38 suites. Measured with the model on the beta (1017, Low, 2027-01-01, five questions, US$ 0.0123 in all), each answered with one call and nothing refused: three brokers over 3 days 11.0 s and 1,596 tokens (before: 40.0 and 54.7 s, 5,241 and 7,049), over 5 days 22.5 s and 4,859 (before: 31.0 and 59.8 s, 4,502 and 8,003), two brokers over 7 days 12.3 s and 2,165, two plain screens 14.8 and 11.2 s, 2,721 and 2,412. The three lists of brokers are those of the daily figures added up by hand. One question each way, so no more than a direction; and the plain screens, which had no contradiction to weigh, are not quick either: the smallest whole answer is some 470 letters and a condition 280, so most of what is written is thinking (an estimate: the log does not keep the two apart).
+- **Lesson:** before a sentence is added to a prompt, the whole text is searched for the word; what the program can know is not left to the model to work out.
+
+### M2014 — Nearly every longer answer of the AI was asked for twice (found 2027-01-01, the user: "Semua pertanyaan yang saya tanyakan ke AI selalu mendapatkan remark X twice"; fixed in `b3caa0490` and `dc769aa8f`, in the beta's engine `screener-table-beta` `de0a621d` since 2027-01-01, tested by its author only)
+
+- **Symptom:** "asked twice" under nearly every answer, and a cost of US$ 0.0013 where the answer itself was US$ 0.0003.
+- **Root cause (verified in the log of 191 questions since 2026-12-30 14:00 UTC):** the program waited for the whole answer and asked again after 4 s (`SLOW_MS`, UD1063), in which some 550 tokens are written; a usual answer has 843. 130 of 134 answers that took longer than 4.2 s were asked for twice, 7 of 57 shorter ones, 72% in all. It could not see that the model was writing. The call given up was charged with a fixed US$ 0.001, an estimate.
+- **Class:** a cost setting taken from a small sample and not measured afterwards (KS-39): the 4 s came from 46 answers on High.
+- **Solution (permanent):** the answer is read as it is written (`model.ts` `streamed`; thinking stands in `reasoning_details` by the model service's own text, in `reasoning` at some, and both are read); a second call goes only after 10 s without a letter, from the start or in the middle, or 10,000 tokens of thinking with no answer begun: the user's own numbers. At most one. The call given up is charged by what it had written. Both levels at once for what brokers hold (M1889) is gone with it. The log has the time to the first letter and the longest stop (`first_ms`, `gap_ms`).
+- **Covers:** every model call of the AI Screener, the chat beside a chart, coins. **Not:** an answer the program refuses is still asked for once more, and counts as "asked twice"; on Low a reply is cut off at 6,000 tokens, so the 10,000 are reached on High and Max alone.
+- **Risk:** where the length of an answer is chance, the second call was now and then the faster one: at most about 1.4 s on the average, by a calculation over 257 answers.
+- **Test:** `tests/chat.test.ts` (a model that writes bit by bit, is silent, stops, thinks on).
+
+### M2015 — "3 hari terakhir" of a broker was answered with five days on EDGE's own page (found 2027-01-01 with M2013; fixed in `b3caa0490`, in the beta's engine `screener-table-beta` `de0a621d` since 2027-01-01, tested by its author only)
+
+- **Symptom:** the answer's note: "3 hari terakhir dibaca 5 hari (window terdekat)".
+- **Root cause (verified in the code):** the user's limit of 2026-12-28 is of the connector ("Saya tidak mau data raw broker summary bisa ditarik melalui konektor"); it was built into the reading of every request (`screen.ts` `ask`, `chat.ts` `read`, `groups.ts`), the page's included.
+- **Class:** a limit of one door held at all of them (KS-24, the other way round).
+- **Solution (permanent):** the limit stands where the connector's form is read (`given.ts` `mayAsk`) and where its tables are made (`figures`, `grouped` with `out`); the page tells any stretch, as dates or as a number of days.
+- **Covers:** conditions, rankings, figures beside a list, tables by sector. **Not:** on which single day a broker traded in many stocks stays told of one stock at a time (`free.ts` `mayDay`, `measure.ts`), on the page too: another rule (UD983).
+- **Test:** `tests/brokers-said.test.ts` (both doors), `tests/history.test.ts`, `tests/service.test.ts`, `tests/given.test.ts` (the connector as before).
+
