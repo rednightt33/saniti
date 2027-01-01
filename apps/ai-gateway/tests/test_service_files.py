@@ -71,7 +71,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     from pathlib import Path
     here = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(here / 'task'))
-    from text import FREE, text
+    from text import FREE, MOST_BYTES, ONCE, text
     from app.tools import build
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
     given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
@@ -97,4 +97,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
         assert (n in (1, 5)) == ('STATISTICIAN (BOLEH DIPAKAI, BOLEH TIDAK)' in t) == ('wajib diluncurkan: Anda tetap menilai.' in t) == ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' not in t)
         assert (f'paling lambat {48 if n == 2 else 168} jam sesudah masuk ({2 if n == 2 else 7} hari)' in t) and ('168' in t) == (n != 2)
         assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n not in FREE) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n not in FREE) and ('Tulis di weighed, by: myself, atau' in t) == (n in FREE), 'the owner asks it of all but 1 and 5'
+        # the user 2027-01-01 ("ok A"): what an AI adds of its own holds no launch back; its right to hold one it doubts is the user's too (2026-12-29: "Kalau kondisinya masih ragu ya jangan dijalankan")
+        assert all(w in t for w in ('Jangan menambah syarat sendiri di atas syarat pemilik', 'menunggu sejumlah sinyal baru', 'membelah hasil menurut waktu', 'profit factor 1,3, kekuatan bukti 3', 'Bila masih ragu boleh ditahan, dengan alasan dan angkanya')) and 'masih ragu, jangan' not in t
+        assert ('TINJAUAN SEKALI (1 JANUARI 2027)' in t) == (n in ONCE) and len(t.encode()) <= MOST_BYTES, (n, len(t.encode()))
     assert len(set(texts)) == 10

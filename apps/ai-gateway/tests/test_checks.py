@@ -273,7 +273,7 @@ def test_what_the_task_says_is_what_the_gateway_does():
         assert words in said, words
     from app.replayed import LEAST_ABOVE, LEAST_CI
     least = ' '.join((Path(__file__).parents[1] / 'task' / 'proof.md').read_text().split())
-    assert f'minimal {LEAST_ABOVE}% dari lebar confidence interval 90%-nya di atas nol' in least and 'rofit factor' not in least and f'Kurang dari {LEAST_CI} trade di sebuah koin' in least and 'tidak digabung' in least
+    assert f'minimal {LEAST_ABOVE}% dari lebar confidence interval 90%-nya di atas nol' in least and 'Profit factor minimal' not in least and f'Kurang dari {LEAST_CI} trade di sebuah koin' in least and 'tidak digabung' in least
 
 
 def test_the_least_figures_are_asked_of_each_coin_by_itself():

@@ -8,6 +8,11 @@ Cara memakainya:
 - Kurang dari 5 trade di sebuah koin: rentangnya tidak bisa dihitung, jadi belum memenuhi.
 - Sebut berapa kombinasi yang dicoba, termasuk pilihan koin, stop, dan target. Makin banyak yang dicoba, makin mudah menemukan yang bagus karena kebetulan.
 - Yang belum lolos jangan dibuang. Simpan dengan launch false: EDGE mengikuti sinyalnya, dan hasil sesudah strategi dipilih adalah bukti yang paling kuat.
-- Strategi yang berjalan sudah dinilai per koin pada 31 Desember 2026. Bila aturannya diubah, versi barunya dinilai seperti strategi baru.
-- Lolos bukan berarti wajib diluncurkan: {judges} tetap menilai.
+- Strategi yang aturannya diubah dinilai seperti strategi baru.
+- Lolos bukan berarti wajib diluncurkan: {judges} tetap menilai. Bila masih ragu boleh ditahan, dengan alasan dan angkanya: misalnya hasilnya mungkin kebetulan, atau taruhannya sama dengan yang sudah berjalan.
+- Jangan menambah syarat sendiri di atas syarat pemilik. Ini tidak boleh menahan peluncuran:
+   - menunggu sejumlah sinyal baru, atau waktu tertentu;
+   - membelah hasil menurut waktu: sebelum dan sesudah suatu tanggal, per tahun, atau beberapa bulan terakhir;
+   - syarat yang sudah dihapus: profit factor 1,3, kekuatan bukti 3, dan hasil semua koin digabung.
+   EDGE menghitung ulang setiap hari dan menahan sendiri koin yang tidak lagi memenuhi, jadi Anda tidak perlu menunggu bukti baru.
 - Trade yang diminta pemilik tidak ditolak EDGE karena syarat ini, tetapi tetap Anda tinjau dengannya.

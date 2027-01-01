@@ -17,9 +17,11 @@ NEXT = '''SELECT t.*, m.moment FROM ai_trader.trade t CROSS JOIN (VALUES ('exit'
     WHERE t.status = 'closed' AND t.ended_at > %(now)s::timestamptz - %(give_up)s::interval AND t.ended_at + m.wait <= %(now)s AND NOT t.trade_id || m.moment = ANY(%(later)s)
     AND NOT EXISTS (SELECT 1 FROM ai_trader.trade_moment x WHERE x.trade_id = t.trade_id AND x.moment = m.moment) ORDER BY t.ended_at LIMIT 1'''
 
+# nothing is followed for an AI that rests, not what it had begun either (the user 2027-01-01: "Hentikan juga 40 sinyal lama itu"); it goes on from where it stood when the AI does
+AWAKE = 'NOT EXISTS (SELECT 1 FROM ai_trader.account w WHERE w.trader = {0}.trader AND w.paused)'
 # the oldest ring of an alarm whose 72 hours are over and that is not measured
-RING = '''SELECT r.ring_id, r.at, r.tickers::text[] AS tickers FROM ai_trader.alarm_ring r WHERE r.at > %(now)s::timestamptz - %(give_up)s::interval AND r.at + %(after)s::interval <= %(now)s AND NOT 'ring' || r.ring_id = ANY(%(later)s)
-    AND NOT EXISTS (SELECT 1 FROM ai_trader.ring_after x WHERE x.ring_id = r.ring_id) ORDER BY r.at LIMIT 1'''
+RING = f'''SELECT r.ring_id, r.at, r.tickers::text[] AS tickers FROM ai_trader.alarm_ring r WHERE r.at > %(now)s::timestamptz - %(give_up)s::interval AND r.at + %(after)s::interval <= %(now)s AND NOT 'ring' || r.ring_id = ANY(%(later)s)
+    AND NOT EXISTS (SELECT 1 FROM ai_trader.ring_after x WHERE x.ring_id = r.ring_id) AND {AWAKE.format('r')} ORDER BY r.at LIMIT 1'''
 
 
 def kept(sheet):
@@ -31,10 +33,10 @@ def kept(sheet):
 
 
 # a signal whose market is not photographed yet, and one whose way by the rule is not over, the one looked at longest ago
-NEW = '''SELECT g.*, g.ticker::text AS ticker, s.entry FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.figures IS NULL AND g.at > %(now)s::timestamptz - interval '1 day' AND g.at <= %(now)s::timestamptz - %(seen)s::interval AND NOT 'signal' || g.signal_id = ANY(%(later)s)
+NEW = f'''SELECT g.*, g.ticker::text AS ticker, s.entry FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) WHERE g.figures IS NULL AND g.at > %(now)s::timestamptz - interval '1 day' AND g.at <= %(now)s::timestamptz - %(seen)s::interval AND NOT 'signal' || g.signal_id = ANY(%(later)s) AND {AWAKE.format('g')}
     ORDER BY g.signal_id LIMIT 1'''
-WAY = '''SELECT g.*, g.ticker::text AS ticker, s.entry AS rule, to_jsonb(d) AS decided FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = g.decision_id WHERE g.ended_by IS NULL AND g.stop_distance IS NOT NULL AND g.target_distance IS NOT NULL AND coalesce(g.read_to, g.at) < %(now)s::timestamptz - %(every)s::interval AND g.at > %(now)s::timestamptz - interval '40 days'
-    AND NOT 'way' || g.signal_id = ANY(%(later)s) ORDER BY coalesce(g.read_to, g.at) LIMIT 1'''
+WAY = f'''SELECT g.*, g.ticker::text AS ticker, s.entry AS rule, to_jsonb(d) AS decided FROM ai_trader.signal g LEFT JOIN ai_trader.strategy s USING (strategy_id) LEFT JOIN ai_trader.decision d ON d.decision_id = g.decision_id WHERE g.ended_by IS NULL AND g.stop_distance IS NOT NULL AND g.target_distance IS NOT NULL AND coalesce(g.read_to, g.at) < %(now)s::timestamptz - %(every)s::interval AND g.at > %(now)s::timestamptz - interval '40 days'
+    AND NOT 'way' || g.signal_id = ANY(%(later)s) AND {AWAKE.format('g')} ORDER BY coalesce(g.read_to, g.at) LIMIT 1'''
 
 
 def fixed(g, close):
