@@ -84993,6 +84993,33 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1952"
+   ],
+   "key": "agent_20261231-five/M1952b",
+   "finding_id": "M1952",
+   "title": "A note that tells of another time in other words",
+   "finding": "\"asing institusi di BMRI sebulan terakhir\": the note said the search was limited to 10 days back and not a whole month, under a count since 24 November.",
+   "fix_commits": [
+    "94665949f"
+   ],
+   "fix_note": "ERRORS M1952",
+   "author_test": "By its author only: tests/remarks.test.ts.",
+   "recheck_action": "Ten questions of one stock over \"N hari / minggu / bulan / tahun terakhir\", half of them with a figure of about that length itself: the first ones count from that day, the others do not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1952"
+  },
+  {
+   "run": "agent_20261231-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
