@@ -60,7 +60,14 @@
     ".iw-ctl .seg button",
     ".iw-ctl select",
     ".ir-wctl .ir-g:not(.ir-push) button",
-    ".ir-wctl .ir-g:not(.ir-push) select"
+    ".ir-wctl .ir-g:not(.ir-push) select",
+    "#invFilter",
+    ".ea-mem",
+    ".nm",
+    "#invLegend",
+    ".iw-chips",
+    ".iw-t th[data-sk=b]",
+    ".iw-rm"
    ]
   }
  },
