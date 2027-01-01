@@ -26,13 +26,15 @@ export function chipAt(y: number, left: number, right: number, over: boolean, ta
 }
 export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
   private d: StructureDrawing | null = null; private look = { off:0, op:1, conv:(v: number) => v }; private chart: LWC.IChartApiBase<LWC.Time> | null = null; private series: LWC.ISeriesApi<any> | null = null; private req: (() => void) | null = null;
-  private legend: Box[] = []; private readAt = -Infinity;
+  private legend: Box[] = []; private readAt = -Infinity; private again: ReturnType<typeof setTimeout> | null = null;
   private readonly all: LWC.IPrimitivePaneView[] = [{ zOrder:() => 'bottom', renderer:() => ({ draw:t => this.line(t) }) }, { zOrder:() => 'top', renderer:() => ({ draw:t => this.paint(t) }) }];
   /** `boxes`: what the page lays over the chart (its legend, its notes), in the page's own coordinates */
   constructor(private boxes: () => Box[]) {}
   attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.chart = p.chart; this.series = p.series as any; this.req = p.requestUpdate }
-  detached() { this.chart = this.series = this.req = null }
-  set(d: StructureDrawing | null, look: { off: number; op: number; conv(v: number): number }) { this.d = d; this.look = look; this.readAt = -Infinity; this.req?.() }
+  detached() { this.chart = this.series = this.req = null; if (this.again !== null) clearTimeout(this.again); this.again = null }
+  set(d: StructureDrawing | null, look: { off: number; op: number; conv(v: number): number }) { this.d = d; this.look = look; this.readAt = -Infinity; this.req?.(); this.soon() }
+  /** the legend gets its newest row and its button after the chart is drawn, and changes its words under the pointer: read once more when it has come to rest, and drawn by that */
+  private soon() { this.again ??= setTimeout(() => { this.again = null; this.readAt = -Infinity; this.req?.() }, 450) }
   paneViews() { return this.all }
   /** room for the names over the highest swing and under the lowest in view, and the next levels inside the pane */
   autoscaleInfo(from: LWC.Logical, to: LWC.Logical): LWC.AutoscaleInfo | null {
@@ -48,8 +50,8 @@ export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
       for (const s of this.d!.swings) { const a = this.x(s.i), b = this.y(s.price); if (a === null || b === null) { was = null; continue } if (was && a >= 0 && was[0] <= width) { c.setLineDash(s.open ? [3, 3] : []); c.beginPath(); c.moveTo(...was); c.lineTo(a, b); c.stroke() } was = [a, b] }
       c.restore() });
   }
-  /** the legend's boxes in the pane's coordinates, read at most a few times a second: a hovered candle changes its words, not where a name may stand on every frame */
-  private read(canvas: HTMLCanvasElement): Box[] { const now = performance.now(); if (now - this.readAt > 400) { this.readAt = now; const r = canvas.getBoundingClientRect(); this.legend = this.boxes().filter(b => b[1] < r.bottom && b[3] > r.top).map(b => [b[0] - r.left, b[1] - r.top, b[2] - r.left, b[3] - r.top]) } return this.legend }
+  /** the legend's boxes in the pane's coordinates, read at most a few times a second */
+  private read(canvas: HTMLCanvasElement): Box[] { const now = performance.now(); if (now - this.readAt > 400) { this.readAt = now; const r = canvas.getBoundingClientRect(); this.legend = this.boxes().filter(b => b[1] < r.bottom && b[3] > r.top).map(b => [b[0] - r.left, b[1] - r.top, b[2] - r.left, b[3] - r.top]) } else this.soon(); return this.legend }
   /** the candles in view */
   private candles(width: number, px: number): Box[] { const out: Box[] = []; if (px < 1.5) return out; const first = Math.max(0, Math.floor(this.chart!.timeScale().coordinateToLogical(0) ?? 0)), half = px * .4, S = this.series!;
     for (let k = first; ; k++) { const a = this.chart!.timeScale().logicalToCoordinate(k as LWC.Logical) as number | null, bar = a === null || a > width ? null : S.dataByIndex(k) as any; if (!bar) return out; const t = S.priceToCoordinate(bar.high ?? bar.value), b = S.priceToCoordinate(bar.low ?? bar.value); if (t !== null && b !== null) out.push([a! - half, t, a! + half, b]) } }
