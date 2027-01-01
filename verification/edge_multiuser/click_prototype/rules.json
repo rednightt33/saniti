@@ -181,10 +181,11 @@
     "#pop .m-cols .menu-item",
     ".qrow.cl-shut",
     ".qwin .veil",
-    ".qwin-f .lnk"
+    ".qwin-f .lnk",
+    "#pop .pop:is(.m-radar,.m-idx,.m-sec,.m-cap,.m-adv,.m-price,.m-more) :is(button,select,label:not(.srch),input:not([type=text]))"
    ],
    "free_at": [
-    ".f-presets",
+    "#bar .fb",
     "#pop",
     "#bld .tabs",
     "#bld .mt",
@@ -296,10 +297,11 @@
     "#pop .m-cols .menu-item",
     ".qrow.cl-shut",
     ".qwin .veil",
-    ".qwin-f .lnk"
+    ".qwin-f .lnk",
+    "#pop .pop:is(.m-radar,.m-idx,.m-sec,.m-cap,.m-adv,.m-price,.m-more) :is(button,select,label:not(.srch),input:not([type=text]))"
    ],
    "free_at": [
-    ".f-presets",
+    "#bar .fb",
     "#pop",
     "#bld .tabs",
     "#bld .mt",
