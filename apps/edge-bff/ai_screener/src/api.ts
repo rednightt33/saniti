@@ -13,7 +13,7 @@ import { warmDelay } from '../../shared/warming.ts';
 import type { By as Far } from '../../shared/screen-parts.ts';
 
 export interface Pattern { t: string; k: string; d: 1 | -1; st: string; b: number | null; g: number | null; to: number | null; age: number }
-export interface Cell { ok: boolean; v: number | null; ago: number | null; /** where it went over the candles compared */ went?: -1 | 0 | 1; /** on how many of the days counted it held */ held?: number; /** a figure less another: both */ two?: [number | null, number | null]; na?: 1; lim?: number | null; pat?: Pattern[] }
+export interface Cell { ok: boolean; v: number | null; ago: number | null; /** where it went over the candles compared */ went?: -1 | 0 | 1; /** on how many of the days counted it held */ held?: number; /** a figure less another: both */ two?: [number | null, number | null]; na?: 1; lim?: number | null; pat?: Pattern[]; /** in words, of what has no number; `v` is then what the rows go by */ w?: string }
 /** what a side of the stocks ("trend") is told with: the heads, the sentence, what the readings mean, all written by the service (apps/screener-table src/topics.ts) */
 export interface Topics { cols: { h: string; s: string; r?: 1; b?: 1 }[]; tell: string; far?: string; says: Record<'id' | 'en', string>; next: Record<'id' | 'en', string[]>; card?: { heads: [string, string, number][]; lines: [string, string, string, string, number, Bar?][]; ends?: [string, string] } }
 /** a figure on its own scale, in % of its length (apps/screener-table src/topics.ts Bar) */

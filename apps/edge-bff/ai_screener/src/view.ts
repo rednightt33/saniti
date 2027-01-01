@@ -37,8 +37,13 @@ const TIP: Record<string, string> = { forming: 'Still taking shape', awaiting: '
 export const nameOf = (p: Pattern) => PBY[p.k]?.n ?? p.k.replace(/_/g, ' ');
 export const stage = (p: Pattern) => { const s = STAGES[p.st as keyof typeof STAGES]; return `<span class="qt ${s?.c ?? ''}" title="${TIP[p.st] ?? ''}"><i class="qd"></i>${esc(s?.n ?? p.st)}</span>` };
 /** what the card of its chart needs (pat-tip.ts) */
-const charted = (p: Pattern, s: Screen, r: Row) => ` data-pt="${esc(JSON.stringify({ ...p, t: r.t, n: r.name, tf: patIn(s, r)!.tf }))}"`;
+const charted = (p: Pattern, s: Screen, r: Row, /** the candles of its column, where no condition asks for it */ tf = patIn(s, r)?.tf ?? 'daily') => ` data-pt="${esc(JSON.stringify({ ...p, t: r.t, n: r.name, tf }))}"`;
 const patName = (p: Pattern, s: Screen, r: Row) => `<span class="pnm"${charted(p, s, r)}><span class="pgw ${p.d === 1 ? 'u' : 'd'}">${glyph(PBY[p.k]?.s ?? '', p.d)}</span>Potential ${esc(nameOf(p))}</span>`;
+/** a column of words (EXEC UD1173): a chart pattern by its name, where the column is of any, and its stage as the pages draw it; else the words themselves */
+function wordCell(s: Screen, r: Row, c: { id: string }, wide: boolean): string {
+  const x = r.cells[c.id], ps = x?.pat; if (!ps?.length) return x?.w ? esc(x.w) : '<span class="mut0">—</span>'; const a = s.ask.cols?.find(y => y.id === c.id) as { i?: string; tf?: string } | undefined, tf = a?.tf ?? 'daily', at = charted(ps[0], s, r, tf), any = /^cp_any_/.test(a?.i ?? ''), more = ps.length > 1 ? `<span class="mre" title="${esc(ps.slice(1).map(nameOf).join(', '))}">+${ps.length - 1}</span>` : '', st = stage(ps[0]).replace(/ title="[^"]*"/, any ? '' : at);
+  return any ? `<span class="wp0"><span class="pnm"${at}>${wide ? `<span class="pgw ${ps[0].d === 1 ? 'u' : 'd'}">${glyph(PBY[ps[0].k]?.s ?? '', ps[0].d)}</span>Potential ` : ''}${esc(nameOf(ps[0]))}</span>${more}${st}</span>` : st + more;
+}
 const RANK = ['awaiting', 'forming', 'confirmed', 'reached'];
 
 /* ---- the candles a figure is read on ---- */
@@ -85,7 +90,7 @@ export function columns(s: Screen, wide: boolean, logo: (t: string) => string | 
     : [...how, ...when(wide && !any && !like, col('sector', byInd ? 'Industry' : 'Sector', `${L} data-o="3"`, r => byInd ? `<span class="cut" title="${esc(r.industry ?? '')}">${esc(r.industry ?? '—')}</span>` : esc(r.sector ?? '—'), r => (byInd ? r.industry : r.sector) ?? null)), last, ...when(!then, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg)), ...when(wide && !like && !past && !then, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   /* a figure stands in one column: the 5 days' change a ranking is by is not told beside it again (ERRORS M1687); what a person took away is gone */ const has = (c: Col) => !off.has(c.k) && !(figs.has(c.k as Own) && ['d5', 'vol', 'adv', 'cap'].includes(c.k)), mid = mid0.filter(has);
-  const beside1 = more.filter(c => !c.own || !mid.some(m => m.k === c.own)).map(c => c.own ? own1(c.own) : col(`k:${c.id}`, c.sub ? two(c.head, c.sub, c.text) : esc(c.head), c.sub ? 'class="fg"' : '', r => { const v = r.cells[c.id]?.v; return `<span class="${toneOf(v, c)}">${esc(figT(v, c))}</span>` }, r => r.cells[c.id]?.v ?? null));
+  const beside1 = more.filter(c => !c.own || !mid.some(m => m.k === c.own)).map(c => c.own ? own1(c.own) : c.word ? col(`k:${c.id}`, c.sub ? two(c.head, c.sub, c.text) : `<span title="${esc(c.text)}">${esc(c.head)}</span>`, `class="${c.sub ? 'fg ' : ''}l" title=""`, r => wordCell(s, r, c, wide), r => r.cells[c.id]?.v ?? null) : col(`k:${c.id}`, c.sub ? two(c.head, c.sub, c.text) : esc(c.head), c.sub ? 'class="fg"' : '', r => { const v = r.cells[c.id]?.v; return `<span class="${toneOf(v, c)}">${esc(figT(v, c))}</span>` }, r => r.cells[c.id]?.v ?? null));
   // a figure already in the table under its own head is not shown twice
   const seen = new Set(mid.map(c => c.h)), key = (c: any) => JSON.stringify([c.i, c.f, c.p, c.br, c.dates, c.tf, c.sh, c.place, c.past, c.with]), conds = new Map(s.ask.conds.map(c => [c.id, c as any])), told = new Set([...(s.ask.rank ? [key(s.ask.rank.c)] : []), ...s.words.conds.filter(w => w.pair).flatMap(w => { const c = conds.get(w.id); return c?.with?.c ? [key({ ...c, with: undefined }), key(c.with.c)] : [] })]);
   // nor the figure of a condition that a ranking, or a difference beside it, tells already

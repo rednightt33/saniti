@@ -1,5 +1,5 @@
 /* The columns a person chooses beside the stocks of a screen (UD1033, UD1031, the user 2026-12-29: "sepertinya kita perlu tambah kolom more", "Bangun dengan menu A"): one list and one way to name and write a column, for the
-   Screener's service (apps/screener-table src/screen.ts `cols`), the Screener's page and the AI Screener's. A column filters nothing. It is one of the row's own (OWN: every row has it) or a figure of the catalog with its settings.
+   Screener's service (apps/screener-table src/screen.ts `cols`), the Screener's page and the AI Screener's. A column filters nothing. It is one of the row's own (OWN: every row has it) or a figure of the catalog with its settings, or one of its indicators without a number, told in words (EXEC UD1173).
    MENU is what the Columns menus offer beside a search of every indicator; an indicator the catalog does not hold is left out of it. Settings are named by the words of their choices, never by their place in a list, so a new catalog moves none. */
 import { cls, int, num, pct, rp } from './fmt.ts';
 
@@ -9,7 +9,7 @@ export const OWN = { last: ['Last price', 'Last'], d1: ['Change over 1 day', '1 
 export type Own = keyof typeof OWN;
 
 type Param = { k: string; l: string; d: number; o: { t: string; b?: unknown }[] };
-export interface Indicator { id: string; n: string; h: string; f: { k: string; kind: string; l: string; u?: string }[]; p: Param[] }
+export interface Indicator { id: string; n: string; h: string; f: { k: string; kind: string; l: string; u?: string; /** it compares two lengths: a column holds one */ two?: unknown }[]; p: Param[] }
 export interface Figure { i: string; f: string; p: Record<string, number>; br?: string; tf?: string; sh?: number; dates?: unknown; with?: unknown }
 /** the figures every row has already, by their indicator: asked for as a column they are that one */
 const SAME: Record<string, Own> = { last: 'last', chg_1d_pct: 'd1', adv20_idr: 'adv', cap: 'cap', vol_ratio: 'vol' }, DAYS: Record<string, Own> = { 1: 'd1', 5: 'd5' };
@@ -54,7 +54,7 @@ export function named(c: Figure, i: Indicator): Named | null {
 export const keyOf = (c: Figure, i: Indicator): string => `${c.i}.${c.f}?${[...i.p.map(p => [p.k, p.o[c.p[p.k] ?? p.d].t]), ...(c.br ? [['br', c.br]] : []), ...(c.tf && c.tf !== 'daily' ? [['tf', c.tf]] : [])].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 /** the figure such a word is; null where the catalog has no such indicator, filter or choice any more */
 export function figureOf(key: string, by: Map<string, Indicator>): Figure | null {
-  const m = /^(\w+)\.(\w+)\?(.*)$/.exec(key), i = m && by.get(m[1]); if (!m || !i || i.f.find(f => f.k === m[2])?.kind !== 'number') return null; const q = new Map(m[3].split('&').filter(Boolean).map(x => { const [k, v] = x.split('='); return [k, decodeURIComponent(v ?? '')] as const })), p: Record<string, number> = {};
+  const m = /^(\w+)\.(\w+)\?(.*)$/.exec(key), i = m && by.get(m[1]), f = i && i.f.find(f => f.k === m![2]); if (!m || !i || !f || f.two) return null; const q = new Map(m[3].split('&').filter(Boolean).map(x => { const [k, v] = x.split('='); return [k, decodeURIComponent(v ?? '')] as const })), p: Record<string, number> = {};
   for (const x of i.p) { const t = q.get(x.k), n = t === undefined ? x.d : x.o.findIndex(o => o.t === t); if (n < 0) return null; p[x.k] = n } return { i: i.id, f: m[2], p, ...(q.get('br') ? { br: q.get('br')! } : {}), ...(q.get('tf') ? { tf: q.get('tf')! } : {}) };
 }
 /** an entry of the menu as the figure it starts with; null where the catalog does not hold it */
