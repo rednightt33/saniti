@@ -48,6 +48,13 @@
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
 
+## 2027-01-01 — EXEC-AI-TRADER, momentum is no fence for Claude 2 (ERRORS M1988); text of one scheduled task, no deploy
+
+- **The user's go:** "Ok", to replacing two sentences of Claude 2's briefing by: "Momentum adalah fokus utama riset Anda, bukan pagar. Bila riset Anda menemukan strategi bagus yang melawan dorongan, strategi itu boleh diluncurkan selama memenuhi syarat pemilik, baik strategi lama maupun baru."
+- **Scheduled task (claude.ai, not Railway):** the text of Claude 2 alone, 2027-01-01 after 15:35 UTC, compared letter for letter with `apps/ai-gateway/task/text.py` (65,328 of 65,536 bytes).
+- **Unchanged:** the owner's requirements for a launch, 48 hours at most, the theme in EDGE. The briefings of Claude 7 and 10 hold a like sentence; both rest, and nobody asked to change them.
+- **Way back:** `apps/ai-gateway/task/briefing_2.md` of `8b6d25b5e`.
+
 ## 2027-01-01 — EXEC-AI-TRADER, what an AI adds of its own holds no launch back (ERRORS M2016); texts of the scheduled tasks and the theme of Claude 9, no deploy
 
 - **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one).

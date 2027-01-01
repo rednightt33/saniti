@@ -32606,6 +32606,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Instruksi Claude 2, 3, 8, dan 9: menunggu sinyal baru, membelah data menurut waktu, dan syarat lama tidak boleh menahan; ragu boleh, dengan alasan dan angkanya
 - [x] Mandat Claude 9 tanpa kalimat "jangan terburu-buru membuka posisi"
 - [x] 40 sinyal lama AI yang mati tidak diikuti lagi; terpasang `b951e480` (dev)
+- [x] Claude 2: momentum fokus utama, bukan pagar; strategi melawan dorongan boleh diluncurkan bila memenuhi syarat user (user: "Ok"; ERRORS M1988)
 - [ ] Tinjauan sekali atas 54 strategi oleh keempat AI; sesudah itu `task/once.md` dihapus
 
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
