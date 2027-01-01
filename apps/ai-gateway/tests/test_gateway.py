@@ -1497,7 +1497,9 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
     assert 'LAUNCHED on BTC, NOT on HYPE (' in said and 'MET on BTC. NOT MET on HYPE (the expectancy is not above 0' in said and held() == (True, [BTC]), said
     assert 'must_be_proven v2 (LAUNCHED on BTC, NOT on HYPE (' in says(gateway, 'read_journal', trader=t) and 'launched on BTC, NOT on HYPE (' in says(gateway, 'read_account', trader=t)
     count(proven_by(BTC=(10, 90), HYPE=(1, 10)))
-    assert 'LAUNCHED on BTC, NOT on HYPE' in says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1)) and held() == (True, [BTC]), 'what is launched goes on'
+    said = says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
+    assert 'LAUNCHED on BTC, NOT on HYPE' in said and held() == (True, [BTC]), 'what is launched goes on'
+    assert 'asked only of the coins it was not launched on before: the others go on as they were: MET on none. NOT MET on HYPE' in said, 'beside LAUNCHED on BTC the bare "MET on none" read as its contrary (claude-5, 2027-01-01)'
     # its count of a later day falls short on the coin it is launched on: it is told wherever the strategy is, and of the next version too, which is not counted yet
     count({**proven_by(BTC=(1, 0), HYPE=(1, 10)), 'short': {BTC: ['1 trade, too few'], 'CRYPTO:HYPE': ['the expectancy is not above 0']}})
     back = 'on no coin now, NOT on HYPE (the least figures are not met: signals only written down), HELD BACK on BTC (1 trade, too few)'

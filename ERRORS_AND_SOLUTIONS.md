@@ -29705,6 +29705,27 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
 - **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
+### M1986 — "MET on none" stood beside "LAUNCHED on" six coins (told by Claude 5 on 2027-01-01; fixed in `8e1204c6e`)
+
+- **Symptom:** saving a launched strategy again answered that the least figures are met on none, and that it is launched on six coins.
+- **Verified root cause (code):** a launched rule goes on where it runs, and only coins it was not launched on are asked for the figures. The sentence told the answer and not of which coins.
+- **General class:** a figure told without what it was counted of.
+- **Solution (permanent):** where coins go on as they were, the sentence says that it is asked only of the others.
+- **Covers:** every AI and strategy. **Not:** the first launch of a rule, where every coin is asked and the sentence was right.
+- **Status:** FIXED, by `test_what_is_new_meets_the_least_figures_of_its_owner`.
+- **Lesson:** a verdict names its subject.
+- **Found beside it:** `20270101_100` refuses a database without dev's AIs, so the suite, which builds one from every migration, could not start. The suite leaves it out (`ROWS_OF_DEV`); the next migration of rows alone lets an empty database pass.
+
+### M1985 — An AI that was paused went on costing the services what it cost before (found 2027-01-01 while five were to be turned off; fixed in `48f916343`)
+
+- **Symptom:** claude-4 was paused on 2026-12-31 and called no more, but the last of its alarms were judged at every close until the day after.
+- **Verified root cause (code, `ai_trader.engine.judged_at`):** `paused` was read where an AI is called and where a trade goes in. What the engine asks of `asset-indicator-worker`, the alarms in force and the count of the day, did not look at it.
+- **General class:** something switched off at its end and not at its source: the work for it goes on unseen.
+- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before, and the signals that were being followed run to their end.
+- **Covers:** every AI, now and later, without naming one. What came true while it rested is no new signal when it goes on (`signals`, not_new). **Not:** what `asset-indicator-worker` holds of the coins themselves, which the other AIs and the Setups table read too.
+- **Status:** FIXED, by `test_an_ai_that_rests_asks_nothing_of_the_services`, and read back: nothing of the five or of claude-4 was judged after the deploy.
+- **Lesson:** to switch something off, look for all that is done for it.
+
 ### M1984 — A rule that had changed went on deciding by what was stored under the one before (found 2027-01-01 while it was read back; fixed in `verification/ai_trader/judged/again.py`)
 
 - **Symptom:** with the profit factor gone from the code, BTC of `tembus_20hari_ramai` was still held back for it.
@@ -29745,7 +29766,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Status:** FIXED, by `test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before`.
 - **Lesson:** key a guard by what it guards, not by its newest copy.
 
-### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; the service fixed in `ca4b98aa1`)
+### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
 
 - **Symptom (by reading; none was seen):** with all its coins held back a launched strategy was told as not launched, so the page said "Draft" and left out why.
 - **Verified root cause (code):** `as_read` gave `launched: false` as soon as no coin was left.

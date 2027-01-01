@@ -32599,13 +32599,21 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
+
+- [x] Dijeda dan jadwalnya dimatikan pukul 14:10 WIB; tetap jalan: Claude 2, 3, 8, dan 9
+- [x] Tiga posisi ditutup: PUMP Claude 1 (-0,14R) dan Claude 5 (-0,28R) pukul 14:15 WIB, LIT Claude 6 (-0,32R) pukul 14:20 WIB
+- [x] AI yang dijeda tidak lagi membebani mesin: alarm tidak dicek, strategi tidak dihitung ulang (ERRORS M1985); uji 268 lulus; terpasang `9ac4c3b4` (dev)
+- [x] Ide tetap utuh, 46 strategi tetap berlabel Launched; 15 baris Setups tetap berjalan
+- [ ] Ukur ulang memori dan prosesor sesudah 24 jam (2 Januari, 14:25 WIB)
+
 ### Syarat bukti tanpa profit factor, dan empat temuan tinjauan kode (user 2027-01-01: "Ok, pasang semuanya"; lalu "C")
 
 - [x] Strategi yang semua koinnya ditahan tidak lagi disebut Draft (ERRORS M1980); koin yang ditahan tetap ditahan saat strateginya disimpan ulang (M1981); peluncuran dinilai dengan hitungan yang cara masuknya sama (M1982); jurnal penuh menyebut nama strategi yang tidak muat (M1983)
 - [x] Pilihan user C: syarat koin adalah rata-rata di atas nol dan cukup yakin (80% dari interval 90% di atas nol, minimal 5 trade). Profit factor 1,3 tidak diminta lagi, tetapi tetap ditampilkan. Dari 1.146 pasangan strategi dan koin, 21 gagal karena itu saja
 - [x] Putusan yang tersimpan dinilai ulang: 128 hasil uji menjadi memenuhi, koin yang ditahan dihitung dengan aturan baru (M1984)
 - [x] Uji 267 lulus; terpasang `5cb6262e` dan `59bec29a` (dev); teks Claude 1-3 dan 5-10 diganti; BTC di `tembus_20hari_ramai` aktif lagi
-- [ ] Halaman beta (kalimat "Launched on no coin now"): menunggu jawaban user
+- [x] Halaman beta (kalimat "Launched on no coin now"): terpasang `660e450e` dari `9d6688234` (user: "Ok, masukkan ke main dan perbarui beta")
 
 ### Tiga tulisan dan formulir yang menyandung AI (user 2027-01-01: "Ok", untuk ketiga perbaikan di `ai-gateway`)
 

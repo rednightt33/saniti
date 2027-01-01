@@ -729,7 +729,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 29 | 0 | 29 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 55 | 0 | 35 | 18 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 55 | 0 | 36 | 17 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4527,7 +4527,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
 | `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
 | `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | beta | M1973 | 0 |
-| `review_20270101/1` | A stretch of time of a figure without a choice of one day | `135712449` | branch | M2012 | 0 |
+| `review_20270101/1` | A stretch of time of a figure without a choice of one day | `135712449` | beta | M2012 | 0 |
 | `review_20270101/2` | How many days a week, opened | `135712449` | branch | M2012 | 0 |
 | `review_20270101/3` | The change of the price by the week, opened | `135712449` | branch | M2012 | 0 |
 | `review_20270101/4` | The types of broker by name | `135712449` | branch | M2012 | 0 |

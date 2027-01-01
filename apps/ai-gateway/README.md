@@ -82,6 +82,8 @@ prices are back, so a stop touched meanwhile still counts at its price.
 **Ten slots** (the user 2026-12-28: "siapkan sampai dengan 10 slots"). `AI_TRADERS` names them; one without a task and its token (or with the word `empty` for them) has no account, is not called and is not on the page. One filled in part stops nobody else: the engine names the variable in its log when it starts (`not_ready`). An AI that lost its task later is followed
 and never called. To fill a slot: "A new AI trader" below.
 
+**One that rests** (Pause; since 2027-01-01 claude-1, 5, 6, 7 and 10, and claude-4 since the day before): it is not called and goes in nowhere, none of its alarms is judged and none of its strategies counted. An open trade is followed to its end. All it has stays, its strategies as launched as they were; with Continue (and its scheduled task on) it goes on from there.
+
 `GET /v1/state` is what the page shows (the tab AI Trader of the Strategy Monitor, through `apps/edge-bff/app/ai_trader.py`) and `/v1/bars` its candles; `GET /v1/talk` and `POST /v1/say` are the talks (`engine/talk.py`); `POST /v1/pause`, `/v1/limit`, `/v1/call`, `/v1/uncall` and `/v1/theme` (what an AI begins from; `retire` puts its strategies and alarms away, `ai_trader.retire_all`) are the owner's (`app/engine/main.py`).
 
 

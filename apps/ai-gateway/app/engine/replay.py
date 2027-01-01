@@ -14,11 +14,11 @@ from ..worker import Unavailable
 
 LOOK_S, SOON_S, DAILY, AGAIN = 60, 3, timedelta(hours=2), timedelta(hours=1)          # new ones are looked for this often; all are counted again after this hour of the day (UTC), when yesterday's candles are published; one that cannot be counted, this much later
 MOST_RULES = 20                                             # in one question: an AI that asks for a past meanwhile waits for one question, not for all
-# the version in use of every strategy that has an entry rule, and those an open trade went in by
+# the version in use of every strategy that has an entry rule, of an AI that does not rest, and those an open trade went in by
 DUE = '''SELECT s.strategy_id, s.trader, s.name, s.version, s.entry, s.created_at, least(s.hold_hours, a.hold_hours) AS hours, r.strategy_id IS NULL AS new, q.test, q.rule
     FROM ai_trader.strategy s JOIN ai_trader.account a USING (trader) LEFT JOIN ai_trader.replay r USING (strategy_id)
     LEFT JOIN LATERAL (SELECT e.id AS test, e.rule FROM unnest(s.experiments, s.experiment_rules) AS e(id, rule) WHERE e.rule <> '' AND EXISTS (SELECT 1 FROM ai_trader.experiment_coin x WHERE x.experiment_id = e.id AND x.rule = e.rule) ORDER BY e.id DESC LIMIT 1) q ON true
-    WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
+    WHERE s.entry IS NOT NULL AND (s.status = 'active' AND NOT a.paused AND NOT EXISTS (SELECT 1 FROM ai_trader.strategy n WHERE n.trader = s.trader AND n.name = s.name AND n.version > s.version)
         OR EXISTS (SELECT 1 FROM ai_trader.trade t WHERE t.strategy_id = s.strategy_id AND t.status IN ('entering', 'open')))
     AND (r.strategy_id IS NULL OR r.tried_at < %(day)s OR r.figures IS NOT NULL AND NOT r.figures ?& ARRAY['fine', 'grid', 'picked', 'sums', 'short'] OR r.wrong IS NOT NULL AND r.tried_at < %(again)s) ORDER BY r.strategy_id IS NULL DESC, s.strategy_id DESC'''
 # the tests its first version with any stood on: which dates a rule had seen when it was picked

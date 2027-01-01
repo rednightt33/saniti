@@ -1499,6 +1499,27 @@ def test_paused_calls_nobody_and_the_stop_still_works(stand):
     assert 'passed at the open' in stand.look()[0]
 
 
+def test_an_ai_that_rests_asks_nothing_of_the_services(stand):
+    """the user 2027-01-01, of five of the ten: its ideas stay as they are, launched ones too, and nothing is judged or counted for them until it goes on"""
+    armed(stand, hold=9)
+    stand.m.said = {A: GOOD, B: GOOD}
+    stand.step(100, 100, 100, 100)
+    assert stand.trader in stand.do(stand.e.alarms)
+    stand.set(paused=True)
+    assert stand.trader not in stand.do(stand.e.alarms) and not [a for a in stand.e.desk.checked if int(a) in {r['alarm_id'] for r in stand.rows('SELECT alarm_id FROM ai_trader.alarm WHERE trader = %s', stand.trader)}]
+    assert replayed(stand) == 0 and stand.m.asked == [], 'no count of the day either'
+    stand.step(100, 106, 100, 106)
+    assert signals(stand) == [] and stand.rows("SELECT status, launched FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader) == [{'status': 'active', 'launched': True}]
+    stand.step(106, 106, 106, 106)
+    stand.set(paused=False)
+    stand.step(106, 106, 106, 106)
+    assert {g['answer'] for g in signals(stand)} <= {'passed'} and not stand.rows('SELECT 1 FROM ai_trader.trade WHERE trader = %s', stand.trader), 'true since it rested: no new signal'
+    assert stand.do(stand.e.replay.once) == 1, 'counted as soon as it goes on'
+    stand.step(100, 100, 100, 100)
+    stand.step(100, 106, 100, 106)
+    assert signals(stand)[-1]['answer'] == 'taken'
+
+
 def test_two_engines_do_not_work_at_once(database, stand):
     async def run():
         one, two = stand.e, M.Engine(stand.s, worker=stand.m, caller=stand.e.caller, clock=stand.m.clock)
