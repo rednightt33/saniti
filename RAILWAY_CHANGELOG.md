@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-01 — AI Screener: a second call only by the user's numbers, brokers and days read by the program, the prompt without its contradictions (EXEC UD1161; ERRORS M2013 to M2015); `screener-table-beta` `de0a621d`
+
+- **The user's go:** "ok", to "Boleh saya pasang ke beta, lalu mengukurnya dengan paling banyak 5 pertanyaan AI berbayar?".
+- **Sync:** nothing on `main` that the branch had not, nothing building or waiting. Before it, on the merged code: the engine's 38 suites, the type check, the connector's and the chat beside a chart's tests (66), the documents and the generated files (one red, of another session: `chart_patterns.json`).
+- **1. `screener-table-beta` `de0a621d`** (CLI upload of `3734d6715`; it was `d70de7d9`) SUCCESS, listening 10:15:27 UTC with the table it had (`2026-12-30-cfa11e3f8054`, 122 MB; the engine's name of its figures is the same, so nothing is worked out again). **2. `main` to `3734d6715`**: no service deployed from it.
+- **The beta's page:** `edge-bff` SKIPPED, it stays on `167747398`. The live site (`f2f7c047d`) and `screener-table` are not touched. No migration, no variable.
+- **Read back with 5 questions to the model (1017, Low, US$ 0.0123):** one call each, none refused, 11.0 to 22.5 s; the three lists of brokers are those of the daily figures added up by hand; first letter after 1.1 to 1.8 s, the longest stop 0.6 s, so the limits of 10 s are far off.
+- **Way back:** `d70de7d9`.
+
 ## 2027-01-01 — EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener (EXEC UD1160; ERRORS M1987); `screener-table-beta` `d70de7d9`, `edge-bff` `5ceed91e` and `alert-worker` `bd71bfd2`, on `167747398`
 
 - **The user's go:** "Ok", to "Boleh saya pasang Price Structure V3 ke beta sekarang?". The question also named the workers of the Backtest and the old Screener: they stand still since 2026-12-28 (UD974, "Matikan keduanya") and were left alone; the user was told.
