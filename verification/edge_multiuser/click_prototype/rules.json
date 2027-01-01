@@ -89,12 +89,11 @@
     ".fw-tbar>.g",
     "#view input",
     ".veil",
-    ".nm",
     ".fw .fw-dtools input",
     ".fw .fw-dtools select",
     ".fw .fw-dtools .unq",
     ".fw .fw-dtools [data-f=brk] button",
-    ".nmx"
+    ".cl-nm"
    ]
   },
   "leaderboard": {
@@ -149,12 +148,11 @@
     ".fw-tbar>.g",
     "#view input",
     ".veil",
-    ".nm",
     ".fw .fw-dtools input",
     ".fw .fw-dtools select",
     ".fw .fw-dtools .unq",
     ".fw .fw-dtools [data-f=brk] button",
-    ".nmx"
+    ".cl-nm"
    ]
   },
   "leaderboard": {
