@@ -23,6 +23,14 @@
 - **Before it:** the suites of the service, 103, 83 and 82.
 - **Way back:** `5cb6262e`; Continue on the page and the scheduled task on, for each.
 
+## 2027-01-01 — AI Screener: a stretch of time read whole, a week that is the week's own, and a question that knows the answer above it (EXEC UD1159; ERRORS M1974 in part, M1975, M1976, M1978); `screener-table-beta` `b2999930`, `edge-bff` `3428ac0f` on `8e22b3077`
+
+- **The user's go:** "Pasang & bangun mockup", to "Boleh saya pasang tiga perbaikan ke beta, lalu membangun kedua mockup seperti gambarnya?".
+- **Sync:** nothing new on `main` beyond the branch, nothing building or waiting. The engine's 36 suites, the page's 223, the browser tests 33, 62 and 36, the generated files and the documents had passed on this code.
+- **1. `screener-table-beta` `b2999930`** (CLI upload of `8e22b3077`; it was `29b102be`) SUCCESS, listening 06:40:40 UTC with the table it had (`2026-12-30-96a2cc2dae63`). **2. `main` `1faa93df9` to `8e22b3077`: `edge-bff` `3428ac0f`** (it was `b5988d88` on `48b62210a`) SUCCESS, `/version` read back. Since 06:46 UTC the beta runs `660e450e` on `9d6688234`, another session's push, which holds it. The live site (`f2f7c047d`) and `screener-table` are not touched. No migration, no variable.
+- **Read back with 5 questions to the model, the user's own (US$ 0.010, 4 to 47 s):** KZ foreign clients "on weekly basis" in ARTO: 28 periods, 163 days, of 5 days each; the brokers of five periods added up; "untuk ARTO apa artinya" with ARTO's figures. BBRI's three months were told since 2025: ERRORS M2010, fixed on the branch, not deployed.
+- **Way back:** `29b102be`, and the page on `48b62210a`.
+
 ## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`, `edge-bff` `660e450e` on `9d6688234`
 
 - **The user's go:** "Ok, pasang semuanya", to "Boleh saya pasang perbaikan ini di `ai-trader-engine` dan `ai-gateway` (dev) serta halaman EDGE (beta)?"; then "C", to three ways of asking for proof (C: an average above 0 and sure enough, without a profit factor; it was said that it changes the engine, the gateway and the texts of the AIs).

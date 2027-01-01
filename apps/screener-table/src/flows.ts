@@ -147,10 +147,10 @@ export class Flows {
     const s = this.stocks.indexOf(ticker), ks = rows.flatMap(r => this.row.get(r) ?? []), place = new Map(this.k.days.map((d, k) => [d.date, k])), kept = new Map<number, number>(), upTo = (d: number): number => { if (d < 0) return 0; let v = kept.get(d); if (v === undefined) kept.set(d, v = ks.reduce((x, r) => x + this.one(d, r, s), 0)); return v };
     return days.map(d => { const k = place.get(d); return k === undefined || s < 0 ? null : upTo(k) - upTo(k - 1) });
   }
-  /** what each broker bought net of one stock between two broker days, both kinds of clients together, in the regular market. For one stock at a time: facts.ts */
-  brokers(ticker: string, r: Pick<Range, 'from' | 'to'>): { c: string; v: number }[] {
+  /** what each broker bought net of one stock between two broker days, for both kinds of clients together or for one, in the regular market. For one stock at a time: facts.ts, inside.ts */
+  brokers(ticker: string, r: Pick<Range, 'from' | 'to'>, side: 'D' | 'F' | '' = ''): { c: string; v: number }[] {
     const s = this.stocks.indexOf(ticker), D = this.k.days, a = D.findIndex(d => d.date === r.from), z = D.findIndex(d => d.date === r.to), out = new Map<string, number>(); if (s < 0 || a < 0 || z < a) return [];
-    for (const [name, k] of this.row) { const c = /^([A-Z0-9]{2}) [DF]$/.exec(name)?.[1]; if (c) out.set(c, (out.get(c) ?? 0) + this.one(z, k, s) - (a ? this.one(a - 1, k, s) : 0)) } return [...out].map(([c, v]) => ({ c, v }));
+    for (const [name, k] of this.row) { const [, c, x] = /^([A-Z0-9]{2}) ([DF])$/.exec(name) ?? []; if (c && (!side || x === side)) out.set(c, (out.get(c) ?? 0) + this.one(z, k, s) - (a ? this.one(a - 1, k, s) : 0)) } return [...out].map(([c, v]) => ({ c, v }));
   }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */
   sum(rows: readonly string[], r: Pick<Range, 'from' | 'to'>): Float64Array {
