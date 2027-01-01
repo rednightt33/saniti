@@ -32602,7 +32602,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
 
 - [x] Dijeda dan jadwalnya dimatikan pukul 14:10 WIB; tetap jalan: Claude 2, 3, 8, dan 9
-- [x] Tiga posisi ditutup di pembukaan candle 14:15 WIB (PUMP Claude 1 dan 5, LIT Claude 6)
+- [x] Tiga posisi ditutup: PUMP Claude 1 (-0,14R) dan Claude 5 (-0,28R) pukul 14:15 WIB, LIT Claude 6 (-0,32R) pukul 14:20 WIB
 - [x] AI yang dijeda tidak lagi membebani mesin: alarm tidak dicek, strategi tidak dihitung ulang (ERRORS M1985); uji 268 lulus; terpasang `9ac4c3b4` (dev)
 - [x] Ide tetap utuh, 46 strategi tetap berlabel Launched; 15 baris Setups tetap berjalan
 - [ ] Ukur ulang memori dan prosesor sesudah 24 jam (2 Januari, 14:25 WIB)
