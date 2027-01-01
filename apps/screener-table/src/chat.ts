@@ -539,7 +539,7 @@ export function tell(a: Ask, cat: Cat): Pick<Said, 'answer' | 'logic' | 'need' |
     ...(a.cols?.length ? { columns: a.cols.map((c): SaidColumn => { if (isOwn(c)) { const word = Object.keys(ROWS_OWN).find(k => ROWS_OWN[k] === c.own), [i, set] = OWN_AS[c.own] ?? [word!, []]; return { i, f: word ? '' : 'n1', set, broker: null, tf: DAY, dates: null, off: !!c.off } } const { change: _, past: _1, dates, ...x } = rest(by.get(c.i)!, c); return { ...x, dates: dates ?? null, off: false } }) } : {}) };
 }
 /** the row's own columns by the dictionary's figure for each, as a model reads them back */
-const OWN_AS: Partial<Record<Own, [string, string[]]>> = { last: ['last', []], d1: ['chg_1d_pct', []], d5: ['I17', ['period=5']], vol: ['vol_ratio', []], adv: ['adv20_idr', []], cap: ['cap', []] };
+export const OWN_AS: Partial<Record<Own, [string, string[]]>> = { last: ['last', []], d1: ['chg_1d_pct', []], d5: ['I17', ['period=5']], vol: ['vol_ratio', []], adv: ['adv20_idr', []], cap: ['cap', []] };
 
 /** what the model writes for the person holds no id of the dictionary: one that slipped in ("net buying terhadap masa lalunya sendiri (lb_unusual)") goes, or gives way to its name. An id that is an everyday word ("breakout") is one */
 export function plainly(x: unknown, cat: Cat, n = 300): string {
