@@ -291,9 +291,9 @@ class Store:
         return await self._all("SELECT point_id, ticker::text AS ticker, entry, hold_hours, created_at, counted_at, figures - 'at' - 'grid' AS figures, wrong, (SELECT count(*) FROM ai_trader.point q WHERE q.trader = p.trader AND q.created_at > now() - interval '1 day') AS day FROM ai_trader.point p WHERE trader = %s ORDER BY point_id DESC LIMIT %s", (trader, last))
 
     async def counts(self, trader):
-        """every rule of it that EDGE has counted, with its longest time and what a proof is made of, coin by coin, the newest count first: of points and of strategies in any version"""
-        return await self._all("""SELECT q.entry, q.hold_hours, (SELECT jsonb_object_agg(c.key, c.value -> 'sums') FROM jsonb_each(q.figures -> 'coins') c) AS sums FROM (SELECT entry, hold_hours, figures, counted_at FROM ai_trader.point WHERE trader = %(t)s AND figures IS NOT NULL
-            UNION ALL SELECT s.entry, s.hold_hours, r.figures, r.counted_at FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %(t)s AND r.figures IS NOT NULL) q ORDER BY q.counted_at DESC""", {'t': trader})
+        """every rule of it that EDGE has counted, with its longest time and what a proof is made of, coin by coin, the newest count first: of points and of strategies in any version. alone: one position at a time, as every point is counted"""
+        return await self._all("""SELECT q.entry, q.hold_hours, q.alone, (SELECT jsonb_object_agg(c.key, c.value -> 'sums') FROM jsonb_each(q.figures -> 'coins') c) AS sums FROM (SELECT entry, hold_hours, true AS alone, figures, counted_at FROM ai_trader.point WHERE trader = %(t)s AND figures IS NOT NULL
+            UNION ALL SELECT s.entry, s.hold_hours, s.entry ? 'one_at_a_time', r.figures, r.counted_at FROM ai_trader.replay r JOIN ai_trader.strategy s USING (strategy_id) WHERE s.trader = %(t)s AND r.figures IS NOT NULL) q ORDER BY q.counted_at DESC""", {'t': trader})
 
     async def owner_asked(self, trader, run_id):
         """whether the owner spoke in a call, on the page or in the call itself; one that its owner began by hand (no number) is their own"""

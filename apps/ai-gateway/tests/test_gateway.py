@@ -1570,7 +1570,8 @@ def test_edge_counts_the_very_way_an_ai_means_to_go_in(gateway, database, monkey
     refuses(gateway, 'save_strategy', 'EDGE must have counted this very rule', trader=t, name='by_rule', reason='The forced sellers are done.', launch=True, weighed=WEIGHED)
     with psycopg.connect(database['owner'], autocommit=True) as c:
         c.execute('UPDATE ai_trader.point SET counted_at = now(), figures = %s WHERE point_id = %s', (json.dumps(FIGURES), m))
-    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', trader=t, name='by_rule', reason='The forced sellers are done.', launch=True, weighed=WEIGHED), 'a point of the same rule is its count'
+    refuses(gateway, 'save_strategy', 'one position at a time, as count_entry does, and without one_at_a_time its positions stack', trader=t, name='by_rule', reason='The forced sellers are done.', launch=True, weighed=WEIGHED)
+    assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', trader=t, name='by_rule', reason='The forced sellers are done.', launch=True, weighed=WEIGHED, entry=dict(one_at_a_time='strategy')), 'a point of the same rule is its count, where it goes in as the point was counted'
     refuses(gateway, 'save_strategy', 'EDGE must have counted this very rule', trader=t, name='by_rule', reason='The forced sellers are done.', hold_hours=60)
     assert 'LAUNCHED: EDGE goes in' in says(gateway, 'save_strategy', trader=t, name='by_rule', reason='The forced sellers are done.', entry=dict(risk_pct=1, tickers=[])), 'risk and coins are changed as before'
 

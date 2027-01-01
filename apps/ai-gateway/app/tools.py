@@ -357,25 +357,29 @@ GIVES_WAY = {'untried': '', 'almost': ': read_journal with find opens an experim
              'retired': ': read_journal with strategy "NAME" shows one', 'shared': FIND, 'tests': FIND, 'notes': FIND, 'decisions': FIND, 'talk': '', 'files': '', 'strategies': ': read_journal with strategy "NAME" shows one'}
 
 
-def shorter(text, most, how):
-    """a part of the journal in `most` characters: its heading, the first of its rows, and the way to the rest"""
+def shorter(text, most, how, names=()):
+    """a part of the journal in `most` characters: its heading, the first of its rows, and the way to the rest. `names`: [(what stands before them, the strategies)], those left out are named"""
     if len(text) <= most:
         return text
-    (head, *rows), tail = re.split(r'\n(?=- )', text), f'\n(The journal is full: the rest is left out{how}.)'
-    out = head if len(head) + len(tail) <= most else cut(head.split('\n')[0], 160)
+
+    def tail(out):
+        left = [(w, [n for n in those if f'\n- {n} v' not in out]) for w, those in names]
+        return f'\n(The journal is full: the rest is left out{how}.{"".join(f" {w}: {cut(", ".join(x), 2_000)}." for w, x in left if x)})'
+    head, *rows = re.split(r'\n(?=- )', text)
+    out = head if len(head) + len(tail(head)) <= most else cut(head.split('\n')[0], 160)
     for r in rows:
-        if len(out) + 1 + len(r) + len(tail) > most:
+        if len(more := f'{out}\n{r}') + len(tail(more)) > most:
             break
-        out += '\n' + r
-    return out + tail
+        out = more
+    return out + tail(out)
 
 
-def fitted(parts, most=MOST_CHARACTERS - 200):
+def fitted(parts, most=MOST_CHARACTERS - 200, names=()):
     """the journal as one text that always fits: four AI traders could not open theirs, and two worked without their theme (2026-12-31, ERRORS M1887)"""
     over = lambda: len('\n\n'.join(parts.values())) - most        # noqa: E731
     for k, how in GIVES_WAY.items():
         if (n := over()) > 0 and k in parts:
-            parts[k] = shorter(parts[k], max(0, len(parts[k]) - n), how)
+            parts[k] = shorter(parts[k], max(0, len(parts[k]) - n), how, names if k == 'strategies' else ())
     return cut('\n\n'.join(parts.values()), most)
 
 
@@ -423,7 +427,7 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
                       + ('\n' + section(list(map(test_line, j['experiments'])), room, min(ENTRY_CHARS, room), FIND) if j['experiments'] else ''))
     parts['decisions'] = ('# Decisions, newest first\n' + (section(list(map(decision_line, j['decisions'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
     parts['notes'] = ('# Notes, newest first\n' + (section(list(map(note_line, j['notes'])), room, min(ENTRY_CHARS, room), FIND) or 'None yet.'))
-    return fitted(parts)
+    return fitted(parts, names=[(w, [s['name'] for s in active if s['launched'] == on]) for w, on in (('LAUNCHED and left out', True), ('In use, not launched, and left out', False))])
 
 
 def result_text(r):
@@ -948,7 +952,11 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         if weak and not (before and before['launched'] and all(old.get(k) == judged.get(k) for k in ('side', 'timeframe', 'conditions', 'setup'))):
             raise Refused(f'To launch it your owner asks for at least one extreme among its conditions, those of setup too: {alarms.extreme_words(await worker.catalog())}. Where others count in its place (or), each of them is one. Test it with that condition, or save it with launch false: its signals are then written down and followed.')
         runs = before and before['launched'] and alarms.same_test(old, judged) and hold_hours == before['hold_hours']     # the very rule that is launched already
-        counts = [c for r in await store.counts(trader) if alarms.same_test(r['entry'], judged) and r['hold_hours'] == hold_hours and (c := r['sums'])] if launched else []
+        # counted as it will go in: with positions that stack it makes other trades than one at a time, and the count of the next minute would hold back what this one let through
+        counted = [r for r in await store.counts(trader) if alarms.same_test(r['entry'], judged) and r['hold_hours'] == hold_hours and r['sums']] if launched else []
+        counts = [r['sums'] for r in counted if r['alone'] == bool(judged.get('one_at_a_time'))]
+        if launched and not runs and not counts and counted:
+            raise Refused(f'This rule was counted {"with positions that stack, and you ask for one at a time: have it counted with count_entry" if judged.get("one_at_a_time") else "one position at a time, as count_entry does, and without one_at_a_time its positions stack. Give one_at_a_time strategy, or save it with launch false: EDGE then counts it as it is, in a minute or in the round of the day, and you launch it after"}.')
         if launched and not runs and not counts:
             raise Refused('To launch it EDGE must have counted this very rule with this longest time: have it counted with count_entry (strategy, for one that is saved; else entry), weigh what it says, then launch it.')
         if launched and most['must_prove']:

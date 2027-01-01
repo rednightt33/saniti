@@ -222,6 +222,8 @@ def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched
         assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)) and text.count('EDGE runs: long COIN0') >= launched, 'and every rule that runs'
         assert '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text, 'with something of the rest'
     assert 'read_journal with strategy "NAME" shows' in text and 'rule_' in text.split('are in use and not launched')[-1] if launched <= 12 else 'The journal is full' in text
+    assert all(f'rule_{i} v1 (' in text or f'rule_{i}' in text.split('left out', 1)[-1] for i in range(launched + watched)), 'whatever finds no place stands by its name'
+    assert launched < 45 or text.index('LAUNCHED and left out: ') < text.index('In use, not launched, and left out: ')
 
 
 def test_what_lies_outside_of_a_test_is_told_by_its_side():
