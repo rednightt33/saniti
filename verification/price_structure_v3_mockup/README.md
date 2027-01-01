@@ -11,3 +11,4 @@ komponen yang ada di breakout V2 ... tapi yang membedakan adalah dia mengambil k
 - **For the build:** the words keep off the legend by reading its boxes from the page (here at every paint: to be kept between two layouts); a phone hides two swings under its legend, as V2 does; the Breakout's own lines begin at the nearest candle of that price and not at
   the swing (BBRI, 15 minutes), which V3 puts right.
 - Pictures: ANTM daily and BBRI 15 minutes on real prices; the coin's candles are the test bench's own, made up.
+- **Since UD1165 (2027-01-01: "opsi A dengan keterangan held dan failed", "either held or failed")** the ticks, the crosses and the words "Retest ✓" / "Retest ✕" of this mock-up are one word at each broken level, Held or Failed, with a ring at a retest and a dot without one: the patch here is the look before it.

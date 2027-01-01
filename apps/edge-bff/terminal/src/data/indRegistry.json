@@ -7670,7 +7670,7 @@
 "guides": [],
 "fill": null,
 "tip": "Swing high dan swing low (HH, HL, LH, LL), level yang ditembus, retest, serta resistance dan support berikutnya, dari harga saja.",
-"info": "Swing high dan swing low seperti Price Structure V2, dengan nama yang singkat: HH (high lebih tinggi), HL (low lebih tinggi), LH (high lebih rendah), LL (low lebih rendah). Tanda ? berarti belum dikonfirmasi. Segitiga: harga ditutup menembus level. Garis hijau atau merah dengan centang: tembusnya bertahan. Abu-abu dengan silang: harga masuk kembali. Lingkaran: retest, harga kembali ke level itu. Garis putus: resistance dan support berikutnya. Dihitung dari harga saja, jadi bisa dipakai di semua timeframe.",
+"info": "Swing high dan swing low seperti Price Structure V2, dengan nama yang singkat: HH (high lebih tinggi), HL (low lebih tinggi), LH (high lebih rendah), LL (low lebih rendah). Tanda ? berarti belum dikonfirmasi. Segitiga: harga ditutup menembus level. Held: tembusnya bertahan, garisnya hijau ke atas dan merah ke bawah. Failed, abu-abu: harga masuk kembali. Lingkaran: retest, harga kembali ke level itu. Garis putus: resistance dan support berikutnya. Dihitung dari harga saja, jadi bisa dipakai di semua timeframe.",
 "display": "Nama swing, garis antar swing, level yang ditembus dengan hasil dan retest-nya, serta resistance dan support berikutnya di chart harga",
 "position": "Price chart overlay (candle pane)"
 }
