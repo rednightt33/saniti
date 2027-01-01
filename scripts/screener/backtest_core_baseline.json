@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "dfca6bb5d47eb29795607e994d55871d132c9698",
-  "recorded_on": "ea8315ba5cead3b5a130547f25fc9761c05f5c5d",
+  "base_commit": "67fbee09891fe974b3ea63a3afb2a9da9cf9d07a",
+  "recorded_on": "83470da4810800754afb4b1b40fbdf7e23d1bf6e",
   "recorded_at": "2027-01-01",
-  "engine_version": "f9534510ca0b2702",
+  "engine_version": "5b6e7b51e60bb958",
   "base_engine_version": "fc5edb3e94a248a9",
   "registry_version": "2ccfacff2e3bcf68",
   "core_tree": "fdfbfb436acecf85b4bbe1ba0bb2be3f508eef1ab508af8c7319d43d7e24d33f",
