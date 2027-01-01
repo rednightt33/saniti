@@ -352,7 +352,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 
-## Menunggu uji ulang: 1956 item
+## Menunggu uji ulang: 1966 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -727,7 +727,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 29 | 0 | 29 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 37 | 0 | 32 | 3 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 37 | 0 | 35 | 0 | 2 | 0 |
+| EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4525,9 +4526,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
 | `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
 | `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | beta | M1973 | 0 |
-| `user_20270101-pictures/M1975` | A stretch of time over a chart | `9cda9bc6d`, `f5ac75c96` | branch | M1975 | 0 |
-| `user_20270101-pictures/M1976` | A week of net buying, and "weekly" of a broker | `9cda9bc6d` | branch | M1976 | 0 |
-| `user_20270101-pictures/M1978` | A question after an answer | `9cda9bc6d` | branch | M1978 | 0 |
+| `user_20270101-pictures/M1975` | A stretch of time over a chart | `9cda9bc6d`, `f5ac75c96` | beta | M1975 | 0 |
+| `user_20270101-pictures/M1976` | A week of net buying, and "weekly" of a broker | `9cda9bc6d` | beta | M1976 | 0 |
+| `user_20270101-pictures/M1978` | A question after an answer | `9cda9bc6d` | beta | M1978 | 0 |
 | `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
 | `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
 | `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |
@@ -4536,11 +4537,26 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1963` | The Screener's service test spent one person's limit on a quick machine | `61e2fb83b` | bukan kode | M1963 | 0 |
 | `errors/M1961` | CI's Backtest page smoke measured the clock | `61e2fb83b` | bukan kode | M1961 | 0 |
 
+### EDGE on a phone (10)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1990` | The Terminal's dates were cut under the events' row while one chart had the whole height | `a8f71abb1` | beta | M1990 | 0 |
+| `errors/M1991` | A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable | `c79bdfe8f` | beta | M1991 | 0 |
+| `errors/M1992` | The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled | `c79bdfe8f` | beta | M1992 | 0 |
+| `errors/M1993` | Broker P&L on a phone that lies showed its filters and nothing else | `c79bdfe8f` | beta | M1993 | 0 |
+| `errors/M1994` | Three pages that could not read their data had no way to ask again | `c79bdfe8f` | beta | M1994 | 0 |
+| `errors/M1995` | On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector | `42868dc36` | beta | M1995 | 0 |
+| `errors/M1996` | The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page | `42868dc36` | beta | M1996 | 0 |
+| `errors/M1997` | Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the store | `42868dc36` | beta | M1997 | 0 |
+| `errors/M1998` | The new Screener's menus stood without their phone form when their file failed at the first asking | `42868dc36` | beta | M1998 | 0 |
+| `errors/M1999` | Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red | `3077e4737` | beta | M1999 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1956 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1966 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4550,7 +4566,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 326 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3149** |
+| **Total** | | **3159** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

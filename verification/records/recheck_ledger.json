@@ -85075,7 +85075,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -85103,7 +85103,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -85130,7 +85130,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "tested_out_by": "none",
@@ -86447,6 +86447,276 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "61e2fb83b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1990",
+   "finding_id": "M1990",
+   "title": "The Terminal's dates were cut under the events' row while one chart had the whole height",
+   "errors": [
+    "M1990"
+   ],
+   "finding": "The Terminal's dates were cut under the events' row while one chart had the whole height.",
+   "fix_note": "ERRORS M1990, Solution",
+   "author_test": "By its author only: terminal_check.mjs at six panes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1990",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "a8f71abb1"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1991",
+   "finding_id": "M1991",
+   "title": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable",
+   "errors": [
+    "M1991"
+   ],
+   "finding": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable.",
+   "fix_note": "ERRORS M1991, Solution",
+   "author_test": "By its author only: confirm.mjs, crawl.mjs, test_a_box_comes_from_below_and_back_closes_it_before_the_page.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1991",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1992",
+   "finding_id": "M1992",
+   "title": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled",
+   "errors": [
+    "M1992"
+   ],
+   "finding": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled.",
+   "fix_note": "ERRORS M1992, Solution",
+   "author_test": "By its author only: shell_steps.mjs and the same browser test.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1992",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1993",
+   "finding_id": "M1993",
+   "title": "Broker P&L on a phone that lies showed its filters and nothing else",
+   "errors": [
+    "M1993"
+   ],
+   "finding": "Broker P&L on a phone that lies showed its filters and nothing else.",
+   "fix_note": "ERRORS M1993, Solution",
+   "author_test": "By its author only: confirm.mjs lying, lying_windows at 800x330.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1993",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1994",
+   "finding_id": "M1994",
+   "title": "Three pages that could not read their data had no way to ask again",
+   "errors": [
+    "M1994"
+   ],
+   "finding": "Three pages that could not read their data had no way to ask again.",
+   "fix_note": "ERRORS M1994, Solution",
+   "author_test": "By its author only: confirm.mjs again.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1994",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1995",
+   "finding_id": "M1995",
+   "title": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector",
+   "errors": [
+    "M1995"
+   ],
+   "finding": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector.",
+   "fix_note": "ERRORS M1995, Solution",
+   "author_test": "By its author only: confirm.mjs hold; the broker rows of the Terminal not tried.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1995",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1996",
+   "finding_id": "M1996",
+   "title": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page ",
+   "errors": [
+    "M1996"
+   ],
+   "finding": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect.",
+   "fix_note": "ERRORS M1996, Solution",
+   "author_test": "By its author only: test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history, red without its parts; no real phone.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1996",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1997",
+   "finding_id": "M1997",
+   "title": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the store",
+   "errors": [
+    "M1997"
+   ],
+   "finding": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening.",
+   "fix_note": "ERRORS M1997, Solution",
+   "author_test": "By its author only: pattern_scan check.mjs S6.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1997",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1998",
+   "finding_id": "M1998",
+   "title": "The new Screener's menus stood without their phone form when their file failed at the first asking",
+   "errors": [
+    "M1998"
+   ],
+   "finding": "The new Screener's menus stood without their phone form when their file failed at the first asking.",
+   "fix_note": "ERRORS M1998, Solution",
+   "author_test": "By its author only: test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1998",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1999",
+   "finding_id": "M1999",
+   "title": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red",
+   "errors": [
+    "M1999"
+   ],
+   "finding": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red.",
+   "fix_note": "ERRORS M1999, Solution",
+   "author_test": "By its author only: the two pages' bundle tests, confirm.mjs screener_boxes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1999",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "3077e4737"
    ],
    "from": "fix"
   }

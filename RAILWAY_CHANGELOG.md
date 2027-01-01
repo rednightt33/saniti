@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-01 — EDGE on a phone: boxes from below, Back closes what is in front, a drawing removed by a tap, the timeframe held (EXEC-MOBILE-LOOK; ERRORS M1990 to M1999); `edge-bff` `7a8a9c2a` on `9860fcbdb`
+
+- **The user's go:** "ok pasang ke beta kalau semua sudah hijau"; one check was red, which was told with its cause; then "ok pasang ke beta sekarang", to "Mau saya pasang perubahan tampilan HP ini ke beta sekarang, walaupun satu uji AI Trader itu masih merah?".
+- **`main` `9d6688234` to `9860fcbdb`: `edge-bff` `7a8a9c2a`** (it was `660e450e`) SUCCESS, `/version` read back 07:53 UTC, `/ready` 200. No other service was built; the live site (`f2f7c047d`) is not touched. No migration, no variable.
+- **The checks of `9860fcbdb`:** green but one, `test_the_figures_are_those_the_ai_trader_page_counts` in "Backend tests", red on `9d6688234` too: `apps/ai-gateway/app/replayed.py` asks for no profit factor since `0bfa22118`, `apps/edge-bff/app/counted.py` still asks for 1.3. Left to the AI Trader's work.
+- **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
+- **Way back:** redeploy `660e450e` (`9d6688234`).
+
 ## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`
 
 - **The user's go:** "Ok, pasang semuanya", to "Boleh saya pasang perbaikan ini di `ai-trader-engine` dan `ai-gateway` (dev) serta halaman EDGE (beta)?"; then "C", to three ways of asking for proof (C: an average above 0 and sure enough, without a profit factor; it was said that it changes the engine, the gateway and the texts of the AIs).

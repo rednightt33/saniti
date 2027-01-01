@@ -33278,12 +33278,13 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 
 - **Gambar bisa dihapus** (user: "Klik horizontal line should appear option untuk remove. Ini berlaku untuk semua drawing"): ketukan sampai 20 px dari garis memilihnya; nama alat dan "Remove" muncul di atas baris bawah. Semua 15 alat, di chart harga, panel indikator dan Flow Timeline.
 - **Tahan D** (user: "D, kalau di hold kemudian di fingertipnya dinaikin diturunin, akan merubah time frame"): strip timeframe muncul; naik lebih panjang, turun lebih pendek, dilepas berarti dipilih.
-- **Tanggal terpotong** saat satu chart dibesarkan penuh: diperbaiki (M1990). Ketiganya di `a8f71abb1`, belum dipasang.
+- **Tanggal terpotong** saat satu chart dibesarkan penuh: diperbaiki (M1990). Ketiganya di `a8f71abb1`.
 - **Berikutnya** (user: "akan disamakan dengan yg sudah dibuat", tombol di jendela Broker P&L, Leaderboard dan Sector Analysis; lalu "Complete the QA assessment before proceeding with implementation"): pemeriksaan pemakaian di HP seluruh situs dulu, perbaikan sesudah laporannya ditinjau.
 - **Hasil pemeriksaan:** 15 temuan (4 berat, 6 sedang, 4 ringan, 1 permintaan user), `verification/mobile_qa/REPORT.md`; penguji di folder yang sama. Belum ada yang diperbaiki: menunggu user meninjau. Belum diuji: Safari dan HP sungguhan, keyboard HP, huruf diperbesar.
-- **Perbaikan** (go user: "Ok" atas temuan 1–8, 10–13 dan 15, lalu "kerjakan semua"): di `c79bdfe8f`, belum dipasang (M1991–M1994). Kotak di HP muncul dari bawah dengan × (`shared/phone-box.ts`); tombol kembali menutup kotak dulu; baris tombol di semua jendela jadi satu baris (`shared/phone-strip.ts`);
-- **Tinjauan kode cabang ini** (user: /code-review, lalu meminta 7 temuannya diperbaiki): di `42868dc36`, belum dipasang (M1995–M1998); dua aturan halaman lain yang terlanggar (admin, Screener) di `3077e4737` (M1999).
+- **Perbaikan** (go user: "Ok" atas temuan 1–8, 10–13 dan 15, lalu "kerjakan semua"): di `c79bdfe8f` (M1991–M1994). Kotak di HP muncul dari bawah dengan × (`shared/phone-box.ts`); tombol kembali menutup kotak dulu; baris tombol di semua jendela jadi satu baris (`shared/phone-strip.ts`);
   "Try again" di Terminal, Pattern Scan dan Strategy Monitor; keterangan bisa dibaca dengan menahan jari (`shared/touch-hints.ts`); area sentuh tombol kecil; saat HP miring jendela Broker P&L dan Backtest muat di layar. Temuan 9 ternyata bukan masalah: `static/edge-boot.js` sudah mencegah iPhone memperbesar halaman sejak 2026-10-09.
+- **Tinjauan kode cabang ini** (user: /code-review, lalu meminta 7 temuannya diperbaiki): di `42868dc36` (M1995–M1998); dua aturan halaman lain yang terlanggar (admin, Screener) di `3077e4737` (M1999).
+- **Status:** di beta sejak 2027-01-01 (`9860fcbdb`; go user: "ok pasang ke beta kalau semua sudah hijau", lalu, sesudah diberi tahu bahwa satu uji AI Trader merah di `main` juga dan bukan dari pekerjaan ini: "ok pasang ke beta sekarang"). Belum dicoba di HP sungguhan. Syarat yang ditambahkan agen sudah disebutkan ke user dan belum dijawab satu per satu.
 
 ### Menunggu user
 
