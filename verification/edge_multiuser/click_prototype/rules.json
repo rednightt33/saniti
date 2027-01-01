@@ -172,10 +172,22 @@
    "box_at": [
     "body"
    ],
+   "yet_at": [
+    "[data-a=now]",
+    ".tk-eye svg",
+    "#res tbody :is(input,.ckb)",
+    "#det .dt-f button"
+   ],
    "free_at": [
     ".f-presets",
     "#pop",
-    "[data-a=now]"
+    "#bld .tabs",
+    "#bld .mt",
+    "[data-a=add]",
+    ".qwin",
+    "#condList .none button",
+    "#det [data-a=closed]",
+    "#res tbody tr"
    ]
   },
   "radar": {
@@ -265,10 +277,22 @@
    "box_at": [
     "body"
    ],
+   "yet_at": [
+    "[data-a=now]",
+    ".tk-eye svg",
+    "#res tbody :is(input,.ckb)",
+    "#det .dt-f button"
+   ],
    "free_at": [
     ".f-presets",
     "#pop",
-    "[data-a=now]"
+    "#bld .tabs",
+    "#bld .mt",
+    "[data-a=add]",
+    ".qwin",
+    "#condList .none button",
+    "#det [data-a=closed]",
+    "#res tbody tr"
    ]
   },
   "radar": {
