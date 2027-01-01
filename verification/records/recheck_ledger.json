@@ -87414,19 +87414,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2018",
-   "finding_id": "M2018",
+   "key": "errors/M2029",
+   "finding_id": "M2029",
    "title": "The engine passed over a field of a rule it did not know",
    "errors": [
-    "M2018"
+    "M2029"
    ],
    "finding": "Of ten strategies handed in, four gave other trades on the engine as it stood, and nothing said that two fields of their conditions had been left out.",
-   "fix_note": "ERRORS M2018, Solution",
+   "fix_note": "ERRORS M2029, Solution",
    "author_test": "By its author only: `tests/alarm.test.ts`, `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`",
    "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2018",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2029",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -87442,19 +87442,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2019",
-   "finding_id": "M2019",
+   "key": "errors/M2030",
+   "finding_id": "M2030",
    "title": "Setups still asked a profit factor of 1.3",
    "errors": [
-    "M2019"
+    "M2030"
    ],
    "finding": "The count of a coin said \"No\" where only a profit factor of 1.3 was short, which the owner asks for no more since 2027-01-01; edge-bff (2/2) was red on main for it.",
-   "fix_note": "ERRORS M2019, Solution",
+   "fix_note": "ERRORS M2030, Solution",
    "author_test": "By its author only: `test_the_figures_are_those_the_ai_trader_page_counts`",
    "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2019",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2030",
    "run": "",
    "open_row": "",
    "recheck": [],
@@ -87469,19 +87469,19 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2020",
-   "finding_id": "M2020",
+   "key": "errors/M2031",
+   "finding_id": "M2031",
    "title": "The chart of a row that signals could show it as if it had not",
    "errors": [
-    "M2020"
+    "M2031"
    ],
    "finding": "The row said Buy and 100, its chart a line still to be broken, read from the candle after the signal's.",
-   "fix_note": "ERRORS M2020, Solution",
+   "fix_note": "ERRORS M2031, Solution",
    "author_test": "By its author only: `tests/setups.test.ts`, the chart of a row that signals",
    "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2031",
    "run": "",
    "open_row": "",
    "recheck": [],

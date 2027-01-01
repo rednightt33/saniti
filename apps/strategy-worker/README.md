@@ -51,6 +51,8 @@ The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and sh
 3. `{"mode": "ADD_OWN", "files": ["rp_1"]}`: counted again and put on the table. A number stands for one rule for good: a rule that changes takes the next free number and its next `version`, after `{"mode": "REMOVE", "setup": "rp_1"}`. Its title, remark and coins may change under the same number.
 4. Look at the page, and record it as above.
 
+An edge-bff from before UD1170 is put back only when no `rp_` trade runs (`edge_bff.strategy_trades`, status entering or open): it knows `ai_` alone as added, and nobody would watch the stop of the others.
+
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 
 ## Routes

@@ -880,9 +880,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `review_20261231-strategy/M1937` | A row its engine could not read stood with old figures for ever | `76af13c48` | beta | M1937 | 0 |
 | `review_20261231-strategy/M1938` | An open trade nobody could follow was told once and never again | `76af13c48` | beta | M1938 | 0 |
 | `review_20261231-strategy/M1939` | Trading settings showed too low a risk for a coin | `76af13c48` | beta | M1939 | 0 |
-| `errors/M2018` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | branch | M2018 | 0 |
-| `errors/M2019` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | branch | M2019 | 0 |
-| `errors/M2020` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | branch | M2020 | 0 |
+| `errors/M2029` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | branch | M2029 | 0 |
+| `errors/M2030` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | branch | M2030 | 0 |
+| `errors/M2031` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | branch | M2031 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 

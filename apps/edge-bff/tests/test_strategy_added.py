@@ -951,6 +951,31 @@ def test_a_number_stands_for_one_rule_for_good(engine, rules):
         R.store.put({**rule, 'setup': 'xx_4'}, [HYPE], 'x', {})
 
 
+def test_an_engine_that_does_not_know_a_field_of_a_rule_does_not_count_it(engine, rules, store):
+    """its count would be of another rule, and stand on the card for good (ERRORS M2026)"""
+    rules.fields, counts = None, rules.counts
+    for fresh in (False, True):
+        if fresh:
+            engine.rules.fields = None                  # nobody asked that engine yet: it is asked first
+        else:
+            engine.rules.exchange(0, [])
+        with pytest.raises(A.LayoutError) as e:
+            engine.rules.add_own(own(4))
+        assert e.value.error['code'] == 'ENGINE_TOO_OLD' and 'trigger' in e.value.error['message']
+    assert rules.counts == counts and engine.rules.add_own(own(5))[0]['setup'] == 'rp_5', 'one it knows whole is counted'
+
+
+def test_a_mistake_in_the_entry_of_a_file_is_refused_by_name(engine, rules):
+    R, rule = engine.rules, own(4)
+    assert A.RISK == S.LIMITS['risk_pct'][:2]
+    for change, words in (({'one_at_a_tme': 'coin'}, 'one_at_a_tme'), ({'cooldown_hours': 24}, 'cooldown_hours'), ({'risk_pct': 50}, 'risk_pct'), ({'risk_pct': True}, 'risk_pct'), ({'risk_pct': None}, 'risk_pct'), ({'side': 'buy'}, 'side'), ({'timeframe': '2h'}, 'timeframe'),
+                          ({'one_at_a_time': 'never'}, 'one_at_a_time'), ({'one_at_a_time': None}, 'one_at_a_time'), ({'stop_atr': 0}, 'stop_atr'), ({'target_atr': '3'}, 'target_atr')):
+        with pytest.raises(A.LayoutError) as e:
+            R.add_own({**rule, 'entry': {**rule['entry'], **change}})
+        assert words in e.value.error['message'] and e.value.error['field'] == 'entry', change
+    assert rules.counts == 0 and all(R.own(own(n)) for n in range(1, 11)), 'the ten as they are'
+
+
 def test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not(engine, worker, rules, store):
     """the worker put back to the version before: it passes over `trigger` and `window`, and the rule would signal as another one (UD1170)"""
     R = engine.rules

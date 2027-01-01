@@ -86,6 +86,24 @@ test('a flag shown as the figure it is of is true at the same candles, either wa
   const mixed = alarm({ ...fig('alpha_volatile', 'outside_up', 'above', .5), or: [fig('rsi', 'rsi', 'above', 70), fig('alpha_smi_mtf', 'smi3_out', 'above', .5)] }); assert.deepEqual(all(figured(mixed)).map(c => c.output), ['distance', 'rsi', 'smi3', 'smi3']);
   const { rows } = await S.exchange({ rules: OWN, trades: [], since: now - DAY }) as any, left = rows.flatMap((r: any) => r.conditions.filter((c: any) => c.needs === 'yes' || c.needs === 'no').map((c: any) => `${r.setup} ${c.rule}`)); assert.deepEqual(left, []);
 });
+test('steps that follow each other are steps of their own, though each may be as long ago as the next (ERRORS M2022)', async () => {
+  const { rows } = await S.exchange({ rules: OWN, trades: [], since: now - DAY }) as any, at = (id: string) => rows.find((r: any) => r.setup === id).conditions.map((c: any) => c.step ?? 0);
+  assert.deepEqual([at('rp_3'), at('rp_5'), at('rp_7'), at('rp_10')], [[2, 1, 1, 0, 0], [2, 1, 0, 0], [2, 1, 0, 0], [1, 1, 1, 0]]);
+});
+test('a step that was met by another of its alternatives is shown, drawn and stored with the figures of that one (ERRORS M2023)', async () => {
+  const UO = { indicator: 'ultimate_osc', output: 'uo', compare: 'value', op: 'below', level: 48 }, r = rule('other', '1h', [px(null, 'above', { indicator: 'price', output: 'open' })], { setup: { within: 100, conditions: [{ ...fig('rsi', 'rsi', 'above', 99), or: [UO] }] } }), got = await S.exchange({ rules: [r], trades: [], since: now - 20 * DAY }) as any;
+  const past = s.room.pastFor(A, '1h', [itemOf('ultimate_osc')!])!, uo = past.values.get('ultimate_osc')!.uo as number[], of = (t: number) => uo[past.bars.t.indexOf(t)]; assert.ok(got.signals.length > 5);
+  for (const x of got.signals) { const m = x.facts.marks.find((q: any) => q.n === 1); assert.ok(of(m.t) < 48 && Math.abs(m.v - of(m.t)) < 1e-3, `${m.v} ${of(m.t)}`) }
+  const [first] = got.rows[0].conditions; assert.ok(first.met && first.needs === 'under 48', JSON.stringify(first)); const pane = (S.chart(r, A, null, false) as any).panes[0]; assert.equal(pane.ref, 48); assert.match(pane.name, /^UO/);
+});
+test('a trigger that has passed says whether it gave a signal (ERRORS M2024)', async () => {
+  // RSI goes over the level at candle i; twenty minutes later the same beginning gave a signal where the rest of the rule held, and none where it did not
+  const past = s.room.pastFor(A, '1h', [itemOf('rsi')!])!, v = past.values.get('rsi')!.rsi as number[], b = past.bars, i = b.t.findIndex((t, i) => t > end && v[i] - v[i - 1] > 3), hot = fig('rsi', 'rsi', 'above', (v[i] + v[i - 1]) / 2, { trigger: true }), x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], b.t[i] + 3600 + 1200); await x.look();
+  const { rows, signals } = await new Setups(x.room).exchange({ rules: [rule('gave', '1h', [hot, fig('rsi', 'rsi', 'above', 1)]), rule('none', '1h', [hot, fig('rsi', 'rsi', 'above', 99)])], trades: [], since: b.t[i] - 3 * DAY }) as any; assert.ok(signals.some((q: any) => q.setup === 'gave' && q.t + STEP === b.t[i] + 3600)); assert.ok(rows.every((r: any) => r.conditions[0].passed && !r.signal)); assert.deepEqual(rows.map((r: any) => r.given), [true, undefined]);
+});
+test('that an SMI cross did not happen is not said as if it had (ERRORS M2025)', () => {
+  for (const o of ['x12_ob', 'x12_os', 'smi1_ob', 'smi2_out']) { const say = (op: string) => sentence(fig('alpha_smi_mtf', o, op, .5) as any, '1h', A); assert.match(say('below'), /\bnot\b/, say('below')); assert.doesNotMatch(say('above'), /\bnot\b/); assert.notEqual(say('below'), say('above')) }
+});
 test('the chart of a row that signals shows its signal, asked for before the table is or after (UD1170)', async () => {
   const [r, t] = OFTEN.flatMap(r => counted(r, end).at.map((t): [AskRule, number] => [r, t])).sort((a, b) => b[1] - a[1])[0], x = await stand([coin(BTC, 100, 500), coin(A, 101, 20)], t + 90); await x.look(); const first = new Setups(x.room), early = first.chart(r, A, null, false) as any, { rows: [row] } = await first.exchange({ rules: [r], trades: [], since: t - DAY }) as any;
   assert.equal(row.signal, true, r.id); assert.deepEqual(first.chart(r, A, null, false), early); assert.deepEqual(early.levels, [], 'nothing is left to break'); assert.equal(early.candle_t, t - STEP);

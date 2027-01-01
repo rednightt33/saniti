@@ -36,6 +36,8 @@ COLUMNS = 'setup, trader, name, version, title, side, timeframe, hold_hours, ent
 ADDED, OWN, REMARK_MOST = ('ai_', 'rp_'), 'rp_', 60
 # the fields of a condition an engine reads that does not say which it knows (before UD1170). It passes over any other, and the rule would go on as another one
 FIELDS_BEFORE = {'indicator', 'output', 'compare', 'op', 'level', 'timeframe', 'ticker', 'over', 'than', 'within', 'times', 'or'}
+# what the entry of a strategy from a file holds, and the least and the most risk of a trade (app/strategy.py LIMITS, the same)
+ENTRY, TIMEFRAMES, RISK = {'side', 'timeframe', 'match', 'conditions', 'setup', 'stop_atr', 'target_atr', 'risk_pct', 'one_at_a_time'}, ('5m', '15m', '1h', '4h', '1D'), (0.1, 10)
 
 
 def is_added(setup):
@@ -122,6 +124,7 @@ class Rules:
 
     def __init__(self, settings, store, transport=None, clock=time.time):
         self.url, self.key, self.transport, self.store, self.clock = settings.indicator_worker_url, settings.indicator_worker_key, transport, AddedStore(store), clock
+        self.fields = None                          # of a condition, those the engine judged at the last exchange; None: it was not asked yet
         self.coins, self.counted = [], {}           # the coins it reads; {(setup, ticker): (when, figures)} of counts made for a window
 
     @property
@@ -150,7 +153,8 @@ class Rules:
         self.coins = got['coins']
         for k, why in got['errors'].items():
             logger.warning(json.dumps({'event': 'strategy_rule_unread', 'row': k, 'why': str(why)[:200]}))
-        if unfit := self.unfit(rows, set(got.get('fields') or FIELDS_BEFORE)):
+        self.fields = set(got.get('fields') or FIELDS_BEFORE)
+        if unfit := self.unfit(rows, self.fields):
             logger.warning(json.dumps({'event': 'strategy_engine_too_old', 'rows': sorted('|'.join(k) for k in unfit)[:40]}))
         fit = lambda x: (x['ticker'], x['setup']) not in unfit      # noqa: E731
         return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': [*filter(fit, got['rows'])], 'signals': [*filter(fit, got['signals'])], 'trades': got['trades'], 'unread': {tuple(k.split('|')) for k in got['errors']} | unfit}
@@ -185,6 +189,12 @@ class Rules:
         kinds = {'setup': str, 'trader': str, 'name': str, 'version': int, 'title': str, 'hold_hours': (int, float), 'entry': dict, 'coins': list, 'remark': str}
         if set(rule) != set(kinds) or any(not isinstance(rule[k], t) or isinstance(rule[k], bool) for k, t in kinds.items()) or not re.fullmatch(OWN + '[0-9]{1,12}', rule['setup']) or not 1 <= len(rule['remark']) <= REMARK_MOST or rule['version'] < 1:
             raise invalid('rule', f'The file of a strategy has {", ".join(kinds)}: setup is {OWN} and a number, remark 1 to {REMARK_MOST} letters.')
+        e, number = rule['entry'], lambda v, low, high: not isinstance(v, bool) and isinstance(v, (int, float)) and low <= v <= high      # noqa: E731
+        wrong = [f'{k} is nothing an entry has' for k in sorted(set(e) - ENTRY)] + [f'{k} {words}' for k, fits, words in (
+            ('side', e.get('side') in ('long', 'short'), 'is long or short'), ('timeframe', e.get('timeframe') in TIMEFRAMES, f'is one of {", ".join(TIMEFRAMES)}'), ('one_at_a_time', e.get('one_at_a_time') in ('strategy', 'coin'), 'is strategy or coin'),
+            ('risk_pct', number(e.get('risk_pct'), *RISK), f'is from {RISK[0]} to {RISK[1]}'), ('stop_atr', number(e.get('stop_atr'), .01, 100), 'is a number above 0'), ('target_atr', number(e.get('target_atr'), .01, 100), 'is a number above 0')) if not fits]
+        if wrong:
+            raise invalid('entry', f'The entry of {rule["setup"]}: {"; ".join(wrong)}.')
         had = self.store.one(rule['setup'])
         if had and any(had[k] != rule[k] for k in ('trader', 'name', 'version', 'entry', 'hold_hours')):
             raise invalid('setup', f'{rule["setup"]} is another rule already. A rule that changes takes a new number and the next version; take the old one off the table first.')
@@ -245,6 +255,10 @@ class Rules:
     def add_own(self, rule):
         """the same of a strategy from a file: each of its coins is counted anew, for the figures are of the rule as the file has it"""
         coins, title = self.formed(self.own(rule)['coins'], rule['title'])
+        if self.fields is None:
+            self.exchange(int(self.clock()), [])
+        if strange := fields_of(rule['entry']) - self.fields:
+            raise LayoutError(503, {'code': 'ENGINE_TOO_OLD', 'message': f'The engine that runs does not know {", ".join(sorted(strange))}: it would count another rule than {rule["setup"]}. Deploy the asset-indicator-worker that does, then add it.'})
         return self.fits(rule, coins, title, {c: self.counted_on(rule, c) for c in coins})
 
     def fits(self, rule, coins, title, figures):

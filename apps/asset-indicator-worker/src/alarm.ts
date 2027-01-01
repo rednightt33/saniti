@@ -131,7 +131,7 @@ const besideItself = (c: Condition) => c.over !== undefined && c.compare !== 'va
 export const windowOfIts = (c: Condition): Window => { const w = itemOf(c.indicator)?.window ?? { avg: 20, len: 100 }; return c.window === undefined ? w : { ...w, len: c.window } };
 /** what is judged at candle i of the alarm, for one coin. `tracks`: one a condition (all()) */
 /** said: the number condition n of all() compares at its own candle k and the one it is held against, on one scale; j: the candle of the setup */
-export function judge(a: Alarm, tracks: readonly Track[]): { /** whether the triggers stood at candle i, after the setup; null: the rule marks none */ opened: ((i: number) => boolean) | null; at: (i: number) => Seen; known: (i: number) => boolean; said: (n: number, k: number, j: number) => [number | null, number | null] } {
+export function judge(a: Alarm, tracks: readonly Track[]): { /** whether the triggers stood at candle i, after the setup: where a figure of theirs is missing, as at the last candle before it that tells; null: the rule marks none */ opened: ((i: number) => boolean) | null; at: (i: number) => Seen; known: (i: number) => boolean; said: (n: number, k: number, j: number) => [number | null, number | null] } {
   const list = all(a), held = list.map(() => new Map<number, boolean>()), ready = steps(a).map(() => new Map<number, boolean>());
   /** per step, per condition, the places in `list` of it and of those that count in its place */
   let next = 0; const groups = steps(a).map(s => s.conditions.map(c => either(c).map(() => next++))), back = steps(a).map(s => 'within' in s ? s.within : 0);
@@ -159,8 +159,11 @@ export function judge(a: Alarm, tracks: readonly Track[]): { /** whether the tri
   const denied = (each: readonly boolean[], i: number) => a.match !== 'any' && groups[0].some((ns, q) => !each[q] && ns.every(n => !list[n].than?.setup && on(n, tracks[n].spot(i), i) !== null));
   const bound = (c: Condition) => c.compare === 'average' ? 0 : c.level;
   const marked = groups[0].filter((_, q) => a.conditions[q].trigger), opens = (i: number) => { const on = (j: number) => marked.every(ns => one(ns, i, j)); if (groups.length === 1) return on(-1); for (const j of before(0, i)) if (on(j)) return true; return false };
+  /** a trigger with a figure that is missing neither stands nor is over: read as over, it would begin anew when the figure is back, and signal too late (ERRORS M2021) */
+  const tells = (i: number): boolean | null => opens(i) ? true : marked.some(ns => !one(ns, i, -1) && ns.every(n => list[n].than?.setup || on(n, tracks[n].spot(i), i) !== null)) ? false : marked.every(ns => one(ns, i, -1)) && groups.slice(1).every(s => s.every(ns => has(ns, i))) ? false : null;
+  const opened = (i: number) => { for (let k = i; k >= 0 && k > i - MOST_WITHIN; k--) { const v = tells(k); if (v !== null) return v } return false };
   return {
-    opened: marked.length ? opens : null,
+    opened: marked.length ? opened : null,
     known,
     said: (n, k, j) => { const c = list[n]; return besideItself(c) ? [shown(c, beside(n, k)), bound(c)] : !asItStands(c) ? [shown(c, tracks[n].point(k)), bound(c)] : pair(n, k, j) },
     at: i => {
@@ -184,8 +187,8 @@ export function rings(a: Alarm, b: Bars, of: readonly Past[], from: number, quie
   const s = TF_S[a.timeframe], count = b.t.length, list = all(a), tracks = given ?? list.map((c, k) => trackOf(c, of[k], b, s)), { at, known, opened } = judge(a, tracks), back = backs(a);
   let first = Math.max(1, from); while (first < count && list.some((c, k) => { const t = tracks[k], z = t.spot(first - back[k]) - deep(c); return z < of[k].from || t.than !== undefined && t.than.spot(z) < of[k].than!.from })) first++;
   let since: number | null = null, before = false, last = -Infinity; const out: number[] = [];
-  for (let i = first; i < count; i++) { if (since === null) { if (!known(i)) continue; since = b.t[i] + s; before = opened ? opened(i - 1) : at(i - 1).met } const x = at(i), on = x.met, close = b.t[i] + s; if (on && !before && close - last >= quiet) { out.push(close); last = close } if (x.known) before = opened ? opened(i) : on }
-  return { at: out, since, now: before };
+  for (let i = first; i < count; i++) { if (since === null) { if (!known(i)) continue; since = b.t[i] + s; before = at(i - 1).met } const x = at(i), on = x.met, close = b.t[i] + s; if (on && !(opened ? opened(i - 1) : before) && close - last >= quiet) { out.push(close); last = close } if (x.known) before = on }
+  return { at: out, since, now: opened ? opened(count - 1) : before };
 }
 export const priceOf = (b: Bars, output: string | null, k: number): number | null => { const v = (output === 'open' ? b.o : output === 'high' ? b.h : output === 'low' ? b.l : output === 'volume' ? b.v : b.c)[k]; return Number.isFinite(v) ? v : null };
 /** `few`: only a few candles are asked about (a rule that is watched, setups.ts): a figure's place in its own past is then found when it is asked for. For a count of the past it is found for every candle at once, and held */
