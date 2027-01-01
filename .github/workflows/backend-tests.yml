@@ -776,9 +776,14 @@ jobs:
   # EXEC-SCREENER-SIMPLE stages 1 and 2: the new Screener's service: its table against the current Screener's own engine on
   # 600 conditions drawn from the whole catalog, its shortcuts against the plain formulas, a round end to end, the DuckDB
   # file, a broken publication, the refusals (apps/screener-table/README.md "Tests"). Invented market, no database, no secrets.
+  # In two halves (ERRORS M2014): the suite took 12 minutes of its 15, and was cut off on a slower machine.
   screener-table:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/2', '2/2']
     defaults:
       run:
         working-directory: apps/screener-table
@@ -789,6 +794,8 @@ jobs:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
       - run: npm test
+        env:
+          TEST_SHARD: ${{ matrix.part }}
 
   # ERRORS M603 (EXEC-RAILWAY-CLI-SCOPE, UD143): every Railway CLI call of the repository names the project itself (Python
   # through scripts/railway_cli.py, shell and JavaScript with -p), so a script works in a session with no folder linked

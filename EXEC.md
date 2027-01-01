@@ -32601,7 +32601,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 
 ### Syarat buatan AI tidak lagi menahan peluncuran (user 2027-01-01: "ok A")
 
-- [x] Sebab belum ada trade: pasar sepi, aturan yang diluncurkan jarang terpenuhi, dan 54 strategi yang memenuhi syarat user ditahan syarat buatan AI sendiri (ERRORS M1987)
+- [x] Sebab belum ada trade: pasar sepi, aturan yang diluncurkan jarang terpenuhi, dan 54 strategi yang memenuhi syarat user ditahan syarat buatan AI sendiri (ERRORS M2013)
 - [x] Instruksi Claude 2, 3, 8, dan 9: menunggu sinyal baru, membelah data menurut waktu, dan syarat lama tidak boleh menahan; ragu boleh, dengan alasan dan angkanya
 - [x] Mandat Claude 9 tanpa kalimat "jangan terburu-buru membuka posisi"
 - [x] 40 sinyal lama AI yang mati tidak diikuti lagi; terpasang `b951e480` (dev)
