@@ -85015,6 +85015,33 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1952"
   },
   {
+   "run": "agent_20270101-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1960"
+   ],
+   "key": "agent_20270101-five/M1960",
+   "finding_id": "M1960",
+   "title": "A question about one stock answered with an empty list",
+   "finding": "\"net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya\": a screen of BBRI alone, 0 stocks, neither week told.",
+   "fix_commits": [
+    "b0c196094"
+   ],
+   "fix_note": "ERRORS M1960",
+   "author_test": "By its author only: tests/unmet.test.ts, and three questions on the figures of 23 December.",
+   "recheck_action": "Ten questions whether one to three named stocks meet something (a limit, a crossing, two weeks, two buyers), half of them not met: the figures stand there, and the sentence says truly which conditions hold.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1960"
+  },
+  {
    "run": "agent_20261231-five",
    "open_row": "",
    "recheck": [],
