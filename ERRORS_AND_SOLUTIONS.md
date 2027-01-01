@@ -29660,6 +29660,44 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M2020 — Sixteen defects of the questions that go on, the link beside "Understood as" and Alt+S, found in review before their deploy (found 2027-01-01 by `/code-review` over UD1162, UD1163 and UD1164, the user: "Perbaiki 16 temuan"; fixed in `01b8aa9e8`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** none reached a person: the three are on the branch. Each was run on the code, but 11 and 14, which were read (14 was then seen in the browser: with the other chart in front the lines were gone).
+
+| # | What a person would have seen | Where |
+|---|---|---|
+| 1 | A new condition is dropped as a duplicate of one above | `apps/screener-table/src/one-after.ts:25` |
+| 2 | A follow-up about brokers jumps to the marked days | `apps/screener-table/src/marked.ts:36` |
+| 3 | "Since S1" is answered for the day of S1 alone | `apps/edge-bff/shared/day-marks.ts:14` |
+| 4 | The link under a list of a past day gives today's list | `apps/screener-table/src/other-reading.ts:38` |
+| 5 | The note that another indicator stands in is removed | `apps/screener-table/src/numbers-asked.ts:37` |
+| 6 | An average price fails where the newest mark has no broker data | `apps/screener-table/src/chat.ts:707` |
+| 7 | Why another stock moved at a mark told its newest day | `apps/screener-table/src/marked.ts:25` |
+| 8 | A mark that is not there is answered with the others | `apps/screener-table/src/marked.ts:35` |
+| 9 | Opening "Lalu ..." ties the conditions above | `apps/screener-table/src/one-after.ts:30` |
+| 10 | Why at a marked coin candle said only "no big candle" | `apps/screener-table/src/coin.ts:237` |
+| 11 | Suggested S2 questions broke without the marks | `apps/screener-table/src/marked.ts:14` |
+| 12 | Table headings counted as rows told to the model | `apps/edge-bff/ai_screener/src/gave.ts:13` |
+| 13 | Alt+S on a longer candle removed several marks at once | `apps/edge-bff/terminal/src/app/lab/chat/index.ts:84` |
+| 14 | In a grid, marks vanished from charts not in front | `apps/edge-bff/terminal/src/app/lab/chat/index.ts:48` |
+| 15 | Why of one day failed on weekly and monthly charts | `apps/edge-bff/ai_screener/src/beside-chart.ts:156` |
+| 16 | Why at a mark dropped the note on missing data | `apps/screener-table/src/chat.ts:703` |
+
+- **Root causes (verified in the code), five in all:**
+  1. *A comparison by a list of fields* (1; lists of stocks had the same one, `added` in `free-said.ts`): what a condition got later (a change, its own past, two figures together) was never added to the list.
+  2. *A name or a word taken without what stands beside it* (3, 5, 8, 9): "S1" in "sejak S1", 20 in "WMA 20 ... EMA 20", "S7" that is no mark, "lalu" with nothing before it.
+  3. *One case of several built* (2, 7, 10, 11, 14, 16): an answer gone on from, another stock, a coin, a conversation opened elsewhere, a second chart, the branch beside it.
+  4. *A day looked up as if it were a candle* (13, 15): on candles of a week or a month a day is within one, and several days are one.
+  5. *What the data has asked too late* (4, 6): the newest mark was taken before it was known whether the broker data reaches it; the day of a list was not given to the one that builds the other reading.
+- **General class:** KS-44 and KS-24: a thing added (marks, orders, `above`) is read in the place it was built for, and narrower, or otherwise, in the others, without a word. The like: any new field of a condition, any new kind of answer, every timeframe longer than a day, crypto beside shares.
+- **Solution (permanent):** the comparison reads every field there is (`whole` in `one-after.ts`, `own` in `other-reading.ts`). The names of marks are read in one place for the page and the engine: the stretch a question goes along (`alongIn`), a name of no mark (`unknownIn`), and the marks of the chart with those an answer above was of (`marksIn`). The newest mark is the newest **the data has**, and the others are named. A note of the model is dropped only where every name in it is that
+  of the indicator it wrote, so a name the program does not know keeps it. The candle that holds a day is found by one rule (`candlesOf`), and a day without one says why. A coin's candle is told however small its move was, as a share's day is. One press of Alt+S changes one mark, and every chart of the page draws its own.
+- **Covers:** every field of a condition, every length, marks on shares and coins, on all timeframes, one chart or several, brokers, figures, "kenapa", marks by a condition and the calculator. **Not:** "sejak S1 sampai 20 Desember" where the model leaves its own end out is read to the newest day (the sentence says its days); "di sekitar S1" is the whole chart; on a weekly chart "10 hari sesudah S1" is 14 calendar days; the words of a stretch are Indonesian and English.
+- **Risk:** the words that go along from a mark are a list (`SINCE`, `AFTER`, `BEFORE`, `TILL`): another word is read as the mark alone, as before. The names are the chart's own, so no judgement of the model is taken from it.
+- **Test:** `tests/marked.test.ts` (5 more), `tests/one-after.test.ts`, `tests/above.test.ts`; the page's `beside-past`, `beside-coin`, `measure` tests; in the browser `test_ai_screener_beside_chart.py` (since and before S1 add up to the whole; no heading among the rows) and `chat_check.mjs` (a month with two marks, a day within a marked week, two charts side by side). The last three were run on the code of before too, and fail there.
+- **Status:** on the branch, not deployed; tested by its author only (RECHECK.md, 16 rows).
+- **Lesson:** a new name or field is tried, before it is called done, with a word before it ("sejak"), on another stock, on a coin, on weekly candles, with a second chart, and after it was taken away.
+
 ### M2019 — Whether a question is new or goes on from the one above was settled by its first words, and the model saw nothing of what the answers had given (found 2027-01-01 with M2018; the user: "kenapa tidak biarkan AI yang menangkap maksud dari pertanyaan, apa pertanyaannya baru atau bukan, atau referencing ke something?"; fixed in `baed43139`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** M2018 was one case of it. Nine rules named openings ("sekarang cari ...", "saham yang ...", "kalau ...", "buang ..." and others) as the sign of a new question, of a change or of a condition taken off, so the same words could not mean two things. "Yang RSI tadi" could only be the newest answer, and "yang nomor 64 itu" or "dari yang 24 Nov" pointed at nothing the model had seen.

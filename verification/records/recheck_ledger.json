@@ -87468,6 +87468,438 @@
    "from": "fix"
   },
   {
+   "key": "code-review-2027-01-01/1",
+   "finding_id": "1",
+   "title": "A new condition is dropped as a duplicate of one above",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/one-after.ts:25, important: Above: net buy above 0 and RSI between 30 and 50; \"yang RSI antara 30 dan 40 saja\" with same true gives the old two, the new range is gone, for `same` compared a few fields only.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Narrow marks and a list with every field a condition has (a range, a change, its own past, a number of days, another broker, two figures together): each must stand in \"Understood as\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/2",
+   "finding_id": "2",
+   "title": "A follow-up about brokers jumps to the marked days",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:36, important: S1 and S2 stand on the chart; after \"siapa yang paling banyak beli 10 hari terakhir?\" the question \"kalau yang paling banyak jual?\" is answered for S1 and S2.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "With marks on the chart ask brokers over 10 days, over two dates and with no days, then go on from each; then ask a new one with no time: that is of the marks.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/3",
+   "finding_id": "3",
+   "title": "\"Since S1\" is answered for the day of S1 alone",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/shared/day-marks.ts:14, important: \"tandai net buy asing sejak S1\" says \"tidak pernah mengalaminya di chart ini, 10 Nov sampai 10 Nov\", though 5 of the 6 days come after S1.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "sejak, sesudah, sebelum, sampai, dari ... sampai, N hari sesudah, in Indonesian and English, for marks, the calculator, brokers, a figure and \"kenapa\", on daily, weekly and hourly candles; count the days by hand.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/4",
+   "finding_id": "4",
+   "title": "The link under a list of a past day gives today's list",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/other-reading.ts:38, important: List as of 2026-10-16, link pressed: the request has no `as_of`, the prices go to 2026-10-27, no model is called.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Press both links under lists of a past day, and ask two lists of different days in a row: no link there.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/5",
+   "finding_id": "5",
+   "title": "The note that another indicator stands in is removed",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/numbers-asked.ts:37, important: \"WMA 20 tidak ada, jadi dipakai EMA 20.\" came back empty, for every number in it is a setting of the form.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask for indicators EDGE has not (WMA, VWMA, HMA, a party) with a length it has: the answer must name the stand-in.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/6",
+   "finding_id": "6",
+   "title": "An average price fails where the newest mark has no broker data",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/chat.ts:707, important: S1 within the broker data, S2 on the newest candle: \"harga rata-rata beli broker berapa?\" is \"unread\" after two model calls.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Marks before, within and after the broker data, for an average price, whose trades and \"net asing di S1 dan S2\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/7",
+   "finding_id": "7",
+   "title": "Why another stock moved at a mark told its newest day",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:25, important: On INDY's chart \"kenapa BBRI naik di S1?\" gives the card of its last trading day, with no word about it.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask it of another stock, with and without the name of a mark, then open that chart.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/8",
+   "finding_id": "8",
+   "title": "A mark that is not there is answered with the others",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:35, important: S2 taken off, S1 left: \"siapa yang beli di S2?\" tells the brokers of S1.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Names of no mark for brokers, \"kenapa\", a figure, a coin; one that is there beside one that is not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/9",
+   "finding_id": "9",
+   "title": "Opening \"Lalu ...\" ties the conditions above",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/one-after.ts:30, important: \"Lalu kalau RSI di bawah 30?\" with same false becomes net buy above 0 and RSI below 30 after it.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Questions that open with lalu, terus, kemudian, then, and real orders with the same words in the middle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/10",
+   "finding_id": "10",
+   "title": "Why at a marked coin candle said only \"no big candle\"",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/coin.ts:237, important: A candle that fell 1.6% where a usual one moves 1%: \"Tidak ada jam besar di BTC\", no table, nothing drawn.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "A marked candle and a picked stretch of BTC, quiet and large, on 1h, 4h and 1D; hold the move, the liquidations and the net taker against the indicators.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/11",
+   "finding_id": "11",
+   "title": "Suggested S2 questions broke without the marks",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/marked.ts:14, important: An answer over S1, B and S2 opened again elsewhere: \"Kalau di S2 saja?\" is a name that nobody can turn into a day.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Open such a conversation on the AI Screener page, in another browser and after the marks were taken off; press every suggestion.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/12",
+   "finding_id": "12",
+   "title": "Table headings counted as rows told to the model",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/ai_screener/src/gave.ts:13, important: \"12 rows, from the top: Top accumulators, CC, YP, ...\": \"broker nomor 2\" is the first broker.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Read `told` of every table with headings of its own; ask for \"nomor 2\" of each.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/13",
+   "finding_id": "13",
+   "title": "Alt+S on a longer candle removed several marks at once",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/terminal/src/app/lab/chat/index.ts:84, important: S1 on 10 Nov and S3 on 20 Nov, monthly chart, Alt+S over November: both gone.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Marks of days, weeks and candles on every timeframe, a share and a coin: one press never changes more than one mark.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/14",
+   "finding_id": "14",
+   "title": "In a grid, marks vanished from charts not in front",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/terminal/src/app/lab/chat/index.ts:48, important: INDY with S1 and S2, BBCA beside it: a click on BBCA takes INDY's lines off.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Two and four charts, the same and other tickers, another timeframe, a chart closed and opened, marks taken off in one of them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/15",
+   "finding_id": "15",
+   "title": "Why of one day failed on weekly and monthly charts",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/ai_screener/src/beside-chart.ts:156, important: S1 on Tuesday 10 Nov, chart on 1W: \"Ini belum bisa dibaca di timeframe chart ini. Coba di 1D.\"; for a Sunday: no data for this indicator.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "The same day on 1D, 1W, 1M and on minutes, holidays, a day before the chart and after it; marks, the calculator and states over a picked stretch too.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01/16",
+   "finding_id": "16",
+   "title": "Why at a mark dropped the note on missing data",
+   "errors": [
+    "M2020"
+   ],
+   "finding": "code-review 2027-01-01, apps/screener-table/src/chat.ts:703, important: \"kenapa naik di S1, dan PER-nya berapa?\" has an empty note.",
+   "fix_note": "ERRORS M2020, Solution",
+   "author_test": "By its author only: the tests named in ERRORS M2020.",
+   "recheck_action": "Ask a second thing EDGE has not beside every kind of answer over marks.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2020",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "01b8aa9e8"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1163-link",
    "finding_id": "UD1163-link",
    "title": "The link beside \"Understood as\": the other reading of a question, without a model",
