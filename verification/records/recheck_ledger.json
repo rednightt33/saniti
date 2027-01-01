@@ -85904,7 +85904,8 @@
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "fc4bd6479"
+    "fc4bd6479",
+    "4271ab789"
    ],
    "from": "feature"
   },
@@ -85959,6 +85960,249 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "8c43b56ab"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1964",
+   "finding_id": "M1964",
+   "title": "After a small rights issue or bonus the Screener told nearly every buyer at a loss",
+   "errors": [
+    "M1964"
+   ],
+   "finding": "On made-up days with a factor of 1.05 in the window: 99.7 % in the Screener, 11.4 % right.",
+   "fix_note": "ERRORS M1964, Solution",
+   "author_test": "By its author only: `own.test.ts` (a table with a factor of 0.95 against the formula on scaled lots).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1964",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1965",
+   "finding_id": "M1965",
+   "title": "The chat beside the chart told Trapped Buyers 50 points too low",
+   "errors": [
+    "M1965"
+   ],
+   "finding": "\"Trapped Buyers −38\" for 12 % at a loss.",
+   "fix_note": "ERRORS M1965, Solution",
+   "author_test": "By its author only: `trapped.test.ts`, `derivatives_check.mjs` path 29 (what the chat is handed against the pane).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1965",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1966",
+   "finding_id": "M1966",
+   "title": "An alert on Trapped Buyers with \"Selected brokers\" and none chosen was taken and stayed silent",
+   "errors": [
+    "M1966"
+   ],
+   "finding": "Created as any other; the same settings are refused on Absorption.",
+   "fix_note": "ERRORS M1966, Solution",
+   "author_test": "By its author only: `shares.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1966",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1967",
+   "finding_id": "M1967",
+   "title": "The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read",
+   "errors": [
+    "M1967"
+   ],
+   "finding": "With the brokers `AK:F` \"Domestic buyers at a loss\" was offered, and could never ring.",
+   "fix_note": "ERRORS M1967, Solution",
+   "author_test": "By its author only: `shares.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1967",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1968",
+   "finding_id": "M1968",
+   "title": "Trapped Buyers waited for a file it does not read",
+   "errors": [
+    "M1968"
+   ],
+   "finding": "A share without HAKA/HAKI had no figure in the Screener and no alert, and an alert waited for that file where it came late; the chart drew the indicator all the while.",
+   "fix_note": "ERRORS M1968, Solution",
+   "author_test": "By its author only: `own.test.ts` (a table built without the file), `shares.test.ts` (it rings once the brokers' file is there).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1968",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1969",
+   "finding_id": "M1969",
+   "title": "Choosing \"Foreign vs domestic\" on the chart let an alert on Trapped Buyers fall behind",
+   "errors": [
+    "M1969"
+   ],
+   "finding": "After Show was changed the alert was told to mean something else and followed no later change of days.",
+   "fix_note": "ERRORS M1969, Solution",
+   "author_test": "By its author only: `apps/alert-worker/tests/shares.test.ts` (an alert keeps no `show`).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1969",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1970",
+   "finding_id": "M1970",
+   "title": "Trapped Buyers was counted again at every live price, for nothing",
+   "errors": [
+    "M1970"
+   ],
+   "finding": "On a daily chart of a large share the page stood still for 0.17 s (0.57 s at 250 days) about every 3 seconds while the market is open.",
+   "fix_note": "ERRORS M1970, Solution",
+   "author_test": "By its author only: `trapped.test.ts` (and that the price of a day without rows moves nothing).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1970",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1971",
+   "finding_id": "M1971",
+   "title": "The chat ignored where the person lets the full colour begin",
+   "errors": [
+    "M1971"
+   ],
+   "finding": "With \"Full colour from\" at 75 a day of 80 % is drawn in full red and not among the days the chat calls extreme.",
+   "fix_note": "ERRORS M1971, Solution",
+   "author_test": "By its author only: `apps/screener-table/tests/marks.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1971",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1972",
+   "finding_id": "M1972",
+   "title": "An empty Trapped Buyers said \"nothing to measure here\" where it lacked history",
+   "errors": [
+    "M1972"
+   ],
+   "finding": "\"No value: nothing to measure here\" on a monthly chart of 48 months, or a share listed 20 days ago.",
+   "fix_note": "ERRORS M1972, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 29, a monthly chart.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1972",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "4271ab789"
    ],
    "from": "fix"
   },
