@@ -99,7 +99,15 @@
   "leaderboard": {
    "open": true,
    "box": "Sign in to open Leaderboard",
-   "box_at": []
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb select",
+    ".lbcard [data-w]:not([data-w=p6]) button"
+   ],
+   "free_at": [
+    ".xw"
+   ]
   },
   "alerts": {
    "open": true,
@@ -108,8 +116,24 @@
   },
   "pattern_scan": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Pattern Scan",
-   "box_at": []
+   "box_at": [
+    ".head .actions button",
+    "#cTf button",
+    "#bOpen",
+    "#q",
+    ".veil",
+    ".cl-nm",
+    "th[data-k=tk]",
+    "th[data-k=c]",
+    "th[data-k=b]",
+    "th[data-k=tob]",
+    "th[data-k=t]",
+    "th[data-k=tot]",
+    "th[data-k=i]",
+    "th[data-k=val]"
+   ]
   },
   "screener2": {
    "open": true,
@@ -155,7 +179,15 @@
   "leaderboard": {
    "open": true,
    "box": "Sign in to open Leaderboard",
-   "box_at": []
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb select",
+    ".lbcard [data-w]:not([data-w=p6]) button"
+   ],
+   "free_at": [
+    ".xw"
+   ]
   },
   "alerts": {
    "open": true,
@@ -164,8 +196,24 @@
   },
   "pattern_scan": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Pattern Scan",
-   "box_at": []
+   "box_at": [
+    ".head .actions button",
+    "#cTf button",
+    "#bOpen",
+    "#q",
+    ".veil",
+    ".cl-nm",
+    "th[data-k=tk]",
+    "th[data-k=c]",
+    "th[data-k=b]",
+    "th[data-k=tob]",
+    "th[data-k=t]",
+    "th[data-k=tot]",
+    "th[data-k=i]",
+    "th[data-k=val]"
+   ]
   },
   "screener2": {
    "open": true,
