@@ -36,9 +36,17 @@
   },
   "watchlist": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Watchlist",
    "box_at": [
     "body"
+   ],
+   "free_at": [
+    "[data-act=open-ind]",
+    "[data-act=open-add]",
+    "[data-act=f-ev]",
+    "[data-act=view]",
+    ".dialog [data-act=close]"
    ]
   },
   "terminal": {
@@ -257,9 +265,17 @@
   },
   "watchlist": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Watchlist",
    "box_at": [
     "body"
+   ],
+   "free_at": [
+    "[data-act=open-ind]",
+    "[data-act=open-add]",
+    "[data-act=f-ev]",
+    "[data-act=view]",
+    ".dialog [data-act=close]"
    ]
   },
   "overview": {

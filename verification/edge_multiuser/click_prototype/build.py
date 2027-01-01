@@ -26,7 +26,7 @@ for k in ('5 minutes', '15 minutes', '1 hour', '4 hours'):
     if f'page|{k}' in free:
         free[f'page|{k}'] = {'says': 'membuka grafik intraday BBCA (di live; gambarnya belum disalin)'}
 own = lambda f: (HERE / f).read_text(encoding='utf-8')
-d['after'] = {'terminal': own('terminal_after.js'), **{t: own('closed.js') + own(t + '_after.js') for t in ('broker_pnl', 'screener2', 'pattern_scan', 'radar', 'sector')}}
+d['after'] = {'terminal': own('terminal_after.js'), 'watchlist': own('watchlist_after.js'), **{t: own('closed.js') + own(t + '_after.js') for t in ('broker_pnl', 'screener2', 'pattern_scan', 'radar', 'sector')}}
 if only:                                 # the module, the page whose frame a page without a copy of its own borrows, and the sign-in page; then only what these draw
     d['only'] = only
     for x in d['who'].values():

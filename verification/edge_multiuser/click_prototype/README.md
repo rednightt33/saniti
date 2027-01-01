@@ -31,3 +31,4 @@ The Terminal builds itself again at another timeframe and ends every observer an
 A rule on a whole page (`body`) still asks only on what the page lets one press: a control, or what it gives the pointing hand (`hot` in `player.html`, M2018). `blank.cjs` presses the empty spots of every page.
 `build.py ... --only=<page>` makes the file of one module (Guest and Free, with the sign-in page): a button of the rail says where it leads and the page stays. `module.cjs` checks that such a file stands by itself.
 `sector_after.js` closes the stock tables of Sector Analysis' expanded panels after the tenth row; `open_top10.cjs` reads every one of them.
+`watchlist_after.js` fills the window Add stocks (made-up suggestions) and keeps an indicator from being dragged; `open_watchlist.cjs` presses the page and both windows.
