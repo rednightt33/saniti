@@ -43,6 +43,14 @@ Each step is `scripts/strategy/ai_strategy.sh '<params>' <log>` from the reposit
 Other coins or another name: ADD again with the version that stands there. The AI's newer version: `{"mode": "REMOVE", "setup": "ai_354"}` (open trades keep their stop and target), then ADD. What stands there: `{"mode": "LIST"}`.
 The page's own way ("+ Setups" on the AI Trader tab, mockup v13) is built and shut (`strategy_added.WINDOW`) until its phase comes (FUTURE_PLAN.md).
 
+**A strategy from a file** (UD1170, the user 2027-01-01, with ten of their own research for HYPE): `scripts/strategy/rules/rp_<number>.json` holds `setup` (`rp_` and the number), `trader` and `name` (whose, and what the research calls it), `version`, `title` (18 letters at most), `remark` (what the page writes beside it, 60 at most), `hold_hours`, `coins` and
+`entry`, a rule as `apps/asset-indicator-worker/src/alarm.ts` reads it (`side`, `timeframe`, `conditions`, `setup`, `stop_atr`, `target_atr`, `risk_pct`, `one_at_a_time`: `strategy`, one trade of it a coin, or `coin`, one of all its trader's). What may stand on the table and with what risk is the user's to say.
+1. Write the file; `cd apps/asset-indicator-worker && node ... --test tests/setups.test.ts` reads every one of them, and where the research hands in candles and trades, `verification/strategy_monitor/rp/match.ts` has to find the same trades. A rule that needs what the engine does not have is a change of the engine, deployed before the rows: edge-bff takes no row whose
+   rule uses a field the running engine does not name (`fields` of `POST /v1/setups`; the row says it cannot be judged).
+2. `scripts/strategy/ai_strategy.sh '{"mode": "SHOW_OWN", "files": ["rp_1"]}' <log>`: what EDGE counts of it on its coins. Show the user its figures as in step 2 above.
+3. `{"mode": "ADD_OWN", "files": ["rp_1"]}`: counted again and put on the table. A number stands for one rule for good: a rule that changes takes the next free number and its next `version`, after `{"mode": "REMOVE", "setup": "rp_1"}`. Its title, remark and coins may change under the same number.
+4. Look at the page, and record it as above.
+
 A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
 
 ## Routes

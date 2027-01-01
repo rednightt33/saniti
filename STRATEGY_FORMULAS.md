@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=da330eea327814c18f7eef1b57a8490d, asset-indicator-worker/src/setups.ts=ba77b56a465806ee7c8762f3f367f046, app/strategy_added.py+counted.py=6dcfbdf7bc1c56e7e87d18cbec5ee64c -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=eec83603a96da4ef99c2c9ac3dacd02e, asset-indicator-worker/src/setups.ts=b48565ca0435a982cef8332cf382d364, app/strategy_added.py+counted.py=4c77dff0fd9408217e49ec17a09059ef -->
 
 ## 1. Dari mana angkanya datang
 
@@ -166,6 +166,21 @@ selisih harga masuknya biasanya sekitar 0,2%.
 
 Angka ini dari masa lalu yang juga dilihat AI saat menyusun strateginya, jadi hasil ke depan biasanya lebih rendah. Angkanya disimpan saat strategi ditambahkan dan tidak berubah sendiri; hasil sejak itu terlihat di tab Trades, "Against the backtest".
 
+### Strategi dari riset pribadi (RP)
+
+Sejak 2027-01-01 (UD1170; user: "ini akanmenjadi strategi yang akan di tambahkan di bagian setups") Setups juga memuat strategi dari riset user sendiri, sepuluh yang pertama untuk HYPE. Aturannya tersimpan di `scripts/strategy/rules`, satu berkas per strategi. Mesin, cara menghitung masa lalu, stop, target, dan Paper-nya sama
+dengan strategi AI di atas. Bedanya: di kartunya tertulis "Private research, version 1" tanpa logo AI, di sampingnya keterangan seperti "Unproven, judged from 1 Jan 2027", risk awalnya 1%, dan tiap strategi memegang satu trade sendiri di HYPE, jadi beberapa bisa terbuka bersamaan (batas 6 trade tetap berlaku). Pilihan "Private research" di
+daftar strategi menampilkan semuanya.
+
+**Pemicu dan penyaring.** Sebagian aturan ini membedakan dua hal. *Pemicu* adalah kejadiannya; *penyaring* hanya harus benar di candle yang sama. Sinyal keluar di candle saat pemicunya **mulai** benar, kalau saat itu semua penyaringnya benar. Kalau penyaringnya baru benar belakangan, tidak ada sinyal. **Contoh** (angka contoh): "RP Panik Sesaat"
+butuh harga di bawah pita bawah Keltner, RSI di bawah 40, dan likuidasi besar sebagai pemicu, lalu EDGE Stochastic di bawah −60 sebagai penyaring. Jam 10:00 ketiga pemicu benar tetapi Stochastic masih −55: tidak ada sinyal. Jam 11:00 Stochastic turun ke −62 dan pemicunya masih benar: tetap tidak ada sinyal, karena pemicunya sudah lewat. Tabel
+menulis **"Trigger passed, waits for a new one"**, di daftar syaratnya tertulis "Passed", dan kedekatannya dihitung 50%, sebab pemicunya harus berhenti dulu lalu mulai lagi.
+
+**Dibandingkan dengan 300 candle.** "In its lowest 50% of the last 300 candles" berarti angka sekarang termasuk separuh terendah dari 300 candle terakhir. Syarat yang tidak menyebut jumlahnya memakai bawaan indikatornya, biasanya 100 candle.
+
+**Angka, bukan ya atau tidak.** Syarat seperti "SMI 1h overbought or oversold" aslinya hanya berbunyi ya atau tidak. Halaman menampilkan angka di baliknya, misalnya Now −32 dan Needs under −40, supaya kedekatannya bisa diukur. Kalau sebuah syarat punya beberapa pilihan (misalnya likuidasi short **atau** long), yang ditampilkan adalah pilihan
+yang paling dekat. Sinyalnya sendiri tetap dihitung dari aturan aslinya.
+
 **Kalau mesinnya diam.** Merah dan strategi AI dinilai dua mesin yang berbeda. Kalau salah satu tidak menjawab, baris-barisnya tetap berdiri dengan angka terakhir, halaman menulis "Waiting", dan mesin yang lain jalan terus. Trade yang sedang terbuka ditutup sesudah mesinnya kembali, pada harga dan jam saat stop atau targetnya
 sebenarnya tersentuh. Koin yang sepi, misalnya RAY, bisa beberapa menit tanpa satu pun transaksi; itu tidak dihitung sebagai mesin berhenti selama sumbernya masih mengirim data koin itu.
 
@@ -226,8 +241,8 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `da330eea327814c18f7eef1b57a8490d` |
-| `asset-indicator-worker/src/setups.ts` | `ba77b56a465806ee7c8762f3f367f046` |
-| `app/strategy_added.py+counted.py` | `6dcfbdf7bc1c56e7e87d18cbec5ee64c` |
+| `app/strategy.py` | `eec83603a96da4ef99c2c9ac3dacd02e` |
+| `asset-indicator-worker/src/setups.ts` | `b48565ca0435a982cef8332cf382d364` |
+| `app/strategy_added.py+counted.py` | `4c77dff0fd9408217e49ec17a09059ef` |
 
 <!-- strategy-live:end -->

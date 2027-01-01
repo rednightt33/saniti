@@ -29660,13 +29660,37 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M2020 — The chart of a row that signals could show it as if it had not (found 2027-01-01 by its author while drawing mock-up v14 (EXEC UD1170); fixed in `0ad5b616b`, not deployed; tested by its author only)
+
+- **Symptom:** the row said Buy and 100, and its chart a line "Break above 71.91" that was still to be broken, read from the candle after the signal's.
+- **Root cause (verified: the test below fails without the fix):** `Setups.chart` read the rule with signals "from never on". Where the table's own reading was still there it was used; where it was not (the table asked for other rules in between, or a candle had closed since and the table had not asked yet, five seconds at the most) the rule was read anew without any signal, and the chart took the candle that had just begun.
+- **Class:** two readers of one cache, one of which asks for less than it uses (M1875 was the other way round: a chart took the table's signals away).
+- **Solution (permanent):** the chart reads from its rule's last two candles on, so the signal of the newest close is there whoever asked before. It covers every rule on every coin, those of the AI traders too; Merah's charts come from another engine and never had it.
+- **Test:** `tests/setups.test.ts` "the chart of a row that signals shows its signal, asked for before the table is or after".
+
+### M2019 — Setups still asked a profit factor of 1.3 of an added strategy, and `edge-bff (2/2)` was red on `main` for it (found 2027-01-01 by another session (M2017) and by this one's own run; fixed in `2093fbc6e`, not deployed; tested by its author only)
+
+- **Symptom:** `test_the_figures_are_those_the_ai_trader_page_counts` red since `0bfa22118`; in the count of a coin "No" instead of "Enough" where only the profit factor was short.
+- **Root cause (verified in the code):** the owner's least figures stand in two services, `apps/ai-gateway/app/replayed.py` and `apps/edge-bff/app/counted.py`. The user's decision of 2027-01-01 ("C", no profit factor of 1.3 any more) was built in the first alone; the test that holds the two together did its work, and its suite was not run before that change went to `main`.
+- **Class:** KS-23, one rule kept in two places.
+- **Solution (permanent):** `counted.meets` asks what `replayed.lacking` asks; the words in the window and `STRATEGY_FORMULAS.md` say so. The test goes on holding the two together. No row on the table changes: it was chosen by coins whose figures are stored.
+
+### M2018 — The engine of the Setups table passed over a field of a rule it did not know, and the rule went on as another one (found 2027-01-01 by its author, checking the user's packages of ten strategies (EXEC UD1170); fixed in `0ad5b616b` and `2093fbc6e`, not deployed; tested by its author only)
+
+- **Symptom:** of the ten, four gave other trades on the engine as it stood: D 17 of 20 the same, G 42 of 46, B 21 of 32 by the packages' own count, A refused for its nine conditions. Nothing said that `trigger` and `window` had been left out.
+- **Root cause (verified in the code):** `alarm.ts` `alarmOf` checked every field it knows and looked for no other. The AI traders' rules never showed it: their gateway refuses a field it does not know (`extra='forbid'`), and it was the only way in.
+- **Class:** an input with a part nobody reads is taken as if it were whole. The same would come back with the engine put back to an older version while rules written for the newer one stand on the table.
+- **Solution (permanent):** a field that is none of a condition, of `than`, `over` or a setup is refused by name, derived from the types (`FIELDS`), so a new field is known where it is declared. `POST /v1/setups` tells the fields its version judges, and edge-bff takes no row and no signal of a rule that needs another (`strategy_added.py` `unfit`): the row says it cannot be judged.
+- **Not covered:** the strategy-worker's `setups.json` (Merah) has a reader of its own, which refuses unknown kinds of conditions but no unknown field.
+- **Test:** `tests/alarm.test.ts` "a field nothing knows is refused", `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`.
+
 ### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
 
 - **Symptom:** `repository-scripts`: "chart_patterns.json is not of the engine's files as they are". `screener-table`: cancelled 15 minutes after its start, no test red; on `2eff53ae1`, before V3, it had taken 12 minutes once and been cut off once.
 - **Root cause (verified in the logs and the code):** (1) the identity of the chart pattern engine is taken from every file it reads, `terminal/src/calc/indicators.ts` among them, and V3 added a type there; `test_registries_current.py`, which says so, had been left out of the run before the deploy for its 18 minutes, as "covered by the Screener's own check", which it is but for this file. (2) The suite grew to 37 files, run one after another, and its limit stayed.
 - **Class:** a check left out because another one seems to hold the same (KS-29); a limit near what the work takes (M1121, the same of the page's suite).
 - **Solution (permanent):** the fingerprint written anew; its step stands in `INDICATOR_BETA_TO_LIVE.md`. The job runs in two halves (`TEST_SHARD`, `apps/screener-table/package.json`). The number means nothing for the figures: the patterns are found as before, and the pattern-worker, locked to `live`, keeps its own name; the beta scans once more where it finds the other name (`pattern_scan.py` `engine_now`).
-- **Seen beside it, another session's and open:** `edge-bff (2/2)` is red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
+- **Seen beside it, another session's (fixed since, M2019):** `edge-bff (2/2)` was red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
 
 ### M1988 — A good strategy was held back by a sentence of the briefing, not by the owner's requirements (found 2027-01-01 in the review of Claude 2; fixed in its text)
 

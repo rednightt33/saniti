@@ -1,6 +1,6 @@
 """Before the deploy of UD1170 (the owner's own ten strategies of HYPE): a copy of the asset-indicator-worker of this commit on the real market. Reads only; prints counts and names, no prices.
 
-1. FIELDS   every condition the AI traders' tables hold (any jsonb of the schema ai_trader): the new engine refuses a field it does not know, so none of them may have one. WRONG names the ones it would refuse.
+1. FIELDS   every condition the AI traders' tables hold (any jsonb of the schema ai_trader but the log of their calls): the new engine refuses a field it does not know, so none of them may have one. WRONG names the ones it would refuse.
 2. ROWS     the 15 rows that stand on the table and the ten new ones, asked every 5 seconds as edge-bff asks, for three minutes: errors, how long an answer takes, the memory of the process.
 3. COUNT    each of the ten on every candle EDGE has (POST /v1/replay, as scripts/strategy/ai_strategy_job.py asks it).
 4. LIMITS   the last days the 5-minute candles reach back: every signal of the 29 rows with its entry and its end, walked through the limits of the Setups account, without and with the ten."""
@@ -33,7 +33,7 @@ def conditions(v):
 
 with psycopg.connect(os.environ['DATABASE_URL'], options='-c default_transaction_read_only=on -c statement_timeout=60000') as c:
     standing = [{'id': s, 'version': v, 'name': t, 'coins': k, 'entry': e, 'hours': h} for s, v, t, k, e, h in c.execute('SELECT setup, version, title, coins, entry, hold_hours FROM edge_bff.strategy_added WHERE removed_at IS NULL ORDER BY setup')]
-    table = c.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'ai_trader' AND data_type = 'jsonb' ORDER BY 1, 2").fetchall()
+    table = c.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'ai_trader' AND data_type = 'jsonb' AND table_name <> 'call' ORDER BY 1, 2").fetchall()
     seen, held = Counter(), {}
     for t, k in table:
         bare = k == 'conditions'
@@ -43,10 +43,13 @@ with psycopg.connect(os.environ['DATABASE_URL'], options='-c default_transaction
 say('FIELDS conditions read', dict(seen), 'different', len(held)); Path('/job/held.json').write_text(json.dumps([[json.loads(k), w] for k, w in held.items()]))
 W = '/job/apps/asset-indicator-worker'; node = ['node', '--experimental-strip-types', '--no-warnings=ExperimentalWarning', '--import', '../backtest-worker/loader/register.mjs']
 Path(W, 'src/held_ok.ts').write_text("""import fs from 'node:fs'; import { alarmOf, KNOWS } from './alarm.ts'; const bad = new Map<string, number>(); let n = 0;
-for (const [c, w] of JSON.parse(fs.readFileSync('/job/held.json', 'utf8'))) { n++; const own = c.than?.setup, a = alarmOf({ id: 'x', tickers: null, timeframe: '1h', match: 'all', conditions: [c], ...(own ? { setup: { conditions: [{ indicator: 'price', output: null, compare: 'value', op: 'above', level: 1 }], within: 3 } } : {}) }); if (typeof a === 'string') { const k = `${w}: ${a.slice(0, 200)}`; bad.set(k, (bad.get(k) ?? 0) + 1) } }
+for (const [c, w] of JSON.parse(fs.readFileSync('/job/held.json', 'utf8'))) { n++; const own = c.than?.setup, a = (() => { try { return alarmOf({ id: 'x', tickers: null, timeframe: '1h', match: 'all', conditions: [c], ...(own ? { setup: { conditions: [{ indicator: 'price', output: null, compare: 'value', op: 'above', level: 1 }], within: 3 } } : {}) }) } catch (e) { return `threw ${(e as Error).message}` } })(); if (typeof a === 'string') { const k = `${w}: ${a.slice(0, 200)}`; bad.set(k, (bad.get(k) ?? 0) + 1) } }
 console.log('FIELDS judged', n, 'knows', KNOWS.length, 'refused', [...bad.values()].reduce((x, y) => x + y, 0)); for (const [k, v] of [...bad].slice(0, 30)) console.log('WRONG', v, k);""")
-for line in subprocess.run([*node, 'src/held_ok.ts'], cwd=W, capture_output=True, text=True).stdout.splitlines():
+told = subprocess.run([*node, 'src/held_ok.ts'], cwd=W, capture_output=True, text=True, timeout=120)
+for line in (told.stdout or told.stderr[-900:]).splitlines():
     say(line)
+if json.loads(Path('/job/params.json').read_text())['only'] == 'fields':
+    print('JOB_DONE'); sys.exit(0)
 
 mine = [{'id': r['setup'], 'version': r['version'], 'name': r['title'], 'coins': r['coins'], 'entry': r['entry'], 'hours': r['hold_hours']} for r in OWN]
 w = subprocess.Popen(['node', '--max-old-space-size=256', '--single-threaded-gc', *node[1:], 'src/server.ts'], cwd=W, env={**{k: v for k, v in os.environ.items() if k != 'DATABASE_URL'}, 'PORT': '8099', 'MALLOC_ARENA_MAX': '2'}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
