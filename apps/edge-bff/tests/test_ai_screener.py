@@ -283,6 +283,19 @@ def test_the_last_conversation_beside_a_chart_is_found_by_its_ticker(app, servic
     assert last('INDY').json()['id'] is None
 
 
+def test_the_days_marked_on_a_chart_are_kept_by_their_names(app, service, store):                # noqa: F811
+    """EXEC UD1164: ten marks and a period go with the question, the answer's days come back with their names, and the same are asked for again."""
+    marks = [{'n': n, 'from': f'2026-12-{k + 1:02d}', 'to': f'2026-12-{k + 1:02d}'} for k, n in enumerate([*(f'S{k}' for k in range(1, 11)), 'B'])]
+    over, on = ','.join(f"{m['n']}={m['from']}..{m['to']}" for m in marks), {'t': 'INDY', 'tf': 'daily', 'marks': marks}
+    service.answers['/v1/ask'] = (200, {'kind': 'stock', 'language': 'id', 'note': '', 'stock': 'INDY', 'part': 'brokers', 'over': over, 'facts': {'brokers': {'marks': marks, 'buy': [{'c': 'NI', 'v': 958.4}]}}}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'siapa yang beli?', 'chat': CHAT, 'on': {**on, 'over': {'t': 'INDY', 'tf': 'daily'}}}, app.h)
+    assert service.calls[-1]['body']['on'] == on
+    kept, = rows(store)
+    assert kept['turns'][0]['over'] == over and kept['turns'][0]['on'] == {'t': 'INDY', 'tf': 'daily'} and '958' not in json.dumps(kept['turns'])
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'INDY', 'part': 'brokers', 'over': over}]}, {})
+    assert app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns'][0]['answer']['over'] == over and service.calls[-1]['body']['turns'][0]['over'] == over
+
+
 def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, store):            # noqa: F811
     """UD989 phase 2: the request of a table and the stocks it names first, never its figures."""
     table = {'shape': 'time', 'figures': [{'i': 'fnet', 'f': 'n1', 'last': 5}], 'count': {'op': 'above', 'v': 0}}
