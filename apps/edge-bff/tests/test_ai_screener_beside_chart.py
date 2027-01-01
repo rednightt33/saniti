@@ -401,7 +401,7 @@ def test_a_question_under_way_is_stopped(chat):
     f.click('.cp .stop')
     assert 'Stopped.' in f.inner_text('.no0') and f.locator('.cp .stop').count() == 0
     ask(f, 'support')
-    # gone back or on from an answer, the history is told of it: it may hold that question all the same (ERRORS M1987)
+    # gone back or on from an answer, the history is told of it: it may hold that question all the same (ERRORS M2012)
     f.locator('.an [data-ra="fork"]').last.click()
     f.locator('.brd').wait_for()
     assert CUTS[-1][1:] == ('branch', {'of': 'support', 'later': [], 'lost': ['lama sekali']})
@@ -651,7 +651,7 @@ def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(ch
     p, f = chat
     f.wait_for_function('window.aiTalk')
     ask(f, 'volume per minggu')
-    # a long part of the question takes two lines in its box, its words never stand over the border (ERRORS M1986)
+    # a long part of the question takes two lines in its box, its words never stand over the border (ERRORS M2011)
     part = f.evaluate("""() => [...document.querySelectorAll('.an .prt')].slice(0, 2).map(e => { const t = [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()) ?? e.firstChild; t.textContent = 'Net buying, % of value (broker ZP, Foreign clients, 23 Sep to 23 Dec 2026, 66 trading days)'; const r = document.createRange(), b = e.getBoundingClientRect(); r.selectNodeContents(e); const w = r.getBoundingClientRect(); return { lines: b.height > 30, in: w.right <= b.right && w.bottom <= b.bottom && w.top >= b.top, page: document.documentElement.scrollWidth <= innerWidth } })""")
     assert part and all(x == {'lines': True, 'in': True, 'page': True} for x in part), part
     row = f.locator('.own tr[data-ms="open"]').nth(1)
@@ -681,6 +681,6 @@ def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(ch
     f.locator('.brd').wait_for()
     f.wait_for_timeout(60)
     assert told(p, 'show')[-1] == lines and CUTS[-1][1:] == ('branch', {'of': 'support AAXX', 'later': ['tandai hari turun'], 'lost': []})
-    assert left()[chat0] == was[chat0] and left()[BRANCH] == {'support AAXX#0': 'o'}, 'how the drawings of the conversation it is from were left stays as it was (ERRORS M1987)'
+    assert left()[chat0] == was[chat0] and left()[BRANCH] == {'support AAXX#0': 'o'}, 'how the drawings of the conversation it is from were left stays as it was (ERRORS M2012)'
     ask(f, 'support ABXX')
     assert SENT[-1]['chat'] == BRANCH and len(SENT[-1]['turns']) == 2

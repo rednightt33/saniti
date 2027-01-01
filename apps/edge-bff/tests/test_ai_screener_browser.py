@@ -332,7 +332,7 @@ def test_an_answer_is_gone_back_to_and_taken_up_again(page):
     page.click('.rn button')
     page.wait_for_function('document.querySelectorAll(".ai-t .me").length === 3')
     assert talk(page) == whole and CUTS[1] == (chat, 'rewind', {'undo': 'ais_' + 'c' * 32}) and page.locator('.rn').count() == 0
-    # while the history is changed nothing is asked: the question waits in its field, and no answer is lost (ERRORS M1987)
+    # while the history is changed nothing is asked: the question waits in its field, and no answer is lost (ERRORS M2012)
     first.locator('[data-ra="back"]').click()
     page.locator('.rn').wait_for()
     held = []

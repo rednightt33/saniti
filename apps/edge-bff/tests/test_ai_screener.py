@@ -414,7 +414,7 @@ def test_a_conversation_goes_back_to_an_answer_or_branches_from_it(app, service,
 
 
 def test_a_rewind_knows_what_the_page_has_no_answer_of_and_what_the_history_no_longer_holds(app, service, store):        # noqa: F811
-    """ERRORS M1987: a question that was stopped is written down all the same and goes with the others; of a long conversation the history holds the last 40, and of one deleted and asked on in what came after it."""
+    """ERRORS M2012: a question that was stopped is written down all the same and goes with the others; of a long conversation the history holds the last 40, and of one deleted and asked on in what came after it."""
     service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
     say = lambda *qs, chat=CHAT: [call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': chat}, app.h) for q in qs]           # noqa: E731
     H, kept = ai_screener.BASE + '/history', lambda i=CHAT: next(([t['q'] for t in r['turns']] for r in rows(store) if r['history_id'] == i and not r['removed_at']), None)
@@ -440,7 +440,7 @@ def test_a_rewind_knows_what_the_page_has_no_answer_of_and_what_the_history_no_l
 
 
 def test_undo_waits_for_a_question_another_tab_is_writing_down(app, service, store):            # noqa: F811
-    """ERRORS M1987: it looked at the conversation and wrote over it in two steps."""
+    """ERRORS M2012: it looked at the conversation and wrote over it in two steps."""
     service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
     for q in ('satu', 'dua'):
         call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': CHAT}, app.h)

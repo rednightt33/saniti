@@ -4527,24 +4527,24 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
 | `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
 | `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | beta | M1973 | 0 |
-| `review_20270101/1` | A stretch of time of a figure without a choice of one day | `135712449` | branch | M1987 | 0 |
-| `review_20270101/2` | How many days a week, opened | `135712449` | branch | M1987 | 0 |
-| `review_20270101/3` | The change of the price by the week, opened | `135712449` | branch | M1987 | 0 |
-| `review_20270101/4` | The types of broker by name | `135712449` | branch | M1987 | 0 |
-| `review_20270101/5` | Two stocks named | `135712449` | branch | M1987 | 0 |
-| `review_20270101/6` | A year on other candles | `135712449` | branch | M1987 | 0 |
-| `review_20270101/7` | A request kept from before | `135712449` | branch | M1987 | 0 |
-| `review_20270101/8` | Brokers over the days of the figure | `135712449` | branch | M1987 | 0 |
-| `review_20270101/9` | A short stretch and what it means | `135712449` | branch | M1987 | 0 |
-| `review_20270101/10` | Two things explained at once | `135712449` | branch | M1987 | 0 |
-| `review_20270101/11` | Rewind and Branch after a question that was stopped | `135712449` | branch | M1987 | 0 |
-| `review_20270101/12` | A question sent while Undo is under way | `135712449` | branch | M1987 | 0 |
-| `review_20270101/13` | The drawings of the conversation a branch is from | `135712449` | branch | M1987 | 0 |
-| `review_20270101/14` | A conversation longer than the history holds | `135712449` | branch | M1987 | 0 |
-| `review_20270101/15` | A split on a day without trade | `135712449` | branch | M1987 | 0 |
-| `review_20270101/16` | Undo beside another tab | `135712449` | branch | M1987 | 0 |
-| `agent_20270101-six/M1985` | Two days written in a condition | `14777afb6` | branch | M1985 | 0 |
-| `agent_20270101-six/M1986` | The words of a part stand over the border of its box | `14777afb6`, `9b956e183` | branch | M1986 | 0 |
+| `review_20270101/1` | A stretch of time of a figure without a choice of one day | `135712449` | branch | M2012 | 0 |
+| `review_20270101/2` | How many days a week, opened | `135712449` | branch | M2012 | 0 |
+| `review_20270101/3` | The change of the price by the week, opened | `135712449` | branch | M2012 | 0 |
+| `review_20270101/4` | The types of broker by name | `135712449` | branch | M2012 | 0 |
+| `review_20270101/5` | Two stocks named | `135712449` | branch | M2012 | 0 |
+| `review_20270101/6` | A year on other candles | `135712449` | branch | M2012 | 0 |
+| `review_20270101/7` | A request kept from before | `135712449` | branch | M2012 | 0 |
+| `review_20270101/8` | Brokers over the days of the figure | `135712449` | branch | M2012 | 0 |
+| `review_20270101/9` | A short stretch and what it means | `135712449` | branch | M2012 | 0 |
+| `review_20270101/10` | Two things explained at once | `135712449` | branch | M2012 | 0 |
+| `review_20270101/11` | Rewind and Branch after a question that was stopped | `135712449` | branch | M2012 | 0 |
+| `review_20270101/12` | A question sent while Undo is under way | `135712449` | branch | M2012 | 0 |
+| `review_20270101/13` | The drawings of the conversation a branch is from | `135712449` | branch | M2012 | 0 |
+| `review_20270101/14` | A conversation longer than the history holds | `135712449` | branch | M2012 | 0 |
+| `review_20270101/15` | A split on a day without trade | `135712449` | branch | M2012 | 0 |
+| `review_20270101/16` | Undo beside another tab | `135712449` | branch | M2012 | 0 |
+| `agent_20270101-six/M2010` | Two days written in a condition | `14777afb6` | branch | M2010 | 0 |
+| `agent_20270101-six/M2011` | The words of a part stand over the border of its box | `14777afb6`, `9b956e183` | branch | M2011 | 0 |
 | `user_20270101-pictures/M1975` | A stretch of time over a chart | `9cda9bc6d`, `f5ac75c96` | beta | M1975 | 0 |
 | `user_20270101-pictures/M1976` | A week of net buying, and "weekly" of a broker | `9cda9bc6d` | beta | M1976 | 0 |
 | `user_20270101-pictures/M1978` | A question after an answer | `9cda9bc6d` | beta | M1978 | 0 |

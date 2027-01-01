@@ -29660,7 +29660,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M1987 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449`, on the branch, not deployed; tested by its author only)
+### M2012 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449`, on the branch, not deployed; tested by its author only)
 
 None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code.
 
@@ -29672,7 +29672,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 | 4 | Brokers of the type Mixed or Niche were told as "broker ritel" | two types written by hand where the catalog has four | the one list of types (`CLASS`, `TYPE`) |
 | 5 | "untuk BBCA dan BMRI apa artinya" was told of the stock above | the stock above stood in wherever not exactly one was named | it stands in only where none is named |
 | 6 | "dalam setahun terakhir" of 1h candles was two months, of weekly ones five years | a year counted as 250 candles | a year by the date |
-| 7 | A chat with a stretch written in a condition before M1985 took no further question | `measureOf` refuses such a request, and the earlier turns go through it | `measureKept`: of a request that was kept the two days are its stretch; of one that cannot be read the next question is answered all the same |
+| 7 | A chat with a stretch written in a condition before M2010 took no further question | `measureOf` refuses such a request, and the earlier turns go through it | `measureKept`: of a request that was kept the two days are its stretch; of one that cannot be read the next question is answered all the same |
 | 8 | A week of a figure of 20 days, net sold, opened to buyers alone | the brokers were added up over the week, the figure is of the days before it too | over the figure's own days, and the line says which |
 | 9 | After an answer of two weeks the explanation had nothing of the stock again (M1978) | under 20 days nothing was said, and the example of before was gone | a stretch that short is told among the days of a year |
 | 10 | Two things asked about at once stood without their names | the page's new drawing left the names out | each under its name |
@@ -29688,7 +29688,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/inside.test.ts` (the days of a week of price, value and change against the closes, how often, 20 days, a split on a day without trade, the four types, a short stretch, 1h and weekly candles, two stocks), `tests/whole.test.ts` (`FL23` with a stretch as last, average, highest and when; a request kept from before, opened again, sent by a page, asked on from), `tests/test_ai_screener.py` (stopped questions, over 40, deleted and asked on in, Undo beside another tab's writing), the browser tests of both chats.
 - **Lesson:** a part that is opened is held beside the row it opens from, for every kind of thing a row can say, before it is shown.
 
-### M1986 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
+### M2011 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.
 - **Verified root cause (measured):** the boxes of the calculator's parts were of one fixed height with no line break allowed (`.uc.prt`), and their width ends at the card's; the longest names are longer than that. The boxes of a list's conditions wrap.
@@ -29696,7 +29696,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Solution, layer: the style of the part** (`page.css`, `beside-look.ts`): a least height and a line break, so a long part takes two lines; a short one looks as before. PERMANENT.
 - **Tested on:** every part of five answers at 315 and 430 px: the words lie inside the box; `test_ai_screener_beside_chart.py` with a name of 90 letters.
 
-### M1985 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, on the branch, not deployed; tested by its author only)
+### M2010 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** "24 kali ZP, BK dan RX (asing) beli bersih sejak 2025, total 49 hari", where three months were asked for, 47 seconds after the question; and the days were of net buying over 5 days, not of a day.
 - **Verified root cause (the answer's own request, and a test that fails without the fix):** the model wrote the three months as `dates` in every condition, beside `window=1 day`. A list adds such a stretch up as one figure, so the reader refuses a window beside dates; the model's second answer left the window out (the usual 5 days then), and the calculator, which tells every day by itself, never looks at a condition's dates.
