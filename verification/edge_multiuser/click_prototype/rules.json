@@ -177,7 +177,8 @@
     ".tk-eye svg",
     "#res tbody :is(input,.ckb)",
     "#det .dt-f button",
-    "[data-a=hdone]"
+    "[data-a=hdone]",
+    "#pop .m-cols .menu-item"
    ],
    "free_at": [
     ".f-presets",
@@ -189,7 +190,10 @@
     "#condList .none button",
     "#det [data-a=closed]",
     "#res tbody tr",
-    "#res th .hv"
+    "#res th .hv",
+    "#res th .hs",
+    "#rft [data-a=clearsort]",
+    "#rsh .co"
    ]
   },
   "radar": {
@@ -284,7 +288,8 @@
     ".tk-eye svg",
     "#res tbody :is(input,.ckb)",
     "#det .dt-f button",
-    "[data-a=hdone]"
+    "[data-a=hdone]",
+    "#pop .m-cols .menu-item"
    ],
    "free_at": [
     ".f-presets",
@@ -296,7 +301,10 @@
     "#condList .none button",
     "#det [data-a=closed]",
     "#res tbody tr",
-    "#res th .hv"
+    "#res th .hv",
+    "#res th .hs",
+    "#rft [data-a=clearsort]",
+    "#rsh .co"
    ]
   },
   "radar": {
