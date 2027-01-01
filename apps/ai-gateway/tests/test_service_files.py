@@ -100,4 +100,6 @@ def test_the_five_texts_speak_of_tools_that_exist():
         # the user 2027-01-01 ("ok A"): what an AI adds of its own holds no launch back; its right to hold one it doubts is the user's too (2026-12-29: "Kalau kondisinya masih ragu ya jangan dijalankan")
         assert all(w in t for w in ('Jangan menambah syarat sendiri di atas syarat pemilik', 'menunggu sejumlah sinyal baru', 'membelah hasil menurut waktu', 'profit factor 1,3, kekuatan bukti 3', 'Bila masih ragu boleh ditahan, dengan alasan dan angkanya')) and 'masih ragu, jangan' not in t
         assert ('TINJAUAN SEKALI (1 JANUARI 2027)' in t) == (n in ONCE) and len(t.encode()) <= MOST_BYTES, (n, len(t.encode()))
+    # the user 2027-01-01 ("Ok"): momentum is what Claude 2 begins from and no fence, for a good strategy against the push met the owner's figures and was held back by these words alone
+    assert 'Momentum adalah fokus utama riset Anda, bukan pagar.' in texts[1] and 'replaces the general instruction' not in texts[1] and 'This applies to new research' not in texts[1]
     assert len(set(texts)) == 10

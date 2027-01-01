@@ -87255,6 +87255,31 @@
    "from": "fix"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/watchlist-phone-list",
+   "finding_id": "watchlist-phone-list",
+   "title": "The Watchlist on a phone is a compact list",
+   "finding": "On a phone: a line a stock, its figures from below at a press, sort, filter, add, remove with Undo, lists under the three dots; the desktop's page as before.",
+   "fix_commits": [
+    "562982626"
+   ],
+   "fix_note": "EXEC EXEC-MOBILE-LOOK, Watchlist di HP",
+   "author_test": "By its author only: verification/mobile_look/watchlist_check.mjs; no real phone.",
+   "recheck_action": "On a phone or a browser of its size, with lists of your own of 0, 1, 10 and 50 stocks: is every stock a line, does each press do what it says (open, sort twice, filter, remove and Undo, new, rename, delete), and is the desktop's page as it was?",
+   "evidence": "EXEC.md EXEC-MOBILE-LOOK"
+  },
+  {
    "key": "errors/M1987",
    "finding_id": "M1987",
    "title": "A level of Breakout Quality was drawn from a later candle than the swing it stands on",

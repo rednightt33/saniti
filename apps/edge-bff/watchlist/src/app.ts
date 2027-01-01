@@ -7,6 +7,7 @@ import { ownDays, ownDaysTip, ownPeriodIn } from '../../shared/own-days.ts';
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
 import { ownHead } from '../../shared/phone-own-head.ts';
+import { closeSheet, phoneSheet, SHEET_ICON } from '../../shared/phone-sheet.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
 import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (decision 1A)
 import { evenTable, type Side } from '../../shared/table-fit.ts';   // UD540 A: equal column gaps (T1)
@@ -213,9 +214,9 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   function liveChanged() {
     const l = L(), sig = sigOf(l);
     if (!l || sig === liveSig) return;
-    if (st.view === 'table' && TSORT.some(k => k.k === 'last' || k.k === 'r1d')) { if (!MENU && !DLG) render(); return }
+    if ((st.view === 'table' || onPhone()) && TSORT.some(k => k.k === 'last' || k.k === 'r1d')) { if (!MENU && !DLG) render(); return }
     for (const t of tk(l)) {
-      const x = S(t), at = PAGE.querySelectorAll<HTMLElement>(`[data-t="${CSS.escape(t)}"] [data-px]`);
+      const x = S(t), at = document.querySelectorAll<HTMLElement>(`[data-t="${CSS.escape(t)}"] [data-px]`);      // the page's, and those of a stock open from below
       at.forEach(el => {
         if (el.dataset.px === 'last') el.textContent = price(x.last);
         else { el.textContent = M.fPct(x.r1d) || (el.tagName === 'TD' ? '—' : ''); el.className = el.tagName === 'TD' ? (x.r1d == null ? 'miss' : cls(x.r1d)) : `chg ${cls(x.r1d)}` }
@@ -225,13 +226,56 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     liveSig = sig;
   }
 
+  /* ---------- a phone (EXEC-MOBILE-LOOK, the user 2027-01-01: "di cards scroll down-nya mesti panjang dan tidak bisa begitu langsung klik watchlist langsung tahu
+     saham-saham yang ada di watchlist-nya"; five ways shown, "pakai daftar ringkas, syaratnya ok"): one line of 56 px a stock, its figures from below at a press ---------- */
+  const onPhone = () => document.documentElement.dataset.head === 'bar';
+  const keyName = (k: string) => ({ t: 'Stock', last: 'Last', r1d: '1D', r1m: '1M' } as Record<string, string>)[k] ?? INFO(k).short;
+  function phoneTop(l: WList) {
+    const n = Number(FILT.radar) + Number(FILT.ev), k = TSORT[0]?.k;
+    return `<div class="wlh" data-page-head><p>One line per stock: its ${F.dates.length}-session line, price and 1D; press one for its indicators.</p><span class="pills">${pills()}</span></div>` +
+      `<div class="bar1 wbar"><div class="tabs" role="tablist" aria-label="Watchlists">${LISTS.map(x => `<button role="tab" aria-selected="${x.id === l.id}" class="${x.id === l.id ? 'on' : ''}" data-act="list" data-id="${esc(x.id)}">${esc(x.name)}<span class="cnt">${x.tickers.length}</span></button>`).join('')}</div>` +
+      `<button class="pic" data-act="open-add" aria-label="Add stocks to ${esc(l.name)}">${ic('plus')}</button><button class="pic" data-act="list-menu" aria-label="Lists: new, rename, delete" aria-haspopup="menu">${ic('more')}</button></div>` +
+      `<div class="ptl"><button class="btn sm" data-act="p-sort" aria-haspopup="dialog">${k ? `Sort <b>${esc(keyName(k))} ${sortMark(TSORT.slice(0, 1), k)}</b>` : '<b>List order</b>'}${SHEET_ICON.down}</button>` +
+      `<button class="btn sm${n ? ' set' : ''}" data-act="p-filter" aria-haspopup="dialog">Filter${n ? ` <b>${filtered(l).length} of ${tk(l).length}</b>` : ''}</button><button class="btn sm" data-act="open-ind" ${FILE_ERR ? 'disabled' : ''}>Indicators <b>${ind(l).length}</b></button></div>`;
+  }
+  const chgHtml = (s: M.Stock) => `<span class="chg ${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d) || ''}</span>`;
+  function phoneList(l: WList) {
+    const k = TSORT[0]?.k ?? '', own = k && !['t', 'last', 'r1d'].includes(k);       // ordered by a figure the line has not: it says that one
+    const rows = M.sortView(filtered(l).map(S), TSORT, F).map(s => {
+      const x = own && k !== 'r1m' ? M.indVal(F, INFO(k), s) : null, fig = k === 'r1m' ? `<span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span>` : x ? `<span class="${x.k}">${esc(x.v)}</span>` : '';
+      return `<button type="button" class="wr${FLASH === s.t ? ' enter' : ''}" data-act="p-open" data-t="${esc(s.t)}" aria-haspopup="dialog">${logo(s.t, 28)}<span class="id"><b>${esc(s.t)}${s.rd.length ? '<i class="wd" role="img" aria-label="in Radar"></i>' : ''}${s.ev.length ? '<i class="wd ev" role="img" aria-label="corporate action"></i>' : ''}</b><span>${esc(s.n.replace(/^PT /, '').replace(/ Tbk\.?$/, ''))}</span></span>` +
+        `${M.spark(s.trend, 64, 26) ?? ''}<span class="fg"><b data-px="last">${price(s.last)}</b>${fig ? fig : chgHtml(s)}</span></button>`;
+    }).join('');
+    const empty = tk(l).length ? noMatch(l) : `<strong>${esc(l.name)} is empty</strong><button class="btn primary" data-act="open-add">${ic('plus')}Add stock</button>`;
+    return `<div class="wrs">${rows || `<div class="empty emptyc">${empty}</div>`}</div>${rows ? `<div class="pft">${HAS_RADAR ? '<span><i class="wd"></i>Radar</span>' : ''}<span><i class="wd ev"></i>Corporate action</span>${Number.isFinite(LIM.tickers) ? `<span>${tk(l).length} of ${LIM.tickers} stocks</span>` : ''}</div>` : ''}`;
+  }
+  /** a stock's figures from below: what its card says, every indicator of the list */
+  function openStock(t: string) {
+    const l = L(), s = S(t), ks = ind(l), eb = M.eventBadge(s);
+    phoneSheet({ title: t, body: at => {
+      at.innerHTML = `<div class="wst" data-t="${esc(t)}"><p class="nm">${esc(s.n)}</p><div class="px"><b data-px="last">${price(s.last)}</b>${chgHtml(s)}<span class="m1">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>${M.spark(s.trend, 300, 72, true) || '<div class="nospark">No price line</div>'}` +
+        `<dl>${ks.map(k => { const x = M.indVal(F, INFO(k), s); return `<div><dt>${esc(INFO(k).short)}</dt><dd class="${x.k}${x.na ? ' na' : ''}">${esc(x.v)}</dd></div>` }).join('')}</dl>${ks.some(k => M.brokerDated(INFO(k))) ? `<p class="fnote">Foreign flow as of ${BD}</p>` : ''}` +
+        `${eb ? `<h4>Corporate actions</h4>${eb.all.map(e => `<p>${esc(e)}</p>`).join('')}` : ''}${s.rd.length ? `<h4>Radar, ${RD}</h4>${s.rd.map(f => `<p><b>${esc(f)}</b> ${esc(RN[f] || '')}</p>`).join('')}<button type="button" class="lnk" data-act="radar" data-t="${esc(t)}">Open Radar</button>` : ''}</div>`;
+    }, foot: at => { at.innerHTML = `<button type="button" class="ps-btn rm" data-act="remove" data-t="${esc(t)}">Remove from list</button><button type="button" class="ps-btn pri" data-act="detail" data-t="${esc(t)}">${ic('terminal')}Open in Terminal</button>` } });
+  }
+  const lines = (at: HTMLElement, xs: { t: string; on: boolean; go: () => void }[]) => at.append(...xs.map(x => { const b = document.createElement('button'); b.type = 'button'; b.className = `ps-li${x.on ? ' on' : ''}`; b.setAttribute('aria-pressed', String(x.on)); b.textContent = x.t; b.onclick = x.go; return b }));
+  /** the order: a key pressed again turns round */
+  const openSort = () => phoneSheet({ title: 'Sort', body: (at, close) => { const c = TSORT[0], set = (x: SortKey[]) => { close(); TSORT = x; render() };
+    lines(at, [{ t: 'List order', on: !c, go: () => set([]) }, ...['t', 'last', 'r1d', 'r1m', ...ind(L())].map(k => ({ t: `${keyName(k)}${c?.k === k ? ` ${sortMark([c], k)}` : ''}`, on: c?.k === k, go: () => set([{ k, dir: c?.k === k ? (-c.dir as 1 | -1) : k === 't' ? 1 : -1 }]) }))]) } });
+  const openFilter = () => phoneSheet({ title: 'Filter', body: (at, close) => { const set = (k: 'radar' | 'ev') => { close(); FILT[k] = !FILT[k]; render() };
+    lines(at, [...(HAS_RADAR ? [{ t: `In Radar, ${RD}`, on: FILT.radar, go: () => set('radar') }] : []), { t: `Corporate action in the next ${F.event_days} days`, on: FILT.ev, go: () => set('ev') }]) } });
+  let wasPhone = onPhone();
+  new MutationObserver(() => { if (onPhone() === wasPhone) return; wasPhone = onPhone(); closeSheet(); if (F && LISTS.length) render() }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-head'] });
+
   function render() {
     closeMenu(); hideTip();
     if (!L()) st.active = LISTS[0]?.id || '';
     const l = L();
     PAGE.removeAttribute('aria-busy');
     const warn = FILE_ERR ? `<div class="card fileerr" role="status"><strong>Figures unavailable</strong><span>${esc(FILE_ERR)}</span><button class="btn sm" data-act="retry-file">Try again</button></div>` : '';
-    PAGE.innerHTML = head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l)); tellHead();
+    const side = PAGE.querySelector('.wbar .tabs')?.scrollLeft ?? 0, ph = onPhone(); PAGE.classList.toggle('wl-phone', ph);
+    PAGE.innerHTML = ph ? phoneTop(l) + warn + phoneList(l) : head(l) + warn + bar(l) + (st.view === 'cards' ? cardsView(l) : tableView(l)); tellHead();
+    if (ph) { const box = PAGE.querySelector<HTMLElement>('.wbar .tabs')!, on = box.querySelector<HTMLElement>('.on')!; box.scrollLeft = Math.max(on.offsetLeft + on.offsetWidth - box.clientWidth, Math.min(side, on.offsetLeft)) }
     evenCols();
     liveSig = sigOf(l); syncQuotes(l);
     if (FLASH) { const el = PAGE.querySelector(`[data-t="${CSS.escape(FLASH)}"]`); if (el && !reduceMotion()) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); FLASH = null }
@@ -247,7 +291,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   function openMenu(btn: HTMLElement, items: [string, string, string?][]) {
     closeMenu();
     const r = btn.getBoundingClientRect(), m = document.createElement('div') as Menu;
-    m.className = 'pop wlmenu'; m.setAttribute('role', 'menu');
+    m.className = `pop wlmenu${onPhone() ? ' pf-win' : ''}`; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', btn.getAttribute('aria-label')?.split(':')[0] || 'Choose');
     m.innerHTML = items.map(([act, label, attrs]) => label === '-' ? '<div class="msep"></div>' : `<button class="menu-item${/data-danger/.test(attrs || '') ? ' danger' : ''}" role="menuitem" data-act="${act}" ${attrs || ''}>${label}</button>`).join('');
     document.body.appendChild(m);
     const w = m.offsetWidth, h = m.offsetHeight;
@@ -605,11 +649,14 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       case 'tsort': { const k = b.dataset.k!; TSORT = sortClick(TSORT, k, k === 't'); render(); PAGE.querySelector<HTMLElement>(`th[data-k="${CSS.escape(k)}"]`)?.focus(); break }
       case 'tsort-reset': TSORT = []; render(); PAGE.querySelector<HTMLElement>('th[data-act="tsort"]')?.focus(); break;
       case 'open-add': openAdd(); break;
-      case 'open-new': openNew(); break;
+      case 'open-new': closeMenuOf(); openNew(); break;
       case 'open-ind': openInd(); break;
       case 'close': closeDialog(); break;
-      case 'detail': closeMenuOf(); openTerminal(t); break;
-      case 'radar': hideTip(); openRadar(); break;
+      case 'p-open': openStock(t); break;
+      case 'p-sort': openSort(); break;
+      case 'p-filter': openFilter(); break;
+      case 'detail': closeMenuOf(); closeSheet(); openTerminal(t); break;
+      case 'radar': hideTip(); closeSheet(); openRadar(); break;
       case 'menu': {
         if (MENU && MENU._for === b) { closeMenuOf(); break }
         const l = L();
@@ -619,7 +666,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       case 'list-menu': {
         if (MENU && MENU._for === b) { closeMenuOf(); break }
         const l = L(), last = LISTS.length <= 1;
-        openMenu(b, [['rename', `Rename ${esc(l.name)}`, `data-id="${esc(l.id)}"`], ['', '-'],
+        openMenu(b, [...(onPhone() ? [['open-new', `${ic('plus')}New list`, LISTS.length >= LIM.lists ? 'disabled' : '']] as [string, string, string][] : []), ['rename', `Rename ${esc(l.name)}`, `data-id="${esc(l.id)}"`], ['', '-'],
           ['del-list', last ? `Delete ${esc(l.name)} <span class="muted" style="margin-left:auto;padding-left:var(--s-6);font-size:var(--fs-xs)">last list</span>` : `Delete ${esc(l.name)}`, `data-id="${esc(l.id)}" ${last ? 'disabled' : 'data-danger'}`]]);
         break;
       }
@@ -627,7 +674,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       case 'rn-go': void renameGo(b.dataset.id!); break;
       case 'del-list': closeMenuOf(); openDelList(b.dataset.id!); break;
       case 'del-list-go': void delListGo(b); break;
-      case 'remove': closeMenuOf(); removeStock(t); break;
+      case 'remove': closeMenuOf(); closeSheet(); removeStock(t); break;
       case 'undo': { const u = TOAST._undo; TOAST._undo = null; TOAST.classList.remove('show'); u?.(); break }
       case 'ad-one': void adAdd([t]); break;
       case 'ad-many': void adMany(); break;

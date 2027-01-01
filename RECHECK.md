@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 329 item
+## Fitur baru menunggu cek pertama: 330 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -354,6 +354,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/ai-screener-rows-open` | A row of the calculator opens to its days and its brokers, and a figure is told of one stock first (the user 2027-01-01: "4 kalau bisa langsung di keluarin aja dengan cara klik", "Pasang & bangun mockup") | `14777afb6` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/ai-screener-rewind-branch` | Rewind and Branch under every answer (the user: "opsi to rewind chat and create branch maybe?", "Pasang & bangun mockup" 2027-01-01) | `14777afb6` | beta |
+| EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
 ## Menunggu uji ulang: 1988 item
 
@@ -4589,9 +4590,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 329 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 330 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3184** |
+| **Total** | | **3185** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
