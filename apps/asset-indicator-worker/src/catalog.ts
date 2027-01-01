@@ -67,6 +67,7 @@ function ownOf(r: any, outs: readonly Out[]): string | undefined {
 }
 const defaults = (r: any): Record<string, unknown> => ({ ...(DEFAULTS[r.key] ?? {}), ...Object.fromEntries((r.params ?? []).filter((q: any) => q.type !== 'fixed' && q.def !== undefined).map((q: any) => [q.k, q.def])), ...READ_AS[r.key] });
 function item(r: any, source: Item['source']): Item {
+  if (source === 'price') r = { ...r, params: (r.params ?? []).filter((q: any) => !q.drawn) };      // how it is drawn on a chart is no setting of a figure
   const settings = source === 'price' ? readParams(r.key, r.params ?? []) : r.params ?? [], one = settings.find((q: any) => q.k === 'timeframe');
   const outs: Out[] = [];
   for (const o of r.outs) {

@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "a2efdf401e7095fdd8386e7c25dba3b71fa52d7a",
-  "recorded_on": "9a80f6150837d60747b68c9e6459b318ca373350",
-  "recorded_at": "2026-12-27",
-  "engine_version": "5a6ef682e3e34412",
-  "base_engine_version": "37d2b15311fcce8d",
-  "registry_version": "4d0c6c01cf368c19",
+  "base_commit": "9d6688234bb4e1621f04c8df9c759d164abb5430",
+  "recorded_on": "78fe387e081e0b18fbfd5aeef0a28475f45507b6",
+  "recorded_at": "2027-01-01",
+  "engine_version": "b31c32d779fc03c2",
+  "base_engine_version": "f5618351c823f139",
+  "registry_version": "67cb994043210773",
   "base_registry_version": "4d0c6c01cf368c19",
-  "screener_tree": "d061837d2f7f87eb152347985cb44fe49c67dd8e5e42543f512c98d46d36e8a8",
+  "screener_tree": "48d022fe555f4adef0819ae4bc04ef96a4b3355d0a90074e09fae2b8263ec301",
   "screener_files": 28,
   "exec": {
-    "section": "EXEC-LIVE-PARITY",
-    "decision": "B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang.",
-    "date": "2026-12-27"
+    "section": "EXEC-MU-ACCOUNTS",
+    "decision": "V3 sudah OK",
+    "date": "2027-01-01"
   },
-  "note": "the words of I67's tests, the sessions of each output of a Flow indicator (ERRORS M1493), a baseline fitted by the output that reads the most (M636)"
+  "note": "EDGE Price Structure V3 (I69), on the beta alone (EXEC UD1160): a new indicator of the prices, its row, its levels for a stop, and the drawing settings kept out of the Backtest's form"
 }

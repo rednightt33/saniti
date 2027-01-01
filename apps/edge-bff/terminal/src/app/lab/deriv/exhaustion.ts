@@ -16,6 +16,9 @@
    read as "no exhaustion" (the check of 2026-12-30, ERRORS M1824). */
 import type { absorbed, Col, ContractBars, measure, rolled } from './formulas';
 import type { Params } from '../../../calc/indicators';
+import { count, markOf } from '../../../calc/breakoutRule';
+
+export { count, markOf };
 
 /** what it takes from formulas.ts, handed over by it: that module registers this one, so it cannot be imported back */
 export interface Tools { absorbed: typeof absorbed; measure: typeof measure; rolled: typeof rolled }
@@ -27,11 +30,9 @@ export const EXHAUSTION_OUTS = ['buy', 'sell', 'up', 'lo', 'r0', 'r1', 'r2', 'r3
 export const asked = (p: Params, on: readonly string[] = ON): number => on.filter(k => p[k] !== false).length;
 /** how many of them can be told, `bits` the ones that cannot */
 export const toldOf = (bits: number, p: Params, on: readonly string[] = ON): number => { let k = asked(p, on); for (; bits; bits &= bits - 1) k--; return k };
-export const markOf = (p: Params): number => Math.max(1, Math.floor(+p.mark || 3));
 
 /** a sign on each candle: 1 there, 0 not there, -1 cannot be told */
 export type Told = Int8Array;
-export const count = (v: unknown, or: number, least: number) => Math.max(least, Math.floor(Number.isFinite(+(v as number)) ? +(v as number) : or));
 /** there for `m` candles from one that has it; cannot be told where none of them is known to have it and one of them cannot be told */
 export function lately(v: Told, m: number): Told { let last = -m, gap = -m; return v.map((x, i) => { if (x === 1) last = i; else if (x < 0) gap = i; return i - last < m ? 1 : i - gap < m ? -1 : 0 }) }
 /** a price is this far when it is so but for the rounding of the sums: a cheap coin's price stands at exactly two deviations now and then */

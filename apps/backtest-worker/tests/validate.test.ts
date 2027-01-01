@@ -31,7 +31,7 @@ const codeOf = (f: () => unknown) => { try { f() } catch (e) { if (e instanceof 
     crosses the price over its first output). The value stands in for the page's median of the output. */
 function regCard(id: string): RegCard {
   const r = (IND_REG as any[]).find(x => x.id === id);
-  const p = Object.fromEntries(r.params.filter((x: any) => x.type !== 'fixed').map((x: any) => [x.k, x.def ?? (x.type === 'boolean' ? false : x.type === 'enum' ? (x.opts || [''])[0] : '')]));
+  const p = Object.fromEntries(r.params.filter((x: any) => x.type !== 'fixed' && !x.drawn).map((x: any) => [x.k, x.def ?? (x.type === 'boolean' ? false : x.type === 'enum' ? (x.opts || [''])[0] : '')]));
   const out = r.outs[0].k;
   const cid = `r${id.toLowerCase()}`;                                // a page id: 1-6 base-36 digits (validate.ts CONDITION_ID)
   return r.zone === 'panel' ? { id: cid, type: 'reg', on: true, ind: id, p, lhs: { t: 'out', o: out }, op: 'gt', rhs: { t: 'val', v: 1 } }

@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-01 — EDGE Price Structure V3 for shares, coins and IHSG: the chart, its alerts and the new Screener (EXEC UD1160; ERRORS M1987); `screener-table-beta` `d70de7d9`, `edge-bff` `5ceed91e` and `alert-worker` `bd71bfd2`, on `167747398`
+
+- **The user's go:** "Ok", to "Boleh saya pasang Price Structure V3 ke beta sekarang?". The question also named the workers of the Backtest and the old Screener: they stand still since 2026-12-28 (UD974, "Matikan keduanya") and were left alone; the user was told.
+- **Sync:** `main` `2eff53ae1` merged before the upload (the rows that open of the AI Screener, EDGE on a phone); nothing building or waiting.
+- **1. `screener-table-beta` `d70de7d9`** (CLI upload of `91d4c7f16`; it was `702f83ae`) SUCCESS, listening 09:05:54 UTC with the table it had; every figure worked out again, 865 stocks in 11 minutes 42 (`2026-12-30-cfa11e3f8054`, 24,196 series, 790 MB, engine `05b52a2ad93de247`), in use 09:18:00. **2. `main` `2eff53ae1` to `167747398`: `edge-bff` `5ceed91e`** (it was on `441115fdb`) SUCCESS, `/version` read back, `/ready` 200; `screener-worker` built nothing. **3. `alert-worker` `bd71bfd2`** (pinned to `167747398`; it was `00e3916b` on `61e2fb83b`) SUCCESS 09:10 UTC, the beta's one alert read as before. The live site's pages (`f2f7c047d`), `screener-table`, `pattern-worker` and `broker-pnl-worker` were not touched; `alert-worker` serves both sites, and the live site has no alert.
+- **Before it:** the Terminal's suite 2,926, all 31 paths of `derivatives_check`, `look_check11` and `ticker_switch_check`, the old Screener's suite with both registries built again and equal, the look-ahead gate, the new Screener's 37 files, the alert engine's; the pictures the mock-up's to the pixel. One test of the Backtest worker's memory (M463) is red in the container it was run in, on the code before V3 too.
+- **Read back from the beta's Screener:** the structure of ANTM and TLKM mixed on 30 December, of BBRI and BBCA not, as the chart's own formula says of the same prices; a retest that held on 15 minutes: HRTA, 5 candles before the close. No question to a model.
+- **Way back:** `702f83ae`, the commit `441115fdb` for the page, and `61e2fb83b` for the alerts.
+
 ## 2027-01-01 — AI Screener: rows that open, "untuk ARTO apa artinya", Rewind and Branch, and a stretch of time written in a condition (EXEC UD1159, UD1150; ERRORS M2010 to M2012); `screener-table-beta` `702f83ae`, `edge-bff` `66ba08ed` on `441115fdb`
 
 - **The user's go:** "Perbaiki & pasang", to "Boleh saya perbaiki 16 temuan ini, tes, lalu pasang ke beta bersama kedua mockup?".

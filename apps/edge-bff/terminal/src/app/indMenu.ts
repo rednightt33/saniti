@@ -132,7 +132,7 @@ function visibleAll(items: MenuItem[], group: string, query: string, favs: Set<s
     option label, a list of every option "All", a token default its plain words */
 export function defaultsText(id: string, indReg: any[], flowReg: { indicators: any[] }): string {
   const tech = indReg.find(r => r.id === id);
-  if (tech) return readParams(tech.key, tech.params || []).filter((q: any) => q.type !== 'fixed').map((q: any) => `${q.label} ${Array.isArray(q.def) ? q.def.join(', ') : q.def}`).join(' · ');
+  if (tech) return readParams(tech.key, tech.params || []).filter((q: any) => q.type !== 'fixed' && !q.drawn).map((q: any) => `${q.label} ${Array.isArray(q.def) ? q.def.join(', ') : q.def}`).join(' · ');
   const flow = flowReg.indicators.find(r => r.id === id);
   if (!flow) return '';
   return (flow.params || []).filter((q: any) => q.kind !== 'fixed' && q.default !== undefined && q.default !== '' && q.default !== '-').map((q: any) => {

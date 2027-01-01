@@ -121,7 +121,8 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    outputs, two colours with `color2`; `level`, a parameter's key, in place of `b` for the area between an output and
    that parameter's level) and `layers` [{k, label, on}] with a drawing in `calc/indicators.ts` `DRAWINGS` (registered by the lab
    module: labels on earlier candles, segments, a level ray, background ranges; never an output of F, so the Screener,
-   the Backtest and the look-ahead gate never read a mark placed in hindsight). A recursive indicator whose first bars
+   the Backtest and the look-ahead gate never read a mark placed in hindsight; `structure` in it is a price structure: swings, levels, breaks and retests, painted by `app/structureMarks.ts`), and an
+   entry in `SAYS` beside it, the sentence its title says in place of its numbers. A recursive indicator whose first bars
    depend on where the data starts may carry a settle rule in `calc/settle.ts` `SETTLE` (registered by the lab module:
    the output measured, the outputs hidden, the tolerance, the bars cut per timeframe): the Terminal then draws those
    outputs only from the bar where two computations with different starts agree for good, and its legend says why they
@@ -183,6 +184,8 @@ All edits are on the session branch; one commit per indicator (or one per batch)
     - the shared workers change for **both** sites at this deploy: they compute the new formula for anyone whose allow
       holds it, which on the live site is no one; their versions change, so saved screens are re-reviewed once;
     - nothing changes on the live site's pages.
+    - **Since 2026-12-28 `backtest-worker` and `screener-worker` stand still** (UD974, the user: "Matikan keduanya"): step 2 and the
+      screener-worker of step 3 are left out, and an upload would start what the user stopped. Look first (`railway deployment list`: REMOVED).
     Then, in order (RAILWAY_CHANGELOG.md 2026-11-22 "The round's close" is a worked record):
     1. the M340 check: `python3 scripts/restart_postgres.py` (check mode): `user_runs` `edge_jobs` 0, `orc_turns` 0;
     2. the backtest-worker by CLI upload (it is not GitHub-connected), from the commit (`apps/backtest-worker/README.md`,
@@ -512,6 +515,9 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 | "Yang paling banyak diserap": no stock | the model asked for the event of the day and ranked what was left (M1855) | what is ranked gets no condition of its own; the rule holds for every indicator |
 | "Breakout, lalu bertahan" of one stock: "cannot" | the refusal told of another thing than what could be put right (M1855) | a refusal names its own reason and the way out |
 | "Exhaustion 5D" | the length of the brokers' sums was taken for the indicator's own | settings are named by the Terminal's labels |
+| A setting that only changes the drawing (names on or off, a line) offered as a setting of the figure in the Backtest's form, which the worker then refuses (EXEC UD1160) | the registry of the prices knew no such setting | mark it `"drawn": true` in `indRegistry.json` and leave it out of `DEFAULTS`: the chart's settings box offers it, and the alerts, the Backtest, the Screener and the AI traders' list leave it out by that mark |
+| The public AI Screener page reached a formula of the beta (`tests/lab/public-entries.test.mjs`) | a rule that a released or a shared indicator reads too stood in `terminal/src/lab/` | what two indicators share stands in `terminal/src/calc/`; only the beta's own formula in `src/lab/` |
+| `npm run registry` of the Screener takes some 18 minutes, and a file it hashes changed meanwhile | the build runs every formula on real prices; it names the hash of `calc/indicators.ts`, `edgeIndicators.ts` and `indRegistry.json` | run the formula's own tests first, then build once, and change none of the three after |
 
 ## Notes
 

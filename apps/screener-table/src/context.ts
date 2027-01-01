@@ -41,7 +41,7 @@ const market = (S: Screener): string => {
    - Of the market as it was on a past day, a ranking of that day too ("top gainer tanggal 16 Desember"): the day of the whole screen.
    - Of what came afterwards ("sebulan kemudian"): how long a test holds.
    - Of the candles themselves ("di 1 jam"): the timeframe.
-9. Words with several readings. The first of these that settles it holds: the question's own words; the chart it is asked over, or the conversation where it goes on from it; what the words usually mean; the usual setting of the dictionary. Ask back only where none of them does and the readings give clearly different answers.
+9. Words with several readings. The first of these that settles it holds: the question's own words; the chart it is asked over, or the conversation where it goes on from it; what the words usually mean; the usual setting of the dictionary.
 10. What is not there. A figure, a buyer or a kind of stocks that is not there is "cannot", also beside conditions that can be asked: it is not left out, and nothing near it takes its place. Not there at all: opening gaps, the exchange's daily limits (ARA, ARB), the hour of a trade, dividends, splits, IPOs, company figures, news, and what is still to come.`;
 };
 export const context = (S: Screener): string => `${PART}\n\n${market(S)}`;

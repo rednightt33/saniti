@@ -1,33 +1,33 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "0cab208190d48418",
-  "registry_version": "4d0c6c01cf368c19",
+  "screener_registry_version": "931c5e857a604826",
+  "registry_version": "67cb994043210773",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
     {
       "role": "base",
       "file": "apps/edge-bff/backtest/src/core/backtest-registry.json",
-      "sha256": "3a9f199dca8414390ef5874da85c0133960410cafe1e1177a6973e52369ce8f3"
+      "sha256": "6e60ce2144b4c40e8f523b469b83804cff1c12d49b15ba6fed7c5feb4195c8de"
     },
     {
       "role": "terminal",
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "fb8d3425937a9768921ea8dcef151b3d190e6fb55b6519f012243a969da15c7b"
+      "sha256": "10f414ee70249a61bf277d97935f2576e81e9e2c11b89374f6bc766c7813df9b"
     },
     {
       "role": "calc",
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
-      "sha256": "ea7ebd613a840cabe08c488b74ca9c28b3e8abf1b74f5e0e4a6d63f690826366"
+      "sha256": "f010e12cb5c91ba79da575776a615022f7de671d108ce19aa099cce210773e7c"
     },
     {
       "role": "calc_edge",
       "file": "apps/edge-bff/terminal/src/calc/edgeIndicators.ts",
-      "sha256": "f5bdd5905acd84c0d30b61255110448e2460f83709dc42cdacc239d6043ceb1a"
+      "sha256": "0eece8e46b72222b3d7bd3b6f09320ec69fe2b8ae6889d6cc6334571f286bf07"
     },
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "990759fc0efafb401bf22976dd2eef8fb3e22907b2d89c7d6ea87f2cd3e92334"
+      "sha256": "a6f835d6dbc694e0d49bec29a16716b754db71aa11ee63fff6fde388a7341031"
     },
     {
       "role": "oracle",
@@ -401,7 +401,7 @@
       "name": "Simple Moving Average",
       "category": "Trend",
       "short": "SMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -1058,7 +1058,7 @@
       "name": "Exponential Moving Average",
       "category": "Trend",
       "short": "EMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -1981,7 +1981,7 @@
       "name": "Weighted Moving Average",
       "category": "Trend",
       "short": "WMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -2141,7 +2141,7 @@
       "name": "Hull Moving Average",
       "category": "Trend",
       "short": "HMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -2301,7 +2301,7 @@
       "name": "Kaufman Adaptive Moving Average",
       "category": "Trend",
       "short": "KAMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -2528,7 +2528,7 @@
       "name": "MACD",
       "category": "Trend",
       "short": "MACD",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -3215,7 +3215,7 @@
       "name": "Average Directional Index",
       "category": "Trend",
       "short": "DMI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "di_length",
@@ -3638,7 +3638,7 @@
       "name": "Aroon Indicator",
       "category": "Trend",
       "short": "Aroon",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -3766,7 +3766,7 @@
       "name": "Supertrend",
       "category": "Trend",
       "short": "Supertrend",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "atr_length",
@@ -3925,7 +3925,7 @@
       "name": "Donchian Channels",
       "category": "Trend",
       "short": "DC",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -4093,7 +4093,7 @@
       "name": "Keltner Channels",
       "category": "Trend",
       "short": "KC",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -4897,7 +4897,7 @@
       "name": "Parabolic SAR",
       "category": "Trend",
       "short": "SAR",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "start",
@@ -5059,7 +5059,7 @@
       "name": "Relative Strength Index",
       "category": "Momentum",
       "short": "RSI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -5816,7 +5816,7 @@
       "name": "Stochastic RSI",
       "category": "Momentum",
       "short": "Stoch RSI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "rsi_length",
@@ -6082,7 +6082,7 @@
       "name": "Stochastic Oscillator",
       "category": "Momentum",
       "short": "Stoch",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "k_length",
@@ -6240,7 +6240,7 @@
       "name": "Williams %R",
       "category": "Momentum",
       "short": "%R",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -6383,7 +6383,7 @@
       "name": "Rate of Change",
       "category": "Momentum",
       "short": "ROC",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -6546,7 +6546,7 @@
       "name": "Momentum",
       "category": "Momentum",
       "short": "Mom",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -6680,7 +6680,7 @@
       "name": "Commodity Channel Index",
       "category": "Momentum",
       "short": "CCI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -7182,7 +7182,7 @@
       "name": "Chande Momentum Oscillator",
       "category": "Momentum",
       "short": "CMO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -7317,7 +7317,7 @@
       "name": "True Strength Index",
       "category": "Momentum",
       "short": "TSI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "long_length",
@@ -7818,7 +7818,7 @@
       "name": "TRIX",
       "category": "Momentum",
       "short": "TRIX",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -8012,7 +8012,7 @@
       "name": "Ultimate Oscillator",
       "category": "Momentum",
       "short": "UO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -8162,7 +8162,7 @@
       "name": "Awesome Oscillator",
       "category": "Momentum",
       "short": "AO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -8261,7 +8261,7 @@
       "name": "Percentage Price Oscillator",
       "category": "Momentum",
       "short": "PPO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -8866,7 +8866,7 @@
       "name": "Balance of Power",
       "category": "Momentum",
       "short": "BOP",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -8946,7 +8946,7 @@
       "name": "Bollinger Bands",
       "category": "Volatility",
       "short": "BB",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -9416,7 +9416,7 @@
       "name": "Bollinger %B",
       "category": "Volatility",
       "short": "%B",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -9641,7 +9641,7 @@
       "name": "Bollinger Bandwidth",
       "category": "Volatility",
       "short": "BBW",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -9867,7 +9867,7 @@
       "name": "Average True Range",
       "category": "Volatility",
       "short": "ATR",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10083,7 +10083,7 @@
       "name": "Normalized ATR",
       "category": "Volatility",
       "short": "NATR",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10304,7 +10304,7 @@
       "name": "Standard Deviation",
       "category": "Volatility",
       "short": "StdDev",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10481,7 +10481,7 @@
       "name": "Historical Volatility",
       "category": "Volatility",
       "short": "HV",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10662,7 +10662,7 @@
       "name": "Average Daily Range",
       "category": "Volatility",
       "short": "ADR",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10753,7 +10753,7 @@
       "name": "Volume SMA",
       "category": "Volume",
       "short": "Vol SMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -10857,7 +10857,7 @@
       "name": "Volume EMA",
       "category": "Volume",
       "short": "Vol EMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -11012,7 +11012,7 @@
       "name": "Relative Volume",
       "category": "Volume",
       "short": "RVOL",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -11122,7 +11122,7 @@
       "name": "Percentage Volume Oscillator",
       "category": "Volume",
       "short": "PVO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -11410,7 +11410,7 @@
       "name": "Volume Rate of Change",
       "category": "Volume",
       "short": "VROC",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -11496,7 +11496,7 @@
       "name": "On-Balance Volume",
       "category": "PriceVolume",
       "short": "OBV",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "ma_type",
@@ -11893,7 +11893,7 @@
       "name": "Price Volume Trend",
       "category": "PriceVolume",
       "short": "PVT",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -11997,7 +11997,7 @@
       "name": "Volume Weighted Moving Average",
       "category": "PriceVolume",
       "short": "VWMA",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -12165,7 +12165,7 @@
       "name": "Volume Weighted Average Price",
       "category": "PriceVolume",
       "short": "VWAP",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "anchor",
@@ -12647,7 +12647,7 @@
       "name": "Accumulation/Distribution Line",
       "category": "PriceVolume",
       "short": "ADL",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -12753,7 +12753,7 @@
       "name": "Chaikin Money Flow",
       "category": "PriceVolume",
       "short": "CMF",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -12842,7 +12842,7 @@
       "name": "Chaikin Oscillator",
       "category": "PriceVolume",
       "short": "Chaikin Osc",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -13025,7 +13025,7 @@
       "name": "Money Flow Index",
       "category": "PriceVolume",
       "short": "MFI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -13114,7 +13114,7 @@
       "name": "Elder's Force Index",
       "category": "PriceVolume",
       "short": "EFI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -13260,7 +13260,7 @@
       "name": "Ease of Movement",
       "category": "PriceVolume",
       "short": "EOM",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "length",
@@ -13365,7 +13365,7 @@
       "name": "Negative Volume Index",
       "category": "PriceVolume",
       "short": "NVI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "initial_value",
@@ -13483,7 +13483,7 @@
       "name": "Positive Volume Index",
       "category": "PriceVolume",
       "short": "PVI",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "initial_value",
@@ -13601,7 +13601,7 @@
       "name": "Klinger Volume Oscillator",
       "category": "PriceVolume",
       "short": "KVO",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "fast_length",
@@ -13911,7 +13911,7 @@
       "name": "Market Facilitation Index",
       "category": "PriceVolume",
       "short": "MFI (BW)",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "volume_scale",
@@ -14006,7 +14006,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "ma_type",
@@ -14975,7 +14975,7 @@
       "name": "Inside Bar Detection",
       "category": "Trend",
       "short": "Inside Bar",
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -15177,7 +15177,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "lookback_length",
@@ -15613,7 +15613,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "lookback_length",
@@ -16049,7 +16049,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "kama_length",
@@ -16795,7 +16795,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "ma_type",
@@ -18333,7 +18333,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "swing_mode",
@@ -18720,7 +18720,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "smi_k_length",
@@ -19280,7 +19280,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "freq_source",
@@ -20075,7 +20075,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "show_pullback",
@@ -21424,7 +21424,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "smi_k_length",
@@ -22080,7 +22080,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "sma_length",
@@ -22774,7 +22774,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "atr_length",
@@ -23547,7 +23547,7 @@
       "collections": [
         "EDGE"
       ],
-      "formula_version": "4d0c6c01cf368c19",
+      "formula_version": "67cb994043210773",
       "params": [
         {
           "key": "k_length",
@@ -27464,6 +27464,1084 @@
         "default_test": {
           "form": "event_value",
           "output": "x12_os_up",
+          "op": "crosses_above",
+          "value": 0.5,
+          "within": 5
+        }
+      },
+      "probe_params": null,
+      "oracle": [],
+      "oracle_note": null
+    },
+    {
+      "id": "I69",
+      "key": "alpha_price_structure_v3",
+      "name": "EDGE Price Structure V3",
+      "category": "Trend",
+      "short": "EDGE Price Structure V3",
+      "collections": [
+        "EDGE"
+      ],
+      "formula_version": "67cb994043210773",
+      "params": [
+        {
+          "key": "hold",
+          "type": "integer",
+          "label": "Held after (candles)",
+          "default": 5,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "retest_within",
+          "type": "integer",
+          "label": "Retest within (candles)",
+          "default": 20,
+          "min": 1,
+          "max": 250,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_k_length",
+          "type": "integer",
+          "label": "SMI K Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N·n)"
+        },
+        {
+          "key": "smi_d_length",
+          "type": "integer",
+          "label": "SMI D Length",
+          "default": 5,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "label": "SMI EMA Length",
+          "default": 5,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_threshold",
+          "type": "integer",
+          "label": "SMI Threshold (±)",
+          "default": 20,
+          "min": 0,
+          "max": 80,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "one_signal_per_level",
+          "type": "boolean",
+          "label": "One Signal per Swing Level",
+          "default": true,
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        }
+      ],
+      "start_params": {
+        "hold": 5,
+        "retest_within": 20,
+        "smi_k_length": 14,
+        "smi_d_length": 5,
+        "smi_ema_length": 5,
+        "smi_threshold": 20,
+        "one_signal_per_level": true
+      },
+      "default_offered": true,
+      "hidden_params": [
+        {
+          "key": "words",
+          "reason": "not read by the calculation module"
+        },
+        {
+          "key": "line",
+          "reason": "not read by the calculation module"
+        },
+        {
+          "key": "next",
+          "reason": "not read by the calculation module"
+        },
+        {
+          "key": "level",
+          "reason": "not read by the calculation module"
+        },
+        {
+          "key": "retest",
+          "reason": "not read by the calculation module"
+        }
+      ],
+      "fixed_params": [],
+      "outputs": [
+        {
+          "key": "break_high",
+          "label": "Resistance broken",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@363"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Resistance broken on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Resistance broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "break_low",
+          "label": "Support broken",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@141"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Support broken on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Support broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "held_high",
+          "label": "Breakout up held",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "recovery@1140"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout up held on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout up held"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "held_low",
+          "label": "Breakout down held",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@733"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout down held on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout down held"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "failed_high",
+          "label": "Breakout up failed",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@363"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout up failed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout up failed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "failed_low",
+          "label": "Breakout down failed",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@141"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout down failed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout down failed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "retest_high",
+          "label": "Resistance retested, held",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "recovery@1140"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Retest held after a breakout up on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Retest held after a breakout up"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "retest_low",
+          "label": "Support retested, held",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@733"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Retest held after a breakout down on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Retest held after a breakout down"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "confirmed_high",
+          "label": "Confirmed swing high",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "discrete",
+            "at": null
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed swing high on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed swing high"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "confirmed_low",
+          "label": "Confirmed swing low",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "uptrend@511"
+          },
+          "first_valid_bar": 0,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed swing low on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed swing low"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "swing_high",
+          "label": "Resistance",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@918"
+          },
+          "first_valid_bar": 264,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the resistance",
+                "lt": "Close below the resistance"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the resistance",
+                "crosses_below": "Close crosses below the resistance"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "swing_low",
+          "label": "Support",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@252"
+          },
+          "first_valid_bar": 249,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the support",
+                "lt": "Close below the support"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the support",
+                "crosses_below": "Close crosses below the support"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "high_unbroken",
+          "label": "Resistance not broken",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@363"
+          },
+          "first_valid_bar": 264,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Resistance not broken yet",
+                "lt": "Resistance already broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "low_unbroken",
+          "label": "Support not broken",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@141"
+          },
+          "first_valid_bar": 249,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Support not broken yet",
+                "lt": "Support already broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "high_class",
+          "label": "Last swing high class",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "lh",
+              "label": "Lower high (LH)"
+            },
+            {
+              "value": 1,
+              "key": "hh",
+              "label": "Higher high (HH)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@215"
+          },
+          "first_valid_bar": 299,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high is"
+              },
+              "defaults": {
+                "categories": "hh"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high changed (from → to)"
+              },
+              "defaults": {
+                "changes": "lh>hh"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "low_class",
+          "label": "Last swing low class",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "ll",
+              "label": "Lower low (LL)"
+            },
+            {
+              "value": 1,
+              "key": "hl",
+              "label": "Higher low (HL)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@178"
+          },
+          "first_valid_bar": 285,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low is"
+              },
+              "defaults": {
+                "categories": "hl"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low changed (from → to)"
+              },
+              "defaults": {
+                "changes": "ll>hl"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "bearish",
+              "label": "Bearish (LH + LL)"
+            },
+            {
+              "value": 1,
+              "key": "mixed",
+              "label": "Mixed"
+            },
+            {
+              "value": 2,
+              "key": "bullish",
+              "label": "Bullish (HH + HL)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@215"
+          },
+          "first_valid_bar": 299,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure is"
+              },
+              "defaults": {
+                "categories": "bullish"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure changed (from → to)"
+              },
+              "defaults": {
+                "changes": "mixed>bullish"
+              }
+            }
+          ],
+          "disabled_tests": []
+        }
+      ],
+      "history_class": "recursive",
+      "cost_class": "O(N·n)",
+      "description": "Swing highs and lows as resistance and support, each break of them, whether it held or failed, and the retest, from the prices alone.",
+      "overlay": {
+        "shape": "line",
+        "synonyms": [
+          "EDGE Price Structure V3",
+          "price structure",
+          "support",
+          "resistance",
+          "retest",
+          "breakout held",
+          "failed breakout",
+          "higher high",
+          "lower low",
+          "swing high",
+          "swing low"
+        ],
+        "default_test": {
+          "form": "event_value",
+          "output": "break_high",
           "op": "crosses_above",
           "value": 0.5,
           "within": 5
