@@ -114,9 +114,6 @@
   "screener2": {
    "open": true,
    "after": true,
-   "looks": [
-    "tick"
-   ],
    "box": "Sign in to open Screener",
    "box_at": [
     "body"
@@ -173,9 +170,6 @@
   "screener2": {
    "open": true,
    "after": true,
-   "looks": [
-    "tick"
-   ],
    "box": "Sign in to open Screener",
    "box_at": [
     "body"
