@@ -176,7 +176,7 @@ const stocks = (s: Screen, o: Seen): Rows<Row> => { const pat = !!patOf(s);
 export const table = (s: Screen, o: Seen & { last: boolean; id: boolean }): string => s.answer.rows.length ? grid(stocks(s, o), o.wide ? 8 : 6, o.sort) : none(s, o.id, o.last) + (holds(s) ? acts(o.kept, o.wide) : '');
 /** all the stocks of an answer, or those whose code or name has `q` */
 /** the first five stocks as they stand in the table */
-export const topOf = (s: Screen, o: Seen): string[] => { const x = stocks(s, o); return sorted(x.all, x.cols, o.sort ?? []).slice(0, 5).map(r => r.t) };
+export const topOf = (s: Screen, o: Seen, n = 5): string[] => { const x = stocks(s, o); return sorted(x.all, x.cols, o.sort ?? []).slice(0, n).map(r => r.t) };
 export const allStocks = (s: Screen, q: string, o: Seen): Lay => lay({ ...stocks(s, o), ...(q ? { keep: (r: Row) => `${r.t} ${r.name}`.toLowerCase().includes(q) } : {}) }, o.sort);
 type Dayed = { stock: string; words: Told; found: Days };
 /** the days of one stock, the newest first: the figures of each, what the price did on it and since */

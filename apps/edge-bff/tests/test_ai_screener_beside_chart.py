@@ -57,9 +57,9 @@ def chat():
             if body.get('on', {}).get('t') == 'CRYPTO:BTC' and 'saham' not in body['q']:
                 return r.fulfill(json=coin(body['q']))
             if 'hari besar' in body['q'] or 'jejak' in body['q'] or 'uji' in body['q']:
-                return r.fulfill(json=past(body['q']))
-            if 'tandai' in body['q']:
-                return r.fulfill(json=DAYS)
+                return r.fulfill(json={**past(body['q']), **p.more})
+            if 'tandai' in body['q'] or body['q'] == 'Hanya yang baru':
+                return r.fulfill(json={**DAYS, **p.more})
             if 'serupa' in body['q'] or 'seperti ini' in body['q']:
                 return r.fulfill(json=alike(body['q']))
             a = answer(body['q'])
@@ -73,6 +73,7 @@ def chat():
         try:
             p = browser.new_page(viewport={'width': 1000, 'height': 840})
             p.errors, p.asked, p.last, p.fail, p.slow = [], [], {}, True, slow
+            p.more = {}                                          # what a reply of marked days has besides
             p.on('pageerror', lambda e: p.errors.append(str(e)))
             p.route('**/*', route)
             p.goto('http://edge.test/host')
@@ -321,6 +322,45 @@ def test_the_days_are_read_over_the_whole_chart_and_a_row_shows_its_day(chat):
     row.click()
     assert ['light', '2026-12-18', True] in p.evaluate('window.told')
     assert f.locator('[data-c="all"]').count() == 0                                                # six rows are all of them
+
+
+def test_a_question_goes_with_the_number_of_each_answer_and_what_it_gave_and_the_other_reading_is_a_press_away(chat):
+    """EXEC UD1163: the model says which answer above a question goes on from; where it read it the other way, a link beside "Understood as" puts it right."""
+    p, f = chat
+    ask(f, 'tandai hari turun')
+    p.more = {'above': 1, 'other': {'t': 'Only the new one', 'id': 'Hanya yang baru', 'en': 'Only the new one'}}
+    ask(f, 'tandai hanya hari turun yang ramai')
+    first = SENT[-1]['turns'][0]
+    assert (first['n'], first['told']) == (1, '6 periods, from the top: #6 2026-12-18, #5 2026-12-09, #4 2026-11-30, #3 2026-11-21, #2 2026-11-12, #1 2026-11-03')
+    assert 'above' not in first and '%' not in first['told']
+    link = f.locator('.an .un .ow:visible')
+    assert link.count() == 1 and link.inner_text() == 'Only the new one'
+    look = 'e => (s => [s.color, s.fontSize, s.cursor])(getComputedStyle(e))'
+    assert link.evaluate(look)[2] == 'pointer'
+    p.more = {'above': 0, 'way': 'one', 'other': {'t': 'Add the ones above', 'id': 'Gabungkan dengan syarat di atas', 'en': 'Add the ones above'}}
+    n = f.locator('.an .by').count()
+    link.click()
+    f.wait_for_function('n => document.querySelectorAll(".an .by").length > n && !document.querySelector(".an .wt")', arg=n)
+    sent = SENT[-1]
+    assert (sent['q'], [t['n'] for t in sent['turns']], sent['turns'][1]['above']) == ('Hanya yang baru', [1, 2], 1)
+    # of the newest answer alone: an older one has answers after it that went on from it
+    assert [x.inner_text() for x in f.locator('.an .un .ow:visible').all()] == ['Add the ones above']
+
+
+def test_why_of_a_numbered_day_is_of_that_day(chat):
+    """"Kenapa yang nomor 1 itu naik?" under marked days (EXEC UD1163): the day that number stands for, drawn on its candle, whatever the chart shows or how large the move was."""
+    p, f = chat
+    ask(f, 'tandai hari turun')
+    p.more = {'seek': {'big': 4, 'any': 1, 'from': '2026-11-03', 'to': '2026-11-03'}, 'above': 1}
+    ask(f, 'hari besar nomor 1 itu kenapa')
+    assert '#1 2026-11-03' in SENT[-1]['turns'][0]['told']
+    f.wait_for_function('() => document.querySelectorAll(".an p")[document.querySelectorAll(".an p").length - 1].innerText.startsWith("AAXX turun")')
+    assert re.match(r'AAXX turun [\d,]+% pada 3 Nov\. Candle sebelumnya terlalu sedikit', f.locator('.an p').last.inner_text())      # the chart of this test begins in the same month
+    p.more = {'seek': {'big': 4, 'any': 1, 'from': '2026-12-18', 'to': '2026-12-18'}, 'above': 1}
+    ask(f, 'hari besar nomor 6 itu kenapa')
+    f.wait_for_selector('.an tr[data-k="b1"]')
+    assert re.match(r'AAXX turun [\d,]+% pada 18 Des, [\d,]+ kali hari biasa', f.locator('.an p').last.inner_text())
+    assert f.locator('.an').last.locator('.own tbody tr').count() == 1 and told(p, 'show')[-1] == ['b1']
 
 
 def test_days_picked_that_hold_none_say_so_and_nothing_is_waited_for(chat):

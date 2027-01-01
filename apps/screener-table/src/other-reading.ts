@@ -1,0 +1,39 @@
+/* Whether a question is a new one or goes on from an answer above is the model's to say (`above`, EXEC UD1163; the user 2027-01-01: "kenapa tidak biarkan AI yang menangkap maksud dari pertanyaan"). Where it read it the other way than it was meant, one press puts it right: what stands beside "Understood as"
+   gives the same question with the conditions of that answer taken along, or without them. Both are in the conversation already, so no model is asked and nothing is paid. */
+import { MAX_CONDITIONS, Refused, type Ask, type Cond, type Screener } from './screen.ts';
+import type { Turn } from './chat.ts';
+
+export type Way = 'one' | 'both';
+/** what stands beside the chips, and what is asked by pressing it, in the language of the answer */
+export const LINKS: Record<Way, { t: string; id: string; en: string }> = { one: { t: 'Only the new one', id: 'Hanya yang baru', en: 'Only the new one' }, both: { t: 'Add the ones above', id: 'Gabungkan dengan syarat di atas', en: 'Add the ones above' } };
+/** the press, or the same words typed */
+export const wayIn = (q: string): Way | null => { const w = q.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); return (Object.keys(LINKS) as Way[]).find(k => LINKS[k].id.toLowerCase() === w || LINKS[k].en.toLowerCase() === w) ?? null };
+/** What an answer gave, as the page tells it: names, days and how many, in one line. No bracket, for the line it stands in is the program's own */
+export const MOST_TOLD = 320;
+export const gaveOf = (x: unknown): string => { const t = typeof x !== 'string' ? '' : x.replace(/[[\]{}\s]+/g, ' ').trim(); if (t.length <= MOST_TOLD) return t; const s = t.slice(0, MOST_TOLD - 4), k = s.lastIndexOf(', '); return `${k > 0 ? s.slice(0, k) : s} ...` } /* never half a day or half a name */;
+
+type Any = { id: string; i: string; f: string; after?: string; span?: number; g?: string; p?: unknown; br?: string };
+/** a condition as it stands, without its place among others */
+const own = <C extends Any>(c: C): string => { const { id: _1, after: _2, span: _3, g: _4, ...x } = c; return JSON.stringify(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1)) };
+/** the same figure with the same settings, whatever it is held against: one of them stands in the other's place */
+const figure = (c: Any): string => JSON.stringify([c.i, c.f, c.p ?? {}, c.br ?? '']);
+const numbered = <C extends Any>(groups: readonly (readonly C[])[]): C[] => { const at = new Map<string, string>(); let n = 0; for (const [k, g] of groups.entries()) for (const c of g) at.set(`${k}:${c.id}`, `c${++n}`); return groups.flatMap((g, k) => g.map(c => { const { after, span, ...x } = c, to = after === undefined ? undefined : at.get(`${k}:${after}`); return { ...x, id: at.get(`${k}:${c.id}`)!, ...(to ? { after: to, ...(span !== undefined ? { span } : {}) } : {}) } as C })) };
+/** The conditions of the other reading. Those of the answer above stand in this one, all of them: it without them. None of them does: both together. Some of them: something was changed, and there is no other reading */
+export function otherConds<C extends Any>(above: readonly C[], now: readonly C[]): { way: Way; conds: C[] } | null {
+  if (!above.length) return null; const was = above.map(own), has = new Set(now.map(own)); if (was.every(x => has.has(x))) return { way: 'one', conds: numbered([now.filter(c => !was.includes(own(c)))]) };
+  return was.some(x => has.has(x)) || now.some(c => above.some(y => figure(y) === figure(c))) || above.length + now.length > MAX_CONDITIONS ? null : { way: 'both', conds: numbered([above, now]) };
+}
+/** of whom an answer is: its one stock, or the market */
+const whose = (t: Turn): string => t.stock ?? (t.measure ? t.measure.of.join() : t.test && t.ask?.uni.only.length === 1 ? t.ask.uni.only[0] : '');
+const fits = (t: Turn): boolean => !!t.ask && !t.alike && (!t.seek || !!t.seek.test) && !t.ask.like && !t.measure?.whose;
+/** the answer a question went on from, or for a new one the newest it could have gone on from */
+function baseOf(turns: readonly Turn[], now: Turn): Turn | undefined { const before = turns.filter(t => t !== now && (t.n ?? 0) < (now.n ?? Infinity)), ok = (t: Turn) => fits(t) && whose(t) === whose(now) && (t.ask!.conds.length > 0 || !!t.ask!.topics); const named = now.above ? before.findIndex(t => t.n === now.above) : -1; return (named >= 0 ? before.slice(0, named + 1) : before).findLast(ok) }
+/** the request of the other reading, checked; null where there is none */
+export function otherOf(S: Screener, turns: readonly Turn[], now: Turn): { way: Way; ask: Ask; of: number } | null {
+  if (now.above === undefined || !fits(now) || now.table?.free?.cases) return null; const B = baseOf(turns, now), a = now.ask!, b = B?.ask; if (!B || !b || a.logic !== 'all' && a.conds.length > 1 || b.logic !== 'all' && b.conds.length > 1 || [...a.conds, ...b.conds].some(c => c.g)) return null;
+  const eq = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null), bare = S.ask({ conds: [], uni: {} }).uni as unknown as Record<string, unknown>, ua = a.uni as unknown as Record<string, unknown>, ub = b.uni as unknown as Record<string, unknown>, keys = Object.keys(bare), T = (xs: Ask['topics']) => (xs ?? []).map(x => JSON.stringify(x));
+  const x = b.conds.length ? otherConds(b.conds as Cond[], a.conds as Cond[]) : { way: T(b.topics).every(t => T(a.topics).includes(t)) ? 'one' as const : 'both' as const, conds: a.conds as Cond[] }; if (!x) return null; const { rank: _1, topics: _2, same: _3, ...rest } = a;
+  const topics = x.way === 'one' ? (a.topics ?? []).filter(t => !T(b.topics).includes(JSON.stringify(t))) : [...b.topics ?? [], ...(a.topics ?? []).filter(t => !T(b.topics).includes(JSON.stringify(t)))], rank = x.way === 'one' ? eq(a.rank, b.rank) ? undefined : a.rank : a.rank ?? b.rank;
+  const uni = Object.fromEntries(keys.map(k => [k, x.way === 'one' ? eq(ua[k], ub[k]) ? bare[k] : ua[k] : eq(ua[k], bare[k]) ? ub[k] : ua[k]])); if (x.way === 'one' && !x.conds.length && !topics.length && !rank && keys.every(k => eq(uni[k], bare[k]))) return null /* nothing was added: the same answer asked for again */;
+  try { const ask = S.ask({ ...rest, conds: x.conds, uni, ...(topics.length ? { topics } : {}), ...(rank ? { rank } : {}) }); return eq({ ...ask, aside: 0 }, { ...a, aside: 0 }) ? null : { way: x.way, ask, of: B.n ?? 0 } } catch (e) { if (e instanceof Refused) return null; throw e }
+}

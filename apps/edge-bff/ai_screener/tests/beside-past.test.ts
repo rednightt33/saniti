@@ -24,6 +24,13 @@ describe('the big days', () => {
     const bare = bigFound({ ...x, rows: undefined }, 4, at(x, { id: false, daily: false })); expect(text(bare.say)).toBe('|2 big candles| for INDY since Jan: a move of 4 times a usual candle or more. The biggest on 26 Mar, up 12.0%. The sharpest fall on 16 Mar, 8.0%.'); expect(bare.own(null, false)).not.toMatch(/Biggest/); expect(bare.note).toMatch(/On a 1D chart/);
     expect(text(bigFound(x, 20, at(x)).say)).toMatch(/^\|Tidak ada hari besar\| di INDY sejak Jan: geraknya belum pernah 20 kali hari biasa\.$/); expect(bigFound(x, 20, at(x))).toMatchObject({ note: 'Usual: the middle move of the 60 days before.', shapes: [] }); expect(bigFound(x, 20, at(x)).own(null, false)).toBe('');
   });
+  it('one day asked about by itself is told whatever it did, with its year where that is another, and who was behind it', () => {
+    const one = (k: number, more: object = {}) => bigFound(x, 4, at(x, { a: k, z: k, picked: true, ...more }), true), f = one(80); expect(text(f.say)).toBe('|INDY naik 12,0%| pada 26 Mar, 12,0 kali hari biasa, asing membeli Rp 7,0 miliar.'); expect([f.shapes.length, f.chips]).toEqual([1, ['Move of 26 Mar']]);
+    const quietly = one(50), y = bigDays(x, 0, 50, 50)[0]; expect(text(quietly.say)).toMatch(new RegExp(`^\\|INDY ${y.chg < 0 ? 'turun' : 'naik'} [\\d,]+%\\| pada \\d+ \\w+, [\\d,]+ kali hari biasa[,.]`)); expect(quietly.shapes).toHaveLength(1);
+    // too near the first candle to say what is usual
+    expect(text(one(5).say)).toMatch(/^\|INDY (naik|turun|tidak bergerak,) [\d,]+%\| pada \d+ \w+\. Candle sebelumnya terlalu sedikit untuk tahu seberapa besar itu dibanding biasanya\.$/); expect(text(one(0).say)).toMatch(/adalah hari pertama INDY di chart ini\.$/); expect(one(0).shapes).toEqual([]);
+    expect(text(one(80, { id: false }).say)).toBe('|INDY rose 12.0%| on 26 Mar, 12.0 times a usual day, foreigners bought Rp 7.0B.');
+  });
 });
 describe('one party over time', () => {
   // buys 10 a day for five days, sells 4 a day for ten, and does nothing worth a word after
