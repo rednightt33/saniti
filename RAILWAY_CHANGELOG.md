@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: what the check round of the ten strategies found, put right (ERRORS M2051 to M2062); `asset-indicator-worker` `20eb853c` and `edge-bff` `29df7f4a`, both on `d52d681cb`
+
+- **The user's go:** "Ok, Once done, double check lagi, make sure the system intact, perbaikannya applied, dan tes. Jalankan checking to ensure that the system runs smoothly.", to "Boleh saya pasang perbaikannya ke beta: mesin penilai, lalu halaman?", asked with the minutes in which the added strategies are not judged and that alarms of the AI traders which read another coin wait for its candle too.
+- **Sync:** `main` `4e0be8403` was in the branch, nothing building or waiting. Before it, on the real market with a copy of the engine: 25 rows without an error, EDGE's count of the ten the same to the last figure, 594 conditions of the AI traders none refused.
+- **1. `asset-indicator-worker` `20eb853c`** (CLI upload; it was `0af3940f`), SUCCESS 19:37 UTC, every row judged again within four minutes. **2. `main` `4e0be8403` to `d52d681cb`: `edge-bff` `29df7f4a`** (it was `e2d71ecf` on `d14cd2e81`) SUCCESS, `/version` read back 19:37 UTC. No migration, no variable.
+- **Read back (19:40 to 19:46 UTC), against what the engine before had answered:** the 105 signals of 56 days equal, the 71 trades that had ended equal (entry, stop, end, price and why), the count of the past equal for ten of ten, 25 rows and none that cannot be judged. In force: the triggers that have to begin (RP Dorongan Habis and Panik Sesaat, three each), the spans, no "0%" on a line with 1%, no mark of "RSI under 35" at 35 or over (13), the marks of trades on the line their chart draws (11 of 11). An answer 0.18 s in the middle of 25 (2.3 s in the first minutes after the start), the worker at 0.44 GB. The engine of the AI traders had judged all ten at 19:45; the settings, the table and the trades as they were; no error in the logs of the five services.
+- **Tests on the deployed commit:** the worker's suites, edge-bff's three of the page, the page's own 142, the look check in eight parts (127).
+- **Not touched:** the live site (`f2f7c047d`), `strategy-worker`, the database.
+- **Way back:** `0af3940f`, then `e2d71ecf`; both know the ten strategies.
+
 ## 2027-01-01 — A question about the period just picked with Alt+B is answered of it, not of marks taken off before (ERRORS M2033); `screener-table-beta` `38061860` on `eb3e5d132`
 
 - **The user's go:** "ok", to "Apakah saya pasang perbaikan Alt+B ini ke mesin Screener beta?", then the plan approved: told that every figure is worked out again (about 12 minutes), that the page and the live site stay, and at most 3 paid questions.
