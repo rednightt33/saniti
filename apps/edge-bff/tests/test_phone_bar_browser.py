@@ -344,7 +344,7 @@ def test_a_box_comes_from_below_and_back_closes_it_before_the_page(site):
 
 
 def test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history(site):
-    """Three ways the phone's Back went wrong (ERRORS M1966): two quick ones over a list over a window left the page; a page with addresses of its own (the Radar) lost its
+    """Three ways the phone's Back went wrong (ERRORS M1979): two quick ones over a list over a window left the page; a page with addresses of its own (the Radar) lost its
     page instead of its menu; an address replaced in place made the next Back skip a page."""
     browser, origin, monkeypatch = site
     monkeypatch.setattr(main, 'BROKER_PNL_APP', fixture_page('broker_pnl'))

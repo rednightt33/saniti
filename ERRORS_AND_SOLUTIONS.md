@@ -29413,7 +29413,31 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
-### M1962 — A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable (found 2027-01-01 by the user on a picture of Broker P&L: "tidak ada tombol Ok atau cancel to close the box"; the class by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1978 — On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Verified root cause:** two long presses of half a second on one finger: the hint's (`shared/touch-hints.ts`) came first and dropped the next click, which was the one Sector's own long press sends (`initLongPress`).
+- **Solution (permanent):** the hint leaves a finger that rests to the page where the page has a long press of its own (`OWN_HOLD`: `[data-cmp]`, the Terminal's broker rows), and drops only a click the browser itself sends. A new part with its own long press joins `OWN_HOLD`.
+- **Verified:** `confirm.mjs hold` (two rows held, two chosen, no hint); `hint` as before. The Terminal's broker rows were not tried.
+
+### M1979 — The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Verified root cause:** one flag stood for "a box's entry is on top of the history": one entry for any number of boxes, put back 400 ms later; not told when the page in the frame adds an address of its own (`location.hash`); left set when the frame replaces the address.
+- **Solution (permanent):** `backCloses` (`static/edge-app.js`) numbers its entries, one for every open box, put there when the box opens; the page's shared part says how many are open and when its own address moved; each write of the address reads the number again.
+- **Verified:** `test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history`; fails without each part that was taken out (the whole, the redirect's). In Chromium with a phone's measures, not with a real phone's Back.
+
+### M1980 — Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Verified root cause:** the answer "none stored" did not clear the failure, and one button stood for two failures with one action, over the timeframes of the page's opening.
+- **Solution (permanent):** the answer clears it; the button does again what failed last, over the timeframes chosen now.
+- **Verified:** `pattern_scan/tests/look/check.mjs` S6.
+
+### M1981 — The new Screener's menus stood without their phone form when their file failed at the first asking (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Verified root cause:** the phone's boxes were started by the first asking's answer only; a later asking loaded the file and started nothing.
+- **Solution (permanent):** the file starts them when it arrives (`screener2/src/press.ts`), whoever asked.
+- **Verified:** `test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first`.
+
+### M1974 — A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable (found 2027-01-01 by the user on a picture of Broker P&L: "tidak ada tombol Ok atau cancel to close the box"; the class by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** Broker P&L's ticker box was 681 px high on a screen of 612: Cancel and Apply at 678, no ×, and a way out of 8 px beside it. The same in Strategy Monitor ("Pause trades" 109 px out to the left), the Screener's Index, Sector and Export lists (Done at 792), the dates of Sector Analysis and the Overview (19 and 35 px out of their box), and on a phone that lies.
 - **Verified root cause (measured, each tapped):** a box was placed beside its button from the button's place and the box's own size; its greatest height was the screen's, not the room under the button, or there was none. Each page had its own placing, so each had its own fault.
@@ -29423,7 +29447,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `verification/mobile_qa/confirm.mjs`, `crawl.mjs`; `tests/test_phone_bar_browser.py::test_a_box_comes_from_below_and_back_closes_it_before_the_page`.
 - **Lesson:** a phone check that opens a box has to close it again with a finger.
 
-### M1963 — The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1975 — The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** the pages menu open, Back showed the page before; behind Alerts' Notification settings and Pattern Scan's Detection settings the page moved 167 and 389 px under the finger.
 - **Verified root cause (code, tried):** nothing that opens over a page was known to the history, and each dialog held the page behind it by itself or not at all.
@@ -29432,7 +29456,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every dialog, sheet and box of the frame and of the pages, on a phone. **Not:** a desktop, where Back is as it was.
 - **Verified:** `verification/mobile_qa/shell_steps.mjs`, the same test.
 
-### M1964 — Broker P&L on a phone that lies showed its filters and nothing else (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1976 — Broker P&L on a phone that lies showed its filters and nothing else (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** at 800 x 330 px the head and the filters covered 328 of 330 px, however far one pushed.
 - **Verified root cause (measured):** they are `position:sticky`, and higher together than the screen.
@@ -29440,14 +29464,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** on a screen of 480 px and less they scroll with the page.
 - **Verified:** `confirm.mjs lying`.
 
-### M1965 — Three pages that could not read their data had no way to ask again (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1977 — Three pages that could not read their data had no way to ask again (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** the Terminal, Pattern Scan and the Strategy Monitor said that the data had not come, without a button; on a phone the page inside EDGE has no reload of its own.
 - **Verified root cause:** each page writes its own failure; the newer ones have Try again.
 - **Solution (permanent):** Try again on the three; the rule stands in `new-page.md`.
 - **Verified:** `confirm.mjs again`: refused, then answered, the page comes.
 
-### M1961 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1973 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** after two taps on the price chart with indicator panes under it, the date labels were half hidden behind the events' marks; on a desktop as well.
 - **Verified root cause (measured, six panes):** `layoutMax` gave the other panes a share of nearly nothing, and the chart library draws every pane at least 2 px high without taking that from the others: the panes were 540 px high in a box of 528, and the dates' row, the last, lost the difference.
