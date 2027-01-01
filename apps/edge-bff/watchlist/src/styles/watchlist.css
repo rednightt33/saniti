@@ -22,6 +22,7 @@
 
 @layer edge-tokens, edge-base, edge-components, edge-utilities;
 @import '../../../shared/phone-head.css';   /* EXEC-MOBILE-LOOK stage 5: EDGE's bar draws the head on a phone */
+@import '../../../shared/phone-sheet.css';
 
 /* ---------------------------------------------------------------------
    1. TOKENS
@@ -644,3 +645,22 @@ tr.enter td{animation:wlfade .3s ease;background:var(--surface-2)}
 /* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
 html[data-head=bar] .page{padding:12px 16px 24px}
 html[data-head=bar] .wlh{margin-bottom:var(--s-5)}
+/* the list on a phone (the user 2027-01-01, "pakai daftar ringkas"; src/app.ts phoneList): the lists' names stay at the top, a line a stock */
+html[data-head=bar] .page.wl-phone{padding:0 0 24px}
+.wl-phone .wbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;align-items:stretch;gap:0;margin:0;padding:0 4px 0 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.wl-phone .wbar .tabs{flex:1;min-width:0;gap:20px;padding:0 16px}.wl-phone .wbar .tabs button{flex:none;height:44px;padding:0}
+.pic{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--text)}.pic:active{background:var(--sel)}
+.ptl{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;scrollbar-width:none}.ptl .btn{flex:none;font-weight:var(--fw-regular);color:var(--text-2)}.ptl b{font-weight:var(--fw-semibold);color:var(--text)}.ptl .set{border-color:var(--text)}
+.wrs{border-top:1px solid var(--border)}
+.wr{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:var(--surface);box-shadow:none;text-align:left;font-weight:var(--fw-regular);color:var(--text)}.wr:active{background:var(--sel)}
+.wr .id{flex:1;min-width:0}.wr .id b{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:var(--fw-semibold)}.wr .id>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-3)}
+.wr>svg{flex:none}.wr .fg{flex:none;min-width:76px;white-space:nowrap;text-align:right}.wr .fg b{display:block;font-weight:var(--fw-semibold)}.wr .fg>span{font-size:12px;font-weight:var(--fw-medium)}.wr .fg>span:empty::before{content:"—";color:var(--text-3)}
+.wr.leaving{opacity:0;transition:opacity .15s}
+.wd{flex:none;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--text)}.wd.ev{background:var(--blue)}
+.pft{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 16px 0;font-size:12px;color:var(--text-3)}.pft span{display:inline-flex;align-items:center;gap:6px}
+.wl-phone .emptyc{align-items:center;gap:12px;padding:40px 24px;background:var(--surface);text-align:center}.wl-phone .fileerr{margin:12px 16px 0}
+.wst .nm{margin:0;color:var(--text-3);font-size:13px}.wst .px{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px}.wst .px>b{font-size:22px;font-weight:var(--fw-semibold)}.wst .px .chg{font-weight:var(--fw-medium)}.wst .m1{margin-left:auto;font-size:12px;color:var(--text-3)}
+.wst dl{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin:10px 0 0}.wst dl div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--border);font-size:13px}.wst dt{color:var(--text-2)}.wst dd{margin:0;font-weight:var(--fw-semibold)}.wst dd.na{color:var(--text-3)}
+.wst .fnote{margin:6px 0 0}.wst h4{margin:14px 0 4px;font-size:12px;font-weight:var(--fw-semibold);color:var(--text-3)}.wst h4~p{margin:0;font-size:13px;line-height:1.7}.wst .lnk{min-height:32px}
+.ps .rm{color:var(--red)}
+html[data-box] .wlmenu.pf-win>.menu-item{min-height:44px}
