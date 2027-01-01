@@ -647,6 +647,9 @@ def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(ch
     p, f = chat
     f.wait_for_function('window.aiTalk')
     ask(f, 'volume per minggu')
+    # a long part of the question takes two lines in its box, its words never stand over the border (ERRORS M1986)
+    part = f.evaluate("""() => [...document.querySelectorAll('.an .prt')].slice(0, 2).map(e => { const t = [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()) ?? e.firstChild; t.textContent = 'Net buying, % of value (broker ZP, Foreign clients, 23 Sep to 23 Dec 2026, 66 trading days)'; const r = document.createRange(), b = e.getBoundingClientRect(); r.selectNodeContents(e); const w = r.getBoundingClientRect(); return { lines: b.height > 30, in: w.right <= b.right && w.bottom <= b.bottom && w.top >= b.top, page: document.documentElement.scrollWidth <= innerWidth } })""")
+    assert part and all(x == {'lines': True, 'in': True, 'page': True} for x in part), part
     row = f.locator('.own tr[data-ms="open"]').nth(1)
     row.click()
     f.locator('.own tr.su').nth(5).wait_for()

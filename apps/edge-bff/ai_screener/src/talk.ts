@@ -23,7 +23,7 @@ export interface Page { /** the questions and answers */ e: HTMLElement; api: Pi
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, FORK = svg('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/>'), BACK = svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'), button = (k: string, name: string, tip: string, x: string) => `<button type="button" data-ra="${k}" aria-label="${name}" data-tip="${tip}">${x}</button>`;
 const BUTTONS = `<span class="ra">${button('back', 'Rewind to this answer', 'Rewind: drop what came after, go on from here', BACK)}${button('fork', 'Branch from this answer', 'Branch: go on from here in a new chat', FORK)}</span>`;
 /** where a conversation left the one it is from */
-export const divider = (q: string): string => `<div class="brd"><span>${FORK}<span>Branched from</span> <b>“${esc(q)}”</b></span></div>`;
+export const divider = (q: string): string => `<div class="brd"><span>${FORK}<span>Branched from</span> <b>“<i>${esc(q)}</i>”</b></span></div>`;
 export function wire(v: Page): void {
   const { e: T } = v; let undo: { e: HTMLElement; box: HTMLElement } | null = null;
   const after = (e: Element): Element[] => { const xs: Element[] = []; for (let x = e.nextElementSibling; x; x = x.nextElementSibling) xs.push(x); return xs }, askedIn = (xs: Element[]) => xs.flatMap(x => (x as HTMLElement).dataset.asked ?? []);

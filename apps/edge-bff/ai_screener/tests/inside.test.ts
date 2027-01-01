@@ -40,5 +40,5 @@ describe('what a figure says of one stock', () => {
 describe('a branch in the history', () => {
   const x = (id: string, of?: string) => ({ id, ...(of ? { of } : {}), at: '', q: id, more: '', n: null, top: [] }), ids = (xs: any[]) => trees(xs).map(t => t.map(y => y.id).join('>'));
   it('stands under the conversation it is from, a branch of a branch too, the family asked in last first', () => { expect(ids([x('c', 'b'), x('z'), x('b', 'a'), x('a')])).toEqual(['a>c>b', 'z']); expect(ids([x('b', 'gone'), x('a')])).toEqual(['b', 'a']); expect(ids([x('a', 'b'), x('b', 'a')]).join()).toMatch(/a|b/) });
-  it('says where it left, no more than text', () => { expect(divider('<img src=x>')).not.toContain('<img'); expect(text(divider('asing?'))).toBe('Branched from “asing?”') });
+  it('says where it left, no more than text', () => { expect(divider('<img src=x>')).not.toContain('<img'); expect(divider('asing?').replace(/<[^>]+>/g, '').trim()).toBe('Branched from “asing?”') });
 });

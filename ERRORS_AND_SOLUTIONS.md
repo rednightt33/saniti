@@ -29168,7 +29168,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the family is the window's own, "Buy VWAP & Implied Cost", beside the other figures of what buyers paid; and `menuItems` lists a family nobody named after the others, so a row can be in the wrong place but never missing.
 - **Test:** `tests/data/ind_menu.test.ts` (every entry, the lab's own too, stands in the window under a family it names and is found by its name); `derivatives_check.mjs` path 25 (each of a share's own indicators, in the browser).
 
-### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; fixed the same day in `9cda9bc6d`, on the branch, not deployed; tested by its author only)
+### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; fixed the same day in `9cda9bc6d`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.
 - **Verified root cause (code):** `exampleOf` (`explain.ts`) takes its example from the conditions or the rank of an earlier screen; a card of the calculator keeps its figure in `measure` and a card of one stock is passed over, so there is no example. `markOn` (`beside-chart.ts`) sends the periods of marked states alone (`isStates` leaves `alike` out), and the brokers of one stock are told over one stretch (`stretch`, `facts.ts`).
@@ -29182,7 +29182,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (asked again on the beta):** the answer is `cannot` with the reason in `missing` ("Pola rising wedge hanya diketahui keadaannya di hari terakhir"), and the page shows `note` or `why` alone (`page.ts`). M1945 put its sentence on refused forms (`unread`), not on this path. That the days of past patterns are not in this data is true (EXEC UD1151, open); that nobody is told so is the defect.
 - **General class:** every `cannot` whose reason stands in `missing` alone. The model's words may be poor ("basis"), so the line is to be made by the program where the thing missing has a name in the dictionary.
 
-### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; fixed the same day in `9cda9bc6d`, on the branch, not deployed; tested by its author only)
+### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; fixed the same day in `9cda9bc6d`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Verified root cause (worked out again on the figures of 23 December, no model):** the calculator lays a figure that is itself of 20 days out by the week and takes the week's last day: −7.49, −10.2, −11.0, −5.10, +1.08, the very table of the picture. The sentence and the head "Week" say it is the week's own. Of 5 days it is −1.83 on 18 December.
 - **The other way round:** "on weekly basis" of a broker, written as weekly candles or as "1 week", is refused (`conditions[0].tf`, `set[2]`): broker data is by the day, and a week of it is 5 days, which the program could write itself.
@@ -29191,7 +29191,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader.** An amount by the week, month or year is what was bought in it (`measureOf`); a percent says "di akhir minggu"; "weekly" and "1 week" of brokers are 5 days (`byDays`); "weekly basis" is how often (`HOW_OFTEN`). PERMANENT. Does not cover: a figure of the Top 3 buyers by the week, whose brokers change by the day; it is told as of the week's end.
 - **Tested on:** every flow indicator with a length of 5 days, institutions and retail by week and month against the sum between the two dates; ARTO 14 to 18 December −Rp 1.83 billion.
 
-### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; fixed the same day in `9cda9bc6d` and `f5ac75c96`, on the branch, not deployed; tested by its author only)
+### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; fixed the same day in `9cda9bc6d` and `f5ac75c96`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Symptom:** "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F": 8 days, where the three months hold 14; "... yang ketika dijumlah positif": 13, where they hold 32 of 65 days. What is listed is right; the two months before are not looked at, and the answer does not say so.
 - **Verified root cause (code and figures):** the chart reads no figure by whose clients and none of several brokers added up (`readOf` in `on-chart.ts` is null for them), so the answer falls back on `Screener.days`, which looks at 21 days, and the time asked for is not held against it. The daily sums of every broker by whose clients are there (`sumsByDay`).
@@ -29199,7 +29199,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader of a question over a chart** (`beyond`, `chat.ts`): such days go to the calculator, which has every day and draws them on the chart; what cannot be held to the stretch says so (`shortOf`). PERMANENT. The sentence names the brokers and how many days in all.
 - **Tested on:** two brokers by foreign clients over 2 months and over 40 days, several as one, RSI over 3 months, days picked on the chart, a pattern, a word of several indicators; BBRI on real figures: 14 and 32 days.
 
-### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN in part: a named broker stays since `9cda9bc6d`, on the branch, not deployed; the rest not asked for, EXEC UD1159)
+### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN in part: a named broker stays since `9cda9bc6d`, in the engine `screener-table-beta` `b2999930`; the rest not asked for, EXEC UD1159)
 
 - **Symptom:** "apakah KZ dan ZP sblmnya juga pernah net buy dalam seminggu?" was asked back which net buy, with "foreigners" and "biggest brokers" to choose from, and the answer named ZP alone.
 - **Verified root cause (run again without a model):** `meant` (`chat.ts`) takes the words "net buy" for an open word although the condition names its buyer, and `optionsOf` (`marks.ts`) writes each other choice anew with no broker and the usual length. Of the four choices three were of no broker; the one that was pressed did count KZ, but its label is the word and the indicator's name, without the broker (`statesFound`, `beside-marks.ts`).
@@ -29584,6 +29584,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every strategy, old and new. **Not:** where trades lie on both sides the average a trade is still that of both together.
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
+
+### M1986 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and the commit after it, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.
+- **Verified root cause (measured):** the boxes of the calculator's parts were of one fixed height with no line break allowed (`.uc.prt`), and their width ends at the card's; the longest names are longer than that. The boxes of a list's conditions wrap.
+- **General class:** a label whose words come from the data in a box of fixed height.
+- **Solution, layer: the style of the part** (`page.css`, `beside-look.ts`): a least height and a line break, so a long part takes two lines; a short one looks as before. PERMANENT.
+- **Tested on:** every part of five answers at 315 and 430 px: the words lie inside the box; `test_ai_screener_beside_chart.py` with a name of 90 letters.
+
+### M1985 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "24 kali ZP, BK dan RX (asing) beli bersih sejak 2025, total 49 hari", where three months were asked for, 47 seconds after the question; and the days were of net buying over 5 days, not of a day.
+- **Verified root cause (the answer's own request, and a test that fails without the fix):** the model wrote the three months as `dates` in every condition, beside `window=1 day`. A list adds such a stretch up as one figure, so the reader refuses a window beside dates; the model's second answer left the window out (the usual 5 days then), and the calculator, which tells every day by itself, never looks at a condition's dates.
+- **General class:** a place of the request's form that one kind of answer reads and another passes over. The same for every figure with dates (`FL11`, `FL23`, `FL56`, `fnet`), in a condition as in the figure that is measured, and for the connector's `measure_over_time`, which goes through the same reader.
+- **Solution, layer: the reader of the calculator's form** (`readMeasure`, `measure-said.ts`): two days written there are the stretch that is told (`from`, `to`), before the form is read, so no second call is paid; without a window the days are single days; an amount "last" of two days is all of it; two different stretches are refused with how to write one. `measureOf` refuses a condition that still has dates, whoever sends it. PERMANENT. Does not cover: a percent of a whole stretch as one figure, which is a list's.
+- **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
+- **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
 ### M1984 — A rule that had changed went on deciding by what was stored under the one before (found 2027-01-01 while it was read back; fixed in `verification/ai_trader/judged/again.py`)
 

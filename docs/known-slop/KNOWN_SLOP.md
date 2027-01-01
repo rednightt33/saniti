@@ -1775,6 +1775,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1977 | The reason of a refusal thrown away for a general line | KS-26 |
 | M1978 | A question after an answer forgets its figures or its periods | KS-44 |
 | M1979 | A new indicator missing from the window it is added from: its family was none of the list's, and a check that presses the rows there are sees none missing | KS-24, KS-29 |
+| M1985 | Three months written in a condition and told since 2025, without a word | KS-44 |
+| M1986 | The words of a part stand over the border of its box where the chat is narrow | KS-04 |
 
 ### Checker findings with no ERRORS entry
 
