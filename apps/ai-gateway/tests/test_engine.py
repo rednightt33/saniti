@@ -1998,6 +1998,11 @@ def test_the_page_is_told_who_holds_a_strategy_and_what_it_would_have_made(stand
     of("held_by = 'ai', held_because = 'Mungkin kebetulan: p 0,31.'")
     none = {'n': 0, 'ended': 0, 'won': 0, 'sum_r': 0}
     assert told() == ('held', 'Mungkin kebetulan: p 0,31.', False, {'n': 3, 'ended': 2, 'won': 1, 'sum_r': 1.}, none), 'the signals EDGE passed for it alone, on the coin it passes on'
+    both = {'test': None, 'at': {}, 'all': None, 'since': None, 'coins': {k: {'sums': x, 'all': None, 'since': None} for k, x in ((A, [40, 14, 40, 60, 30]), (B, [40, -14, 40, 30, 60]))}}
+    stand.sql('UPDATE ai_trader.replay SET figures = %s WHERE strategy_id = %s', Jsonb(both), n)
+    with stand.page() as page:
+        window = page(f'/v1/replay?trader={stand.trader}&name=push&version=1')[1]['aside']
+    assert [(x['ticker'], x['ended_by'], x['r']) for x in window] == [(A, None, None), (A, 'target', -1), (A, 'target', 2)], 'its window lists the very signals of the count, the newest first'
     of("held_by = 'owner', held_because = 'Stopped by you.'")
     assert told()[0] == 'stopped' and told()[3]['n'] == 3
     of('held_by = NULL, held_because = NULL')
@@ -2353,7 +2358,7 @@ def test_a_count_that_fails_says_why_is_tried_again_and_keeps_what_was_counted(s
     replayed(stand)
     with stand.page() as page:
         got = page(f'/v1/replay?trader={stand.trader}&name=other&version=1')[1]
-    assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None}
+    assert got == {'timeframe': '5m', 'counted_at': None, 'wrong': 'BTC: The indicator service does not answer.', 'figures': None, 'aside': []}
 
 
 def in_r(won, lost, r=2.):

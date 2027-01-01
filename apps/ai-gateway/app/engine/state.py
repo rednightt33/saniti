@@ -136,7 +136,7 @@ async def two_counts(c, trader, strategies, closed, alive, together, acc, catalo
         extreme = not acc['must_extreme'] or not catalog or bool(s['entry'] and alarms.extremes(s['entry'], catalog))
         how = stands(s, met, extreme)
         same = lambda i: by_id[i]['name'] == name and alarms.same_test(by_id[i]['entry'], s['entry'])      # noqa: E731, B023
-        would = [g for g in left if g['strategy_id'] in by_id and same(g['strategy_id']) and (how == 'not_passed' or not met or g['ticker'] in met)]
+        would = [g for g in left if g['strategy_id'] in by_id and same(g['strategy_id']) and (not met or g['ticker'] in met)]
         out[name] = {'stands': how, 'held_because': s['held_because'], 'no_extreme': how == 'not_passed' and bool(met) and not extreme, 'actual': made([{'result_r': t['result_r'] if t['status'] == 'closed' else None} for t in (*closed, *alive) if t['strategy_id'] in by_id and by_id[t['strategy_id']]['name'] == name]),
                      'if_launched': made(would) if how in ('held', 'stopped', 'not_passed') and s['entry'] else None}
     return out
