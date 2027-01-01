@@ -29660,6 +29660,102 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M2028 — The way back of the ten strategies would have left their open trades unwatched (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** nothing seen: the deploy has not been made. EXEC.md told to remove the `rp_` rows and then to put the versions before back.
+- **Root cause (verified in the code):** read in the code: the edge-bff before UD1170 takes only `ai_` for an added strategy (`is_added`) and asks the strategy-worker about an `rp_` trade, which does not know it. Its stop and target would be watched by nobody.
+- **Class:** a way back written for the rows and not for what the rows have started.
+- **Solution (permanent):** the way back says so, in EXEC.md UD1170 and in the strategy-worker README: the asset-indicator-worker may go back at any time, edge-bff only when no `rp_` trade is entering or open.
+- **Covers:** every later kind of strategy with an id of its own. **Not:** nothing in the program stops a deploy of an older edge-bff; the rule is read by whoever does it.
+- **Test:** none (words).
+
+### M2027 — A mistake in the entry of a strategy's file was taken without a word (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** `one_at_a_tme`, `cooldown_hours` or a risk of 50% in a file were accepted.
+- **Root cause (verified in the code; the test fails without the fix):** `strategy_added.own` checked that `entry` is an object and the fields beside it, not those inside. The AI traders' gateway checks its own rules, and files do not come through it.
+- **Class:** KS-22: an input with a door of its own misses the checks of the other door (the like: M2029, the conditions).
+- **Solution (permanent):** `own` refuses a field of `entry` that is none (`ENTRY`), and checks side, timeframe, one trade at a time, stop, target and the risk, inside the limits of the Trading settings. All mistakes are named in one answer.
+- **Covers:** every file, on any coin. **Not:** whether a rule makes sense; that is seen in its count.
+- **Test:** `test_a_mistake_in_the_entry_of_a_file_is_refused_by_name`, which also holds the limits of the risk equal to those of the settings.
+
+### M2026 — The count of a strategy could come from an engine that does not know its rule (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** an older asset-indicator-worker passes over `trigger` and `window`, counts other trades, and those figures would stay on the card.
+- **Root cause (verified in the code; the test fails without the fix):** the guard of M2029 (`unfit`) stood before the signals alone; `counted_on` took the answer of `/v1/replay` as it was.
+- **Class:** KS-24: a guard on one of the ways to the same engine.
+- **Solution (permanent):** `add_own` compares the fields of the rule with those the running engine told, and asks it first where it has told none yet. It refuses with the name of the field and what to deploy.
+- **Covers:** every field of a condition there is or will be. **Not:** strategies of the AI traders, whose gateway knows no field the engine does not.
+- **Test:** `test_an_engine_that_does_not_know_a_field_of_a_rule_does_not_count_it`.
+
+### M2025 — That an SMI cross did not happen was written as if it had (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** a condition "no cross above overbought" read "SMI 1h cross SMI 4h ABOVE OB". No strategy on the table has one.
+- **Root cause (verified in the code; the test fails without the fix):** `sentence` put "not" before "overbought" or "oversold" in every sentence of SMI, and the sentences of its crosses have neither word.
+- **Class:** KS-21: a sentence made by replacing a word that is not always there.
+- **Solution (permanent):** this way of saying it is taken only where the word is there; the others say "not: ..." as before.
+- **Covers:** every yes-or-no output of SMI, either way round.
+- **Test:** `tests/setups.test.ts` "that an SMI cross did not happen".
+
+### M2024 — Right after its signal a row said that the trigger had passed (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214` and `0077ec29f`, not deployed; tested by its author only)
+
+- **Symptom:** after a signal at 11:00 the page said "Trigger passed, waits for a new one", which the guide explains as "no signal". It concerned the four strategies with marked triggers.
+- **Root cause (verified in the code; the test fails without the fix):** every candle after the one a trigger began at is marked `passed`, the signal's own among them, and the page asked for that before the words "Signal already given".
+- **Class:** KS-21: two states under one mark.
+- **Solution (permanent):** the engine says of a passed trigger whether it gave a signal at the candle it began (`given`), by judging that candle, however long ago it is. The page then says "Signal already given".
+- **Covers:** every rule with marked triggers.
+- **Test:** `tests/setups.test.ts` "a trigger that has passed says whether it gave a signal", `tests/steps.test.ts`.
+
+### M2023 — A step met by its second alternative was shown, drawn and stored with the figures of the first (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** "short or long liquidations" met by the long ones: the card and the chart told the short ones, which were nowhere near, and so did what is stored with a signal, for good.
+- **Root cause (verified in the code; the test fails without the fix):** for a step that is over `told` had no reading of it and took alternative 0; `facts` read the first alternative of every condition.
+- **Class:** KS-24: an answer worked out for the step of now and not for those before it, nor for the stored copy.
+- **Solution (permanent):** the step is judged at the candle it was met on, which says by which alternative. The row, the chart and the stored marks take that one.
+- **Covers:** every strategy with "or" in a step before the signal's own. The AI traders' too. **Not:** signals stored already are never rewritten; whether one of them has such a mark was not looked up.
+- **Test:** `tests/setups.test.ts` "a step that was met by another of its alternatives", over 20 days of signals.
+
+### M2022 — Two steps in a row were drawn as one candle (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214` and `0077ec29f`, not deployed; tested by its author only)
+
+- **Symptom:** RP C, E and G: two steps, the second on a later candle, stood as one joined step under "On one candle, in the last 12".
+- **Root cause (verified in the code; the test fails without the fix):** the page joined neighbours with the same words over them, and the words hold only the number of candles, which was the same for both steps.
+- **Class:** KS-21, KS-20: a label used as a key.
+- **Solution (permanent):** the engine tells of every condition which step it is of, and the page joins by that. A step of one condition is headed "In the last 12 candles".
+- **Covers:** any number of steps, of any strategy.
+- **Test:** `tests/setups.test.ts`, `tests/steps.test.ts`, the look check `own` (RP C, E, G two steps, K one).
+
+### M2032 — A missing figure could let a signal through that came too late (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+
+- **Symptom:** the trigger stands from 10:00, its figure of 11:00 is missing, and at 12:00 another condition comes true: a signal and a trade two candles late, which the rule forbids.
+- **Root cause (verified in the code; the test fails without the fix):** `rings` took "the trigger did not stand" from a candle whose figure was missing, as soon as any other condition was false for sure.
+- **Class:** KS-14: a missing figure read as "no".
+- **Solution (permanent):** a trigger stands, is over, or cannot be told; where it cannot be told it is as at the last candle that tells. The signals, the live judge and the row ask the one function (`judge().opened`).
+- **Covers:** every indicator, coin and timeframe; tried with RSI, open interest and liquidations. Rules without marked triggers are judged as before. **Not:** a figure missing for more than 100 candles is read as not standing.
+- **Test:** `tests/alarm.test.ts` "a trigger whose figure is missing at a candle"; the ten give the trades of the research, each one.
+
+### M2031 — The chart of a row that signals could show it as if it had not (found 2027-01-01 by its author while drawing mock-up v14 (EXEC UD1170); fixed in `0ad5b616b`, not deployed; tested by its author only)
+
+- **Symptom:** the row said Buy and 100, and its chart a line "Break above 71.91" that was still to be broken, read from the candle after the signal's.
+- **Root cause (verified: the test below fails without the fix):** `Setups.chart` read the rule with signals "from never on". Where the table's own reading was still there it was used; where it was not (the table asked for other rules in between, or a candle had closed since and the table had not asked yet, five seconds at the most) the rule was read anew without any signal, and the chart took the candle that had just begun.
+- **Class:** two readers of one cache, one of which asks for less than it uses (M1875 was the other way round: a chart took the table's signals away).
+- **Solution (permanent):** the chart reads from its rule's last two candles on, so the signal of the newest close is there whoever asked before. It covers every rule on every coin, those of the AI traders too; Merah's charts come from another engine and never had it.
+- **Test:** `tests/setups.test.ts` "the chart of a row that signals shows its signal, asked for before the table is or after".
+
+### M2030 — Setups still asked a profit factor of 1.3 of an added strategy, and `edge-bff (2/2)` was red on `main` for it (found 2027-01-01 by another session (M2017) and by this one's own run; fixed in `2093fbc6e`, not deployed; tested by its author only)
+
+- **Symptom:** `test_the_figures_are_those_the_ai_trader_page_counts` red since `0bfa22118`; in the count of a coin "No" instead of "Enough" where only the profit factor was short.
+- **Root cause (verified in the code):** the owner's least figures stand in two services, `apps/ai-gateway/app/replayed.py` and `apps/edge-bff/app/counted.py`. The user's decision of 2027-01-01 ("C", no profit factor of 1.3 any more) was built in the first alone; the test that holds the two together did its work, and its suite was not run before that change went to `main`.
+- **Class:** KS-23, one rule kept in two places.
+- **Solution (permanent):** `counted.meets` asks what `replayed.lacking` asks; the words in the window and `STRATEGY_FORMULAS.md` say so. The test goes on holding the two together. No row on the table changes: it was chosen by coins whose figures are stored.
+
+### M2029 — The engine of the Setups table passed over a field of a rule it did not know, and the rule went on as another one (found 2027-01-01 by its author, checking the user's packages of ten strategies (EXEC UD1170); fixed in `0ad5b616b` and `2093fbc6e`, not deployed; tested by its author only)
+
+- **Symptom:** of the ten, four gave other trades on the engine as it stood: D 17 of 20 the same, G 42 of 46, B 21 of 32 by the packages' own count, A refused for its nine conditions. Nothing said that `trigger` and `window` had been left out.
+- **Root cause (verified in the code):** `alarm.ts` `alarmOf` checked every field it knows and looked for no other. The AI traders' rules never showed it: their gateway refuses a field it does not know (`extra='forbid'`), and it was the only way in.
+- **Class:** an input with a part nobody reads is taken as if it were whole. The same would come back with the engine put back to an older version while rules written for the newer one stand on the table.
+- **Solution (permanent):** a field that is none of a condition, of `than`, `over` or a setup is refused by name, derived from the types (`FIELDS`), so a new field is known where it is declared. `POST /v1/setups` tells the fields its version judges, and edge-bff takes no row and no signal of a rule that needs another (`strategy_added.py` `unfit`): the row says it cannot be judged.
+- **Not covered:** the strategy-worker's `setups.json` (Merah) has a reader of its own, which refuses unknown kinds of conditions but no unknown field.
+- **Test:** `tests/alarm.test.ts` "a field nothing knows is refused", `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`.
+
 ### M2021 — The link "Only the new one" was missing under a mark of a state, gave the newest 20 days alone where it stood, and "setelah itu" after a signal looked one day far (found 2027-01-01 by the questions asked of the beta after its deploy; fixed in `add995724`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** (1) under the user's own two questions ("remark tradeflow beralih ...", "sekarang hanya remark ketika sebelumnya baru tembus EMA26") there is no link. (2) Where it stands, its press marks the breaks of EMA 26 "in the last 20 days": 1 of 17 on the test's stock. (3) "setelah itu tradeflow positif" under marked breaks of EMA 26 holds on the next day alone, not on any of the 20 after it.
@@ -29742,7 +29838,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Root cause (verified in the logs and the code):** (1) the identity of the chart pattern engine is taken from every file it reads, `terminal/src/calc/indicators.ts` among them, and V3 added a type there; `test_registries_current.py`, which says so, had been left out of the run before the deploy for its 18 minutes, as "covered by the Screener's own check", which it is but for this file. (2) The suite grew to 37 files, run one after another, and its limit stayed.
 - **Class:** a check left out because another one seems to hold the same (KS-29); a limit near what the work takes (M1121, the same of the page's suite).
 - **Solution (permanent):** the fingerprint written anew; its step stands in `INDICATOR_BETA_TO_LIVE.md`. The job runs in two halves (`TEST_SHARD`, `apps/screener-table/package.json`). The number means nothing for the figures: the patterns are found as before, and the pattern-worker, locked to `live`, keeps its own name; the beta scans once more where it finds the other name (`pattern_scan.py` `engine_now`).
-- **Seen beside it, another session's and open:** `edge-bff (2/2)` is red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
+- **Seen beside it, another session's (fixed since, M2030):** `edge-bff (2/2)` was red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
 
 ### M1988 — A good strategy was held back by a sentence of the briefing, not by the owner's requirements (found 2027-01-01 in the review of Claude 2; fixed in its text)
 

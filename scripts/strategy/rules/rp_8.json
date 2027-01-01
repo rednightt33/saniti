@@ -1,0 +1,84 @@
+{
+ "setup": "rp_8",
+ "trader": "riset-pribadi",
+ "name": "pantul_cepat",
+ "version": 1,
+ "title": "RP Pantul Cepat",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 72,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "alpha_sma_band",
+     "output": "below_lower",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5,
+     "or": [
+      {
+       "indicator": "dv_liquidations",
+       "output": "short",
+       "compare": "percentile",
+       "op": "above",
+       "level": 95
+      },
+      {
+       "indicator": "dv_liquidations",
+       "output": "long",
+       "compare": "percentile",
+       "op": "below",
+       "level": 5
+      }
+     ]
+    },
+    {
+     "indicator": "alpha_sma_band",
+     "output": "below_lower",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5,
+     "within": 2
+    },
+    {
+     "indicator": "dv_liquidations",
+     "output": "short",
+     "compare": "percentile",
+     "op": "above",
+     "level": 95,
+     "within": 2,
+     "or": [
+      {
+       "indicator": "dv_liquidations",
+       "output": "long",
+       "compare": "percentile",
+       "op": "below",
+       "level": 5,
+       "within": 2
+      }
+     ]
+    }
+   ],
+   "within": 1
+  },
+  "conditions": [
+   {
+    "indicator": "rsi",
+    "output": "rsi",
+    "compare": "value",
+    "op": "crosses_above",
+    "level": 40
+   }
+  ],
+  "stop_atr": 1,
+  "target_atr": 3,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "setup": "rp_4",
+ "trader": "riset-pribadi",
+ "name": "panik_sesaat",
+ "version": 1,
+ "title": "RP Panik Sesaat",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 168,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "conditions": [
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "below",
+    "level": null,
+    "than": {
+     "indicator": "keltner",
+     "output": "lower"
+    },
+    "trigger": true
+   },
+   {
+    "indicator": "rsi",
+    "output": "rsi",
+    "compare": "value",
+    "op": "below",
+    "level": 40,
+    "trigger": true
+   },
+   {
+    "indicator": "dv_liquidations",
+    "output": "short",
+    "compare": "percentile",
+    "op": "above",
+    "level": 95,
+    "trigger": true,
+    "or": [
+     {
+      "indicator": "dv_liquidations",
+      "output": "long",
+      "compare": "percentile",
+      "op": "below",
+      "level": 5
+     }
+    ]
+   },
+   {
+    "indicator": "alpha_stochastic",
+    "output": "in_os",
+    "compare": "value",
+    "op": "above",
+    "level": 0.5
+   }
+  ],
+  "stop_atr": 3,
+  "target_atr": 3.6,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

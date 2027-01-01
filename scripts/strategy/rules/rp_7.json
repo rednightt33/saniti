@@ -1,0 +1,67 @@
+{
+ "setup": "rp_7",
+ "trader": "riset-pribadi",
+ "name": "hijau_sapu",
+ "version": 1,
+ "title": "RP Hijau Sapu",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 120,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "dv_liquidations",
+     "output": "short",
+     "compare": "percentile",
+     "op": "above",
+     "level": 97
+    }
+   ],
+   "within": 12,
+   "setup": {
+    "conditions": [
+     {
+      "indicator": "alpha_sma_band",
+      "output": "below_lower",
+      "compare": "value",
+      "op": "above",
+      "level": 0.5
+     }
+    ],
+    "within": 12
+   }
+  },
+  "conditions": [
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "above",
+    "level": null,
+    "than": {
+     "indicator": "price",
+     "output": "open"
+    },
+    "trigger": true
+   },
+   {
+    "indicator": "ultimate_osc",
+    "output": "uo",
+    "compare": "percentile",
+    "op": "above",
+    "level": 50,
+    "window": 300
+   }
+  ],
+  "stop_atr": 2.5,
+  "target_atr": 25,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

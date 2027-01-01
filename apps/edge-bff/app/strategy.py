@@ -64,7 +64,7 @@ KEY_HEADER = 'x-strategy-worker-key'
 EXCHANGE_SECONDS, SOON_SECONDS = 5, 1     # between two exchanges; while a signal that was taken waits for the price it goes in at
 CANDLE_SECONDS = 300
 ANSWER_SECONDS, LONGEST_SECONDS = 10, 60  # how long an exchange waits for an engine, and an engine may take in all: 60 rows took 36 s on a slow machine
-WHOSE = {'strategy-worker': 'Merah', 'asset-indicator-worker': 'the strategies of the AI traders'}
+WHOSE = {'strategy-worker': 'Merah', 'asset-indicator-worker': 'the strategies of the AI traders and your own'}
 LATE_SECONDS = 600                       # a signal first seen this long after its candle closed is not taken
 WAIT_SECONDS = 60                        # a signal whose next candle has not opened by then is told without what paper did
 STOPPED_SECONDS = 900                    # the newest candle closed this long ago: the engine stands still
@@ -250,6 +250,11 @@ def one_r(setup, dist_pct):
     """1R of a trade, in percent of its size. A strategy of an AI trader counts what the stop costs with both fees, as its AI and the count of its past do (apps/ai-gateway engine/rules.py, apps/asset-indicator-worker src/replay.ts); Merah's book counts the distance alone,
     here and in its backtest. So each stands beside its past in the same measure (ERRORS M1919)."""
     return dist_pct + (2 * FEE_SIDE_PCT if is_added(setup) else 0)
+
+
+def whose(s):
+    """of a setup that was added: of which AI trader, or that it is of the owner's own research"""
+    return {k: s[k] for k in ('ai', 'own') if s.get(k)}
 
 
 def risk_on(mine, setup, ticker):
@@ -745,7 +750,7 @@ def state_of(got, kept, now, reachable):
             p = {**p, 'size_usd': size, 'risk_usd': risk}
         taken = (r['ticker'], r['setup'], setups[r['setup']]['version'])
         s, read = setups[r['setup']], own(tickers.get(r['ticker']), r['setup'])
-        rows.append({**r, 'plan': p, **({'enters_t': read['candle_t'] + CANDLE_SECONDS + s.get('enters_after', 0)} if r.get('signal') and read and read['candle_t'] else {}), **({'ai': s['ai'], 'past': s['figures'].get(r['ticker'])} if s.get('ai') else {}), 'trade': trades_row(settings, r['ticker'], r['setup']), **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
+        rows.append({**r, 'plan': p, **({'enters_t': read['candle_t'] + CANDLE_SECONDS + s.get('enters_after', 0)} if r.get('signal') and read and read['candle_t'] else {}), **whose(s), **({'past': s['figures'].get(r['ticker'])} if whose(s) else {}), 'trade': trades_row(settings, r['ticker'], r['setup']), **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
     running = []
     for t in kept['running']:
         o, price = trade_out(t), (tickers.get(t['ticker']) or {}).get('price')
@@ -759,7 +764,7 @@ def state_of(got, kept, now, reachable):
     # of a coin two engines read: the setups of the one that stands still while the other goes on
     behind = {i for t in got['tickers'] if not stopped(t) for e in t.get('engines', ()) if stopped(e) for i in e['setups']}
     return {'tickers': [{**{k: v for k, v in t.items() if k != 'engines'}, 'stopped': stopped(t)} for t in got['tickers']], 'behind': [s['name'] for s in got['setups'] if s['id'] in behind], 'futures_late': {'coins': sorted({k.split(':')[1] for k, _ in late}), 'since': min(late.values())} if late else None, 'reachable': reachable, 'rows': rows, 'running': running,
-            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **({'ai': s['ai']} if s.get('ai') else {})} for s in got['setups'] if s['watched']],
+            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **whose(s)} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
             'settings': settings, 'telegram': kept['telegram'], 'telegram_missed': kept.get('missed', 0), 'paused': kept['paused'], 'sides': sides_of(settings, kept['paused']), 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}

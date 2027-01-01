@@ -1,0 +1,102 @@
+{
+ "setup": "rp_1",
+ "trader": "riset-pribadi",
+ "name": "dorongan_habis",
+ "version": 1,
+ "title": "RP Dorongan Habis",
+ "remark": "Unproven, judged from 31 Dec 2026",
+ "hold_hours": 12,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "short",
+  "timeframe": "1h",
+  "match": "all",
+  "conditions": [
+   {
+    "indicator": "alpha_volatile",
+    "output": "outside_up",
+    "compare": "value",
+    "op": "above",
+    "level": 0.5,
+    "trigger": true,
+    "or": [
+     {
+      "indicator": "dv_liquidations",
+      "output": "short",
+      "compare": "percentile",
+      "op": "above",
+      "level": 95
+     },
+     {
+      "indicator": "dv_liquidations",
+      "output": "long",
+      "compare": "percentile",
+      "op": "below",
+      "level": 5
+     }
+    ]
+   },
+   {
+    "indicator": "alpha_volatile",
+    "output": "outside_up",
+    "compare": "value",
+    "op": "above",
+    "level": 0.5,
+    "trigger": true,
+    "within": 13
+   },
+   {
+    "indicator": "dv_liquidations",
+    "output": "short",
+    "compare": "percentile",
+    "op": "above",
+    "level": 95,
+    "trigger": true,
+    "within": 13,
+    "or": [
+     {
+      "indicator": "dv_liquidations",
+      "output": "long",
+      "compare": "percentile",
+      "op": "below",
+      "level": 5,
+      "within": 13
+     }
+    ]
+   },
+   {
+    "indicator": "alpha_smi_mtf",
+    "output": "smi3_ema",
+    "compare": "percentile",
+    "op": "below",
+    "level": 50,
+    "window": 300
+   },
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "below",
+    "level": null,
+    "than": {
+     "indicator": "keltner",
+     "output": "upper"
+    }
+   },
+   {
+    "indicator": "dv_ls_zscore",
+    "output": "ls",
+    "compare": "percentile",
+    "op": "below",
+    "level": 50,
+    "window": 300
+   }
+  ],
+  "stop_atr": 3,
+  "target_atr": 3.6,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

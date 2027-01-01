@@ -88000,6 +88000,359 @@
     "0fb527390"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M2029",
+   "finding_id": "M2029",
+   "title": "The engine passed over a field of a rule it did not know",
+   "errors": [
+    "M2029"
+   ],
+   "finding": "Of ten strategies handed in, four gave other trades on the engine as it stood, and nothing said that two fields of their conditions had been left out.",
+   "fix_note": "ERRORS M2029, Solution",
+   "author_test": "By its author only: `tests/alarm.test.ts`, `test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2029",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b",
+    "2093fbc6e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2030",
+   "finding_id": "M2030",
+   "title": "Setups still asked a profit factor of 1.3",
+   "errors": [
+    "M2030"
+   ],
+   "finding": "The count of a coin said \"No\" where only a profit factor of 1.3 was short, which the owner asks for no more since 2027-01-01; edge-bff (2/2) was red on main for it.",
+   "fix_note": "ERRORS M2030, Solution",
+   "author_test": "By its author only: `test_the_figures_are_those_the_ai_trader_page_counts`",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2030",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "2093fbc6e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2031",
+   "finding_id": "M2031",
+   "title": "The chart of a row that signals could show it as if it had not",
+   "errors": [
+    "M2031"
+   ],
+   "finding": "The row said Buy and 100, its chart a line still to be broken, read from the candle after the signal's.",
+   "fix_note": "ERRORS M2031, Solution",
+   "author_test": "By its author only: `tests/setups.test.ts`, the chart of a row that signals",
+   "recheck_action": "Make the symptom again on the code before the fix commits and on the fixed code; look for the same cause elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2031",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1170",
+   "finding_id": "UD1170",
+   "title": "The owner's own ten strategies of HYPE on the Setups table",
+   "errors": [],
+   "finding": "Check what EXEC UD1170 says: the ten rows give the trades of the research (verification/strategy_monitor/rp/match.ts); a signal comes at the candle its marked triggers begin and never later; the percentile among 300 candles; each condition's Now, Needs and how near in figures, not yes and no; 'Trigger passed'; the filter, the card without an AI's logo, the remark; 1% risk and one trade of each strategy; the door for a strategy from a file (a changed rule under an old number refused); the search beside the strategies at every width.",
+   "fix_note": "EXEC UD1170",
+   "author_test": "By its author only: `tests/alarm.test.ts`, `tests/setups.test.ts`, `tests/test_strategy_added.py`, the look parts own and ownwide, `verification/strategy_monitor/rp/match.ts` and `real_check.py`.",
+   "recheck_action": "Take two of the files, count their signals from the candles by hand or with code of your own, and lay them beside the rows and the trades; read every sentence of a row against its rule.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1170",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "0ad5b616b",
+    "2093fbc6e"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/1",
+   "finding_id": "1",
+   "title": "Two steps in a row are shown as one candle",
+   "errors": [
+    "M2022"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:187, important: Three of the ten strategies show two successive steps as one joined step under \"On one candle, in the last 12\", although the second must come on a later candle. The heading built here depends only on `within`, and the page joins neighbours whose heading is the same; RP C, E and G have two nested setups with the same `within` (3 and 3, 2 and 2, 12 and 12). Fix: give each step of the rule a group of its own (its depth beside the words) and join by that in `steps.ts` `bar`, `list` and `waiting`. RP Hijau Sapu: a close under the SMA Band at 23:00, then short liquidations at 00:00. The row draws both as one joined candle and the list says \"On one candle, in the last 12\" over \"Met 23:00\" and \"Met 00:00\", so the owner reads another rule than the one that trades.",
+   "fix_note": "ERRORS M2022, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2022.",
+   "recheck_action": "Open RP C, E and G: two steps, each with its own time, and \"In the last 12 candles\" over a step of one condition.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2022",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214",
+    "0077ec29f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/2",
+   "finding_id": "2",
+   "title": "A met setup shows the wrong alternative's figure",
+   "errors": [
+    "M2023"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:190, important: A setup step that was met by its second alternative is shown with the figures of the first. For a step that is over, `one` is null, so `alt` falls to 0 whatever held, and the chart then draws that alternative's series too. Fix: for a step that is over take `by` of `m.judges[x.d].at(stood[x.d])`. RP RSI Bangkit's liquidation step is met by long liquidations in their top 5%. The list says Met, but its hint reads \"Met with\" the short side's figure (for example top 62%), and the pane draws short liquidations, which never reached the line, with the step's mark on them.",
+   "fix_note": "ERRORS M2023, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2023.",
+   "recheck_action": "Find a step with \"or\" that was met by its second alternative: the card, the pane and the mark tell that one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2023",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/3",
+   "finding_id": "3",
+   "title": "A signal stores its mark from the wrong alternative",
+   "errors": [
+    "M2023"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setups.ts:264, important: The facts stored with a signal take the height of a mark, and its pane, from a condition's first alternative even when another one held. `facts` reads `s.c` and `s.q` of the spot and never the alternative `told` found, and a stored signal is never rewritten. Fix: use the alternative that held (`x.alts[i]`) here as `chart` does, after the step-over case above is right. RP Masuk Kembali signals after long liquidations. The stored mark carries the short side's value, so the trade's chart shows the step's number at a height that did not meet the condition, for good.",
+   "fix_note": "ERRORS M2023, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2023.",
+   "recheck_action": "Read the stored marks of a signal whose step was met by its second alternative against the indicator at that candle.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2023",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/4",
+   "finding_id": "4",
+   "title": "A missing figure can let a late signal through",
+   "errors": [
+    "M2032"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/alarm.ts:187, important: A rule with marked triggers can signal although its trigger began earlier. `rings` sets `before` from `opened(i)` whenever `x.known`, and a candle counts as known when any other condition is false for sure, even while a trigger's own figure is missing; `opened` then reads the missing figure as \"did not stand\". Fix: renew `before` only where the marked conditions themselves are known, and use the same in `Room.check` (`was`) and in `told` (`passed`). RP Panik Sesaat: the triggers stand from 10:00, the liquidation figure of 11:00 is missing and Stochastic is not oversold. At 12:00 the figure is back and Stochastic is oversold: a signal and a trade come two candles late, which the rule forbids.",
+   "fix_note": "ERRORS M2032, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2032.",
+   "recheck_action": "Take a figure of a trigger away at one candle and bring another condition true after it: no signal. Do it with an indicator of price and with one of the contract.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2032",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/5",
+   "finding_id": "5",
+   "title": "An older engine's wrong count is stored unnoticed",
+   "errors": [
+    "M2026"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/app/strategy_added.py:196, important: Adding a strategy while an older asset-indicator-worker runs stores the count of another rule. `counted_on` posts the rule to `/v1/replay` and takes the answer as it is; the guard for fields the engine does not know is applied only to `exchange`. Fix: in `add_own`, refuse when `fields_of(rule['entry'])` is not within the fields the running engine told at the last exchange. ADD_OWN runs before the new worker, or after it was put back. The old engine passes over `trigger` and `window`, counts other trades for RP Panik Sesaat and RP Hijau Sapu, and those figures stay on the card after the right engine runs.",
+   "fix_note": "ERRORS M2026, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2026.",
+   "recheck_action": "Add a strategy with `trigger` against an engine that tells no fields: refused, nothing counted.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2026",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/6",
+   "finding_id": "6",
+   "title": "The entry of a strategy file is not checked",
+   "errors": [
+    "M2027"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/app/strategy_added.py:183, important: A mistake in a strategy file's `entry` is taken without a word. `own` checks only that it is an object, and neither it nor the worker's `ruleOf` looks for a field nobody reads or for the limits of `risk_pct`; the AI traders' gateway does both for its own rules. Fix: refuse entry fields outside a known set, and check `risk_pct` against `LIMITS`, `side`, `timeframe` and `one_at_a_time`. A file says `\"one_at_a_tme\"`, `\"cooldown_hours\": 24` or `\"risk_pct\": 50`. The first two are passed over and the strategy trades by another rule than was written; the last opens trades at 50% risk, above the 10% the settings allow.",
+   "fix_note": "ERRORS M2027, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2027.",
+   "recheck_action": "Write a file with a wrong field, a risk of 50 and a wrong side: all three named.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2027",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/7",
+   "finding_id": "7",
+   "title": "After a signal the row says \"Trigger passed\"",
+   "errors": [
+    "M2024"
+   ],
+   "finding": "code-review 2027-01-01, apps/edge-bff/strategy_monitor/src/steps.ts:41, important: Right after a strategy has signalled, its row says \"Trigger passed, waits for a new one\" in place of \"Signal already given\". The worker marks the triggers as passed on every candle after the one they began on, the signal's own included, and this line comes before the old wording. Fix: have the worker tell whether the passed trigger gave a signal, and keep \"Signal already given\" for it. RP Panik Sesaat signals at 11:00 and Telegram says so. At 11:10 the page says the trigger passed, which the documentation explains as \"no signal\", so the owner thinks the signal was lost. It concerns the four strategies with marked triggers.",
+   "fix_note": "ERRORS M2024, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2024.",
+   "recheck_action": "Look at a row with marked triggers in the hours after its signal, and after a trigger that gave none.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2024",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214",
+    "0077ec29f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/8",
+   "finding_id": "8",
+   "title": "The way back leaves open RP trades unwatched",
+   "errors": [
+    "M2028"
+   ],
+   "finding": "code-review 2027-01-01, EXEC.md:32365, important: The way back written here does not hold for open trades. It says to remove the `rp_` rows, put the versions before back, and that an open trade is followed to its end, but the edge-bff before this change knows only `ai_` as added and asks the strategy-worker about an `rp_` trade. Fix: say that edge-bff goes back only when no `rp_` trade is open, or bring the `is_added` change to the beta in a step before. The ten rows are removed with two RP trades open and edge-bff is put back. The strategy-worker does not know `rp_4`, so the stop and target of those trades are watched by nobody until somebody notices the message about a trade that cannot be followed.",
+   "fix_note": "ERRORS M2028, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2028.",
+   "recheck_action": "Read the way back against `is_added` of the edge-bff before.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2028",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "code-review-2027-01-01-rp/9",
+   "finding_id": "9",
+   "title": "A negated SMI cross reads as the opposite",
+   "errors": [
+    "M2025"
+   ],
+   "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/setup-words.ts:109, important: A condition that an SMI cross did not happen is written as if it must happen. The new branch takes every SMI flag whose label begins with \"SMI\" and puts \"not\" only before \"overbought\" or \"oversold\"; the labels of the crosses say \"ABOVE OB\" and \"BELOW OS\", so nothing is replaced. Fix: use this branch only where the replacement changes the label, and leave the others to the line below, which writes \"not:\". A rule with `alpha_smi_mtf.x12_ob` below 0.5 shows \"SMI 1h cross SMI 4h ABOVE OB\" on the Setups table, the opposite of what it asks; before this change it said \"not: ...\".",
+   "fix_note": "ERRORS M2025, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2025.",
+   "recheck_action": "Read the sentence of every yes-or-no output of SMI, both ways round.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2025",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "code-review-2027-01-01-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "bac731214"
+   ],
+   "from": "fix"
   }
  ]
 }

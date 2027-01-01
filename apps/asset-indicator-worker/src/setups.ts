@@ -6,7 +6,7 @@
    those trades (tests/setups.test.ts holds the two together).
 
    What a row shows between two closes is how it would stand if the candle that runs now closed at this price: the prices of that candle are the coin's 5 minutes so far, every indicator stands where it closed last. */
-import { all, either, judge, ofContract, others, placeOf, PRICE, priceOf, rings, steps, trackOf } from './alarm.ts';
+import { all, either, judge, KNOWS, ofContract, others, placeOf, PRICE, priceOf, rings, steps, trackOf, windowOfIts } from './alarm.ts';
 import type { Alarm, Condition, Past, Setup, Track } from './alarm.ts';
 import { STEP, TF_S, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -25,7 +25,7 @@ type Nn = number | null;
 export interface AskRule { id: string; version: number; name: string; coins: string[]; entry: any; hours: number }
 /** a running paper trade: `held` once it went in */
 export interface AskTrade { id: string; ticker: string; setup: string; signal_t: number; atr: number; extreme: number; held: { side: 'long' | 'short'; entry_t: number; stop: number; target: number; until: number } | null }
-export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn; ind: string; ind_s?: string; ind_a: string; ind_f?: string; ev: string; tf: string; holds: boolean; active?: true; /** with others of the same words: all of them together on one earlier candle */ grp?: string }
+export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn; ind: string; ind_s?: string; ind_a: string; ind_f?: string; ev: string; tf: string; holds: boolean; active?: true; /** with others of the same words: all of them together on one earlier candle */ grp?: string; /** which step before the signal's own it is of, 1 the last of them: two steps may have the same words */ step?: number; /** a trigger that stood at the candle before already: it has to begin anew before the rule signals */ passed?: true }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
 export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[]; active?: string[] }
 /** what the count of a past takes: 0.1% a side and no target nearer than it was tested with (apps/ai-gateway) */
@@ -40,7 +40,7 @@ const turn = () => new Promise(ok => setImmediate(ok));
 export const AT_TOUCH = 'touch';
 
 /** a condition of the rule: its place in alarm.ts all(), the step it is of (0: the rule itself, 1: what comes before it, ...), its number on the page, and whether it is a trigger or must hold at the signal */
-interface Spot { q: number; c: Condition; d: number; n: number; active: boolean }
+interface Spot { q: number; c: Condition; /** as the rule writes it, where `c` is the figure it is of: its words are of this one */ said?: Condition; d: number; n: number; active: boolean }
 /** one rule on one coin, as it stands on the candles there are */
 interface Read { ask: AskRule; coin: string; rule: Rule; a: Alarm; spots: Spot[]; b: Bars; five: Bars; pasts: Past[]; tracks: Track[]; atr: ArrayLike<Nn>; s: number; decimals: number; signals: number[]; /** the score every 15 minutes, kept while the candles are the same */ scores: Map<number, number>; gaps: Map<string, { from: number; of: Float64Array }> }
 /** the rule at a moment: candle `p` of it, the running one (as if it closed at `price`) or the last closed; the judge of each step on it */
@@ -53,9 +53,24 @@ function closedBy(t: readonly number[], s: number, T: number): number { let a = 
 
 /** the conditions in the order the page shows them: what comes first, then the triggers of the rule itself, then what must hold at the signal. Without a setup all of them hold together at the signal, so all are of that kind */
 export function spotsOf(a: Alarm): Spot[] {
-  const S = steps(a); let q = 0; const at = S.map((s, d) => s.conditions.map(c => { const x = { q, c, d }; q += either(c).length; return x })), own = at[0], trigger = (c: Condition) => S.length > 1 && (crosses(c) || !!c.than?.setup);
+  const S = steps(a); let q = 0; const at = S.map((s, d) => s.conditions.map(c => { const x = { q, c, d }; q += either(c).length; return x })), own = at[0], trigger = (c: Condition) => S.length > 1 && (crosses(c) || !!c.than?.setup || !!c.trigger);
   // a rule whose own step has no crossing goes in at the first candle all of it holds: its conditions are then only of the kind that must hold
   return [...at.slice(1).reverse().flat().map(x => ({ ...x, active: false })), ...own.filter(x => trigger(x.c)).map(x => ({ ...x, active: false })), ...own.filter(x => !trigger(x.c)).map(x => ({ ...x, active: true }))].map((x, k) => ({ ...x, n: k + 1 }));
+}
+/** the conditions a flag of a price indicator stands for, as figures: "WT1 is oversold" is WT1 under its Oversold level. A flag says only yes or no; its figure says how near it is, and is what the chart draws (UD1170). None: the flag has no one figure, or is the
+    moment of an event. Shown by it alone: a signal is the rule's own (Setups.read) */
+function zonesOf(c: Condition): Condition[] | null {
+  if (!c.output || c.compare !== 'value' || c.over || c.than || c.level === null || c.level <= 0 || c.level >= 1 || crosses(c)) return null; const on = upward(c), k = `${c.indicator}.${c.output}`, p = itemOf(c.indicator)?.params ?? {}, { or: _, ...own } = c;
+  const side = (output: string, above: boolean, level: number, than?: Condition['than']): Condition => ({ ...own, output, op: above === on ? 'above' : 'below', level: than ? null : level, ...(than ? { than } : {}) }), z = /^alpha_smi_mtf\.(smi[123])_(ob|os|out)$/.exec(k);
+  if (k === 'alpha_sma_band.above_upper') return [side('upper', true, 0)]; if (k === 'alpha_sma_band.below_lower') return [side('lower', false, 0)]; if (k === 'alpha_stochastic.in_ob') return [side('wt1', true, p.ob_level as number)]; if (k === 'alpha_stochastic.in_os') return [side('wt1', false, p.os_level as number)];
+  if (k === 'alpha_volatile.outside_up') return [side('distance', true, 0, { indicator: c.indicator, output: 'upper_z' })]; if (k === 'alpha_volatile.outside_down') return [side('distance', false, 0, { indicator: c.indicator, output: 'lower_z' })]; if (!z) return null;
+  // beyond either end: one of two, which "at 3 of the last 8 candles" and "not" cannot be said of
+  const ob = side(z[1], true, p.ob_level as number), os = side(z[1], false, p.os_level as number); return z[2] === 'ob' ? [ob] : z[2] === 'os' ? [os] : on && !((c.times ?? 1) > 1) ? [ob, os] : null;
+}
+/** the alarm with every such flag as its figure: true at the same candles */
+export function figured(a: Alarm): Alarm {
+  let any = false; const one = (c: Condition): Condition => { const q = either(c).map(x => zonesOf(x) ?? (x === c ? [(({ or: _, ...own }) => own)(c)] : [x])); if (either(c).some(x => zonesOf(x))) any = true; else return c; const [first, ...or] = q.flat(); return or.length ? { ...first, or } : first };
+  const step = (u: Setup): Setup => ({ ...u, conditions: u.conditions.map(one), ...(u.setup ? { setup: step(u.setup) } : {}) }), to: Alarm = { ...a, conditions: a.conditions.map(one), ...(a.setup ? { setup: step(a.setup) } : {}) }; return any ? to : a;
 }
 /** the rule from step d on, as an alarm of its own */
 const from = (a: Alarm, d: number): Alarm => { const s = steps(a)[d] as Setup; return d ? { id: a.id, tickers: a.tickers, timeframe: a.timeframe, match: 'all', conditions: s.conditions, ...(s.setup ? { setup: s.setup } : {}) } : a };
@@ -80,7 +95,7 @@ function readsOf(a: Alarm, coin: string, to: Wanted = new Map()): Wanted {
   return to;
 }
 
-interface Answer { tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
+interface Answer { /** the fields of a condition this version judges */ fields: readonly string[]; tickers: unknown[]; rows: unknown[]; signals: unknown[]; trades: unknown[]; errors: Record<string, string>; /** every coin there is, for the window that adds a strategy */ coins: string[] }
 /** of two moments the one before; none is before every other */
 const older = (a: Nn, b: Nn): Nn => a === null || b === null ? null : Math.min(a, b);
 /** its rule, or why it cannot be followed: one that is broken costs no other row (ERRORS M1914) */
@@ -103,17 +118,17 @@ export class Setups {
   /** the rule on the coin, or the words of why it cannot be read. `back`: signals are read from this moment on */
   read(ask: AskRule, coin: string, back: number): Read | string {
     const rule = ruled(ask); if (typeof rule === 'string') return rule; if (rule.enter || rule.lines.stop || rule.lines.target) return 'It goes in by a waiting order, or its stop or target follows a line: Setups cannot follow that yet.';
-    const a = rule.alarm, need = readsOf(a, coin);
+    const raw = rule.alarm, a = figured(raw), need = readsOf(raw, coin, readsOf(a, coin));
     const five = this.room.coins.get(coin)?.frames.get('5m'); if (!five?.bars.t.length) return `${coin.split(':').pop()} is not read right now.`;
     const sides = [...need].flatMap(([k]) => { const [t, tf] = k.split('|'); return this.room.sides(t, tf) ?? [null, null] }), id = `${ask.id}|${ask.version}|${coin}`, had = this.reads.get(id);
     if (had && had.back <= back && had.sides.length === sides.length && had.sides.every((x, i) => x === sides[i])) { had.read.ask = ask; had.read.five = five.bars; return had.read }
     const held = new Map<string, Past>(); for (const [k, outs] of need) { const [t, tf] = k.split('|'), p = this.past(k, outs); if (!p) return `${t.split(':').pop()} has no ${tf} candles right now.`; held.set(k, p) }
-    const own = held.get(`${coin}|${a.timeframe}`)!, b = own.bars, s = TF_S[a.timeframe], pasts = all(a).map(c => { const p = placeOf(a, c, coin), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past });
+    const own = held.get(`${coin}|${a.timeframe}`)!, b = own.bars, s = TF_S[a.timeframe], pastsOf = (q: Alarm): Past[] => all(q).map(c => { const p = placeOf(q, c, coin), past = held.get(`${p.ticker}|${p.tf}`)!; return c.than?.ticker ? { ...past, than: held.get(`${c.than.ticker}|${p.tf}`)! } : past }), pasts = pastsOf(a);
     const tracks = all(a).map((c, k) => trackOf(c, pasts[k], b, s, true)), first = Math.max(own.from, closedBy(b.t, s, back) - 2), T = b.t.at(-1)! + s;
     // another coin, or a longer timeframe, whose candle closes at this moment too and is not computed yet: the close is judged when it is (Room.check does the same), not on the candle before it (ERRORS M1909)
     const waits = [...held.values()].some(p => { const w = TF_S[p.tf]; return p.bars.t.at(-1)! + w < Math.floor(T / w) * w }) && Math.max(...[...this.room.coins.values()].map(c => c.readAt)) < (T + WAIT_S) * 1000;
-    const signals = rings(a, b, pasts, first, 0, tracks).at.filter(t => t > back && !(waits && t === T));
-    const read: Read = { ask, coin, rule, a, spots: spotsOf(a), b, five: five.bars, pasts, tracks, atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
+    const signals = (a === raw ? rings(a, b, pasts, first, 0, tracks) : rings(raw, b, pastsOf(raw), first, 0)).at.filter(t => t > back && !(waits && t === T));
+    const read: Read = { ask, coin, rule, a, spots: a === raw ? spotsOf(a) : (said => spotsOf(a).map((x, i) => ({ ...x, said: said[i].c })))(spotsOf(raw)), b, five: five.bars, pasts, tracks, atr: own.values.get(ATR)!.atr as ArrayLike<Nn>, s, decimals: decimalsOf(b.c[b.c.length - 1]), signals, scores: new Map([...(had?.read.scores ?? [])].filter(([t]) => t <= (had!.read.b.t.at(-1) ?? 0))), gaps: new Map() };
     if (waits) this.reads.delete(id); else this.reads.set(id, { sides, back, read }); return read;
   }
 
@@ -135,7 +150,7 @@ export class Setups {
   /** of a flag of the contract: where the figure it is of stands in its own past, 0 the lowest to 100 the highest */
   private standing(r: Read, x: Spot, k: number): Nn {
     const f = FLAG_OF[`${x.c.indicator}.${x.c.output}`]; if (!f) return null; const past = r.pasts[x.q], v = past.values.get(x.c.indicator)?.[f[0]]; if (!v) return null; let i = Math.min(k, past.bars.t.length - 1); while (i > 0 && i > k - 3 && !Number.isFinite(v[i] as number)) i--;
-    const p = pointAt(q => { const y = v[q]; return typeof y === 'number' && Number.isFinite(y) ? y : null }, i, 1, itemOf(x.c.indicator)!.window); return p && place(p);
+    const p = pointAt(q => { const y = v[q]; return typeof y === 'number' && Number.isFinite(y) ? y : null }, i, 1, windowOfIts(x.c)); return p && place(p);
   }
   /** the candle of the condition's own timeframe that candle `p` of the rule reads */
   private spot(r: Read, m: Moment, x: Spot): number { return ownOf(r.a, x.c, r.coin) ? m.p : m.closed ? r.tracks[x.q].spot(m.p) : closedBy(r.pasts[x.q].bars.t, TF_S[r.pasts[x.q].tf], m.T) }
@@ -161,22 +176,25 @@ export class Setups {
     return { d: S.length - 1, j: -1 };
   }
   /** a rule at a moment, as a row: its conditions with where they stand, the score, and the time the wait has left */
-  private told(r: Read, m: Moment): { conditions: CondRow[]; score: number; left: Nn; stage: number; at: { d: number; j: number } } {
+  private told(r: Read, m: Moment): { conditions: CondRow[]; /** which of a condition's alternatives its figures are of */ alts: number[]; score: number; left: Nn; stage: number; at: { d: number; j: number } } {
     const S = steps(r.a), at = this.stage(r, m), seen = m.judges.map(j => j.at(m.p)), base = S.map((_, d) => S.slice(0, d).reduce((n, s) => n + s.conditions.flatMap(either).length, 0)); let end = Infinity, windows = 0;
     // the candle that stood for each step that is over: step d + 1 at j, and what came before that one at a candle before j
     const stood: number[] = new Array(S.length).fill(-1); for (let d = at.d + 1, j = at.j; d < S.length; d++) { stood[d] = j; if (d + 1 < S.length) { let q = j - 1; while (q >= 0 && q >= j - (S[d + 1] as Setup).within && !m.judges[d + 1].at(q).met) q--; j = q } }
     if (at.j >= 0) end = r.b.t[at.j] + r.s * ((S[at.d + 1] as Setup).within + 1);
-    const conditions = r.spots.map((x): CondRow => {
-      const tf = x.c.timeframe ?? r.a.timeframe, w = named(x.c, r.coin), rule = sentence(x.c, tf, r.coin), before = x.d > at.d, k0 = S[x.d].conditions.indexOf(x.c), grp = x.d ? { grp: `On one candle, in the last ${(S[x.d] as Setup).within}` } : {}, o = { decimals: r.decimals, place: null as Nn, ago: 0 };
-      const p = before ? stood[x.d] : m.p, one = before ? null : seen[x.d], holds = before || !!one!.each[k0], met = before || holds && (x.d === 0 && (x.active || m.closed)), k = before ? r.tracks[x.q].spot(p) : this.spot(r, m, x), setup = x.d === at.d ? at.j : stood[x.d + 1] ?? -1;
-      const alt = one?.by[k0] ?? 0, shownBy = either(x.c)[alt] ?? x.c, [v, y] = m.judges[x.d].said(x.q - base[x.d] + alt, k, setup), f = figures(shownBy, v, y, { ...o, met: before || holds, place: out(shownBy)?.kind === 'flag' ? this.standing(r, { ...x, c: shownBy, q: x.q + alt }, before ? k : this.known(r, m, x)) : null, ago: one?.ago[k0] ?? 0, price: ownOf(r.a, shownBy, r.coin) && !(one?.ago[k0]) ? before ? r.b.c[p] : m.price : null });
-      if (x.active && x.c.within && holds && !m.closed) { windows++; end = Math.min(end, r.b.t[m.p - 1] + r.s * (1 + x.c.within - one!.ago[k0])) }
-      const turn = !met && x.d === at.d, near = met ? 1 : Math.round(1000 * (holds ? .99 : this.near(r, m, x, false, setup))) / 1000;
-      return { n: x.n, name: `${f.ev} ${tf}`, rule, met, turn: x.active ? !met : turn, near, now: !met && holds ? `${f.now} ✓` : f.now, needs: f.needs, val: f.val, short: met ? '✓' : f.now, at: before ? r.b.t[p] + r.s : null, ...w, ev: f.ev, tf, holds, ...(x.active ? { active: true as const } : {}), ...grp };
+    // the triggers stood at the candle before already and stand now: what else comes true opens no signal, they have to begin anew
+    const opened = m.judges[0].opened, passed = !m.closed && !!opened && opened(m.p - 1) && opened(m.p);
+    const alts: number[] = [], conditions = r.spots.map((x): CondRow => {
+      const tf = x.c.timeframe ?? r.a.timeframe, w = named(x.said ?? x.c, r.coin), rule = sentence(x.said ?? x.c, tf, r.coin), before = x.d > at.d, k0 = S[x.d].conditions.indexOf(x.c), grp = x.d ? { grp: (S[x.d] as Setup).within > 1 ? S[x.d].conditions.length > 1 ? `On one candle, in the last ${(S[x.d] as Setup).within}` : `In the last ${(S[x.d] as Setup).within} candles` : 'On the candle before', step: x.d } : {}, o = { decimals: r.decimals, place: null as Nn, ago: 0 };
+      const p = before ? stood[x.d] : m.p, one = before ? m.judges[x.d].at(p) : seen[x.d], holds = before || one.each[k0], late = passed && !!x.c.trigger, met = before || holds && !late && (x.d === 0 && (x.active || m.closed)), k = before ? r.tracks[x.q].spot(p) : this.spot(r, m, x), setup = x.d === at.d ? at.j : stood[x.d + 1] ?? -1;
+      // where none of its alternatives holds, the nearest
+      const nears = before || holds || !x.c.or ? [] : either(x.c).map((c, e) => this.near(r, m, { ...x, c, q: x.q + e }, false, setup)), alt = nears.length ? nears.indexOf(Math.max(...nears)) : one.by[k0], shownBy = either(x.c)[alt] ?? x.c, [v, y] = m.judges[x.d].said(x.q - base[x.d] + alt, k, setup), f = figures(shownBy, v, y, { ...o, met: before || holds, place: out(shownBy)?.kind === 'flag' ? this.standing(r, { ...x, c: shownBy, q: x.q + alt }, before ? k : this.known(r, m, x)) : null, ago: one.ago[k0], price: ownOf(r.a, shownBy, r.coin) && !one.ago[k0] ? before ? r.b.c[p] : m.price : null });
+      if (x.active && x.c.within && holds && !m.closed) { windows++; end = Math.min(end, r.b.t[m.p - 1] + r.s * (1 + x.c.within - one.ago[k0])) }
+      alts.push(alt); const turn = !met && x.d === at.d, near = met ? 1 : Math.round(1000 * (late ? .5 : holds ? .99 : nears[alt] ?? this.near(r, m, x, false, setup))) / 1000;
+      return { n: x.n, name: `${f.ev} ${tf}`, rule, met, turn: x.active ? !met : turn, near, now: !met && holds ? `${f.now} ✓` : f.now, needs: f.needs, val: f.val, short: met ? '✓' : f.now, at: before ? r.b.t[p] + r.s : null, ...w, ev: f.ev, tf, holds, ...(late ? { passed: true as const } : {}), ...(x.active ? { active: true as const } : {}), ...grp };
     });
     const T = conditions.filter(c => !c.active), over = T.filter(c => c.met).length, first = r.spots.filter(x => !x.active && x.d === at.d), turnOf = conditions.filter((_, i) => first.includes(r.spots[i]) && !conditions[i].met);
     const done = conditions.every(c => c.met), score = done && m.closed ? 100 : Math.min(99, Math.round(100 * (over + turnOf.reduce((n, c) => n + c.near, 0) + conditions.filter(c => c.active).reduce((n, c) => n + c.near, 0)) / conditions.length));
-    return { conditions, score, left: Number.isFinite(end) ? Math.max(0, end - m.T) : null, stage: T.length ? over : windows, at };
+    return { conditions, alts, score, left: Number.isFinite(end) ? Math.max(0, end - m.T) : null, stage: T.length ? over : windows, at };
   }
   /** the newest 5 minutes that closed, and the price of this moment */
   private now(coin: string): { t: number; close: number; price: number } { const f = this.room.coins.get(coin)!.frames.get('5m')!, n = f.bars.t.length - 1; return { t: f.bars.t[n], close: f.bars.c[n], price: f.forming ?? f.bars.c[n] } }
@@ -186,7 +204,9 @@ export class Setups {
     const now = this.now(r.coin), T = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), signal = r.signals.at(-1) === T, m = this.moment(r, T, signal, signal ? undefined : now.price), x = this.told(r, m), scores: { t: number; v: number }[] = [];
     for (let t = Math.ceil((T - SCORE_SPAN) / SCORE_EVERY) * SCORE_EVERY; t < T; t += SCORE_EVERY) { let v = r.scores.get(t); if (v === undefined) { const rang = r.signals.includes(t); v = closedBy(r.b.t, r.s, t) < windowOf(r.a.timeframe) / 2 ? 0 : rang ? 100 : this.told(r, this.moment(r, t)).score; r.scores.set(t, v) } scores.push({ t, v }) }
     for (const t of r.scores.keys()) if (t < T - SCORE_SPAN) r.scores.delete(t); scores.push({ t: T, v: x.score });
-    return { ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours, contracts: this.contracts(r) };
+    // a trigger that has passed gave its signal, or came while something else was missing (ERRORS M2024)
+    let given = false; if (x.conditions.some(c => c.passed)) { let k = m.p - 1; while (k > 0 && m.judges[0].opened!(k - 1)) k--; given = m.judges[0].at(k).met }
+    return { ...(given ? { given: true as const } : {}), ticker: r.coin, setup: r.ask.id, name: r.ask.name, side: r.rule.up > 0 ? 'long' : 'short', order: r.spots.some(s => !s.active) ? 'sequence' : 'together', stage: x.stage, score: x.score, signal, left_s: signal ? null : x.left, conditions: x.conditions, scores, plan: this.planOf(r, m.price, signal ? m.p : m.p - 1), tf: r.a.timeframe, hours: r.rule.hours, contracts: this.contracts(r) };
   }
   /** {coin: the open of the newest 5 minutes with every figure of its contract the rule reads}: without them it gives no signal. Of conditions of which one is enough, the one whose figures are the newest; one that reads no contract needs none */
   private contracts(r: Read): Record<string, Nn> {
@@ -227,10 +247,10 @@ export class Setups {
     const rules = body?.rules as AskRule[], trades = (body?.trades ?? []) as AskTrade[], since = body?.since; if (!Array.isArray(rules) || !Array.isArray(trades) || !Number.isFinite(since) || rules.some(r => typeof r?.id !== 'string' || !Number.isInteger(r.version) || !Array.isArray(r.coins))) throw new Wrong('rules is a list, each with id, version, name, coins, entry and hours; trades is a list and since a time in seconds.');
     const many = rules.reduce((n, r) => n + r.coins.length, 0); if (many > MOST_ROWS) throw new Wrong(`The rules stand on ${many} coins together; the table holds at most ${MOST_ROWS} rows.`);
     const rows: unknown[] = [], signals: unknown[] = [], errors: Record<string, string> = {}, coins = new Set([...rules.flatMap(r => r.coins), ...trades.map(t => t.ticker)]), live = new Set<string>();
-    this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) readsOf(r.alarm, coin, this.wanted) }
+    this.wanted = new Map(); for (const ask of rules) { const r = ruled(ask); if (typeof r !== 'string') for (const coin of ask.coins) { readsOf(r.alarm, coin, this.wanted); readsOf(figured(r.alarm), coin, this.wanted) } }
     for (const ask of rules) for (const coin of ask.coins) { live.add(`${ask.id}|${ask.version}|${coin}`); try { const r = this.read(ask, coin, since); if (typeof r === 'string') { errors[`${coin}|${ask.id}`] = r; continue } rows.push(this.row(r)); for (const t of r.signals) if (t > since) { const s = this.signal(r, t); if (s) signals.push(s) } } catch (e) { errors[`${coin}|${ask.id}`] = `It could not be judged: ${(e as Error).message}` } await turn() }
     for (const k of this.reads.keys()) if (!live.has(k)) this.reads.delete(k); for (const k of this.pasts.keys()) if (!this.wanted.has(k)) this.pasts.delete(k);
-    return { tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
+    return { fields: KNOWS, tickers: [...coins].map(c => this.ticker(c)), rows, signals, trades: trades.map(t => { try { return this.follow(t, rules.find(r => r.id === t.setup)) } catch (e) { return { id: t.id, error: `It could not be followed: ${(e as Error).message}` } } }), errors, coins: [...this.room.coins.keys()] };
   }
   /** the 5-minute candles of a coin, up to the moment `to` */
   bars(ticker: string, to: Nn): unknown | null {
@@ -241,8 +261,8 @@ export class Setups {
   private facts(r: Read, m: Moment, x: ReturnType<Setups['told']>): Facts {
     const S = steps(r.a), called = (c: CondRow) => `${c.ind} ${c.tf}`, none: Facts = { from: null, to: null, marks: [], segs: [], met: [] }, A = r.spots.flatMap((s, i) => s.active ? [called(x.conditions[i])] : []), out_: Facts = { ...none, ...(m.closed && A.length ? { active: A } : {}) }; if (x.at.j < 0) return out_;
     const u = r.rule.up, five = r.five; out_.from = r.b.t[x.at.j] + r.s; out_.to = m.closed ? m.T : out_.from + r.s * (S[x.at.d + 1] as Setup).within;
-    r.spots.forEach((s, i) => {
-      const c = x.conditions[i]; if (s.active || !c.met) return; const j = s.d ? closedBy(r.b.t, r.s, c.at!) : m.p, open = r.b.t[j]; out_.met.push({ name: called(c), t: open + r.s });
+    r.spots.forEach((z, i) => {
+      const s: Spot = { ...z, c: either(z.c)[x.alts[i]] ?? z.c, q: z.q + x.alts[i] }, c = x.conditions[i]; if (s.active || !c.met) return; const j = s.d ? closedBy(r.b.t, r.s, c.at!) : m.p, open = r.b.t[j]; out_.met.push({ name: called(c), t: open + r.s });
       const pane = this.paned(s.c, r.coin); if (pane) { const v = m.judges[s.d].said(s.q - S.slice(0, s.d).reduce((n, q) => n + q.conditions.flatMap(either).length, 0), r.tracks[s.q].spot(j), j)[0], y = pane === 'flag' ? this.standing(r, s, r.tracks[s.q].spot(j)) : v; if (y !== null) out_.marks.push({ n: s.n, t: open, pane: s.n, v: y }); return }
       // on the candles: under the lowest price of the candle, or over its highest, at the 5 minutes that made it
       const low = s.d ? !upward(s.c) : u > 0; let k = -1; for (let q = closedBy(five.t, 0, open); q >= 0 && q < five.t.length && five.t[q] < open + r.s; q++) if (five.t[q] >= open && (k < 0 || (low ? five.l[q] < five.l[k] : five.h[q] > five.h[k]))) k = q;
@@ -254,16 +274,17 @@ export class Setups {
   /** whether a condition has a pane of its own under the candles; null: it is read on them */
   private paned(c: Condition, coin: string): 'figure' | 'flag' | null { const o = out(c); if (!o || o.kind === 'line' && !(c.ticker && c.ticker !== coin)) return null; if (LINE_OF[`${c.indicator}.${c.output}`] && (!c.ticker || c.ticker === coin)) return null; return o.kind === 'flag' && FLAG_OF[`${c.indicator}.${c.output}`] ? 'flag' : 'figure' }
   chart(ask: AskRule, coin: string, to: Nn, trade: boolean): unknown | null {
-    const r = this.read(ask, coin, Infinity); if (typeof r === 'string') return null; const now = this.now(coin), newest = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), T = to === null ? newest : Math.min(to, newest), rang = to === null && this.reads.get(`${ask.id}|${ask.version}|${coin}`)?.read.signals.at(-1) === T, m = this.moment(r, T, rang, rang || to !== null ? undefined : now.price), x = this.told(r, m), start = r.five.t[0];
+    // from its last candle on, so that a chart asked for before the table is has the signal of that close too
+    if (!this.room.coins.get(coin)?.frames.get('5m')?.bars.t.length) return null; const now = this.now(coin), r = this.read(ask, coin, now.t + STEP - 2 * (TF_S[ask.entry?.timeframe] ?? 0)); if (typeof r === 'string') return null; const newest = Math.max(now.t + STEP, r.b.t[r.b.t.length - 1] + r.s), T = to === null ? newest : Math.min(to, newest), rang = to === null && this.reads.get(`${ask.id}|${ask.version}|${coin}`)?.read.signals.at(-1) === T, m = this.moment(r, T, rang, rang || to !== null ? undefined : now.price), x = this.told(r, m), start = r.five.t[0];
     const panes: unknown[] = [], lines: unknown[] = [], levels: { n: number; active?: true; v: number; word: string }[] = [], S = steps(r.a), dec = r.decimals, cut = (v: Nn, d: number): Nn => v === null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
-    r.spots.forEach((s, i) => {
-      const c = x.conditions[i], q = r.pasts[s.q], w = TF_S[q.tf], t = q.bars.t, j0 = Math.max(0, closedBy(t, w, start)), j1 = closedBy(t, w, T), act = s.active ? { active: true as const } : {}, base = S.slice(0, s.d).reduce((n, z) => n + z.conditions.flatMap(either).length, 0), mine = !s.c.ticker || s.c.ticker === coin, line = out(s.c)?.kind === 'line' ? s.c.output! : LINE_OF[`${s.c.indicator}.${s.c.output}`];
+    r.spots.forEach((z, i) => {
+      const s: Spot = { ...z, c: either(z.c)[x.alts[i]] ?? z.c, q: z.q + x.alts[i] }, title = x.alts[i] || z.said ? named(s.c, coin).ind : x.conditions[i].ind, c = x.conditions[i], q = r.pasts[s.q], w = TF_S[q.tf], t = q.bars.t, j0 = Math.max(0, closedBy(t, w, start)), j1 = closedBy(t, w, T), act = s.active ? { active: true as const } : {}, base = S.slice(0, s.d).reduce((n, z) => n + z.conditions.flatMap(either).length, 0), mine = !s.c.ticker || s.c.ticker === coin, line = out(s.c)?.kind === 'line' ? s.c.output! : LINE_OF[`${s.c.indicator}.${s.c.output}`];
       const own = judge(from(r.a, s.d), r.tracks.slice(base)), k = this.spot(r, m, s), setup = s.d === x.at.d ? x.at.j : -1, kind = this.paned(s.c, coin), bound = kind === 'flag' ? null : m.judges[s.d].said(s.q - base, k, setup)[1];
-      if (line && mine) { const v = q.values.get(s.c.indicator)?.[line], name = LINE_OF[`${s.c.indicator}.${s.c.output}`] ? `SMA ${itemOf(s.c.indicator)!.params.sma_length ?? ''}`.trim() : c.ind; if (v) { lines.push({ name: `${name} · ${q.tf}`, tf_s: w, t: t.slice(j0, j1 + 1), v: t.slice(j0, j1 + 1).map((_, a) => { const y = v[j0 + a]; return cut(typeof y === 'number' ? y : null, dec + 2) }) }); const y = v[j1]; if (s.d === 0 && !c.met && x.at.d === 0 && !s.active && typeof y === 'number') levels.push({ n: s.n, v: y, word: name }) } return }
+      if (line && mine) { const v = q.values.get(s.c.indicator)?.[line], name = LINE_OF[`${s.c.indicator}.${s.c.output}`] ? `SMA ${itemOf(s.c.indicator)!.params.sma_length ?? ''}`.trim() : title; if (v) { lines.push({ name: `${name} · ${q.tf}`, tf_s: w, t: t.slice(j0, j1 + 1), v: t.slice(j0, j1 + 1).map((_, a) => { const y = v[j0 + a]; return cut(typeof y === 'number' ? y : null, dec + 2) }) }); const y = v[j1]; if (s.d === 0 && !c.met && x.at.d === 0 && !s.active && typeof y === 'number') levels.push({ n: s.n, v: y, word: name }) } return }
       if (!kind) { if (trade || c.met || s.d !== x.at.d || s.d > 0 || bound === null || s.c.indicator !== PRICE || s.c.over) return; const o = s.c.than?.over; levels.push({ n: s.n, ...act, v: bound, word: o ? `${o.how === 'max' ? 'High' : o.how === 'min' ? 'Low' : 'Average'} of ${span(o.n, q.tf)}` : upward(s.c) ? 'Break above' : 'Break below' }); return }
-      const above = upward(s.c), flag = FLAG_OF[`${s.c.indicator}.${s.c.output}`], v: Nn[] = [], met: [number, number][] = [], edge = flagEdge(s.c.indicator);
-      for (let a = j0; a <= j1; a++) { let y: Nn, on: boolean; if (kind === 'flag') { y = this.standing(r, s, a); on = q.values.get(s.c.indicator)?.[s.c.output!]?.[a] === 1; if (!above) on = !on } else { const [n, b] = own.said(s.q - base, a, a); y = n; on = n !== null && b !== null && (above ? n > b : n < b) } v.push(cut(y, kind === 'flag' ? 1 : Math.abs(y ?? 1) >= 100 ? 1 : 6)); if (!on) continue; const e = met[met.length - 1]; if (e && e[1] === t[a]) e[1] += w; else met.push([t[a], t[a] + w]) }
-      const big = Math.max(...v.map(y => Math.abs(y ?? 0))); panes.push({ n: s.n, ...act, ...(s.active ? { on: c.met } : {}), name: `${c.ind} · ${q.tf}`, short: c.ind, kind: 'line', tf_s: w, now: `${c.now.replace(' ✓', '')}, needs ${c.needs}`, decimals: kind === 'flag' || big >= 1000 ? 0 : big >= 10 ? 1 : big >= 1 ? 2 : 3, below: kind === 'flag' ? flag[1] === 'low' : !above, ref: kind === 'flag' ? flag[1] === 'low' ? edge : 100 - edge : bound, t: t.slice(j0, j1 + 1), v, band: null, hot: null, met });
+      const above = upward(s.c), flag = FLAG_OF[`${s.c.indicator}.${s.c.output}`], v: Nn[] = [], met: [number, number][] = [], edge = flagEdge(s.c.indicator), at_ = placeOf(r.a, s.c, coin), rest = either(z.c).map((c, e): [Condition, number] => [c, z.q + e - base]).filter(([c]) => { const p = placeOf(r.a, c, coin); return c !== s.c && p.ticker === at_.ticker && p.tf === at_.tf });      // the strip is green where any of its alternatives holds
+      for (let a = j0; a <= j1; a++) { let y: Nn, on: boolean; if (kind === 'flag') { y = this.standing(r, s, a); on = q.values.get(s.c.indicator)?.[s.c.output!]?.[a] === 1; if (!above) on = !on } else { const [n, b] = own.said(s.q - base, a, a); y = n; on = n !== null && b !== null && (above ? n > b : n < b) || rest.some(([c, e]) => { const [n, b] = own.said(e, a, a); return n !== null && b !== null && (upward(c) ? n > b : n < b) }) } v.push(cut(y, kind === 'flag' ? 1 : Math.abs(y ?? 1) >= 100 ? 1 : 6)); if (!on) continue; const e = met[met.length - 1]; if (e && e[1] === t[a]) e[1] += w; else met.push([t[a], t[a] + w]) }
+      const big = Math.max(...v.map(y => Math.abs(y ?? 0))); panes.push({ n: s.n, ...act, ...(s.active ? { on: c.met } : {}), name: `${title} · ${q.tf}`, short: title, kind: 'line', tf_s: w, now: `${c.now.replace(' ✓', '')}, needs ${c.needs}`, decimals: kind === 'flag' || big >= 1000 ? 0 : big >= 10 ? 1 : big >= 1 ? 2 : 3, below: kind === 'flag' ? flag[1] === 'low' : !above, ref: kind === 'flag' ? flag[1] === 'low' ? edge : 100 - edge : bound, t: t.slice(j0, j1 + 1), v, band: null, hot: null, met });
     });
     return { ticker: coin, setup: ask.id, side: r.rule.up > 0 ? 'long' : 'short', candle_t: T - STEP, from_t: start, panes, lines, levels, facts: this.facts(r, m, x) };
   }
