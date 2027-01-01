@@ -372,6 +372,56 @@ def test_a_history_is_its_owners_alone_and_what_is_removed_can_be_put_back(app, 
     assert [r['removed_at'] is None for r in rows(store)] == [False, True]
 
 
+def test_a_conversation_goes_back_to_an_answer_or_branches_from_it(app, service, store):        # noqa: F811
+    """EXEC UD1150 (the user 2027-01-01: "Pasang & bangun mockup"): a rewind takes the questions after an answer away and Undo brings them back; a branch is a conversation of its own, and the one it is from stays whole."""
+    service.answers['/v1/ask'], service.answers['/v1/ask/again'] = screen(1, ('AAAA', 5)), (200, {'answers': [{'kind': 'screen', 'ask': ASK}] * 3}, {})
+    for q in ('satu', 'dua  kata', 'tiga'):
+        call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': CHAT}, app.h)
+    H, kept = ai_screener.BASE + '/history', lambda i=CHAT: [t['q'] for t in next(r for r in rows(store) if r['history_id'] == i)['turns']]
+    cut = lambda how, body, i=CHAT: app.post(f'{H}/{i}/{how}', headers=app.h, json=body)           # noqa: E731
+    undo = cut('rewind', {'later': ['dua  kata', 'tiga']}).json()['undo']
+    assert kept() == ['satu'] and [i['id'] for i in app.get(H).json()['items']] == [CHAT], 'what was taken away is in no list'
+    assert cut('rewind', {'undo': undo}).json() == {} and kept() == ['satu', 'dua kata', 'tiga'] and len(rows(store)) == 1
+    assert cut('rewind', {'undo': undo}).status_code == 409, 'once'
+    # a question asked since: what was taken away does not come over it
+    undo = cut('rewind', {'later': ['tiga']}).json()['undo']
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'empat', 'chat': CHAT}, app.h)
+    assert cut('rewind', {'undo': undo}).status_code == 409 and kept() == ['satu', 'dua kata', 'empat']
+    # another tab asked on: nothing is cut at the wrong place
+    for how in ('rewind', 'branch'):
+        assert cut(how, {'later': ['tiga']}).status_code == 409 and cut(how, {'later': ['satu', 'dua kata', 'empat']}).status_code == 409 and cut(how, {'later': []}, OTHER).status_code == 404 and cut(how, {'later': []}, 'x').status_code == 404
+        for bad in ({}, {'later': 'x'}, {'later': [1]}, {'later': ['x'] * 41}, []):
+            assert cut(how, bad).status_code == 422, bad
+        assert app.post(f'{H}/{CHAT}/{how}', headers=ORIGIN, json={'later': ['empat']}).status_code == 403                 # CSRF
+    assert cut('rewind', {'later': []}).status_code == 422 and kept() == ['satu', 'dua kata', 'empat']
+    # a branch: called by its parent until something is asked in it, then by its own first question; opened again it says where it left
+    new = cut('branch', {'later': ['empat']}).json()
+    assert new['from'] == 'satu' and kept(new['id']) == ['satu', 'dua kata'] and kept() == ['satu', 'dua kata', 'empat']
+    line = lambda i: next(x for x in app.get(H).json()['items'] if x['id'] == i)                    # noqa: E731
+    assert (line(new['id'])['of'], line(new['id'])['bare'], line(new['id'])['q']) == (CHAT, True, 'satu') and 'of' not in line(CHAT)
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'cabang', 'chat': new['id']}, app.h)
+    assert (line(new['id'])['bare'], line(new['id'])['q'], line(new['id'])['more']) == (False, 'cabang', 'satu dua kata')
+    assert [t.get('branch') for t in app.get(f"{H}/{new['id']}").json()['turns']] == [None, 'satu', None]
+    far = cut('branch', {'later': []}, new['id']).json()
+    assert far['from'] == 'cabang' and line(far['id'])['of'] == new['id'] and [t.get('branch') for t in app.get(f"{H}/{far['id']}").json()['turns']] == [None, None, 'cabang']
+    db(store, "UPDATE edge_bff.ai_screener_history SET owner_key = 'someone' WHERE history_id = %s", new['id'])
+    assert cut('branch', {'later': []}, new['id']).status_code == 404 and cut('rewind', {'later': ['cabang']}, new['id']).status_code == 404
+
+
+def test_what_a_figure_says_of_a_stock_is_worked_out_again(app, service, store):                 # noqa: F811
+    """EXEC UD1159: the history keeps the request of "untuk ARTO apa artinya" and no figure of it; opened again the service works it out."""
+    of, own = {'c': {'i': 'FL23', 'f': 'n1', 'p': {'who': 0}}, 't': 'ARTO'}, {'t': 'ARTO', 'says': {'id': 'x 22,4%', 'en': 'x'}, 'u': '%', 'lo': {'v': 4.02, 'at': '2026-11-24'}}
+    service.answers['/v1/ask'] = (200, {'kind': 'explain', 'language': 'id', 'items': [{'n': 'Built-up', 'text': 'Umum.'}], 'plain': False, 'own': {**own, 'of': of}}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'untuk ARTO apa artinya', 'chat': CHAT}, app.h)
+    kept = rows(store)[0]['turns'][0]
+    assert kept['own'] == of and '4.02' not in json.dumps(kept) and '22,4' not in json.dumps(kept)
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'explain', 'own': own}]}, {})
+    got = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns'][0]['answer']
+    assert got['own'] == own and got['items'][0]['text'] == 'Umum.' and service.calls[-1]['body']['turns'] == [{'kind': 'explain', 'own': of}]
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'gone'}]}, {})                              # its figure is no longer there: the words alone
+    assert 'own' not in app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns'][0]['answer']
+
+
 def test_what_is_past_its_time_goes(app, service, store):                                        # noqa: F811
     service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
     ids = ['ais_' + f'{k:032x}' for k in range(4)]

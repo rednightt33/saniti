@@ -179,6 +179,10 @@ def answer(q):
         rows = [{**ROWS[1], 't': 'ABXX', 'cells': {'c1': {'ok': True, 'v': None, 'ago': 0, 'pat': [FLAG]}}}]
         return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': '', 'dates': DATES, 'ask': {**ASK, 'conds': [{**ASK['conds'][0], 'i': 'cp_bullish_flag', 'f': 's1', 'op': 'in', 'pick': 'active'}]},
                 'words': {**WORDS, 'conds': [{'id': 'c1', 'text': 'Bullish Flag on 1D', 'head': 'Bullish Flag', 'kind': 'pattern', 'unit': '', 'tf': 'daily'}]}, 'answer': {'rows': rows, 'match': 1, 'eligible': 900, 'total': 900}}
+    if 'apa artinya' in q:
+        at = lambda v, d: {'v': v, 'at': d}                                              # noqa: E731
+        return {'kind': 'explain', 'language': 'id', 'by': BY, 'items': [{'n': 'Built-up position', 'text': 'Makin besar angkanya, makin terpusat.'}], 'plain': False,
+                'own': {'t': 'AAXX', 'says': {'id': '<b>Untuk AAXX:</b> tiga broker menyerap <b>6,2%</b>.', 'en': 'x'}, 'u': '%', 'lo': at(4, '2026-11-24'), 'now': at(6.17, '2026-12-23'), 'hi': at(47.4, '2026-06-02')}}
     if 'yang dipakai' in q:
         return {'kind': 'explain', 'language': 'id', 'by': BY, 'items': [], 'plain': False,
                 'used': {'ask': ASK, 'words': WORDS, 'how': [{'n': 'RSI', 'text': 'RSI length: 14 · Timeframe: 1D'}], 'not': ['Standard Deviation']}}
@@ -191,6 +195,16 @@ MENU = {'groups': [{'g': 'Price & volume', 'xs': [{'t': 'Change over 5 days', 'c
                    {'g': 'Foreign & brokers', 'xs': [{'t': 'Foreign net buying, 5 days', 'c': NET5}]}, {'g': 'Company', 'xs': [{'t': 'Sector', 'c': {'own': 'sector'}}, {'t': 'Market capitalisation', 'c': {'own': 'cap'}}]}],
         'more': [{'n': f'Indicator number {k}', 's': '', 'y': ['stochastic'] if k == 7 else [], 'sub': 'Momentum', 'c': {'i': f'X{k}', 'f': 'n1', 'p': {}}} for k in range(40)]}
 TOLD = {'I13': ('RSI 14', 'RSI 14', '', ''), 'fnet': ('Foreign net buying, 5 days', 'Foreign net', '5 days', 'Rp B'), 'cap': ('Market capitalisation', 'Market cap', '', ''), 'sector': ('Sector', 'Sector', '', ''), 'X7': ('Indicator number 7', 'Number 7', '', '')}
+
+
+CUTS, BRANCH, PER_WEEK = [], 'ais_' + 'b' * 32, 'volume per minggu'
+
+
+def opened(o):
+    """What a row of the calculator is made of (apps/screener-table/src/inside.ts): the days of a week, and the brokers its figure went through."""
+    days = [f"{o['from'][:8]}{int(o['from'][8:]) + k:02d}" for k in range(5)] if o['from'] != o['to'] else []
+    return {**o, 'per': 'day', 'groups': [{'k': d, 'from': d, 'to': d, 'n': 1, 'of': 1, 'v': (k - 2) * 1e7, 'avg': 1, 'lo': 1, 'hi': 1, 'sd': None, 'chg': 1, 'later': None} for k, d in enumerate(days)],
+            'by': {**o, 'rows': [{'c': 'BK', 'v': -.987, 'p': None}, {'c': 'AK', 'v': -.844, 'p': None}], 'more': 0}}
 
 
 def with_columns(body, said='x'):
@@ -210,14 +224,22 @@ def serve(route):
         if path.endswith('/ask'):
             SENT.append(json.loads(req.post_data))
             return route.fulfill(json=answer(SENT[-1]['q']))
+        if path.endswith(('/rewind', '/branch')):              # an answer gone back to, or gone on from in a conversation of its own (UD1150)
+            CUTS.append((path.rsplit('/', 2)[1], path.rsplit('/', 1)[1], json.loads(req.post_data)))
+            if 'berubah' in str(CUTS[-1][2]):
+                return route.fulfill(status=409, json={'error': {'code': 'GONE', 'message': 'This conversation has changed in another tab.'}})
+            return route.fulfill(json={'id': BRANCH, 'from': SENT[0]['q']} if path.endswith('/branch') else {'undo': 'ais_' + 'c' * 32} if 'later' in CUTS[-1][2] else {})
         if '/history/' in path:
             return route.fulfill(json={'id': path.rsplit('/', 1)[1], 'turns': [{'q': q, 'at': '2026-12-26T09:31:00Z', 'n': None, 'answer': answer(q)} for q in HISTORY]})
         if path.endswith('/history'):
-            return route.fulfill(json={'items': [{'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
+            more = [{'id': BRANCH, 'of': 'ais_' + '1' * 32, 'bare': False, 'at': '2026-12-26T10:31:00Z', 'q': 'cabangnya', 'more': '', 'n': None, 'top': ['AAXX']}] if any(h == 'branch' for _, h, _ in CUTS) else []
+            return route.fulfill(json={'items': [*more, {'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
         if path.endswith('/screen'):
             SCREENS.append(json.loads(req.post_data))
             if 'row' in SCREENS[-1]:
                 return route.fulfill(json={'rows': [{'t': r['t'], 'name': r['name'], 'last': 1, 'v': [k - 1.5, None]} for k, r in enumerate(ROWS[:2])], 'of': 2}) if SCREENS[-1]['row'] != ['Moon'] else route.fulfill(status=400, json={'error': {'code': 'INVALID_SCREEN', 'message': 'There is no row "Moon".'}})
+            if 'open' in SCREENS[-1]:                          # a row of the calculator opened (UD1159)
+                return route.fulfill(json=opened(SCREENS[-1]['open']))
             if 'measure' in SCREENS[-1]:
                 return route.fulfill(json=measured(SCREENS[-1]['measure']))
             if 'cols' in SCREENS[-1]:
@@ -266,6 +288,95 @@ def ask(p, q):
 MEASURE = """() => { const w = document.querySelector('.lw'), box = w.querySelector('.rt').getBoundingClientRect(), head = w.querySelector('th').getBoundingClientRect(), all = [...w.querySelectorAll('tr[data-t]')],
   seen = all.filter(r => { const b = r.getBoundingClientRect(); return b.bottom > head.bottom + 1 && b.top < box.bottom - 1 }); return { drawn: all.length, first: seen[0].dataset.t, last: seen.at(-1).dataset.t,
   over: Math.abs(seen[0].getBoundingClientRect().top - head.bottom), under: Math.abs(seen.at(-1).getBoundingClientRect().bottom - box.bottom), widths: [...w.querySelectorAll('th')].map(c => c.offsetWidth).join(), wide: w.querySelector('.rt').scrollWidth - w.querySelector('.rt').clientWidth } }"""
+
+
+def test_a_row_of_the_calculator_opens_to_its_days_and_brokers(page):
+    """EXEC UD1159 (the user 2027-01-01: "4 kalau bisa langsung di keluarin aja dengan cara klik"): in its place, asked of the service once and of no model."""
+    ask(page, PER_WEEK)
+    SCREENS.clear(), SENT.clear()
+    row = page.locator('.an tr[data-ms="open"]').nth(1)
+    row.click()
+    page.locator('.an tr.su').nth(5).wait_for()
+    sent, = SCREENS
+    assert set(sent) == {'ask', 'measure', 'open'} and sent['open'] == dict(zip(('from', 'to'), row.get_attribute('data-o').split('..'))) and not SENT
+    look = page.evaluate("""() => { const t = document.querySelector('.an table.ms'), b = e => e.getBoundingClientRect(), R = [...t.rows], word = c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect() }, su = R.filter(r => r.classList.contains('su')), up = su[0].previousElementSibling;
+      return { order: up.ariaExpanded, rows: su.map(r => r.innerText.replace(/\\s+/g, ' ').trim()), small: b(su[0]).height < b(up).height, right: su.slice(0, 5).map(r => Math.abs(word(r.cells[1]).right - word(up.cells[1]).right)), left: su.map(r => Math.round(word(r.cells[0].lastChild).left - b(t).left)), page: document.documentElement.scrollWidth - innerWidth, box: t.scrollWidth - t.parentElement.clientWidth, arrows: R.slice(1).filter(r => !r.classList.contains('su')).every(r => r.querySelector('.rv')) } }""")
+    assert look['order'] == 'true' and len(look['rows']) == 6 and look['rows'][5] == 'Through BK −987M, AK −844M' and look['rows'][0].split()[0] in ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'), look
+    assert look['small'] and max(look['right']) <= 1 and look['page'] <= 0 and look['box'] <= 0 and look['arrows'], look
+    # the keyboard does the same, the focus stays on the row; what was read stays with the answer
+    row.focus()
+    page.keyboard.press('Enter')
+    assert page.locator('.an tr.su').count() == 0 and page.evaluate('document.activeElement.ariaExpanded') == 'false'
+    page.keyboard.press(' ')
+    assert page.locator('.an tr.su').count() == 6 and len(SCREENS) == 1 and page.evaluate('document.activeElement.ariaExpanded') == 'true'
+    page.click('.an [data-ms="rows"]')
+    assert page.locator('.an tr.su').count() == 6, 'open still among all the rows'
+
+
+def talk(page):
+    return page.evaluate("() => [...document.querySelectorAll('.ai-t > *')].filter(e => !e.matches('.sg')).map(e => e.className.split(' ')[0] + (e.matches('.me,.brd') ? ' ' + e.innerText.trim().replace(/\\s+/g, ' ') : ''))")
+
+
+def test_an_answer_is_gone_back_to_and_taken_up_again(page):
+    """EXEC UD1150: Rewind drops what came after an answer, Undo brings it back until something is asked; the next question goes on from there."""
+    CUTS.clear(), SENT.clear()
+    for q in ('satu', 'dua', 'tiga'):
+        ask(page, q)
+    page.wait_for_function('document.querySelectorAll(".an .by .ra").length === 3')
+    whole, first = talk(page), page.locator('.an').first
+    first.locator('[data-ra="back"]').click()
+    page.locator('.rn').wait_for()
+    assert talk(page) == ['me satu', 'an'] and 'Rewound to here.' in page.locator('.rn').inner_text() and '2 later questions removed' in page.locator('.rn').inner_text() and page.evaluate('document.activeElement.matches(".cp textarea")')
+    (chat, how, body), = CUTS
+    assert how == 'rewind' and body == {'later': ['dua', 'tiga']} and chat == SENT[0]['chat']
+    page.click('.rn button')
+    page.wait_for_function('document.querySelectorAll(".ai-t .me").length === 3')
+    assert talk(page) == whole and CUTS[1] == (chat, 'rewind', {'undo': 'ais_' + 'c' * 32}) and page.locator('.rn').count() == 0
+    # gone back again and gone on from: the box goes, the next question knows the first answer alone
+    first.locator('[data-ra="back"]').click()
+    page.locator('.rn').wait_for()
+    ask(page, 'empat')
+    assert talk(page) == ['me satu', 'an', 'me empat', 'an'] and page.locator('.rn').count() == 0 and [t['q'] for t in SENT[-1]['turns']] == ['satu'] and SENT[-1]['chat'] == chat
+    # nothing after it: said, and nothing is asked of the server
+    CUTS.clear()
+    page.locator('.an').last.locator('[data-ra="back"]').click()
+    page.locator('#toast', has_text='Nothing was asked after this answer').wait_for()
+    assert not CUTS
+    # refused: what was there stands again, and why is said
+    ask(page, 'berubah')
+    page.locator('.an').first.locator('[data-ra="back"]').click()
+    page.locator('#toast', has_text='changed in another tab').wait_for()
+    assert talk(page) == ['me satu', 'an', 'me empat', 'an', 'me berubah', 'an'] and page.locator('.rn').count() == 0
+
+
+def test_a_conversation_branches_from_an_answer(page):
+    """EXEC UD1150: Branch goes on in a new conversation from an answer; in the history it stands under the one it is from, and opened again it shows where it left."""
+    CUTS.clear(), SENT.clear()
+    ask(page, 'satu')
+    ask(page, 'dua')
+    page.wait_for_function('document.querySelectorAll(".an .by .ra").length === 2')
+    page.locator('.an').first.locator('[data-ra="fork"]').click()
+    page.locator('.brd').wait_for()
+    assert talk(page) == ['me satu', 'an', 'brd Branched from “satu”'] and CUTS == [(SENT[0]['chat'], 'branch', {'later': ['dua']})]
+    ask(page, 'tiga')
+    assert SENT[-1]['chat'] == BRANCH and [t['q'] for t in SENT[-1]['turns']] == ['satu'] and talk(page) == ['me satu', 'an', 'brd Branched from “satu”', 'me tiga', 'an']
+    if page.locator('#hist').is_hidden():
+        page.click('[data-a="hist"]')
+    page.locator('.hy-r.sub').wait_for()
+    look = page.evaluate("""() => { const b = e => e.getBoundingClientRect(), s = document.querySelector('.hy-r.sub'), p = s.previousElementSibling; return { parent: p.querySelector('[data-id]').dataset.id, under: Math.round(b(s).top - b(p).bottom), in: Math.round(b(s).left - b(p).left), icon: !!s.querySelector('.hy-b > svg'), cut: s.scrollWidth - s.clientWidth } }""")
+    assert look['parent'] == 'ais_' + '1' * 32 and look['under'] == 0 and look['in'] == 20 and look['icon'] and look['cut'] <= 0, look
+
+
+def test_what_a_figure_says_of_one_stock_comes_first(page):
+    """EXEC UD1159: "untuk ARTO apa artinya" is answered with that stock's own figures, and its range; what it means in general after it."""
+    ask(page, 'untuk AAXX apa artinya')
+    e = page.locator('.an').last
+    assert e.locator('p').first.inner_text().startswith('Untuk AAXX:') and e.locator('p.gen').inner_text() == 'Secara umum: makin besar angkanya, makin terpusat.'
+    look = e.evaluate("""e => { const b = x => x.getBoundingClientRect(), r = e.querySelector('.rg'), L = [...r.querySelectorAll(':scope>span')].map(b), i = b(r.querySelector('i')), u = b(r.querySelector('u')), hit = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+      return { dot: (u.left + u.width / 2 - i.left) / i.width, hit: L.some((p, k) => L.some((q, j) => j > k && hit(p, q))), right: [L[2], L[4]].map(p => Math.abs(p.right - i.right)), left: [L[0], L[3]].map(p => Math.abs(p.left - i.left)), out: r.scrollWidth - r.clientWidth } }""")
+    assert abs(look['dot'] - .05) < .01 and not look['hit'] and max(look['right'] + look['left']) <= 1 and look['out'] <= 0, look
+    ask(page, 'dua')
+    assert SENT[-1]['turns'][-1]['kind'] == 'explain' or any(t.get('kind') == 'explain' for t in SENT[-1]['turns'])
 
 
 def test_all_the_rows_of_an_answer_open_in_a_window_of_their_own(page):
@@ -971,7 +1082,7 @@ def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
     last = page.locator('.an').last
     assert last.locator('table').count() == 0 and last.locator('.kx .hg').count() == 1 and last.locator('.kx-h .fc').count() == 1
     ask(page, 'berchart keluarin')
-    assert page.locator('.an').last.locator('button:not(.wy)').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
+    assert page.locator('.an').last.locator('button:not(.wy):not([data-ra])').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
 
 
 def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_table(page):
