@@ -89051,6 +89051,115 @@
     "3eabf9928"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/UD1173",
+   "finding_id": "UD1173",
+   "title": "A column may be any indicator, one without a number too, told in words",
+   "errors": [],
+   "finding": "Check in the AI Screener, in the chat beside a chart and on the Screener page that a question after a list (\"ada pola apa saja?\", \"pola candle apa saja\") adds columns and takes no stock away, and that \"yang bull flag saja\" still takes stocks away. Hold the words against the raw data for each kind: a chart pattern (name, stage, \"+1\" where there are more), a candlestick pattern and a signal (when it last came, no more than 20 candles back), a state, a line (above or below, and \"—\" where there is no figure), on daily, weekly and minute candles. Golden cross, OBV and RSI side by side for three stocks; the same by sector (how many, and the share). Sort by a column of words both ways, open the list in the Screener with its columns, add a word column by hand there. A ranking by what has no number is refused in words that help.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1173",
+   "author_test": "By its author only: apps/screener-table/tests/word-cells.test.ts, the engine's suites, the pages', pictures on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1173",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2036",
+   "finding_id": "M2036",
+   "title": "\"ada patter apa saja\" after a list became a filter, and a stock was gone",
+   "errors": [
+    "M2036"
+   ],
+   "finding": "PWON and MDIY stand in a list; \"ada patter apa saja\" is answered with the filter \"Any bullish pattern\": MDIY is dropped and bearish patterns are not looked for. 11.6 s and 3,382 tokens (\"Kalau seandainya user minta atau nanya pattern, langsung keluarin aja template. Table biasa.\").",
+   "fix_note": "ERRORS M2036, Solution",
+   "author_test": "By its author only: tests/word-cells.test.ts, columns.test.ts, figures.test.ts, the engine's suites; both pages' tests.",
+   "recheck_action": "Ask the same after a list of two and of ten stocks, in the AI Screener and beside a chart, and the same of candlestick patterns, of signals and of lines; then ask to keep those that have one. Every stock of the list must stay in the first, and the count of tokens must be below 3,382.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2036",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a62cc1683",
+    "4eb26b432"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2037",
+   "finding_id": "M2037",
+   "title": "A new question answered over the stocks of the list above it",
+   "errors": [
+    "M2037"
+   ],
+   "finding": "\"sektor yg paling banyak dibeli asing 5 hari terakhir\" under a list of six stocks gives one sector with 6 stocks, under the chip \"Only YULE, RELI, AMOR, TRIM, PANS, PADI\"; \"Gabungkan dengan syarat di atas\" gives the same.",
+   "fix_note": "ERRORS M2037, Solution",
+   "author_test": "By its author only: tests/above.test.ts, the engine's suites.",
+   "recheck_action": "Ask questions of the whole market under a list of three to ten stocks: by sector, by day, a ranking, a list with conditions. Then the same \"dari saham itu\", with the codes written out, and with two stocks by their everyday names. Press both links each time and hold the stocks against the chip.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2037",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "c898fdcf2"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2038",
+   "finding_id": "M2038",
+   "title": "The Screener page never showed a column of an indicator",
+   "errors": [
+    "M2038"
+   ],
+   "finding": "An indicator chosen under \"Columns\" on the Screener page counts in the button and stands nowhere in the table; nothing is said.",
+   "fix_note": "ERRORS M2038, Solution",
+   "author_test": "By its author only: screener2/tests/live.test.ts, six columns in a browser on the figures of 23 December.",
+   "recheck_action": "On the page: add a figure, a pattern and a signal under Columns, change their settings with the gear, sort by them, reload, save the screen and open it again; open a list of the AI Screener with columns, saved and not saved. An account of a plan that does not hold an indicator must not get it as a column.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2038",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "eb80a458f",
+    "111884b50"
+   ],
+   "from": "fix"
   }
  ]
 }

@@ -29972,6 +29972,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/word-cells.test.ts` (every such filter as a column, held against the same asked as a condition, stock by stock), `tests/figures.test.ts`, `tests/columns.test.ts`, `apps/edge-bff/ai_screener/tests/cols.test.ts`. By its author only.
 - **Lesson:** when an answer is known and refused, or turns into another question, look for the place that will not hold it before the model is blamed.
 
+### M2038 — The Screener page never showed a column of an indicator: what a person chose under Columns was left out on the way to the engine (found 2027-01-01 by the agent, looking at columns of words in a browser; on the beta since the columns of 2026-12-29, fixed on the branch in `eb80a458f`, `111884b50`)
+
+- **Symptom:** an indicator chosen under "Columns" on the page Market Screener (RSI, a chart pattern) counts in the button's number and stands nowhere in the table. Nothing is said. The columns a row has of its own (5 days, 30 days, Volume, Market cap) are not touched, and the AI Screener's own table has all of its columns.
+- **Root cause (verified):** `wire` in `apps/edge-bff/screener2/src/live.ts` named the parts of a screen that go to the engine (`shape`, `logic`, `need`, `uni`, `conds`). `cols` came on 29 December and was not added there; the file's last change is of 28 December. The request without `cols` was read in the browser; the engine, edge-bff and its check of the account's rights took them all along. The mockup's data and the unit tests call the page without `wire`, so neither saw it.
+- **General class:** a sender that names the parts it passes on, where one added later is lost in silence (KS-44; the same file had it for a condition, M1517, and was put right for conditions alone).
+- **Solution (permanent):** `wire` takes out the page's own marks and passes on everything else, for the screen as for a condition. And a screen saved in the AI Screener opens with its columns: what it is handed by "Open in Screener" was read only for a screen that was not saved.
+- **Covers:** every part of a screen, one that is added later too. **Not:** the saved screen itself, which holds conditions and filters alone: opened from the list "Saved", it takes the columns of the page.
+- **Other places looked at:** the AI Screener sends its question whole (`ai_screener/src/api.ts` `screen`).
+- **Also changed:** a column of words starts at the left, its head above its words (`UI_TABLES_LAYOUT.md` T7).
+- **Tests:** `apps/edge-bff/screener2/tests/live.test.ts` "leaves the page's own marks out": every key of a screen is in the request. In a browser on the figures of 23 December: six columns, sorted both ways, at 1760 and 390 px. By its author only.
+- **Lesson:** a feature is looked at once through the real sender; a stand-in that is called in its place hides what the sender leaves out.
+
 ### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1172)
 
 - **Symptom:** the table by sector has one row, Financials with 6 stocks, under the chip "Only YULE, RELI, AMOR, TRIM, PANS, PADI"; the link beside the chips gives the same answer.
