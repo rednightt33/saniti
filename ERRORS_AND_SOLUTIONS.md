@@ -29166,6 +29166,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M2018 — A press on an empty spot asked to sign in, on the click prototype and on the live site's sample pages (found by the user 2027-01-01; fixed in the prototype in `5e66e9705`; the sites still do it, EXEC UD1047)
+
+- **Symptom:** the user, with a box drawn on an empty spot of Sector Analysis: "Harusnya kan hanya mengklik yang memang bisa diklik akan keluar PI, bukan mengklik yang tidak bisa diklik keluar PI dong ... Berlaku untuk semua modul."
+- **Verified cause:** the rule stood on the whole page (`box_at: ["body"]`: Watchlist, Corporate Actions, Alerts, Screener, Radar, as Guest and Free), not on its controls: 105 of 136 presses on nothing asked (version 15, Watchlist and Alerts). On the sites `apps/edge-bff/shared/example-view.ts` stops every press on the window and asks; that was the user's rule of 2026-12-15 ("klik apapun ... paywall/login page"), which these words replace.
+- **General class (KS-22):** a guard laid round a whole page instead of on what it guards.
+- **Solution (permanent, prototype):** one rule before every page's own list (`hot` in `player.html`): a control that is not switched off, or what the page itself gives the pointing or the writing hand; nothing is listed by page. `blank.cjs` presses empty spots on all eleven pages: 742 as Guest and 752 as Free, 0 wrong; version 15 fails it.
+- **Open:** the same rule in `example-view.ts` with the real build of UD1047.
+- **Lesson for new data:** none.
+
 ### M1979 — The click prototype for Guest and Free: its sign-in box could not be closed, and Sector Analysis, Watchlist, Screener and Radar did not lead back to Overview (found by the user 2027-01-01 in the file of 2026-12-28; fixed in `62c834b86`; a file outside the sites, nothing deployed)
 
 - **Symptom:** the user, with a picture: "Saya tidak bisa balik ke tab market overview ... saya tidak bisa klik X ataupun sign in".

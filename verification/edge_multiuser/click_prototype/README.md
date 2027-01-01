@@ -28,3 +28,4 @@ What stands closed on them is drawn by `closed.js` with `broker_pnl_after.js` an
 
 What Free gets more than a Guest stands in `rules.json` under `free`; `overview_periods.py` gives the Overview the periods a visitor's file does not hold (made-up figures). `open_free.cjs` presses them, and the Radar, Alerts and Watchlist. `mouse.cjs` takes a part (`guest 1/4`): whole it is longer than two minutes.
 The Terminal builds itself again at another timeframe and ends every observer and interval made in its page (`app/life.ts`): `terminal_after.js` watches from the stage's window, else the brokers and the closed sections come open at W and M.
+A rule on a whole page (`body`) still asks only on what the page lets one press: a control, or what it gives the pointing hand (`hot` in `player.html`, M2018). `blank.cjs` presses the empty spots of every page.
