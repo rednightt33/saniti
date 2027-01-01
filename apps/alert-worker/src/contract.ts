@@ -8,7 +8,7 @@ import { installSeriesKind } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { ResolvedSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import { DEFAULTS, F } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import '../../edge-bff/terminal/src/app/lab/deriv/formulas.ts';
-import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
+import { ALERT_OUTPUTS, alertRefusal, alertUnit, needsTrade, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareBreakout, shareBreaks } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
 import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
@@ -28,17 +28,19 @@ const BY_ID = new Map<string, Row>([...REG as unknown as Row[], ...SHARE_ROWS as
 const SHARE = new Set(SHARE_ROWS.map(r => r.id));
 type Outs = Record<string, (number | null)[]>;
 const OF_DAY: Record<string, (c: Days, p: never) => Outs> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as never;
-/** a share's day as the page gives it to these formulas: the candles, the broker rows and the trade flow laid on them; null without either file */
+/** a share's day as the page gives it to these formulas: the candles, the broker rows and the trade flow laid on them; null without the brokers' file */
 const DAYS = new WeakMap<Calc, Days | null>();
 function daysOf(c: Calc): Days | null {
   let d = DAYS.get(c); if (d !== undefined) return d; const b = c.meta.broker, dates = c.meta.dates ?? [], num = (x: ArrayLike<unknown>) => Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? v : null);
-  d = !b?.trade ? null : { rows: brokerFlowRows(b.columns as never, dates), close: num(c.bars.C), high: num(c.bars.H), low: num(c.bars.L), volume: num(c.bars.V), trade: tradeOnCandles(b.trade, dates), classification: { ...b.classification } };
+  d = !b ? null : { rows: brokerFlowRows(b.columns as never, dates), close: num(c.bars.C), high: num(c.bars.H), low: num(c.bars.L), volume: num(c.bars.V), trade: b.trade ? tradeOnCandles(b.trade, dates) : null, classification: { ...b.classification } };
   DAYS.set(c, d); return d;
 }
 /** whether a condition reads an indicator of a share */
 export const readsShare = (x: unknown): boolean => refsIn(x).some(r => SHARE.has(r.indicator));
-/** whether one of them reads the day's broker files and HAKA/HAKI */
+/** whether one of them reads the day's broker files */
 export const readsDay = (x: unknown): boolean => refsIn(x).some(r => SHARE.has(r.indicator) && !!outOf(r)?.day);
+/** whether one of them reads HAKA/HAKI beside them: a day counts once both files are there */
+export const readsBoth = (x: unknown): boolean => refsIn(x).some(r => SHARE.has(r.indicator) && !!outOf(r)?.day && needsTrade(r.indicator));
 /** the timeframes the ones on the prices are read on: their candles are days, or weeks and months made of them */
 export const SHARE_FRAMES: readonly string[] = ['1D', '1W', '1M'];
 /** the indicators an alert can read */
@@ -80,7 +82,7 @@ export function checkContract(ref: unknown, field: string): { row: Row; ref: Con
 const FIGURES = new WeakMap<Calc, Figures>(), MADE = new WeakMap<Calc, Map<string, Outs>>();
 export const holdContract = (c: Calc, f: Figures): void => { FIGURES.set(c, f) };
 function valuesOf(c: Calc, row: Row, ref: ContractRef): (number | null)[] {
-  const own = SHARE.has(row.id), day = own && !!outOf(ref)?.day, D = FIGURES.get(c), of = day ? daysOf(c) : null, none = () => new Array<number | null>(c.n).fill(null); if (own ? day && !of : !D) return none(); const p = readWith(ref);
+  const own = SHARE.has(row.id), day = own && !!outOf(ref)?.day, D = FIGURES.get(c), its = day ? daysOf(c) : null, of = its && (its.trade || !needsTrade(row.id)) ? its : null, none = () => new Array<number | null>(c.n).fill(null); if (own ? day && !of : !D) return none(); const p = readWith(ref);
   let made = MADE.get(c); if (!made) MADE.set(c, made = new Map()); const k = canonicalJson([row.key, day, p]); let o = made.get(k);
   if (!o) made.set(k, o = own ? day ? OF_DAY[row.id](of!, p as never) : shareBreaks({ close: c.bars.C as number[], high: c.bars.H as number[], low: c.bars.L as number[] }, p as never) : F[row.key]({ T: c.meta.dates, O: c.bars.O, H: c.bars.H, L: c.bars.L, C: c.bars.C, V: c.bars.V, D } as never, p as never) as unknown as Outs);
   return outOf(ref)!.from(o, ref.params);

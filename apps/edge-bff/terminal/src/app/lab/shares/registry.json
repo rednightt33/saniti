@@ -1168,7 +1168,8 @@
     ],
     "default": "all",
     "segment": true,
-    "hint": "All of them together, or foreign and domestic buyers apart"
+    "hint": "All of them together, or foreign and domestic buyers apart",
+    "drawn": true
    },
    {
     "key": "scope",

@@ -24,8 +24,10 @@ const was = { line:flowLab.line!, def:flowLab.def! };
 flowLab.line = id => id === ID ? 'Berapa persen pembelian baru yang sekarang rugi (nyangkut).' : was.line(id);
 flowLab.def = (r, base, word = 'days') => {
   if (r.id !== ID) return was.def(r, base, word); const reason = base.note, { meaning, ...rest } = base; void meaning; Object.assign(rest.reg, { outs:OUTS, guides:[0] });
-  return { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], noteOnly:true, noteClass:'dv-note', noteOuts:OUTS.map(o => o.k), minPane:() => BARS_NEED + 32, minMove:.1, followsPrice:true,
-    outsOf:(p: any) => OUTS.filter(o => o.r === 'state' || o.mute && !split(p) || (o.k === 'trap') === !split(p) && !o.mute), format:(v: number) => share(50 + v), axisFmt:(_p: any, v: number) => Math.abs(v) > 50.01 ? '' : share(50 + v), scaleOf:(pt: any) => pt.o.mute ? null : { minValue:-52, maxValue:52 },
+  return { ...rest, inputs:[...base.inputs, { key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }], noteOnly:true, noteClass:'dv-note', noteOuts:OUTS.map(o => o.k), minPane:() => BARS_NEED + 32, minMove:.1,
+    /* the running day has no broker rows before its evening, and no earlier day changes with its price: nothing to count again until the newest candle has some (a running week has its first days') */
+    followsPrice:(raw: any) => raw?.held?.at(-1) != null,
+    outsOf:(p: any) => OUTS.filter(o => o.r === 'state' || o.mute && !split(p) || (o.k === 'trap') === !split(p) && !o.mute), format:(v: number) => share(50 + v), words:(_p: any, v: number) => share(50 + v) /* the line stands from its middle: whoever reads it says the percent it is */, axisFmt:(_p: any, v: number) => Math.abs(v) > 50.01 ? '' : share(50 + v), scaleOf:(pt: any) => pt.o.mute ? null : { minValue:-52, maxValue:52 },
     keys:(p: any) => split(p) ? [['foreign', null, 'Pembeli asing'], ['domestic', null, 'Pembeli domestik']] : [['trap', 3, `Hampir semua rugi (≥ ${p.limit}%)`], ['trap', 2, 'Lebih banyak yang rugi'], ['trap', 0, 'Lebih banyak yang untung'], ['trap', 1, 'Hampir semua untung']],
     title:(p: any) => `Trapped Buyers (% of ${Math.round(+p.days)} ${word} of buying at a loss)`, note:(i: number, raw: any, p: any) => says(i, raw, p, word) || reason(i, raw, p) };
 };

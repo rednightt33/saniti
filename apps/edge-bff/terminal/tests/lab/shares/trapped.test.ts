@@ -55,4 +55,10 @@ describe('Trapped Buyers', () => {
     try { for (const p of [{}, { show:'split' }, { scope:'selected', brokers:['YP'], days:5 }]) { const o = run(p); close.forEach((_, t) => { const w = def.note(t, o, { ...P, ...p }); if (w) seen.add(w.replace(/<[^>]*>/g, '')) }) } } finally { (globalThis as any).document = was }
     expect([...seen].filter(t => t.length > 13)).toEqual([]); for (const w of [/^\d+% losing$/, /^F \d+ · D \d+$/, /^Nothing held$/]) expect([...seen].some(t => w.test(t)), String(w)).toBe(true);
   });
+  it('its line is told as the percent it is, and is counted again with the price only where the newest candle has broker rows (ERRORS M1965, M1970)', () => {
+    const def: any = flowLab.def!(flowLab.entries!.find((r: any) => r.id === 'FL904'), { reg:{}, inputs:[], note:() => '' }), o = run({}), t = close.length - 1; expect(def.words({}, o.trap[t])).toBe(`${Math.round(o.pct[t]!)}%`);
+    expect([def.followsPrice(o), def.followsPrice({ held:[1, null] }), def.followsPrice({ held:[null, 0] }), def.followsPrice(undefined)]).toEqual([true, false, true, false]);
+    /* why none is missed: with no rows on the newest day, its price moves nothing before it, and that day has no figure */
+    const c: any = days(rows.filter(r => at(r.d) < t)), a = run({}, c), b = run({}, { ...c, close:close.map((x, i) => i === t ? x! * 1.05 : x) }); expect(b.pct).toEqual(a.pct); expect(a.held.at(-1)).toBe(null);
+  });
 });

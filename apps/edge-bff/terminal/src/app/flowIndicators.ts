@@ -1244,7 +1244,9 @@ export function initFlowIndicators(ctx: Ctx) {
             if (fd >= 0 && di < fd && modelled && start) return 'No value yet: modelled position is 0 or less';   // re-test F2-07
             if (fd >= 0 && di < fd) return `Needs ${count(fd)} ${one}s of broker history (${seen} so far)` }
           else { const est = ['window', 'baseline', 'recent'].reduce((t, k) => t + Math.max(0, Number(p?.[k]) || 0), 0);
-            if (est > seen) return `Needs at least ${est} ${one}s of broker history (${seen} so far)` } }
+            if (est > seen) return `Needs at least ${est} ${one}s of broker history (${seen} so far)`;
+            /* a length by another name (`days`, `usual_len`): asked of the formula itself, as the trade flow's is above */
+            const need = historyNeed(r.id, p); if (need > seen) return `Needs ${need} ${one}s of broker history (${seen} so far)` } }
         /* K4 (user 2026-11-05 "3 ok"): a choice that counts transactions needs them; the others draw without them */
         if ((r.needs_frequency || needsCounts(p)) && !hasCounts(R)) return r.needs_frequency ? 'Needs the transaction counts'
           : 'No transaction counts for this ticker: choose Value or Lot';

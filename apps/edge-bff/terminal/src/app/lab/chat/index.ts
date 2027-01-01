@@ -58,7 +58,7 @@ function hear(c: Ctx): void {
 }
 
 /* ---- the indicators shown on it, and the times that were like some of its candles (alike.ts) ---- */
-interface Seen { /** the pane it stands in, where that is not the prices' */ pane?: unknown; id: string; params: Record<string, unknown>; title: string; seen: boolean; zone: string; unit: string; say(v: number): string; lines: { k: string; role: string; color: string; v: (number | null)[] }[] }
+interface Seen { /** the pane it stands in, where that is not the prices' */ pane?: unknown; id: string; params: Record<string, unknown>; title: string; seen: boolean; zone: string; unit: string; say(v: number): string; /** the indicator has words of its own for what it draws, and its unit alone does not say it: a share drawn from its middle (50) was told 50 too low (ERRORS M1965) */ own?: boolean; lines: { k: string; role: string; color: string; v: (number | null)[] }[] }
 const seenOn = (c: Ctx): Seen[] => (c.container.ownerDocument.defaultView as any)?.marketLabIndicators?.figures?.() ?? [];
 /** "RSI (14, close)" is "RSI 14", "Trade Flow · Net Ratio (1D)" "Net Ratio 1D": its name with the settings that are lengths */
 const short = (title: string): string => { const m = /^(.*?)(?: \((.*)\))?$/.exec(title)!, name = m[1].split(' · '), ns = (m[2] ?? '').split(', ').filter(x => /^\d+(\.\d+)?[DWM]?$/.test(x)); return [name[0].length < 14 && name.length > 1 && !/^(Trade Flow|Top Brokers|Transaction Size|Share|Activity Spike)$/.test(name[0]) ? name.join(' ') : name.at(-1), ...ns].join(' ') };
@@ -66,7 +66,7 @@ const short = (title: string): string => { const m = /^(.*?)(?: \((.*)\))?$/.exe
 function figureOf(x: Seen, C: ArrayLike<number>): (Figure & { say(v: number): string }) | null {
   const l = x.lines.find(y => y.role === 'center_line') ?? x.lines[0]; if (!l || /^b\d+$/.test(l.k) || /^(quadrant|flag)$/.test(x.unit)) return null; const name = short(x.title), few = (u: string, d = 1) => (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(Math.abs(v) >= 10 ? 0 : d).replace(/\.0$/, '')}${u}`, over = (f: (y: number, k: number) => number) => l.v.map((y, k) => typeof y === 'number' && C[k] ? f(y, k) : null);
   if (x.unit === 'price') return { name:`Price vs ${name}`, v:over((y, k) => (C[k] / y - 1) * 100), say:few('%') }; if (x.unit.startsWith('price_difference')) return { name, v:over((y, k) => y / C[k] * 100), say:few('%') }; if (/cumulative/.test(x.unit)) return { name, v:l.v, way:true, say:() => '' }; if (x.unit === 'raw_volume') return { name, v:l.v, own:'volume', say:few('×', 2) };
-  return { name, v:l.v, say:/^%$|^percent/.test(x.unit) ? few('%') : x.unit === 'x' ? few('×', 2) : /^(index_|oscillator|0-100|days|sd)/.test(x.unit) ? few('') : x.say };
+  return { name, v:l.v, say:x.own ? x.say : /^%$|^percent/.test(x.unit) ? few('%') : x.unit === 'x' ? few('×', 2) : /^(index_|oscillator|0-100|days|sd)/.test(x.unit) ? few('') : x.say };
 }
 const spanOf = (c: Ctx, d: { from: string; to: string } | null): [number, number] => { if (!d) return [Math.max(0, c.N - NONE), c.N - 1]; const t = tf(c), a = isIntraday(t) ? c.dates.findIndex(k => k.slice(0, d.from.length) >= d.from) : candleOf(c, d.from); return [a, candleOf(c, d.to)] };
 

@@ -9,7 +9,7 @@ import { bindAll as bindPlain, widthOf, type Bound, type SeriesDef } from './eve
 import type { ResolvedSeries, TickerCalc } from '../screener/src/core/metrics.ts';
 import type { BindContext } from '../screener/src/core/condition.ts';
 import { brokerFlowRows, tradeOnCandles } from '../screener/src/core/flowmetrics.ts';
-import { ALERT_OUTPUTS } from '../terminal/src/app/lab/deriv/alertOutputs.ts';
+import { ALERT_OUTPUTS, needsTrade } from '../terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareAbsorption } from '../terminal/src/app/lab/shares/absorption.ts';
 import { shareBreaks, shareBreakout } from '../terminal/src/app/lab/shares/breakout.ts';
 import { shareExhaustion, type Days } from '../terminal/src/app/lab/shares/exhaustion.ts';
@@ -30,7 +30,7 @@ const held = <T>(m: WeakMap<object, T>, t: object, make: () => T): T => { let x 
 const pricesOf = (t: TickerCalc) => held(PRICES, t, () => { const B = t.bars as unknown as Record<'H' | 'L' | 'C' | 'V', ArrayLike<unknown>>; return { close: nums(B.C), high: nums(B.H), low: nums(B.L), volume: nums(B.V) } });
 /** a share's days as the Terminal's page gives them to these functions: its candles, the broker rows and its aggressive buys and sells laid on them */
 const daysOf = (t: TickerCalc) => held(DAYS, t, () => { const f = (t as { flow?: { rows(): unknown; trade?(): unknown; classification: Record<string, string> } }).flow, dates = t.dates as string[], T = f?.trade?.(); return { rows: brokerFlowRows((f?.rows() ?? EMPTY) as never, dates), ...pricesOf(t), trade: T ? tradeOnCandles(T as never, dates) : null, classification: { ...f?.classification } } as Days });
-/** how many days with the brokers' trades and HAKA/HAKI a reading looks back over. Before so many a support or a sign cannot be told, and the functions leave it out of their count: "no" where it is not known (tests/own.test.ts holds this against a longer history) */
+/** how many days with the brokers' trades (and HAKA/HAKI, where it reads them) a reading looks back over. Before so many a support or a sign cannot be told, and the functions leave it out of their count: "no" where it is not known (tests/own.test.ts holds this against a longer history) */
 export const ownNeed = (r: OwnRef): number => { const p = settings(r), n = (k: string) => Number(p[k]) || 0; return r.price ? 0 : n('usual_len') + Math.max(1, n('window'), n('roll'), n('held_days'), n('days')) };
 /** the outputs of the function for these settings, run once for every reading of them */
 function outsOf(r: OwnRef, t: TickerCalc): Outs {
@@ -39,7 +39,7 @@ function outsOf(r: OwnRef, t: TickerCalc): Outs {
 }
 /** the first bar a reading is whole on; past the last one where the days there are do not reach. A band stands from its own first day: it needs as many absorptions as it is long, and a stock whose price did not go with its flow has none for weeks */
 export function knownFrom(r: OwnRef, t: TickerCalc): number {
-  const need = ownNeed(r); if (!need) return 0; const { rows, trade } = daysOf(t), p = settings(r); let n = 0, from = Infinity; for (let i = 0; i < rows.N && from === Infinity; i++) if (rows.has[i] && trade?.has[i] && ++n >= need) from = i;
+  const need = ownNeed(r); if (!need) return 0; const { rows, trade } = daysOf(t), p = settings(r), both = needsTrade(r.metric); let n = 0, from = Infinity; for (let i = 0; i < rows.N && from === Infinity; i++) if (rows.has[i] && (!both || trade?.has[i]) && ++n >= need) from = i;
   if (from === Infinity || !p.band || p.band === 'Off') return from; const band = outsOf(r, t).up.findIndex(x => x !== null); return band < 0 ? Infinity : Math.max(from, band);
 }
 /** the reading of one series on every bar */

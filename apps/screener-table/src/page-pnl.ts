@@ -2,6 +2,7 @@
    `broker_pnl-sides-<period>` each broker's two kinds of clients apart; one broker is the two together, as the page shows a broker picked there. The files hold their newest day alone, so these have one day: nothing to
    cross, no change, no earlier day. */
 import { BKEYS, fresh, openBasis, sideRows, storedRows, type Row, type Universe } from '../../edge-bff/broker_pnl/src/model.ts';
+import type { LotStep } from '../../edge-bff/shared/price-basis.ts';
 import { brokerKey, seriesKey } from './keys.ts';
 import { choicesOf, columnsOf, type Page, type PageInd, type Series } from './page.ts';
 
@@ -30,10 +31,14 @@ function shownOf(stocks: Table | undefined, sides: Table | undefined): { all: Ma
     for (const r of xs) { const t = r[0] as string, s = sums.get(t) ?? [0, 0, 0, 0]; did.forEach((k, j) => { s[j] += Number(r[k]) || 0 }); sums.set(t, s) } for (const [t, s] of sums) { const x = m.get(t), most = Math.max(...s); if (x && most > 0) x.style = s.indexOf(most) } }
   return { all, broker };
 }
+/** where the lots of a stock's broker rows change their basis, as the publisher measured it: the ones before `ex` times `factor` stand in the shares of the published prices (shared/price-basis.ts; the same decisions as a stock's own file has, for all stocks in one) */
+function stepsIn(b: { columns?: string[]; rows?: unknown[][] } | undefined): Record<string, LotStep[]> { const out: Record<string, LotStep[]> = {}, [t, ex, factor, status] = ['t', 'ex', 'factor', 'status'].map(c => b?.columns?.indexOf(c) ?? -1); if ([t, ex, factor, status].some(k => k < 0)) return out;
+  for (const r of b!.rows ?? []) { const f = r[factor]; if (r[status] === 'terms' && typeof f === 'number' && f > 0 && f !== 1 && typeof r[ex] === 'string') (out[r[t] as string] ??= []).push({ ex: r[ex] as string, factor: f }) } return out }
+export const lotSteps = (docs: Record<string, Record<string, unknown>> | undefined): Record<string, LotStep[]> => (docs?.[FAMILY]?.[META] as { steps?: Record<string, LotStep[]> } | undefined)?.steps ?? {};
 export const brokerPnl: Page = {
   day: 'broker', kind: 'flow',
   files: inds => [META, ...[...new Set(inds.flatMap(periods))].flatMap(at => [stocksOf(at), sidesOf(at)])],
-  read: (name, x) => name === META ? { open: Object.fromEntries([...openBasis(x?.basis)].map(([t, xs]) => [t, xs.map(({ ex, type }) => ({ ex, type }))])) } : ({ ...columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS), from: x.from ?? null }),
+  read: (name, x) => name === META ? { open: Object.fromEntries([...openBasis(x?.basis)].map(([t, xs]) => [t, xs.map(({ ex, type }) => ({ ex, type }))])), steps: stepsIn(x?.basis) } : ({ ...columnsOf(name, x, name.includes('-sides-') ? SIDES : STOCKS), from: x.from ?? null }),
   series(inds, docs, tickers) {
     const out: Series[] = [], read = new Map<string, ReturnType<typeof shownOf>>();
     for (const i of inds) for (const [period, at] of periods(i).entries()) { if (!read.has(at)) read.set(at, shownOf(docs[stocksOf(at)] as Table, docs[sidesOf(at)] as Table)); const { all, broker } = read.get(at)!;

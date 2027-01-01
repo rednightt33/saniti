@@ -396,7 +396,7 @@ export function currentOnlyIn(r: ResolvedSeries): boolean {
 }
 
 /** The bars of a Calc with broker data (its broker rows' dates): a Flow alert's evaluation points. One array per Calc,
-    shared by its alerts (never written after it is made). `trade`: for an alert that reads HAKA/HAKI too (contract.ts readsDay), the ones with both: the two files of a day are published apart, and a day read
+    shared by its alerts (never written after it is made). `trade`: for an alert that reads HAKA/HAKI too (contract.ts readsBoth), the ones with both: the two files of a day are published apart, and a day read
     with one of them would be passed over without a value, for good */
 const DATA_DAYS = [new WeakMap<Calc, Uint8Array>(), new WeakMap<Calc, Uint8Array>()];
 export function dataDaysOf(c: Calc, trade = false): Uint8Array {

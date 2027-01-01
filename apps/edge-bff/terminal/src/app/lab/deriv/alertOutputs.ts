@@ -7,6 +7,7 @@ import { BREAK_ON } from './breakout';
 import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
 import { BREAK_SHARE_ON } from '../shares/breakout';
 import SHARES from '../shares/registry.json' with { type:'json' };
+import { typedInvestors } from '../../../../../shared/broker-entries';
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
 /** value: a figure; state: 1 while it holds; event: 1 on the candle it happens */
@@ -62,12 +63,14 @@ const breaks = (can: (p: P) => number): AlertOut[] => [[1, 'up'], [-1, 'dn']].fl
 const nobody = (p: P): boolean => p.scope === 'selected' ? !p.brokers?.length : p.scope === 'all' && (p.investors ?? ['', '']).length > 1;
 /** how many of a share's signs or supports can be counted: the brokers' own is never known of no broker, nor of all of them (every purchase is a sale) */
 const counted = (on: readonly string[]) => (p: P): number => asked(p, on) - +(p.on_brok !== false && nobody(p));
+/** nobody is chosen: whatever is read of them never comes */
+const unchosen = (other: string) => (p: P): string | null => p.scope === 'selected' && nobody(p) ? `reads the chosen brokers and none is chosen, so this could never ring: choose one, or read ${other}` : null;
 const ofDay = (list: AlertOut[]): AlertOut[] => list.map(o => ({ ...o, day:true }));
 /** a marked day of Absorption, by the side that took it in; with brokers chosen, only what they took in is marked */
-const took = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.band === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:p => p.scope === 'selected' && nobody(p) ? 'reads the chosen brokers and none is chosen, so this could never ring: choose one, or read the largest' : tooWide({ ref:p.band, ref_avg:p.band_len, ref_sd:p.band_sd })?.replaceAll('candle', 'day') ?? null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
+const took = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.band === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:p => unchosen('the largest')(p) ?? tooWide({ ref:p.band, ref_avg:p.band_len, ref_sd:p.band_sd })?.replaceAll('candle', 'day') ?? null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
 
-/** both kinds of investors are read, so one of them says something of its own */
-const reads = (who: string) => (p: P): boolean => { const L = p.investors as string[] | undefined; return !L || L.length > 1 && L.includes(who) };
+/** both kinds of investors are read, so one of them says something of its own. Brokers chosen with their kind ("AK:F") bring it with them: the row "Investor type" is not read then (exhaustion.ts `chosen`) */
+const reads = (who: string) => (p: P): boolean => { const L = (p.scope === 'selected' ? typedInvestors(p.brokers) : null) ?? p.investors as string[] | undefined; return !L || L.length > 1 && L.includes(who) };
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_cvd_futures:cvd, dv_cvd_spot:cvd,
@@ -93,9 +96,11 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
   FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
   /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
-  FL904:ofDay([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
-    value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))]),
+  FL904:ofDay(([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
+    value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))] as AlertOut[]).map(o => ({ ...o, refusal:unchosen('all brokers') }))),
 };
+/** whether a share's indicator reads HAKA/HAKI beside the brokers (its entry's `needs`): only then a day waits for that file */
+export const needsTrade = (id: string): boolean => (SHARES as any[]).find(r => r.id === id)?.needs === 'trade_flow';
 /** the shares' indicators in the form of the futures indicators' registry; how one is drawn (`drawn`) is no part of an alert */
 const TYPES: Record<string, string> = { select:'enum', int:'integer', num:'number', bool:'boolean', multi:'multi', brokers:'brokers' };
 export const SHARE_ROWS = (SHARES as any[]).filter(r => ALERT_OUTPUTS[r.id]).map(r => ({ id:r.id as string, key:r.id as string, name:r.name as string,
