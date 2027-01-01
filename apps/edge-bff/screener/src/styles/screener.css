@@ -1973,3 +1973,5 @@ html[data-box] .menu.pf-win>:is(button,a){min-height:44px}
 @media (max-height:480px){.dialog.qwin{min-height:0;height:calc(100vh - 16px)}}
 /* a small control takes a finger's width around it (finding 15); nothing looks different */
 html[data-box] :is(button.x,.watch-dot,.rmark){position:relative}html[data-box] :is(button.x,.watch-dot,.rmark)::after{content:"";position:absolute;inset:-11px -9px;opacity:0;border:0;background:none}
+/* a box drawn again is seen by this (shared/phone-box-press.ts) */
+@keyframes pw-seen{from{opacity:1}}html[data-box] .pf-win>:first-child{animation:pw-seen 1ms}

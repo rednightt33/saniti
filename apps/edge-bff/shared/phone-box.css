@@ -13,6 +13,7 @@ html[data-box] .pf-win>.pw-h{position:sticky;top:0;z-index:3;order:-1;display:fl
 html[data-box] .pf-win.pf-flush>.pw-h{margin:0}
 .pw-h>strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;color:var(--text)}
 .pw-h>.pw-x{all:unset;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pw-h>.pw-x::before,.pw-h>.pw-x::after{content:"";grid-area:1/1;width:12px;height:1.6px;border-radius:1px;background:currentColor;transform:rotate(45deg)}.pw-h>.pw-x::after{transform:rotate(-45deg)}
 .pw-h>.pw-x:active{background:var(--sel)}.pw-h>.pw-x:focus-visible{box-shadow:inset 0 0 0 2px var(--focus-ring)}
 .pw-grip{position:absolute;left:calc(50% - 18px);top:7px;width:36px;height:4px;border-radius:4px;background:var(--border-2)}
 html[data-box] .pw-veil{display:block;position:fixed;inset:0;z-index:1419;background:rgba(0,0,0,.35)}
