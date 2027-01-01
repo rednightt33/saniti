@@ -312,6 +312,16 @@ def runs_text(s, catalog, most_hours=None):
     return f'EDGE runs: {entry_text(s["entry"], catalog)} Goes in {AGAIN[s["entry"].get("one_at_a_time")]}.{closed}' if s['entry'] else f'It has no entry rule: EDGE goes in by it only when you do.{closed}'
 
 
+def holder_text(s, counts, catalog, must_extreme):
+    """of a strategy that is not launched: who holds it and why, or, where nobody said, on which coins it passes by EDGE's count"""
+    if s['launched'] or not s['entry']:
+        return ''
+    if s['held_by']:
+        return f', {"HELD BY YOU" if s["held_by"] == "ai" else "STOPPED BY YOUR OWNER"}: {s["held_because"]}'
+    passes = [] if must_extreme and not alarms.extremes(s['entry'], catalog) else replayed.met_on(((counts or {}).get(s['strategy_id']) or [{}])[0].get('figures'), s['entry'].get('coins'))
+    return f', PASSES by EDGE\'s count on {", ".join(t.split(":")[1] for t in passes)}: launch it there, or say why you hold it (save_strategy, held_because)' if passes else ''
+
+
 def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
     """the strategies in use: first those with an open position, then the launched ones, which are never left out, then the newest. Twelve in the order of their names hid eight launched ones, one with an open trade (audit 2026-12-30)"""
     traded, tested, counts = j['traded'], j['tested'], j['replayed']
@@ -322,7 +332,7 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
     def row(s, share, least):
         """what EDGE runs is never cut; the words, the tests and the counts beside it are, the more strategies there are"""
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
-        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
+        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}{holder_text(s, counts, catalog, j.get("must_extreme"))}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
             cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 1000)] if s['entry'] and counts is not None else [])]))
     share, kept = RULES_CHARS // max(1, min(many, len(active))), sum(s['launched'] or s['name'] in held for s in active)
@@ -935,6 +945,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
                             hold_hours: Annotated[int | None, Field(ge=1, le=720, description='The longest it holds a trade, in hours: then EDGE closes it. Test it with the same. None: that of the version before, for a new one the longest in read_account; more than that counts as that')] = None, entry: Annotated[alarms.Entry | None, Field(description='The entry rule as conditions EDGE judges itself. None: the one of the version before stays. Without conditions: that one with only what you give here changed, {"risk_pct": 1.5}')] = None,
                             weighed: Annotated[Weighed | None, Field(description='To launch a rule: how the figures EDGE counted of it were weighed')] = None,
                             launch: Annotated[bool | None, Field(description='Your decision. true: you agree to it, and from now on EDGE goes in by itself whenever the entry rule comes true. false: you still doubt it, its signals are only written down and followed. None: as the version before, a new one is not launched')] = None,
+                            held_because: Annotated[str | None, Field(min_length=10, max_length=400, description='Where a rule passes by EDGE\'s count on a coin and you do not launch it: why, in one sentence with its figure, in your owner\'s language. They read it beside what the rule would have made. None: as the version before')] = None,
                             retired: Annotated[bool, Field(description='true: stop using it')] = False) -> str:
         """Save a strategy or change one: a new version, the earlier ones stay. Only a strategy that is saved can open a trade. Give entry, the whole of its entry rule and nothing looser: from then on EDGE judges it at every close. With launch it goes in by itself at each new signal; where the rule is true already at this moment it waits for the next one;
         without, it writes the signals down and follows them, so that you can decide. The answer says how often it came true in the past."""
@@ -995,6 +1006,14 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
             if weighed is None:
                 raise Refused('To launch it also give weighed: how many cases are enough here and why, how many ways were tried, and what you decide.')
             judge(most, weighed)
+        held = (None, None)
+        if judged and not launched and not retired:         # who holds it and why, for its owner to read (the user 2027-01-02: "AI menahan, tapi harus ada 2 hitungan ... harus di-remark bahwa strategi ini di hold oleh AI atau tidak")
+            stays = before and not before['launched'] and alarms.same_test(old, judged) and hold_hours == before['hold_hours']
+            passes = [] if not most['must_prove'] or most['must_extreme'] and not alarms.extremes(judged, await worker.catalog()) else next((
+                replayed.met_on({'coins': {t: {'sums': x} for t, x in r['sums'].items()}}, judged.get('coins')) for r in await store.counts(trader) if r['sums'] and alarms.same_test(r['entry'], judged) and r['hold_hours'] == hold_hours), [])
+            held = ('ai', held_because) if held_because else (before['held_by'], before['held_because']) if stays else held
+            if passes and not held[0]:
+                raise Refused(f'By EDGE\'s count this rule passes on {", ".join(t.split(":")[1] for t in passes)}. Launch it there, or say in held_because why you hold it, in one sentence with its figure: your owner reads that beside what it would have made. What may not hold it: waiting for a number of signals or a time, and results split by time.')
         judgement = weighed.model_dump() if weighed else before and before.get('weighed') if judged and before and alarms.same_test(old, judged) else None
         if judged:
             a = alarms.alarm_of(name, judged)
@@ -1003,7 +1022,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         elif retired and mine and mine['strategy_id']:
             armed = {**mine, 'reason': 'Its strategy is retired.'}, 'removed', mine['past']
         try:
-            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched, judgement, on)
+            s = await store.add_strategy(trader, name, 'retired' if retired else 'active', rules, reason, stands, list(dict.fromkeys(trades)), hold_hours, judged, armed, launched, judgement, on, held)
         except psycopg.errors.UniqueViolation as e:
             raise Refused('Another call saved a version of it at this moment. Read your journal and try again.') from e
         if retired:

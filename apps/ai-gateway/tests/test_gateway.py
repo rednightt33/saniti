@@ -1556,7 +1556,23 @@ def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):
     count(proven_by(BTC=(10, 90), HYPE=(60, 60)))
     says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
     assert held() == (True, [BTC, 'CRYPTO:HYPE'])
-    says(gateway, 'save_strategy', **s, launch=False)
+    # one that passes and is not launched says who holds it and why (the user 2027-01-02: "harus di-remark bahwa strategi ini di hold oleh AI atau tidak"); the next version of the same rule keeps it
+    whose = lambda: rows(database, f"SELECT launched, held_by, held_because FROM ai_trader.strategy WHERE trader = '{t}' AND name = 'must_be_proven' ORDER BY version DESC LIMIT 1")[0]      # noqa: E731
+    refuses(gateway, 'save_strategy', "By EDGE's count this rule passes on HYPE. Launch it there, or say in held_because why you hold it", **s, launch=False)
+    why = 'Mungkin kebetulan: p 0,31 sesudah 187 percobaan.'
+    says(gateway, 'save_strategy', **s, launch=False, held_because=why)
+    assert whose() == (False, 'ai', why) and f'(NOT LAUNCHED, HELD BY YOU: {why}, ' in says(gateway, 'read_journal', trader=t)
+    says(gateway, 'save_strategy', **s, entry=dict(risk_pct=2))
+    assert whose() == (False, 'ai', why), 'the same rule is held as before'
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("UPDATE ai_trader.strategy SET held_by = 'owner', held_because = 'Stopped by you.' WHERE strategy_id = (SELECT max(strategy_id) FROM ai_trader.strategy WHERE trader = %s AND name = 'must_be_proven')", (t,))
+    assert 'NOT LAUNCHED, STOPPED BY YOUR OWNER: Stopped by you.' in says(gateway, 'read_journal', trader=t)
+    says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
+    assert whose() == (False, 'owner', 'Stopped by you.')
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute("UPDATE ai_trader.strategy SET held_by = NULL, held_because = NULL WHERE trader = %s", (t,))
+    count(proven_by(BTC=(10, 90), HYPE=(60, 60)))
+    assert "NOT LAUNCHED, PASSES by EDGE's count on HYPE: launch it there, or say why you hold it (save_strategy, held_because)" in says(gateway, 'read_journal', trader=t), 'saved before it was counted: its journal asks'
     assert held() == (False, None)
     # an entry of its own: the coin it is for, whatever the others made
     def own(figures):

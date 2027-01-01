@@ -77,6 +77,11 @@ def whole(sums):
     return {'trades': x['trades'], **{k: two(x[k]) for k in ('mean', 'above', 'factor')}, 'coins': len(parts), 'short': [k for k, _ in lacking(x)], 'lacks': unproven(x), 'met': [t for t, v in parts.items() if not unproven(proof(v))]}
 
 
+def met_on(figures, coins=None):
+    """the coins of a rule that meet the least figures by EDGE's count of it, each by itself. `figures`: as kept (None: not counted); `coins`: those of the rule, None: every one that was counted"""
+    return [t for t, c in ((figures or {}).get('coins') or {}).items() if c.get('sums') and not unproven(proof(c['sums'])) and (not coins or t in coins)]
+
+
 def proof_said(x):
     lacks = unproven(x)
     if x is None or x['low'] is None:

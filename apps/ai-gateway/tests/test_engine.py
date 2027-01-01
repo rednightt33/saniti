@@ -1980,6 +1980,38 @@ def test_the_page_is_told_what_all_coins_of_a_strategy_make_together(stand):
     assert told()[1]['push']['lacks'] == ['2 trades, too few for an interval (5 at least)'] and told()[1]['push']['coins'] == 1
 
 
+def test_the_page_is_told_who_holds_a_strategy_and_what_it_would_have_made(stand):
+    """the user 2027-01-02: "AI menahan, tapi harus ada 2 hitungan. Assume bahwa strategi itu memang indeed di launch, berapa returnnya. Kemudian harus di-remark bahwa strategi ini di hold oleh AI atau tidak" """
+    armed(stand, hold=9, launched=False)
+    of = lambda what: stand.sql(f"UPDATE ai_trader.strategy SET {what} WHERE trader = %s AND name = 'push'", stand.trader)          # noqa: E731
+    n = stand.rows("SELECT strategy_id FROM ai_trader.strategy WHERE trader = %s AND name = 'push'", stand.trader)[0]['strategy_id']
+    stand.sql('INSERT INTO ai_trader.replay (strategy_id, tried_at, counted_at, figures) VALUES (%s, now(), now(), %s)', n, Jsonb({'coins': {A: {'sums': [40, 14, 40, 60, 30]}, B: {'sums': [40, -14, 40, 30, 60]}}}))
+    for ticker, why, r in ((A, 'not_launched', 2.), (A, 'not_launched', -1.), (A, 'not_launched', None), (A, 'not_new', 5.), (B, 'not_launched', -1.)):
+        stand.sql("""INSERT INTO ai_trader.signal (trader, strategy_id, ticker, side, timeframe, at, stop_distance, target_distance, hold_hours, answer, why_not, answered_at, entry, exit, ended_at, ended_by, result_r)
+            VALUES (%s, %s, %s, 'long', '5m', now(), 1, 2, 9, 'passed', %s, now(), 100, %s, %s, %s, %s)""", stand.trader, n, ticker, why, *((101, datetime.fromtimestamp(T0, timezone.utc), 'target', r) if r is not None else (None,) * 4))
+    def told():
+        with stand.page() as page:
+            s = page('/v1/state')[1]
+        x = next(x for t in s['traders'] if t['trader'] == stand.trader for x in t['strategies'] if x['name'] == 'push')
+        return x['stands'], x['held_because'], x['no_extreme'], x['if_launched'], x['actual']
+    stand.sql('UPDATE ai_trader.account SET must_extreme = false WHERE trader = %s', stand.trader)
+    of("held_by = 'ai', held_because = 'Mungkin kebetulan: p 0,31.'")
+    none = {'n': 0, 'ended': 0, 'won': 0, 'sum_r': 0}
+    assert told() == ('held', 'Mungkin kebetulan: p 0,31.', False, {'n': 3, 'ended': 2, 'won': 1, 'sum_r': 1.}, none), 'the signals EDGE passed for it alone, on the coin it passes on'
+    of("held_by = 'owner', held_because = 'Stopped by you.'")
+    assert told()[0] == 'stopped' and told()[3]['n'] == 3
+    of('held_by = NULL, held_because = NULL')
+    assert told()[:2] == ('held', None), 'one from before the reason was asked for'
+    stand.sql('UPDATE ai_trader.account SET must_extreme = true WHERE trader = %s', stand.trader)
+    assert told()[0] == 'not_passed' and told()[2] is True, 'it passes and holds no extreme, which a launch asks for'
+    stand.sql('UPDATE ai_trader.replay SET figures = %s WHERE strategy_id = %s', Jsonb({'coins': {A: {'sums': [40, -14, 40, 30, 60]}, B: {'sums': [40, -14, 40, 30, 60]}}}), n)
+    assert told() == ('not_passed', None, False, {'n': 4, 'ended': 3, 'won': 1, 'sum_r': 0.}, none), 'it passes on no coin: every coin of it is counted'
+    of('launched = true')
+    assert told()[0] == 'launched' and told()[3] is None
+    of("launched = false, status = 'retired'")
+    assert told()[0] == 'retired' and told()[3] is None
+
+
 def test_the_same_rule_goes_in_again_and_the_risk_is_the_rules(stand):
     """no quiet between two signals and a second position of the coin; 0.5 % for one coin, 2 % for the others, and a stop nearer than the costs is laid at them"""
     armed(stand, hold=9, risk_pct=2., risks={B: .5}, stop_atr=.05, target_atr=.1, near_stop_pct=.1)
