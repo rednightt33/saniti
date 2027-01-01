@@ -29660,6 +29660,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed on `main`)
+
+- **Symptom:** `repository-scripts`: "chart_patterns.json is not of the engine's files as they are". `screener-table`: cancelled 15 minutes after its start, no test red; on `2eff53ae1`, before V3, it had taken 12 minutes once and been cut off once.
+- **Root cause (verified in the logs and the code):** (1) the identity of the chart pattern engine is taken from every file it reads, `terminal/src/calc/indicators.ts` among them, and V3 added a type there; `test_registries_current.py`, which says so, had been left out of the run before the deploy for its 18 minutes, as "covered by the Screener's own check", which it is but for this file. (2) The suite grew to 37 files, run one after another, and its limit stayed.
+- **Class:** a check left out because another one seems to hold the same (KS-29); a limit near what the work takes (M1121, the same of the page's suite).
+- **Solution (permanent):** the fingerprint written anew; its step stands in `INDICATOR_BETA_TO_LIVE.md`. The job runs in two halves (`TEST_SHARD`, `apps/screener-table/package.json`). The number means nothing for the figures: the patterns are found as before, and the pattern-worker, locked to `live`, keeps its own name; the beta scans once more where it finds the other name (`pattern_scan.py` `engine_now`).
+- **Seen beside it, another session's and open:** `edge-bff (2/2)` is red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
+
 ### M1987 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed in `167747398`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** with the level "V2 Structure" the line of a broken resistance or support began some candles to the right of its peak or bottom (BBRI, 15 minutes). Counted on the daily prices of eight shares and IHSG: 62 of 283 lines, by up to 28 candles. The breakouts, their scores, retests and alerts were right: only the line's beginning is drawn from it.
@@ -29713,7 +29721,7 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
 - **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
-### M1987 — Strategies that met the owner's figures waited for conditions their AI had made up (found 2027-01-01 when the user asked why there was no trade; fixed in the texts of the scheduled tasks)
+### M2016 — Strategies that met the owner's figures waited for conditions their AI had made up (found 2027-01-01 when the user asked why there was no trade; fixed in the texts of the scheduled tasks)
 
 - **Symptom:** no entry of the four AIs at work for a day. 28 strategies were launched; 54 more met the owner's figures on a coin by EDGE's count and were not.
 - **Verified root cause (their reasons, their handovers, the count):** of the 57 they held back themselves (54 of them meet the figures) 23 waited for new signals ("BTC diluncurkan bila 8 sinyal baru > +0,2R", "hanya bila 20 sinyal baru > +0,3R", which for one of them is about two years), 25 were held for a part of the time ("rugi di 2025-2026"), 15 named conditions that are gone. The text let them: "masih ragu, jangan" says nothing of what may be a reason.

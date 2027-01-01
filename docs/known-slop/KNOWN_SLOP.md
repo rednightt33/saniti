@@ -1782,6 +1782,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2013 | The AI's instructions teach one thing twice and differently; a word means another thing by its spelling | KS-23 |
 | M2014 | Nearly every longer answer of the AI asked for twice, by a limit that was never measured again | KS-39 |
 | M2015 | The connector's limit held EDGE's own page too: three days answered with five | KS-24 |
+| M2017 | A check left out because another seemed to hold the same, and a suite grown up to its time limit | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
