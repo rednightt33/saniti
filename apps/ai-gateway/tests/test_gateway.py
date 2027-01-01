@@ -348,14 +348,14 @@ def test_what_stands_beside_a_count_is_told_and_nothing_more(gateway, database):
     assert shared(mine, [theirs('long', day)])[0] == pytest.approx(300 / 11), 'a day before, that moment and a day after'
     assert shared(mine, [theirs('long', day * 1.5), {**theirs('long', day * 1.5), 'trader': 'claude-2'}])[0] == pytest.approx(200 / 11), 'one trade is counted once, whoever has it'
     rule = {'side': 'long', 'timeframe': '1h', 'coins': [BTC], 'stop_atr': 2, 'target_atr': 3, 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'value', 'op': 'above', 'level': 50}]}
-    figures = lambda at: {'test': None, 'coins': {BTC: {'since': 1, 'all': count([1.] * len(at))}}, 'since': 1, 'all': count([1.] * len(at)), 'at': {BTC: at}, 'first': {'tests': [7], 'changed': True, 'in': count([1.36] * 6), 'out': count([-.26] * 4), 'from': 1, 'to': 2}}       # noqa: E731
+    figures = lambda at: {'test': None, 'coins': {BTC: {'since': 1, 'all': count([1.] * len(at))}}, 'since': 1, 'all': count([1.] * len(at)), 'at': {BTC: at}, 'first': {'tests': [7], 'changed': True, 'in': count([1.36] * 6), 'out': count([-.26] * 4), 'from': day * 3, 'to': day * 9}}       # noqa: E731
     with psycopg.connect(database['owner'], autocommit=True) as c:
         for t, name, launched, at in (('claude-keeps', 'overlaps', False, [day * i for i in range(10)]), ('claude-ten', 'the_same_bet', True, [day * i for i in range(0, 10, 4)]), ('claude-ten', 'only_a_draft', False, [day * i for i in range(10)])):
             c.execute("INSERT INTO ai_trader.account (trader) VALUES (%s) ON CONFLICT DO NOTHING", (t,))
             i = c.execute("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, launched) VALUES (%s, %s, 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s) RETURNING strategy_id", (t, name, Jsonb(rule), launched)).fetchone()[0]
             c.execute('INSERT INTO ai_trader.replay VALUES (%s, now(), now(), %s, NULL)', (i, Jsonb(figures(at))))
     j = says(gateway, 'read_journal', trader='claude-keeps')
-    assert 'Dates its first test (7) had seen: 6 trades, +1.36% a trade; dates outside of them: 4 trades, -0.26% a trade (its rule was changed since).' in j
+    assert 'Dates its first test (7) had seen: 6 trades, +1.36% a trade; dates outside of them: 4 trades, -0.26% a trade, 3 of them before 04 Jan 1970 and 1 since 10 Jan 1970 (its rule was changed since).' in j
     assert 'Also gone in for by a launched strategy of another AI: 80% of its trades (claude-ten the_same_bet 80%).' in j and 'only_a_draft' not in j and 'RSI' not in j.split('the_same_bet')[1][:40]
     with psycopg.connect(database['owner'], autocommit=True) as c:
         c.execute("DELETE FROM ai_trader.replay WHERE strategy_id IN (SELECT strategy_id FROM ai_trader.strategy WHERE name IN ('overlaps', 'the_same_bet', 'only_a_draft'))")
@@ -1385,6 +1385,13 @@ def test_a_stop_or_a_target_of_an_open_trade_moves_with_proof_or_at_its_owners_w
         c.execute("INSERT INTO ai_trader.trade (tested, trader, decision_id, ticker, side, strategy_id, status, risk_pct, stop, first_stop, target, entry, entry_at, quantity, risk_usd, leverage, price, read_to) VALUES (false, %s, %s, %s, 'long', %s, 'open', 1, 95, 95, 110, 100, now(), 1, 5, 1, 100, now())", (t, d, BTC, s))
         run = c.execute("INSERT INTO ai_trader.run (trader, called_at, reasons, owner, state) VALUES (%s, now(), '[]', false, 'called') RETURNING run_id", (t,)).fetchone()[0]
     move, good = dict(trader=t, call=run, action='adjust', ticker=BTC, reasons=WHY), dict(cases=495, left_r=-.03, changed_r=.1, low_r=.02)
+    # the risk told is that of its stop as it stands (Claude 1, 2026-12-31: 3.0% stood there after the stop was moved half the way)
+    told = lambda: re.search(r'open 0 h[^,]*, (.*?), 1.0x', says(gateway, 'read_account', trader=t))[1]       # noqa: E731
+    assert told() == '1.0% at risk'
+    for stop, said in ((97.4, '0.5% at risk at its stop of now (1.0% when it went in)'), (103, 'nothing at risk at its stop of now (1.0% when it went in)'), (95, '1.0% at risk')):
+        with psycopg.connect(database['owner'], autocommit=True) as c:
+            c.execute('UPDATE ai_trader.trade SET stop = %s WHERE trader = %s', (stop, t))
+        assert told() == said
     refuses(gateway, 'submit_decision', 'also give proof: what it made in cases like it of the past', **move, target=105.)
     for bad, said in ((dict(changed_r=-.03, low_r=0), 'no better than left as it is'), (dict(low_r=0), 'interval of the difference is not above 0'), (dict(low_r=.2), 'above the difference itself')):
         refuses(gateway, 'submit_decision', said, **move, target=105., proof=good | bad)
@@ -1449,6 +1456,22 @@ def proven_by(**coins):
     def of(v):
         return dict(since=1, all=MADE, r=[-.11, -.55, .33], after=[0] + [None] * 7, **({'sums': [sum(v), 2. * v[0] - v[1], 4. * v[0] + v[1], 3. * v[0], 1.5 * v[1]]} if v else {}))
     return {**FIGURES, 'coins': {f'CRYPTO:{t}': of(v) for t, v in coins.items()}}
+
+
+def test_the_longest_time_is_taken_where_either_form_has_it(gateway, database):
+    """count_entry took hold_hours in entry and save_strategy refused it there (Claude 2, 7, 8 and 9, 2027-01-01)"""
+    s = dict(trader='claude-weighs', name='of_hours', rules='Long after longs were liquidated, stop 2 ATR.', reason='The forced sellers are done.')
+    kept = lambda: rows(database, "SELECT hold_hours, entry ? 'hold_hours' FROM ai_trader.strategy WHERE trader = 'claude-weighs' AND name = 'of_hours' ORDER BY version DESC LIMIT 1")[0]       # noqa: E731
+    says(gateway, 'save_strategy', **s, entry={**rule_of(SPIKE), 'hold_hours': 24})
+    assert kept() == (24, False), 'it is no part of the rule that is stored'
+    says(gateway, 'save_strategy', **s, entry=dict(risk_pct=1))
+    assert kept() == (24, False), 'as the version before'
+    says(gateway, 'save_strategy', **s, entry=dict(hold_hours=36))
+    assert kept() == (36, False)
+    says(gateway, 'save_strategy', **s, entry=rule_of(SPIKE), hold_hours=12)
+    assert kept() == (12, False)
+    refuses(gateway, 'save_strategy', 'hold_hours stands twice with two values, 12 and in entry 24', **s, entry={**rule_of(SPIKE), 'hold_hours': 24}, hold_hours=12)
+    says(gateway, 'save_strategy', **s, entry={**rule_of(SPIKE), 'hold_hours': 12}, hold_hours=12)
 
 
 def test_what_is_new_meets_the_least_figures_of_its_owner(gateway, database):

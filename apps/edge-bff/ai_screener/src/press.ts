@@ -4,7 +4,7 @@ import { companyName } from '../../shared/company-name.ts';
 export { openCols } from './cols.ts';
 export { modelList } from './models.ts';
 export { askSave } from './save.ts';
-export { forScreener } from './view.ts';
+export { explained, forScreener } from './view.ts';
 /** an answer of the history whose conditions are no longer the Screener's: an indicator or a list that has gone */
 export const lapsed = (l: 'id' | 'en'): Reply => ({ kind: 'cannot', language: l, missing: [], note: l === 'id' ? 'Salah satu syaratnya sudah tidak ada. Tulis lagi pertanyaannya.' : 'One of its conditions is no longer there. Ask it again.' });
 /** a line of a stock's card, as the page it opens takes it: the screen it stands for, or its pattern */

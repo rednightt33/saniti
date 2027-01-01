@@ -224,6 +224,19 @@ def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched
     assert 'read_journal with strategy "NAME" shows' in text and 'rule_' in text.split('are in use and not launched')[-1] if launched <= 12 else 'The journal is full' in text
 
 
+def test_what_lies_outside_of_a_test_is_told_by_its_side():
+    """Claude 5, 2027-01-01: 13 trades of before September 2020 read as what the strategy had made since its test"""
+    from app.replayed import count, outside_said, sides
+    day, B, H = 86400, 'CRYPTO:BTC', 'CRYPTO:HYPE'
+    def said(at, out, a=100, z=200):
+        f = {'at': {t: [d * day for d in L] for t, L in at.items()}, 'first': {'out': count([1.] * out), 'from': a * day, 'to': z * day}}
+        return outside_said({'first': f['first'], 'sides': sides(f)})
+    assert said({B: [*range(13), 150]}, 13) == ', 13 of them before 11 Apr 1970 and 0 since 20 Jul 1970'
+    assert said({B: [150, 199, 200, 260]}, 2) == ', 0 of them before 11 Apr 1970 and 2 since 20 Jul 1970', 'the first day it did not read is new'
+    assert said({B: [50, 150], H: [120, 130, 210]}, 4) == ', 1 of them before 11 Apr 1970 and 1 since 20 Jul 1970, 2 on coins or days between that it left out', 'a coin the test did not have'
+    assert said({B: [150]}, 0) == '' == said({}, 3) and sides({'first': {'tests': [7]}, 'at': {B: [1]}}) is sides({'first': None}) is None, 'none outside, no times kept, a test nobody knows the dates of, and none at all'
+
+
 def test_a_number_that_is_none_is_no_argument():
     from pydantic import ValidationError
 

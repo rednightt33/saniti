@@ -1750,6 +1750,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1949 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
 | M1950 | A card as wide as its head, its table as wide as its words: the lines of the rows end short of the edge | KS-02 |
 | M1951 | The side said beside a word ("... band bawah", "breakout ke bawah") read by nobody | KS-24 |
+| M1952 | A stretch of time the question names, left out by the form and told otherwise in the note | KS-24 |
+| M1953 | The panel that was asked for missing under its candles, and nothing said | KS-24 |
+| M1954 | A figure under the name of four, without which of them it is | KS-24 |
+| M1955 | "The largest days": the newest were marked | KS-24 |
+| M1956 | A conversation that waits for a file only one kind of its answers needs | KS-09, KS-24 |
+| M1960 | A question about one stock answered with a list it is not on | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

@@ -14,7 +14,7 @@ ANOTHER_PCT = .25                                           # as often, but a tr
 Z, Z90 = 1.959964, 1.644854                                 # of a 95% and of a 90% interval
 # the ways out every strategy is counted with beside its own, on the same entries: stops in ATR, targets in times the stop (the user 2026-12-30: a table EDGE counts for each strategy, so that an AI need not guess)
 GRID = {'stops': [1, 1.5, 2, 3, 4], 'times': [1.2, 2, 3, 5]}
-HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one for what you decide. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked; and how much of it another AI goes in for too, so that two tests may be one proof.'
+HEAD = 'EDGE also counts each by itself, on every candle it has: as live, in one 5-minute candle after the close and out on 5-minute candles, for as far back as it has those; before that in at the close itself, on the candles of the rule. Your own count is the main one for what you decide. EDGE\'s is made anew every day, and a launched coin that no longer meets the least figures of your owner by it is HELD BACK: its signals are only written down until it meets them again. Where the two differ, or EDGE could not count, say so in your handoff. Beside it, for you to weigh: what it made on the dates its first test had seen and on those outside of them, by whose result it was not picked (before them: older markets; since: what is new); and how much of it another AI goes in for too, so that two tests may be one proof.'
 
 
 def student(n, z=Z):
@@ -190,7 +190,7 @@ def beside(f, own):
         net = lambda rows: sum(n * v for n, v in rows if v is not None) / max(1, sum(n for n, v in rows if v is not None))       # noqa: E731
         match.update(nets=[net([(f['coins'][t]['same'][0], f['coins'][t]['same'][4]) for t in both]), net([(said[t][0], said[t][2]) for t in both])], apart=[t for t in both if differ(f['coins'][t]['same'][0], said[t][0])])
         match['other'] = not match['differ'] and abs(match['nets'][0] - match['nets'][1]) > ANOTHER_PCT
-    return {**{k: v for k, v in f.items() if k != 'at'}, 'own': [trades, whole(1), whole(2)] if said else None, 'match': match,
+    return {**{k: v for k, v in f.items() if k != 'at'}, 'sides': sides(f), 'own': [trades, whole(1), whole(2)] if said else None, 'match': match,
             'coins': {t: {**c, 'own': said.get(t), 'match': pair(c['same'][0], said[t][0]) if t in both else None} for t, c in f['coins'].items()}}
 
 
@@ -215,11 +215,28 @@ def shared(mine, others):
     return (100 * len(all_of) / total, sorted(alike, key=lambda x: -x[2])) if total else None
 
 
+def sides(f):
+    """of the trades outside of the dates its first test had seen: [how many before them, how many since, how many on coins or days between that it left out]; None: nothing is outside, or nobody knows"""
+    s, times = f.get('first') or {}, [w for x in (f.get('at') or {}).values() for w in x]
+    if not times or not s.get('out') or not s['out'][0]:
+        return None
+    early, late = sum(w < s['from'] for w in times), sum(w >= s['to'] for w in times)
+    return [early, late, s['out'][0] - early - late]
+
+
+def outside_said(f):
+    """those of 2020 stood there as if a strategy had become worse since (Claude 5, 2027-01-01)"""
+    day = lambda w: f'{datetime.fromtimestamp(w, timezone.utc):%d %b %Y}'          # noqa: E731
+    if not (x := f.get('sides')):
+        return ''
+    return f', {x[0]} of them before {day(f["first"]["from"])} and {x[1]} since {day(f["first"]["to"])}' + (f', {x[2]} on coins or days between that it left out' if x[2] > 0 else '')
+
+
 def more_said(f, same):
     """what is told beside the count, for its AI to weigh; nothing is held back by it"""
     out, few = '', lambda c: f'{c[0]} trades, {c[4]:+.2f}% a trade' if c[0] > 1 else f'1 trade, {c[4]:+.2f}%' if c[0] else 'none yet'         # noqa: E731
     if s := f.get('first'):
-        out += f' Dates its first test ({", ".join(map(str, s["tests"]))}) had seen: {few(s["in"])}; dates outside of them: {few(s["out"])}' + (' (its rule was changed since)' if s['changed'] else '') + '.' if 'in' in s else ' Which dates its first test had seen is not known.'
+        out += f' Dates its first test ({", ".join(map(str, s["tests"]))}) had seen: {few(s["in"])}; dates outside of them: {few(s["out"])}{outside_said(f)}' + (' (its rule was changed since)' if s['changed'] else '') + '.' if 'in' in s else ' Which dates its first test had seen is not known.'
     if same:
         out += f' Also gone in for by a launched strategy of another AI: {same[0]:.0f}% of its trades' + (f' ({", ".join(f"{t} {n} {p:.0f}%" for t, n, p in same[1][:3])})' if same[1] else '') + '.'
     return out
