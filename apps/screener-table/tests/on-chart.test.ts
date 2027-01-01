@@ -27,9 +27,9 @@ test('the stock of the chart is the one asked about: left empty it is taken, ano
   // one that is named goes before the chart
   const c = await ask('T001 kenapa naik?', [{ stock: 'T001', part: 'why' }]); assert.deepEqual([c.stock, c.calls], ['T001', 1]);
 });
-test('a list of the whole market for a question that asks for none goes back once; one that asks for stocks is a list at once', async () => {
-  const a = await ask('apakah RSI di bawah 45?', [{ answer: 'screen', conditions: [C({})] }, { answer: 'screen', conditions: [C({})], stocks: { ...none, only: [T] } }]); assert.equal(a.calls, 2); assert.match(a.told, /right is only \["T000"\].*wrong is only \[\]/); assert.deepEqual((a.ask ?? a.table?.ask).uni.only, [T]);
-  const b = await ask('saham apa yang RSI di bawah 45?', [{ answer: 'screen', conditions: [C({})] }]); assert.deepEqual([b.kind, b.calls, b.ask.uni.only], ['screen', 1, []]);
+test('whether a question over a chart asks for stocks is the model\'s to say: a list stands as it was written, with no word that holds it back (EXEC UD1163; the other way round in above.test.ts)', async () => {
+  const a = await ask('apakah RSI di bawah 45?', [{ answer: 'screen', conditions: [C({})], stocks: { ...none, only: [T] } }]); assert.deepEqual([a.calls, (a.ask ?? a.table?.ask).uni.only], [1, [T]]); assert.match(a.first, /it is about T000: write stock "T000", or only \["T000"\]; only where it goes on from an answer above of another stock it is of that one\./);
+  const b = await ask('saham apa yang RSI di bawah 45?', [{ answer: 'screen', conditions: [C({})] }]), b2 = await ask('yang RSI di bawah 45 apa', [{ answer: 'screen', conditions: [C({})] }]); for (const x of [b, b2]) assert.deepEqual([x.kind, x.calls, x.ask.uni.only], ['screen', 1, []]);
   // it goes on from a list above
   const c = await ask('yang di atas 40 aja', [{ answer: 'screen', conditions: [C({ op: 'between', v: 40, v2: 45 })] }], { turns: [{ q: 'saham apa yang RSI di bawah 45?', ask: b.ask }] }); assert.equal(c.calls, 1);
 });

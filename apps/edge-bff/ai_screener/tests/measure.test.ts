@@ -42,6 +42,8 @@ describe('over a chart', () => {
     const old = toldHere(PACK, M, { ...x }, { ...y, fig: V.map((v, k) => k === 1 ? .1 : v) }); expect([...tableHere(old, drawnOf(old, M), false, s => s, {}, 2).matchAll(/<i class="dot">(\d)<\/i>/g)].map(m => m[1])).toEqual(['1', '3']);
   });
   it('days picked on the chart, and days before a split that is not adjusted for, hold', () => {
+    // the question's own first day goes with the newest candle, not with the end of the days picked; of a week the candle that holds the day (ERRORS M2020)
+    expect(toldHere(PACK, { ...M, from: day(3) }, x, y, [], { from: day(3), to: day(3) }).names[0].m!.groups.map(g => g.from)).toEqual([day(4), day(7)]); { const ws = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'], w = toldHere(PACK, M, { ...x, dates: ws, o: C.slice(0, 4), h: C.slice(0, 4), l: C.slice(0, 4), c: C.slice(0, 4), v: [1, 1, 1, 1] }, { ...y, on: [0, 1, 2, 3].map(k => ({ k, v: {} })), from: 0, to: 3, fig: [1, 2, 3, 4] }, [], { from: '2026-11-10', to: '2026-11-20' }, 'weekly'); expect([w.names[0].m!.groups.map(g => [g.from, g.to]), w.pack.from, w.pack.to]).toEqual([[['2026-11-09', '2026-11-16']], '2026-11-10', '2026-11-20']) }
     const p = toldHere(PACK, M, x, y, [], { from: day(3), to: day(6) }); expect(p.names[0].m!.groups.map(g => g.from)).toEqual([day(4)]); const s = toldHere({ ...PACK, fig: { en: 'Price change, 1 day', id: '', u: '%', own: 'change' } }, { ...M, fig: { own: 'change' }, tell: 'highest', per: null }, x, { ...y, on: V.map((_, k) => ({ k, v: {} })) }, [day(5)]); expect(s.names[0].top!.some(t => t.at === day(5))).toBe(false);
   });
 });

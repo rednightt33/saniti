@@ -172,13 +172,13 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   // earlier turns: the newest few, each with the screen it gave
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
   // what a person took off by hand is said before the question that follows, and only there
-  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\n[The screen above holds: ${chipsOn(turn.ask, cat, S)[0].text}]\nq'.replace('${chipsOn(turn.ask, cat, S)[0].text}', chipsOn(turn.ask, cat, S)[0].text)]);
+  seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[That was answer 1.]\n[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\n[The screen above holds: ${chipsOn(turn.ask, cat, S)[0].text}]\nq'.replace('${chipsOn(turn.ask, cat, S)[0].text}', chipsOn(turn.ask, cat, S)[0].text)]);
   // the stocks it was narrowed to are in force as well
   seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ conditions: [C({})], stocks: { ...none, industries: ['Banks'], value_from: 10, radar: [{ list: 'S7', level: 'Standard', days: '' }] } }) }]); assert.match(seen[0].at(-1)!.content, /above holds: RSI [^;]*; stocks\.industries Banks; stocks\.value_from 10; stocks\.radar S7\]\nq$/);
   // nothing is in force after a list of stocks alone, or an answer that was no screen
-  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }]); assert.equal(seen[0].at(-1)!.content, 'q');
+  seen.length = 0; await asked([reply(good)], [{ q: 'before', ask: get({ stocks: { ...none, industries: ['Banks'] } }) }]); assert.equal(seen[0].at(-1)!.content, '[That was answer 1.]\nq');
   // what was asked back is answered with a few words: the question before it still holds
-  seen.length = 0; await asked([reply(good)], [{ q: 'saham murah yang asing masuk 3 hari', said: 'Yang mana?' }]); assert.match(seen[0].at(-1)!.content, /^\[The answer above asked back\. .* still holds.*\]\nq$/);
+  seen.length = 0; await asked([reply(good)], [{ q: 'saham murah yang asing masuk 3 hari', said: 'Yang mana?' }]); assert.match(seen[0].at(-1)!.content, /^\[That was answer 1\.\]\n\[The answer above asked back\. .* still holds.*\]\nq$/);
 });
 test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
   const [D] = MODELS, M = MODELS.find(m => m.levels.includes('off'))!, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 800, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {

@@ -1,5 +1,6 @@
 /* What a condition says, in a few words: the chips under an answer of the AI Screener ("RSI 14 below 60", "Bullish Flag on 4h, in play"). They are written from the condition that was asked, never by the
    model, so a person sees what the question was read as. The names are the catalog's own. */
+import { beforeOf, turnsOf } from '../../edge-bff/shared/in-order.ts';
 import { USUAL_PAST, asAsked, withNumbers } from './exact.ts';
 import { anotherThan, besides, lengthBeside, saidInstead, unsaid } from './marks.ts';
 import { unitAs } from './states.ts';
@@ -135,7 +136,14 @@ function joinedOf(a: Ask, ws: Words[], inds: Map<string, any>): Joined[] {
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
 export function tellWords(a: Ask, ...of: More): Told { const w = told(a, ...of); return a.topics ? { ...w, topics: chipsOf(a.topics) } : w }
 type More = Parameters<typeof told> extends [any, ...infer X] ? X : never;
-function told(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null, /** the newest day of the prices */ now = ''): Told {
+/** Conditions of the days of one stock that came one after the other, for their words: each as of its own day, and behind the earlier one how long before it may lie. Null for a list of stocks, which tells its order by its newest 20 days */
+export function spelled(a: Ask, tf = DAY): { a: Ask; put: <T extends { text: string; say?: string }>(w: T, k: number) => T } | null {
+  const o = a.conds.some(c => c.span !== undefined) ? turnsOf(a.conds) : null; if (!o) return null; const far = (k: number): string => beforeOf(o.turns, k, tf === DAY ? 'days' : 'candles');
+  return { a: { ...a, conds: o.conds.map(({ after: _1, span: _2, ...c }) => ({ ...c, back: 1 as const })) }, put: (w, k) => { const end = (x: string) => x.replace(/, (?:today|on the last candle)$/, '') + far(k) /* of its own day, whichever that was */; return { ...w, text: end(w.text), ...(w.say ? { say: end(w.say) } : {}) } } };
+}
+function told(a0: Ask, ...of: More1): Told { const s = spelled(a0); if (!s) return toldOf(a0, ...of); const w = toldOf(s.a, ...of); return { ...w, conds: w.conds.map(s.put) } }
+type More1 = Parameters<typeof toldOf> extends [any, ...infer X] ? X : never;
+function toldOf(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null, /** the newest day of the prices */ now = ''): Told {
   // of a past day every figure is of one before the newest
   if (a.as_of) a = { ...a, conds: a.conds.map(c => ({ ...c, back: 1 as const })), ...(a.rank ? { rank: { ...a.rank, c: { ...a.rank.c, back: 1 as const } } } : {}) };
   const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one1 = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id], ref[c.id], inds), /** a condition that has to come after another one says which */ one = (c: Cond): Words => { const w = short(one1(c), c, inds, now), b = a.conds.find(x => x.id === c.after); if (!b) return w; const then = `, later than "${one1(b).text.replace(/, (in|on one of) the last .*$/, '')}"`; return { ...w, text: w.text + then, ...(w.say ? { say: w.say + then } : {}) } };

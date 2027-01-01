@@ -2,6 +2,7 @@
    juga"): the candles on which conditions held, its support and resistance, its big candles with the liquidations and the aggressive side beside them, and what a figure is now. Worked out in the reader's browser from what the chart holds: prices as they
    stand, the running candle included, and the contract's figures of its last closed candle there is. The formulas are the Terminal's own and the service's one reading (shared/every-bar.ts); in the file of over-days.ts, which brings them. */
 import { bindAll, everyBar, holdsOn, reader, type OnDays, type SeriesDef } from '../../shared/every-bar.ts';
+import { keepOrder, onTheDay, type Turn } from '../../shared/in-order.ts';
 import { holds } from '../../shared/screen-parts.ts';
 import { DEFAULTS, F } from '../../terminal/src/calc/indicators.ts';
 import { measure } from '../../terminal/src/app/lab/deriv/formulas.ts';
@@ -11,7 +12,7 @@ import { met1, sidesOf, toldOver, toneOn, type Marked, type OverChart } from './
 
 type Col = (number | null)[];
 export interface CoinData extends Series { contract?: ContractOn | null; running?: boolean }
-export interface CoinCond { id: string; def: SeriesDef; how: OnDays; back?: number; past?: { k: 'sd' | 'pct' | 'avg'; n: number }; /** a state in place of a number */ st?: Marked }
+export interface CoinCond { id: string; def: SeriesDef; how: OnDays; back?: number; /** another one came before it (shared/in-order.ts) */ turn?: Turn; past?: { k: 'sd' | 'pct' | 'avg'; n: number }; /** a state in place of a number */ st?: Marked }
 export interface CoinRead { tf: string; conds: CoinCond[]; logic: 'all' | 'any' | 'some'; need: number; parts: number[][] }
 
 const ref = (d: SeriesDef) => (d as any).ref as { key: string; out: string; neg: boolean; params: Record<string, unknown> }, ofContract = (d: SeriesDef) => (d.group as string) === 'contract' && ref(d).key !== 'price';
@@ -40,8 +41,8 @@ export function overCoin(read: CoinRead, x: CoinData): OverChart | null {
     const on = holdsOn(c.how, N, k => own?.[k] ?? NaN, null, () => t.all); let k = 0; if (own) while (k < N && own[k] === null) k++; else if (t.all.side) while (k < N && !t.all.side(k)) k++; else if (ofContract(c.def)) { const v = column(c.def, x)!; while (k < N && v[k] === null) k++ }
     if (k >= N || until < 0) return null; if (c.back) { on.fill(0, 0, Math.max(0, until + 1 - c.back)); if (read.logic === 'all') k = Math.max(k, until + 1 - c.back) } met.push(on); figs.push(t.num); lo.push(k); hi.push(until);
   }
-  const { need, from, to, each } = toldOver(read, met, lo, hi, N), on: OverChart['on'] = [];
-  for (let k = from; k <= to; k++) if (read.parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => [c.id, figs[j]?.[k] ?? null])) }); return { on, from: Math.min(from, N - 1), to, ...(signed === undefined ? {} : { signed }), ...(each ? { each } : {}) };
+  const parts = onTheDay(read.parts, keepOrder(met, lo, hi, read.conds.map(c => c.turn))), { need, from, to, each } = toldOver({ ...read, parts }, met, lo, hi, N), on: OverChart['on'] = [];
+  for (let k = from; k <= to; k++) if (parts.filter(p => holds(read.logic, p.map(j => !!met[j][k]))).length >= need) on.push({ k, ...toneOn(sides, met, k), v: Object.fromEntries(read.conds.map((c, j) => [c.id, figs[j]?.[k] ?? null])) }); return { on, from: Math.min(from, N - 1), to, ...(signed === undefined ? {} : { signed }), ...(each ? { each } : {}) };
 }
 
 /* ---- now ---- */

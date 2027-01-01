@@ -2,8 +2,9 @@
    its window as `edgeChatHost` before the frame opens, and the page (same origin, the admin on the beta alone) calls it. The chat never moves the chart, its timeframe or its indicators by itself: `open` is called by a person's press alone
    (the user 2026-12-29: "Tidak boleh."). */
 
+import type { DayMark } from './day-marks.ts';
 /** the chart in front: chart 1, or the one chosen of several */
-export interface ChatChart { /** its ticker */ t: string; name: string; /** the timeframe as the Screener names it: "daily", "1h", "weekly" ...; "5m" it does not have */ tf: string; /** and as the Terminal writes it: "1D" */ tfName: string; /** the last day of its candles, and how the last of them closed beside the one before, in % */ to: string; chg: number; /** an IDX share */ idx: boolean; /** a coin, or another instrument of the asset door: what it is called, whether its perpetual contract is published and its spot trades with it, and the clock of its candles ("UTC") */ coin?: { name: string; pair: string; contract: boolean; spot: boolean; clock: string; /** its newest candle still runs: the prices are those of now */ live: boolean; /** the version of its logo */ logo?: string }; /** which candles it holds: another text after every change of them, the newest one's price too */ stamp: string; /** the days picked on it (Alt+B) */ days?: { from: string; to: string } }
+export interface ChatChart { /** its ticker */ t: string; name: string; /** the timeframe as the Screener names it: "daily", "1h", "weekly" ...; "5m" it does not have */ tf: string; /** and as the Terminal writes it: "1D" */ tfName: string; /** the last day of its candles, and how the last of them closed beside the one before, in % */ to: string; chg: number; /** an IDX share */ idx: boolean; /** a coin, or another instrument of the asset door: what it is called, whether its perpetual contract is published and its spot trades with it, and the clock of its candles ("UTC") */ coin?: { name: string; pair: string; contract: boolean; spot: boolean; clock: string; /** its newest candle still runs: the prices are those of now */ live: boolean; /** the version of its logo */ logo?: string }; /** which candles it holds: another text after every change of them, the newest one's price too */ stamp: string; /** the days picked on it (Alt+B) */ days?: { from: string; to: string }; /** the days marked on it (Alt+S), from the left (day-marks.ts) */ marks?: DayMark[] }
 /** Something to draw. `id` names it in the answer it belongs to */
 export type Shape = { id: string; tone: 'up' | 'down' | 'ink'; /** its name on the chart */ label: string; /** where it comes from: "peak of 3 Dec" */ note: string } & (
   | { kind: 'level'; v: number; /** a zone: the peaks and bottoms that lie close to it */ lo?: number; hi?: number; /** the candle it begins at, by its key */ at?: string; /** a line that begins at a candle, not at the left edge */ from?: string }
@@ -34,6 +35,10 @@ export interface ChatHost {
   /** the days are picked on the chart, as Alt+B does */
   pick(): void;
   unpick(): void;
+  /** a day marked with Alt+S, taken away by its name */
+  unmark?(n: string): void;
+  /** the pointer stands over a chart: Alt+S pressed in the chat marks the day under it */
+  hovers?(): boolean;
   /** a stock in place of the one in front: by a press of the person alone */
   open(t: string): void;
   /** what these prices are on the chart in front: each a line or a zone, with where it comes from */

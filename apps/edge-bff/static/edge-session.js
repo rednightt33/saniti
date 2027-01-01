@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=0f441a970053d8a6ac433d6aa2c8df4569fc1fb990c78adfce8467762052df59 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=527da48de2058f4c979bf4b12d26a12b46db38d1518ebe2ce4dfd34ba4d61b05 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -181,6 +181,7 @@ var EdgeSession = (() => {
     { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" },
     { key: "aiscrn.hist", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the search history beside the chat, folded or not" },
     { key: "aiscrn.drawn", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "how the drawings of the last 40 conversations beside a chart were left: shown, cleared or kept" },
+    { key: "aiscrn.marks", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "the days marked with Alt+S on the charts of the last 60 tickers" },
     { key: "edge.board", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the tickers and columns of its table, with their settings" },
     { key: "edge.board_layouts", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the other tables a person made for it, each with its name" },
     { key: "edge.board_open", match: "exact", area: "local", kind: "user", cache: true, where: "a lab tab's page", what: "which of those tables is open in this browser" },

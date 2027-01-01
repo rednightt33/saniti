@@ -241,7 +241,7 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
     # what was left out of a question stays said when it is read again (ERRORS M1510)
     # a coin's answer (UD1045): what it is of is kept, never a figure; the chart works it out again
     coin = {'kind': 'days', 'stock': 'CRYPTO:BTC', 'coin': {'name': 'BTC'}, 'ask': {'conds': [], 'tf': '1h'}, 'read': {'conds': []}, 'figures': [{'id': 'c1'}]}
-    assert [ai_screener_history.turn_of('x', {**coin, 'seek': s})['seek'] for s in ({'levels': 1}, {'now': 1}, {'big': 6, 'named': 1, 'x': 2})] == [{'levels': 1}, {'now': 1}, {'big': 6, 'named': 1}] and 'figures' not in ai_screener_history.turn_of('x', coin)
+    assert [ai_screener_history.turn_of('x', {**coin, 'seek': s})['seek'] for s in ({'levels': 1}, {'now': 1}, {'big': 6, 'named': 1, 'x': 2}, {'big': 4, 'any': 1, 'from': '2026-11-03', 'to': '2026-11-03'})] == [{'levels': 1}, {'now': 1}, {'big': 6, 'named': 1}, {'big': 4, 'any': 1, 'from': '2026-11-03', 'to': '2026-11-03'}] and 'figures' not in ai_screener_history.turn_of('x', coin)
     assert ai_screener_history.turn_of('x', {'kind': 'screen', 'ask': ASK, 'need': {'n': 1}}) is None      # its page asks once more with what its chart has (UD1052)
     assert ai_screener_history.turn_of('x', {'kind': 'days', 'note': 'n' * 400, 'ask': ASK, 'stock': 'BBCA'})['note'] == 'n' * 300 and 'note' not in turn
     # the next question of the conversation; the stock the others are like is not one of those found
@@ -281,6 +281,19 @@ def test_the_last_conversation_beside_a_chart_is_found_by_its_ticker(app, servic
     assert last('INDY').json()['id'] == CHAT                                                      # one's own alone
     app.delete(f'{ai_screener.BASE}/history/{CHAT}', headers=app.h)
     assert last('INDY').json()['id'] is None
+
+
+def test_the_days_marked_on_a_chart_are_kept_by_their_names(app, service, store):                # noqa: F811
+    """EXEC UD1164: ten marks and a period go with the question, the answer's days come back with their names, and the same are asked for again."""
+    marks = [{'n': n, 'from': f'2026-12-{k + 1:02d}', 'to': f'2026-12-{k + 1:02d}'} for k, n in enumerate([*(f'S{k}' for k in range(1, 11)), 'B'])]
+    over, on = ','.join(f"{m['n']}={m['from']}..{m['to']}" for m in marks), {'t': 'INDY', 'tf': 'daily', 'marks': marks}
+    service.answers['/v1/ask'] = (200, {'kind': 'stock', 'language': 'id', 'note': '', 'stock': 'INDY', 'part': 'brokers', 'over': over, 'facts': {'brokers': {'marks': marks, 'buy': [{'c': 'NI', 'v': 958.4}]}}}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'siapa yang beli?', 'chat': CHAT, 'on': {**on, 'over': {'t': 'INDY', 'tf': 'daily'}}}, app.h)
+    assert service.calls[-1]['body']['on'] == on
+    kept, = rows(store)
+    assert kept['turns'][0]['over'] == over and kept['turns'][0]['on'] == {'t': 'INDY', 'tf': 'daily'} and '958' not in json.dumps(kept['turns'])
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'stock', 'stock': 'INDY', 'part': 'brokers', 'over': over}]}, {})
+    assert app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns'][0]['answer']['over'] == over and service.calls[-1]['body']['turns'][0]['over'] == over
 
 
 def test_a_table_is_kept_by_what_was_asked_and_asked_again_whole(app, service, store):            # noqa: F811
@@ -351,6 +364,24 @@ def test_what_is_no_answer_and_what_has_no_conversation_is_not_kept(app, service
     for chat in (None, 5, 'x', 'ais_' + 'A' * 32, CHAT + '\n'):                                  # no id of a conversation: answered, not kept
         assert call(app, 'POST', '/ask', {**QUESTION, 'chat': chat}, app.h).status_code == 200
     assert rows(store) == []
+
+
+def test_which_answer_one_went_on_from_and_its_other_reading_come_back_with_the_conversation(app, service, store):  # noqa: F811
+    """EXEC UD1163: kept with the answer; a conversation longer than is shown again has its first answers left out, so the numbers would name others."""
+    link = {'t': 'Only the new one', 'id': 'Hanya yang baru', 'en': 'Only the new one'}
+    status, one, head = screen(1, ('AAAA', 5))
+    service.answers['/v1/ask'] = (status, {**one, 'above': 1, 'other': {**link, 'x': 'y'}}, head)
+    service.answers['/v1/ask/again'] = (200, {'answers': [one] * ai_screener_history.SHOWN}, {})
+    H = f'{ai_screener.BASE}/history/{CHAT}'
+    for k in range(ai_screener_history.SHOWN):
+        call(app, 'POST', '/ask', {**QUESTION, 'q': f'tanya {k}', 'chat': CHAT}, app.h)
+    back = app.get(H).json()
+    assert back['earlier'] == 0 and [(x['answer']['above'], x['answer']['other']) for x in back['turns']] == [(1, link)] * ai_screener_history.SHOWN
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'satu lagi', 'chat': CHAT}, app.h)
+    back = app.get(H).json()
+    assert back['earlier'] == 1 and not any('above' in x['answer'] or 'other' in x['answer'] for x in back['turns'])
+    for bad in (None, True, -1, 1.5, '1', 10_000):
+        assert 'above' not in ai_screener_history.turn_of('x', {'kind': 'screen', 'ask': ASK, 'above': bad, 'other': link}), bad
 
 
 def test_a_history_is_its_owners_alone_and_what_is_removed_can_be_put_back(app, service, store):  # noqa: F811

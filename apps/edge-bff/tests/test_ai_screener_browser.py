@@ -155,6 +155,10 @@ def with_chart(q):
 
 
 def answer(q):
+    if 'lanjut' in q or q in ('Hanya yang baru', 'Gabungkan dengan syarat di atas'):              # it goes on from the answer above, and the other way to read it is a press away (UD1163)
+        on = q != 'Hanya yang baru'
+        link = {'t': 'Only the new one', 'id': 'Hanya yang baru', 'en': 'Only the new one'} if on else {'t': 'Add the ones above', 'id': 'Gabungkan dengan syarat di atas', 'en': 'Add the ones above'}
+        return {**answer('x'), 'above': int(on), 'other': link}
     if 'ditandai' in q:
         weeks, chart = measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None}), {**side_by_side('panel')['data']['chart']}
         marks = [{'n': k + 1, 'key': g['k'], 'from': g['from'], 'to': g['to']} for k, g in enumerate(weeks['names'][0]['m']['groups'][-3:])]
@@ -381,6 +385,37 @@ def test_a_conversation_branches_from_an_answer(page):
     page.locator('.hy-r.sub').wait_for()
     look = page.evaluate("""() => { const b = e => e.getBoundingClientRect(), s = document.querySelector('.hy-r.sub'), p = s.previousElementSibling; return { parent: p.querySelector('[data-id]').dataset.id, under: Math.round(b(s).top - b(p).bottom), in: Math.round(b(s).left - b(p).left), icon: !!s.querySelector('.hy-b > svg'), cut: s.scrollWidth - s.clientWidth } }""")
     assert look['parent'] == 'ais_' + '1' * 32 and look['under'] == 0 and look['in'] == 20 and look['icon'] and look['cut'] <= 0, look
+
+
+def test_the_other_reading_of_a_question_is_a_link_beside_what_was_understood(page):
+    """EXEC UD1163: taken along or left out, pressed and not typed; each answer goes along with its number and what it gave, with no figure of it."""
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'lanjut, yang asing beli')
+    told = SENT[-1]['turns'][0]
+    assert (told['n'], told['told']) == (1, f"{len(ROWS)} stocks, from the top: {', '.join(r['t'] for r in ROWS[:10])}{' ...' if len(ROWS) > 10 else ''}")
+    link = page.locator('.an .un .ow:visible')
+    assert [x.inner_text() for x in link.all()] == ['Only the new one']
+    box = page.evaluate("""() => { const a = [...document.querySelectorAll('.an .un .ow')].at(-1), un = a.closest('.un').getBoundingClientRect(), r = a.getBoundingClientRect(), s = getComputedStyle(a), t = getComputedStyle(a.closest('.un').querySelector('.uc'));
+        return { inside: r.left + parseFloat(s.paddingLeft) >= un.left && r.right <= un.right + 1, size: s.fontSize === t.fontSize, wide: document.documentElement.scrollWidth <= innerWidth } }""")
+    assert box == {'inside': True, 'size': True, 'wide': True}
+    n = page.locator('.an .by').count()
+    link.click()
+    page.wait_for_function('n => document.querySelectorAll(".an .by").length > n', arg=n)
+    assert (SENT[-1]['q'], [x['n'] for x in SENT[-1]['turns']], SENT[-1]['turns'][1]['above']) == ('Hanya yang baru', [1, 2], 1)
+    assert [x.inner_text() for x in page.locator('.an .un .ow:visible').all()] == ['Add the ones above']
+
+
+def test_what_a_table_gave_goes_along_by_the_names_of_its_rows(page):
+    """EXEC UD1163: as they stand in its first column, a logo's letters left out, and the numbers of marked rows; a question back or one that cannot be answered gave nothing."""
+    def told(q):
+        ask(page, q)
+        ask(page, 'RSI di bawah 40')
+        return SENT[-1]['turns'][-1].get('told')
+    assert told('RSI per hari').startswith('9 rows, from the top: AAXX, ABXX, ACXX, ')
+    assert told('net per sektor').startswith('4 rows, from the top: All sectors 40 stocks, Industrials ABXX, ACXX, ')
+    assert told('ditandai remark') == '5 rows, from the top: #3 14 – 18 Dec, #2 7 – 11 Dec, #1 30 Nov – 4 Dec, 23 – 27 Nov, 16 – 20 Nov'
+    assert told('broker AAXX').startswith('10 rows, from the top: AK Broker AK, ')
+    assert told('P/E BBCA berapa?') is None
 
 
 def test_what_a_figure_says_of_one_stock_comes_first(page):

@@ -20,6 +20,15 @@ export function bigDays(x: Series, times: number, a: number, z: number): Big[] {
   for (const [j, b] of out.entries()) { if (!has[j]) continue; const s = Math.sign(b.chg); let who = 'Foreign', v = all[j] * s; net[j].forEach((y, n) => { if (y * s > v) { v = y * s; who = R.brokers[n] } }); if (v > 0) { b.who = who; b.net = v * s } } return out;
 }
 
+/* ---- the candles of days ---- */
+/** the candle a day falls in, as a name that grows with time: a week's by its Monday, a month's by its month */
+const holds1 = (d: string, tf: string): string => tf === 'monthly' ? d.slice(0, 7) : tf === 'weekly' ? ((t: number) => new Date(t - (new Date(t).getUTCDay() + 6) % 7 * 864e5).toISOString().slice(0, 10))(Date.parse(`${d.slice(0, 10)}T00:00:00Z`)) : d.slice(0, 10);
+/** The first and the last candle of a stretch of days on a chart of this timeframe: the one that holds its first day to the one that holds its last. A week's candle stands under the day it begins on, so a day within it was before every candle and after none, and "kenapa naik di S1?" had no answer on a weekly chart (ERRORS M2020).
+    Where the last comes before the first there is no candle of it: a day without trading, or one the chart does not reach */
+export function candlesOf(dates: readonly string[], tf: string, d: { from: string; to: string }): [number, number] {
+  const N = dates.length, timed = d.from.length > 10 && !/^(?:daily|weekly|monthly)$/.test(tf) /* of a coin's shorter candles, each with its time: a longer one holds it */, first = timed ? Math.max(0, dates.findLastIndex(k => k <= d.from)) : dates.findIndex(k => holds1(k, tf) >= holds1(d.from, tf)); return [first < 0 ? N : first, dates.findLastIndex(k => timed ? k <= d.to : holds1(k, tf) <= holds1(d.to, tf))];
+}
+
 /* ---- one party's trail ---- */
 /** a period ends where the party turns by so much of its largest swing */
 export const TURN = .3;
