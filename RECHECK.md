@@ -344,7 +344,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1121` | Futures indicators: full beyond the reference line, pale within it, no orange | `6a8076373` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1146` | Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener | `8e1331b64`, `691976974` | beta |
-| Terminal: indikator koin dan saham (lab) | `feature/UD1155` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `fc4bd6479` | branch |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1157` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `fc4bd6479` | branch |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
@@ -352,7 +352,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 
-## Menunggu uji ulang: 1935 item
+## Menunggu uji ulang: 1940 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -727,7 +727,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 19 | 0 | 19 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 26 | 0 | 23 | 1 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 31 | 0 | 28 | 1 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4484,7 +4484,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (26)
+### The new Screener, the AI Screener and the connector (lab) (31)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4511,15 +4511,20 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ind/M1948` | The move of an indicator told as the move of the price | `2bcf74aa2` | beta | M1948 | 0 |
 | `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | beta | M1950 | 0 |
 | `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | beta | M1951 | 0 |
-| `errors/M1953` | A share of money at a loss was written "+98%" in the Screener's table | `8c43b56ab` | branch | M1953 | 0 |
-| `errors/M1954` | The Screener's service test spent one person's limit on a quick machine | `f3d820395` | bukan kode | M1954 | 0 |
-| `errors/M1952` | CI's Backtest page smoke measured the clock | `0582a1682` | bukan kode | M1952 | 0 |
+| `agent_20261231-five/M1952` | A stretch counted back that the form left out | `241da741e`, `418c07d54` | beta | M1952 | 0 |
+| `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
+| `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
+| `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |
+| `ci_20261231/M1956` | A conversation waits for the calculator's file | `418c07d54` | beta | M1956 | 0 |
+| `errors/M1962` | A share of money at a loss was written "+98%" in the Screener's table | `8c43b56ab` | branch | M1962 | 0 |
+| `errors/M1963` | The Screener's service test spent one person's limit on a quick machine | `f3d820395` | bukan kode | M1963 | 0 |
+| `errors/M1961` | CI's Backtest page smoke measured the clock | `0582a1682` | bukan kode | M1961 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1935 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1940 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4529,7 +4534,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 326 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3128** |
+| **Total** | | **3133** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

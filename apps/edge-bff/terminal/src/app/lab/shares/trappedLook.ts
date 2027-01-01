@@ -1,4 +1,4 @@
-/* how Trapped Buyers (EXEC UD1155) is drawn and what it says; what it counts stands in trapped.ts. The middle is 50 %: more at a loss is red and up, more in profit green and down */
+/* how Trapped Buyers (EXEC UD1157) is drawn and what it says; what it counts stands in trapped.ts. The middle is 50 %: more at a loss is red and up, more in profit green and down */
 import { numberFormat } from '../../../data/intlCache';
 import { registerFlow } from '../../../calc/flow';
 import { flowLab } from '../../flowLab';

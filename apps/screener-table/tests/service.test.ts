@@ -20,7 +20,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-service-')), M = mar
 /** what the AI Screener's model answers, set by its test */
 let modelSays: (url: string, o?: RequestInit) => Response = () => new Response('{}', { status: 500 }); Object.assign(env, { OPENROUTER_API_KEY: 'k'.repeat(20), SCREENER_TABLE_ASK_USD: '1' });
 let S: Service, base = ''; const open = async () => { S = createService(loadConfig(env), { poll: false, modelFetch: async (u, o) => modelSays(String(u), o) }); await new Promise<void>(ok => S.server.listen(0, '127.0.0.1', () => ok())); base = `http://127.0.0.1:${(S.server.address() as AddressInfo).port}` };
-/* each question is another person's, where none is named: all of them as one spend what one may ask in 10 seconds, and a quick machine then fails the test (ERRORS M1954) */
+/* each question is another person's, where none is named: all of them as one spend what one may ask in 10 seconds, and a quick machine then fails the test (ERRORS M1963) */
 let asked = 0; const nobody = (): Record<string, string> => ({ 'x-screener-table-key': KEY, 'x-screener-owner': (asked++).toString(16).padStart(16, 'e') });
 const call = async (p: string, body?: unknown, head: Record<string, string> = nobody()) => { const r = await fetch(base + p, { method: body === undefined ? 'GET' : 'POST', headers: head, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) }); return { status: r.status, body: await r.json() as any, retry: r.headers.get('retry-after') } };
 const RSI = { id: 'a', i: 'I13', f: 'n1', op: 'gt', v: 0, n: 1, p: {} }; after(async () => { await S?.close(); await term.close(); fs.rmSync(dir, { recursive: true, force: true }) });

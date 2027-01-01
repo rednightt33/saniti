@@ -1,4 +1,4 @@
-/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption, Trapped Buyers; EXEC UD1105, UD1155), read on every bar as every other figure is (every-bar.ts). No formula is written
+/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption, Trapped Buyers; EXEC UD1105, UD1157), read on every bar as every other figure is (every-bar.ts). No formula is written
    here: the figures are the Terminal's functions, and what is read off them are the readings its alerts have (lab/deriv/alertOutputs.ts), so a chart, an alert and a list of stocks say the same. The Screener's service, its calculator and the chat over a chart
    bind their series here.
 

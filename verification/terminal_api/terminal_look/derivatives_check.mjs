@@ -621,7 +621,7 @@ const paths = {
           server = JSON.parse(execFileSync(process.env.EDGE_PYTHON || 'python3', ['-c', `import json, sys\nfrom app import alerts as A\nout = []\nfor b in json.loads(sys.argv[1]):\n    try:\n        A.checked_alert(b); out.append(None)\n    except Exception as e:\n        out.append(str(vars(e)))\nprint(json.dumps(out))`, JSON.stringify(sent)], { cwd:fileURLToPath(new URL('../../../apps/edge-bff/', import.meta.url)), encoding:'utf8' })); check(`${of}: the engine and the server take it`, engine[0]?.ok && server[0] === null, [engine, server]) }
       await settings(); await choose('Off'); await ok(); const off = await ink(); check(`${of}: and taken off again`, off.both === before.both, [before, off]); check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
   },
-  /* UD1155 (the user 2026-12-31: "Buat mockup pembeli nyangkut dulu ya", "Ok") */
+  /* UD1157 (the user 2026-12-31: "Buat mockup pembeli nyangkut dulu ya", "Ok") */
   async 'Trapped Buyers of a share'() {
     /* the same, counted here from the made-up rows, lot by lot */
     const plain = (t, W) => { const read = n => JSON.parse(readFileSync(join(DATA, n), 'utf8')).rows, px = read('px_BBCA.json'), close = px[t][4], from = px[t - W + 1][0], to = px[t][0], held = new Map(); for (const [d, b, v, , bv, , bl, sl] of read('bk_BBCA.json')) { if (d < from || d > to) continue; const L = held.get(b + v) ?? held.set(b + v, []).get(b + v), q = bl - sl; if (q > 0) L.push([bv / (100 * bl), q]); else { const has = L.reduce((s, x) => s + x[1], 0); L.forEach(x => { x[1] *= has ? Math.max(0, 1 + q / has) : 0 }) } }

@@ -1,4 +1,4 @@
-# The mock-up of Trapped Buyers for shares (EXEC UD1155, 2026-12-31)
+# The mock-up of Trapped Buyers for shares (EXEC UD1157, 2026-12-31)
 
 The user: "Do you think kamu bisa buat juga indikator serupa untuk saham?" (of the futures' Long/Short Trap), "Buat mockup pembeli nyangkut dulu ya". The Terminal itself in a copy of its own, with one entry more, FL904. Built the same day (`apps/edge-bff/terminal/src/app/lab/shares/trapped.ts`, `trappedLook.ts`), the panes the mock-up's to the pixel. The pictures hold market data and stay out of Git.
 

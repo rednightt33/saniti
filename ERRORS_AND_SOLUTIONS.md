@@ -26021,7 +26021,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
-### M1952 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
+### M1961 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
 
 - **Symptom:** "slow catalog: the page is ready before it" and "reduced motion: the ring keeps its one speed" failed on `main`. The same tree had passed a minute before (`29d0decea`), and the repeat of the run passed.
 - **Root cause (verified: a browser made six times slower, `SMOKE_SLOW=6`, fails both steps, and the first fails already on a busy machine at full speed):** the first asked for the builder within 2 s of opening the page, the load of the page included; the second read the loading ring after the page had loaded, while the prices came 1.5 s after its script began.
@@ -29159,14 +29159,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1954 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1155; a test alone, fixed in `f3d820395`, on the branch, tested by its author only)
+### M1963 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1157; a test alone, fixed in `f3d820395`, on the branch, tested by its author only)
 
 - **Symptom:** `apps/screener-table/tests/service.test.ts` "the prices since the first day are kept beside the table" ended with RATE_LIMITED "Too many questions in a short time" in two runs of four; the same tree passed it in the others, and so did `main`.
 - **Root cause (verified in the code and by the runs):** a call that names nobody is asked by "shared", and one person may spend 3,000 units in 10 seconds (`server.ts` `OWNER_BUDGET`, `OWNER_WINDOW_MS`); a test over the years costs 600. How many fall in one window depends on the machine.
-- **Class:** KS-29, a test that holds the service to a time of the machine (M1952 is another).
+- **Class:** KS-29, a test that holds the service to a time of the machine (M1961 is another).
 - **Solution (permanent):** each question of the test that names nobody is another person's. The limit keeps the test of its own, which names its person.
 
-### M1953 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1155; fixed in `8c43b56ab`, on the branch, not deployed, tested by its author only)
+### M1962 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1157; fixed in `8c43b56ab`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** the column "Trapped" of the new Screener said "+55.9%" for 55.9% of the money at a loss: read as a gain. The same plus stood before every percent of the page: "Brokers at a loss +50.0%", "Net buying days +60.0%", ATR and band widths.
 - **Root cause (verified in the code):** `apps/edge-bff/screener2/src/page.ts` `FMT` writes every percent as a change (`pct_signed`); nothing told the page which percents can be below nothing. The tables of the AI answers already derive it from their figures (`free.ts` `figure`).
@@ -29174,6 +29174,58 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the answer names the conditions whose percent no stock of the table has below nothing (`screen.ts` `unsigned`, `Answer.flat`), judged on the column itself with the settings the person chose, from 20 stocks with a figure on; the page writes those without a plus. A change over days and a figure less another keep their sign.
 - **Covers:** every percent of the catalog, a new one without a word more. Not covered: an answer of fewer than 20 known figures keeps the plus.
 - **Test:** `apps/screener-table/tests/table.test.ts` ("the Radar, the lists and the notes come from their files"); the page looked at in the browser with a figure that is never below nothing.
+### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; OPEN, EXEC UD1156)
+
+- **Symptom:** the answer is a screen of BBRI alone with two conditions nobody asked (this week above the week before, this week above 0), and "0 stocks". Neither week's figure is told.
+- **Verified root cause:** the model wrote a comparison of one named stock as a filter, and the program has no rule for a list asked of named stocks alone that holds none of them: it shows the empty list. The figures are there.
+- **General class:** a question about a named stock answered as a filter it does not pass: two weeks, two buyers, a figure against its average ("volume BBCA hari ini di atas rata-rata?").
+- **Proposed:** such an answer shows the figures of its conditions for that stock, in the table there is, and whether each holds. No second call of the model.
+
+### M1956 — A conversation opened again waited for the calculator's file, and stayed empty while that was slow (found 2026-12-31 by CI, `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way`; on the beta since `1ca4608ac`; fixed the same day in `418c07d54`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
+
+- **Symptom:** "Backend tests" red on `1ca4608ac` and `344b79058`: with the file of the calculator held back, the chat beside a chart shows none of its earlier answers.
+- **Verified root cause:** to keep the page's first script under 149,000 bytes, what an indicator means (`explained`) had moved into that file in `79bba6834`, and opening a conversation then waited for it (`page.ts`), of whatever kind its answers are. The author ran one of the page's three browser files before the deploy, not the one that holds this.
+- **General class:** a part moved from the first script into a file that comes later: every place that waits for its new file waits for more than it needs.
+- **Solution, layer: the page.** It stands in the file of the presses, which opening a conversation needs anyway. PERMANENT.
+- **Held by:** the same test; before a deploy of the page all its browser files are run (`tests/test_ai_screener*.py`; AI_SCREENER.md section 8).
+
+### M1955 — "Tandai hari-hari asing beli paling besar di BBCA": the newest five stretches of net buying were marked, not the largest days (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `731d501f0`, made narrower by the review in `418c07d54`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
+
+- **Symptom:** five marks on the newest stretches foreigners bought in, 4 to 23 December, with the note that "paling besar" had been given no threshold.
+- **Verified root cause:** the model wrote "when net buying was above 0" where the calculator has "highest", which marks the three largest days (`LARGEST` in `remarks.ts`); the word was held against nothing.
+- **General class:** a superlative over the days of one stock ("hari volume terbesar", "hari asing jual paling besar"), of any figure.
+- **Solution, layer: the reader of the form** (`readMeasure`, `largestOf`, `bareSide` in `measure-said.ts`): asked for the largest days, with a figure above (or below) nothing as the only condition, the answer is that figure's highest (lowest) days among those the condition held on. The word has to be said of them: behind the figure, its buying or
+  selling, or "hari" (in English before it). The part of the note on it goes. No model call. PERMANENT.
+- **The first version (`731d501f0`, never deployed) went too far,** found by the user's review: it dropped the condition, so a week with two days of buying had a day of selling as its third "largest"; it dropped "4 dari 5 hari" and "more than another stock"; and "bank terbesar" or "setelah harga turun paling dalam" changed the question.
+- **Tested on:** the days against every day of a month, a week and three days worked out by hand, buying and selling; seven questions in which the word is of another thing or more is asked.
+- **Does not cover:** another number than three ("5 hari terbesar").
+
+### M1954 — "Buy/sell ratio 83.3%" by sector, and nothing said that it is the foreigners' share of the buying (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
+
+- **Symptom:** "porsi pembelian asing per sektor" was answered with a column "Buy/sell ratio, 5 days, average", and with the sentence "Rata-rata Buy/sell ratios (5 days)": right figures, under a name of four different ones.
+- **Verified root cause:** `TOLD` in `words.ts`: a setting on its usual choice is told only where it is one of a list (whose, how long, against what), and a setting that picks which figure it is was not in it.
+- **General class:** 13 indicators whose settings pick the figure itself: the ratio (FL46), buying or selling (FL02 to FL05, FL08, FL13, FL32, FL33), what is counted or ranked (FL21, FL32, FL40), the high of what (new_high).
+- **Solution, layer: the one place that names a figure** (`TOLD`), so heads, chips, sentences and the connector say it alike. PERMANENT.
+- **Does not cover:** how strict a filter is, its market and its comparison days are told where they are not the usual ones, as before.
+
+### M1953 — "Pergerakan asing institusi di BMRI" had candles with the averages of 20 and 50, and no panel of what was asked (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
+
+- **Symptom:** the days were counted and marked, the panel was missing, and nothing said so. The same request for all clients had it (six requests to the beta, no model).
+- **Verified root cause:** `drawable` in `panes.ts` refused every figure by whose clients and of several brokers as one, for a stock's own files have no such series (ERRORS M1819: it would have been drawn as everybody's); `withChart` then takes the usual averages.
+- **General class:** a figure the answer counts by the day, which its chart reads from another place that has it not.
+- **Solution, layer: the reader of the charts.** Such a figure is drawn from the sums of net buying by the day (`sumsByDay`), the place its answer is counted from. PERMANENT.
+- **Tested on:** foreign plus domestic clients are everybody's on every day, which is read from other files; every marked day stands above 0 in that very panel.
+- **Does not cover:** figures the sums have not (transactions, sizes) by one kind of client: they are refused before, as they were.
+
+### M1952 — "... 3 bulan terakhir" was counted since 2025, under a note that three months were read as 20 days (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, made narrower by the review in `418c07d54`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
+
+- **Symptom:** "tandai hari-hari asing beli paling besar di BBCA 3 bulan terakhir" said "83 kali beli bersih sejak 2025"; "sebulan terakhir" of BMRI said "12 kali sejak Jul 2025". Both notes told of 20 days, which nothing had been counted over.
+- **Verified root cause:** the model left `from` and `to` of the calculator empty and wrote its own reading into the note; no part of the program held the stretch against the form.
+- **General class:** something the question says that the form has a place for and the model leaves out (a wrong side: M1951; whose: M1819), here a stretch counted back, of any figure and stock.
+- **Solution, layer: the reader of the form** (`stretchOf` in `measure-said.ts`, `countedBack` and `unread` in `said-in.ts`): one stretch counted back in the question is the `from` of the answer, back from the newest day its data has; the part of the note that tells another goes. No model call. PERMANENT.
+- **The first version (`241da741e`, never deployed) went too far,** found by the user's review: it knew a length only where the setting is called window, so "di atas rata-rata 20 hari terakhir" was cut to 20 days (the 66 settings called length, and more); "MA20 hari ini" and "di bawah 30 tahun ini" were read as stretches; "dibanding minggu
+  sebelumnya" lost the week before; in a table of many stocks the words of one column were put on another; and a note lost half a sentence. Now every length of a figure counts, by its setting or its name ("3 months"); "ini" ends a stretch only behind "se-" or "dalam"; two stretches held against each other, and a table, are left as the form has them.
+- **Does not cover:** those tables, and a comparison: there the form's own dates are all there is.
 
 ### M1951 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the beta since 2026-12-31 in its commit `1ca4608ac`; tested by its author only)
 
@@ -29388,6 +29440,36 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Why it was not seen:** the checks put an indicator on the chart by a saved list and read only that the menu lists it; nobody pressed Add on a coin after the share's came.
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
+
+### M1957 — The risk told of an open trade was that of its first stop (told by Claude 1 in four handovers from 2026-12-31; fixed 2027-01-01 in `90f7eadc0`)
+
+- **Symptom:** `read_account` said "3.0% at risk" of a trade whose stop had been moved half the way to its entry, where 1.5% could be lost.
+- **Verified root cause (code):** `trade.risk_pct` is written when the trade goes in and by nothing after; the account printed it beside the stop of now.
+- **General class:** a figure that was true at one moment, told as if it were of now. It hits every open trade whose stop is moved, of any AI.
+- **Solution (permanent, `tools.py` `still_at_risk`):** worked out from the stop as it stands, with what it was when the trade went in beside it. The result in R goes on being measured by the first risk.
+- **Covers:** every open trade, also one whose stop has passed its entry ("nothing at risk"). **Not:** the page, which shows the risk a trade went in with.
+- **Status:** FIXED, `ai-gateway` `342dc4fd`, seen on trade 28. Test: `test_a_stop_or_a_target_of_an_open_trade_moves_with_proof_or_at_its_owners_word`.
+- **Lesson:** a figure beside one of now is of now, or says of when it is.
+
+### M1958 — Trades of 2020 read as what a strategy had made since its test (told by Claude 5 on 2027-01-01, which had taken its strategy for one that became worse; fixed in `90f7eadc0`)
+
+- **Symptom:** "dates outside of them: 13 trades, -3.24% a trade" of `pantulan_pita_atas_short`. All 13 were of before September 2020; there was none since the test.
+- **Verified root cause (code):** `replayed.figures` puts what came before the dates of the first test and what came after into one count, and the line did not say so.
+- **General class:** two kinds of proof in one figure. What is older says how a rule did in other markets, only what is newer says whether it holds. It hits every strategy that was tested on less than all the past.
+- **Solution (permanent, `replayed.sides`):** the line says how many lie before the first day of the test and how many since its last, and how many on coins or days between that it left out. Read from the times that are kept with each count, so no strategy is counted anew.
+- **Covers:** every strategy, old and new. **Not:** where trades lie on both sides the average a trade is still that of both together.
+- **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
+- **Lesson:** a count that mixes before and after says so.
+
+### M1959 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
+
+- **Symptom:** `save_strategy` answered "Extra inputs are not permitted" to `hold_hours` inside `entry`, the very form `count_entry` had just taken.
+- **Verified root cause (code):** both tools take the same rule, but the field stood in the form of a point (`alarms.Point`) and not in that of an entry (`alarms.Entry`), and a form takes no field it does not know.
+- **General class:** one thing that two tools ask for in two shapes.
+- **Solution (permanent):** the field stands in `Entry`, which both share; beside `entry` it goes on being taken. Given in both with two values it is refused in words. It is no part of the rule that is stored.
+- **Covers:** every AI. **Not:** `enter`, an order that waits, which a strategy still cannot have.
+- **Status:** FIXED, by tests: `test_the_longest_time_is_taken_where_either_form_has_it`.
+- **Lesson:** what two tools share is written once.
 
 ### M1929 — A launched coin went on being bought after its own count fell below what a launch asks (found 2026-12-31 when Claude 8 asked why EDGE counted CVX otherwise than it did; fixed in `931b6a7ad`)
 

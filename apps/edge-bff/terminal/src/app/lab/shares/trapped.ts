@@ -1,4 +1,4 @@
-/* Trapped Buyers (EXEC UD1155, the user 2026-12-31: "Do you think kamu bisa buat juga indikator serupa untuk saham?", "Buat mockup pembeli nyangkut dulu ya", "Ok"): the like of the futures' Long/Short Trap for a share. What each
+/* Trapped Buyers (EXEC UD1157, the user 2026-12-31: "Do you think kamu bisa buat juga indikator serupa untuk saham?", "Buat mockup pembeli nyangkut dulu ya", "Ok"): the like of the futures' Long/Short Trap for a share. What each
    broker, its foreign and its domestic clients apart, bought on balance on a day of the last `days` stands at the average price it paid that day; a day it sold on balance takes the same part of all of it. How much of what is still
    held was dearer than the close, in % of the rupiah paid. A share has no open interest and hardly any shorts: there is no other side.
 

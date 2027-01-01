@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2027-01-01 — AI Screener: what the question says is held in the form, and the nine findings of its review (EXEC UD1155; ERRORS M1952 to M1956); `screener-table-beta` `ba09f1f0` and `edge-bff` on `71ec45c3f`
+
+- **The user's go:** "Ok", to "Boleh saya pasang semua perbaikan ini ke beta (mesin Screener beta dan halamannya)?" (asked with the nine findings, the page's fault that was on the beta already, at most 5 paid questions and the live site as it is).
+- **Sync:** `main` at `344b79058`, held by the branch; nothing BUILDING or WAITING.
+- **1. `screener-table-beta` `ba09f1f0`** (CLI upload; it was `bc39586d`) SUCCESS, listening 03:25:10 UTC with the table it had (`2026-12-30-21034480da8c`). **2. `main` `344b79058` to `71ec45c3f`: `edge-bff`** (it was `d6596cb5` on `1ca4608ac`), `/version` read back 03:26 UTC. The live site (`f2f7c047d`) and its engine are not touched. No migration, no variable.
+- **Before it:** the engine's 31 suites, the page's 223 and its three browser files (113), 111 of the connector, the image files and the rights, the generated files 66 and 2.
+- **Read back with 5 questions to the model (US$ 0.033, 14 to 54 s):** "hari asing beli paling besar di BBCA 3 bulan terakhir" marks 28 Oct, 18 Nov and 9 Nov since 24 Sep; "asing institusi di BMRI sebulan terakhir" has its panel and counts since 24 Nov; the share of foreigners by sector says "Foreign buying"; "melewati rata-rata 20 hari terakhir" counts all years.
+  Not right yet: the note of BMRI told of 10 days (fixed on the branch, M1952), and a comparison of two weeks for one stock came as a list with no match (M1960, open).
+- **Way back:** `bc39586d` and `d6596cb5`.
+
+## 2027-01-01 — EXEC-AI-TRADER, three things the AIs stumbled over (ERRORS M1957 to M1959); `ai-gateway` `342dc4fd` on `90f7eadc0`
+
+- **The user's go:** "Ok", to "Boleh saya buat dan pasang ketiga perbaikan itu di `ai-gateway` (dev)?" (asked with the cause of each, what changes and what does not).
+- **1. `ai-gateway` `342dc4fd`** (it was `2d6c9e04`), CLI upload of the tree of `90f7eadc0` (uploaded as `d04811d01`, whose message alone was changed since; it names them M1952 to M1954, numbers another session took first), SUCCESS 03:24 UTC, `/health` ok. No migration, no variable, no text of a scheduled task, no other service, no added cost. `ai-trader-engine` stays on `b58b6dab`: no rule of a trade changed.
+- **Before it:** 266 tests of the two services pass.
+- **Read back:** trade 28 of Claude 1 stands with "1.5% at risk at its stop of now (3.0% when it went in)"; `pantulan_pita_atas_short` of Claude 5 with "13 of them before 07 Sep 2020 and 0 since 30 Dec 2026". The third was seen in the tests alone: to try it live is to save a strategy.
+- **Way back:** `2d6c9e04`.
+
 ## 2026-12-31 — AI Screener: the days of an answer marked on its chart, a broker inventory, a row that opens on its stocks, the 14 findings of the review (EXEC UD1149, UD1152, UD1154; ERRORS M1942 to M1951); `screener-table-beta` `bc39586d` and `edge-bff` `d6596cb5`, on `1ca4608ac`
 
 - **The user's go:** "Ok", to "Boleh saya bangun opsi A (ketuk baris sektor, sahamnya muncul di bawahnya), lalu memasang semuanya ke beta sekaligus?" (asked with what is in it, the chart file's limit of 15,000 bytes, at most 5 paid questions and the live site as it is).

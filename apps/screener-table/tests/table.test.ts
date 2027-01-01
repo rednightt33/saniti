@@ -105,7 +105,7 @@ test('a new listing, traded for three days and without an intraday candle yet, i
   } finally { await from.close(); fs.rmSync(at, { recursive: true, force: true }) }
 });
 test('the Radar, the lists and the notes come from their files', () => {
-  /* a share of a whole is told as one, a percent that can be below nothing is not (ERRORS M1953): from the figures of all stocks, and of six nobody can tell */
+  /* a share of a whole is told as one, a percent that can be below nothing is not (ERRORS M1962): from the figures of all stocks, and of six nobody can tell */
   const some = (n: number, x: number) => Float64Array.from({ length: n }, (_, k) => k ? k : x); assert.deepEqual([unsigned(some(30, 0)), unsigned(some(30, -.1)), unsigned(some(30, NaN)), unsigned(some(20, NaN)), unsigned(some(6, 0))], [true, false, true, false, false]);
   const m = S.meta(false) as any; assert.equal(m.radar.S1.Standard, 3); assert.equal((S.meta(true) as any).radar.S1.Standard, 1); assert.equal(m.radar.S6D.Standard, 3); assert.equal(m.radar.S2.Loose, 0); assert.deepEqual(m.idx, [['LQ45', 3]]); assert.equal(m.brokers.length, BROKERS.length); assert.equal(m.broker, M.days.at(-1)); assert.equal(m.broker_from, M.days.at(-121));
   const a = S.ask({ conds: [], uni: { radar: { S1: 'Standard' }, idx: ['LQ45'] } }), r = S.screen(a); assert.deepEqual(r.rows.map(x => x.t), ['T000', 'T002']); assert.match(S.why('T001', S.ask({ conds: [] }))!.note, /Price break|Broker lots before/);
