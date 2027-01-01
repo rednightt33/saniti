@@ -33306,6 +33306,12 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - **Tinjauan kode cabang ini** (user: /code-review, lalu meminta 7 temuannya diperbaiki): di `42868dc36` (M1995–M1998); dua aturan halaman lain yang terlanggar (admin, Screener) di `3077e4737` (M1999).
 - **Status:** di beta sejak 2027-01-01 (`9860fcbdb`; go user: "ok pasang ke beta kalau semua sudah hijau", lalu, sesudah diberi tahu bahwa satu uji AI Trader merah di `main` juga dan bukan dari pekerjaan ini: "ok pasang ke beta sekarang"). Belum dicoba di HP sungguhan. Syarat yang ditambahkan agen sudah disebutkan ke user dan belum dijawab satu per satu.
 
+### Watchlist di HP: daftar ringkas (2027-01-01)
+
+- **Permintaan user:** "Untuk bagian watchlist di mobile view boleh di revamp nggak? Coba kasih saya opsi. Pain point-nya adalah kalau di cards scroll down-nya mesti panjang Dan tidak bisa begitu langsung klik watchlist langsung tahu saham-saham yang ada di watchlist-nya user apa." Lima opsi ditunjukkan sebagai mockup; pilihan user: "pakai daftar ringkas, syaratnya ok". Sebelumnya 10 saham setinggi 3.019 px dan sekitar 2 terlihat.
+- **Syarat yang disetujui:** ketukan membuka rincian dari bawah (Terminal dua ketukan); "New list" di titik tiga dan "Add ticker" jadi "+"; Radar dan Corporate action jadi titik; tanpa Table/Cards di HP; desktop tetap.
+- **Dibangun** (`watchlist/src/app.ts` `phoneTop`, `phoneList`, `openStock`, `openSort`, `openFilter`): satu baris 56 px per saham, nama list menempel di atas, urutan menurut setiap angka yang dulu bisa diurutkan di tabel, filter yang sama. Diuji: `verification/mobile_look/watchlist_check.mjs` (393 dan 360 px), 46 pemeriksaan tampilan halaman, `pages_check.mjs`. Belum dipasang; belum dicoba di HP sungguhan.
+
 ### Menunggu user
 
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
