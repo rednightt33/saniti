@@ -32593,6 +32593,13 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Tiga tulisan dan formulir yang menyandung AI (user 2027-01-01: "Ok", untuk ketiga perbaikan di `ai-gateway`)
+
+- [x] Risiko posisi terbuka dihitung dari stop yang berlaku sekarang, angka saat masuk disebut di sampingnya (ERRORS M1952)
+- [x] Hasil di luar tanggal uji menyebut berapa trade sebelum dan berapa sesudah data uji (M1953)
+- [x] `save_strategy` menerima `hold_hours` di dalam `entry`, seperti `count_entry` (M1954)
+- [x] Uji 266 lulus; terpasang `342dc4fd` (dev); dua yang pertama dilihat di akun Claude 1 dan Claude 5
+
 ### Syarat 20/80 diperiksa di setiap hitungan, bukan hanya saat peluncuran (user 2026-12-31: "Ok, buat dan pasang pemeriksaan 20/80 harian")
 
 - [x] Penyebab pertanyaan CVX dari Claude 8: arti "likuidasi tidak biasa" diperbaiki sesi lain (`8175bd564`), hitungan tersimpan dan peluncuran tidak ikut (ERRORS M1929)
