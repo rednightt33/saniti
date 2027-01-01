@@ -214,7 +214,8 @@
     ".srch",
     "#pv .btn.primary",
     "[data-act=term]",
-    "#pv [data-pi]"
+    "#pv [data-pi]",
+    ".menu .menu-item"
    ],
    "free_at": [
     "[data-go]",
@@ -225,14 +226,14 @@
     "[data-dmet]",
     "[data-dview]",
     "[data-dseg]",
-    ".ct [data-act=uni]",
     ".hb",
     "[data-today]",
     "[data-open]",
     ".rc",
     "[data-s]",
     ".xlg-i",
-    ".menu,.pop,[role=menu],[role=listbox]"
+    "[data-act=uni]",
+    "[data-seg]"
    ]
   }
  },
@@ -355,7 +356,8 @@
     ".dchips .tkc",
     ".srch",
     "#pv .btn.primary",
-    "[data-act=term]"
+    "[data-act=term]",
+    ".menu .menu-item"
    ],
    "free_at": [
     "[data-go]",
@@ -366,15 +368,15 @@
     "[data-dmet]",
     "[data-dview]",
     "[data-dseg]",
-    ".ct [data-act=uni]",
     ".hb",
     "[data-today]",
     "[data-open]",
     ".rc",
     "[data-s]",
     ".xlg-i",
-    ".menu,.pop,[role=menu],[role=listbox]",
-    "#pv [data-pi]"
+    "#pv [data-pi]",
+    "[data-act=uni]",
+    "[data-seg]"
    ]
   },
   "watchlist": {
