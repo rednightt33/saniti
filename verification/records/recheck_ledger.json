@@ -84960,6 +84960,143 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1951"
   },
   {
+   "run": "agent_20261231-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1952"
+   ],
+   "key": "agent_20261231-five/M1952",
+   "finding_id": "M1952",
+   "title": "A stretch counted back that the form left out",
+   "finding": "\"tandai hari asing beli paling besar di BBCA 3 bulan terakhir\" was counted since 2025 and noted as 20 days; \"sebulan terakhir\" of BMRI since July 2025.",
+   "fix_commits": [
+    "241da741e",
+    "418c07d54"
+   ],
+   "fix_note": "ERRORS M1952",
+   "author_test": "By its author only: tests/remarks.test.ts.",
+   "recheck_action": "Ten questions of one stock over \"N hari / minggu / bulan / tahun terakhir\", half of them with a figure of about that length itself: the first ones count from that day, the others do not.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1952"
+  },
+  {
+   "run": "agent_20261231-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1953"
+   ],
+   "key": "agent_20261231-five/M1953",
+   "finding_id": "M1953",
+   "title": "No panel of a buyer with one kind of client",
+   "finding": "\"pergerakan asing institusi di BMRI\": candles with SMA 20 and 50, no panel of what was asked, nothing said.",
+   "fix_commits": [
+    "241da741e"
+   ],
+   "fix_note": "ERRORS M1953",
+   "author_test": "By its author only: tests/remarks.test.ts, measure.test.ts.",
+   "recheck_action": "Institutions, retail and one broker with foreign and with domestic clients on five stocks: the panel is there and the two sides add up to that of all clients.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1953"
+  },
+  {
+   "run": "agent_20261231-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1954"
+   ],
+   "key": "agent_20261231-five/M1954",
+   "finding_id": "M1954",
+   "title": "A figure without which of its kinds it is",
+   "finding": "\"porsi pembelian asing per sektor\": the column was called \"Buy/sell ratio, 5 days\", and no word of foreigners.",
+   "fix_commits": [
+    "241da741e"
+   ],
+   "fix_note": "ERRORS M1954",
+   "author_test": "By its author only: tests/remarks.test.ts.",
+   "recheck_action": "The 13 indicators with a ratio, a side or a measure to choose: head, chip and sentence name the choice, the usual one too, and stay on one line in a table on a phone.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1954"
+  },
+  {
+   "run": "agent_20261231-five",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1955"
+   ],
+   "key": "agent_20261231-five/M1955",
+   "finding_id": "M1955",
+   "title": "The largest days of a figure",
+   "finding": "\"tandai hari-hari asing beli paling besar di BBCA 3 bulan terakhir\": the newest five stretches of net buying were marked.",
+   "fix_commits": [
+    "731d501f0",
+    "418c07d54"
+   ],
+   "fix_note": "ERRORS M1955",
+   "author_test": "By its author only: tests/remarks.test.ts.",
+   "recheck_action": "Ten questions for the largest or smallest days of net buying, volume and price change of one stock, with and without a stretch: the three days marked are the three largest by the raw rows.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1955"
+  },
+  {
+   "run": "ci_20261231",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M1956"
+   ],
+   "key": "ci_20261231/M1956",
+   "finding_id": "M1956",
+   "title": "A conversation waits for the calculator's file",
+   "finding": "With the file of the calculator held back, the chat beside a chart shows none of its earlier answers (CI red on 1ca4608ac).",
+   "fix_commits": [
+    "418c07d54"
+   ],
+   "fix_note": "ERRORS M1956",
+   "author_test": "By its author only: tests/test_ai_screener_beside_chart.py.",
+   "recheck_action": "On a slow line (or with measure-*.js held back) open a conversation of each kind of answer on the page and in the chat beside a chart: every answer that needs no calculator stands at once.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1956"
+  },
+  {
    "key": "handed_20261231-strategy/M1910",
    "finding_id": "P1, K6",
    "title": "Paper held a long and a short of one AI trader on one coin, which its rule forbids",

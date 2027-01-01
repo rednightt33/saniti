@@ -29150,6 +29150,52 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M1956 — A conversation opened again waited for the calculator's file, and stayed empty while that was slow (found 2026-12-31 by CI, `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way`; on the beta since `1ca4608ac`; fixed the same day in `418c07d54`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "Backend tests" red on `1ca4608ac` and `344b79058`: with the file of the calculator held back, the chat beside a chart shows none of its earlier answers.
+- **Verified root cause:** to keep the page's first script under 149,000 bytes, what an indicator means (`explained`) had moved into that file in `79bba6834`, and opening a conversation then waited for it (`page.ts`), of whatever kind its answers are. The author ran one of the page's three browser files before the deploy, not the one that holds this.
+- **General class:** a part moved from the first script into a file that comes later: every place that waits for its new file waits for more than it needs.
+- **Solution, layer: the page.** It stands in the file of the presses, which opening a conversation needs anyway. PERMANENT.
+- **Held by:** the same test; before a deploy of the page all its browser files are run (`tests/test_ai_screener*.py`; AI_SCREENER.md section 8).
+
+### M1955 — "Tandai hari-hari asing beli paling besar di BBCA": the newest five stretches of net buying were marked, not the largest days (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `731d501f0`, made narrower by the review in `418c07d54`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** five marks on the newest stretches foreigners bought in, 4 to 23 December, with the note that "paling besar" had been given no threshold.
+- **Verified root cause:** the model wrote "when net buying was above 0" where the calculator has "highest", which marks the three largest days (`LARGEST` in `remarks.ts`); the word was held against nothing.
+- **General class:** a superlative over the days of one stock ("hari volume terbesar", "hari asing jual paling besar"), of any figure.
+- **Solution, layer: the reader of the form** (`readMeasure`, `largestOf`, `bareSide` in `measure-said.ts`): asked for the largest days, with a figure above (or below) nothing as the only condition, the answer is that figure's highest (lowest) days among those the condition held on. The word has to be said of them: behind the figure, its buying or
+  selling, or "hari" (in English before it). The part of the note on it goes. No model call. PERMANENT.
+- **The first version (`731d501f0`, never deployed) went too far,** found by the user's review: it dropped the condition, so a week with two days of buying had a day of selling as its third "largest"; it dropped "4 dari 5 hari" and "more than another stock"; and "bank terbesar" or "setelah harga turun paling dalam" changed the question.
+- **Tested on:** the days against every day of a month, a week and three days worked out by hand, buying and selling; seven questions in which the word is of another thing or more is asked.
+- **Does not cover:** another number than three ("5 hari terbesar").
+
+### M1954 — "Buy/sell ratio 83.3%" by sector, and nothing said that it is the foreigners' share of the buying (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "porsi pembelian asing per sektor" was answered with a column "Buy/sell ratio, 5 days, average", and with the sentence "Rata-rata Buy/sell ratios (5 days)": right figures, under a name of four different ones.
+- **Verified root cause:** `TOLD` in `words.ts`: a setting on its usual choice is told only where it is one of a list (whose, how long, against what), and a setting that picks which figure it is was not in it.
+- **General class:** 13 indicators whose settings pick the figure itself: the ratio (FL46), buying or selling (FL02 to FL05, FL08, FL13, FL32, FL33), what is counted or ranked (FL21, FL32, FL40), the high of what (new_high).
+- **Solution, layer: the one place that names a figure** (`TOLD`), so heads, chips, sentences and the connector say it alike. PERMANENT.
+- **Does not cover:** how strict a filter is, its market and its comparison days are told where they are not the usual ones, as before.
+
+### M1953 — "Pergerakan asing institusi di BMRI" had candles with the averages of 20 and 50, and no panel of what was asked (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the days were counted and marked, the panel was missing, and nothing said so. The same request for all clients had it (six requests to the beta, no model).
+- **Verified root cause:** `drawable` in `panes.ts` refused every figure by whose clients and of several brokers as one, for a stock's own files have no such series (ERRORS M1819: it would have been drawn as everybody's); `withChart` then takes the usual averages.
+- **General class:** a figure the answer counts by the day, which its chart reads from another place that has it not.
+- **Solution, layer: the reader of the charts.** Such a figure is drawn from the sums of net buying by the day (`sumsByDay`), the place its answer is counted from. PERMANENT.
+- **Tested on:** foreign plus domestic clients are everybody's on every day, which is read from other files; every marked day stands above 0 in that very panel.
+- **Does not cover:** figures the sums have not (transactions, sizes) by one kind of client: they are refused before, as they were.
+
+### M1952 — "... 3 bulan terakhir" was counted since 2025, under a note that three months were read as 20 days (found 2026-12-31 by the agent, reading its five questions after a deploy; fixed the same day in `241da741e`, made narrower by the review in `418c07d54`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "tandai hari-hari asing beli paling besar di BBCA 3 bulan terakhir" said "83 kali beli bersih sejak 2025"; "sebulan terakhir" of BMRI said "12 kali sejak Jul 2025". Both notes told of 20 days, which nothing had been counted over.
+- **Verified root cause:** the model left `from` and `to` of the calculator empty and wrote its own reading into the note; no part of the program held the stretch against the form.
+- **General class:** something the question says that the form has a place for and the model leaves out (a wrong side: M1951; whose: M1819), here a stretch counted back, of any figure and stock.
+- **Solution, layer: the reader of the form** (`stretchOf` in `measure-said.ts`, `countedBack` and `unread` in `said-in.ts`): one stretch counted back in the question is the `from` of the answer, back from the newest day its data has; the part of the note that tells another goes. No model call. PERMANENT.
+- **The first version (`241da741e`, never deployed) went too far,** found by the user's review: it knew a length only where the setting is called window, so "di atas rata-rata 20 hari terakhir" was cut to 20 days (the 66 settings called length, and more); "MA20 hari ini" and "di bawah 30 tahun ini" were read as stretches; "dibanding minggu
+  sebelumnya" lost the week before; in a table of many stocks the words of one column were put on another; and a note lost half a sentence. Now every length of a figure counts, by its setting or its name ("3 months"); "ini" ends a stretch only behind "se-" or "dalam"; two stretches held against each other, and a table, are left as the form has them.
+- **Does not cover:** those tables, and a comparison: there the form's own dates are all there is.
+
 ### M1951 — "absorption menembus band bawah bollinger" told the model of the upper band, and "breakout ke bawah" of a breakout up (found 2026-12-31 by the user; fixed the same day in `9debbfe3b`, on the beta since 2026-12-31 in its commit `1ca4608ac`; tested by its author only)
 
 - **Symptom:** the words told to the model beside a chart named FL903 `s3` (selling absorbed above the band) for the lower band. The same for "tembus ke bawah" and "breakout ke bawah" (I64 `s1`, up).

@@ -36,8 +36,8 @@ export const byType = (i: { types?: 1; p: any[] }, p: Record<string, number>): b
 const earlier = (c: Cond): boolean => !!(c.back || c.dates || c.w && c.w > 1 || c.n > 1 || c.op[0] === 'x' || c.sh || c.past || c.ref?.d);
 /** one broker, or several counted as one: "brokers AK + BK + RX" */
 const brokers = (br: string): string => { const xs = codesOf(br); return xs.length > 1 ? `brokers ${xs.join(' + ')}` : `broker ${br}` };
-/** settings a reader needs even when they are the default ones: whose trades, over how long. The market is told where it is not the usual one, the regular market: a crossing in Nego is in the figure then, also of one that has no other (FL56) */
-const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|against)$/;
+/** settings a reader needs even when they are the default ones: whose trades, over how long, and which figure it is of those one indicator has ("Buy/sell ratio 83%" is the share foreigners had of the buying, and did not say so: ERRORS M1954). The market is told where it is not the usual one, the regular market: a crossing in Nego is in the figure then, also of one that has no other (FL56) */
+const ALL = 'All markets', TOLD = /^(who|window|group|since|top|anchor|period|against|ratio|side|measure|line)$/;
 /** the group an average is of: a list's name (screen.ts meta.lists has a group's), else the name itself */
 const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every stock' : a.k === 'own_sec' ? 'its own sector' : a.k === 'own_ind' ? 'its own industry' : a.k === 'set' ? a.n.split(',').join(', ') : a.k === 'idx' ? `the stocks in ${called.get(a.n) ?? a.n}` /* each counted the same: not the index's own figure */ : called.get(a.n) ?? a.n;
 function name(i: Ind & { p: any[] }, c0: Cond): { len: string; rest: string[] } {
