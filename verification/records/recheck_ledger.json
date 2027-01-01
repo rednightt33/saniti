@@ -87352,7 +87352,7 @@
    "execution": "EXEC-BREAKOUT-ABSORB",
    "area": "Terminal: indikator koin dan saham (lab)",
    "fix_commits": [
-    "ebe61bf52"
+    "d14cd2e81"
    ],
    "from": "feature"
   },
