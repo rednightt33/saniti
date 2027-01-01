@@ -96,9 +96,9 @@ test('a length a figure is read over is no stretch to count, whatever its settin
   assert.equal(many.kind, 'table', JSON.stringify(many).slice(0, 300)); assert.deepEqual(many.data.rows, all.data.rows);
 });
 
-test('a note loses the part that tells another stretch, whole, and nothing else', () => {
-  const cut = (note: string, q: string) => unread(note, countedBack(q)!);
-  for (const [note, q, left] of [['Asing beli per hari dihitung dari pasar reguler.', '20 hari terakhir', null], ['Beli bersih; 3 bulan terakhir dibaca 63 hari, net buy dihitung di atas 1.5 miliar per hari.', '3 bulan terakhir', 'Beli bersih; net buy dihitung di atas 1.5 miliar per hari.'], ['Kata "3 bulan terakhir" dibaca 63 hari.', '3 bulan terakhir', ''], ['"3 bulan terakhir" dibaca 20 hari terakhir.', '3 bln terakhir', ''], ['Three months are read as 63 trading days.', 'last 3 months', ''], ['Above 1,5 billion. The last 3 months were counted as 20 days. Foreign only.', 'last 3 months', 'Above 1,5 billion. Foreign only.'], ['5 hari kemudian dihitung dari harga penutupan.', '5 hari terakhir', null], ['Sebulan terakhir = 20 hari terakhir.', '3 bulan terakhir', null]] as const) assert.equal(cut(note, q), left ?? note, note);
+test('a note loses the parts that tell of a time the figures do not have, whole, and nothing else', () => {
+  for (const [note, own, left] of [['Asing beli per hari dihitung dari pasar reguler.', [1], null], ['Beli bersih; 3 bulan terakhir dibaca 63 hari, net buy dihitung di atas 1.5 miliar per hari.', [1], 'Beli bersih; net buy dihitung di atas 1.5 miliar per hari.'], ['Kata "3 bulan terakhir" dibaca 63 hari.', [1], ''], ['Three months are read as 63 trading days.', [1], ''], ['Above 1,5 billion. The last 3 months were counted as 20 days. Foreign only.', [1], 'Above 1,5 billion. Foreign only.'],
+    ['5 hari kemudian dihitung dari harga penutupan.', [1], null], ['Di atas rata-rata 20 hari, tidak biasa dari 120 hari terakhirnya.', [20, 120], null], ['Dibaca sebagai broker institusi untuk klien asing, dan pencarian hari yang tidak biasa dibatasi 10 hari ke belakang, bukan sebulan penuh.', [1, 120], 'Dibaca sebagai broker institusi untuk klien asing.'], ['Sebulan dibaca 20 hari dan hanya pasar reguler.', [1], 'Hanya pasar reguler.'], ['Net buy 1 hari di pasar reguler.', [5], null]] as const) assert.equal(unread(note, own), left ?? note, note);
 });
 
 test('"the largest days" are the largest among those it held on, three of them, and not the newest; said of another thing it changes nothing (ERRORS M1955)', async () => {

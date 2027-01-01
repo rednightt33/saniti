@@ -2275,8 +2275,8 @@ export function initIndicators(ctx: Ctx) {
     for(let i = Math.max(0, from); i < ohlc.length; i++){
       BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
     }
-    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again). One that reads the candles too, a coin's or a share's (`followsPrice`: a breakout is a close), follows both */
-    const run = ++liveRun, todo = list.filter(inst => inst.def.followsPrice ? !(DAY && inst.def.flow) : inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
+    /* an indicator of a coin's futures reads the contract's figures alone, not the candles: it follows those (derivApi.again). One that reads the candles too, a coin's or a share's (`followsPrice`: a breakout is a close), follows both; as a function it says from the figures it has whether the newest candle's price changes any */
+    const run = ++liveRun, todo = list.filter(inst => inst.def.followsPrice ? !(DAY && inst.def.flow) && (typeof inst.def.followsPrice !== 'function' || inst.def.followsPrice(inst.raw)) : inst.def.reg && !inst.def.reg.needs && !(DAY && dailyOnly(inst.def.reg)));
     if(todo.some(inst => inst.def.followsPrice && inst.def.flow)) (ctx as any).flowPricesMoved?.();
     const life = lifeId();
     const next = () => {
@@ -3332,7 +3332,7 @@ export function initIndicators(ctx: Ctx) {
     list: () => list.map(i => ({ uid:i.uid, def:i.def.id, params:{ ...i.params }, values:i.disp || i.vals,
       guides:(i.guideLines || []).map(([, pl]) => pl.options().price) })),
     /* every indicator of the chart as a reader of its figures needs it: whether it is seen (the eye open, its pane not folded), and the lines and columns drawn of it, candle by candle */
-    figures: () => list.map(i => ({ id:i.def.reg?.id ?? i.def.id, params:{ ...i.params }, title:i.def.title(i.params) as string, seen:drawn(i), zone:(i.def.reg?.zone ?? '') as string, unit:(i.def.reg?.unit ?? '') as string, say:(v: number) => String(i.def.format ? i.def.format(v) : v), pane:i.def.pane === 'sub' ? paneOfInst(i) : null,
+    figures: () => list.map(i => ({ id:i.def.reg?.id ?? i.def.id, params:{ ...i.params }, title:i.def.title(i.params) as string, seen:drawn(i), zone:(i.def.reg?.zone ?? '') as string, unit:(i.def.reg?.unit ?? '') as string, say:(v: number) => String(i.def.words ? i.def.words(i.params, v) : i.def.format ? i.def.format(v) : v), own:!!i.def.words /* its words are of what is drawn: a share drawn from its middle, a size drawn below zero */, pane:i.def.pane === 'sub' ? paneOfInst(i) : null,
       lines:(i.parts || []).filter((pt: any) => partShown(i, pt) && i.disp?.[pt.o.k] && !/^(marker|state|cells|blocks|strip)$/.test(pt.o.r)).map((pt: any) => ({ k:pt.o.k as string, label:(pt.o.label ?? '') as string, role:(pt.o.role ?? '') as string, color:(i.style.out[pt.o.k]?.color ?? '') as string, v:i.disp[pt.o.k] as (number | null)[] })) })),
     export: () => JSON.stringify(list.map(i => ({ def:i.def.id, params:i.params, style:i.style, on:i.on }))),
     import: json => { [...list].forEach(remove); restore(JSON.parse(json)); held = null; save() },
