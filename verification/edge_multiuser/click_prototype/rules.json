@@ -18,6 +18,20 @@
    "go_at": {
     "#termbtn": "terminal"
    }
+  },
+  "sector": {
+   "open": true,
+   "box": "Sign in to open Sector Analysis",
+   "box_at": [
+    "#datebtn",
+    "[data-pi]",
+    "#view [data-t]:not([role=tab])",
+    "[data-term]"
+   ],
+   "go_at": {
+    "#termbtn": "terminal"
+   },
+   "windows": true
   }
  },
  "free": {}

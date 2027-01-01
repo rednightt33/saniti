@@ -14,3 +14,5 @@ Not in the copy: intraday charts (5M to 4H) of a Free account, hover, phones, a 
 
 A page that is opened (`rules.json`, `"open": true`) runs for real instead of its still copy: `node real.cjs overview https://app.edgefinance.id <out.json>` takes its own script and a visitor's data from the site (nobody signs in),
 and `build.py` takes that file as its fourth argument. `box_at` lists what asks for the sign-in box (the user calls it PI), `go_at` what leads to another page; everything else answers as the page itself does. `open_overview.cjs` presses all of it by mouse.
+Sector Analysis also reads each sector's stocks, which a visitor is not given: `python3 sector_stocks.py <real_sector.json>` adds them from the database (read only). A choice of periods is known by what it holds (`data-pi`, player.html), and
+`"windows": true` makes every control of an expanded panel ask but the one that closes it. `open_sector.cjs` presses the five tabs and their panels by mouse.
