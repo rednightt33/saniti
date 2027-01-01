@@ -29150,7 +29150,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1961 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, on the branch, not deployed; tested by its author only)
+### M1973 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the form was refused twice at `conditions[0].set[1]`, and the person was told that SMA cannot be read like that.
 - **Verified root cause:** a filter of two lengths takes the fast one in `set` and the slow one in `second`. Both written in `set` ("period=20" and "period=50", or "second=50") are refused, with no way out (run again without the model; which of the two it wrote is not logged).

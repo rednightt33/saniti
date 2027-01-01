@@ -85055,19 +85055,19 @@
    "status": "waiting",
    "from": "fix",
    "errors": [
-    "M1961"
+    "M1973"
    ],
-   "key": "agent_20270101-five/M1961",
-   "finding_id": "M1961",
+   "key": "agent_20270101-five/M1973",
+   "finding_id": "M1973",
    "title": "Two lengths written in the settings",
    "finding": "\"TLKM sudah golden cross MA20 dan MA50 belum?\": not read, \"Yang belum bisa dibaca seperti itu: SMA\".",
    "fix_commits": [
     "982373115"
    ],
-   "fix_note": "ERRORS M1961",
+   "fix_note": "ERRORS M1973",
    "author_test": "By its author only: tests/unmet.test.ts, and three questions on the figures of 23 December.",
    "recheck_action": "Ten questions of two moving averages crossing (SMA and EMA, several pairs, one stock and a list): each is read, with the fast and the slow one in their places.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1961"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1973"
   },
   {
    "run": "agent_20261231-five",

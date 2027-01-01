@@ -4513,7 +4513,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-five/M1952` | A stretch counted back that the form left out | `241da741e`, `418c07d54` | beta | M1952 | 0 |
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | branch | M1952 | 0 |
 | `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | branch | M1960 | 0 |
-| `agent_20270101-five/M1961` | Two lengths written in the settings | `982373115` | branch | M1961 | 0 |
+| `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | branch | M1973 | 0 |
 | `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
 | `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
 | `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |
