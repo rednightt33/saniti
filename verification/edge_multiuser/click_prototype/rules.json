@@ -70,7 +70,6 @@
     ".gp-backdrop li",
     ".gp-backdrop [data-t]",
     ".veil",
-    ".st:has(.veil.sect) .st-pop",
     "#rpRail .rb:not([data-view=broker])",
     ".iw-ctl .seg button",
     ".iw-ctl select",
@@ -78,14 +77,21 @@
     ".ir-wctl .ir-g:not(.ir-push) select",
     "#invFilter",
     ".ea-mem",
-    ".nm",
+    ".cl-nm",
     "#invLegend",
     ".iw-chips",
     ".iw-t th[data-sk=b]",
-    ".iw-rm"
+    ".iw-rm",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
+    ".st[data-sec=acc] .st-pop"
    ],
    "free_at": [
-    ".fl-pop .fl-search"
+    ".fl-pop .fl-search",
+    ".fl-bytype-pop"
+   ],
+   "yet_at": [
+    ".btp-pop :is(button,label,[role=option],.btp-o)"
    ]
   },
   "corp_actions": {
@@ -338,21 +344,27 @@
     ".gp-backdrop li",
     ".gp-backdrop [data-t]",
     ".veil",
-    ".st:has(.veil.sect) .st-pop",
     "#rpRail .rb:not([data-view=broker])",
     ".iw-ctl .seg button",
     ".iw-ctl select",
     ".ir-wctl .ir-g:not(.ir-push) select",
     "#invFilter",
     ".ea-mem",
-    ".nm",
+    ".cl-nm",
     "#invLegend",
     ".iw-chips",
     ".iw-t th[data-sk=b]",
-    ".iw-rm"
+    ".iw-rm",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
+    ".st[data-sec=acc] .st-pop"
    ],
    "free_at": [
-    ".fl-pop .fl-search"
+    ".fl-pop .fl-search",
+    ".fl-bytype-pop"
+   ],
+   "yet_at": [
+    ".btp-pop :is(button,label,[role=option],.btp-o)"
    ]
   }
  }
