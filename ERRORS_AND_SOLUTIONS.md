@@ -29843,7 +29843,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Risk:** the days are fewer than before the first 20 candles of the data, for what came before them is not known. The engine and the page go together: an older page would read two events as of one day, so the page goes first.
 - **Test:** `tests/one-after.test.ts`: the user's two questions, each way the model may leave the order out, held against both conditions read by themselves and joined by hand; twelve questions in a row; the calculator, the test of the past, a coin; 200 random pairs candle by candle. It found one defect of its own making: "di atas SMA 9" and "di atas SMA 12" were taken for one condition.
 
-### M2034 — The check of the records red on `main` for 45 minutes: a ledger row named the session branch's commit, which `main` never holds (found 2027-01-01 in GitHub's checks of `d14cd2e81`; a records mistake, put right in `43b9a5fde` by another session)
+### M2035 — The check of the records red on `main` for 45 minutes: a ledger row named the session branch's commit, which `main` never holds (found 2027-01-01 in GitHub's checks of `d14cd2e81`; a records mistake, put right in `43b9a5fde` by another session)
 
 - **Symptom:** job `records`, `test_recheck_ledger.py` "fix commits not in git: ['ebe61bf52']", of the row `feature/UD1165`; green in the session.
 - **Root cause (verified):** this session sends its branch to `main` as one new commit. The row went with it and named the commit of the branch, which the branch's history holds and `main`'s does not; the test, run on the branch, could not see it.
