@@ -137,10 +137,13 @@ class Desk:
         return at(self.clock())
 
     async def alarms(self, trader):
-        """its alarms in force, each with `after`: the close from which on it has not been judged. A close before this process began may have passed while nobody looked"""
+        """its alarms in force, each with `after`: the close from which on it has not been judged. A close before this process began may have passed while nobody looked.
+        None of an AI that rests: nobody is called for it and it goes in nowhere, so nothing is judged for it (the user 2027-01-01: "Disable worker atas permintaan mereka untuk dibangunkan"). When it goes on, what came true meanwhile is no new signal (`signals`, not_new)"""
         async with self.pool.connection() as c:
             async def ask(statement, args):
                 return await (await c.execute(statement, args)).fetchall()
+            if (await self.one(c, 'SELECT paused FROM ai_trader.account WHERE trader = %s', trader) or {}).get('paused'):
+                return []
             mine = await alarms.standing(ask, trader)
             if mine and trader not in self.off_since:
                 r = await self.one(c, 'SELECT coalesce(judged_at, ticked_at) AS at FROM ai_trader.engine WHERE trader = %s', trader)
