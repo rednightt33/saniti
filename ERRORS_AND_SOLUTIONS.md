@@ -29681,6 +29681,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2064 — An AI could call good what EDGE does not pass, and the other way round: two places judged one thing by two measures (found 2027-01-02 in the user's question "apakah AI aware akan kriteria strategi yang di-launch?"; fixed in `bc8a47870`, on dev since 2027-01-01 20:39 UTC)
+
+- **Symptom:** the report of an AI's test judged a rule in percent, its launch was judged in R, and each AI wrote a script of its own for the way out of a trade, positions on top of each other and the dates.
+- **Root cause (verified in the code):** `cases.py` `measured` and `weak` read `average_net_pct`, `replayed.py` `proof` reads R. Percent does not see how far the stop was: 3% net with a stop of 2% is about +1.4R, with a stop of 5% about +0.6R. Nothing told an AI so before it tested.
+- **Class:** two places that judge the same thing by two measures; every AI, coin, timeframe and kind of strategy, and data that is added later.
+- **Solution (permanent):** one file, `app/edge_stat.py`, holds the costs, the interval and the least figures; the service imports them and an AI fetches the very same file to test with. `register_experiment` says how EDGE will judge, each figure taken from the code. A new test carries its average, its lower end and that of going in without the signal in R, and is judged by them; a test without them is refused with the way to the calculator. Tests of before stay in percent and say so.
+- **Covers:** unit, way out, costs, positions on top of each other, interval and least figures. **Not:** the code with which an AI reads its indicators, so the number of signals may differ a little (`count_entry` decides); funding, which EDGE's count does not hold either. On real candles eleven of twelve running rules were the same trade by trade, the twelfth 33 of 35 (its candles begin five days later); the verdict was the same in all twelve.
+- **Would not have helped:** a sentence in the prompt alone. It names a figure that goes stale, and leaves two scripts that count apart.
+- **Test:** `tests/test_stat.py` and `tests/walked.test.ts` on the same 38 cases; `tests/test_checks.py` (a test in R, one of before, one without).
+
 ### M2062 — A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S3, S4; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** with the liquidations of one hour missing, the row still said "184K ✓" of the hour before twenty minutes after the close. The signal of that hour could not come, and neither the page nor Telegram said so, because the five minutes after the hole had their figures.

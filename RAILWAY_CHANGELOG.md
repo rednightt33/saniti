@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the AIs test by EDGE's own measure, and a strategy its AI holds back says so with what it would have made (ERRORS M2064); `ai-gateway` `af41f0c3` on `bc8a47870`, `ai-trader-engine` `efcb5bdf` on `5fefc38ea`
+
+- **The user's go:** the plan approved on its screen ("/plan ok gas"), from "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai strategi tersebut pass atau tidak" and "AI menahan, tapi harus ada 2 hitungan ... harus di-remark bahwa strategi ini di hold oleh AI atau tidak". Times below in UTC, 1 January.
+- **Database first:** `20270102_100` and `20270102_110` (DATABASE_CHANGELOG.md).
+- **`ai-gateway` `af41f0c3`** (it was `24b401bf`), CLI upload of `bc8a47870`, 20:39 UTC SUCCESS, `/health` ok; no AI was at work. `register_experiment` tells how EDGE will judge the idea and gives its calculator (`/data/edge_stat.py`) and the 5-minute candles; a test is judged in R; `save_strategy` asks `held_because` where a rule passes and is not launched.
+- **`ai-trader-engine` `efcb5bdf`** (it was `b951e480`, for eight minutes `9fa9b8e4`), CLI upload of `5fefc38ea`, 20:47 UTC SUCCESS: `/v1/state` tells how each strategy stands and both counts, `/v1/replay` the signals of one that is not launched.
+- **The texts of Claude 2, 3, 8 and 9** (20:41 to 20:44 UTC; 65,107, 40,860, 43,067 and 43,067 bytes): each compared letter for letter with what was sent, and what stood there before with `main`, so that no edit of the user's was lost. "Tinjauan sekali" is gone: all four had written that it was done.
+- **Before it:** 145, 83 and 83 tests of the gateway and the engine, 13 of the indicator worker. **Read back on dev:** the two counts of the strategies of the four AIs equal a count straight from `ai_trader.signal` (one signal of `long_terjebak_tembus` belongs to another rule of an earlier version and is rightly left out).
+- **Not yet:** the page. Its picture goes to the user first. **Not touched:** asset-indicator-worker, edge-bff-live, the Terminal.
+- **Way back:** `24b401bf` and `b951e480`, and the texts of `main` before this; the new columns may stay empty.
+
 ## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: what the check round of the ten strategies found, put right (ERRORS M2051 to M2062); `asset-indicator-worker` `20eb853c` and `edge-bff` `29df7f4a`, both on `d52d681cb`
 
 - **The user's go:** "Ok, Once done, double check lagi, make sure the system intact, perbaikannya applied, dan tes. Jalankan checking to ensure that the system runs smoothly.", to "Boleh saya pasang perbaikannya ke beta: mesin penilai, lalu halaman?", asked with the minutes in which the added strategies are not judged and that alarms of the AI traders which read another coin wait for its candle too.
