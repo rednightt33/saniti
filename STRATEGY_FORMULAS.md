@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=eec83603a96da4ef99c2c9ac3dacd02e, asset-indicator-worker/src/setups.ts=b48565ca0435a982cef8332cf382d364, app/strategy_added.py+counted.py=4c77dff0fd9408217e49ec17a09059ef -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=eec83603a96da4ef99c2c9ac3dacd02e, asset-indicator-worker/src/setups.ts=9d9bb2e7faab654ed3cbc678db691835, app/strategy_added.py+counted.py=1cb4e5bbca1b6b4d72508df750a6e9b9 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -148,7 +148,7 @@ sinyalnya dikabari ke Telegram dan dibuka sebagai trade Paper di akun Setups. Ak
 
 **Versi dikunci.** Yang masuk tabel adalah satu versi. Kalau AI menulis versi baru, baris di Setups tetap memakai versi lama sampai user mengubahnya. Untuk memakai versi baru: minta strateginya dikeluarkan, lalu ditambahkan lagi.
 
-**Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6".
+**Kondisi yang digabung.** Sebagian strategi AI meminta beberapa hal terjadi di **satu candle yang sama**, dalam beberapa candle terakhir, lalu disusul pemicunya. Di tabel, kondisi seperti itu digambar sebagai satu kotak bersambung, dan di daftar bawah diberi judul "On one candle, in the last 6". Langkah yang hanya punya satu kondisi berjudul "In the last 6 candles". Kalau ada dua langkah berurutan, keduanya digambar terpisah, sebab yang kedua harus terjadi di candle sesudah yang pertama.
 Selebihnya "Active at the signal": harus benar bersama-sama saat candle tutup. Sinyal hanya di candle pertama saat semuanya benar. Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada.
 
 **How near dan Score** dihitung dengan cara yang sama seperti bagian 3 dan 4: dibandingkan dengan 30 hari terakhir koin itu sendiri. Di antara dua penutupan candle, baris menunjukkan keadaan seandainya candle yang sedang berjalan tutup di harga sekarang. Syarat yang saat ini benar tetapi candle-nya belum tutup diberi tanda ✓ di
@@ -174,7 +174,7 @@ daftar strategi menampilkan semuanya.
 
 **Pemicu dan penyaring.** Sebagian aturan ini membedakan dua hal. *Pemicu* adalah kejadiannya; *penyaring* hanya harus benar di candle yang sama. Sinyal keluar di candle saat pemicunya **mulai** benar, kalau saat itu semua penyaringnya benar. Kalau penyaringnya baru benar belakangan, tidak ada sinyal. **Contoh** (angka contoh): "RP Panik Sesaat"
 butuh harga di bawah pita bawah Keltner, RSI di bawah 40, dan likuidasi besar sebagai pemicu, lalu EDGE Stochastic di bawah −60 sebagai penyaring. Jam 10:00 ketiga pemicu benar tetapi Stochastic masih −55: tidak ada sinyal. Jam 11:00 Stochastic turun ke −62 dan pemicunya masih benar: tetap tidak ada sinyal, karena pemicunya sudah lewat. Tabel
-menulis **"Trigger passed, waits for a new one"**, di daftar syaratnya tertulis "Passed", dan kedekatannya dihitung 50%, sebab pemicunya harus berhenti dulu lalu mulai lagi.
+menulis **"Trigger passed, waits for a new one"**, di daftar syaratnya tertulis "Passed", dan kedekatannya dihitung 50%, sebab pemicunya harus berhenti dulu lalu mulai lagi. Kalau pemicu itu tadi sudah memberi sinyal, tabel menulis **"Signal already given, waits for a new trigger"**. Kalau angka salah satu pemicu tidak datang di sebuah candle, pemicunya dianggap masih seperti di candle sebelumnya, supaya tidak terlihat "mulai lagi" begitu angkanya kembali.
 
 **Dibandingkan dengan 300 candle.** "In its lowest 50% of the last 300 candles" berarti angka sekarang termasuk separuh terendah dari 300 candle terakhir. Syarat yang tidak menyebut jumlahnya memakai bawaan indikatornya, biasanya 100 candle.
 
@@ -242,7 +242,7 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
 | `app/strategy.py` | `eec83603a96da4ef99c2c9ac3dacd02e` |
-| `asset-indicator-worker/src/setups.ts` | `b48565ca0435a982cef8332cf382d364` |
-| `app/strategy_added.py+counted.py` | `4c77dff0fd9408217e49ec17a09059ef` |
+| `asset-indicator-worker/src/setups.ts` | `9d9bb2e7faab654ed3cbc678db691835` |
+| `app/strategy_added.py+counted.py` | `1cb4e5bbca1b6b4d72508df750a6e9b9` |
 
 <!-- strategy-live:end -->

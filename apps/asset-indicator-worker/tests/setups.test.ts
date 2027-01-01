@@ -89,6 +89,7 @@ test('a flag shown as the figure it is of is true at the same candles, either wa
 test('steps that follow each other are steps of their own, though each may be as long ago as the next (ERRORS M2022)', async () => {
   const { rows } = await S.exchange({ rules: OWN, trades: [], since: now - DAY }) as any, at = (id: string) => rows.find((r: any) => r.setup === id).conditions.map((c: any) => c.step ?? 0);
   assert.deepEqual([at('rp_3'), at('rp_5'), at('rp_7'), at('rp_10')], [[2, 1, 1, 0, 0], [2, 1, 0, 0], [2, 1, 0, 0], [1, 1, 1, 0]]);
+  const over = (id: string) => rows.find((r: any) => r.setup === id).conditions.map((c: any) => c.grp ?? ''); assert.deepEqual([over('rp_3').slice(0, 2), over('rp_7')[0]], [['In the last 3 candles', 'On one candle, in the last 3'], 'In the last 12 candles'], 'one condition alone is joined to nothing');
 });
 test('a step that was met by another of its alternatives is shown, drawn and stored with the figures of that one (ERRORS M2023)', async () => {
   const UO = { indicator: 'ultimate_osc', output: 'uo', compare: 'value', op: 'below', level: 48 }, r = rule('other', '1h', [px(null, 'above', { indicator: 'price', output: 'open' })], { setup: { within: 100, conditions: [{ ...fig('rsi', 'rsi', 'above', 99), or: [UO] }] } }), got = await S.exchange({ rules: [r], trades: [], since: now - 20 * DAY }) as any;
@@ -123,7 +124,7 @@ test('between two closes a row is read on the candle that runs: its price is the
   const from = now - 40 * DAY, r = OFTEN[2], ends = counted(r, from).at, five = s.room.coins.get(A)!.frames.get('5m')!.bars, x = (S as any).read(r, A, from), low = x.b.t.findIndex((t: number, i: number) => t > now - 20 * DAY && x.b.l[i] < Math.min(...x.b.l.slice(i - 12, i)) && !ends.some((e: number) => e > t && e <= t + 4 * 3600)); assert.ok(low > 0);
   for (const minutes of [5, 25, 55]) {
     const at = x.b.t[low] + 3600 + minutes * 60, k = five.t.indexOf(at - STEP), m = (S as any).moment(x, at), told = (S as any).told(x, m); assert.equal(m.price, five.c[k]); assert.equal(told.left, (x.b.t[low] + 7 * 3600) - at); assert.equal(told.stage, 1);
-    const [first, then] = told.conditions; assert.ok(first.met && first.grp === 'On one candle, in the last 6' && first.at === x.b.t[low] + 3600); assert.equal(then.met, false); assert.equal(then.needs, `over ${x.b.h[low].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+    const [first, then] = told.conditions; assert.ok(first.met && first.grp === 'In the last 6 candles' && first.at === x.b.t[low] + 3600); assert.equal(then.met, false); assert.equal(then.needs, `over ${x.b.h[low].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   }
 });
 test('an entry is told while its candle still runs, at the price it opened at, and is the one the count of the past takes (ERRORS M1928)', async () => {
