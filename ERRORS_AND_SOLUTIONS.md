@@ -29182,6 +29182,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-22):** the guard stood at the first touch instead of at the step that keeps something.
 - **Solution (permanent):** a rule may name what asks inside what is open (`yet_at` in `rules.json`): in Add stocks and Indicators one searches, adds and changes, Done and Save ask, and a window closed any other way leaves the list as it was. `open_watchlist.cjs` types, adds, drags and closes each way, 0 wrong.
 - **The same elsewhere:** the Terminal's Flow Timeline, its Broker list and EDGE algo (found by typing in every window it opens, mended the same day; `open_free.cjs`, `search`). **To look at in the next modules:** every other window whose field takes the cursor by itself.
+- **The other way round, found 2027-01-01 on the Screener:** the keys /, Alt+T and Alt+A opened Add indicator, which the mouse may not. A shortcut now asks when the button that shows it asks (`player.html`, every module). In the real build the guard stands at the action, not at the press.
 - **Lesson for new data:** none.
 
 ### M2018 — A press on an empty spot asked to sign in, on the click prototype and on the live site's sample pages (found by the user 2027-01-01; fixed in the prototype in `5e66e9705`; the sites still do it, EXEC UD1047)

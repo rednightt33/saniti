@@ -2,6 +2,8 @@
    found not named. A number, an eye and the sector stand for the stock (his choice of three). */
 (() => { document.head.insertAdjacentHTML('beforeend', `<style>#det,#res .srch,#res .wa>*{display:none!important} #g3{grid-template-columns:280px minmax(0,1fr)!important} #bar,#res{grid-column:2!important} #rsh .co{margin-left:auto}
   .tk-eye{display:block;cursor:pointer;min-width:0} .tk-eye b{display:flex;align-items:center;gap:6px;font-weight:600} .tk-eye svg{width:16px;height:16px;flex:none;color:var(--text-2,#666)} .tk-eye:hover svg{color:var(--text,#171717)} .tk-eye small{display:block;color:var(--text-2,#666);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>`);
+  // two keys no button shows: Alt+A is Alt+T, W keeps a stock of the row that holds the focus
+  addEventListener('keydown', e => { const b = document.querySelector('#head [data-a=add]') || [...document.querySelectorAll('#head button')].find(x => /Add indicator/.test(x.innerText)); if (b && (e.altKey && e.code === 'KeyA' || e.target.matches?.('tr[data-tk]') && e.key.toLowerCase() === 'w')) { e.stopImmediatePropagation(); parent.parent.pressed({ target: b, type: 'keydown', preventDefault: () => e.preventDefault(), stopImmediatePropagation: () => { } }) } }, true);
   const sector = new Map(Object.values(parent.parent.realOn('screener2').screens).flatMap(x => x.rows.map(r => [r.t, r.sector])));
   CLOSED.watch(Object.assign(() => { }, { now: () => { // a ready-made screen chosen shows its stocks at once: nobody here may press Screen now
     const go = document.querySelector('#head [data-a=now]:not([disabled])'); if (go && document.getElementById('stale')?.getClientRects().length) go.click();
