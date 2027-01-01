@@ -727,7 +727,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 29 | 0 | 28 | 1 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 33 | 0 | 31 | 0 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 34 | 0 | 31 | 1 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4494,7 +4494,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (33)
+### The new Screener, the AI Screener and the connector (lab) (34)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4523,7 +4523,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | beta | M1951 | 0 |
 | `agent_20261231-five/M1952` | A stretch counted back that the form left out | `241da741e`, `418c07d54` | beta | M1952 | 0 |
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
-| `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094` | beta | M1960 | 0 |
+| `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
+| `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | branch | M1973 | 0 |
 | `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
 | `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
 | `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |

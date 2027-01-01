@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-01 — AI Screener: two weeks held against each other, and two lengths of an average (EXEC UD1158; ERRORS M1960, its second half, and M1973); `screener-table-beta` `29b102be`
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang dua perbaikan ini ke mesin Screener beta setelah semua tesnya lolos?".
+- **Sync:** `main` moved to `61e2fb83b` (Trapped Buyers, another session) before the upload: merged, the ids renumbered, and tested again on the merged code (22 suites of the engine, the generated files 66, the documents). That session's engine `da9bdb4f` is held by this upload.
+- **`screener-table-beta` `29b102be`** (CLI upload of `ad992c773`; it was `da9bdb4f`) SUCCESS, listening 05:47:08 UTC with the table it had (`2026-12-30-96a2cc2dae63`). The beta's page stays on `61e2fb83b`, the live site (`f2f7c047d`) and its engine as they are. No migration, no variable.
+- **Read back with 4 questions to the model (US$ 0.023, 6 to 20 s):** BBRI's two weeks are told from −Rp 558 billion (16 Dec) to −Rp 280 billion (23 Dec), and in other words as the change of 5 days, +Rp 278 billion; TLKM's golden cross is read. ASII's EMA 20 against EMA 50 is said not to have crossed in 5 days, but the figure beside it is of the price against the EMA 20, not of the two averages.
+- **Five more, the user's own (US$ 0.015):** ERRORS M1974 to M1978, open.
+- **Way back:** `da9bdb4f`.
+
 ## 2027-01-01 — Trapped Buyers of a share: the chart, the alerts and the new Screener, with the nine findings of its code review (EXEC UD1157; ERRORS M1961 to M1972); `screener-table-beta` `da9bdb4f`, `edge-bff` `1c4cc1f5` and `alert-worker` `00e3916b`, on `61e2fb83b`
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang Trapped Buyers ke beta (Terminal, alert, dan Screener)?", with the output of a code review they ran beside it: its nine findings were checked in the code, all true, and fixed first.
@@ -15,7 +24,7 @@
 - **Sync:** `main` at `4b6ccf700`, held by the branch; nothing BUILDING or WAITING.
 - **`screener-table-beta` `7ed585aa`** (CLI upload of `6146b7ef3`; it was `ba09f1f0`) SUCCESS, listening 05:25:19 UTC with the table it had (`2026-12-30-21034480da8c`). The beta's page stays on `71ec45c3f`, the live site (`f2f7c047d`) and its engine as they are. No migration, no variable.
 - **Before it:** the engine's 33 suites, the generated files 66, the documents 29; three questions on the figures of 23 December, no model.
-- **Read back with 4 questions to the model (US$ 0.015, 16 to 33 s):** "apakah RSI BBCA di atas 70?" says it does not, with 57.9 and its chart; the note of BMRI is true now. **Not right yet, fixed on the branch:** the two weeks of BBRI, written by the model in another form this time, were told since January 2025 (M1960); "TLKM sudah golden cross MA20 dan MA50 belum?" was not read (M1961).
+- **Read back with 4 questions to the model (US$ 0.015, 16 to 33 s):** "apakah RSI BBCA di atas 70?" says it does not, with 57.9 and its chart; the note of BMRI is true now. **Not right yet, fixed on the branch:** the two weeks of BBRI, written by the model in another form this time, were told since January 2025 (M1960); "TLKM sudah golden cross MA20 dan MA50 belum?" was not read (M1973).
 - **Way back:** `ba09f1f0`.
 
 ## 2027-01-01 — AI Screener: what the question says is held in the form, and the nine findings of its review (EXEC UD1155; ERRORS M1952 to M1956); `screener-table-beta` `ba09f1f0` and `edge-bff` on `71ec45c3f`
