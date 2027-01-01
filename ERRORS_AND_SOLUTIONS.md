@@ -26021,7 +26021,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the sheets themselves: how near the worker stands to its cap without this is a matter of the coins (README "What it costs", at most 20).
 - **Lesson:** a service others depend on is tried at the most its new door lets in, on real data, before it is deployed: 15 rows had passed every test.
 
-### M1961 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `0582a1682`, on the branch, not deployed: a test alone)
+### M1961 — CI's Backtest page smoke was red on a slow machine: two steps measured the clock (found 2026-12-31 by CI, run 53023842520 of `691976974`; fixed in `61e2fb83b`, on `main`: a test alone)
 
 - **Symptom:** "slow catalog: the page is ready before it" and "reduced motion: the ring keeps its one speed" failed on `main`. The same tree had passed a minute before (`29d0decea`), and the repeat of the run passed.
 - **Root cause (verified: a browser made six times slower, `SMOKE_SLOW=6`, fails both steps, and the first fails already on a busy machine at full speed):** the first asked for the builder within 2 s of opening the page, the load of the page included; the second read the loading ring after the page had loaded, while the prices came 1.5 s after its script began.
@@ -29159,7 +29159,38 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1973 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, on the branch, not deployed; tested by its author only)
+### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.
+- **Verified root cause (code):** `exampleOf` (`explain.ts`) takes its example from the conditions or the rank of an earlier screen; a card of the calculator keeps its figure in `measure` and a card of one stock is passed over, so there is no example. `markOn` (`beside-chart.ts`) sends the periods of marked states alone (`isStates` leaves `alike` out), and the brokers of one stock are told over one stretch (`stretch`, `facts.ts`).
+- **General class:** what stands in the answer above is sent on for some kinds of answers and not for others: every pair of an answer's kind and a question after it.
+
+### M1977 — "EDGE tidak dapat menjawab": the reason the model gave is thrown away (found 2027-01-01 by the user, pictures 1 and 3; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "kapan 2 bulan terakhir BBCA ada pattern rising wedge" and "remark kondisi ... KZ Foreign membeli on weekly basis" got "Coba sebutkan indikator atau angkanya, misalnya RSI di bawah 30", which has nothing to do with them.
+- **Verified root cause (asked again on the beta):** the answer is `cannot` with the reason in `missing` ("Pola rising wedge hanya diketahui keadaannya di hari terakhir"), and the page shows `note` or `why` alone (`page.ts`). M1945 put its sentence on refused forms (`unread`), not on this path. That the days of past patterns are not in this data is true (EXEC UD1151, open); that nobody is told so is the defect.
+- **General class:** every `cannot` whose reason stands in `missing` alone. The model's words may be poor ("basis"), so the line is to be made by the program where the thing missing has a name in the dictionary.
+
+### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; OPEN, the fix asked in EXEC UD1159)
+
+- **Verified root cause (worked out again on the figures of 23 December, no model):** the calculator lays a figure that is itself of 20 days out by the week and takes the week's last day: −7.49, −10.2, −11.0, −5.10, +1.08, the very table of the picture. The sentence and the head "Week" say it is the week's own. Of 5 days it is −1.83 on 18 December.
+- **The other way round:** "on weekly basis" of a broker, written as weekly candles or as "1 week", is refused (`conditions[0].tf`, `set[2]`): broker data is by the day, and a week of it is 5 days, which the program could write itself.
+- **General class:** every figure of so many days laid out by a period of another length (week, month), and every period asked of data that is kept by the day.
+
+### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F": 8 days, where the three months hold 14; "... yang ketika dijumlah positif": 13, where they hold 32 of 65 days. What is listed is right; the two months before are not looked at, and the answer does not say so.
+- **Verified root cause (code and figures):** the chart reads no figure by whose clients and none of several brokers added up (`readOf` in `on-chart.ts` is null for them), so the answer falls back on `Screener.days`, which looks at 21 days, and the time asked for is not held against it. The daily sums of every broker by whose clients are there (`sumsByDay`).
+- **General class:** every answer about days that falls back to the 21: whose clients, several brokers, a place among stocks, a comparison with its own past.
+
+### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN, the fix asked in EXEC UD1159)
+
+- **Symptom:** "apakah KZ dan ZP sblmnya juga pernah net buy dalam seminggu?" was asked back which net buy, with "foreigners" and "biggest brokers" to choose from, and the answer named ZP alone.
+- **Verified root cause (run again without a model):** `meant` (`chat.ts`) takes the words "net buy" for an open word although the condition names its buyer, and `optionsOf` (`marks.ts`) writes each other choice anew with no broker and the usual length. Of the four choices three were of no broker; the one that was pressed did count KZ, but its label is the word and the indicator's name, without the broker (`statesFound`, `beside-marks.ts`).
+  Worse without "KZ dan ZP": a right form for "asing KZ beli bersih seminggu" (KZ, foreign clients, 5 days) came out as "Foreign net 1D".
+- **General class:** a right form bent by a rule of the program about what a word may mean: every open word (net buy, akumulasi, asing) beside a condition that names whose or how long.
+
+### M1973 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, in the engine `screener-table-beta` `29b102be`; tested by its author only)
 
 - **Symptom:** the form was refused twice at `conditions[0].set[1]`, and the person was told that SMA cannot be read like that.
 - **Verified root cause:** a filter of two lengths takes the fast one in `set` and the slow one in `second`. Both written in `set` ("period=20" and "period=50", or "second=50") are refused, with no way out (run again without the model; which of the two it wrote is not logged).
@@ -29167,77 +29198,77 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader of the form** (`apart` in `chat.ts`): two lengths in the settings are the fast and the slow one, however the second is named; three, or one that is no choice, are refused as before. PERMANENT.
 - **Tested on:** every filter of two lengths, in five spellings, against the right form.
 
-### M1972 — An empty Trapped Buyers said "nothing to measure here" where it lacked history (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1972 — An empty Trapped Buyers said "nothing to measure here" where it lacked history (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** "No value: nothing to measure here" on a monthly chart of 48 months, or a share listed 20 days ago.
 - **Root cause (verified in the code):** `flowIndicators.ts` estimates the need from settings named `window`, `baseline` and `recent`; this length is called `days` (Exhaustion's and Absorption's `usual_len` the same).
 - **Solution (permanent):** Where that estimate says enough, the need is asked of the formula itself (`historyNeed`), as the trade flow's is (M1407): "Needs 60 months of broker history (48 so far)".
 - **Test:** `derivatives_check.mjs` path 29, a monthly chart.
 
-### M1971 — The chat ignored where the person lets the full colour begin (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1971 — The chat ignored where the person lets the full colour begin (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** With "Full colour from" at 75 a day of 80 % is drawn in full red and not among the days the chat calls extreme.
 - **Root cause (verified in the code):** `apps/screener-table/src/states.ts` `limitsOf` gave 10 and 90 to every figure from 0 to 100, whatever its settings.
 - **Solution (permanent):** A figure from 0 to 100 with a setting `limit` takes its limits from it.
 - **Test:** `apps/screener-table/tests/marks.test.ts`.
 
-### M1970 — Trapped Buyers was counted again at every live price, for nothing (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1970 — Trapped Buyers was counted again at every live price, for nothing (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** On a daily chart of a large share the page stood still for 0.17 s (0.57 s at 250 days) about every 3 seconds while the market is open.
 - **Root cause (verified in the code):** `followsPrice: true` has the whole history counted again; the running day has no broker rows before its evening, so no value can change.
 - **Solution (permanent):** `followsPrice` may be a function of the figures: counted again only where the newest candle has broker rows. On weeks that is 30 ms for 1,000 days of 108 rows, on months 4 ms.
 - **Test:** `trapped.test.ts` (and that the price of a day without rows moves nothing).
 
-### M1969 — Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1969 — Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** After Show was changed the alert was told to mean something else and followed no later change of days.
 - **Root cause (verified in the code):** The setting `show` changes the drawing alone and did not say so (`drawn`), as Exhaustion's and Breakout's do.
 - **Solution (permanent):** `drawn: true` on it in `lab/shares/registry.json`.
 - **Test:** `apps/alert-worker/tests/shares.test.ts` (an alert keeps no `show`).
 
-### M1968 — Trapped Buyers waited for a file it does not read (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1968 — Trapped Buyers waited for a file it does not read (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** A share without HAKA/HAKI had no figure in the Screener and no alert, and an alert waited for that file where it came late; the chart drew the indicator all the while.
 - **Root cause (verified in the code):** `shared/own-bar.ts` `knownFrom`, `own-thread.ts` and `alert-worker` `contract.ts` took "a share's own indicator" to mean "reads the brokers and HAKA/HAKI".
 - **Solution (permanent):** The list says which read it (`needs`, `alertOutputs.ts` `needsTrade`), and only those wait: the group of a series in the Screener, the day it is told of, the files of an alert and its refusal follow from that.
 - **Test:** `own.test.ts` (a table built without the file), `shares.test.ts` (it rings once the brokers' file is there).
 
-### M1967 — The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1967 — The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** With the brokers `AK:F` "Domestic buyers at a loss" was offered, and could never ring.
 - **Root cause (verified in the code):** `reads()` looked at the row "Investor type", which a list of brokers with their kinds replaces (`exhaustion.ts` `chosen`).
 - **Solution (permanent):** The kinds read are those of such a list (`typedInvestors`).
 - **Test:** `shares.test.ts`.
 
-### M1966 — An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1966 — An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** Created as any other; the same settings are refused on Absorption.
 - **Root cause (verified in the code):** None of its five outputs had a `refusal`.
 - **Solution (permanent):** One rule for both (`unchosen`), on each of its outputs.
 - **Test:** `shares.test.ts`.
 
-### M1965 — The chat beside the chart told Trapped Buyers 50 points too low (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1965 — The chat beside the chart told Trapped Buyers 50 points too low (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** "Trapped Buyers −38" for 12 % at a loss.
 - **Root cause (verified in the code):** Its line is drawn from the middle (the percent less 50); `lab/chat/index.ts` `figureOf` printed the drawn number by the unit. The futures' "Buyers %" and "Long %", drawn the same way, were told wrong too.
 - **Solution (permanent):** An indicator with words of its own for what it draws (`words`) says its figures itself.
 - **Test:** `trapped.test.ts`, `derivatives_check.mjs` path 29 (what the chat is handed against the pane).
 
-### M1964 — After a small rights issue or bonus the Screener told nearly every buyer at a loss (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `4271ab789`, on the branch, not deployed, tested by its author only)
+### M1964 — After a small rights issue or bonus the Screener told nearly every buyer at a loss (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** On made-up days with a factor of 1.05 in the window: 99.7 % in the Screener, 11.4 % right.
 - **Root cause (verified in the code):** The Screener's calculator read the brokers' lots as traded; the chart and the alerts put them on the price's basis by the publisher's factors. The formula's own guess sees a step from 10 % on.
 - **Solution (permanent):** The factors of all stocks stand in the profit-and-loss file the Screener reads already (`broker_pnl-meta`, `basis`): `page-pnl.ts` `lotSteps`, applied in `own-thread.ts`; the lots and that are part of the name of a stored figure. Not covered: a round without that file falls back on the guess, so a step under 10 % is not seen until the next round.
 - **Test:** `own.test.ts` (a table with a factor of 0.95 against the formula on scaled lots).
 
-### M1963 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1157; a test alone, fixed in `f3d820395`, on the branch, tested by its author only)
+### M1963 — The Screener's service test failed on a quick machine: all its questions were one person's (found 2026-12-31 by the agent, running the suite for EXEC UD1157; a test alone, fixed in `61e2fb83b`, on `main`, tested by its author only)
 
 - **Symptom:** `apps/screener-table/tests/service.test.ts` "the prices since the first day are kept beside the table" ended with RATE_LIMITED "Too many questions in a short time" in two runs of four; the same tree passed it in the others, and so did `main`.
 - **Root cause (verified in the code and by the runs):** a call that names nobody is asked by "shared", and one person may spend 3,000 units in 10 seconds (`server.ts` `OWNER_BUDGET`, `OWNER_WINDOW_MS`); a test over the years costs 600. How many fall in one window depends on the machine.
 - **Class:** KS-29, a test that holds the service to a time of the machine (M1961 is another).
 - **Solution (permanent):** each question of the test that names nobody is another person's. The limit keeps the test of its own, which names its person.
 
-### M1962 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1157; fixed in `8c43b56ab`, on the branch, not deployed, tested by its author only)
+### M1962 — A share of money at a loss was written "+98%" in the Screener's table (found 2026-12-31 by the agent, on a picture of its own build of EXEC UD1157; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** the column "Trapped" of the new Screener said "+55.9%" for 55.9% of the money at a loss: read as a gain. The same plus stood before every percent of the page: "Brokers at a loss +50.0%", "Net buying days +60.0%", ATR and band widths.
 - **Root cause (verified in the code):** `apps/edge-bff/screener2/src/page.ts` `FMT` writes every percent as a change (`pct_signed`); nothing told the page which percents can be below nothing. The tables of the AI answers already derive it from their figures (`free.ts` `figure`).
@@ -29245,7 +29276,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the answer names the conditions whose percent no stock of the table has below nothing (`screen.ts` `unsigned`, `Answer.flat`), judged on the column itself with the settings the person chose, from 20 stocks with a figure on; the page writes those without a plus. A change over days and a figure less another keep their sign.
 - **Covers:** every percent of the catalog, a new one without a word more. Not covered: an answer of fewer than 20 known figures keeps the plus.
 - **Test:** `apps/screener-table/tests/table.test.ts` ("the Radar, the lists and the notes come from their files"); the page looked at in the browser with a figure that is never below nothing.
-### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; its second half in `982373115`, on the branch, not deployed; tested by its author only)
+### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; its second half in `982373115`, in the engine `29b102be`; tested by its author only)
 
 - **Symptom:** the answer was a screen of BBRI alone with two conditions (this week above the week before; this week above 0), and "0 stocks". Neither week's figure was told.
 - **Verified root cause:** the model wrote a comparison of one named stock as a filter and added "above 0" by itself. Foreigners had sold Rp 280 billion net, after Rp 558 billion the week before, so the added condition did not hold. The program had no rule for a list asked of named stocks alone that holds none of them, and showed it empty.
