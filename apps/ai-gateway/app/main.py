@@ -15,6 +15,7 @@ import sys
 import time
 from contextvars import ContextVar
 from datetime import date
+from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -28,7 +29,7 @@ from .door import Door, trader_of_request
 from .links import FREE, Links
 from .replayed import begins
 from .store import Store
-from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, WAIT_PATH, WAIT_S, build, report_csv
+from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, STAT_PATH, WAIT_PATH, WAIT_S, build, report_csv
 from .worker import Unavailable, Worker
 
 here: ContextVar[str] = ContextVar('here', default='')
@@ -155,6 +156,12 @@ def create_app(settings=None, store=None, worker=None):
         said = await server.by_figures(trader, int(q['call']), int(q['experiment']), bytes(body))
         return Response(said + '\n', media_type='text/plain', headers={'cache-control': 'no-store'}), len(body)
 
+    stat = (Path(__file__).parent / 'edge_stat.py').read_bytes()
+
+    async def calculator(trader, request, q):
+        """what EDGE judges a rule with, for the tests of an AI: the very file this service counts with"""
+        return Response(stat, media_type='text/x-python', headers={'cache-control': 'no-store'}), len(stat)
+
     async def file(trader, request, q):
         if 'sig' not in q:                                  # its name and what it is were checked when the address was made
             raise Refused('keep_file gives the address to send a file to, read_journal the one to fetch it from.')
@@ -188,5 +195,5 @@ def create_app(settings=None, store=None, worker=None):
         await worker.close()
 
     logging.basicConfig(stream=sys.stdout, level=logging.WARNING)
-    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Route(FIGURES_PATH, data('figures.json', figures), methods=['PUT']), Mount('/', mcp)], lifespan=lifespan)
+    app = Starlette(routes=[Route('/health', health), Route('/data/history.csv', data('history.csv', history)), Route(REPORT_PATH, data('report.csv', report)), Route(WAIT_PATH, data('wait', wait)), Route(FILE_PATH, data('file', file), methods=['GET', 'PUT']), Route(FIGURES_PATH, data('figures.json', figures), methods=['PUT']), Route(STAT_PATH, data('edge_stat.py', calculator)), Mount('/', mcp)], lifespan=lifespan)
     return Door(Here(app), s.traders, links=links)

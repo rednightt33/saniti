@@ -179,7 +179,7 @@ def full_journal():
     s = lambda i, status: {'strategy_id': i, 'name': f'idea_{i}', 'version': 1, 'status': status, 'rules': 'r' * 6000, 'reason': 'w' * 2000, 'created_at': t, 'trades': list(range(20)), 'hold_hours': 48, 'entry': None, 'launched': False}      # noqa: E731
     d = {'decision_id': 1, 'created_at': t, 'action': 'open', 'side': 'long', 'ticker': 'CRYPTO:BTC', 'name': 'idea_1', 'version': 1, 'price': 100., 'stop': 95., 'target': None, 'risk_pct': 1., 'reasons': 'x' * 4000, 'words': 'Goes in at the open.', 'by_rule': None, 'ended_by_rule': None,
          'status': 'closed', 'entry': 100., 'entry_at': t, 'exit': 95., 'ended_by': 'stop', 'result_usd': -101.5, 'result_r': -1.015}
-    e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average': -10.55}] * 12}
+    e = {'experiment_id': 1, 'created_at': t, 'hypothesis': 'h' * 2000, 'rules': 'r' * 4000, 'tickers': ['CRYPTO:BTC'] * 11, 'timeframe': '1h', 'verdict': 'rejected', 'trades': 5, 'win_rate_pct': 1., 'average_net_pct': 1., 'note': 'n' * 4000, 'holds': 0, 'pairs': 132, 'by_name': [{'rule': 'x' * 40, 'trades': 9999, 'average_net_pct': -10.55, 'average_r': 99.99}] * 12}
     h = {'created_at': t, 'saw': 's' * 4000, 'positions': 'p' * 2500, 'waiting_for': 'w' * 2000, 'ruled_out': 'o' * 2000, 'watch': [{'ticker': 'CRYPTO:BTC', 'timeframe': '1h', 'indicator': 'rsi', 'output': 'rsi', 'v': 1., 'pct': 2}] * 12}
     more = {'handoffs': [h] * 6, 'owner': [{'at': t, 'text': 'm' * 1000}] * 10, 'talk': [{'at': t, 'by': 'owner', 'words': 'w' * 4000, 'talk_id': 1}] * 12, 'files': [{'created_at': t, 'name': 'n' * 80, 'about': 'a' * 300, 'size': 9}] * 50}
     j = {**more, 'strategies': [s(i, 'active' if i % 3 else 'retired') for i in range(300)], 'counts': {'all': 50, 'finished': 50, 'supported': 0}, 'experiments': [e] * 50, 'decisions': [d] * 50, 'notes': [{'note_id': 1, 'created_at': t, 'kind': 'lesson', 'ticker': None, 'text': 'n' * 4000}] * 50}
@@ -268,8 +268,8 @@ def test_what_the_task_says_is_what_the_gateway_does():
     comma = lambda v: f'{v:g}'.replace('.', ',')  # noqa: E731
     from app.checks import FEE_PCT
     for words in (f'Risk Reward minimal {comma(LEAST_REWARD)}:', f'sekurangnya {comma(LEAST_REWARD)} kali jarak stop', f'Risiko paling banyak {comma(s.max_risk_pct)}% dari saldo per trade', f'Stop minimal {comma(2 * FEE_PCT)}% dari harga', f'Candle paling panjang {s.longest[:-1]} jam',
-                  'adalah dua nomor di SYARAT WAJIB STRATEGI BARU', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
-                  'Kendala sistem', f'bersama-sama {comma(2 * FEE_PCT)}%'):
+                  'hitungan EDGE (count_entry), koin per koin, dalam R dan bukan persen', f'dengan stop 2% adalah +{comma(round(3 / (2 + 2 * FEE_PCT), 1))}R, dengan stop 5% hanya +{comma(round(3 / (5 + 2 * FEE_PCT), 1))}R', 'jangan membelahnya', 'isi by_rule saat menutup', 'hold_hours', 'Isi entry saat save_strategy', 'NOT LAUNCHED', '(ALMOST)', f'tidak lebih dari {comma(s.max_risk_pct)}% saldo', 'catat dengan pass_signals',
+                  'Kendala sistem'):
         assert words in said, words
     from app.replayed import LEAST_ABOVE, LEAST_CI
     least = ' '.join((Path(__file__).parents[1] / 'task' / 'proof.md').read_text().split())

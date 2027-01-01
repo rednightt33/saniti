@@ -36,8 +36,6 @@ SHORT = {2: [('Titik awal dari data EDGE (24.173 sinyal semua AI, dihitung 30 De
              (' Beberapa indikator sekeluarga adalah satu bukti.', ''),
              (' Beri mereka daftar ini, supaya tahu siapa yang bisa ditanya:', ' Beri mereka daftar ini:')]}
 MOST_BYTES = 65536                                          # of a text a scheduled task takes: a longer one is refused (2026-12-31, claude-2 with 65,700)
-# who is asked to look once more at what it had held back by conditions of its own (the user 2027-01-01, "ok A"). TEMPORARY: taken out, with once.md, when each has noted that it is done
-ONCE = (2, 3, 8, 9)
 ALONE = 5                                                  # 1 to 5 work alone; 6 to 10 must divide their research among sub-agents (the user 2026-12-29). Three Seekers in every call of 2 to 4 and 6 to 10 were tried for five hours on 2026-12-31 and taken back ("kita kembalikan ke sebelumnya ... dari sisi how to assign sub agents"): EXEC-AI-TRADER
 
 
@@ -59,7 +57,7 @@ def text(n):
             # the user 2026-12-31: "Oke, wajib lah untuk statistician", of all but those of FREE, who weigh by themselves
             .replace('{weigher}', ':' if n in FREE else ' dengan Statistician. Ini wajib, sebelum meluncurkan aturan apa pun dan sebelum membuka posisi sendiri:').replace('{must}', 'BOLEH DIPAKAI, BOLEH TIDAK' if n in FREE else 'WAJIB SEBELUM MELUNCURKAN DAN SEBELUM MASUK SENDIRI').replace('{except}', '' if n in FREE else ', kecuali Statistician').replace('{weighs}', 'myself, atau statistician bila Anda memakainya' if n in FREE else 'statistician')
             .replace('{extreme}', '' if n in FREE else part('extreme') + '\n').replace('{alone}', '' if n in FREE else ' Yang wajib hanya satu kondisi ekstrem dari derivatif (syarat nomor 9).')
-            .replace('{roles}', part('subagents') + '\n\n' if n > ALONE else '').replace('{once}', part('once') + '\n\n' if n in ONCE else '')
+            .replace('{roles}', part('subagents') + '\n\n' if n > ALONE else '')
             .replace('168 jam', f'{MOST_HOURS.get(n, 168)} jam').replace('(7 hari)', f'({MOST_HOURS.get(n, 168) // 24} hari)'))
 
 
