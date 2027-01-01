@@ -87332,6 +87332,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/UD1165",
+   "finding_id": "UD1165",
+   "title": "EDGE Price Structure V3: each broken level says Held or Failed, a ring where it was retested",
+   "errors": [],
+   "finding": "Check what EXEC UD1165 says: every broken level in view has one word, Held or Failed, and no other; a ring where the price came back to the level, a dot where it did not; no word while the break is less than \"Held after\" candles old; a word never lies on a candle, another word, the legend or the price's own name tag, on a computer and a phone, on live prices too; \"Broken levels\" Held and Off take the words with them; the formula, the alerts and the Screener unchanged.",
+   "fix_note": "EXEC UD1165",
+   "author_test": "By its author only: `tests/calc/alpha_price_structure_v3.test.ts`, `derivatives_check.mjs` path 30, a stand-in of live prices (BBRI, 15 minutes, 1 hour and daily, 1440 and 390 px), and the real candles of RAYUSDT.",
+   "recheck_action": "Open V3 on a coin of 5 minutes and a share of a day; read each level against its candles; drag, zoom and turn a phone.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1165",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-BREAKOUT-ABSORB",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "ebe61bf52"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "errors/M2013",
    "finding_id": "M2013",
    "title": "The AI Screener's instructions taught one thing twice and differently",
