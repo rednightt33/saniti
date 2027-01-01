@@ -31,7 +31,8 @@
    "go_at": {
     "#termbtn": "terminal"
    },
-   "windows": true
+   "windows": true,
+   "after": true
   },
   "watchlist": {
    "open": true,
@@ -287,7 +288,8 @@
    "windows": true,
    "free_at": [
     ".xw [data-pi]"
-   ]
+   ],
+   "after": true
   },
   "terminal": {
    "open": true,
