@@ -32361,8 +32361,23 @@ them, so also the percentile among 300 candles for A, B and G, an exception to t
 | The row: a flag of a price indicator is shown as the figure it is of ("SMI −32, needs under −40", not "yes, needs yes"), the nearest of alternatives, a trigger that has passed | `src/setups.ts` (`figured`, `passed`), `setup-words.ts` |
 | The page: "Private research (10)", its version and remark, "Trigger passed"; the search beside the strategies, over them where the panel is under 666 px, in a row of its own on a phone | `apps/edge-bff/strategy_monitor/src`, `index.html`; mock-up `verification/strategy_monitor/mockup/v14/pack.mjs`, agreed 2027-01-01 with the search moved |
 | The door for a strategy from a file: a number stands for one rule for good, each is counted by EDGE before it stands there, 1% risk, one trade of each strategy; no row of a rule the running engine does not know whole (ERRORS M2018) | migration `20270101_120_edge_bff_strategy_own.sql` (`rp_`, `remark`), `apps/edge-bff/app/strategy_added.py` (`own`, `add_own`, `unfit`), `scripts/strategy/ai_strategy_job.py` (`SHOW_OWN`, `ADD_OWN`) |
-| On the real market | `verification/strategy_monitor/rp/real_check.py` (reads only) |
+| On the real market (2027-01-01 16:13 to 16:50 UTC, reads only, `verification/strategy_monitor/rp/real_check.py`) | 589 different conditions of the AI traders' rules, alarms and points: none refused. 25 rows judged without an error: 2.3 s the first time (15 rows 1.9 s), then 71 ms an answer in the middle (30 ms), the process at 328 MB at the most (377 with 15). EDGE's own count, below. The limits over the last 56 days, 29 rows: 46 trades of the ten, two signals of the AI traders' rows left out for the six open trades, seven open at the most without that limit, 9% at risk at the most (8% without the ten) |
 | The deploy, in this order | migration, asset-indicator-worker, edge-bff, the ten rows, read back. Way back: REMOVE the `rp_` rows, then the versions before; an open trade is followed to its end |
+
+EDGE's count on its own candles, after costs (since 2026-01-13, J since 2026-08-04), what the page shows once they stand there; the packages' own: 20, 32, 41, 20, 29, 27, 46, 68, 26 and 20 trades.
+
+| | Trades | Won | Avg win | Avg loss | A trade | 95% range | Profit factor | |
+|---|---|---|---|---|---|---|---|---|
+| A Dorongan Habis | 20 | 65% | +2.83% | −1.44% | +1.34% | 0.24 to 2.44 | 3.65 | Strong |
+| B Volatil Rendah | 33 | 70% | +3.88% | −3.52% | +1.64% | 0.27 to 3.00 | 2.54 | Strong |
+| C Saat BTC Kuat | 41 | 61% | +3.25% | −3.05% | +0.79% | −0.41 to 1.99 | 1.67 | Enough |
+| D Panik Sesaat | 20 | 75% | +5.72% | −4.57% | +3.15% | 0.74 to 5.56 | 3.75 | Strong |
+| E RSI Bangkit | 29 | 66% | +4.05% | −3.61% | +1.41% | −0.17 to 2.98 | 2.13 | Enough |
+| F Masuk Kembali | 27 | 63% | +4.44% | −3.08% | +1.65% | −0.04 to 3.35 | 2.45 | Enough |
+| G Hijau Sapu | 46 | 41% | +11.88% | −3.74% | +2.71% | −0.16 to 5.58 | 2.24 | Enough |
+| H Pantul Cepat | 67 | 37% | +4.50% | −1.70% | +0.61% | −0.20 to 1.43 | 1.58 | Enough |
+| J Jual Habis | 25 | 68% | +3.18% | −1.79% | +1.59% | 0.23 to 2.95 | 3.78 | Strong |
+| K Dua Sisi Sapu | 20 | 60% | +8.70% | −2.71% | +4.14% | 1.02 to 7.26 | 4.82 | Strong |
 
 ### Syarat yang harus aktif di samping yang berurutan, dan tabel sinyal baru (UD990, UD991, 2026-12-28): di beta (`7b18d5411`), sudah dicek lima pemeriksa
 
