@@ -3,7 +3,7 @@
    failed, and that the price came back to the level (the retest), is said on the candle on which it is known, never before. One rule for a coin (its supports: app/lab/deriv/formulas.ts), a share
    (app/lab/shares/breakout.ts) and a price structure without supports, of the prices alone. */
 import { F, type Params } from './indicators';
-import { swingsV2 } from './edgeIndicators';
+import { swingsV2, type SwingV2 } from './edgeIndicators';
 
 type Col = (number | null)[];
 /** from how many supports (signs) a breakout (exhaustion) is strong */
@@ -20,9 +20,11 @@ export const BREAK_OUTS = ['bar', 'up', 'lo', 'r0', 'r1', 'r2', 'r3', 'r4', 'dot
 export const byStructure = (p: Params): boolean => String(p.level_by).startsWith('V2');
 /** where a breakout is found: on candle i, to which side, at which level and from which candle that level comes; and the levels a later candle would have to close beyond */
 interface Source { start: number; at(i: number): [1 | -1, number, number] | null; next(i: number): [number | null, number | null, number | null, number | null] }
-function structure(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>, p: Params): Source {
-  const n = C.length, its = { smi_k_length:count(p.smi_k_length, 14, 1), smi_d_length:count(p.smi_d_length, 5, 1), smi_ema_length:count(p.smi_ema_length, 5, 1), smi_threshold:+p.smi_threshold, one_signal_per_level:p.one_signal_per_level !== false }, o = (F as any).alpha_price_structure_v2({ O:C, H, L, C, V:C }, its) as Record<string, Col>;
-  const { swings } = swingsV2({ H, L, C } as never, its), highs = swings.filter(s => s.high).map(s => s.i), lows = swings.filter(s => !s.high).map(s => s.i); let h = 0, l = 0;
+/** what Price Structure V2 says of these candles with these settings, where the caller has read it already */
+export interface Read { out: Record<string, Col>; swings: SwingV2[] }
+function structure(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>, p: Params, read?: Read): Source {
+  const n = C.length, its = { smi_k_length:count(p.smi_k_length, 14, 1), smi_d_length:count(p.smi_d_length, 5, 1), smi_ema_length:count(p.smi_ema_length, 5, 1), smi_threshold:+p.smi_threshold, one_signal_per_level:p.one_signal_per_level !== false }, o = read?.out ?? (F as any).alpha_price_structure_v2({ O:C, H, L, C, V:C }, its) as Record<string, Col>;
+  const swings = read?.swings ?? swingsV2({ H, L, C } as never, its).swings, highs = swings.filter(s => s.high).map(s => s.i), lows = swings.filter(s => !s.high).map(s => s.i); let h = 0, l = 0;
   const next: [number | null, number | null, number | null, number | null][] = [], from: [number, number][] = [], open = [false, false], once = p.one_signal_per_level !== false; let a = -1, b = -1;
   for (let i = 0; i < n; i++) {
     if (once && o.break_high[i] === 1) open[0] = false; if (once && o.break_low[i] === 1) open[1] = false;
@@ -42,14 +44,14 @@ function range(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>,
   const memo = new Map<number, [number, number]>(), edge = (t: number): [number, number] => { const had = memo.get(t); if (had) return had; let a = t - len + 1, b = a; for (let j = a + 1; j <= t; j++) { if (H[j] >= H[a]) a = j; if (L[j] <= L[b]) b = j } memo.set(t, [a, b]); return [a, b] };
   return { start:len, at:i => { const [a, b] = edge(i - 1); return C[i] > H[a] ? [1, H[a], a] : C[i] < L[b] ? [-1, L[b], b] : null }, next:i => { const [a, b] = edge(i); return [H[a], a, L[b], b] } };
 }
-export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>, p: Params, supports: readonly Support[], keys: readonly string[] = BREAK_ON, /** funding crowded to the side of the breakout: said beside the score, never counted */ crowded?: Support): Record<string, Col> {
+export function breakout(C: ArrayLike<number>, H: ArrayLike<number>, L: ArrayLike<number>, p: Params, supports: readonly Support[], keys: readonly string[] = BREAK_ON, /** funding crowded to the side of the breakout: said beside the score, never counted */ crowded?: Support, read?: Read): Record<string, Col> {
   const n = C.length, out: Record<string, Col> = Object.fromEntries(BREAK_OUTS.map(k => [k, new Array(n).fill(null)])), len = count(p.len, 20, 2), hold = count(p.hold, 5, 1), mark = markOf(p), on = keys.map(k => p[k] !== false), rows = String(p.show).toLowerCase() === 'signs', atr = atr14(C, H, L);
   /** how the breakouts before it ended, the strong ones and the others: [held, all], only those that had ended by then */
   const record: [number, number][] = [[0, 0], [0, 0]]; let rec = [0, 0];
   /** strong (1) or not (0); -1: supports that cannot be told decide it, and it stands in neither count (ERRORS M1841: most "weak" ones of a share were of years without HAKA/HAKI) */
   const kind = (b: { q: number; miss: number }): number => { if (b.q >= mark) return 1; let m = b.q; for (let x = b.miss; x; x &= x - 1) m++; return m < mark ? 0 : -1 };
   const settle = (b: { q: number; miss: number }, held: boolean) => { const r = record[kind(b)]; if (r) { r[1]++; if (held) r[0]++ } };
-  const v2 = byStructure(p), src = v2 ? structure(C, H, L, p) : range(C, H, L, len);
+  const v2 = byStructure(p), src = v2 ? structure(C, H, L, p, read) : range(C, H, L, len);
   let now: { i: number; s: 1 | -1; at: number; from: number; q: number; bits: number; miss: number; far: number } | null = null; const last = { 1:-Infinity, [-1]:-Infinity } as Record<number, number>;
   /* the retest of the last breakout: once the price had left the level, the first candle that comes back to it and closes on the breakout's side held it; one that closes back inside lost it */
   let hot = -1;

@@ -3,7 +3,7 @@
 
    An output is known on its candle; what is drawn on an earlier one (a swing's name, a level from its swing on) is the drawing's alone and no output. */
 import { DEFAULTS, DRAWINGS, F, SAYS, def, pineGt, unitOf, type Bars, type Params, type Series } from '../calc/indicators';
-import { swingsV2 } from '../calc/edgeIndicators';
+import { swingsV2, type SwingV2 } from '../calc/edgeIndicators';
 import { BREAKOUT, breakout, endedAt, levelsOf, retestAt } from '../calc/breakoutRule';
 
 const KEY = 'alpha_price_structure_v3', V2 = 'alpha_price_structure_v2';
@@ -11,14 +11,16 @@ const KEY = 'alpha_price_structure_v3', V2 = 'alpha_price_structure_v2';
 const DRAWN = { words:'HH / HL', line:true, next:true, level:'All', retest:true };
 DEFAULTS[KEY] = { hold:5, retest_within:20, ...DEFAULTS[V2] };
 const OUTS = ['break_high', 'break_low', 'held_high', 'held_low', 'failed_high', 'failed_low', 'retest_high', 'retest_low', 'confirmed_high', 'confirmed_low', 'swing_high', 'swing_low', 'high_unbroken', 'low_unbroken', 'high_class', 'low_class', 'structure'];
+/** V2's own answer for these candles, its settings taken out of p */
+const v2Of = (B: { C: ArrayLike<number> }, p: Params) => F[V2]({ ...B } as unknown as Bars, Object.fromEntries(Object.keys(DEFAULTS[V2]).map(k => [k, p[k]])) as Params) as Record<string, Series>;
 /** the Breakout's run over V2's levels, without supports */
-const runOf = (B: { C: ArrayLike<number>; H: ArrayLike<number>; L: ArrayLike<number> }, p: Params) => breakout(B.C, B.H, B.L, { ...BREAKOUT, smi_k_length:p.smi_k_length, smi_d_length:p.smi_d_length, smi_ema_length:p.smi_ema_length, smi_threshold:p.smi_threshold, one_signal_per_level:p.one_signal_per_level, hold:p.hold, retest_within:p.retest_within,
-  level_by:'V2 Structure', show:'Score', marks:'All', mark:1, retest:true }, []) as unknown as Record<string, Series>;
+const runOf = (B: { C: ArrayLike<number>; H: ArrayLike<number>; L: ArrayLike<number> }, p: Params, out: Record<string, Series>, swings: SwingV2[]) => breakout(B.C, B.H, B.L, { ...BREAKOUT, smi_k_length:p.smi_k_length, smi_d_length:p.smi_d_length, smi_ema_length:p.smi_ema_length, smi_threshold:p.smi_threshold, one_signal_per_level:p.one_signal_per_level, hold:p.hold, retest_within:p.retest_within,
+  level_by:'V2 Structure', show:'Score', marks:'All', mark:1, retest:true }, [], undefined, undefined, { out, swings }) as unknown as Record<string, Series>;
 /** a swing higher than the one before it on its side, by V2's own comparison of prices */
 const higher = (v: number, before: number): boolean => pineGt(v, before, unitOf(v));
 
 F[KEY] = def(KEY, OUTS, () => 'HLC', (B, p) => {
-  const s = F[V2]({ ...B } as unknown as Bars, { smi_k_length:p.smi_k_length, smi_d_length:p.smi_d_length, smi_ema_length:p.smi_ema_length, smi_threshold:p.smi_threshold, one_signal_per_level:p.one_signal_per_level }) as Record<string, Series>, o = runOf(B, p), n = B.N;
+  const s = v2Of(B, p), o = runOf(B, p, s, swingsV2(B as unknown as Bars, p).swings), n = B.N;
   const out: Record<string, Series> = Object.fromEntries(OUTS.map(k => [k, s[k] ?? new Array(n).fill(null)])), flag = (k: string, f: (i: number) => boolean) => { for (let i = 0; i < n; i++) out[k][i] = s.break_high[i] === null ? null : +f(i) };
   for (const [side, k] of [[1, 'high'], [-1, 'low']] as const) { flag(`held_${k}`, i => endedAt(o, i, side, 1)); flag(`failed_${k}`, i => endedAt(o, i, side, -1)); flag(`retest_${k}`, i => retestAt(o, i, side)) }
   /* 2 bullish (the last high higher, the last low higher), 0 bearish (both lower), 1 mixed: from the second swing of each side on */
@@ -35,7 +37,7 @@ DRAWINGS[KEY] = (B: Bars, p0: Params) => {
   const p = { ...DEFAULTS[KEY], ...DRAWN, ...p0 } as any, { swings:all, forming } = swingsV2(B, p), last: Record<string, number | undefined> = {};
   const named = (x: { i: number; price: number; high: boolean }, open = false) => { const k = String(x.high), before = last[k]; if (!open) last[k] = x.price; return { ...x, up:before === undefined ? null : higher(x.price, before), ...(open ? { open } : {}) } };
   const swings = all.map(x => named(x)); if (forming) swings.push(named(forming, true));
-  const raw = runOf(B as never, p) as Record<string, Series>, all_ = p.level === 'All', levels = levelsOf(raw, { ...p, next:p.next !== false, level:p.level !== 'Off', marks:'All', mark:1 }).map(l => ({ from:l.from, to:l.to, price:l.price, up:l.up, end:l.end, ...(l.next ? { next:l.next } : {}), ...(l.retest && p.retest !== false ? { retest:l.retest } : {}), lost:p.retest !== false && !!l.retest && !l.retest.ok }));
+  const raw = runOf(B as never, p, v2Of(B, p), all), all_ = p.level === 'All', levels = levelsOf(raw, { ...p, next:p.next !== false, level:p.level !== 'Off', marks:'All', mark:1 }).map(l => ({ from:l.from, to:l.to, price:l.price, up:l.up, end:l.end, ...(l.next ? { next:l.next } : {}), ...(l.retest && p.retest !== false ? { retest:l.retest } : {}), lost:p.retest !== false && !!l.retest && !l.retest.ok }));
   /* a level whose retest was lost is a level that did not hold, whatever its first candles said */
   const kept = levels.filter(l => l.next || all_ || l.end >= 0 && !l.lost).map(({ lost, ...l }) => lost ? { ...l, end:-1 } : l), breaks: { i: number; up: boolean; failed: boolean }[] = [], n = raw.play.length;
   if (p.level !== 'Off') for (let i = 0; i < n; i++) { if (raw.dot[i] === null) continue; let j = i; while (j + 1 < n && raw.play[j + 1] === i) j++; const failed = raw.state[j] === -1 || levels.some(l => !l.next && l.to === j && l.lost); if (all_ || !failed) breaks.push({ i, up:raw.dot[i]! > 0, failed }) }
