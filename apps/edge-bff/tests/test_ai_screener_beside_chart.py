@@ -401,6 +401,10 @@ def test_a_question_under_way_is_stopped(chat):
     f.click('.cp .stop')
     assert 'Stopped.' in f.inner_text('.no0') and f.locator('.cp .stop').count() == 0
     ask(f, 'support')
+    # gone back or on from an answer, the history is told of it: it may hold that question all the same (ERRORS M1987)
+    f.locator('.an [data-ra="fork"]').last.click()
+    f.locator('.brd').wait_for()
+    assert CUTS[-1][1:] == ('branch', {'of': 'support', 'later': [], 'lost': ['lama sekali']})
 
 
 def late(p, body):
@@ -670,9 +674,13 @@ def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(ch
     f.wait_for_function('document.querySelectorAll(".an").length === 3')
     f.wait_for_timeout(60)
     assert sorted(told(p, 'show')[-1]) == sorted(both)
+    left = lambda: dict(f.evaluate("JSON.parse(localStorage.getItem('aiscrn.drawn') ?? '[]')"))           # noqa: E731
+    chat0, was = SENT[-1]['chat'], left()
+    assert was[chat0] == {'tandai hari turun#0': 'o'}, was
     f.locator('.an').nth(1).locator('[data-ra="fork"]').click()
     f.locator('.brd').wait_for()
     f.wait_for_timeout(60)
-    assert told(p, 'show')[-1] == lines and CUTS[-1][1:] == ('branch', {'later': ['tandai hari turun']})
+    assert told(p, 'show')[-1] == lines and CUTS[-1][1:] == ('branch', {'of': 'support AAXX', 'later': ['tandai hari turun'], 'lost': []})
+    assert left()[chat0] == was[chat0] and left()[BRANCH] == {'support AAXX#0': 'o'}, 'how the drawings of the conversation it is from were left stays as it was (ERRORS M1987)'
     ask(f, 'support ABXX')
     assert SENT[-1]['chat'] == BRANCH and len(SENT[-1]['turns']) == 2

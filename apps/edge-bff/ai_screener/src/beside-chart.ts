@@ -85,7 +85,7 @@ export function open(base: Api, Said: new (m: string) => Error): Api & { stands(
   }
 
   /** answers were taken away, or put back (talk.ts): what one of them had put aside is on the chart again while it is gone, and nothing of it stays there */
-  const gone = (): void => { const xs = every(), there = new Set(xs.map(x => x.s.key)); for (const { e, s } of xs) if (s.by && (s.at === 'hid' && !there.has(s.by) || s.at === 'on' && s.again && there.has(s.by))) { s.again = s.at === 'hid'; s.at = s.again ? 'on' : 'hid'; dress(e) } draw() };
+  const gone = (/** the conversation that stands there now: after a branch another one, and how the drawings of the one it is from were left stays as it was */ id: string): void => { chatId = id; const xs = every(), there = new Set(xs.map(x => x.s.key)); for (const { e, s } of xs) if (s.by && (s.at === 'hid' && !there.has(s.by) || s.at === 'on' && s.again && there.has(s.by))) { s.again = s.at === 'hid'; s.at = s.again ? 'on' : 'hid'; dress(e) } draw() };
 
   /* ---- the bar of what is drawn, over the conversation (beside-drawings.ts) ---- */
   const bar1 = document.createElement('div'); bar1.className = 'dw'; let /** when this stock's chart came in front, and what was kept there since */ came1 = Date.now(), met = new Set<string>(), barOpen = false, said0 = '', /** what "Hide all" hid, which "Show all" brings back */ veiled: string[] = [], /** the conversation on the page, as the history keeps it */ chatId = '';

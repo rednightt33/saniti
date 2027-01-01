@@ -182,44 +182,68 @@ class History:
             raise failure(404, 'NOT_FOUND', 'This search is no longer in your history.')
         return row['turns'][-SHOWN:], max(0, len(row['turns']) - SHOWN)
 
-    def cut(self, c, owner, history_id, later):
-        """The questions of a conversation up to an answer, and those after it: `later` holds them as the page shows them, so a conversation that another tab asked on in is not cut at the wrong place."""
-        if not isinstance(later, list) or len(later) > TURNS or any(not isinstance(q, str) for q in later):
-            raise failure(422, 'INVALID_INPUT', f'later must be the questions after the answer, at most {TURNS}, for example later=["RSI BBCA?"]; [] where it is the last one.', 'later')
+    def cut(self, c, owner, history_id, body):
+        """The questions of a conversation up to an answer, and all of them; None where it holds none. The page sends the question of that answer (`of`), those answered after it (`later`), and those whose answer never
+        came to it (`lost`: stopped, or the connection fell), which may be written down here all the same and then go with the others. So a conversation that another tab asked on in is not cut at the wrong place."""
+        of, later, lost = ([body.get(k)] if k == 'of' else body.get(k, [] if k == 'lost' else None) for k in ('of', 'later', 'lost')) if isinstance(body, dict) else (None,) * 3
+        if any(not isinstance(xs, list) or len(xs) > TURNS + 1 or any(not isinstance(q, str) for q in xs) for xs in (of, later, lost)):
+            raise failure(422, 'INVALID_INPUT', f'of must be the question of the answer, later the questions answered after it and lost those without an answer, each a list of at most {TURNS + 1}, for example {{"of": "RSI BBCA?", "later": []}}.', 'later')
         row = c.execute('SELECT turns FROM edge_bff.ai_screener_history WHERE owner_key = %s AND history_id = %s AND removed_at IS NULL FOR UPDATE',
                         (owner, history_id)).fetchone() if ID.match(history_id) else None
         if not row:
-            raise failure(404, 'NOT_FOUND', 'This search is no longer in your history.')
-        at = len(row['turns']) - len(later)
-        if at < 1 or [t['q'] for t in row['turns'][at:]] != [' '.join(q.split())[:600] for q in later]:
+            return None
+        turns, (of, later, lost) = row['turns'], ([' '.join(q.split())[:600] for q in xs] for xs in (of, later, lost))
+        at, found = len(turns), None
+        while at:
+            q = turns[at - 1]['q']
+            if not later and q == of[0]:
+                found = at
+            if later and q == later[-1]:
+                later.pop()
+            elif q in lost:
+                lost.remove(q)
+            else:
+                break
+            at -= 1
+        if found is None and at:
             raise failure(409, 'CHANGED', 'This conversation has changed in another tab. Open it again from the history.')
-        return row['turns'][:at], row['turns']
+        return turns[:found or 0], turns               # none left: all that is kept came after that answer (over 40 questions, or a conversation deleted and asked on in)
 
-    def rewind(self, owner, history_id, later):
-        """A conversation goes back to an answer; the id under which the whole of it waits for Undo."""
+    def rewind(self, owner, history_id, body):
+        """A conversation goes back to an answer; the id under which the whole of it waits for Undo, None where nothing had to go."""
         with self.connect() as c:
-            left, whole = self.cut(c, owner, history_id, later)
+            left, whole = self.cut(c, owner, history_id, body) or ([], [])
             if len(left) == len(whole):
-                raise failure(422, 'INVALID_INPUT', 'later is empty: nothing was asked after this answer.', 'later')
+                return None
+            if not left:                                 # out of the history as a whole, and back with Undo; what is asked next begins anew
+                c.execute('UPDATE edge_bff.ai_screener_history SET removed_at = now() WHERE owner_key = %s AND history_id = %s', (owner, history_id))
+                return history_id
             kept = 'ais_' + uuid.uuid4().hex
             c.execute('INSERT INTO edge_bff.ai_screener_history (history_id, owner_key, turns, removed_at) VALUES (%s, %s, %s, now())', (kept, owner, Jsonb(whole)))
             c.execute('UPDATE edge_bff.ai_screener_history SET turns = %s WHERE owner_key = %s AND history_id = %s', (Jsonb(left), owner, history_id))
         return kept
 
     def unwind(self, owner, history_id, kept):
-        """Undo: the conversation as it was before its rewind, as long as nothing was asked since."""
+        """Undo: the conversation as it was before its rewind, as long as nothing was asked since. Looked at and written in one statement: a question another tab is writing down is waited for, and not written over."""
+        fresh, done = f"removed_at >= now() - interval '{HOURS} hours'", None
         with self.connect() as c:
-            row = c.execute(f'''DELETE FROM edge_bff.ai_screener_history k USING edge_bff.ai_screener_history h WHERE k.owner_key = %(o)s AND k.history_id = %(k)s AND k.removed_at >= now() - interval '{HOURS} hours'
-                AND h.owner_key = k.owner_key AND h.history_id = %(id)s AND h.removed_at IS NULL AND k.turns @> h.turns AND jsonb_array_length(k.turns) > jsonb_array_length(h.turns) RETURNING k.turns''',
-                            {'o': owner, 'k': kept, 'id': history_id}).fetchone() if isinstance(kept, str) and ID.match(kept) and ID.match(history_id) else None
-            if not row:
+            if isinstance(kept, str) and ID.match(kept) and ID.match(history_id):
+                done = c.execute(f'UPDATE edge_bff.ai_screener_history SET removed_at = NULL WHERE owner_key = %s AND history_id = %s AND {fresh} RETURNING history_id', (owner, history_id)).fetchone() if kept == history_id else \
+                    c.execute(f'''UPDATE edge_bff.ai_screener_history h SET turns = k.turns FROM edge_bff.ai_screener_history k WHERE h.owner_key = %(o)s AND h.history_id = %(id)s AND h.removed_at IS NULL AND k.owner_key = h.owner_key
+                        AND k.history_id = %(k)s AND k.{fresh} AND k.turns @> h.turns AND jsonb_array_length(k.turns) > jsonb_array_length(h.turns) RETURNING k.history_id''', {'o': owner, 'k': kept, 'id': history_id}).fetchone()
+            if not done:
                 raise failure(409, 'CHANGED', 'This can no longer be undone.')
-            c.execute('UPDATE edge_bff.ai_screener_history SET turns = %s WHERE owner_key = %s AND history_id = %s', (Jsonb(row['turns']), owner, history_id))
+            if kept != history_id:
+                c.execute('DELETE FROM edge_bff.ai_screener_history WHERE owner_key = %s AND history_id = %s', (owner, kept))
 
-    def branch(self, owner, history_id, later):
+    def branch(self, owner, history_id, body):
         """A new conversation with the questions up to an answer; the one it is from stays whole."""
         with self.connect() as c:
-            left, whole = self.cut(c, owner, history_id, later)
+            left, whole = self.cut(c, owner, history_id, body) or (None, None)
+            if whole is None:
+                raise failure(404, 'NOT_FOUND', 'This search is no longer in your history.')
+            if not left:
+                raise failure(409, 'NOT_KEPT', f'The history no longer holds this answer, so a new chat cannot start from it. It keeps the last {TURNS} questions of a chat.')
             new, own = 'ais_' + uuid.uuid4().hex, next((t['q'] for t in whole if not t.get('branch')), whole[0]['q'])
             c.execute('INSERT INTO edge_bff.ai_screener_history (history_id, owner_key, turns) VALUES (%s, %s, %s)',
                       (new, owner, Jsonb([{**t, 'branch': {'of': history_id, 'q': own[:200]}} for t in left])))

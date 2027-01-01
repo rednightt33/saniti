@@ -29585,6 +29585,34 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M1987 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `FIXSHA`, on the branch, not deployed; tested by its author only)
+
+None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code.
+
+| # | Symptom | Verified root cause | Solution |
+|---|---|---|---|
+| 1 | A stretch of time of a figure without a choice "1 day" (`FL23`) ended in no answer: refused twice for a 1 the program had written itself | `ofOneDay` set the length 1 and left the choice beside it at the usual one; the reader of a request asks for the nearest | the nearest choice is written with it (`settingOf`, `exact.ts`) |
+| 2 | "How many days a week" opened to the price change under Times | a day's line took the figure's value for whatever was told | of how often, no day lines: the brokers alone |
+| 3 | The change of the price by the week opened to +491.0%, which was the price | the same: "change" beside the figure price or value | a day's line is how far the price moved that day |
+| 4 | Brokers of the type Mixed or Niche were told as "broker ritel" | two types written by hand where the catalog has four | the one list of types (`CLASS`, `TYPE`) |
+| 5 | "untuk BBCA dan BMRI apa artinya" was told of the stock above | the stock above stood in wherever not exactly one was named | it stands in only where none is named |
+| 6 | "dalam setahun terakhir" of 1h candles was two months, of weekly ones five years | a year counted as 250 candles | a year by the date |
+| 7 | A chat with a stretch written in a condition before M1985 took no further question | `measureOf` refuses such a request, and the earlier turns go through it | `measureKept`: of a request that was kept the two days are its stretch; of one that cannot be read the next question is answered all the same |
+| 8 | A week of a figure of 20 days, net sold, opened to buyers alone | the brokers were added up over the week, the figure is of the days before it too | over the figure's own days, and the line says which |
+| 9 | After an answer of two weeks the explanation had nothing of the stock again (M1978) | under 20 days nothing was said, and the example of before was gone | a stretch that short is told among the days of a year |
+| 10 | Two things asked about at once stood without their names | the page's new drawing left the names out | each under its name |
+| 11 | After a question that was stopped Rewind and Branch were refused, or kept it | the history writes its answer down, the page did not say that it has none | the page names the question of the answer and those it has no answer of |
+| 12 | A question sent while Undo or Branch was under way lost its answer | nothing held the field meanwhile | it is held |
+| 13 | A branch in the Terminal wrote over how the drawings of the chat it is from were left | drawn anew under the old conversation's id | the id goes with it |
+| 14 | Rewind was refused in a chat of over 40 questions, or one deleted and asked on in | the history holds fewer questions than the page | the page goes back all the same; a branch says why it cannot start there |
+| 15 | The day after a split on a day without trade could stand as a fall of 80% | the split's date was looked for among the trading days | the rule of `measure.ts`: between the close before and this one |
+| 16 | Undo could write over a question another tab was writing down | looked at and written in two steps | one statement, which waits for the other |
+
+- **General class:** a new way to look at an answer (its rows, its meaning, its history) that works its figures or its place out anew instead of by the rule of what it stands under. It can hit every figure of the calculator and every conversation kept.
+- **Solution, layer:** where each rule lives: the engine's request and rows (`measure.ts`, `inside.ts`, `reading.ts`, `ask.ts`), the history's own statements (`ai_screener_history.py`), the page (`talk.ts`, `page.ts`, `beside-chart.ts`). All PERMANENT. Do not cover: the same words asked twice, answered once and stopped once, in a history where neither can be told apart (the answered one stays).
+- **Tested on:** `tests/inside.test.ts` (the days of a week of price, value and change against the closes, how often, 20 days, a split on a day without trade, the four types, a short stretch, 1h and weekly candles, two stocks), `tests/whole.test.ts` (`FL23` with a stretch as last, average, highest and when; a request kept from before, opened again, sent by a page, asked on from), `tests/test_ai_screener.py` (stopped questions, over 40, deleted and asked on in, Undo beside another tab's writing), the browser tests of both chats.
+- **Lesson:** a part that is opened is held beside the row it opens from, for every kind of thing a row can say, before it is shown.
+
 ### M1986 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.

@@ -328,10 +328,26 @@ def test_an_answer_is_gone_back_to_and_taken_up_again(page):
     page.locator('.rn').wait_for()
     assert talk(page) == ['me satu', 'an'] and 'Rewound to here.' in page.locator('.rn').inner_text() and '2 later questions removed' in page.locator('.rn').inner_text() and page.evaluate('document.activeElement.matches(".cp textarea")')
     (chat, how, body), = CUTS
-    assert how == 'rewind' and body == {'later': ['dua', 'tiga']} and chat == SENT[0]['chat']
+    assert how == 'rewind' and body == {'of': 'satu', 'later': ['dua', 'tiga'], 'lost': []} and chat == SENT[0]['chat']
     page.click('.rn button')
     page.wait_for_function('document.querySelectorAll(".ai-t .me").length === 3')
     assert talk(page) == whole and CUTS[1] == (chat, 'rewind', {'undo': 'ais_' + 'c' * 32}) and page.locator('.rn').count() == 0
+    # while the history is changed nothing is asked: the question waits in its field, and no answer is lost (ERRORS M1987)
+    first.locator('[data-ra="back"]').click()
+    page.locator('.rn').wait_for()
+    held = []
+    page.route('**/rewind', lambda r: held.append(r))
+    page.click('.rn button')
+    page.wait_for_function('document.querySelector(".rn button").disabled')
+    sent = len(SENT)
+    page.fill('.cp textarea', 'cepat')
+    page.press('.cp textarea', 'Enter')
+    page.wait_for_timeout(80)
+    assert len(SENT) == sent and page.input_value('.cp textarea') == 'cepat'
+    held[0].fulfill(json={})
+    page.unroute('**/rewind')
+    page.wait_for_function('document.querySelectorAll(".ai-t .me").length === 3')
+    assert talk(page) == whole and page.is_enabled('.cp [type=submit]')
     # gone back again and gone on from: the box goes, the next question knows the first answer alone
     first.locator('[data-ra="back"]').click()
     page.locator('.rn').wait_for()
@@ -357,7 +373,7 @@ def test_a_conversation_branches_from_an_answer(page):
     page.wait_for_function('document.querySelectorAll(".an .by .ra").length === 2')
     page.locator('.an').first.locator('[data-ra="fork"]').click()
     page.locator('.brd').wait_for()
-    assert talk(page) == ['me satu', 'an', 'brd Branched from “satu”'] and CUTS == [(SENT[0]['chat'], 'branch', {'later': ['dua']})]
+    assert talk(page) == ['me satu', 'an', 'brd Branched from “satu”'] and CUTS == [(SENT[0]['chat'], 'branch', {'of': 'satu', 'later': ['dua'], 'lost': []})]
     ask(page, 'tiga')
     assert SENT[-1]['chat'] == BRANCH and [t['q'] for t in SENT[-1]['turns']] == ['satu'] and talk(page) == ['me satu', 'an', 'brd Branched from “satu”', 'me tiga', 'an']
     if page.locator('#hist').is_hidden():

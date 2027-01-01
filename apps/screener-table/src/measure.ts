@@ -17,7 +17,7 @@ import { INDEX } from './prices.ts';
 import { DAYS_KEPT, Refused, scaleOf, type Ask, type Cond, type Screener } from './screen.ts';
 import { drawnAs } from './states.ts';
 import { daysTold } from './given.ts';
-import { behindFrom, behindMeasure } from './behind.ts'; import { CLIENTS, LEAST_DAYS, LONG, codesOf, isTime } from './sums.ts';
+import { behindFrom, behindMeasure } from './behind.ts'; import { settingOf } from './exact.ts'; import { CLIENTS, LEAST_DAYS, LONG, codesOf, isTime } from './sums.ts';
 import { wordsOf } from './words.ts';
 import { holds, partsOf, ranks } from '../../edge-bff/shared/screen-parts.ts';
 import { PERS, TELLS, WHICHES, OF_DAYS, furthest, inTurn, measure, ownFigure, standing, together, usualWhich, type Column, type Measured, type OwnFig, type Parts, type Per, type Tell, type Which } from '../../edge-bff/shared/measure.ts';
@@ -38,7 +38,12 @@ function figureOf(x: any, tell: Tell, S: Screener, no: (f: string, m: string) =>
   const { st: _, lim: _1, past: _2, ref: _3, avg: _4, times: _5, w: _6, ago: _7, by: _8, g: _9, after: _10, x: own, ...bare } = x, of = S.ask({ lone: 1, conds: [{ ...bare, id: 'fig', ...(own && tell !== 'total' ? { x: own } : {}), op: 'gt', v: 0, v2: null, n: 1 }], uni: {} }).conds[0], F = (S.ind(of.i) as Ind).f.find((f: Filter) => f.k === of.f)!; if (F.kind !== 'number') no('figure', `${S.ind(of.i).n}, ${F.l} is ${F.kind === 'line' ? 'one line against another' : 'an event or a state'} and no figure. Take a filter that is a number, or figure null.`); return of;
 }
 /** the same figure of one day alone; null where it has no such length. One without a length stays as it is */
-export function ofOneDay(S: Screener, c: Cond): Cond | null { const time = (S.ind(c.i) as Ind).p.find(q => isTime(q as any)); if (!time) return c; const day = time.o.findIndex(o => /^1 day$/.test(o.t)); if (day >= 0) return { ...c, p: { ...c.p, [time.k]: day } }; const by1 = { ...c, x: { ...c.x, [time.k]: 1 } } as Cond; return seriesOf(S, by1) || S.summed(by1) ? by1 : null }
+export function ofOneDay(S: Screener, c: Cond): Cond | null { const time = (S.ind(c.i) as Ind).p.find(q => isTime(q as any)); if (!time) return c; const day = time.o.findIndex(o => /^1 day$/.test(o.t)); if (day >= 0) return { ...c, p: { ...c.p, [time.k]: day } }; const one = settingOf(time, 1); if (!one) return null; const by1 = { ...c, p: { ...c.p, [time.k]: one.p } /* the nearest of its choices stands beside a number that is none: a request with another is refused (screen.ts) */, x: { ...c.x, [time.k]: 1 } } as Cond; return seriesOf(S, by1) || S.summed(by1) ? by1 : null }
+/** A request as a page or a history holds it, with its parts read. Two days written in a condition of one from before they were read (ERRORS M1985) are the stretch it is told over, as in a new one */
+export function measureKept(S: Screener, a: Ask, m: any): { a: Ask; m: MeasureAsk } {
+  const fig = m?.fig?.i ? m.fig as Cond : null, ds = [...a.conds, ...(fig ? [fig] : [])].flatMap(c => c.dates ?? []), D = ds[0]; if (!D || ds.some(d => d.from !== D.from || d.to !== D.to)) return { a, m: measureOf(m, a, S) };
+  const out = (c: Cond): Cond => { if (!c.dates) return c; const { dates: _, ...x } = c; return ofOneDay(S, x as Cond) ?? x as Cond }, b = { ...a, conds: a.conds.map(out) }; return { a: b, m: measureOf({ ...m, ...(fig ? { fig: out(fig) } : {}), from: m.from ?? D.from, to: m.to ?? D.to }, b, S) };
+}
 /** a request checked: by the names a page sends it with */
 export function measureOf(x: any, a: Ask, S: Screener): MeasureAsk {
   const no = (f: string, m: string): never => { throw new Refused(`measure.${f}`, m) }, name = (t: unknown, f: string): string => { const w = String(t ?? '').trim().toUpperCase(); return w === INDEX || S.at(w) >= 0 ? w : no(f, `There is no stock ${show(t)}. Write a stock's code, or "${INDEX}".`) };

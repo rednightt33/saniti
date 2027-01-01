@@ -128,12 +128,12 @@ def routes(app, auth, screener2, store, candles):
         if isinstance(body, dict) and body.get('undo') is not None:
             await run_in_threadpool(history.unwind, p.owner_key, history_id, body['undo'])
             return {}
-        return {'undo': await run_in_threadpool(history.rewind, p.owner_key, history_id, body.get('later') if isinstance(body, dict) else None)}
+        return {'undo': await run_in_threadpool(history.rewind, p.owner_key, history_id, body)}
 
     @app.post(BASE + '/history/{history_id}/branch')
     async def ai_screener_history_branch(history_id: str, request: Request, p: Principal = Depends(writer)):
         body = await screener2.body(request)
-        return await run_in_threadpool(history.branch, p.owner_key, history_id, body.get('later') if isinstance(body, dict) else None)
+        return await run_in_threadpool(history.branch, p.owner_key, history_id, body)
 
     @app.delete(BASE + '/history')
     async def ai_screener_history_clear(p: Principal = Depends(writer)):

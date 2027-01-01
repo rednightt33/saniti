@@ -9,6 +9,7 @@ import gzip
 import json
 from pathlib import Path
 import re
+import threading
 from urllib.parse import unquote_plus
 import zlib
 
@@ -379,33 +380,80 @@ def test_a_conversation_goes_back_to_an_answer_or_branches_from_it(app, service,
         call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': CHAT}, app.h)
     H, kept = ai_screener.BASE + '/history', lambda i=CHAT: [t['q'] for t in next(r for r in rows(store) if r['history_id'] == i)['turns']]
     cut = lambda how, body, i=CHAT: app.post(f'{H}/{i}/{how}', headers=app.h, json=body)           # noqa: E731
-    undo = cut('rewind', {'later': ['dua  kata', 'tiga']}).json()['undo']
+    undo = cut('rewind', {'of': 'satu', 'later': ['dua  kata', 'tiga']}).json()['undo']
     assert kept() == ['satu'] and [i['id'] for i in app.get(H).json()['items']] == [CHAT], 'what was taken away is in no list'
     assert cut('rewind', {'undo': undo}).json() == {} and kept() == ['satu', 'dua kata', 'tiga'] and len(rows(store)) == 1
     assert cut('rewind', {'undo': undo}).status_code == 409, 'once'
     # a question asked since: what was taken away does not come over it
-    undo = cut('rewind', {'later': ['tiga']}).json()['undo']
+    undo = cut('rewind', {'of': 'dua  kata', 'later': ['tiga']}).json()['undo']
     call(app, 'POST', '/ask', {**QUESTION, 'q': 'empat', 'chat': CHAT}, app.h)
     assert cut('rewind', {'undo': undo}).status_code == 409 and kept() == ['satu', 'dua kata', 'empat']
     # another tab asked on: nothing is cut at the wrong place
     for how in ('rewind', 'branch'):
-        assert cut(how, {'later': ['tiga']}).status_code == 409 and cut(how, {'later': ['satu', 'dua kata', 'empat']}).status_code == 409 and cut(how, {'later': []}, OTHER).status_code == 404 and cut(how, {'later': []}, 'x').status_code == 404
-        for bad in ({}, {'later': 'x'}, {'later': [1]}, {'later': ['x'] * 41}, []):
+        for body in ({'of': 'dua kata', 'later': ['tiga']}, {'of': 'satu', 'later': ['empat']}, {'of': 'dua kata', 'later': []}):
+            assert (cut(how, body).status_code, cut(how, body).json()['error']['code']) == (409, 'CHANGED'), body
+        for bad in ({}, {'later': []}, {'of': 'x', 'later': 'x'}, {'of': 'x', 'later': [1]}, {'of': 'x', 'later': ['x'] * 42}, {'of': 'x', 'later': [], 'lost': 'x'}, []):
             assert cut(how, bad).status_code == 422, bad
-        assert app.post(f'{H}/{CHAT}/{how}', headers=ORIGIN, json={'later': ['empat']}).status_code == 403                 # CSRF
-    assert cut('rewind', {'later': []}).status_code == 422 and kept() == ['satu', 'dua kata', 'empat']
+        assert app.post(f'{H}/{CHAT}/{how}', headers=ORIGIN, json={'of': 'dua kata', 'later': ['empat']}).status_code == 403                 # CSRF
+    assert cut('rewind', {'of': 'empat', 'later': []}).json() == {'undo': None} and kept() == ['satu', 'dua kata', 'empat'], 'nothing had to go'
+    for i in (OTHER, 'x'):
+        assert cut('branch', {'of': 'satu', 'later': []}, i).status_code == 404 and cut('rewind', {'of': 'satu', 'later': ['dua']}, i).json() == {'undo': None}, 'the history holds none of it: the page alone goes back'
     # a branch: called by its parent until something is asked in it, then by its own first question; opened again it says where it left
-    new = cut('branch', {'later': ['empat']}).json()
+    new = cut('branch', {'of': 'dua kata', 'later': ['empat']}).json()
     assert new['from'] == 'satu' and kept(new['id']) == ['satu', 'dua kata'] and kept() == ['satu', 'dua kata', 'empat']
     line = lambda i: next(x for x in app.get(H).json()['items'] if x['id'] == i)                    # noqa: E731
     assert (line(new['id'])['of'], line(new['id'])['bare'], line(new['id'])['q']) == (CHAT, True, 'satu') and 'of' not in line(CHAT)
     call(app, 'POST', '/ask', {**QUESTION, 'q': 'cabang', 'chat': new['id']}, app.h)
     assert (line(new['id'])['bare'], line(new['id'])['q'], line(new['id'])['more']) == (False, 'cabang', 'satu dua kata')
     assert [t.get('branch') for t in app.get(f"{H}/{new['id']}").json()['turns']] == [None, 'satu', None]
-    far = cut('branch', {'later': []}, new['id']).json()
+    far = cut('branch', {'of': 'cabang', 'later': []}, new['id']).json()
     assert far['from'] == 'cabang' and line(far['id'])['of'] == new['id'] and [t.get('branch') for t in app.get(f"{H}/{far['id']}").json()['turns']] == [None, None, 'cabang']
     db(store, "UPDATE edge_bff.ai_screener_history SET owner_key = 'someone' WHERE history_id = %s", new['id'])
-    assert cut('branch', {'later': []}, new['id']).status_code == 404 and cut('rewind', {'later': ['cabang']}, new['id']).status_code == 404
+    whole = kept(new['id'])
+    assert cut('branch', {'of': 'cabang', 'later': []}, new['id']).status_code == 404 and cut('rewind', {'of': 'satu', 'later': ['dua kata', 'cabang']}, new['id']).json() == {'undo': None} and kept(new['id']) == whole, "another owner's"
+
+
+def test_a_rewind_knows_what_the_page_has_no_answer_of_and_what_the_history_no_longer_holds(app, service, store):        # noqa: F811
+    """ERRORS M1987: a question that was stopped is written down all the same and goes with the others; of a long conversation the history holds the last 40, and of one deleted and asked on in what came after it."""
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    say = lambda *qs, chat=CHAT: [call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': chat}, app.h) for q in qs]           # noqa: E731
+    H, kept = ai_screener.BASE + '/history', lambda i=CHAT: next(([t['q'] for t in r['turns']] for r in rows(store) if r['history_id'] == i and not r['removed_at']), None)
+    cut = lambda how, of, later, lost=(), i=CHAT: app.post(f'{H}/{i}/{how}', headers=app.h, json={'of': of, 'later': list(later), 'lost': list(lost)})           # noqa: E731
+    undo = lambda k: app.post(f'{H}/{CHAT}/rewind', headers=app.h, json={'undo': k}).status_code    # noqa: E731
+    say('satu', 'dua', 'tiga')
+    for of, later, lost, left in (('satu', ['dua'], ['tiga'], ['satu']), ('satu', ['tiga'], ['dua'], ['satu']), ('satu', [], ['dua', 'tiga', 'never sent'], ['satu']), ('dua', ['tiga'], ['satu'], ['satu', 'dua'])):
+        new, back = cut('branch', of, later, lost).json()['id'], cut('rewind', of, later, lost).json()['undo']
+        assert kept(new) == left and kept() == left and undo(back) == 200 and kept() == ['satu', 'dua', 'tiga'], (of, later, lost)
+    assert cut('rewind', 'satu', ['dua']).status_code == 409, 'not said to be lost: another tab asked it'
+    # the same words once more, stopped: the one that was answered stays
+    say('tiga')
+    assert cut('rewind', 'tiga', [], ['tiga']).json()['undo'] and kept() == ['satu', 'dua', 'tiga'] and cut('rewind', 'tiga', [], ['tiga']).json() == {'undo': None}
+    # nothing of it is left in the history: the page goes back, Undo brings it again, and no branch can start there
+    for later in (['x', 'satu', 'dua', 'tiga'], ['x'] * 38 + ['satu', 'dua', 'tiga']):
+        r = cut('branch', 'nol', later)
+        assert (r.status_code, r.json()['error']['code']) == (409, 'NOT_KEPT') and 'last 40 questions' in r.json()['error']['message']
+        back = cut('rewind', 'nol', later).json()['undo']
+        assert back == CHAT and kept() is None and CHAT not in [i['id'] for i in app.get(H).json()['items']] and undo(back) == 200 and kept() == ['satu', 'dua', 'tiga'] and undo(back) == 409
+    back = cut('rewind', 'nol', ['satu', 'dua', 'tiga']).json()['undo']
+    say('baru')
+    assert kept() == ['baru'] and undo(back) == 409 and kept() == ['baru'], 'asked on in since'
+
+
+def test_undo_waits_for_a_question_another_tab_is_writing_down(app, service, store):            # noqa: F811
+    """ERRORS M1987: it looked at the conversation and wrote over it in two steps."""
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    for q in ('satu', 'dua'):
+        call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': CHAT}, app.h)
+    H = f'{ai_screener.BASE}/history/{CHAT}/rewind'
+    back, got = app.post(H, headers=app.h, json={'of': 'satu', 'later': ['dua']}).json()['undo'], []
+    with store.connect() as c:
+        c.execute("UPDATE edge_bff.ai_screener_history SET turns = turns || %s WHERE history_id = %s", (Jsonb([{'q': 'tiga', 'kind': 'screen', 'language': 'id'}]), CHAT))
+        t = threading.Thread(target=lambda: got.append(app.post(H, headers=app.h, json={'undo': back}).status_code))
+        t.start()
+        t.join(.6)
+        assert not got, 'it waits'
+    t.join(5)
+    assert got == [409] and [t['q'] for t in next(r for r in rows(store) if r['history_id'] == CHAT)['turns']] == ['satu', 'tiga']
 
 
 def test_what_a_figure_says_of_a_stock_is_worked_out_again(app, service, store):                 # noqa: F811
