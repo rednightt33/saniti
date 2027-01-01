@@ -101,6 +101,7 @@ export class Flows {
   until(day: string): Flows | null { const days = this.k.days.filter(d => d.date <= day); if (!days.length) return null; const x = Object.create(Flows.prototype) as Flows; return Object.assign(x, this, { k: { ...this.k, days } }) }
   get first(): string { return this.k.days[0].date }
   get last(): string { return this.k.days.at(-1)!.date }
+  get dates(): string[] { return this.k.days.map(d => d.date) }
   get id(): string { return `${this.k.file} ${this.k.days.length} ${this.k.days.at(-1)!.sha256}` }
   /** the broker days between two days, both in it; null where there is none */
   range(from: string, to: string): Range | null { const D = this.k.days, a = D.findIndex(d => d.date >= from), z = D.findLastIndex(d => d.date <= to); return a < 0 || z < a ? null : { from: D[a].date, to: D[z].date, sessions: z - a + 1 } }

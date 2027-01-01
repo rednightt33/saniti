@@ -1,7 +1,7 @@
 /* What the chat beside a chart tells of the past (src/past.ts, src/beside-past.ts, EXEC UD1034 stage 2): the big days, a broker's trail, a test of the past and days in a row, on small charts made by hand. */
 import { describe, expect, it } from 'vitest';
-import { bigDays, runs, tested, trail, type Series } from '../src/past.ts';
-import { bigFound, periodsOf, periodsSentence, periodsTable, spokenRp, testFound, whoFound, type At } from '../src/beside-past.ts';
+import { bigDays, candlesOf, runs, tested, trail, type Series } from '../src/past.ts';
+import { bigFound, noCandle, periodsOf, periodsSentence, periodsTable, spokenRp, testFound, whoFound, type At } from '../src/beside-past.ts';
 
 const day = (k: number) => new Date(Date.UTC(2026, 0, 5) + k * 86_400_000).toISOString().slice(0, 10), text = (h: string) => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 /** closes, each opened at the close before; the lows and highs are its own ends */
@@ -67,5 +67,18 @@ describe('days in a row', () => {
   it('one period with one number, its lowest or highest figure, and what came after its first day; days that stand alone stay days', () => {
     expect(runs([m(1, 1), m(2, 1), m(4, 1)]).map(r => r.length)).toEqual([2, 1]); expect(periodsOf([m(1, 9), m(4, 8)])).toBeNull(); const p = periodsOf([m(1, 29, -2), m(2, 25, 5), m(3, 27), m(9, 28, null)], { id: 'a', low: true })!; expect(p).toEqual([{ from: day(1), to: day(3), n: 3, v: 25, later: -2 }, { from: day(9), to: day(9), n: 1, v: 28, later: null }]); expect(periodsOf([m(1, 29), m(2, 31)], { id: 'a', low: false })![0].v).toBe(31);
     expect(text(periodsSentence(p, { tf: 'daily', from: day(0), to: day(20) }, true))).toBe('|2 periode| sejak Jan, 4 hari semuanya, terakhir 14 Jan. Lima hari sejak awal periode harganya naik di 0 dari 1, median −2,0%. Kasusnya sedikit, jadi belum bisa jadi patokan.'); expect(text(periodsTable(p, { head: 'RSI', text: 'RSI 10', low: true, figure: v => String(v) }, day(20), true, false))).toBe('|Period|Days|Lowest|5 days later|2|14 Jan|1|28|not yet|1|6 – 8 Jan|3|25|−2.0%|');
+  });
+});
+describe('the candles that hold some days (ERRORS M2020)', () => {
+  const days: string[] = []; for (let t = Date.UTC(2026, 9, 1); t <= Date.UTC(2026, 11, 23); t += 864e5) if (new Date(t).getUTCDay() % 6) days.push(new Date(t).toISOString().slice(0, 10)); const week = days.filter((d, k) => !k || new Date(`${d}T00:00:00Z`).getUTCDay() === 1), month = ['2026-10-01', '2026-11-02', '2026-12-01'], of = (ks: string[], tf: string, from: string, to = from) => { const [a, z] = candlesOf(ks, tf, { from, to }); return z < a ? null : [ks[a], ks[z]] };
+  it('a week and a month hold each of their days; a day without trading has none of its own', () => {
+    expect(of(days, 'daily', '2026-11-10')).toEqual(['2026-11-10', '2026-11-10']); expect(of(days, 'daily', '2026-11-15')).toBeNull(); expect(of(days, 'daily', '2026-11-14', '2026-11-17')).toEqual(['2026-11-16', '2026-11-17']); expect(of(days, 'daily', '2026-12-24')).toBeNull(); expect(of(days, 'daily', '2026-09-30')).toBeNull();
+    for (const d of days) { expect(of(week, 'weekly', d)![0]).toBe(week.findLast(w => w <= d)); expect(of(month, 'monthly', d)![1].slice(0, 7)).toBe(d.slice(0, 7)) } expect(of(week, 'weekly', '2026-11-10', '2026-11-20')).toEqual(['2026-11-09', '2026-11-16']); expect(of(week, 'weekly', '2026-11-09', '2026-11-13')).toEqual(['2026-11-09', '2026-11-09']);
+    const four = Array.from({ length: 30 }, (_, k) => new Date(Date.UTC(2026, 11, 18) + k * 4 * 36e5).toISOString().slice(0, 16)), at = '2026-12-19T14:00'; expect(of(four, '4h', at)).toEqual(['2026-12-19T12:00', '2026-12-19T12:00']); expect(of(four, '4h', '2026-12-19')).toEqual(['2026-12-19T00:00', '2026-12-19T20:00']); expect(of(['2026-12-18', '2026-12-19'], 'daily', at)).toEqual(['2026-12-19', '2026-12-19']);
+  });
+  it('the sentence says which candle it is of, and why there is none', () => {
+    const c = quiet(90), x = { ...px(c), dates: Array.from({ length: 90 }, (_, k) => new Date(Date.UTC(2025, 2, 31) + k * 7 * 864e5).toISOString().slice(0, 10)) }, [a, z] = candlesOf(x.dates, 'weekly', { from: '2026-11-10', to: '2026-11-10' }), say = (id: boolean, tf: string) => text(bigFound(x, 4, at(x, { a, z, picked: true, id, tf, daily: false }), true).say); expect(x.dates[a]).toBe('2026-11-09');
+    expect(say(true, 'weekly')).toMatch(/^\|INDY (naik|turun) 1,0%\| di minggu 9 Nov, 1,0 kali candle biasa\.$/); expect(say(false, 'weekly')).toMatch(/ in the week of 9 Nov, 1\.0 times a usual candle\.$/); expect(say(true, 'monthly')).toMatch(/ di bulan Nov 2026, /);
+    const none = (from: string, to = from, id = true) => text(noCandle('INDY', days, { from, to }, id).say); expect(none('2026-11-15')).toBe('|Tidak ada perdagangan INDY| pada 15 Nov.'); expect(none('2026-11-14', '2026-11-15', false)).toBe('|INDY was not traded| on 14 Nov to 15 Nov.'); expect(none('2025-05-05')).toBe('Chart ini mulai 1 Okt, jadi |5 Mei 2025| belum ada di sini.'); expect(none('2026-12-24')).toBe('Candle terakhir di chart ini 23 Des, jadi |24 Des| belum ada di sini.');
   });
 });

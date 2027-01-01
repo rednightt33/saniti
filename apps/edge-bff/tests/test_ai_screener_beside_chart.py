@@ -62,6 +62,8 @@ def chat():
                 return r.fulfill(json={**DAYS, **p.more})
             if 'broker' in body['q'] and body['on'].get('marks') and 'saja' not in body['q']:
                 return r.fulfill(json=over_marks(body['on']['marks'], answer(body['q'])))
+            if 'broker' in body['q'] and body['on'].get('from') and ':' not in body['on']['t']:
+                return r.fulfill(json={**answer(body['q']), 'over': f"{body['on']['from']}..{body['on']['to']}"})            # as the engine keeps the days picked
             if 'serupa' in body['q'] or 'seperti ini' in body['q']:
                 return r.fulfill(json=alike(body['q']))
             a = answer(body['q'])
@@ -208,6 +210,36 @@ def test_the_days_marked_on_the_chart_stand_in_the_field_and_go_with_the_questio
     assert told(p, 'key') == ['KeyS'] and f.evaluate('[document.activeElement.tagName, document.querySelector(".cp textarea").value]') == ['TEXTAREA', 'siapa']
     p.evaluate("window.move({ t: 'ABXX', marks: [] })")
     assert f.locator('.mks').count() == 0
+
+
+def test_along_from_a_mark_is_not_the_day_of_the_mark(chat):
+    """ERRORS M2020: "sejak S1" was read as the day of S1 alone, and the days after it were told not to be there."""
+    p, f = chat
+    rows = '() => [...[...document.querySelectorAll(".an")].at(-1).querySelectorAll("tbody tr")].map(r => r.dataset.k).filter(Boolean)'
+    ask(f, 'tandai net buy asing')
+    p.wait_for_timeout(300)
+    plain = f.evaluate(rows)
+    p.evaluate('x => window.move(x)', {'marks': [S1]})
+    asked = {}
+    for q, want in (('sejak S1', lambda d: d >= S1['from']), ('sebelum S1', lambda d: d < S1['from']), ('di S1', lambda d: d == S1['from'])):
+        ask(f, 'tandai net buy asing ' + q)
+        p.wait_for_timeout(300)
+        asked[q] = f.evaluate(rows)
+        on = SENT[-1]['on']
+        assert asked[q] == [d for d in plain if want(d)], (q, asked[q], plain, on)
+        assert on['marks'] == [S1] and all(want(on[k]) for k in ('from', 'to')), (q, on)
+    assert len(asked['sejak S1']) > 2 and len(asked['sejak S1']) + len(asked['sebelum S1']) == len(plain) and len(plain) > 4, (plain, asked)
+
+
+def test_the_headings_of_the_broker_table_are_no_rows_of_the_answer(chat):
+    """ERRORS M2020: what the model is told of the table over marks counted "Top accumulators" as its first row."""
+    p, f = chat
+    p.evaluate('x => window.move(x)', {'marks': [S1, S2], 'days': B})
+    ask(f, 'broker yang paling banyak membeli')
+    ask(f, 'broker nomor 2 itu beli saham apa lagi?')
+    told_of = SENT[-1]['turns'][-1]['told']
+    rows = f.evaluate("[...[...document.querySelectorAll('.bw')].at(0).querySelectorAll('tbody tr')].filter(r => r.cells.length > 1).map(r => r.cells[0].innerText.trim())")
+    assert told_of == f"{len(rows)} rows, from the top: {', '.join(rows)}" and rows[0] == 'CC', (told_of, rows)
 
 
 @pytest.mark.parametrize('width', [260, 315, 520])

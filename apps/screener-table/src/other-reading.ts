@@ -13,8 +13,8 @@ export const MOST_TOLD = 320;
 export const gaveOf = (x: unknown): string => { const t = typeof x !== 'string' ? '' : x.replace(/[[\]{}\s]+/g, ' ').trim(); if (t.length <= MOST_TOLD) return t; const s = t.slice(0, MOST_TOLD - 4), k = s.lastIndexOf(', '); return `${k > 0 ? s.slice(0, k) : s} ...` } /* never half a day or half a name */;
 
 type Any = { id: string; i: string; f: string; after?: string; span?: number; g?: string; p?: unknown; br?: string };
-/** a condition as it stands, without its place among others */
-const own = <C extends Any>(c: C): string => { const { id: _1, after: _2, span: _3, g: _4, ...x } = c; return JSON.stringify(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1)) };
+/** a condition as it stands, whatever it has, without its place among others */
+export const own = <C extends Any>(c: C): string => { const { id: _1, after: _2, span: _3, g: _4, ...x } = c; return JSON.stringify(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1)) };
 /** the same figure with the same settings, whatever it is held against: one of them stands in the other's place */
 const figure = (c: Any): string => JSON.stringify([c.i, c.f, c.p ?? {}, c.br ?? '']);
 const numbered = <C extends Any>(groups: readonly (readonly C[])[]): C[] => { const at = new Map<string, string>(); let n = 0; for (const [k, g] of groups.entries()) for (const c of g) at.set(`${k}:${c.id}`, `c${++n}`); return groups.flatMap((g, k) => g.map(c => { const { after, span, ...x } = c, to = after === undefined ? undefined : at.get(`${k}:${after}`); return { ...x, id: at.get(`${k}:${c.id}`)!, ...(to ? { after: to, ...(span !== undefined ? { span } : {}) } : {}) } as C })) };
@@ -28,9 +28,9 @@ const whose = (t: Turn): string => t.stock ?? (t.measure ? t.measure.of.join() :
 const fits = (t: Turn): boolean => !!t.ask && !t.alike && (!t.seek || !!t.seek.test) && !t.ask.like && !t.measure?.whose;
 /** the answer a question went on from, or for a new one the newest it could have gone on from */
 function baseOf(turns: readonly Turn[], now: Turn): Turn | undefined { const before = turns.filter(t => t !== now && (t.n ?? 0) < (now.n ?? Infinity)), ok = (t: Turn) => fits(t) && whose(t) === whose(now) && (t.ask!.conds.length > 0 || !!t.ask!.topics); const named = now.above ? before.findIndex(t => t.n === now.above) : -1; return (named >= 0 ? before.slice(0, named + 1) : before).findLast(ok) }
-/** the request of the other reading, checked; null where there is none */
+/** the request of the other reading, checked; null where there is none. `S`: of the day the answer is of, for that is no part of a request its caller gives away */
 export function otherOf(S: Screener, turns: readonly Turn[], now: Turn): { way: Way; ask: Ask; of: number } | null {
-  if (now.above === undefined || !fits(now) || now.table?.free?.cases) return null; const B = baseOf(turns, now), a = now.ask!, b = B?.ask; if (!B || !b || a.logic !== 'all' && a.conds.length > 1 || b.logic !== 'all' && b.conds.length > 1 || [...a.conds, ...b.conds].some(c => c.g)) return null;
+  if (now.above === undefined || !fits(now) || now.table?.free?.cases) return null; const B = baseOf(turns, now), a = now.ask!, b = B?.ask; if (!B || !b || (a.as_of ?? null) !== (b.as_of ?? null) /* two days are two markets: what of it is meant, one press cannot say (ERRORS M2020) */ || a.logic !== 'all' && a.conds.length > 1 || b.logic !== 'all' && b.conds.length > 1 || [...a.conds, ...b.conds].some(c => c.g)) return null;
   const eq = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null), bare = S.ask({ conds: [], uni: {} }).uni as unknown as Record<string, unknown>, ua = a.uni as unknown as Record<string, unknown>, ub = b.uni as unknown as Record<string, unknown>, keys = Object.keys(bare), T = (xs: Ask['topics']) => (xs ?? []).map(x => JSON.stringify(x));
   const x = b.conds.length ? otherConds(b.conds as Cond[], a.conds as Cond[]) : { way: T(b.topics).every(t => T(a.topics).includes(t)) ? 'one' as const : 'both' as const, conds: a.conds as Cond[] }; if (!x) return null; const { rank: _1, topics: _2, same: _3, ...rest } = a;
   const topics = x.way === 'one' ? (a.topics ?? []).filter(t => !T(b.topics).includes(JSON.stringify(t))) : [...b.topics ?? [], ...(a.topics ?? []).filter(t => !T(b.topics).includes(JSON.stringify(t)))], rank = x.way === 'one' ? eq(a.rank, b.rank) ? undefined : a.rank : a.rank ?? b.rank;

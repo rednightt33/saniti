@@ -219,7 +219,7 @@ suruh saya pilih saja nanti ketika saya mau ini di applied)". Two methods:
 
 **One day, marked at once: Alt + S** (the user 2027-01-01, UD1164: "seperti fungsi ALT H di termianl yang mana meremark hanya 1 tanggal"; mockup "Sesuai, bangun"; on the beta, the chat's lab module `terminal/src/app/lab/chat/`).
 As Alt + H places its line, the key marks the candle under the pointer without a click: a dashed 1 px line in C14's blue (`#0070f3`) through every pane, its name (S1, S2 ...) in a blue tag at the top of the prices and its date as a blue
-pill on the time axis. The same key on a marked day takes it off. Ten a ticker at most, each keeping its name when another goes; kept in that browser until taken off, seen with the chat folded too. A week's candle marks its week, a candle of
+pill on the time axis. The same key on a marked day takes it off: one press one mark, that of the very candle, else of those whose line stands on it (a month holds several days) the one made last; a candle inside the band of a longer mark is marked by itself (ERRORS M2020). Ten a ticker at most, each keeping its name when another goes; kept in that browser until taken off, seen with the chat folded too, and on every chart of its ticker where several stand side by side, whichever is in front. A week's candle marks its week, a candle of
 minutes or hours its whole day, a coin's candle its own time. The names stand clear of the legend's rows and of each other, over the candles; the cards of an answer stand over the lines. It changes nothing in the right panel, and the period of
 Alt + B stands beside the marks as B. Pressed while a question is typed it marks too where the pointer is over the chart; while anything else is typed it does nothing. No key, no mark: not on a phone.
 

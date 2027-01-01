@@ -17,7 +17,7 @@ import type { SortKey } from '../../shared/table-sort.ts';
 import { edge } from '../../shared/edge-session.ts';
 import { changed, usual } from './view.ts';
 import { ROWS, otherLink, rowsGiven, stocksGiven, type Other } from './gave.ts';
-import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allStocks, asked, chips, counted, dates, day, dressed, esc, face, gone, holds, leftOut, levelName, logosCame, nameOf, nameRow, next, partsOf, pictures, same, sentence, shown, sortBy, svg, table, usd, waiting, why } from './view.ts';
+import { apart, below, narrower, stands, topOf, FIRST, SPIKE, acts, allStocks, asked, chips, counted, dates, day, dressed, esc, face, gone, holds, leftOut, levelName, logosCame, nameOf, nameRow, next as nextOf, partsOf, pictures, same, sentence, shown, sortBy, svg, table, usd, waiting, why } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big' | 'aiscrn.hist', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
@@ -80,6 +80,7 @@ export function start(api: Api, S0: Start): { recall(id: string): Promise<void> 
     else if (r.kind === 'ask') a.e.innerHTML = `<p>${esc(r.question)}</p>${!r.choices.length ? '' : `<div class="cho">${r.choices.map(c => `<button type="button" data-q="${esc(c.title)}"${last ? '' : ' disabled'}><b>${esc(c.title)}</b><small>${esc(c.detail)}</small></button>`).join('')}</div>`}${by(r)}`;
     else a.e.innerHTML = `<div class="no0"><p><b>${id ? 'EDGE tidak dapat menjawab pertanyaan ini.' : 'EDGE cannot answer this question.'}</b></p><p>${r.kind === 'cannot' && r.note ? esc(r.note) : (r.kind === 'cannot' || r.kind === 'unread') && r.why ? esc(r.why) : r.kind === 'unread' && r.long ? id ? 'Coba satu atau dua syarat dulu.' : 'Try one or two conditions first.' : id ? 'Coba sebutkan indikator atau angkanya, misalnya “RSI di bawah 30”.' : 'Try naming an indicator or a number, for example “RSI below 30”.'}</p>${r.kind === 'cannot' ? stands(r, id) : ''}</div>${by(r)}`; // one sentence for whatever cannot be answered (EXEC UD1060)
   }
+  /** what may be asked next; on the page by itself nothing that only the chart beside a chat can tell */ const next = (r: Reply) => nextOf(r, !api.suggest);
   const suggest = (xs: string[]) => { thread.querySelector('.sg')?.remove(); xs = api.suggest?.(xs) ?? xs; if (S.on && xs.length) add('sg', xs.map(t => `<button type="button" data-q="${esc(t)}">${asked(t, names, logo)}</button>`).join('')) };
   /** what an answer gave, as it stands on the page: its number and this go with the next question (gave.ts) */
   const gave = (a: Answered, q: string): string => { const own = api.gave?.(a.e, q); if (own) return own; const r = a.r; return r.kind === 'screen' ? r.answer.topics?.card ? '' : stocksGiven(r.answer.match, topOf(r, { wide: wide(), logo, sort: keysOf(a) }, ROWS)) : r.kind === 'cannot' || r.kind === 'ask' || r.kind === 'unread' ? '' : rowsGiven(a.e, q) };

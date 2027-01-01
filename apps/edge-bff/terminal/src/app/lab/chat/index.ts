@@ -43,9 +43,14 @@ function lineOf(c: Ctx, id: string, pane: any): ((i: number) => number | null) |
   return best && (i => { const z = at(best!.s, i); return z === null ? null : best!.s.priceToCoordinate(z) as number | null });
 }
 const bars = (c: Ctx): Bars => ({ keys:c.dates, H:c.ohlc.map(k => k.high), L:c.ohlc.map(k => k.low), C:c.ohlc.map(k => k.close) }), at = (c: Ctx, i: number) => (isIntraday(tf(c)) ? `${words(c.dates[i])}, ${c.dates[i].slice(11, 16)}` : words(c.dates[i]));
-/** what is on the chart now: on the one in front, and on no other */
+/** the charts there are beside the one in front; the page's own only as it is built now */
+const beside = (c: Ctx | null): Ctx[] => [...new Set([...(main ? [main] : []), ...(gridHooks.all?.() ?? [])])].filter(x => x !== c && (x === main || x.container.ownerDocument !== document) && x.container.isConnected);
+const markedOn = (c: Ctx) => marksOf(c.SYMBOL).map(m => ({ ...m, date:dateOf(m.from) }));
+/** What is on the charts now: the drawings of an answer and the days picked on the one in front, and on no other; the days marked with Alt+S on every chart of their ticker, whichever is in front and with the chat folded too: they are the person's own */
 function paint(): void {
-  const c = front(); if (drawnOn && drawnOn !== c) { over.get(drawnOn)?.off(); over.delete(drawnOn) } drawnOn = c; if (!c) return; const on = !!place?.shown(); layerOf(c).set(shapes); layerOf(c).light(lit); layerOf(c).days(on && picked && picked.t === c.SYMBOL ? picked : null); layerOf(c).marks(marksOf(c.SYMBOL).map(m => ({ ...m, date:dateOf(m.from) }))) /* these stay when the chat is folded: they are the person's own */;
+  const c = front(), others = beside(c); if (drawnOn && drawnOn !== c && !others.includes(drawnOn)) { over.get(drawnOn)?.off(); over.delete(drawnOn) } drawnOn = c;
+  for (const x of others) { const ms = markedOn(x), had = over.get(x); if (ms.length) { const o = layerOf(x); if (had) { o.set([]); o.light(null); o.days(null) } o.marks(ms) } else if (had) { had.off(); over.delete(x) } }
+  if (!c) return; const on = !!place?.shown(); layerOf(c).set(shapes); layerOf(c).light(lit); layerOf(c).days(on && picked && picked.t === c.SYMBOL ? picked : null); layerOf(c).marks(markedOn(c));
 }
 
 /* ---- the days: Alt+B is Broker activity's own (app/broker.ts); the chat hears what it picked ---- */
@@ -78,10 +83,11 @@ const pointer = new WeakMap<Ctx, { x: number; y: number }>();
 function candleAt(c: Ctx): number { const p = pointer.get(c), el = p && c.container.ownerDocument.elementFromPoint(p.x, p.y); if (!p || !el || !c.container.contains(el)) return -1; const i = Math.round((c.chart.timeScale().coordinateToLogical(p.x - c.container.getBoundingClientRect().left - c.chart.priceScale('left').width()) as number | null) ?? NaN); return i >= 0 && i < c.N ? i : -1 }
 /** a word over the chart that goes by itself */
 function hint(c: Ctx, text: string): void { const wrap = c.container.parentElement, doc = c.container.ownerDocument; if (!wrap) return; wrap.querySelector('.rs-hint.said')?.remove(); const h = doc.createElement('div'); h.className = 'rs-hint said'; h.setAttribute('role', 'status'); h.textContent = text; wrap.append(h); setTimeout(() => h.remove(), 3500) }
-/** Alt+S: the day of the candle under the pointer is marked at once, as Alt+H places its line; on a marked one the mark goes. A week's candle is its week, a candle of 5 minutes its whole day (what brokers did is told by the day), a coin's its own time */
+/** Alt+S: the day of the candle under the pointer is marked at once, as Alt+H places its line; on a marked one the mark goes. A week's candle is its week, a candle of 5 minutes its whole day (what brokers did is told by the day), a coin's its own time.
+    One press takes off one mark: that of the very candle, else of those whose line stands on it (a month holds several days) the one made last. One that is longer than a candle here is a band over others too, and a candle within it is marked by itself */
 function markDay(c: Ctx): void {
   const coin = coinOf(c), M = c.M as any; if (!coin && !(M.mode === 'live' && !M.market && !M.fixedIncome && !M.index)) return; const i = candleAt(c); if (i < 0) return; const key = c.dates[i], m = coin && isIntraday(tf(c)) ? { from:key.slice(0, 16), to:key.slice(0, 16) } : { from:day(key), to:day(isIntraday(tf(c)) ? key : c.endDates?.[i] ?? key) };
-  const before = (a: string, b: string) => { const n = Math.min(a.length, b.length); return a.slice(0, n) <= b.slice(0, n) }, xs = marksOf(c.SYMBOL), rest = xs.filter(x => !(before(x.from, m.to) && before(m.from, x.to))); if (rest.length < xs.length) return putMarks(c.SYMBOL, rest);
+  const xs = marksOf(c.SYMBOL), last = (ys: DayMark[]) => ys.reduce<DayMark | undefined>((a, y) => !a || Number(y.n.slice(1)) > Number(a.n.slice(1)) ? y : a, undefined), off = xs.find(x => x.from === m.from && x.to === m.to) ?? last(xs.filter(x => { const at = candleOf(c, x.from, true); return at === i && (x.to === x.from || candleOf(c, x.to) === i) })); if (off) return putMarks(c.SYMBOL, xs.filter(x => x !== off));
   if (xs.length >= MOST_MARKS) return hint(c, `${MOST_MARKS} days are marked. Take one off first: Alt+S on its line.`); const top = Math.max(0, ...xs.map(x => Number(x.n.slice(1)))), free = top < 99 ? top + 1 : Array.from({ length:99 }, (_, k) => k + 1).find(k => !xs.some(x => x.n === `S${k}`)) /* a name has two figures at most */; putMarks(c.SYMBOL, [...xs, { n:`S${free}`, ...m }]);
 }
 
@@ -190,6 +196,7 @@ function open(): void {
 }
 const inFrame = (what: string) => (frame?.contentDocument?.querySelector(`[data-a="${what}"]`) as HTMLElement | null)?.click();
 
+gridHooks.onCharts = () => paint();
 gridHooks.onFront = () => { const c = front(); if (c) hear(c); paint(); tell(); head(); ready() };
 function head(): void { const x = chartNow(); if (place && x) place.sub.textContent = [x.coin?.pair ?? x.name, x.tfName, x.coin?.live ? 'Live' : `data to ${long(x.to)}`].join(' · ') }
 
