@@ -18,5 +18,5 @@ Sector Analysis also reads each sector's stocks, which a visitor is not given: `
 `"windows": true` makes every control of an expanded panel ask but the one that closes it. `open_sector.cjs` presses the five tabs and their panels by mouse.
 
 The Terminal runs as the beta runs it, on BBCA's own rows (market data: a folder outside Git): `terminal_look/export_rows.py <rows> --ticker BBCA --years 2` and `terminal_rows.py <rows>` read them, `npx vite build --mode lab --outDir <build>/terminal-app`
-builds the page, `TERMINAL_BUILD=<build>/terminal-app node real_terminal.mjs <rows> <real_terminal.json>` records it. What is closed there (`terminal_after.js`: three looks, `html[data-veil]`) is drawn over real figures, for looks only: a build must not send them.
+builds the page, `TERMINAL_BUILD=<build>/terminal-app node real_terminal.mjs <rows> <real_terminal.json>` records it. What is closed there (`terminal_after.js`) is drawn over real figures, for looks only: a build must not send them.
 `real.cjs watchlist ...` and `watchlist_logos.py` give the Watchlist's table with its logos. `open_terminal.cjs` presses both by mouse.
