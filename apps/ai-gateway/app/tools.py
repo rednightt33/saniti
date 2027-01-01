@@ -848,7 +848,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
     def calculator(trader):
         return f"curl -sS -o edge_stat.py '{links.make(public_url(), trader, 'GET', STAT_PATH, 60 * FILE_HOURS)}'"
 
-    async def judged_by(trader):
+    async def judged_by(trader, tf):
         """what a rule will be judged by, told where it is made (the user 2027-01-02: "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai strategi tersebut pass atau tidak"). Every figure is read from where EDGE reads it"""
         acc, in_r = await store.terms(trader), lambda stop: f'{3 / (stop + 2 * FEE_PCT):+.1f} R'
         asked = [f'{replayed.LEAST_SAID}, on each coin by itself: it is launched on the coins that meet this'] if acc['must_prove'] else []
@@ -856,7 +856,8 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         asked += [f'a target at least {LEAST_REWARD:g} times as far away as the stop', f'{acc["hold_hours"]} hours at most']
         return (f'HOW EDGE WILL JUDGE IT. Build it for this from the start: what is launched is decided by EDGE\'s own count of the rule (count_entry), in R and not in percent. R is what a trade made after costs, divided by what it would have lost at its stop, costs included: '
                 f'3% made with a stop 2% away is {in_r(2)}, with a stop 5% away {in_r(5)}. So a rule that looks good in percent may fail, and the other way round. To pass it needs: {"; ".join(asked)}.\n'
-                f'EDGE\'s calculator goes in, goes out, counts costs and judges as that count does: one file of plain Python, its head says how. Get it once a session, give it to your sub-agents, and measure with nothing else: {calculator(trader)}. Its figures() is the row finish_experiment asks for, its write() the file. '
+                f'EDGE\'s calculator goes in, goes out, counts costs and judges as that count does: one file of plain Python, its head says how. Get it once a session, give it to your sub-agents, and measure with nothing else: {calculator(trader)}. '
+                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: EDGE follows the trades of the last months on them, and without them the trades of a short timeframe come out otherwise. "}Its figures() is the row finish_experiment asks for, its write() the file. '
                 'EDGE counts every candle it has, so test from the earliest day on. A rule that is MET there is worth count_entry, which decides.')
 
     def by_file(trader, call, experiment_id):
@@ -881,7 +882,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         longer = ('Price, futures and spot data further back: put &from=2022-01-01 behind an address, or &from=2022-01-01&to=2023-12-31, inside the quotes. ' if '; from ' in files else '')
         return (f'Experiment {n} is open. Its data, one CSV per coin, for your own code in this session (each address works for {FILE_HOURS} hours, as it stands: curl -sS --compressed -o FILE \'ADDRESS\'; fetch them one after another, others wait for theirs too):\n{files}\n{longer}'
                 f'A row is named by the time its candle OPENED, and what stands in it is known only when that candle has closed, {timeframe} later: go in at the next open, and beside a longer timeframe take only candles that had closed by then. Live EDGE goes in one 5-minute candle after the close. Costs {FEE_PCT:g}% per side{await late(keys)}. The futures and spot figures are empty before their own data begins. '
-                f'{await judged_by(trader)}\nTest over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
+                f'{await judged_by(trader, tf)}\nTest over all of it and judge every coin by itself: a rule may hold on one and lose on another. Finish it with finish_experiment, whatever comes out, or from your code: {by_file(trader, call, n)}')
 
     @tool('Finish an experiment', WRITES)
     async def finish_experiment(trader, call, experiment_id: int, results: Annotated[Results | None, Field(description='Each rule of the test, with its figures on every coin. None, and no note: the address to send both to as a file your code writes')] = None,

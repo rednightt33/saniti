@@ -26,7 +26,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import config
 from .checks import Refused
 from .door import Door, trader_of_request
-from .links import FREE, Links
+from .links import DAYS, Links
 from .replayed import begins
 from .store import Store
 from .tools import FIGURES_PATH, FILE_PATH, MOST_FILE, MOST_FILES, REPORT_PATH, STAT_PATH, WAIT_PATH, WAIT_S, build, report_csv
@@ -108,17 +108,19 @@ def create_app(settings=None, store=None, worker=None):
             raise Refused('This experiment is finished. A new test is a new experiment.')
         if q.get('ticker') not in e['tickers']:
             raise Refused(f'This experiment is about {", ".join(e["tickers"])}.')
-        days = {k: q[k] for k in FREE if q.get(k)}
+        days = {k: q[k] for k in DAYS if q.get(k)}
         for k, v in list(days.items()):
             try:
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
+        # fine: the 5-minute candles EDGE follows the trades of the last months on (edge_stat.py `fine`). Written down by another name: they are not the past a test was made on
+        name, tf, keys = ('fine.csv', '5m', ['atr']) if q.get('fine') else ('history.csv', e['timeframe'], e['indicators'])
         try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same
-            frame = (await worker.past([q['ticker']], e['timeframe'])).get(q['ticker'])
+            frame = (await worker.past([q['ticker']], tf)).get(q['ticker'])
         except Unavailable:
             frame = None
-        past, packed = await worker.past_csv(q['ticker'], e['timeframe'], e['indicators'], days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
+        past, packed = await worker.past_csv(q['ticker'], tf, keys, days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
         began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
 
         async def parts():
@@ -130,7 +132,7 @@ def create_app(settings=None, store=None, worker=None):
                 wrong = None
             finally:
                 await past.aclose()
-                await store.note_call(trader, 'history.csv', asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
+                await store.note_call(trader, name, asked, wrong is None, wrong, round(1000 * (time.monotonic() - began)), size)
         return StreamingResponse(parts(), media_type='text/csv', headers={'cache-control': 'no-store', 'vary': 'accept-encoding', **({'content-encoding': 'gzip'} if packed else {})}), None
 
     async def report(trader, request, q):

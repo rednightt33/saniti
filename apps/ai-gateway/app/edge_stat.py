@@ -2,10 +2,10 @@
 with the same measure there. The address register_experiment gives holds this file; save it as edge_stat.py beside your own code:
 
     import edge_stat as es
-    b = es.candles('BTC.csv')                                   # a file of register_experiment
+    b, fine = es.candles('BTC.csv'), es.candles('BTC_5m.csv')   # a file of register_experiment, and the one of the same address with &fine=1
     met = [z is not None and z > 2 for z in b['dv_ls_zscore.z']]    # yours: whether all of your rule is true at the close of each candle
-    T = es.trades(b, es.newly(met), 'short', stop_atr=2, target_atr=5, hours=48)
-    row = es.figures('CRYPTO:BTC', T, es.without(b, 'short', stop_atr=2, target_atr=5, hours=48))
+    T = es.trades(b, es.newly(met), 'short', stop_atr=2, target_atr=5, hours=48, fine=fine)
+    row = es.figures('CRYPTO:BTC', T, es.without(b, 'short', stop_atr=2, target_atr=5, hours=48, fine=fine))
     print(es.said(row))                                         # MET or NOT MET, and why
     es.write('figures.json', {'A': [row]}, 'what was seen, and what speaks against it')        # a list of rows a rule, one for each coin; then send the file
 
@@ -16,7 +16,8 @@ How EDGE counts, and this file with it:
 - Out at the stop or the target when a candle touches it, the stop first when one candle touches both, and at the open when a candle opens beyond it; else at the end of `hours`.
 - Trades stack: a new signal goes in while an older trade is open, unless the rule says one_at_a_time. count_entry always counts one at a time: give one_at_a_time=True to compare with it.
 - A trade whose end is not in the candles yet is left out.
-- For the last months, where EDGE has 5-minute candles, it goes in one 5-minute candle after the close and follows the trade on those: give fine=es.candles('BTC_5m.csv') where you have them too. Without them a few trades differ."""
+- For the last months, where EDGE has 5-minute candles, it goes in one 5-minute candle after the close and follows the trade on those (fine). Without them trades come out otherwise, those of a 15-minute rule most of all: one of them made +0.88 R a
+  trade by its own candles and +0.68 R by EDGE's count. On 1h and 4h a few trades differ."""
 import bisect
 import csv
 import json

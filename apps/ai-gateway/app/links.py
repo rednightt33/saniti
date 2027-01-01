@@ -7,7 +7,8 @@ import time
 from urllib.parse import parse_qsl, urlencode
 
 PREFIX = '/data/'
-FREE = ('from', 'to')       # the days of a past: whoever holds the address may set them himself
+DAYS = ('from', 'to')       # of a past
+FREE = (*DAYS, 'fine')      # whoever holds the address may set them himself; fine: the 5-minute candles of that coin
 
 
 class Links:

@@ -1451,6 +1451,11 @@ def test_an_ai_is_told_how_edge_will_judge_a_rule_and_given_what_edge_measures_w
     got = httpx.get(at)
     assert got.status_code == 200 and got.headers['content-type'].startswith('text/x-python') and got.content == open(edge_stat.__file__, 'rb').read(), 'the very file EDGE counts with'
     assert {httpx.get(x).status_code for x in (at.replace('sig=', 'sig=x'), at.split('?')[0])} <= {401, 429}, 'nobody else gets it'
+    past = re.search(r"https?://\S+/data/history.csv[^\s']+", said)[0]
+    before = rows(database, "SELECT count(*) FILTER (WHERE name = 'history.csv'), count(*) FILTER (WHERE name = 'fine.csv') FROM ai_trader.call")[0]
+    fine = httpx.get(past + '&fine=1')
+    assert fine.status_code == 200 and fine.text.splitlines()[0] == 'time,open,high,low,close,volume,atr.atr' and 'the same address with &fine=1' in said
+    assert rows(database, "SELECT count(*) FILTER (WHERE name = 'history.csv'), count(*) FILTER (WHERE name = 'fine.csv') FROM ai_trader.call")[0] == (before[0], before[1] + 1), 'they are not the past its test was made on'
     alone = {}
     exec(got.text, alone)                                   # noqa: S102 - it runs by itself, without this service beside it
     assert alone['LEAST_ABOVE'] == replayed.LEAST_ABOVE and alone['said'](alone['figures'](BTC, [{'pct': 1, 'r': .5}] * 6, [{'pct': 0, 'r': 0}])).startswith('CRYPTO:BTC: MET')
