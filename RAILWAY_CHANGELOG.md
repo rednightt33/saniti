@@ -3,11 +3,29 @@
 ## 2027-01-01 — EDGE Price Structure V3: a broken level says Held or Failed, with a ring where it was retested (EXEC UD1165); `edge-bff` `e2d71ecf` on `d14cd2e81`
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang Held/Failed di Price Structure V3 ke halaman beta sekarang?".
-- **Sync:** `main` `a4fca46b0` merged before the push (the owner's strategies on the Setups table, EXEC UD1170; its `edge-bff` `c63d9902` of 17:26 UTC was SUCCESS and not yet recorded by its session); nothing building or waiting.
+- **Sync:** `main` `a4fca46b0` merged before the push (the owner's strategies on the Setups table, EXEC UD1170; its `edge-bff` `c63d9902` of 17:26 UTC was SUCCESS); nothing building or waiting.
 - **`main` `a4fca46b0` to `d14cd2e81`: `edge-bff` `e2d71ecf`** SUCCESS, `/version` read back 17:33 UTC, `/ready` 200. `screener-worker` SKIPPED (it stands still), no other service built; no migration, no variable; the live site (`f2f7c047d`), `screener-table-beta` and `alert-worker` are not touched: the formula, the alerts and the Screener's figures are as they were.
 - **Before it:** the Terminal's suite 2,927, `look_check11` and `ticker_switch_check`, path 30 of `derivatives_check` on a computer and a phone, the chart on a stand-in of live prices, RAYUSDT's real candles of 5 minutes; the lists of the Backtest and the Screener written again for the changed explanation, the guard of the Backtest, 50 tests of the alert engine.
 - **Not done:** looked at on the beta itself, which takes the admin's sign-in.
 - **Way back:** redeploy `c63d9902` (`a4fca46b0`).
+
+## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table, with the nine findings of their code review put right (ERRORS M2022 to M2032); `asset-indicator-worker` `0af3940f` and `edge-bff` `c63d9902`, both on `a4fca46b0`
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?", asked with the order, the minutes in which the AI traders' strategies are not judged, and Paper at 1% risk.
+- **Sync:** `main` `67fbee098` was in the branch, nothing building or waiting. Before it, on the same code: the suites of the worker, edge-bff's two of the page, the page's own 139 and its look check, 70 tests of generated files, 21 of the records; the ten give the trades of the research, each one.
+- **1. Migration `20270101_120`** (DATABASE_CHANGELOG.md, the same day), 17:24 UTC. **2. `asset-indicator-worker` `0af3940f`** (CLI upload; it was `5aaacec2`), SUCCESS 17:25 UTC, every row judged again by 17:28.
+- **3. `main` `67fbee098` to `a4fca46b0`: `edge-bff` `c63d9902`** (it was `5a4703ee` on `dfca6bb5d`) SUCCESS, `/version` read back 17:27 UTC. **4. The ten rows,** 17:29:54 to 17:31:10 UTC.
+- **Read back (17:31 to 17:37 UTC):** 25 rows judged, none that cannot be; EDGE's count of the ten is the one of EXEC UD1170 to the last figure; each of the ten watched since its own row, so that the five signals of theirs in the three days before opened nothing and were told to nobody; both logs without an error; an answer 0.22 s in the middle of 25; the worker at 0.46 GB, as before. Not looked at by its author: the page with the owner's sign-in. **The first hourly close with them (18:00 UTC, read 18:03):** every coin at its newest candle, no signal and no trade, none of the ten over 83; an answer 0.16 s in the middle of 25.
+- **Not touched:** the live site (`f2f7c047d`), `strategy-worker`, Trading settings. `add995724` (ERRORS M2021, another session's) is in this commit, but its engine `screener-table-beta` was not uploaded.
+- **Way back:** REMOVE the ten rows, then `5aaacec2`; `5a4703ee` only when no `rp_` trade is entering or open (ERRORS M2028).
+
+## 2027-01-01 — The link "Only the new one" and "setelah itu" of the AI chat put right (ERRORS M2021); `screener-table-beta` `b3ec98a9` on `67fbee098`
+
+- **The user's go:** "Pasang perbaikannya", to "Apakah saya pasang perbaikan ini ke beta?", told that the page and the live site stay as they are and that the records go to `main` with it.
+- **Sync:** `main` as the branch had it, nothing building or waiting. Before it: the engine's 41 suites (473), the type check, the documents.
+- **1. `main` `dfca6bb5d` to `67fbee098`:** the beta's page built nothing (SKIPPED), it stays `5a4703ee` on `dfca6bb5d`. **2. `screener-table-beta` `b3ec98a9`** (CLI upload of `67fbee098`; it was `817a98fe`) SUCCESS, listening 17:04:59 UTC with the table it had (`2026-12-30-dc2a2bfadd6c`, 128 MB). No migration, no variable; the live site (`f2f7c047d`) and `screener-table` are not touched.
+- **Read back:** the press "Hanya yang baru" under the user's own two questions, as the beta had answered them: the break of EMA 26 alone, over all the days, 0.4 s, no call to the model (US$ 0). What "setelah itu" does after a signal was tested on the code alone, not asked of the real model.
+- **Way back:** `817a98fe`.
 
 ## 2027-01-01 — The AI chat goes on from the answers above, says itself whether a question is new, and answers about the days marked with Alt+S (EXEC UD1162, UD1163, UD1164; ERRORS M2018 to M2020); `edge-bff` `5a4703ee` and `screener-table-beta` `817a98fe` on `dfca6bb5d`
 
@@ -15,8 +33,8 @@
 - **Sync:** `main` and `live` as the branch had them, nothing building or waiting. Before it, on the same code: the engine's 41 suites (472), the page's (245), the chat beside a chart in the browser (42), the Terminal's look check and its chat check (95), the connector's and the history's (56), documents and generated files.
 - **1. `main` `bb4ff525b` to `dfca6bb5d`: `edge-bff` `5a4703ee`** (it was `548ca4e8` on `6c40c50a5`) SUCCESS, `/version` read back. **2. `screener-table-beta` `817a98fe`** (CLI upload of `dfca6bb5d`; it was `de0a621d`) SUCCESS, listening 16:48:13 UTC with the table it had (`2026-12-30-dc2a2bfadd6c`, 120 MB). No migration, no variable; the live site (`f2f7c047d`) and `screener-table` are not touched.
 - **Read back with 10 questions to the model (1214, Low, US$ 0.0052):** one call each, none refused, 2.4 to 12.1 s. The two of the user's picture ("remark tradeflow ...", "sekarang hanya remark ketika sebelumnya ...") stand together, the break first, up to 20 days before; "kenapa yang nomor 1 itu naik?" is of that day; a new list is new, "saham yang asing juga beli" narrows it. INDY over S1, B and S2: BK +9.39, BB −16.13 billion in 6 days, as the approved picture; "di S2 saja" is that day, "sejak S1" 32 trading days, "5 hari terakhir" five, without the marks.
-- **Found by it (ERRORS M2021, fixed on the branch in `add995724`, not deployed):** the link "Only the new one" was not there under the user's own two questions.
-- **GitHub's checks of `dfca6bb5d`:** one red of this work, two shared files of the engine's image not in the watch paths of `.railway/railway.ts` (put right on the branch). The live engine's own setting gets them before the next move of `live` (`scripts/engine_lock.py --fill screener-table`): it is asked for then.
+- **Found by it (ERRORS M2021, in the engine since `b3ec98a9`):** the link "Only the new one" was not there under the user's own two questions.
+- **GitHub's checks of `dfca6bb5d`:** one red of this work, two shared files of the engine's image not in the watch paths of `.railway/railway.ts` (put right in `67fbee098`). The live engine's own setting gets them before the next move of `live` (`scripts/engine_lock.py --fill screener-table`): it is asked for then.
 - **Way back:** the page first (`548ca4e8`), then `de0a621d`.
 
 ## 2027-01-01 — The Watchlist on a phone is a compact list (EXEC-MOBILE-LOOK); `edge-bff` `548ca4e8` on `6c40c50a5`

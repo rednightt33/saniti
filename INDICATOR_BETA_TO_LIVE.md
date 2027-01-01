@@ -520,6 +520,7 @@ Each file the entry loads is copied by `apps/screener-table/Dockerfile` and watc
 | GitHub's `repository-scripts` red after the deploy: "chart_patterns.json is not of the engine's files" (M2017) | the chart pattern engine is named by every file it reads, `calc/indicators.ts` among them | after any change in `terminal/src/calc/`: `node --experimental-strip-types scripts/build_chart_patterns_identity.mjs`, and the seconds-long part of `scripts/tests/test_registries_current.py` |
 | `npm run registry` of the Screener takes some 18 minutes, and a file it hashes changed meanwhile | the build runs every formula on real prices; it names the hash of `calc/indicators.ts`, `edgeIndicators.ts` and `indRegistry.json` | run the formula's own tests first, then build once, and change none of the three after |
 | The Screener's registry names an old hash of the Backtest's (2027-01-01, UD1165: only I69's explanation changed, and the 18 minutes ran twice) | the Screener's registry hashes `backtest-registry.json` as its base, and was built before it | always `npm run registry` in `apps/backtest-worker` first (a second), then in `apps/edge-bff/screener`; a changed `info` text in `indRegistry.json` needs both as well |
+| The check of the records red on `main`: a ledger row names a commit `main` does not hold (ERRORS M598, M2034) | the branch went to `main` as one new commit, and the row named the branch's own | the row and every line that names a commit go with the records after the push, by the hash on `main` |
 
 ## Notes
 

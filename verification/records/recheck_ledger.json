@@ -87520,6 +87520,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2033",
+   "finding_id": "M2033",
+   "title": "A question about the period just picked answered of the marks taken off before it",
+   "errors": [
+    "M2033"
+   ],
+   "finding": "BBRI, S1 and S2 asked about, taken off, 29 Oct to 30 Dec picked with Alt+B: \"broker yang membeli di yang saya remark?\" is answered of S1 and S2 (\"1 = alt B sudah di tandai / 2 = ditanyakan, dan responsenya refer ke previous remarked S\").",
+   "fix_note": "ERRORS M2033, Solution",
+   "author_test": "By its author only: tests/marked.test.ts, the engine's suites.",
+   "recheck_action": "Ask over marks, take them off, pick a period or mark another day, and ask the same again: brokers, why it moved, foreign net buying, an average price; then by the name of one taken off, and with nothing on the chart.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2033",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "caf2abe74"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "code-review-2027-01-01/1",
    "finding_id": "1",
    "title": "A new condition is dropped as a duplicate of one above",
