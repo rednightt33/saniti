@@ -29585,7 +29585,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M1985 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed on the branch `claude/wonderful-bell-cdddap`, not deployed, tested by its author only)
+### M1985 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed in `7fd6400cc`, on the branch, not deployed, tested by its author only)
 
 - **Symptom:** with the level "V2 Structure" the line of a broken resistance or support began some candles to the right of its peak or bottom (BBRI, 15 minutes). Counted on the daily prices of eight shares and IHSG: 62 of 283 lines, by up to 28 candles. The breakouts, their scores, retests and alerts were right: only the line's beginning is drawn from it.
 - **Root cause (verified in the code and on those prices):** a swing is known some candles after it was made, and `structure()` looked for its candle by walking back from there to the nearest one with that very price. Prices stand on ticks, so a later candle often has the same high or low.
