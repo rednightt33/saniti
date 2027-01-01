@@ -29660,7 +29660,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
-### M1987 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `FIXSHA`, on the branch, not deployed; tested by its author only)
+### M1987 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449`, on the branch, not deployed; tested by its author only)
 
 None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code.
 

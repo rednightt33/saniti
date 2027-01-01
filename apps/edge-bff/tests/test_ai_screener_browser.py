@@ -681,6 +681,7 @@ def test_a_topic_is_told_with_its_figures_and_picks_with_a_chip(page):
     assert colour('td.fg .up') != colour('td.fg .down') and last.locator('.dt0.wn').inner_text().startswith('AAXX is more than 100%')
     # all of them, in the order the answer has
     last.locator('[data-a="all"]').click()
+    page.locator('.lw').wait_for()
     m = page.evaluate(MEASURE)
     assert m['first'] == 'AAXX' and page.locator('.lw .uc').count() == 2
     page.keyboard.press('Escape')
