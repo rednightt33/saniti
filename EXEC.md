@@ -33307,7 +33307,8 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 
 - **Permintaan user:** "Untuk bagian watchlist di mobile view boleh di revamp nggak? Coba kasih saya opsi. Pain point-nya adalah kalau di cards scroll down-nya mesti panjang Dan tidak bisa begitu langsung klik watchlist langsung tahu saham-saham yang ada di watchlist-nya user apa." Lima opsi ditunjukkan sebagai mockup; pilihan user: "pakai daftar ringkas, syaratnya ok". Sebelumnya 10 saham setinggi 3.019 px dan sekitar 2 terlihat.
 - **Syarat yang disetujui:** ketukan membuka rincian dari bawah (Terminal dua ketukan); "New list" di titik tiga dan "Add ticker" jadi "+"; Radar dan Corporate action jadi titik; tanpa Table/Cards di HP; desktop tetap.
-- **Dibangun** (`watchlist/src/app.ts` `phoneTop`, `phoneList`, `openStock`, `openSort`, `openFilter`): satu baris 56 px per saham, nama list menempel di atas, urutan menurut setiap angka yang dulu bisa diurutkan di tabel, filter yang sama. Diuji: `verification/mobile_look/watchlist_check.mjs` (393 dan 360 px), 46 pemeriksaan tampilan halaman, `pages_check.mjs`. Belum dipasang; belum dicoba di HP sungguhan.
+- **Dibangun** (`watchlist/src/app.ts` `phoneTop`, `phoneList`, `openStock`, `openSort`, `openFilter`): satu baris 56 px per saham, nama list menempel di atas, urutan menurut setiap angka yang dulu bisa diurutkan di tabel, filter yang sama. Diuji: `verification/mobile_look/watchlist_check.mjs` (393 dan 360 px), 46 pemeriksaan tampilan halaman, `pages_check.mjs`. Di beta sejak 2027-01-01 (`6c40c50a5`; go user: "sync dan pasang"); belum dicoba di HP sungguhan.
+- **Enam syarat tambahan, disetujui user ("Ok"):** angka yang dipakai mengurutkan menggantikan 1D di baris; urutan memakai satu angka; "PT" dan "Tbk" tidak ditulis di baris; rincian memuat semua indikator list; "Remove from list" langsung di rincian, dengan Undo; HP miring di atas 720 px memakai tampilan desktop.
 
 ### Menunggu user
 

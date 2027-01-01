@@ -87260,7 +87260,7 @@
    "recheck": [],
    "step8_fate": null,
    "step8_key": null,
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-MOBILE-LOOK",
    "area": "EDGE on a phone",
    "tested_out_by": "none",
