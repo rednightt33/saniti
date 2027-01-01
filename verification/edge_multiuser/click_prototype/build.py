@@ -5,12 +5,19 @@ HERE = Path(__file__).parent
 only = next((a[7:] for a in sys.argv if a.startswith('--only=')), None)
 sys.argv = [a for a in sys.argv if not a.startswith('--only=')]
 d = {'assets': {}, 'css': {}, 'htmls': {}, 'who': {}, 'real': {}}
+# what the built page itself must do otherwise, as (its text, the other): the small Institutional vs Retail panel starts at its first figure, never at blank days, whether it follows the chart or is zoomed by itself (the user 2027-01-01: "jangan sampai ada kotak putih")
+FIRST = 'const __v=c({window:i.w})?.value,__f=Math.max(0,__v?__v.findIndex(y=>y!==null):0);'
+PATCH = {'terminal': [('Ge=w();return{x0:Math.max(0,ge)-.5,x1:Math.min(De,Ge)+.5,y0:-1,y1:1}', 'Ge=w();' + FIRST + 'const __e=Math.max(Math.min(De,Ge),Math.min(Ge,__f+9));return{x0:Math.min(Math.max(__f,ge),__e)-.5,x1:__e+.5,y0:-1,y1:1}'),
+                      ('x.F={x0:-.5,x1:Ge+.5,y0:x.F?x.F.y0:-1,y1:x.F?x.F.y1:1}', 'x.F={x0:(()=>{' + FIRST + 'return __f})()-.5,x1:Ge+.5,y0:x.F?x.F.y0:-1,y1:x.F?x.F.y1:1}')]}
 real = []                                # each page that runs, packed by itself and unpacked when it is first opened
 for f in sys.argv[4:]:
     x = json.load(open(f, encoding='utf-8'))
     if 'tab' in x:
         if only and x['tab'] != only:
             continue
+        for a, b in PATCH.get(x['tab'], []):
+            assert sum(t.count(a) for t in x['scripts']) == 1, a
+            x['scripts'] = [t.replace(a, b) for t in x['scripts']]
         real.append(f'<script id="real-{x["tab"]}" type="application/octet-stream">' + base64.b64encode(gzip.compress(json.dumps(x, ensure_ascii=False).encode(), 9)).decode() + '</script>')
         print(x['tab'], round(len(real[-1]) / 1e6, 1), 'MB')
     else:
