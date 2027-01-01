@@ -341,6 +341,9 @@ def test_the_times_like_the_days_picked_are_drawn_told_and_looked_at_one_by_one(
     assert f.locator('.an p').last.inner_text().startswith('2 periode AAXX serupa dengan 1 – 10 Des. Lima hari sesudahnya harganya naik di 1 dari 2')
     assert told(p, 'show')[-1] == ['p1', 'p2'] and p.evaluate("window.told.at(-1)")[:2] == ['light', 'p1']          # the closest one stands out by itself
     assert f.locator('.why2 th').last.inner_text() == '1' and 'SMA 50 (hidden), Chart Patterns (no figure to compare)' in f.inner_text('.an .dt0')
+    n = len(SENT)
+    ask(f, 'broker yang paling banyak beli di periode2 itu?')                                     # the periods of that answer go along, and not the days picked alone (ERRORS M1978)
+    assert len(SENT) == n + 1 and SENT[-1]['on']['spans'] == [['2026-11-02', '2026-11-11'], ['2026-10-26', SENT[-1]['on']['spans'][1][1]]] and SENT[-1]['on']['from'] == '2026-12-01'
     f.click('tr[data-k="p2"]')
     assert f.locator('.why2 th').last.inner_text() == '2' and f.locator('.why2 td').last.inner_text().startswith('36') and ['light', 'p2', True] in p.evaluate('window.told') and p.evaluate("window.told.at(-1)[1]") == 'p2'
     f.press('tr[data-k="p1"]', 'Enter')
