@@ -359,7 +359,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1164` | Alt+S marks a day on the chart, and the AI chat answers about the marks | `0fb527390` | branch |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2009 item
+## Menunggu uji ulang: 2018 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -368,7 +368,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 71 | 0 | 68 | 3 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 80 | 0 | 68 | 12 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -810,7 +810,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1873` | A job on the shared runner starts without its extra variables | `6450317c8` | beta | M1873 | 0 |
 | `errors/M1870` | A job that prints thousands of lines at once leaves the shared test runner busy for every session | `c9f2d1f74` | beta | M1870 | 0 |
 
-### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (71)
+### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (80)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -885,6 +885,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2029` | The engine passed over a field of a rule it did not know | `0ad5b616b`, `2093fbc6e` | branch | M2029 | 0 |
 | `errors/M2030` | Setups still asked a profit factor of 1.3 | `2093fbc6e` | branch | M2030 | 0 |
 | `errors/M2031` | The chart of a row that signals could show it as if it had not | `0ad5b616b` | branch | M2031 | 0 |
+| `code-review-2027-01-01-rp/1` | Two steps in a row are shown as one candle | `bac731214`, `0077ec29f` | branch | M2022 | 0 |
+| `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | branch | M2023 | 0 |
+| `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | branch | M2023 | 0 |
+| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | branch | M2021 | 0 |
+| `code-review-2027-01-01-rp/5` | An older engine's wrong count is stored unnoticed | `bac731214` | branch | M2026 | 0 |
+| `code-review-2027-01-01-rp/6` | The entry of a strategy file is not checked | `bac731214` | branch | M2027 | 0 |
+| `code-review-2027-01-01-rp/7` | After a signal the row says "Trigger passed" | `bac731214`, `0077ec29f` | branch | M2024 | 0 |
+| `code-review-2027-01-01-rp/8` | The way back leaves open RP trades unwatched | `bac731214` | branch | M2028 | 0 |
+| `code-review-2027-01-01-rp/9` | A negated SMI cross reads as the opposite | `bac731214` | branch | M2025 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4606,7 +4615,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2009 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2018 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4616,7 +4625,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 333 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3209** |
+| **Total** | | **3218** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
