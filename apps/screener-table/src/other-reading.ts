@@ -12,16 +12,26 @@ export const wayIn = (q: string): Way | null => { const w = q.toLowerCase().repl
 export const MOST_TOLD = 320;
 export const gaveOf = (x: unknown): string => { const t = typeof x !== 'string' ? '' : x.replace(/[[\]{}\s]+/g, ' ').trim(); if (t.length <= MOST_TOLD) return t; const s = t.slice(0, MOST_TOLD - 4), k = s.lastIndexOf(', '); return `${k > 0 ? s.slice(0, k) : s} ...` } /* never half a day or half a name */;
 
-type Any = { id: string; i: string; f: string; after?: string; span?: number; g?: string; p?: unknown; br?: string };
-/** a condition as it stands, whatever it has, without its place among others */
-export const own = <C extends Any>(c: C): string => { const { id: _1, after: _2, span: _3, g: _4, ...x } = c; return JSON.stringify(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1)) };
+type Any = { id: string; i: string; f: string; after?: string; span?: number; g?: string; p?: unknown; br?: string; n?: number; w?: number; st?: unknown; op?: string; v?: unknown; as?: object };
+const sorted1 = (x: object): string => JSON.stringify(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => a < b ? -1 : 1));
+/** all a condition says, without its place among others. A state is its name: "turns positive" is kept as "crossed above 0" where it was heard in a number, and as the state once it has gone round by the model (ERRORS M2021). Of one that stands in an order, how far back it looks is told by the order */
+const whole = (c: Any, tied: boolean): string => { const { id: _1, after: _2, span: _3, g: _4, as: _5, ...x } = c; if (x.st) { delete x.op; delete x.v } if (tied) { delete x.n; delete x.w } return sorted1(x) };
+/** The same condition written twice, each within its own list. The settings its indicator had on the chart count where both have them written out */
+export function sameOf<C extends Any>(as: readonly C[], bs: readonly C[]): (a: C, b: C) => boolean {
+  const ties = (xs: readonly C[]) => new Set(xs.flatMap(c => c.after === undefined ? [] : [c.id, c.after])), A = ties(as), B = ties(bs); return (a, b) => { const tied = A.has(a.id) || B.has(b.id); return whole(a, tied) === whole(b, tied) && (!a.as || !b.as || sorted1(a.as) === sorted1(b.as)) };
+}
 /** the same figure with the same settings, whatever it is held against: one of them stands in the other's place */
 const figure = (c: Any): string => JSON.stringify([c.i, c.f, c.p ?? {}, c.br ?? '']);
-const numbered = <C extends Any>(groups: readonly (readonly C[])[]): C[] => { const at = new Map<string, string>(); let n = 0; for (const [k, g] of groups.entries()) for (const c of g) at.set(`${k}:${c.id}`, `c${++n}`); return groups.flatMap((g, k) => g.map(c => { const { after, span, ...x } = c, to = after === undefined ? undefined : at.get(`${k}:${after}`); return { ...x, id: at.get(`${k}:${c.id}`)!, ...(to ? { after: to, ...(span !== undefined ? { span } : {}) } : {}) } as C })) };
+/** The conditions of one list or more as one, each with its own number. One that stood in an order and stands in none now is of its own day again: how far back it was looked for went with the order ("in the last 20 days" of a break that was asked for over all the days, ERRORS M2021) */
+const numbered = <C extends Any>(groups: readonly (readonly C[])[]): C[] => {
+  const at = new Map<string, string>(); let n = 0; for (const [k, g] of groups.entries()) for (const c of g) at.set(`${k}:${c.id}`, `c${++n}`);
+  return groups.flatMap((g, k) => g.map(c => { const { after, span, ...x } = c, to = after === undefined ? undefined : at.get(`${k}:${after}`); return { ...x, id: at.get(`${k}:${c.id}`)!, ...(to ? { after: to, ...(span !== undefined ? { span } : {}) } : {}) } as C }));
+};
+const loosed = <C extends Any>(all: readonly C[], left: readonly C[]): C[] => { const ties = (xs: readonly C[]) => new Set(xs.flatMap(c => c.after === undefined || !xs.some(y => y.id === c.after) ? [] : [c.id, c.after])), was = ties(all), now = ties(left); return left.map(c => { if (!was.has(c.id) || now.has(c.id)) return c; const { w: _, ...x } = c; return { ...x, ...(x.n === undefined ? {} : { n: 1 }) } as C }) };
 /** The conditions of the other reading. Those of the answer above stand in this one, all of them: it without them. None of them does: both together. Some of them: something was changed, and there is no other reading */
 export function otherConds<C extends Any>(above: readonly C[], now: readonly C[]): { way: Way; conds: C[] } | null {
-  if (!above.length) return null; const was = above.map(own), has = new Set(now.map(own)); if (was.every(x => has.has(x))) return { way: 'one', conds: numbered([now.filter(c => !was.includes(own(c)))]) };
-  return was.some(x => has.has(x)) || now.some(c => above.some(y => figure(y) === figure(c))) || above.length + now.length > MAX_CONDITIONS ? null : { way: 'both', conds: numbered([above, now]) };
+  if (!above.length) return null; const same = sameOf(above, now), stands = (a: C) => now.some(c => same(a, c)); if (above.every(stands)) return { way: 'one', conds: numbered([loosed(now, now.filter(c => !above.some(a => same(a, c))))]) };
+  return above.some(stands) || now.some(c => above.some(y => figure(y) === figure(c))) || above.length + now.length > MAX_CONDITIONS ? null : { way: 'both', conds: numbered([above, now]) };
 }
 /** of whom an answer is: its one stock, or the market */
 const whose = (t: Turn): string => t.stock ?? (t.measure ? t.measure.of.join() : t.test && t.ask?.uni.only.length === 1 ? t.ask.uni.only[0] : '');
