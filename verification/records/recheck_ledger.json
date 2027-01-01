@@ -88044,9 +88044,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M2029",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 1: the code before 0ad5b616b accepts `trigger` and a slip without a word, the code now refuses them by name (repro.ts on both)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88072,9 +88080,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M2030",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: a coin with factor 1.22 passes now and did not before; `meets` equals the AI trader's own rule in 30,000 random cases."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88099,9 +88115,17 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M2031",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: at every signal looked at, over all ten, the row signals with 100 and the chart agrees with the stored facts."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88124,9 +88148,17 @@
    "evidence": "EXEC.md UD1170",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "to_check",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Three checkers. Signals: written anew from the words of the research, 8,472 closes of each strategy and 14,400 of J, no difference to the engine; the 105 signals of the beta in 56 days identical. Trades: 73 followed on the real 5-minute candles, entry, stop, target, end and price equal in every one that had ended; 261 older ones equal. 20 findings, each a row of its own; none of a wrong signal or trade with whole data."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "checked",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88152,9 +88184,17 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: RP C, E and G show two headings with their own times; steps.test.ts passes."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88180,8 +88220,16 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: the card, the row's chart and the signal's follow the side that held; the chart of a trade opened later did not (P3, ERRORS M2053, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
@@ -88207,8 +88255,16 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: the side is right; the candle of the mark was not for \"in the last N\" (P2, ERRORS M2052, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
@@ -88234,8 +88290,16 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2027-01-01",
+     "evidence": "Checker 1: the failure as found is gone; its twin, a trigger that begins in the hole, was not (S2, ERRORS M2061, fixed in 3eabf9928)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
@@ -88261,9 +88325,17 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: the code before counted and took rp_4 against an engine that tells no fields, now it is refused and nothing is counted."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88288,9 +88360,17 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: a wrong key, a risk of 50 and a wrong side were taken before and are all named now; a repeated key and the hours are findings of their own (T4, T6)."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88315,9 +88395,17 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: 1,859 moments after 115 triggers, `given` wrong in none."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88343,9 +88431,17 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 3: both documents say that edge-bff goes back only with no rp_ trade running; nothing in the program enforces it."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
@@ -88370,14 +88466,589 @@
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20270101-rp",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2027-01-01",
+     "evidence": "Checker 2: every SMI flag both ways and 115 flags of the catalog, no negation reads as the plain statement."
+    }
+   ],
+   "tested_out_by": "agents_20270101-rp (three agents, model and effort chosen by the user)",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
     "bac731214"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P1",
+   "finding_id": "P1",
+   "title": "Medium (highest). \"All active · Signal already given\" when no signal was given (rp_6, rp_9, rp_10)",
+   "errors": [
+    "M2051"
+   ],
+   "finding": "Medium (highest). \"All active · Signal already given\" when no signal was given (rp_6, rp_9, rp_10).\n- Breaks: STRATEGY_FORMULAS.md section 9, \"Syarat yang saat ini benar tetapi candle-nya belum tutup diberi tanda ✓ ... ia masih bisa batal\".\n- What happens: every condition holds on the running candle. \"Active\" conditions count as met before the close, so `waiting()` falls to its last line. The row shows score 99, each line \"Active\", no ✓, and \"Signal already given\".\n- Example: rp_6 at 12-03 13:35. The last signal was 10-08 19:00, and this one came at 14:00.\n- How often (every 5 minutes, 11-01 to 12-31):\n\n| Strategy | Moments | Candles | Candles that did signal at their close |\n|---|---|---|---|\n| rp_6 | 27 | 5 | 3 |\n| rp_9 | 57 | 19 | 3 |\n| rp_10 | 216 | 32 | 13 |\n\n- Run: `t6.ts rp_6`, `t6.ts rp_10`, `t6.ts rp_9`, and `show.ts rp_6 2026-12-03T13:35`.\n- Place: `edge-bff/strategy_monitor/src/steps.ts:48`, with `met` for active conditions in `asset-indicator-worker/src/setups.ts:189`.",
+   "fix_note": "ERRORS M2051, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2051.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2051",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P2",
+   "finding_id": "P2",
+   "title": "Medium. Marks of \"in the last N\" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2052"
+   ],
+   "finding": "Medium. Marks of \"in the last N\" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10).\n- Breaks: `facts` is meant to be \"where the conditions of a row stood, or of a signal\".\n- What happens: the mark is put on the candle that completed the step (`c.at`), not the candle where the condition held (`ago` candles earlier).\n- Example: the rp_10 signal of 11-15 04:00 stores \"RSI under 35\" as 47.3 at candle 02:00.\n- How often, in the stored signals of live.json:\n\n| Strategy | Pane marks that fail the condition | Candle marks on a candle not beyond the SMA band |\n|---|---|---|\n| rp_2 | 7 of 11 | 4 of 11 |\n| rp_8 | 4 of 5 | 0 of 5 |\n| rp_10 | 22 of 26 | 3 of 13 |\n\n- Run: `t9.ts` (and `t8.ts rp_10 30`).\n- Place: `setups.ts:265`, `const j = s.d ? closedBy(r.b.t, r.s, c.at!) : m.p`. Class: same as M2023.",
+   "fix_note": "ERRORS M2052, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2052.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2052",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P3",
+   "finding_id": "P3",
+   "title": "Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8)",
+   "errors": [
+    "M2053"
+   ],
+   "finding": "Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8).\n- Breaks: code review rp/2 (\"the pane draws short liquidations ... with the step's mark on them\").\n- What happens: `chart()` picks the alternative from the moment it is asked, but the page's `tradeView` places the stored marks of the signal on those panes.\n- Example: the rp_5 signal of 11-04 05:00, chart 2 h later. The stored mark is 0.334 (long side, needs under 5), but the pane shows the short series: 77.3 at that candle, reference line 95. The pane name does not say which side.\n- How often: mark not on the drawn line in 4 of 9 looks (rp_5), 6 of 9 (rp_6), 14 of 24 (rp_8), at 2, 6 and 24 h after the signal.\n- Run: `t15.ts`.\n- Place: `setups.ts:190` (alternative of the current moment), used at `setups.ts:281`; `edge-bff/strategy_monitor/src/view.ts` `tradeView`.",
+   "fix_note": "ERRORS M2053, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2053.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2053",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P4",
+   "finding_id": "P4",
+   "title": "Medium. \"Needs\" of a crossing reads as met when it is not (rp_3, rp_5, rp_8)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. \"Needs\" of a crossing reads as met when it is not (rp_3, rp_5, rp_8).\n- What happens: \"RSI down through 60\" shows Now 58.1, Needs \"under 60\". \"RSI up through 40\" shows Now 71.7, Needs \"over 40\". Neither holds, since nothing says it must cross.\n- How often: rp_3 6268, rp_5 6427, rp_8 6427 of 8448 closes (about 75%).\n- Run: `t4.ts rp_3`, lines \"reads as met but is not\".\n- Place: `setup-words.ts:126-137` (`figures` ignores `cross`).",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P5",
+   "finding_id": "P5",
+   "title": "Medium. \"Needs over 0%\" or \"under 0%\" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. \"Needs over 0%\" or \"under 0%\" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10).\n- What happens: the rule is \"more than 1% above/under its average\", but the row shows Now \"1 candle ago\", Needs \"under 0%\", which reads as merely under the average.\n- How often: of the closes where the condition holds, rp_2 1232 of 4541, rp_8 283 of 3362, rp_10 1145 of 4204.\n- Run: `t19.ts`.\n- Place: `setups.ts:190` passes `price: null` when `one.ago > 0`, so `setup-words.ts:133` prints the distance form.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P6",
+   "finding_id": "P6",
+   "title": "Medium. The Waiting column says \"3 on one candle\" for events that may be candles apart (rp_2, rp_8, rp_10)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. The Waiting column says \"3 on one candle\" for events that may be candles apart (rp_2, rp_8, rp_10).\n- Breaks, rp_8: \"Keduanya di candle yang sama atau bersebelahan, urutannya bebas\".\n- Breaks, rp_10: \"Dalam 7 candle yang sama, urutannya bebas, ada ketiganya\".\n- Shown instead: \"3 on one candle / SMA Band, SMA Band, Liquidations\" (rp_8 is a pair, listed as three) and \"3 on one candle / SMA Band, RSI, Liquidations\" (rp_10).\n- How often (every 15 minutes, 11-01 to 12-31, 5852 moments), \"N on one candle\": rp_2 3701, rp_8 3169, rp_10 4421.\n- Run: `t18.ts rp_10 rp_2 rp_8`.\n- Place: `steps.ts:44`.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P7",
+   "finding_id": "P7",
+   "title": "Medium. rp_1 \"time left\" and \"N candles ago\" are wrong (`left` of an \"in the last 13\" condition)",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Medium. rp_1 \"time left\" and \"N candles ago\" are wrong (`left` of an \"in the last 13\" condition).\n- Breaks: \"paling jauh 12 candle\".\n- (a) The running candle carries the last closed candle's figures, so `ago` is 0 one candle too early.\n  - \"Time left\" is 1 h too long in 432 of 3656 moments. Example: 11-02 02:05 shows 12h55; the window really closes at 14:00, so 11h55.\n  - \"This candle\" is shown 356 times for liquidations, and all 356 were the previous closed candle's.\n- (b) With \"A or B\", the age is that of the first alternative that held, not the newest.\n  - Example: 01-15 02:00 says \"11 candles ago\" while long liquidations were this candle.\n  - Closed candles affected: rp_1 611 of 5471 (9 of them signals), rp_8 17 of 1783. In rp_1 this also cuts \"time left\" short (11-02 07:05: 6h55 shown, 11h55 true).\n- Run: `t12.ts` and `t13.ts`.\n- Place: `setups.ts:82` (`carried`) and `:191` (`end`); `alarm.ts:172-174` (`by`, `ago`).",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P9",
+   "finding_id": "P9",
+   "title": "Low. \"Now top 5% · Needs top 5%\" or \"Now lowest 49% · Needs lowest 50%\" while not met",
+   "errors": [
+    "M2054"
+   ],
+   "finding": "Low. \"Now top 5% · Needs top 5%\" or \"Now lowest 49% · Needs lowest 50%\" while not met.\n- Cause: the page shows the rounded middle place, while the rule judges the strict edge. The daily SMI has many equal values, which widens the gap.\n- Examples of counts: rp_1 condition 4, 175 closes; rp_4 liquidations, 86.\n- Also: a printed percentile is one point off the true place in about 4 to 10% of percentile figures, because it is rounded twice.\n- Run: `t4.ts <id>`. Place: `setup-words.ts` `placeWords`.",
+   "fix_note": "ERRORS M2054, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2054.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2054",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/P8",
+   "finding_id": "P8",
+   "title": "Medium. rp_1 and rp_4 marked triggers are drawn as \"Active at the signal\"",
+   "errors": [
+    "M2055"
+   ],
+   "finding": "Medium. rp_1 and rp_4 marked triggers are drawn as \"Active at the signal\".\n- Breaks: both packages' 03_PASANG_DI_EDGE.md 2c, \"Syarat bertanda `trigger` digambar sebagai pemicu, bukan 'harus aktif'\".\n- What happens: before \"Passed\" appears, nothing says they must begin on the signal candle (rp_4: \"Nomor 1 sampai 3 baru terpenuhi di candle ini\"; rp_1: \"Baru lengkap\"). The card says \"Active now. It must still be active at the signal\".\n- Evidence: all conditions of both rows are `active: true` in live.json.\n- Place: `setups.ts:56`, `trigger = ... S.length > 1 && (...)`, so rules without a setup never draw a trigger.",
+   "fix_note": "ERRORS M2055, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2055.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2055",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T1",
+   "finding_id": "T1",
+   "title": "A signal is bought although the strategy's position was still open at the signal's close. Proven",
+   "errors": [
+    "M2056"
+   ],
+   "finding": "A signal is bought although the strategy's position was still open at the signal's close. Proven.\n- Rule broken (01_STRATEGI.md): \"Satu posisi per strategi. Sinyal yang muncul saat posisinya masih terbuka dilewati.\"\n- Case: rp_4 is open, its stop is touched 100 s after the close of a new rp_4 signal (running candle), and that signal is read after the touch.\n- Result: the old trade closes, then the new one is `entering`. The count of the past would skip it (replay.ts `walked`, `close < free`).\n- Where: apps/edge-bff/app/strategy.py. `keep` runs `follow` before `signals`, and `skip` looks only at what is open when the signal is processed.\n- Run: test_zz_a3_probe.py, `test_signal_while_the_position_was_still_open_at_its_close`. It printed the old trade closed at 1798431700 and the second signal (close 1798431600) `entering`.\n- Real data: of 43 stop or target exits followed on 5m candles, 4 fell in the first 5 minutes of a rule candle, and none had a signal at that close (narrow.py).",
+   "fix_note": "ERRORS M2056, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2056.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2056",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T2",
+   "finding_id": "T2",
+   "title": "The daily loss limit is not checked again at the entry. Proven",
+   "errors": [
+    "M2056"
+   ],
+   "finding": "The daily loss limit is not checked again at the entry. Proven.\n- Sentence (STRATEGY_FORMULAS.md, about line 92): \"Tidak dibeli kalau ... rugi hari itu (WIB) sudah mencapai batas.\"\n- Case: rp_6 signals, then rp_4 and rp_5 stop out before rp_6 goes in.\n- Output (test_zz_a3_more.py): `closed_today -70.0 | limit -50.0 | ... ('rp_6','open',None)`.\n- Where: strategy.py `follow`/`one`. At entry, `shut` re-checks only `signals_only` and `paused`.\n- All ten trade HYPE, so stops can cluster in those 5 to 10 minutes. It may be an intended choice (decided at the signal), but no document says so.",
+   "fix_note": "ERRORS M2056, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2056.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2056",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T3",
+   "finding_id": "T3",
+   "title": "A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars",
+   "errors": [
+    "M2057"
+   ],
+   "finding": "A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars.\n- Rule broken (01_STRATEGI.md): \"Keluar di yang pertama terjadi\".\n- Where: apps/asset-indicator-worker/src/live.ts `join` (`if (last !== null && x.b <= last) continue`) and the `follow` loop in setups.ts.\n- Run: hole.ts. The published files lack candle 3, Redis has it with low 97 against stop 98. Output: `gap false candles 0,1,2,4,5,6 | follow: ... \"price\":103,\"why\":\"target\"`.\n- Real data: 0 holes in 17,568 HYPE 5m candles. ERRORS M1907 shows a publication can lack a candle.",
+   "fix_note": "ERRORS M2057, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2057.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2057",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T4",
+   "finding_id": "T4",
+   "title": "A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven.\n- Case: `\"stop_atr\": 2, \"stop_atr\": 0.5` and `\"risk_pct\": 1, \"risk_pct\": 10`.\n- Result: `DUP accepted with stop_atr 0.5 risk_pct 10` (test_zz_a3_probe.py, `test_duplicate_keys_and_odd_values`).\n- Where: scripts/strategy/ai_strategy_job.py `run` uses plain `json.loads`.\n- Also: `own()` puts no bound on `hold_hours`. 1e12 is accepted with the fake engine (test_zz_a3_odd.py), and 0 is stopped only by the database check there.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T5",
+   "finding_id": "T5",
+   "title": "An own-research file with `one_at_a_time: \"coin\"` is accepted. Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "An own-research file with `one_at_a_time: \"coin\"` is accepted. Proven.\n- Spec (03_PASANG_DI_EDGE.md, 2b): \"`one_at_a_time` sengaja diisi `\\\"strategy\\\"`, bukan `\\\"coin\\\"`\".\n- Result: rp_6 is skipped `coin_held` while rp_4 is open, with the words \"its AI trader keeps one trade a coin, and another strategy of it has one open on this coin.\" That does not fit an own strategy.\n- Where: strategy_added.py `own` and strategy.py `SKIP_WORDS['coin_held']`.\n- Run: test_zz_a3_probe.py, `test_an_own_file_with_one_trade_a_coin`. All ten installed files say `strategy`.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T6",
+   "finding_id": "T6",
+   "title": "A typo in a condition field gets a refusal that points the wrong way. Proven",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "A typo in a condition field gets a refusal that points the wrong way. Proven.\n- Case: `levl` instead of `level`.\n- Message: \"The engine that runs does not know levl ... Deploy the asset-indicator-worker that does, then add it.\"\n- Where: strategy_added.py `add_own`, which pre-empts the engine's own better message (\"levl is nothing a condition has\").\n- AGENTS.md asks a refusal to say where the problem is and how to fix it.\n- Run: test_zz_a3_before.py.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/T7",
+   "finding_id": "T7",
+   "title": "The documents say 1h or 4h candles, but RP J runs on 15m",
+   "errors": [
+    "M2058"
+   ],
+   "finding": "The documents say 1h or 4h candles, but RP J runs on 15m.\n- STRATEGY_FORMULAS.md section 9: the table row \"Candle\" and the paragraph on past figures (\"diikuti per candle 1 jam atau 4 jam\").\n- The RP subsection says they work the same as the AI strategies.",
+   "fix_note": "ERRORS M2058, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2058.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2058",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S1",
+   "finding_id": "S1",
+   "title": "High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle",
+   "errors": [
+    "M2060"
+   ],
+   "finding": "High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle\n- Breaks: 01_STRATEGI.md (short) C, \"BTC di atas SMA 50 pada candle 4 jam terakhir yang sudah tutup\". STRATEGY_FORMULAS.md section 9, \"Kalau sebuah syarat membaca koin lain atau timeframe lain yang candle-nya tutup di saat yang sama, sinyalnya baru dinilai sesudah candle itu juga ada.\"\n- Code: apps/asset-indicator-worker/src/setups.ts:128-130. It waits only until some coin has been read after T+120 s, and never checks the age of the other coin's candle. The AI-alarm path does check (room.ts:213 `there()`).\n- Made-up market (a1/live2.ts): BTC rows 13 h and 60 h old. Setups still gives 2 of 2 signals after that BTC candle, `errors {}`, BTC condition met. `Room.check` of the same rule judges 0 closes.\n- Real data (a1/btc_engine.ts): close 2026-07-27 12:00. With BTC's 12:00 candle (close 65100.79 < SMA50 65122): no signal. With it not yet there (the 08:00 one, 65221.99 > 65114): SHORT signal.\n- Frequency on real data (a1/btc_stale.py, since 13 Jan): BTC one candle late at the 4h boundaries only: 1 wrong and 1 lost. One candle old at every close: 2 wrong, 10 lost.\n- Nothing tells it: `got.tickers` holds only the rules' and trades' coins (setups.ts:249), so edge-bff's stopped-engine check never sees BTC (read in code, not run).\n- Class: KS-45 (an old value read as now).",
+   "fix_note": "ERRORS M2060, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2060.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2060",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S2",
+   "finding_id": "S2",
+   "title": "High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing",
+   "errors": [
+    "M2061"
+   ],
+   "finding": "High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing\n- Breaks: 01 (long) D, \"Nomor 1 sampai 3 baru terpenuhi di candle ini. Di candle sebelumnya belum ketiganya.\" J, \"Candle pertama saat nomor 1 sampai 3 terpenuhi bersama.\"\n- Mechanism: figure missing at k, where the rule first becomes true. At k it is read as \"not standing\", so at k+1 it \"begins\". alarm.ts:186-187 (`tells` null, falls back to an earlier candle) and alarm.ts:201 (`before` renewed only when `x.known`).\n- Minimal case (a1/repro.ts, both \"twin\" lines): full data gives [] (marked trigger) and [5] (no trigger); with the figure of the first candle missing, both give [6].\n- Real values with one hole at a time (a1/missing.ts rp_4 dv_liquidations, and rp_9):\n  - rp_4: 11 extra signals in 8,473 holes, all 1 candle after the hole, e.g. hole 2026-01-20 23:00 gives a signal 01-21 00:00 instead of 23:00.\n  - rp_9: 12 extra in 14,401 holes, 9 of them 1 candle after, e.g. hole 2026-08-07 17:30 gives 17:45.\n- Live effect: this needs the figure still missing at the next close (15 min for J, 1 h for D). After the refill, the k+1 row only gets `gone_at` and its trade stays; k appears late (strategy.py:502-517, read only).\n- How often: 0 candles without a liquidation figure in this data since the series began (1h and 15m), so it takes a live dark spell plus a late refill.\n- Class: KS-14.",
+   "fix_note": "ERRORS M2061, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2061.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2061",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S3",
+   "finding_id": "S3",
+   "title": "Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current",
+   "errors": [
+    "M2062"
+   ],
+   "finding": "Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current\n- a1/live3.ts, with the hour t-1h..t unrecorded (previous hour 184,011, threshold above 100,000): the row says `Now 184K ✓` at 40 s and still at 20 min after the close, with 0 signals and `errors {}`.\n- Because the 5-minute candles after the hole have the figure, `contracts` is fresh again (newest 23:15), so the \"futures late\" message cannot fire.\n- Code: setups.ts:82 `carried` = raw(p-1) ?? raw(p-2).\n- If the refill comes, the signal appears late (paper skips it after 10 min). If it never comes, the signal is lost and no message or page note tells it. I found no sentence in the documents that says so.\n- Class: KS-45 / KS-14.",
+   "fix_note": "ERRORS M2062, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2062.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2062",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20270101-rp/S4",
+   "finding_id": "S4",
+   "title": "Low, proven: the spec's 150 s wait for liquidations does not exist",
+   "errors": [
+    "M2062"
+   ],
+   "finding": "Low, proven: the spec's 150 s wait for liquidations does not exist\n- Breaks: EDGE_RP_Long_HYPE/03_PASANG_DI_EDGE.md section 3, \"Kalau data likuidasinya belum datang, ditunggu paling lama 150 detik\".\n- room.ts:121 waits only for open interest and the long/short accounts. a1/live4.ts: open interest missing gives \"waited for until 150 s\"; liquidation missing gives \"nothing is waited for\".\n- Effect on which signals come: none that I found, since it judges again when the figure arrives. The difference is in the wording and in what the row shows meanwhile.",
+   "fix_note": "ERRORS M2062, Solution",
+   "author_test": "By its author only: the finding reproduced on the code before, and the test named in ERRORS M2062.",
+   "recheck_action": "Run the script the finding names on the fixed code, and look for the same mechanism in another strategy of the table.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2062",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "agents_20270101-rp",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2059",
+   "finding_id": "M2059",
+   "title": "The last condition of a long list was cut where the list scrolls",
+   "errors": [
+    "M2059"
+   ],
+   "finding": "RP Dorongan Habis at 1152 to 1440 px: the last row in sight was cut through its words, and so for some of the AI traders' rows in a low window.",
+   "fix_note": "ERRORS M2059, Solution",
+   "author_test": "By its author only: the look check, parts own and ownwide.",
+   "recheck_action": "RP Dorongan Habis at 1152, 1366 and 1440 px: the list ends on a whole row; scroll it and wait for new figures.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2059",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "3eabf9928"
    ],
    "from": "fix"
   }

@@ -1796,6 +1796,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2028 | The way back of the ten strategies would have left their open trades unwatched | KS-30 |
 | M2032 | A missing figure could let a signal through that came too late | KS-14 |
 | M2033 | A question over the period just picked answered of the marks taken off before it | KS-44 |
+| M2051 | The page said "Signal already given" before any signal | KS-21 |
+| M2052 | The marks of "in the last 7 candles" stood on a candle on which the condition did not hold | KS-16 |
+| M2053 | The chart of a trade drew the liquidations of the other side under the mark of its signal | KS-24 |
+| M2054 | Five ways in which "Now", "Needs", "Waiting" and "Time left" said something else than the rule | KS-21, KS-15 |
+| M2055 | Triggers that have to begin on the candle of the signal were told as conditions that only have to hold | KS-21 |
+| M2056 | Two moments between a signal and its trade in which Paper bought what it should leave out | KS-24 |
+| M2057 | A stop touched in a five-minute candle the publication lacks was missed | KS-24, KS-19 |
+| M2058 | Four small faults of the way in for a strategy from a file | KS-22, KS-26, KS-30 |
+| M2059 | The last condition of a long list was cut where the list scrolls | KS-03 |
+| M2060 | RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come | KS-45 |
+| M2061 | A strategy could signal one candle late where the figure of the candle before was missing | KS-14 |
+| M2062 | A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged | KS-45, KS-14 |
 
 ### Checker findings with no ERRORS entry
 
