@@ -2049,12 +2049,20 @@ def test_a_signal_is_photographed_and_followed_to_its_end_whatever_the_ai_did(st
     look()
     assert not asked, 'the last figures of its close are waited for'
     stand.step(104, 108, 104, 107)
+    stand.set(paused=True)
+    look()
+    assert not asked and signals(stand)[0]['figures'] is None, 'nothing is done for an AI that rests'
+    stand.set(paused=False)
     look()
     [g] = signals(stand)
     assert asked == [(A, at, ('5m', '15m', '1h', '4h'))] and g['figures']['frames']['1h']['rsi.rsi'] == {'v': 71.5, 'pct': 96.0} and 'btc' not in g['figures'], 'BTC is its own neighbour'
     assert (g['stop_distance'], g['target_distance'], g['ended_by']) == (4, 6, None), 'laid by the ATR of its own candles'
     for _ in range(12):
         stand.step(107, 107.5, 106.5, 107)
+    stand.set(paused=True)
+    look()
+    assert signals(stand) == [g], 'nor is what it had begun followed (the user 2027-01-01: "Hentikan juga 40 sinyal lama itu")'
+    stand.set(paused=False)                                 # it goes on from where it stood
     look()
     [g] = signals(stand)
     assert g['ended_by'] == 'time' and g['entry'] == 107 and g['ended_at'].timestamp() == at + 3900 and -.1 < g['result_r'] < 0 and g['best_r'] > 0, 'its strategy holds one hour, from the candle a trade goes in at: 5 minutes after the close'

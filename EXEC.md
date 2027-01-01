@@ -32599,6 +32599,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Syarat buatan AI tidak lagi menahan peluncuran (user 2027-01-01: "ok A")
+
+- [x] Sebab belum ada trade: pasar sepi, aturan yang diluncurkan jarang terpenuhi, dan 54 strategi yang memenuhi syarat user ditahan syarat buatan AI sendiri (ERRORS M1987)
+- [x] Instruksi Claude 2, 3, 8, dan 9: menunggu sinyal baru, membelah data menurut waktu, dan syarat lama tidak boleh menahan; ragu boleh, dengan alasan dan angkanya
+- [x] Mandat Claude 9 tanpa kalimat "jangan terburu-buru membuka posisi"
+- [x] 40 sinyal lama AI yang mati tidak diikuti lagi; terpasang `b951e480` (dev)
+- [ ] Tinjauan sekali atas 54 strategi oleh keempat AI; sesudah itu `task/once.md` dihapus
+
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
 
 - [x] Dijeda dan jadwalnya dimatikan pukul 14:10 WIB; tetap jalan: Claude 2, 3, 8, dan 9
