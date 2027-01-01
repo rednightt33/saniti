@@ -387,6 +387,25 @@
   "I68": {
    "breakout_up": "none",
    "breakout_down": "none"
+  },
+  "I69": {
+   "break_high": "event",
+   "break_low": "event",
+   "held_high": "event",
+   "held_low": "event",
+   "failed_high": "event",
+   "failed_low": "event",
+   "retest_high": "event",
+   "retest_low": "event",
+   "confirmed_high": "event",
+   "confirmed_low": "event",
+   "swing_high": "value",
+   "swing_low": "value",
+   "high_unbroken": "state",
+   "low_unbroken": "state",
+   "high_class": "category",
+   "low_class": "category",
+   "structure": "category"
   }
  },
  "flows": {

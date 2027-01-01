@@ -184,10 +184,11 @@ describe('the EDGE collection', () => {
   const rows = menuItems(ind, flow);
   // EXEC-ALPHA-STOCHASTIC (2026-12-14): I63-I66 join the group (the plan's "collections: [\"Alpha\"]", the user's go);
   // EXEC-ALPHA-SMI-MTF (2026-12-14): I67 EDGE SMI Multitimeframe, the same series' fifth indicator
-  it('lists the fifteen EDGE indicators, Technical and Flow, from the registry mark only', () => {
+  // EXEC UD1160 (2027-01-01): I69 EDGE Price Structure V3, on the beta alone
+  it('lists the sixteen EDGE indicators, Technical and Flow, from the registry mark only', () => {
     expect(collectionNames(rows)).toEqual(['EDGE']);
     const alpha = visibleItems(rows, 'c:EDGE', '', new Set());
-    expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62', 'I63', 'I64', 'I65', 'I66', 'I67']);
+    expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62', 'I63', 'I64', 'I65', 'I66', 'I67', 'I69']);
     expect(new Set(alpha.map(i => i.kind))).toEqual(new Set(['Technical', 'Flow']));
     // the mark follows the registries: every entry marked is listed, none else
     const marked = [...ind, ...flow.indicators].filter((r: any) => r.collections?.includes('EDGE')).map((r: any) => r.id).sort();

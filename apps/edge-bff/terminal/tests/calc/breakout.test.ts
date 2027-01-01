@@ -1,6 +1,7 @@
 /* EXEC-BREAKOUT-ABSORB (DV21): the breakouts, their five supports, how they end, the retest and the crowded funding, each against a plain count written another way; that nothing reads a later candle;
    what is drawn on the price and what the pane says */
 import { describe, expect, it } from 'vitest';
+import { swingsV2 } from '../../src/calc/edgeIndicators';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import '../../src/calc/edgeIndicators';
 import '../../src/app/lab/deriv/formulas';
@@ -32,7 +33,8 @@ describe('where a breakout is', () => {
   it('V2: the breaks of EDGE Price Structure V2 with its own settings, at its level, from the candle of the swing; a broken level is no next one', () => {
     for (const p of [{}, { smi_threshold:35, smi_k_length:10 }, { one_signal_per_level:false }]) {
       const o = run(p), s = (F as any).alpha_price_structure_v2({ O:C, H, L, C, V:C }, { ...p }), want = C.flatMap((_, i) => s.break_high[i] === 1 ? [[i, 1, s.swing_high[i - 1]]] : s.break_low[i] === 1 ? [[i, -1, s.swing_low[i - 1]]] : []); expect(begins(o).map(i => [i, o.side[i], o.level[i]]), JSON.stringify(p)).toEqual(want); expect(want.length).toBeGreaterThan(5);
-      for (const i of begins(o)) { expect((o.side[i]! > 0 ? H : L)[o.origin[i]!]).toBe(o.level[i]); if (!('one_signal_per_level' in p) && s.confirmed_high[i] !== 1 && s.confirmed_low[i] !== 1) expect((o.side[i]! > 0 ? o.hi : o.low)[i]).toBeNull() }
+      const made = new Set(swingsV2({ H, L, C } as any, { ...p }).swings.map(x => `${x.high} ${x.i}`));
+      for (const i of begins(o)) { expect((o.side[i]! > 0 ? H : L)[o.origin[i]!]).toBe(o.level[i]); expect(made.has(`${o.side[i]! > 0} ${o.origin[i]}`), `the swing's own candle, not a later one of that price (ERRORS M1985): ${i}`).toBe(true); if (!('one_signal_per_level' in p) && s.confirmed_high[i] !== 1 && s.confirmed_low[i] !== 1) expect((o.side[i]! > 0 ? o.hi : o.low)[i]).toBeNull() }
     }
   });
   it('reads a candle and the ones before it only', () => {

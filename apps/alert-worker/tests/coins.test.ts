@@ -73,6 +73,17 @@ test('every output of every indicator is what its pane draws, on every timeframe
   assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 21) /* 17 of a coin, 4 of a share (shares.test.ts) */;
 });
 
+test('EDGE Price Structure V3: each break, and what became of it, rings on the candle the chart says it, on every timeframe (UD1160)', async () => {
+  const w = new World(); w.now = D0 + 7 * 3600 + 400; const E = ['break_high', 'break_low', 'held_high', 'held_low', 'failed_high', 'failed_low', 'retest_high', 'retest_low'], rang = new Set<string>(), { readCondition } = await import('../src/conditions.ts');
+  for (const tf of ['5m', '15m', '1h', '4h', '1D']) {
+    const f = (await w.source.frame(T, tf, null, w.now * 1000, new Map()))!, B = f.calc.bars, raw = (F as any).alpha_price_structure_v3({ C: B.C, O: B.O, H: B.H, L: B.L, V: B.V, T: f.keys }, {});
+    for (const k of E) { const cond = checkConditions([{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'indicator', indicator: 'I69', output: k, params: {} }, op: 'crosses_above', rhs: { value: .5 } } } }]).conditions[0], got = Array.from(readCondition(f.calc, cond, 'c', { prev: {} }).signal), want = raw[k].map((v: number | null) => +(v === 1)); assert.deepEqual(got, want, `${tf} ${k}`); if (want.some(Boolean)) rang.add(k) }
+    /* the structure, and the price against the support of its chart */
+    for (const [lhs, op, value, on] of [[{ kind: 'indicator', indicator: 'I69', output: 'structure', params: {} }, 'gt', 1.5, (i: number) => raw.structure[i] === 2], [{ kind: 'price', field: 'close' }, 'lt', null, (i: number) => raw.swing_low[i] !== null && (B.C[i] as number) < raw.swing_low[i]]] as const) { const [c] = checkConditions([{ kind: 'test', test: { kind: 'state', lhs, op, rhs: value === null ? { indicator: 'I69', output: 'swing_low', params: {} } : { value } } }]).conditions; assert.deepEqual(Array.from(readCondition(f.calc, c, 'c', { prev: {} }).signal), B.C.map((_: unknown, i: number) => +on(i)), `${tf} ${op}`) }
+  }
+  assert.equal(rang.size, E.length, [...rang].join()); assert.throws(() => checkConditions([{ kind: 'test', test: over({ kind: 'indicator', indicator: 'I69', output: 'held_high', params: { words: 'Off' } }, .5) }]), /words/);      // how it is drawn is no part of an alert
+});
+
 test('a line in standard deviations that no candle can pass is refused, with what to change (UD1146)', () => {
   const ask = (indicator: string, output: string, params: any) => { try { checkContract({ kind: 'contract', indicator, output, params }, 'c'); return 'ok' } catch (e) { return (e as Error).message } }, BB = { ref: 'Bollinger Bands' }, SD = { ref: 'Standard deviation', ref_sd: 2 };
   assert.deepEqual([ask('DV16', 'large_l', BB), ask('DV17', 'large_s', { ...BB, ref_avg: 6 }), ask('DV05', 'long_beyond', { ...SD, ref_len: 6 }), ask('DV16', 'large_l', { ref: 'Percentile', ref_len: 5 })], ['ok', 'ok', 'ok', 'ok']);

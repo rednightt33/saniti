@@ -6879,6 +6879,500 @@
           ]
         }
       }
+    },
+    "I69": {
+      "shape": "line",
+      "synonyms": [
+        "EDGE Price Structure V3",
+        "price structure",
+        "support",
+        "resistance",
+        "retest",
+        "breakout held",
+        "failed breakout",
+        "higher high",
+        "lower low",
+        "swing high",
+        "swing low"
+      ],
+      "description": "Swing highs and lows as resistance and support, each break of them, whether it held or failed, and the retest, from the prices alone.",
+      "default_test": {
+        "form": "event_value",
+        "output": "break_high",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "break_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Resistance broken on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Resistance broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "break_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Support broken on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Support broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "held_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout up held on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout up held"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "held_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout down held on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout down held"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "failed_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout up failed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout up failed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "failed_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Breakout down failed on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Breakout down failed"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "retest_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Retest held after a breakout up on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Retest held after a breakout up"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "retest_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Retest held after a breakout down on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Retest held after a breakout down"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed swing high on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed swing high"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "confirmed_low": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Confirmed swing low on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Confirmed swing low"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "swing_high": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the resistance",
+                "lt": "Close below the resistance"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the resistance",
+                "crosses_below": "Close crosses below the resistance"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "swing_low": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the support",
+                "lt": "Close below the support"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ],
+              "labels": {
+                "crosses_above": "Close crosses above the support",
+                "crosses_below": "Close crosses below the support"
+              }
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "high_unbroken": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Resistance not broken yet",
+                "lt": "Resistance already broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "low_unbroken": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Support not broken yet",
+                "lt": "Support already broken"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "high_class": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high is"
+              },
+              "defaults": {
+                "categories": "hh"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high changed (from → to)"
+              },
+              "defaults": {
+                "changes": "lh>hh"
+              }
+            }
+          ]
+        },
+        "low_class": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low is"
+              },
+              "defaults": {
+                "categories": "hl"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low changed (from → to)"
+              },
+              "defaults": {
+                "changes": "ll>hl"
+              }
+            }
+          ]
+        },
+        "structure": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure is"
+              },
+              "defaults": {
+                "categories": "bullish"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure changed (from → to)"
+              },
+              "defaults": {
+                "changes": "mixed>bullish"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }
