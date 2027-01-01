@@ -41,11 +41,12 @@ def sums(rows, net):
 
 
 # the least figures of its owner for what is new, asked of each coin by itself (the user 2026-12-31: "hanya coin2 yg lolos empat syarat dr strategi yg di tes, itulah yg eligible untuk di launch, for that coin"; "20 80"): an average above 0 with at least
-# LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3, and a profit factor. The last, better than without the signal, stands on the AI's own tests: EDGE does not count it
-LEAST_ABOVE, LEAST_FACTOR = 80, 1.3
+# LEAST_ABOVE percent of its 90% interval above 0, in place of a lower end above 0 and a strength of 3. Better than without the signal stands on the AI's own tests: EDGE does not count it. A profit factor of 1.3 was asked for too until
+# 2027-01-01 (the user: "C", positive and sure enough, without a profit factor: of 1,146 strategies on a coin 21 lacked it alone); it goes on being told
+LEAST_ABOVE = 80
 # the same in words: every label, tool and page that speaks of them reads it here, and a test of an AI is judged by the same function (cases.weak). Until 2026-12-31 the label of a test had a rule of its own, a lower end above 0, and called met what a launch refused.
 # A verdict is stored with its test: whoever changes these judges the tests again (verification/ai_trader/judged/again.py)
-LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades; a profit factor of at least {LEAST_FACTOR}'
+LEAST_SAID = f'an average above 0 after costs, with at least {LEAST_ABOVE}% of its 90% confidence interval above 0 and at least {LEAST_CI} trades'
 
 
 def above_zero(mean, low):
@@ -80,7 +81,7 @@ def lacking(x):
         out = [('mean', 'the expectancy is not above 0')]
     else:
         out = [('above', f'{math.floor(x["above"])}% of the interval is above 0, not {LEAST_ABOVE}%')] if x['above'] < LEAST_ABOVE else []
-    return out + ([('factor', f'the profit factor is {cut(x["factor"]):.2f}, not {LEAST_FACTOR}')] if x['low'] is not None and x['factor'] is not None and x['factor'] < LEAST_FACTOR else [])
+    return out
 
 
 def unproven(x):
@@ -101,7 +102,7 @@ def proof_said(x):
     lacks = unproven(x)
     if x is None or x['low'] is None:
         return f'NOT MET: {lacks[0]}'
-    figures = f'expectancy {cut(x["mean"]):+.2f} R after costs, its 90% interval {cut(x["low"]):+.2f} to {cut(x["high"]):+.2f} R, {math.floor(x["above"])}% of it above 0 (at least {LEAST_ABOVE}%); profit factor {"-" if x["factor"] is None else format(cut(x["factor"]), ".2f")} (at least {LEAST_FACTOR}); {x["trades"]} trades'
+    figures = f'expectancy {cut(x["mean"]):+.2f} R after costs, its 90% interval {cut(x["low"]):+.2f} to {cut(x["high"]):+.2f} R, {math.floor(x["above"])}% of it above 0 (at least {LEAST_ABOVE}%); profit factor {"-" if x["factor"] is None else format(cut(x["factor"]), ".2f")}; {x["trades"]} trades'
     return f'NOT MET ({"; ".join(lacks)}): {figures}' if lacks else f'MET: {figures}'
 
 

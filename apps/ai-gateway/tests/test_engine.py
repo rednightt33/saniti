@@ -1951,7 +1951,7 @@ def test_the_page_is_told_what_all_coins_of_a_strategy_make_together(stand):
     assert set(got.values()) == {None} and s['needs'].startswith('an average above 0 after costs, with at least 80%'), 'none is counted yet'
     keep([40, 12, 40, 60, 30], [40, -14, 40, 30, 60], T0)
     _, got = told()
-    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean', 'factor'], 'lacks': ['the expectancy is not above 0', 'the profit factor is 1.00, not 1.3'], 'met': [A]} and 40 < got['push']['above'] < 50
+    assert got['push'] == {'trades': 80, 'mean': -.025, 'above': got['push']['above'], 'factor': 1, 'coins': 2, 'short': ['mean'], 'lacks': ['the expectancy is not above 0'], 'met': [A]} and 40 < got['push']['above'] < 50
     keep([40, 12, 40, 60, 30], [40, 14, 40, 60, 30], T0 + 9)
     _, got = told()
     assert got['push']['short'] == got['push']['lacks'] == [] and got['push']['met'] == [A, B], 'counted again: read again'

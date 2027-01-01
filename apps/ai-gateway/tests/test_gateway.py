@@ -293,7 +293,7 @@ def test_the_journal_shows_what_runs_first_and_says_it_from_the_rule(gateway, da
     with psycopg.connect(database['owner'], autocommit=True) as c:
         c.execute("INSERT INTO ai_trader.strategy (trader, name, version, status, rules, reason, entry, experiments, experiment_rules) VALUES ('claude-ten', 'came_over', 1, 'active', 'rules of twenty letters', 'reason of twenty letters', %s, %s, '{Z}')", (rule(), tests[:1]))
     assert 'Tested coin by coin as Z: held on BTC +1.23% a trade in 44.' in says(gateway, 'read_journal', trader='claude-ten')
-    held = j[j.index("# MEETS YOUR OWNER'S THREE FIGURES"):].split('\n\n')[0]
+    held = j[j.index("# MEETS YOUR OWNER'S TWO FIGURES"):].split('\n\n')[0]
     assert held.count(', rule Z, ') == 1 and f'Experiment {tests[1]}, rule Z, HYPE' in held and 'BTC' not in held, 'BTC is launched, under the number of the other test; HYPE is told once'
     assert 'its stop 106 and target 91 are laid from there' in j
     one_ = says(gateway, 'read_journal', trader=t, strategy='zz_runs')
@@ -593,7 +593,7 @@ def test_what_the_owner_said_stays_in_the_journal(gateway, database):
 def test_the_journal_is_ones_own_and_holds_what_was_done(gateway):
     says(gateway, 'write_note', kind='lesson', text='Funding flips are late by a candle.', ticker=BTC)
     mine, other = says(gateway, 'read_journal'), says(gateway, 'read_journal', trader='claude-2')
-    for word in ('# Retired strategies', 'fading_sellers v2', 'registered', 'the three figures hold on 0 of 1 (a rule on a coin). 41 trades', 'open long CRYPTO:BTC by fading_sellers v1', 'Funding flips are late'):
+    for word in ('# Retired strategies', 'fading_sellers v2', 'registered', 'the two figures hold on 0 of 1 (a rule on a coin). 41 trades', 'open long CRYPTO:BTC by fading_sellers v1', 'Funding flips are late'):
         assert word in mine, word
     assert 'fading' not in other and 'None yet' in other and '1 registered, 0 finished' in other
     assert len(says(gateway, 'read_journal', newest=1)) < len(mine)
@@ -695,7 +695,7 @@ def test_a_test_is_written_down_coin_by_coin_and_told_where_the_strategy_is_used
     refuses(gateway, 'finish_experiment', 'trades', **end, results=results(one(BTC), one('CRYPTO:HYPE')), trades=9)
     refuses(gateway, 'finish_experiment', 'first_half_pct', **end, results=results(one(BTC, first_half_pct=.5), one('CRYPTO:HYPE')))
     assert rows(database, f'SELECT count(*) FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(0,)]
-    assert 'is finished: the three figures hold on 1 of 2 (a rule on a coin). A trade over all its coins together: A +0.10% in 40, average win 1.1x the average loss. All three hold for A on BTC. Of many tried some do by chance. Whether to launch it is yours to decide.' in says(gateway, 'finish_experiment', **end, results=results(one(BTC, 30, 60, .4, without_signal_pct=-.1, ci_low_pct=.2), one('CRYPTO:HYPE', 10, 20, -.8)))
+    assert 'is finished: the two figures hold on 1 of 2 (a rule on a coin). A trade over all its coins together: A +0.10% in 40, average win 1.1x the average loss. Both hold for A on BTC. Of many tried some do by chance. Whether to launch it is yours to decide.' in says(gateway, 'finish_experiment', **end, results=results(one(BTC, 30, 60, .4, without_signal_pct=-.1, ci_low_pct=.2), one('CRYPTO:HYPE', 10, 20, -.8)))
     assert rows(database, f'SELECT trades, win_rate_pct, round(average_net_pct::numeric, 3)::text FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(40, 50.0, '0.100')], 'the whole is counted from the coins'
     says(gateway, 'save_strategy', trader='claude-2', name='only_btc', rules='Long at the next open when rsi crosses above 40 on 1h.', reason='It held on BTC in the test.', experiments=[dict(experiment=n, rule='A')])
     assert 'Tested coin by coin as A: held on BTC +0.40% a trade in 30; lost, or did no better than without the signal, on HYPE -0.80% a trade in 10.' in says(gateway, 'read_journal', trader='claude-2')
@@ -724,7 +724,7 @@ def test_the_figures_of_a_test_come_as_a_file_from_the_code_that_counted_them(ga
     assert '/data/figures.json?' in again and f'experiment={n}' in again, 'a later session gets the address too'
     refuses(gateway, 'finish_experiment', 'results and note together', trader=t, experiment_id=n, note=note)
     r = httpx.put(to, content=json.dumps(whole))
-    assert r.status_code == 200 and 'the three figures hold on 1 of 90 (a rule on a coin)' in r.text and 'All three hold for R7 on BTC' in r.text, r.text
+    assert r.status_code == 200 and 'the two figures hold on 1 of 90 (a rule on a coin)' in r.text and 'Both hold for R7 on BTC' in r.text, r.text
     assert rows(database, f'SELECT count(*), count(DISTINCT rule) FROM ai_trader.experiment_coin WHERE experiment_id = {n}') == [(90, 45)]
     assert rows(database, f'SELECT note FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(note,)]
     wrong('has a result already', whole)
@@ -750,10 +750,10 @@ def test_each_rule_of_a_test_keeps_its_own_figures_and_a_strategy_follows_one(ga
     short, long = results(one(BTC, 24, 40, -.7), one('CRYPTO:HYPE', 34, 55, 1.5), rule='A short'), results(one(BTC, 40, 60, 3.8, without_signal_pct=-.2, ci_low_pct=1.1), one('CRYPTO:HYPE', 8, 60, 1.9, without_signal_pct=2), rule='B long')
     refuses(gateway, 'finish_experiment', 'a name of its own', **end, results=short + short)
     said = says(gateway, 'finish_experiment', **end, results=short + long)
-    assert 'the three figures hold on 1 of 4 (a rule on a coin)' in said and 'All three hold for B long on BTC. Of' in said and 'One is missing' not in said, 'the verdict is counted, the AI gives none'
+    assert 'the two figures hold on 1 of 4 (a rule on a coin)' in said and 'Both hold for B long on BTC. Of' in said and 'One is missing' not in said, 'the verdict is counted, the AI gives none'
     assert dict(rows(database, f"SELECT rule || ' ' || ticker, verdict FROM ai_trader.experiment_coin WHERE experiment_id = {n}")) == {'A short CRYPTO:BTC': 'rejected', 'A short CRYPTO:HYPE': 'unclear', 'B long CRYPTO:BTC': 'supported', 'B long CRYPTO:HYPE': 'rejected'}
     journal = says(gateway, 'read_journal', trader=t)
-    assert '# MEETS YOUR OWNER\'S THREE FIGURES, NOT LAUNCHED' in journal and f'- Experiment {n}, rule B long, BTC 1h: 40 trades, +3.80% a trade, -0.20% without the signal, +1.10% at its lower end, 60% won, average win 2.8x the average loss' in journal
+    assert '# MEETS YOUR OWNER\'S TWO FIGURES, NOT LAUNCHED' in journal and f'- Experiment {n}, rule B long, BTC 1h: 40 trades, +3.80% a trade, -0.20% without the signal, +1.10% at its lower end, 60% won, average win 2.8x the average loss' in journal
     assert rows(database, f'SELECT trades FROM ai_trader.experiment_result WHERE experiment_id = {n}') == [(58,)], 'the whole is its first rule\'s, not a sum of them all'
     s = dict(trader=t, rules='Long at the next open when rsi crosses above 40 on 1h.', reason='The long half of the test.')
     refuses(gateway, 'save_strategy', 'tested A short, B long: say in rule which', **s, name='the_long', experiments=[dict(experiment=n)])
@@ -762,7 +762,7 @@ def test_each_rule_of_a_test_keeps_its_own_figures_and_a_strategy_follows_one(ga
     says(gateway, 'save_strategy', **s, name='the_short', experiments=[dict(experiment=n, rule='A short')])
     journal = says(gateway, 'read_journal', trader=t)
     assert 'Tested coin by coin as B long: held on BTC +3.80% a trade in 40; lost, or did no better than without the signal, on HYPE +1.90% a trade in 8.' in journal and 'Tested coin by coin as A short: lost, or did no better than without the signal, on BTC -0.70% a trade in 24; unclear on HYPE' in journal
-    assert 'By rule: A short 58 trades +0.59%, B long 48 trades +3.48%. The long holds' in journal and 'before rules had names' not in journal and 'NOT LAUNCHED (an average above 0 after costs, with at least 80% of its 90% confidence interval above 0 and at least 5 trades; a profit factor of at least 1.3; and more than without the signal)' in journal, 'it stands on the test, and is not launched'
+    assert 'By rule: A short 58 trades +0.59%, B long 48 trades +3.48%. The long holds' in journal and 'before rules had names' not in journal and 'NOT LAUNCHED (an average above 0 after costs, with at least 80% of its 90% confidence interval above 0 and at least 5 trades; and more than without the signal)' in journal, 'it stands on the test, and is not launched'
     # a test from before rules had names says so wherever its figures are shown
     old = int(says(gateway, 'register_experiment', trader=t, **IDEA).split()[1])
     with psycopg.connect(database['owner'], autocommit=True) as c:
@@ -878,7 +878,7 @@ def test_what_holds_is_told_until_it_is_traded_and_what_almost_does_too(gateway,
     n = int(says(gateway, 'register_experiment', trader=t, **{**IDEA, 'tickers': [BTC, 'CRYPTO:HYPE']}).split()[1])
     good = dict(without_signal_pct=.1, ci_low_pct=.2)
     said = says(gateway, 'finish_experiment', trader=t, experiment_id=n, note='It holds on BTC and nearly on HYPE.', results=results(one(BTC, 21, 55, .6, **good), one('CRYPTO:HYPE', 44, 60, .9, **{**good, 'ci_low_pct': -1.})))
-    assert 'All three hold for A on BTC' in said and 'One is missing for A on HYPE (73% of the interval is above 0, not 80%): one thing changed may be worth another test.' in said
+    assert 'Both hold for A on BTC' in said and 'One is missing for A on HYPE (73% of the interval is above 0, not 80%): one thing changed may be worth another test.' in said
     journal = says(gateway, 'read_journal', trader=t)
     assert f'- Experiment {n}, rule A, BTC 1h: 21 trades' in journal.split('# MEETS YOUR')[1].split('\n#')[0] and f'- Experiment {n}, rule A, HYPE 1h: 44 trades' in journal.split('# ALMOST')[1].split('\n#')[0]
     s = dict(trader=t, name='it_holds', rules='Long at the next open when rsi crosses above 40 on 1h.', reason='The test held on BTC.', experiments=[dict(experiment=n, rule='A')])
@@ -937,7 +937,7 @@ def test_a_test_may_ask_for_every_indicator(gateway):
     from fake_worker import OUTS
     assert set(httpx.get(fetch(text)).text.splitlines()[0].split(',')) == {'time', 'open', 'high', 'low', 'close', 'volume', *(f'{k}.{o["k"]}' for k, outs in OUTS.items() for o in outs if not o.get('late'))}
     many = [dict(rule=f'rule {i}', coins=[one(BTC, 41, 43.9, -.12)]) for i in range(30)]
-    assert 'is finished: the three figures hold on 0 of 30 (a rule on a coin). ' in says(gateway, 'finish_experiment', trader='claude-ten', experiment_id=n, results=many, note='Thirty distances of the stop side by side.')
+    assert 'is finished: the two figures hold on 0 of 30 (a rule on a coin). ' in says(gateway, 'finish_experiment', trader='claude-ten', experiment_id=n, results=many, note='Thirty distances of the stop side by side.')
 
 
 def test_the_report_holds_every_signal_and_trade_with_what_stood_at_the_entry(gateway, database):
@@ -1417,7 +1417,7 @@ def test_a_test_says_what_it_won_and_lost_a_trade(gateway):
     refuses(gateway, 'finish_experiment', 'give average_win_pct and average_loss_pct too', **end, results=results({k: v for k, v in whole.items() if k not in ('average_win_pct', 'average_loss_pct')}))
     refuses(gateway, 'finish_experiment', 'lower end of the interval (0.9) is above the average', **end, results=results(whole | dict(ci_low_pct=.9)))
     said = says(gateway, 'finish_experiment', **end, results=[*results(whole), *results(whole | dict(average_net_pct=2.), rule='B'), *results(whole | dict(ci_low_pct=-.8), rule='C'), *results(dict(ticker=BTC, trades=3, win_rate_pct=100, average_net_pct=1., average_win_pct=1.), rule='D')])
-    assert 'the three figures hold on 2 of 4' in said and 'A +0.80% in 60, average win 2.5x the average loss' in said and 'D +1.00% in 3' in said
+    assert 'the two figures hold on 2 of 4' in said and 'A +0.80% in 60, average win 2.5x the average loss' in said and 'D +1.00% in 3' in said
     assert 'CHECK YOUR FIGURES: the win rate with the average win and loss of B on BTC gives +0.80%, not +2.00%' in said and 'One is missing for C on BTC (75% of the interval is above 0' in said
 
 
@@ -1628,6 +1628,6 @@ def test_the_label_of_a_test_and_a_launch_ask_the_same():
         assert cases.weak(told) == launch and (cases.judged(told) == 'supported') == (not launch), (net, launch)
         assert cases.weak({**told, 'without_signal_pct': 9.}) == [*launch, 'no better than without the signal']
         seen.add((not launch, tuple(re.sub(r'[\d.]+', 'N', w) for w in launch)))
-    assert len(seen) == 6, 'met, too few, an average below 0, too little of the interval, and those with a low profit factor'
+    assert len(seen) == 5, 'met, too few (one trade or some), an average below 0, too little of the interval'
     old = dict(trades=60, win_rate_pct=60, average_net_pct=1., average_win_pct=None, average_loss_pct=None, without_signal_pct=0., ci_low_pct=None)
     assert cases.weak(old) == ['ci_low_pct is not known: count it from the same trades again'] and cases.near(old) and cases.judged(old) == 'unclear', 'a test of before the interval was asked for is not called met'

@@ -39,7 +39,7 @@ NOT_TRADED = f'''NOT EXISTS (SELECT 1 FROM ({STRATEGIES.replace('%s', '%(t)s')})
     WHERE s.status = 'active' AND s.launched AND (coalesce(jsonb_typeof(s.entry->'coins'), 'null') <> 'array' OR s.entry->'coins' ? x.ticker::text) AND (s.launched_on IS NULL OR x.ticker::text = ANY(s.launched_on)) AND (e.id = x.experiment_id OR EXISTS (SELECT 1 FROM ai_trader.experiment_coin y
         WHERE y.experiment_id = e.id AND y.ticker = x.ticker AND y.trades = x.trades AND abs(y.average_net_pct - x.average_net_pct) < .006)))'''
 OF_TESTS = '''SELECT DISTINCT ON (x.experiment_id, x.ticker) x.experiment_id, x.rule, x.ticker::text AS ticker, x.verdict, x.trades, x.win_rate_pct, x.average_net_pct, x.without_signal_pct, x.without_best_pct, x.average_win_pct, x.average_loss_pct, x.ci_low_pct, e.timeframe FROM ai_trader.experiment_coin x JOIN ai_trader.experiment e USING (experiment_id) WHERE x.trader = %(t)s AND '''
-# what holds by the owner's three figures and is not launched, the best rule of each test on each coin; and what lacks one of the three. Told, no more: what is launched is the AI's to decide
+# what holds by the owner's two figures and is not launched, the best rule of each test on each coin; and what lacks one of the two. Told, no more: what is launched is the AI's to decide
 HOLDS = f"SELECT * FROM (SELECT DISTINCT ON (ticker, trades, round(average_net_pct::numeric, 2)) * FROM ({OF_TESTS} x.verdict = 'supported' AND {NOT_TRADED} ORDER BY x.experiment_id, x.ticker, x.average_net_pct DESC) q ORDER BY ticker, trades, round(average_net_pct::numeric, 2), experiment_id DESC) q ORDER BY average_net_pct DESC LIMIT 20"
 # those that gained and hold not: which of them lack one figure alone is told by the rule itself (cases.near), and not written here a second time
 GAINED = f"SELECT x.* FROM ({OF_TESTS.replace('DISTINCT ON (x.experiment_id, x.ticker) ', '')} x.rule <> '' AND x.verdict <> 'supported' AND x.average_net_pct > 0 AND {NOT_TRADED}) x ORDER BY average_net_pct DESC"
@@ -76,7 +76,7 @@ def brief(asked):
 
 
 def almost(gained, most=10):
-    """what lacks one of the three figures: the best rule of each test on each coin, the most trades first, and those whose interval nobody wrote down (tests until 30 Dec 2026) last. `gained`: the rows of GAINED, the best average first"""
+    """what lacks one of the two figures: the best rule of each test on each coin, the most trades first, and those whose interval nobody wrote down (tests until 30 Dec 2026) last. `gained`: the rows of GAINED, the best average first"""
     best = {}
     for r in gained:
         if (r['experiment_id'], r['ticker']) not in best and cases.near(r):
@@ -109,7 +109,7 @@ class Store:
                                (trader, experiment_id))
 
     async def finish_experiment(self, trader, experiment_id, results, note):
-        """the result, whose figures are those of its first rule, and each rule's on each coin, every verdict by the owner's three figures -> False: it has a result already"""
+        """the result, whose figures are those of its first rule, and each rule's on each coin, every verdict by the owner's two figures -> False: it has a result already"""
         async with self.pool.connection() as c, c.transaction():
             r = await (await c.execute('INSERT INTO ai_trader.experiment_result (experiment_id, trader, verdict, trades, win_rate_pct, average_net_pct, note) VALUES (%s, %s, %s, %s, %s, %s, %s) '
                                        'ON CONFLICT (experiment_id) DO NOTHING RETURNING experiment_id', (experiment_id, trader, cases.overall(results), *cases.together(results[0].coins), note))).fetchone()
