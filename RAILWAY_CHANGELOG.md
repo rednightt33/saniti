@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2027-01-01 — The chart pattern engine's fingerprint written anew, and the new Screener's tests of GitHub in two halves (ERRORS M2017); `edge-bff` `b0229bb2` on `979b3d90b`
+
+- **The user's go:** "Kirim perbaikannya", to "Boleh saya kirim dua perbaikan cek ini ke `main`, yang memasang ulang halaman beta sekali?".
+- **`main` `5a6834270` to `979b3d90b`: `edge-bff` `b0229bb2`** (it was `5ceed91e` on `167747398`) SUCCESS, `/version` read back, `/ready` 200. One file of the page's image changed, `catalog/chart_patterns.json`; the AI Screener's engine, which other commits on the way changed, had been uploaded by their session. No other service was built; the live site (`f2f7c047d`) is not touched.
+- **Way back:** `167747398`.
+
 ## 2027-01-01 — AI Screener: a second call only by the user's numbers, brokers and days read by the program, the prompt without its contradictions (EXEC UD1161; ERRORS M2013 to M2015); `screener-table-beta` `de0a621d`
 
 - **The user's go:** "ok", to "Boleh saya pasang ke beta, lalu mengukurnya dengan paling banyak 5 pertanyaan AI berbayar?".
