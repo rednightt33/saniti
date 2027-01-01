@@ -29417,6 +29417,36 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `derivatives_check.mjs` path 25 presses every row (a coin 87, a coin without a Binance spot pair 85, a share 128): 3 refused on the build before, none after; `derivatives_view.test.ts` (the ids differ, the window reads no name).
 - **Lesson:** a row that can be pressed is pressed in the check, on every kind of instrument. A new entry's name is looked for among those that are there.
 
+### M1957 — The risk told of an open trade was that of its first stop (told by Claude 1 in four handovers from 2026-12-31; fixed 2027-01-01 in `90f7eadc0`)
+
+- **Symptom:** `read_account` said "3.0% at risk" of a trade whose stop had been moved half the way to its entry, where 1.5% could be lost.
+- **Verified root cause (code):** `trade.risk_pct` is written when the trade goes in and by nothing after; the account printed it beside the stop of now.
+- **General class:** a figure that was true at one moment, told as if it were of now. It hits every open trade whose stop is moved, of any AI.
+- **Solution (permanent, `tools.py` `still_at_risk`):** worked out from the stop as it stands, with what it was when the trade went in beside it. The result in R goes on being measured by the first risk.
+- **Covers:** every open trade, also one whose stop has passed its entry ("nothing at risk"). **Not:** the page, which shows the risk a trade went in with.
+- **Status:** FIXED, `ai-gateway` `342dc4fd`, seen on trade 28. Test: `test_a_stop_or_a_target_of_an_open_trade_moves_with_proof_or_at_its_owners_word`.
+- **Lesson:** a figure beside one of now is of now, or says of when it is.
+
+### M1958 — Trades of 2020 read as what a strategy had made since its test (told by Claude 5 on 2027-01-01, which had taken its strategy for one that became worse; fixed in `90f7eadc0`)
+
+- **Symptom:** "dates outside of them: 13 trades, -3.24% a trade" of `pantulan_pita_atas_short`. All 13 were of before September 2020; there was none since the test.
+- **Verified root cause (code):** `replayed.figures` puts what came before the dates of the first test and what came after into one count, and the line did not say so.
+- **General class:** two kinds of proof in one figure. What is older says how a rule did in other markets, only what is newer says whether it holds. It hits every strategy that was tested on less than all the past.
+- **Solution (permanent, `replayed.sides`):** the line says how many lie before the first day of the test and how many since its last, and how many on coins or days between that it left out. Read from the times that are kept with each count, so no strategy is counted anew.
+- **Covers:** every strategy, old and new. **Not:** where trades lie on both sides the average a trade is still that of both together.
+- **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
+- **Lesson:** a count that mixes before and after says so.
+
+### M1959 — Saving a strategy refused the longest time where counting it takes it (told by Claude 2, 7, 8 and 9 on 2026-12-31 and 2027-01-01; fixed in `90f7eadc0`)
+
+- **Symptom:** `save_strategy` answered "Extra inputs are not permitted" to `hold_hours` inside `entry`, the very form `count_entry` had just taken.
+- **Verified root cause (code):** both tools take the same rule, but the field stood in the form of a point (`alarms.Point`) and not in that of an entry (`alarms.Entry`), and a form takes no field it does not know.
+- **General class:** one thing that two tools ask for in two shapes.
+- **Solution (permanent):** the field stands in `Entry`, which both share; beside `entry` it goes on being taken. Given in both with two values it is refused in words. It is no part of the rule that is stored.
+- **Covers:** every AI. **Not:** `enter`, an order that waits, which a strategy still cannot have.
+- **Status:** FIXED, by tests: `test_the_longest_time_is_taken_where_either_form_has_it`.
+- **Lesson:** what two tools share is written once.
+
 ### M1929 — A launched coin went on being bought after its own count fell below what a launch asks (found 2026-12-31 when Claude 8 asked why EDGE counted CVX otherwise than it did; fixed in `931b6a7ad`)
 
 - **Symptom:** `long_dua_sisi_disapu` v5 was launched on CVX with 9 trades by EDGE's count. Its AI found 1 in the data it downloaded. Counted anew, EDGE finds 1 too, and the coin would have gone on being bought.

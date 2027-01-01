@@ -20,7 +20,7 @@ from . import alarms, cases, checks, replayed
 from .cases import THREE, WANTED
 from .checks import BY_EDGE, FEE_PCT, HANDED, HELD_MINUTES, LEAST_REWARD, PLAN_ATR, PRICE, SEEKERS, WAIT_MINUTES, WHY_NOT, Refused, known, laid, proven, reward, session, sought, trade, waits
 from .door import trader_of_request
-from .engine.rules import moved_too_far, open_value, past, risk_at
+from .engine.rules import loss_at, moved_too_far, open_value, past, risk_at
 from .reading import plain, seconds_of, stands_at, value_of
 from .worker import Unavailable
 
@@ -324,7 +324,7 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         n, coins, whole = s['strategy_id'], (s['entry'] or {}).get('coins'), f' (all of it: read_journal with strategy "{s["name"]}")'
         return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
-            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 900)] if s['entry'] and counts is not None else [])]))
+            cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 1000)] if s['entry'] and counts is not None else [])]))
     share, kept = RULES_CHARS // max(1, min(many, len(active))), sum(s['launched'] or s['name'] in held for s in active)
     for least in (260, 220, 180, 140, 100, 60, 20):
         rows = [row(s, share, least) for s in active[:many]]
@@ -465,6 +465,12 @@ def alarm_text(a, catalog):
 NO_PRICE_MINUTES, MISSED_SHOWN = 20, 4
 
 
+def still_at_risk(t):
+    """what a trade loses at its stop as that stands now, in percent of the balance it went in with. Until 2027-01-01 that of its first stop stood here whatever became of it: 3.0% for a trade that could lose 1.5 (Claude 1)"""
+    now = t['risk_pct'] * loss_at(t['side'], 1, t['entry'], t['stop']) / loss_at(t['side'], 1, t['entry'], t['first_stop'])
+    return f'{t["risk_pct"]:.1f}% at risk' if abs(now - t['risk_pct']) < .05 else f'{f"{now:.1f}%" if now > 0 else "nothing"} at risk at its stop of now ({t["risk_pct"]:.1f}% when it went in)'
+
+
 def held_text(t, now):
     """how long a position is open, and when EDGE closes it; one from before EDGE did so has the time of its strategy, and its AI closes it"""
     hours, most = (now - t['entry_at']).total_seconds() / 3600, t['rule_hours']
@@ -542,7 +548,7 @@ def account_text(a, now=None, catalog=None):
            + (f' A strategy you launch anew and an entry of your own meet the least figures of your owner, as EDGE counts them: on each coin by itself an expectancy above 0 with at least {replayed.LEAST_ABOVE}% of its 90% interval above 0, and a profit factor of {replayed.LEAST_FACTOR}. A strategy is launched on the coins that meet them; on its others its signals are only written down. EDGE counts every one anew each day: a launched coin that no longer meets them is held back until it does, a position that is open goes on. A strength of the evidence of 3, and all coins counted together, were asked for until 31 Dec 2026 and are no more, whatever your notes say.' if acc['must_prove'] else '')
            + (f' A strategy you launch and a point you go in by hold at least one extreme among their conditions: {alarms.extreme_words(catalog or {})}.' if acc['must_extreme'] else '')]
     rows = [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} by {t["name"]} v{t["version"]}, in at {plain(t["entry"], 8)} {when(t["entry_at"])}, {plain(t["price"], 8)} at {t["read_to"]:%H:%M} UTC, stop {plain(t["stop"], 8)}, target {number(t["target"]) or "none"}, '
-            f'{held_text(t, now)}, {t["risk_pct"]:.1f}% at risk, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
+            f'{held_text(t, now)}, {still_at_risk(t)}, {t["leverage"]:.1f}x, {usd(v)} ({v / t["risk_usd"]:+.2f} R){", closing" if t["close_from"] else ""}'
             + (f'. NO CANDLE OF IT SINCE {when(t["read_to"])}: its stop is not followed until one comes' if now - t['read_to'] > timedelta(minutes=NO_PRICE_MINUTES) else '') + why_text(t, catalog) for t, v in running]
     rows += [f'- Trade {t["trade_id"]}: {t["side"]} {t["ticker"]} goes in at the next 5-minute candle' + why_text(t, catalog) for t in a['open'] if t['status'] == 'entering' and not waits(t)]
     out.append(f'# Open positions, {len(rows)}\n' + (section(rows, 24_000, 2_000) or 'None.'))
@@ -929,7 +935,9 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         # a version that names no test keeps those of the one before while its rule is the same: seven that were launched stood there as never tested, and as rules nobody had launched (audit 2026-12-30)
         lost, most = not stands and before and before['experiments'], await store.terms(trader)
         # said in a number: a longer time for all would else change what a strategy was tested with (the user 2026-12-30: 48 hours became a week)
-        hold_hours = min(hold_hours or (before or {}).get('hold_hours') or most['hold_hours'], most['hold_hours'])
+        if entry and entry.hold_hours and hold_hours and entry.hold_hours != hold_hours:
+            raise Refused(f'hold_hours stands twice with two values, {hold_hours} and in entry {entry.hold_hours}: give one.')
+        hold_hours = min(hold_hours or entry and entry.hold_hours or (before or {}).get('hold_hours') or most['hold_hours'], most['hold_hours'])
         if lost and (retired or alarms.same_test(old, judged) and hold_hours == before['hold_hours']):
             stands, lost = dict(zip(before['experiments'], before['experiment_rules'])), None
         launched, least, on = not retired and bool(before and before['launched'] if launch is None else launch), [], None
