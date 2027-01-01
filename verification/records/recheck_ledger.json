@@ -87252,6 +87252,31 @@
     "3077e4737"
    ],
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "key": "feature/watchlist-phone-list",
+   "finding_id": "watchlist-phone-list",
+   "title": "The Watchlist on a phone is a compact list",
+   "finding": "On a phone: a line a stock, its figures from below at a press, sort, filter, add, remove with Undo, lists under the three dots; the desktop's page as before.",
+   "fix_commits": [
+    "562982626"
+   ],
+   "fix_note": "EXEC EXEC-MOBILE-LOOK, Watchlist di HP",
+   "author_test": "By its author only: verification/mobile_look/watchlist_check.mjs; no real phone.",
+   "recheck_action": "Five tables of your own by sector, industry and kind with two or three columns: open three rows of each on a phone and a laptop, add the stocks up against the row, sort by a head with rows open, open one in \"Show all\".",
+   "evidence": "EXEC.md EXEC-MOBILE-LOOK"
   }
  ]
 }
