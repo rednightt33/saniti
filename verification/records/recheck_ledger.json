@@ -87305,6 +87305,88 @@
     "167747398"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M2013",
+   "finding_id": "M2013",
+   "title": "The AI Screener's instructions taught one thing twice and differently",
+   "errors": [
+    "M2013"
+   ],
+   "finding": "The system prompt, the lines the program puts before a question and the traders' dictionary say different things of the same word or figure (ERRORS M2013, twenty rows and the spellings); a question for the stocks three brokers bought most over 3 days took 27 to 60 seconds.",
+   "fix_note": "ERRORS M2013, Solution",
+   "author_test": "By its author only: tests/brokers-said.test.ts, the 38 engine suites; not with the model.",
+   "recheck_action": "Read the whole prompt once more for two rules of one thing; ask the questions of n12 again with the model and compare time and tokens; try each respelt word.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2013",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2014",
+   "finding_id": "M2014",
+   "title": "Nearly every longer answer of the AI was asked for twice",
+   "errors": [
+    "M2014"
+   ],
+   "finding": "130 of 134 answers that took over 4.2 s were asked for twice, and the call given up was charged with a fixed US$ 0.001.",
+   "fix_note": "ERRORS M2014, Solution",
+   "author_test": "By its author only: tests/chat.test.ts with a model that writes bit by bit.",
+   "recheck_action": "Read tries, first_ms and gap_ms of some 50 questions in the log; stop a stream in the middle and see one second call and its charge.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2014",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490",
+    "dc769aa8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2015",
+   "finding_id": "M2015",
+   "title": "Three days of a broker answered with five on EDGE's own page",
+   "errors": [
+    "M2015"
+   ],
+   "finding": "The connector's limit of 5 trading days for a named broker held the AI Screener too.",
+   "fix_note": "ERRORS M2015, Solution",
+   "author_test": "By its author only: tests/brokers-said.test.ts, history, service, given.",
+   "recheck_action": "Ask the page for a broker over 1, 3 and 4 days; ask the connector the same, as a figure, a condition, a ranking, by sector and one stretch less another: no figure under 5 days may come out.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2015",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b3caa0490"
+   ],
+   "from": "fix"
   }
  ]
 }
