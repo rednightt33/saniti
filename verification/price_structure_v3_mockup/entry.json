@@ -1,0 +1,286 @@
+{
+ "id": "I69",
+ "cat": "Trend",
+ "collections": [
+  "EDGE"
+ ],
+ "name": "EDGE Price Structure V3",
+ "key": "alpha_price_structure_v3",
+ "short": "EDGE Price Structure V3",
+ "req": "HLC",
+ "zone": "overlay",
+ "unit": "price",
+ "colorRule": "distinct_lines",
+ "outs": [
+  {
+   "k": "break_high",
+   "label": "Break Swing High (Bullish Entry)",
+   "r": "marker",
+   "role": "marker_dots",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 on the session the close crosses above the last confirmed swing high.",
+   "colors": [
+    "#4caf50"
+   ],
+   "marker": {
+    "shape": "arrowUp",
+    "position": "aboveBar"
+   }
+  },
+  {
+   "k": "break_low",
+   "label": "Break Swing Low (Bearish Entry)",
+   "r": "marker",
+   "role": "marker_dots",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 on the session the close crosses below the last confirmed swing low.",
+   "colors": [
+    "#f23645"
+   ],
+   "marker": {
+    "shape": "arrowDown",
+    "position": "belowBar"
+   }
+  },
+  {
+   "k": "break_any",
+   "label": "Any Swing Breakout",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 on a Break Swing High or a Break Swing Low."
+  },
+  {
+   "k": "confirmed_high",
+   "label": "Confirmed Swing High",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 on the session a swing high is confirmed."
+  },
+  {
+   "k": "confirmed_low",
+   "label": "Confirmed Swing Low",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 on the session a swing low is confirmed."
+  },
+  {
+   "k": "swing_high",
+   "label": "Swing High Resistance",
+   "r": "line",
+   "role": "numeric_line",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "The last confirmed swing high up to the session.",
+   "colors": [
+    "#f23645"
+   ],
+   "alpha": 0.6,
+   "step": true
+  },
+  {
+   "k": "swing_low",
+   "label": "Swing Low Support",
+   "r": "line",
+   "role": "numeric_line",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "The last confirmed swing low up to the session.",
+   "colors": [
+    "#2962ff"
+   ],
+   "alpha": 0.6,
+   "step": true
+  },
+  {
+   "k": "developing_price",
+   "label": "Developing swing price",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "The price of the swing being formed (its high or low so far)."
+  },
+  {
+   "k": "swing_state",
+   "label": "Developing swing",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "Which swing is being formed: 1 a swing high, -1 a swing low, 0 none yet.",
+   "categories": [
+    {
+     "value": -1,
+     "key": "low",
+     "label": "Developing swing low"
+    },
+    {
+     "value": 0,
+     "key": "none",
+     "label": "Not started"
+    },
+    {
+     "value": 1,
+     "key": "high",
+     "label": "Developing swing high"
+    }
+   ]
+  },
+  {
+   "k": "high_unbroken",
+   "label": "Swing high not broken",
+   "r": "state",
+   "role": "internal_state_not_plot",
+   "vis": false,
+   "w": 1,
+   "rule": "single_line",
+   "cond": "1 while the last confirmed swing high has not been broken, 0 once it has."
+  }
+ ],
+ "params": [
+  {
+   "k": "words",
+   "label": "Swing labels",
+   "type": "enum",
+   "opts": [
+    "HH / HL",
+    "Swing High",
+    "Off"
+   ],
+   "def": "HH / HL",
+   "control": "segment",
+   "hint": "HH higher high, HL higher low, LH lower high, LL lower low",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "line",
+   "label": "Line between the swings",
+   "type": "boolean",
+   "def": true,
+   "hint": "A thin grey line from swing to swing",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "next",
+   "label": "Next resistance and support",
+   "type": "boolean",
+   "def": true,
+   "hint": "The last swing high and low not broken yet",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "level",
+   "label": "Broken levels",
+   "type": "enum",
+   "def": "All",
+   "hint": "All of them, those that held alone, or none",
+   "ev": "PROPOSED_DEFAULT",
+   "opts": [
+    "All",
+    "Held",
+    "Off"
+   ],
+   "control": "segment"
+  },
+  {
+   "k": "hold",
+   "label": "Held after (candles)",
+   "type": "integer",
+   "def": 5,
+   "min": 1,
+   "step": 1,
+   "hint": "Held when no candle closes back inside for so many candles",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "retest",
+   "label": "Retest",
+   "type": "boolean",
+   "def": true,
+   "hint": "The price comes back to the broken level and closes on its far side",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "retest_within",
+   "label": "Retest within (candles)",
+   "type": "integer",
+   "def": 20,
+   "min": 1,
+   "step": 1,
+   "hint": "Counted from the breakout",
+   "ev": "PROPOSED_DEFAULT"
+  },
+  {
+   "k": "smi_k_length",
+   "label": "SMI K Length",
+   "type": "integer",
+   "def": 14,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 1,
+   "step": 1,
+   "hint": "Window of the highest high and lowest low"
+  },
+  {
+   "k": "smi_d_length",
+   "label": "SMI D Length",
+   "type": "integer",
+   "def": 5,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 1,
+   "step": 1,
+   "hint": "Both EMAs of the SMI"
+  },
+  {
+   "k": "smi_ema_length",
+   "label": "SMI EMA Length",
+   "type": "integer",
+   "def": 5,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 1,
+   "step": 1,
+   "hint": "EMA of the SMI: its signal line"
+  },
+  {
+   "k": "smi_threshold",
+   "label": "SMI Threshold (±)",
+   "type": "integer",
+   "def": 20,
+   "ev": "PROPOSED_DEFAULT",
+   "min": 0,
+   "max": 80,
+   "step": 1,
+   "hint": "A swing counts when the SMI reached this level since its last cross"
+  },
+  {
+   "k": "one_signal_per_level",
+   "label": "One Signal per Swing Level",
+   "type": "boolean",
+   "def": true,
+   "ev": "PROPOSED_DEFAULT",
+   "hint": "One breakout signal per confirmed swing level"
+  }
+ ],
+ "guides": [],
+ "fill": null,
+ "tip": "Swing high dan swing low, level yang ditembus, retest, serta resistance dan support berikutnya, dari harga saja.",
+ "info": "Swing high dan swing low seperti Price Structure V2, dengan nama yang singkat: HH (high lebih tinggi), HL (low lebih tinggi), LH (high lebih rendah), LL (low lebih rendah). Tanda ? berarti belum dikonfirmasi. Segitiga: harga ditutup menembus level. Garis hijau atau merah dengan centang: tembusnya bertahan. Abu-abu dengan silang: harga masuk kembali. Lingkaran: retest, harga kembali ke level itu. Garis putus: resistance dan support berikutnya. Dihitung dari harga saja, jadi bisa dipakai di semua timeframe.",
+ "display": "Label swing, label swing yang sedang terbentuk, tanda Break Swing High/Low dan level swing opsional di chart harga",
+ "position": "Price chart overlay (candle pane)"
+}

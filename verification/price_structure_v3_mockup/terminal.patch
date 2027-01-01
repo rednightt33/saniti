@@ -1,0 +1,117 @@
+diff --git a/apps/edge-bff/terminal/src/app/indicators.ts b/apps/edge-bff/terminal/src/app/indicators.ts
+index f60cfb690..50a539d1f 100644
+--- a/apps/edge-bff/terminal/src/app/indicators.ts
++++ b/apps/edge-bff/terminal/src/app/indicators.ts
+@@ -28,6 +28,7 @@ import { keyedMarkers } from '../data/chartTime';
+ import { bandHooks } from './bandHooks';
+ import { derivHooks } from './derivHooks';
+ import { putMarks } from './signMarks';
++import { StructurePrim } from './structureMarks';
+ import { DashLine } from './dashLine';
+ import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
+ import { dayWords, isIntraday, isYearDefault, onCandles, periodsPerYear, tfLabel, UNIT, type Timeframe } from '../data/timeframe';
+@@ -291,7 +292,8 @@ export function initIndicators(ctx: Ctx) {
+       },
+       // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams); a
+       // list of ticks as "N of M", a choice the registry leaves out at one value (`title_omit`) not named then (typeChoice.ts)
+-      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR)))
++      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => valueWords(titleValue(q, p[q.k]), ABBR))),
++      ...(r.key === 'alpha_price_structure_v3' ? { title:() => 'EDGE Price Structure V3', noteOnly:true, noteClass:'dv-note', note:(i: number, raw: any) => { const two = (k: string) => { const v = raw?.[k]; if (!v || v[i] === null || v[i] === undefined) return [null, null]; let j = i; while (j >= 0 && v[j] === v[i]) j--; return [v[i], j >= 0 ? v[j] : null] }, [h, h0] = two('swing_high'), [l, l0] = two('swing_low'); if (h === null && l === null) return ''; const up = h0 !== null && h > h0, hi = l0 !== null && l > l0, whole = h0 !== null && l0 !== null; const say = !whole ? '' : up && hi ? '<b style="color:var(--green)">Bullish (HH + HL)</b>' : !up && !hi ? '<b style="color:var(--red)">Bearish (LH + LL)</b>' : `<b>Mixed (${up ? 'HH' : 'LH'} + ${hi ? 'HL' : 'LL'})</b>`, t = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits:v > 1000 ? 1 : 5 }); const gone = (b: string, c: string) => { for (let k = i; k >= 0; k--) { if (raw[b]?.[k] === 1) return true; if (raw[c]?.[k] === 1) return false } return false }, hb = h !== null && gone('break_high', 'confirmed_high'), lb = l !== null && gone('break_low', 'confirmed_low'); return [hb && !up || lb && hi ? say.replace(/ style="[^"]*"/, '') : say, h !== null && (hb ? `<span style="color:var(--green)">resistance ${t(h)} broken</span>` : `resistance ${t(h)}`), l !== null && (lb ? `<span style="color:var(--red)">support ${t(l)} broken</span>` : `support ${t(l)}`)].filter(Boolean).join(' · ') } } : {})
+     };
+   }
+   /* UD664: an entry with a served display (app/heat.ts). In the public build the entry is that display; in the lab build it is
+@@ -1631,6 +1633,7 @@ export function initIndicators(ctx: Ctx) {
+         patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, op, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)), locked:new Set(cpLockedOf(st, CP_SCOPE)),
+           on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
+       if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus), lock:(pt: any, on: boolean) => cpLockPattern(inst, pt, on) }; cpChipOf(inst) }
++      if(D?.v3 || inst.v3Prim) { if(!inst.v3Prim || inst.v3Host !== host) { if(inst.v3Prim) { try { inst.v3Host.detachPrimitive(inst.v3Prim) } catch(e) {} } inst.v3Prim = new StructurePrim(); host.attachPrimitive(inst.v3Prim); inst.v3Host = host } inst.v3Prim.set(D?.v3 ?? null) }
+       paintCpChip(inst);
+     }
+     (inst.fillPrims || []).forEach(({ f, prim }) => {
+@@ -2383,7 +2386,7 @@ export function initIndicators(ctx: Ctx) {
+          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
+       const about = inst.def.noteOuts as string[] | undefined;
+       /* ERRORS M1407 (B5-F4): with every output switched off in the Style tab there is nothing to explain, the user hid it */
+-      if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
++      if((!h || about || late) && inst.def.note && inst.on && (inst.def.id === 'alpha_price_structure_v3' || inst.parts.some(pt => !pt.o.hidden)) && (inst.def.box || inst.def.id === 'alpha_price_structure_v3' || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
+         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
+         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
+       if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip">${n}</span>` }
+diff --git a/apps/edge-bff/terminal/src/app/structureMarks.ts b/apps/edge-bff/terminal/src/app/structureMarks.ts
+new file mode 100644
+index 000000000..cd9d31844
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/app/structureMarks.ts
+@@ -0,0 +1,47 @@
++/* EDGE Price Structure V3 (mock-up): the swings of V2 as small words, the levels that were broken, how each ended and its retest (Breakout Quality's own signs), and the next resistance and support, from the prices alone */
++import type * as LWC from 'lightweight-charts';
++import type { Box, LevelLine } from './signMarks';
++export interface Swing { i: number; price: number; high: boolean; /** against the one before it on its side: higher, lower, or the first */ up: boolean | null; /** not confirmed yet */ open?: boolean }
++export interface Structure { swings: Swing[]; levels: LevelLine[]; breaks: { i: number; up: boolean; failed: boolean }[]; words: 'HH / HL' | 'Swing High' | 'Off'; line: boolean }
++const UP = '#089981', DOWN = '#f23645', GREY = '#6f7773', HALO = 'rgba(255,255,255,.88)', FONT = 'Inter, sans-serif';
++const tint = (c: string, a: number) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})`;
++export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
++  private d: Structure | null = null; private chart: LWC.IChartApiBase<LWC.Time> | null = null; private series: LWC.ISeriesApi<any> | null = null; private req: (() => void) | null = null;
++  private readonly under: LWC.IPrimitivePaneView = { zOrder:() => 'bottom', renderer:() => ({ draw:t => this.zigzag(t) }) };
++  private readonly over: LWC.IPrimitivePaneView = { zOrder:() => 'top', renderer:() => ({ draw:t => this.paint(t) }) };
++  attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.chart = p.chart; this.series = p.series as any; this.req = p.requestUpdate }
++  detached() { this.chart = this.series = this.req = null }
++  set(d: Structure | null) { this.d = d; this.req?.() }
++  paneViews() { return [this.under, this.over] }
++  autoscaleInfo(from: LWC.Logical, to: LWC.Logical): LWC.AutoscaleInfo | null { if (!this.d) return null; let lo = Infinity, hi = -Infinity; for (const s of this.d.swings) if (s.i >= from && s.i <= to) { lo = Math.min(lo, s.price); hi = Math.max(hi, s.price) } for (const l of this.d.levels) if (l.next && l.to >= from) { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price) } return hi < lo ? null : { priceRange:{ minValue:lo, maxValue:hi }, margins:{ above:52, below:30 } } }
++  private xy() { const ts = this.chart!.timeScale(), s = this.series!; return { ts, x:(i: number) => ts.logicalToCoordinate(i as LWC.Logical) as number | null, y:(p: number) => s.priceToCoordinate(p) as number | null } }
++  private zigzag(t: Parameters<LWC.IPrimitivePaneRenderer['draw']>[0]) { if (!this.d?.line || !this.chart || !this.series) return; const { x, y } = this.xy();
++    t.useMediaCoordinateSpace(({ context:c }) => { c.save(); c.lineWidth = 1; c.strokeStyle = 'rgba(111,119,115,.42)'; c.lineJoin = 'round'; let was: [number, number] | null = null; for (const s of this.d!.swings) { const a = x(s.i), b = y(s.price); if (a === null || b === null) { was = null; continue } if (was) { c.setLineDash(s.open ? [3, 3] : []); c.beginPath(); c.moveTo(...was); c.lineTo(a, b); c.stroke() } was = [a, b] } c.restore() }) }
++  private paint(t: Parameters<LWC.IPrimitivePaneRenderer['draw']>[0]) {
++    const d = this.d; if (!d || !this.chart || !this.series) return; const { ts, x, y } = this.xy(), px = ts.options().barSpacing;
++    t.useMediaCoordinateSpace(({ context:c, mediaSize:{ width } }) => { c.save(); c.textBaseline = 'alphabetic'; const small = width < 480, taken: Box[] = [];
++      /* the chart's own words at its top: nothing of this stands under them */
++      const base = c.canvas.getBoundingClientRect(); for (const e of document.querySelectorAll('.ind-row, #legendBox, .ind-fold, .ind-rows-toggle')) { const r = e.getBoundingClientRect(); if (r.width && r.top < base.bottom && r.bottom > base.top) taken.push([r.left - base.left, r.top - base.top, r.right - base.left, r.bottom - base.top]) }
++      const say = (text: string, cx: number, by: number, ink: string, font: string) => { c.font = font; const w = c.measureText(text).width, l = Math.max(2, Math.min(cx - w / 2, width - w - 4)); c.textAlign = 'left'; c.lineJoin = 'round'; c.strokeStyle = HALO; c.lineWidth = 3.5; c.strokeText(text, l, by); c.fillStyle = ink; c.fillText(text, l, by); taken.push([l - 1, by - 9, l + w + 1, by + 2]) };
++      /* the candles in view are in nobody's way: a word stands clear of them, as near to its place as it can */
++      const first = Math.max(0, Math.floor(ts.coordinateToLogical(0) ?? 0)), candles: Box[] = []; if (px >= 1.5) for (let k = first; ; k++) { const q = x(k), bar = q === null || q > width ? null : this.series!.dataByIndex(k) as any; if (!bar) break; const t1 = y(bar.high ?? bar.value), b1 = y(bar.low ?? bar.value); if (t1 !== null && b1 !== null) candles.push([q! - px * .4, t1, q! + px * .4, b1]) }
++      const clear = (cx: number, by: number, w: number) => free(cx, by, w) && !candles.some(([l, tp, r, b]) => cx - w / 2 < r + 1 && cx + w / 2 > l - 1 && by - 10 < b && by + 3 > tp);
++      const free = (cx: number, by: number, w: number) => !taken.some(([l, tp, r, b]) => cx - w / 2 < r + 2 && cx + w / 2 > l - 2 && by - 9 < b && by + 2 > tp);
++      /* the broken levels, as the Breakout draws them: solid, a tick where it held, grey with a cross where the price closed back inside; the retest a ring */
++      for (const l of d.levels) { if (l.next) continue; const a = x(l.from), b = x(l.to), y0 = y(l.price); if (a === null || b === null || y0 === null || b < 0 || a > width) continue; const Y = Math.round(y0) + .5, lost = l.end < 0 || !!l.retest && !l.retest.ok, ink = lost ? GREY : l.up ? UP : DOWN, ring = l.retest ? x(l.retest.at) : null;
++        c.strokeStyle = ink; c.lineWidth = 1.25; c.setLineDash([]); c.beginPath(); c.moveTo(a, Y); c.lineTo(b, Y); c.stroke(); taken.push([a, Y - 2, b + 12, Y + 3]);
++        if ((l.end || lost) && px >= 2.5) { const q = ring !== null && Math.abs(ring - b - 7) < 11 ? ring + 11 : b + 7; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); if (lost) { c.moveTo(q - 2.5, Y - 2.5); c.lineTo(q + 2.5, Y + 2.5); c.moveTo(q + 2.5, Y - 2.5); c.lineTo(q - 2.5, Y + 2.5) } else { c.moveTo(q - 3, Y); c.lineTo(q - .5, Y + 2.5); c.lineTo(q + 3.5, Y - 3) } c.stroke(); c.lineCap = 'butt' } }
++      /* the breakout itself: a small arrow off the candle */
++      for (const q of d.breaks) { const a = x(q.i), bar = this.series!.dataByIndex(q.i) as any; if (a === null || !bar || a < 0 || a > width) continue; const e = y((q.up ? bar.low : bar.high) ?? bar.value); if (e === null) continue; const s = q.up ? 1 : -1, tip = e + s * 5; c.fillStyle = q.failed ? '#fff' : q.up ? UP : DOWN; c.strokeStyle = q.failed ? GREY : q.up ? UP : DOWN; c.lineWidth = 1.3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(a, tip); c.lineTo(a - 4.5, tip + s * 7.5); c.lineTo(a + 4.5, tip + s * 7.5); c.closePath(); c.fill(); c.stroke(); taken.push([a - 5, Math.min(tip, tip + s * 8), a + 5, Math.max(tip, tip + s * 8)]) }
++      /* the swings: a dot and its word, no box */
++      if (d.words !== 'Off') for (const s of d.swings) { const a = x(s.i), b = y(s.price); if (a === null || b === null || a < 0 || a > width) continue; const ink = s.up === null ? GREY : s.up ? UP : DOWN, k = s.high ? -1 : 1, word = d.words === 'Swing High' ? s.high ? 'Swing High' : 'Swing Low' : `${s.up === null ? '' : s.up ? 'H' : 'L'}${s.high ? 'H' : 'L'}`, text = s.open ? `${word}?` : word;
++        c.save(); if (s.open) c.globalAlpha = .55; c.fillStyle = s.open ? '#fff' : ink; c.strokeStyle = ink; c.lineWidth = 1.3; c.beginPath(); c.arc(a, b + k * 5, 2.2, 0, 7); c.fill(); c.stroke(); taken.push([a - 4, b + k * 5 - 4, a + 4, b + k * 5 + 4]); const font = `600 ${small ? 9.5 : 10.5}px ${FONT}`; c.font = font; const w = c.measureText(text).width; let by = s.high ? b - 12 : b + 20, ax = a; if (!free(ax, by, w)) { const beside = a + w / 2 + 8, mid = b + k * 5 + 4; if (free(beside, mid, w)) { ax = beside; by = mid } else for (let n = 0; n < 8 && !free(a, by, w); n++) by += k * 4 } say(text, ax, by, ink, font); c.restore() }
++      for (const l of d.levels) { if (l.next || !l.retest) continue; const k = x(l.retest.at), b = x(l.to), y0 = y(l.price); if (k === null || b === null || y0 === null || k < 0 || k > width) continue; const Y = Math.round(y0) + .5, ink = l.retest.ok ? l.up ? UP : DOWN : GREY;
++        if (k > b + 12) { c.strokeStyle = ink; c.lineWidth = 1; c.setLineDash([1.5, 2.5]); c.beginPath(); c.moveTo(b + 12, Y); c.lineTo(k, Y); c.stroke(); c.setLineDash([]) }
++        c.fillStyle = '#fff'; c.strokeStyle = ink; c.lineWidth = 1.8; c.beginPath(); c.arc(k, Y, 3.6, 0, 7); c.fill(); c.stroke(); const text = small ? l.retest.ok ? 'R ✓' : 'R ✕' : l.retest.ok ? 'Retest ✓' : 'Retest ✕', font = `600 10px ${FONT}`; c.font = font; const w = c.measureText(text).width, s = l.up ? 1 : -1, home = l.up ? Y + 18 : Y - 10; let at: [number, number] = [k, home], least = Infinity; for (let n = 0; n <= 56; n += 4) for (const q of [home + s * n, (l.up ? Y - 10 : Y + 18) - s * n]) for (const dx of [0, w / 2 + 8, -w / 2 - 8]) { const cost = n + Math.abs(dx) * .5 + (q === home + s * n ? 0 : 14); if (cost < least && q > 12 && clear(k + dx, q, w)) { at = [k + dx, q]; least = cost } }
++        if (Math.abs(at[1] - Y) > 22) { c.strokeStyle = tint(ink === GREY ? '#6f7773' : ink, .5); c.lineWidth = 1; c.beginPath(); c.moveTo(k, Y + (at[1] > Y ? 5 : -5)); c.lineTo(at[0], at[1] > Y ? at[1] - 10 : at[1] + 4); c.stroke() } say(text, at[0], at[1], ink, font) }
++      /* the next ones: a fine dotted line to the right edge, its name and price on a chip in the empty space beside the newest candle */
++      for (const l of d.levels) { if (!l.next) continue; const a = x(l.from), y0 = y(l.price), z = x(l.to); if (a === null || y0 === null || z === null) continue; const Y = Math.round(y0) + .5, ink = l.up ? DOWN : UP; c.font = `600 10.5px ${FONT}`; const text = small ? l.next.replace('Resistance', 'R').replace('Support', 'S') : l.next, w = c.measureText(text).width + 12, R = width - 4, room = R - z > w + 6, hit = (tp: number) => [...taken, ...candles].some(([p, q, r, b]) => R - w < r + 2 && p < R && tp < b + 2 && tp + 17 > q - 2); const X = R - w; let T = Y - 8.5; if (!room) { T = l.up ? Y - 20 : Y + 3; for (let n = 0; n <= 60; n += 3) { const far = l.up ? Y - 20 - n : Y + 3 + n, near = l.up ? Y + 3 + n : Y - 20 - n; if (!hit(far)) { T = far; break } if (n > 24 && !hit(near)) { T = near; break } } }
++        c.strokeStyle = tint(ink, .85); c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(a, Y); c.lineTo(room ? X : R, Y); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(X, T, w, 17, 4); c.fill(); c.fillStyle = tint(ink, .1); c.fill(); c.strokeStyle = tint(ink, .45); c.stroke(); c.fillStyle = l.up ? '#c42b3a' : '#087f5b'; c.textAlign = 'left'; c.fillText(text, X + 6, T + 12.2); taken.push([X, T, X + w, T + 17]) }
++      c.restore() }) }
++}
+diff --git a/apps/edge-bff/terminal/src/calc/edgeIndicators.ts b/apps/edge-bff/terminal/src/calc/edgeIndicators.ts
+index 389ca2eaf..565152fa7 100644
+--- a/apps/edge-bff/terminal/src/calc/edgeIndicators.ts
++++ b/apps/edge-bff/terminal/src/calc/edgeIndicators.ts
+@@ -359,6 +359,20 @@ DRAWINGS.alpha_price_structure_v2 = (B: Bars, p0: Params) => {
+   return d;
+ };
+ 
++/* MOCK-UP: EDGE Price Structure V3 */
++import { breakout, BREAKOUT } from '../app/lab/deriv/breakout';
++import { levels } from '../app/lab/deriv/levels';
++DEFAULTS.alpha_price_structure_v3 = { ...DEFAULTS.alpha_price_structure_v2, words:'HH / HL', line:true, next:true, level:'All', hold:5, retest:true, retest_within:20, retest_atr:.1, retest_away:.5 };
++F.alpha_price_structure_v3 = def('alpha_price_structure_v3', PS2_OUTS, () => 'HLC', (B: Seg, p) => structureV2(B, B.N, p).out);
++DRAWINGS.alpha_price_structure_v3 = (B: Bars, p0: Params) => {
++  const p = { ...DEFAULTS.alpha_price_structure_v3, ...p0 } as any, r = structureV2(B as any, B.C.length, p), raw = breakout(B.C as any, B.H as any, B.L as any, { ...BREAKOUT, ...p, level_by:'V2 Structure', marks:'All', mark:0 }, []), lines = levels(raw, { ...p, level:p.level !== 'Off', marks:'All', mark:0 }).filter(l => l.next || p.level !== 'Held' || l.end >= 0);
++  const side = (xs: SwingEvent[], high: boolean) => xs.map((x, k) => ({ i:x.bar, price:x.price, high, up:k ? x.price > xs[k - 1].price : null })), swings = [...side(r.highs, true), ...side(r.lows, false)] as any[]; if (r.last) { const before = (r.last.high ? r.highs : r.lows).at(-1); swings.push({ i:r.last.bar, price:r.last.price, high:r.last.high, up:before ? r.last.price > before.price : null, open:true }) } swings.sort((a, b) => a.i - b.i);
++  /* a line begins at the swing it is of, not at a later candle that came to the same price */
++  for (const l of lines) { const s = swings.filter(x => !x.open && x.high === l.up && x.price === l.price && x.i <= l.to).at(-1); if (s) l.from = s.i }
++  const breaks: any[] = []; (raw.dot as any[]).forEach((v, i) => { if (v === null) return; let j = i; while (j + 1 < raw.play.length && raw.play[j + 1] === i) j++; if (p.level === 'Off' || p.level === 'Held' && raw.state[j] === -1) return; breaks.push({ i, up:v > 0, failed:raw.state[j] === -1 }) });
++  return { marks:[], v3:{ swings, levels:lines, breaks, words:p.words, line:p.line !== false } } as any;
++};
++
+ /* ---- I65 EDGE SMA Band: the user's Pine "Nic - SMA Percent Band (Adjustable)": SMA(close, length), the bands
+    SMA x (1 +- width / 100). The Pine's alerts: close above the upper band, below the lower band, outside the band (0/1
+    outputs: a percent band moves by (1 +- width) x a shift of the prices, so the Screener's close-vs-level forms, which

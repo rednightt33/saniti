@@ -725,9 +725,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 85 | 0 | 85 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
-| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 29 | 0 | 28 | 1 | 0 | 0 |
+| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 29 | 0 | 29 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 34 | 0 | 31 | 1 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 34 | 0 | 32 | 0 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4479,7 +4479,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1969` | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | `61e2fb83b` | beta | M1969 | 0 |
 | `errors/M1970` | Trapped Buyers was counted again at every live price, for nothing | `61e2fb83b` | beta | M1970 | 0 |
 | `errors/M1971` | The chat ignored where the person lets the full colour begin | `61e2fb83b` | beta | M1971 | 0 |
-| `errors/M1979` | Trapped Buyers was nowhere in the Indicators window | `40b81c3a7` | branch | M1979 | 0 |
+| `errors/M1979` | Trapped Buyers was nowhere in the Indicators window | `48b62210a` | beta | M1979 | 0 |
 | `errors/M1972` | An empty Trapped Buyers said "nothing to measure here" where it lacked history | `61e2fb83b` | beta | M1972 | 0 |
 
 ### Alert: indikator koin dan saham (lab) (7)
@@ -4524,7 +4524,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-five/M1952` | A stretch counted back that the form left out | `241da741e`, `418c07d54` | beta | M1952 | 0 |
 | `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
 | `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
-| `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | branch | M1973 | 0 |
+| `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | beta | M1973 | 0 |
 | `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
 | `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
 | `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |
