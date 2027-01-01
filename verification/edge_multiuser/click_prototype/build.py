@@ -1,8 +1,11 @@
-"""One HTML file of capture.cjs's copies, the player and the agreed changes: python3 build.py <guest.json> <free.json> <out.html>. The file holds market data: never in Git."""
+"""One HTML file of capture.cjs's copies, the player and the agreed changes: python3 build.py <guest.json> <free.json> <out.html> [real_<page>.json of real.cjs ...]. The file holds market data: never in Git."""
 import base64, gzip, json, sys
 from pathlib import Path
 HERE = Path(__file__).parent
-d = {'assets': {}, 'css': {}, 'htmls': {}, 'who': {}}
+d = {'assets': {}, 'css': {}, 'htmls': {}, 'who': {}, 'real': {}}
+for f in sys.argv[4:]:
+    x = json.load(open(f, encoding='utf-8'))
+    d['real'][x['tab']] = x
 for f in sys.argv[1:3]:
     x = json.load(open(f, encoding='utf-8'))
     for k in ('assets', 'css', 'htmls'):

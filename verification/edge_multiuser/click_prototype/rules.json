@@ -1,1 +1,24 @@
-{"guest": {}, "free": {}}
+{
+ "guest": {
+  "overview": {
+   "open": true,
+   "box": "Sign in to open Overview",
+   "box_at": [
+    "#datebtn",
+    "#tper button",
+    "#ihp button",
+    "#spp button",
+    "#brpk button",
+    "#brpp button",
+    "#tmvp button",
+    "#ffp button",
+    "#tm .tile",
+    "#tmvb .tmv-r"
+   ],
+   "go_at": {
+    "#termbtn": "terminal"
+   }
+  }
+ },
+ "free": {}
+}

@@ -11,3 +11,6 @@ The user, 2026-12-28: "boleh extract live dalam static HTML ... Kita akan edit t
 `{"go": "page"}`, `{"state": "the button whose look is shown"}`, `{"says": "words"}`, `{"none": 1}`. A button in an opened look is `"Search markets > page|..."`. What has no rule does what the live site does. When the user agrees, `rules.json` is the list of what is built (EXEC.md UD1047).
 
 Not in the copy: intraday charts (5M to 4H) of a Free account, hover, phones, a third press deep (it falls back to the page).
+
+A page that is opened (`rules.json`, `"open": true`) runs for real instead of its still copy: `node real.cjs overview https://app.edgefinance.id <out.json>` takes its own script and a visitor's data from the site (nobody signs in),
+and `build.py` takes that file as its fourth argument. `box_at` lists what asks for the sign-in box (the user calls it PI), `go_at` what leads to another page; everything else answers as the page itself does. `open_overview.cjs` presses all of it by mouse.
