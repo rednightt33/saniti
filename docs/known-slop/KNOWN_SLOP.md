@@ -1756,7 +1756,6 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1955 | "The largest days": the newest were marked | KS-24 |
 | M1956 | A conversation that waits for a file only one kind of its answers needs | KS-09, KS-24 |
 | M1960 | A question about one stock answered with a list it is not on | KS-24 |
-| M1973 | A form refused where only one thing can be meant | KS-24 |
 | M1961 | A page test that holds the page to seconds, red on a slow machine | KS-29 |
 | M1962 | A share of money at a loss written with a plus, as if it had risen | KS-21 |
 | M1963 | A test whose questions together pass what one person may ask in 10 seconds, on a quick machine only | KS-29 |
@@ -1769,6 +1768,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1970 | Trapped Buyers was counted again at every live price, for nothing | KS-13 |
 | M1971 | The chat ignored where the person lets the full colour begin | KS-23 |
 | M1972 | An empty Trapped Buyers said "nothing to measure here" where it lacked history | KS-21 |
+| M1973 | A form refused where only one thing can be meant | KS-24 |
 
 ### Checker findings with no ERRORS entry
 
