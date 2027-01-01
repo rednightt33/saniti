@@ -1,0 +1,80 @@
+{
+ "setup": "rp_2",
+ "trader": "riset-pribadi",
+ "name": "volatil_rendah",
+ "version": 1,
+ "title": "RP Volatil Rendah",
+ "remark": "Unproven, judged from 31 Dec 2026",
+ "hold_hours": 120,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "short",
+  "timeframe": "1h",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "alpha_sma_band",
+     "output": "above_upper",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5,
+     "or": [
+      {
+       "indicator": "dv_liquidations",
+       "output": "long",
+       "compare": "percentile",
+       "op": "below",
+       "level": 3
+      }
+     ]
+    },
+    {
+     "indicator": "alpha_sma_band",
+     "output": "above_upper",
+     "compare": "value",
+     "op": "above",
+     "level": 0.5,
+     "within": 7
+    },
+    {
+     "indicator": "dv_liquidations",
+     "output": "long",
+     "compare": "percentile",
+     "op": "below",
+     "level": 3,
+     "within": 7
+    }
+   ],
+   "within": 6
+  },
+  "conditions": [
+   {
+    "indicator": "price",
+    "output": "close",
+    "compare": "value",
+    "op": "below",
+    "level": null,
+    "than": {
+     "indicator": "price",
+     "output": "open"
+    },
+    "trigger": true
+   },
+   {
+    "indicator": "stddev",
+    "output": "stddev",
+    "compare": "percentile",
+    "op": "below",
+    "level": 50,
+    "window": 300
+   }
+  ],
+  "stop_atr": 2.5,
+  "target_atr": 3,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

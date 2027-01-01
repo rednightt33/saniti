@@ -42,6 +42,7 @@ class Engine:
 
     def __init__(self, worker):
         self.worker, self.down, self.signals, self.ends, self.errors, self.calls, self.price, self.heard, self.counts, self.contract, self.quiet, self.broken, self.stuck, self.lost, self.figures = worker, False, [], {}, {}, [], 50.0, None, 0, 0, 0, {}, None, {}, {}
+        self.fields = [*A.FIELDS_BEFORE, 'window', 'trigger']
 
     def signal(self, setup, ticker, side='long', t=None, version=1, dist=1.0):
         self.signals.append({'ticker': ticker, 'setup': setup, 'version': version, 'side': side, 't': t or self.worker.candle, 'close': self.price, 'extreme': self.price, 'atr': .5, 'dist_pct': dist, 'too_far': False,
@@ -79,7 +80,7 @@ class Engine:
         rows = [{'ticker': k, 'setup': r['id'], 'name': r['name'], 'side': r['entry']['side'], 'order': 'together', 'stage': 0, 'score': 40, 'signal': False, 'left_s': None, 'conditions': [], 'scores': [], 'tf': r['entry']['timeframe'], 'hours': r['hours'], 'contracts': {k: self.figures.get(k.split(':')[1], c - self.contract)} if r['id'] == 'ai_336' else {},
                  'plan': {'price': self.price, 'stop': self.price * .98, 'dist_pct': 2.0, 'target': self.price * 1.1, 'emergency': None, 'too_far': False}} for r in body['rules'] for k in r['coins'] if f'{k}|{r["id"]}' not in self.errors]
         return httpx.Response(200, json={'tickers': [{'ticker': k, 'symbol': k.split(':')[1], 'name': k, 'pair': '', 'venue': 'Binance', 'decimals': 2, 'candle_t': idle.get(k, c), 'heard_t': self.heard or c, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None} for k in sorted(coins)],
-                                         'rows': rows, 'signals': [s for s in self.signals if s.get('t', c) + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'coins': [BTC, ETH, CVX, HYPE]})
+                                         'rows': rows, 'signals': [s for s in self.signals if s.get('t', c) + 300 > body['since'] and f'{s["ticker"]}|{s["setup"]}' not in self.errors], 'trades': out, 'errors': self.errors, 'coins': [BTC, ETH, CVX, HYPE], **({'fields': self.fields} if self.fields else {})})
 
 
 @pytest.fixture
@@ -362,7 +363,7 @@ def test_an_engine_that_takes_long_holds_the_other_up_no_longer_than_an_exchange
     worker.signal('merah_a')
     engine.once()
     engine.once()
-    assert [t['setup'] for t in trades(store)] == ['merah_a'] and len(asked) == 1 and engine.state()['silent'] == ['the strategies of the AI traders']
+    assert [t['setup'] for t in trades(store)] == ['merah_a'] and len(asked) == 1 and engine.state()['silent'] == ['the strategies of the AI traders and your own']
     gate.set()
     engine.flying['asset-indicator-worker'][0].result(5)
     engine.once()
@@ -889,6 +890,112 @@ def test_an_agent_adds_changes_and_takes_off_by_the_same_rules(store, worker, ru
     assert on() == []
 
 
+def own(n, **more):
+    return {**json.loads((ROOT / f'scripts/strategy/rules/rp_{n}.json').read_text()), **more}
+
+
+def test_the_owners_own_come_from_their_files_and_trade_like_the_others(engine, worker, rules, store, told, capsys):
+    """UD1170: counted, put on the table, each with a trade of its own on the one coin they share, and taken off and back"""
+    spec = importlib.util.spec_from_file_location('ai_strategy_job', ROOT / 'scripts/strategy/ai_strategy_job.py')
+    job = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(job)
+    before, names = db(store, 'SELECT * FROM edge_bff.strategy_added ORDER BY setup'), [f'rp_{n}' for n in range(1, 11)]
+    job.run({'mode': 'SHOW_OWN', 'files': ['rp_4']}, engine.rules)
+    assert 'rp_4 RP Panik Sesaat HYPE   Enough   trades 8 won % 62.5' in capsys.readouterr().out and db(store, 'SELECT * FROM edge_bff.strategy_added ORDER BY setup') == before
+    job.run({'mode': 'ADD_OWN', 'files': names}, engine.rules)
+    said = capsys.readouterr().out
+    assert '14 rows judged; cannot be judged: []' in said and 'rp_10 RP Dua Sisi Sapu: private research version 1 on HYPE' in said
+    assert db(store, "SELECT * FROM edge_bff.strategy_added WHERE left(setup, 2) = 'ai' ORDER BY setup") == before, 'those that stood there stand as they stood'
+    engine.once()
+    s = engine.state()
+    mine = [r for r in s['rows'] if r.get('own')]
+    assert [r['setup'] for r in mine] == names or {r['setup'] for r in mine} == set(names)
+    assert all('ai' not in r and r['past']['all'][0] == 8 and r['own'] == {'version': 1, 'remark': own(r['setup'][3:])['remark']} for r in mine) and all('own' not in r for r in s['rows'] if r.get('ai'))
+    assert {q['id']: q.get('own', {}).get('version') for q in s['setups']}['rp_7'] == 1 and all(s['settings']['setups'][n] == {'mode': 'paper', 'risk_pct': 1, 'max_leverage': 3} for n in names)
+    # two of them signal at one candle on the coin they share: each has its trade, for each keeps one of its own; the same one again while it is open has none
+    watched_since(store, T0 - 86400)
+    for n in ('rp_4', 'rp_6'):
+        rules.signal(n, HYPE)
+    engine.once()
+    step(worker, engine, 2)
+    got = {t['setup']: t for t in trades(store) if t['setup'].startswith('rp')}
+    assert {k: (t['status'], t['skipped_for']) for k, t in got.items()} == {'rp_4': ('open', None), 'rp_6': ('open', None)} and abs(float(got['rp_4']['risk_usd']) - 10) < .01, '1% of 1,000'
+    assert any('RP Panik Sesaat' in json.dumps(p) for _, p in told)
+    rules.signal('rp_4', HYPE)
+    engine.once()
+    assert [t['skipped_for'] for t in trades(store) if t['setup'] == 'rp_4' and t['status'] == 'skipped'] == ['already_open']
+    # taken off it holds no row and its trade goes on; it comes back as it was
+    job.run({'mode': 'REMOVE', 'setup': 'rp_4'}, engine.rules)
+    engine.once()
+    assert 'rp_4' not in {r['setup'] for r in engine.state()['rows']} and 'rp_4' in {t['setup'] for t in engine.state()['running']}
+    job.run({'mode': 'ADD_OWN', 'files': ['rp_4']}, engine.rules)
+    engine.once()
+    assert 'rp_4' in {r['setup'] for r in engine.state()['rows']}
+
+
+def test_a_number_stands_for_one_rule_for_good(engine, rules):
+    R, rule = engine.rules, own(4)
+    R.store.put(*R.add_own(rule))
+    changed = {**rule, 'entry': {**rule['entry'], 'stop_atr': 2}}
+    for bad, words in ((changed, 'takes a new number'), ({**changed, 'version': 2}, 'takes a new number'), ({**rule, 'hold_hours': 24}, 'takes a new number'), ({**rule, 'setup': 'ai_4'}, 'The file of a strategy has'), ({**rule, 'setup': 'rp_x'}, 'The file of'), ({**rule, 'remark': ''}, 'The file of'),
+                       ({**rule, 'remark': 'x' * 61}, 'The file of'), ({k: v for k, v in rule.items() if k != 'hold_hours'}, 'The file of'), ({**rule, 'label': 1}, 'The file of'), ({**rule, 'version': True}, 'The file of'), ({**rule, 'title': 'x' * 19}, 'name of 1 to 18'), ({**rule, 'coins': []}, 'Choose 1')):
+        with pytest.raises(A.LayoutError) as e:
+            R.add_own(bad)
+        assert words in json.dumps(e.value.error), bad
+    assert R.store.one('rp_4')['entry'] == rule['entry'] and R.store.put(*R.add_own({**rule, 'remark': 'Judged from today', 'title': 'RP Panik'}))['remark'] == 'Judged from today', 'its words may change'
+    with pytest.raises(A.LayoutError, match='NOT_COUNTED|could not be counted') as e:
+        rules.down = True
+        R.add_own(own(5))
+    rules.down = False
+    with pytest.raises(psycopg.errors.CheckViolation):
+        R.store.put({**rule, 'setup': 'xx_4'}, [HYPE], 'x', {})
+
+
+def test_an_engine_that_does_not_know_a_field_of_a_rule_does_not_count_it(engine, rules, store):
+    """its count would be of another rule, and stand on the card for good (ERRORS M2026)"""
+    rules.fields, counts = None, rules.counts
+    for fresh in (False, True):
+        if fresh:
+            engine.rules.fields = None                  # nobody asked that engine yet: it is asked first
+        else:
+            engine.rules.exchange(0, [])
+        with pytest.raises(A.LayoutError) as e:
+            engine.rules.add_own(own(4))
+        assert e.value.error['code'] == 'ENGINE_TOO_OLD' and 'trigger' in e.value.error['message']
+    assert rules.counts == counts and engine.rules.add_own(own(5))[0]['setup'] == 'rp_5', 'one it knows whole is counted'
+
+
+def test_a_mistake_in_the_entry_of_a_file_is_refused_by_name(engine, rules):
+    R, rule = engine.rules, own(4)
+    assert A.RISK == S.LIMITS['risk_pct'][:2]
+    for change, words in (({'one_at_a_tme': 'coin'}, 'one_at_a_tme'), ({'cooldown_hours': 24}, 'cooldown_hours'), ({'risk_pct': 50}, 'risk_pct'), ({'risk_pct': True}, 'risk_pct'), ({'risk_pct': None}, 'risk_pct'), ({'side': 'buy'}, 'side'), ({'timeframe': '2h'}, 'timeframe'),
+                          ({'one_at_a_time': 'never'}, 'one_at_a_time'), ({'one_at_a_time': None}, 'one_at_a_time'), ({'stop_atr': 0}, 'stop_atr'), ({'target_atr': '3'}, 'target_atr')):
+        with pytest.raises(A.LayoutError) as e:
+            R.add_own({**rule, 'entry': {**rule['entry'], **change}})
+        assert words in e.value.error['message'] and e.value.error['field'] == 'entry', change
+    assert rules.counts == 0 and all(R.own(own(n)) for n in range(1, 11)), 'the ten as they are'
+
+
+def test_an_engine_that_does_not_know_a_field_of_a_rule_judges_it_not(engine, worker, rules, store):
+    """the worker put back to the version before: it passes over `trigger` and `window`, and the rule would signal as another one (UD1170)"""
+    R = engine.rules
+    for n in (4, 5):
+        R.store.put(*R.add_own(own(n)))
+    assert A.fields_of(own(2)['entry']) >= {'trigger', 'window'} and not A.fields_of(own(5)['entry']) & {'trigger', 'window'} and 'within' in A.fields_of({'conditions': [], 'setup': {'conditions': [{'or': [{'within': 3}]}]}})
+    engine.once()
+    watched_since(store, T0 - 86400)
+    rules.fields = None
+    for n in ('rp_4', 'rp_5'):
+        rules.signal(n, HYPE)
+    worker.step()
+    engine.once()
+    assert [t['setup'] for t in trades(store) if t['setup'].startswith('rp')] == ['rp_5'], 'the one it knows whole goes on'
+    got = R.exchange(0, [])
+    assert got['unread'] == {(HYPE, 'rp_4')} and {r['setup'] for r in got['rows']} >= {'rp_5', 'ai_354'} and 'rp_4' not in {r['setup'] for r in got['rows']}
+    rules.fields = [*A.FIELDS_BEFORE, 'window', 'trigger']
+    assert R.exchange(0, [])['unread'] == set()
+
+
 def test_without_that_engine_the_setups_go_on_and_none_can_be_added(settings, store, worker):
     e = S.Strategy(dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY), store, transport=httpx.MockTransport(worker.handler), clock=lambda: worker.now + 20)
     e.once()
@@ -910,7 +1017,7 @@ def test_the_figures_are_those_the_ai_trader_page_counts():
             assert C.count(net) == R.count(net) and [round(v, 4) for v in s] == [round(v, 4) for v in R.sums([[None, v] for v in r], net)]
             assert C.meets(s) == (not R.unproven(R.proof(s) if n else None)), (n, shift)
             seen.add(C.tier(C.count(net), s))
-    assert seen == {95, 80, 0, -1} and (R.LEAST_CI, R.LEAST_ABOVE, R.LEAST_FACTOR) == (C.LEAST_CI, C.LEAST_ABOVE, C.LEAST_FACTOR)
+    assert seen == {95, 80, 0, -1} and (R.LEAST_CI, R.LEAST_ABOVE) == (C.LEAST_CI, C.LEAST_ABOVE)
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='node runs the worker')

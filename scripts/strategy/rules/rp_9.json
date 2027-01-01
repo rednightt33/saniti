@@ -1,0 +1,65 @@
+{
+ "setup": "rp_9",
+ "trader": "riset-pribadi",
+ "name": "jual_habis",
+ "version": 1,
+ "title": "RP Jual Habis",
+ "remark": "Unproven, judged from 1 Jan 2027",
+ "hold_hours": 12,
+ "coins": [
+  "CRYPTO:HYPE"
+ ],
+ "entry": {
+  "side": "long",
+  "timeframe": "15m",
+  "match": "all",
+  "setup": {
+   "conditions": [
+    {
+     "indicator": "bollinger_pctb",
+     "output": "percent_b",
+     "compare": "value",
+     "op": "below",
+     "level": 0
+    },
+    {
+     "indicator": "rsi",
+     "output": "rsi",
+     "compare": "value",
+     "op": "below",
+     "level": 25
+    }
+   ],
+   "within": 12
+  },
+  "conditions": [
+   {
+    "indicator": "dv_liquidations",
+    "output": "short",
+    "compare": "percentile",
+    "op": "above",
+    "level": 97,
+    "or": [
+     {
+      "indicator": "dv_liquidations",
+      "output": "long",
+      "compare": "percentile",
+      "op": "below",
+      "level": 3
+     }
+    ]
+   },
+   {
+    "indicator": "alpha_smi_mtf",
+    "output": "smi3_os",
+    "compare": "value",
+    "op": "below",
+    "level": 0.5
+   }
+  ],
+  "stop_atr": 3,
+  "target_atr": 12,
+  "one_at_a_time": "strategy",
+  "risk_pct": 1
+ }
+}

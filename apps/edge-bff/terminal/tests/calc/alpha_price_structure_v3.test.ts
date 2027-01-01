@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, DRAWINGS, F, SAYS } from '../../src/calc/indicators';
 import '../../src/lab/index';
-import { chipAt, swingName, wordAt } from '../../src/app/structureMarks';
+import { chipAt, endOf, labelAt, swingName } from '../../src/app/structureMarks';
 import { priceText } from '../../src/data/priceText';
 
 /* the registry as it is written: the public build leaves a lab entry out */
@@ -55,8 +55,17 @@ describe('what it draws', () => {
     const off = draw({ level:'Off', next:false, retest:false, line:false, words:'Off' }); expect([off.levels, off.breaks, off.line, off.words]).toEqual([[], [], false, 'Off']); expect(draw({ retest:false }).levels.some(l => l.retest)).toBe(false);
   });
   it('the next ones are the last swings no close has gone beyond', () => { for (const n of [500, 900, 1300, N]) { const x = run({}, n), z = n - 1, next = draw({}, n).levels.filter(l => l.next), want = [...(x.high_unbroken[z] === 1 && C[z] <= x.swing_high[z]! ? [['Resistance', x.swing_high[z]]] : []), ...(x.low_unbroken[z] === 1 && C[z] >= x.swing_low[z]! ? [['Support', x.swing_low[z]]] : [])]; expect(next.map(l => [l.next, l.price])).toEqual(want) } });
-  it('a word takes the nearest place that covers nothing, and a chip keeps clear of what stands at the edge', () => {
-    expect(wordAt(100, 200, 40, true, [])).toEqual([100, 218]); expect(wordAt(100, 200, 40, false, [])).toEqual([100, 190]); const [x, y] = wordAt(100, 200, 40, true, [[60, 205, 140, 230]]); expect(x - 20 > 140 || y - 9 >= 230 || y + 2 <= 205).toBe(true); expect(wordAt(100, 200, 40, true, [], [[95, 150, 105, 260]])[0]).not.toBe(100);
+  it('each broken level is given one word, Held or Failed, and a ring only where the price came back to it (the user 2027-01-01: "either held or failed"); none while it runs', () => {
+    const lines = d.levels.filter(l => !l.next), ends = lines.map(l => ({ l, e:endOf(l) })); expect(new Set(ends.map(x => x.e.word).filter(Boolean))).toEqual(new Set(['Held', 'Failed']));
+    for (const { l, e } of ends) { expect(e.word).toBe(l.end < 0 ? 'Failed' : l.end > 0 ? 'Held' : null); expect(e.ring).toBe(!!l.retest); expect(e.at).toBe(l.retest ? l.retest.at : l.to) }
+    /* a break whose first candles are not over yet says nothing, also where its retest has been; its word comes with the candle that decides it */
+    const some = d.breaks.filter(b => b.i > 200).slice(0, 12); let waited = 0; for (const b of some) { const now = draw({}, b.i + 1).levels.filter(l => !l.next).at(-1)!; expect([endOf(now).word, now.end]).toEqual([null, 0]); waited++ } expect(waited).toBe(12);
+  });
+  it('a label takes the nearest place that covers nothing, inside the pane, and none where all is taken; a chip keeps clear of what stands at the edge', () => {
+    expect(labelAt(100, 200, 40, true, [])).toEqual([100, 207]); expect(labelAt(100, 200, 40, false, [])).toEqual([100, 179]); const [x, y] = labelAt(100, 200, 40, true, [[60, 205, 140, 230]])!; expect(x - 20 > 140 || y >= 230 || y + 15 <= 205).toBe(true); expect(labelAt(100, 200, 40, true, [], [[95, 150, 105, 260]])![0]).not.toBe(100);
+    expect(labelAt(4, 200, 40, true, [], [], 400)![0]).toBe(23); expect(labelAt(398, 200, 40, true, [], [], 400)![0]).toBe(377); expect(labelAt(100, 200, 40, true, [[0, 0, 400, 400]])).toBe(null);
+    /* candles all about the mark: along its own line rather than far off it, and never before the line begins */
+    const wall: [number, number, number, number][] = [[150, 100, 400, 300]], on = labelAt(200, 200, 40, true, [], wall, 400, 20)!; expect(on[1]).toBe(207); expect(on[0] + 20).toBeLessThan(150); expect(labelAt(200, 200, 40, true, [], wall, 400, 130)).toBe(null);
     expect([chipAt(200, 300, 400, true, []), chipAt(200, 300, 400, false, [])]).toEqual([180, 203]); const t = chipAt(200, 300, 400, true, [[310, 170, 330, 190]]); expect(t + 17 <= 170).toBe(true);
   });
 });
