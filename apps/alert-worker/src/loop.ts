@@ -20,7 +20,7 @@ import type { Began, Touch } from './touch.ts';
 import type { AlertState, Evaluated, Values } from './engine.ts';
 import { buildFrame } from './market.ts';
 import type { Blind, Frame, HistorySource, LiveSource } from './market.ts';
-import type { ContractNeed } from './contract.ts';
+import { readsDay, type ContractNeed } from './contract.ts';
 import { SITES, heldOf } from './sites.ts';
 import type { HeldAlert, Site, Sites } from './sites.ts';
 import { BlindError, isAsset } from './coins.ts';
@@ -128,12 +128,12 @@ export class Evaluator {
   /** Whether an alert that is about to be made can ever ring on what there is (ERRORS M1769): null when it can, or when that cannot be known now (a source is away); else why not, in words for the person. */
   async lacking(ticker: string, timeframe: string, conditions: readonly AlertCondition[]): Promise<string | null> {
     const now = (this.o.now ?? Date.now)(), h = heldOf({ alert_id: `a_${'0'.repeat(20)}`, ticker, timeframe, trigger: 'bar_close', conditions, state: null }, undefined, this.o.limits), name = ticker.split(':').pop();
-    if (!h || h.error || h.reads_flow && !h.reads_day) return null;
+    if (!h || h.error || h.reads_flow && !readsDay(h.conditions)) return null;
     let f: Frame | null;
     try { f = isAsset(ticker) ? this.coins ? await this.coins.frame(ticker, timeframe, h.reads_contract, now, new Map()) : null : await buildFrame(ticker, timeframe, h.reads_flow, this.src, this.live, now, new Map(), false, h.reads_day) }
     catch (e) { const why = e instanceof BlindError ? e.why : null; return why === 'no_contract' ? `${name} has no futures contract whose figures are recorded, so an alert on them could never ring.` : why === 'no_data' ? `There are no ${timeframe} candles of ${name} to read.` : null }
     if (!f) return isAsset(ticker) ? null : `There are no ${timeframe} candles of ${name} to read.`;
-    if (h.reads_day && !dataDaysOf(f.calc, true).some(x => x === 1)) { for (const c of f.built()) releaseCalc(c); return `${name} has no day with both its brokers and its HAKA/HAKI published, so this alert could never ring.` }
+    if (h.reads_flow && !dataDaysOf(f.calc, h.reads_day).some(x => x === 1)) { for (const c of f.built()) releaseCalc(c); return `${name} has no day with ${h.reads_day ? 'both its brokers and its HAKA/HAKI' : 'its brokers\' trades'} published, so this alert could never ring.` }
     const n = f.keys.length, r = evaluate(h, f, null, this.o.limits); for (const c of f.built()) releaseCalc(c);
     return !r.never ? null : `${name} has ${n.toLocaleString('en-US')} candles on ${timeframe}, too few for what this alert reads, so it could not ring. Take a shorter timeframe, or fewer candles in the indicator's settings.`;
   }

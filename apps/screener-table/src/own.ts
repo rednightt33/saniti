@@ -11,7 +11,7 @@ import { seriesKey, type Ind } from './keys.ts';
 export const FROM = 'terminal';
 type Reads = { read?: string; now?: string; on?: string; price?: 1; /** settings that make this filter what it is, over those of its indicator and of a chart */ s?: Record<string, unknown> };
 export type OwnInd = Ind & { from: typeof FROM; f: (Ind['f'][number] & { o: Reads })[] };
-interface Listed { id: string; name: string; tip: string; params: { key: string; label: string; default?: unknown; drawn?: true }[] }
+interface Listed { id: string; name: string; tip: string; /** "trade_flow": it reads HAKA/HAKI beside the brokers */ needs?: string; params: { key: string; label: string; default?: unknown; drawn?: true }[] }
 /** the list's own entry of an indicator */
 export const listed = new Map((LIST as unknown as Listed[]).map(r => [r.id, r]));
 /** whether a filter's figure is of what the brokers did, and so of the last day with their files; one of these indicators may have filters of the prices alone, known by the close */
@@ -28,7 +28,7 @@ export function ownDefs(cat: { indicators: Ind[] }): { series: SeriesDef[]; same
   for (const i of ownInds(cat)) { day[i.id] = WHY; const start = startOf(i.id);
     for (const p of i.p.reduce((xs: Record<string, number>[], q) => xs.flatMap(x => q.o.map((_, n) => ({ ...x, [q.k]: n }))), [{}])) for (const f of i.f) for (const pick of f.pick ? f.pick.map(x => x.v) : ['']) {
       const params = Object.assign({}, start, ...i.p.map(q => q.o[p[q.k]].s)), ref = (r: string) => ({ kind: 'own' as const, metric: i.id, reading: r.replace('*', pick), ...(f.o.price ? { price: 1 as const } : {}), params, ...(f.o.s ? { fixed: f.o.s } : {}) }), key = seriesKey(i, { f: f.k, p, ...(pick ? { pick } : {}) });
-      const def = { key, group: f.o.price ? 'tech' : 'trade', ...(f.kind === 'number' ? { kind: 'num', ref: ref(f.o.read!) } : { kind: 'sig', ref: ref((f.o.on ?? f.o.now)!), ...(f.o.now ? { now: ref(f.o.now) } : {}), ...(f.o.on ? { ev: ref(f.o.on) } : {}) }) } as unknown as SeriesDef, { key: _, ...what } = def, had = seen.get(JSON.stringify(what));
+      const def = { key, group: f.o.price ? 'tech' : listed.get(i.id)?.needs === 'trade_flow' ? 'trade' : 'flow' /* the files it waits for */, ...(f.kind === 'number' ? { kind: 'num', ref: ref(f.o.read!) } : { kind: 'sig', ref: ref((f.o.on ?? f.o.now)!), ...(f.o.now ? { now: ref(f.o.now) } : {}), ...(f.o.on ? { ev: ref(f.o.on) } : {}) }) } as unknown as SeriesDef, { key: _, ...what } = def, had = seen.get(JSON.stringify(what));
       if (had) same[key] = had; else { seen.set(JSON.stringify(what), key); series.push(def) } } }
   return { series, same, day };
 }

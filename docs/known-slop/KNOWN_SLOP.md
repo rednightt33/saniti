@@ -1756,6 +1756,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1955 | "The largest days": the newest were marked | KS-24 |
 | M1956 | A conversation that waits for a file only one kind of its answers needs | KS-09, KS-24 |
 | M1960 | A question about one stock answered with a list it is not on | KS-24 |
+| M1961 | A page test that holds the page to seconds, red on a slow machine | KS-29 |
+| M1962 | A share of money at a loss written with a plus, as if it had risen | KS-21 |
+| M1963 | A test whose questions together pass what one person may ask in 10 seconds, on a quick machine only | KS-29 |
+| M1964 | After a small rights issue or bonus the Screener told nearly every buyer at a loss | KS-24 |
+| M1965 | The chat beside the chart told Trapped Buyers 50 points too low | KS-21 |
+| M1966 | An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent | KS-45 |
+| M1967 | The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read | KS-24 |
+| M1968 | Trapped Buyers waited for a file it does not read | KS-19 |
+| M1969 | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | KS-24 |
+| M1970 | Trapped Buyers was counted again at every live price, for nothing | KS-13 |
+| M1971 | The chat ignored where the person lets the full colour begin | KS-23 |
+| M1972 | An empty Trapped Buyers said "nothing to measure here" where it lacked history | KS-21 |
 
 ### Checker findings with no ERRORS entry
 
