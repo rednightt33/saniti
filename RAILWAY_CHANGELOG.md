@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table, with the nine findings of their code review put right (ERRORS M2022 to M2032); `asset-indicator-worker` `0af3940f` and `edge-bff` `c63d9902`, both on `a4fca46b0`
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?", asked with the order, the minutes in which the AI traders' strategies are not judged, and Paper at 1% risk.
+- **Sync:** `main` `67fbee098` was in the branch, nothing building or waiting. Before it, on the same code: the suites of the worker, edge-bff's two of the page, the page's own 139 and its look check, 70 tests of generated files, 21 of the records; the ten give the trades of the research, each one.
+- **1. Migration `20270101_120`** (DATABASE_CHANGELOG.md, the same day), 17:24 UTC. **2. `asset-indicator-worker` `0af3940f`** (CLI upload; it was `5aaacec2`), SUCCESS 17:25 UTC, every row judged again by 17:28.
+- **3. `main` `67fbee098` to `a4fca46b0`: `edge-bff` `c63d9902`** (it was `5a4703ee` on `dfca6bb5d`) SUCCESS, `/version` read back 17:27 UTC. **4. The ten rows,** 17:29:54 to 17:31:10 UTC.
+- **Read back (17:31 to 17:37 UTC):** 25 rows judged, none that cannot be; EDGE's count of the ten is the one of EXEC UD1170 to the last figure; each of the ten watched since its own row, so that the five signals of theirs in the three days before opened nothing and were told to nobody; both logs without an error; an answer 0.22 s in the middle of 25; the worker at 0.46 GB, as before. Not looked at by its author: the page with the owner's sign-in.
+- **Not touched:** the live site (`f2f7c047d`), `strategy-worker`, Trading settings. `add995724` (ERRORS M2021, another session's) is in this commit, but its engine `screener-table-beta` was not uploaded.
+- **Way back:** REMOVE the ten rows, then `5aaacec2`; `5a4703ee` only when no `rp_` trade is entering or open (ERRORS M2028).
+
 ## 2027-01-01 — The AI chat goes on from the answers above, says itself whether a question is new, and answers about the days marked with Alt+S (EXEC UD1162, UD1163, UD1164; ERRORS M2018 to M2020); `edge-bff` `5a4703ee` and `screener-table-beta` `817a98fe` on `dfca6bb5d`
 
 - **The user's go:** "Pasang ke beta", to "Apakah saya pasang ke beta sekarang?", asked with the three parts and their 16 fixes, the order (the page, then the engine), the admin alone, and at most 10 paid questions (about US$ 0.02).
