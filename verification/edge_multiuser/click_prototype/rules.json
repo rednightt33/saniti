@@ -84,7 +84,8 @@
     ".iw-rm",
     ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
     ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
-    ".st[data-sec=acc] .st-pop"
+    "#irBody .ir-ctl button",
+    ".pa-b"
    ],
    "free_at": [
     ".fl-pop .fl-search",
@@ -357,7 +358,8 @@
     ".iw-rm",
     ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
     ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
-    ".st[data-sec=acc] .st-pop"
+    "#irBody .ir-ctl button",
+    ".pa-b"
    ],
    "free_at": [
     ".fl-pop .fl-search",

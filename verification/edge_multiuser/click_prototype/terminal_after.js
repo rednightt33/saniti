@@ -9,7 +9,9 @@
   .veil.slim button{display:none}
   /* Top brokers: a press on a row is the box, hover tells nothing */
   #accBody{position:relative} #accBody .pa-row{pointer-events:none;user-select:none} .veil.rows{inset:auto 0 auto 0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none} .veil.rows button{display:none}
-  #accBody .pa-b .cl-nm{gap:3px} #accBody .pa-b:last-child .cl-nm{flex-direction:row-reverse}
+  .pa-b .cl-nm{gap:3px} #accBody .pa-b:last-child .cl-nm,.pw-acc td:last-child .cl-nm{flex-direction:row-reverse}
+  /* a blurred part fades out at its edges ("border harus smooth") */
+  .ir-side{--e:32px;-webkit-mask:linear-gradient(to right,#0000,#000 var(--e),#000 calc(100% - var(--e)),#0000),linear-gradient(#0000,#000 var(--e),#000 calc(100% - var(--e)),#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
   /* the brokers' side of the big Institutional vs Retail window: blurred by the sheet itself, so a redraw never shows it for a moment */
   .ir-side{position:relative} .ir-side>*:not(.veil){filter:blur(6px);pointer-events:none;user-select:none}
   /* Broker inventory: its figures stay, its brokers are not named : a number, the same in every place, and an eye stand for the name (his choice of three, 2027-01-01). No code at the end of a line nor in the panel's choice */
@@ -18,8 +20,9 @@
   #rpRail .rb[data-view=chat]{display:none}</style>`);
   const veil = (cls, b) => { const v = document.createElement('div'); v.className = 'veil ' + cls; v.innerHTML = `<button type="button" tabindex="0" aria-label="${b}">${EYE}<span>${b}</span></button>`; return v };
   const close = () => { for (const k of FOLDED) { const st = document.querySelector(`#rightScroll .st[data-sec=${k}]`); if (st && !st.classList.contains('collapsed')) { st.classList.add('collapsed'); st.querySelector('.st-head')?.setAttribute('aria-expanded', 'false') } }
-    const body = document.getElementById('accBody'), rows = body ? [...body.querySelectorAll('.pa-row')] : []; let v = body?.querySelector('.veil'); if (!rows.length) return void v?.remove(); if (!v) body.append(v = veil('rows', SAY + ' to see the brokers')); const top = rows[0].offsetTop, h = rows.at(-1).offsetTop + rows.at(-1).offsetHeight - top, css = `top: ${top}px; height: ${h}px;`; if (v.style.cssText !== css) v.style.cssText = css;
-    for (const b of body.querySelectorAll('.pa-b')) { unsaid(b); const bk = b.querySelector('.bk'); if (bk && !bk.querySelector('.cl-nm')) { const t = bare(bk); if (t) name(t, b.dataset.b) } } };
+    // Top brokers, its panel and its big window: a broker is a number and an eye
+    for (const b of document.querySelectorAll('#accBody .pa-b,.fw[data-win=acc] .pa-b')) { unsaid(b); const bk = b.querySelector('.bk'); if (bk && !bk.querySelector('.cl-nm')) { const t = bare(bk); if (t) name(t, b.dataset.b) } }
+    const body = document.getElementById('accBody'), rows = body ? [...body.querySelectorAll('.pa-row')] : []; let v = body?.querySelector('.veil'); if (!rows.length) return void v?.remove(); if (!v) body.append(v = veil('rows', SAY + ' to see the brokers')); const top = rows[0].offsetTop, h = rows.at(-1).offsetTop + rows.at(-1).offsetHeight - top, css = `top: ${top}px; height: ${h}px;`; if (v.style.cssText !== css) v.style.cssText = css; };
   const no = new Map(), name = (host, code) => { if (!no.has(code)) no.set(code, no.size + 1); const e = document.createElement('span'); e.className = 'cl-nm'; e.title = SAY + ' to see the broker'; e.innerHTML = `<em>#${no.get(code)}</em>${EYE}`; host.replaceWith(e); return e }, bare = e => [...e.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
   const unsaid = e => { for (const x of [e, ...e.querySelectorAll('[title],[data-tip],[aria-label]')]) if (!x.closest('.cl-nm')) for (const a of ['title', 'data-tip', 'aria-label']) x.removeAttribute(a) };
   const inside = () => { for (const h of document.querySelectorAll('.ir-side')) if (h.childElementCount && !h.querySelector(':scope>.veil')) h.append(veil('in', SAY + ' to view'));
