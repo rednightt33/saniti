@@ -184,6 +184,8 @@ All edits are on the session branch; one commit per indicator (or one per batch)
     - the shared workers change for **both** sites at this deploy: they compute the new formula for anyone whose allow
       holds it, which on the live site is no one; their versions change, so saved screens are re-reviewed once;
     - nothing changes on the live site's pages.
+    - **Since 2026-12-28 `backtest-worker` and `screener-worker` stand still** (UD974, the user: "Matikan keduanya"): step 2 and the
+      screener-worker of step 3 are left out, and an upload would start what the user stopped. Look first (`railway deployment list`: REMOVED).
     Then, in order (RAILWAY_CHANGELOG.md 2026-11-22 "The round's close" is a worked record):
     1. the M340 check: `python3 scripts/restart_postgres.py` (check mode): `user_runs` `edge_jobs` 0, `orc_turns` 0;
     2. the backtest-worker by CLI upload (it is not GitHub-connected), from the commit (`apps/backtest-worker/README.md`,
