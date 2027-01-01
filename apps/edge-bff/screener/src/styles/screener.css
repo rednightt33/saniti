@@ -1,3 +1,4 @@
+@import '../../../shared/phone-box.css';
 /* EDGE Screener styles: the prototype's CSS (screener EDGE layout.html lines 7-528), kept 1:1 (report FRONTEND
    INTEGRATION 9.1), then the additions of the port at the end of this file (each says why). */
 /* =====================================================================
@@ -1961,3 +1962,16 @@ div.bpk-o{min-height:38px;box-sizing:border-box}   /* a chosen row's height (its
    ellipsises, where .qpop .qpl .sel takes a select's whole content width (min-width max-content on a narrow screen) */
 .qpop .qpl .bpk .bpk-btn.sel{width:auto;min-width:0;max-width:100%}
 .qpop .qpl .bpk{min-width:0;max-width:100%}
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts): a list or a menu from below, its count, Clear and Done at the foot of it, one part that scrolls */
+html[data-box] .pf-win>.pop-grip{display:none}
+html[data-box] .pf-win>.pf{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));z-index:2;margin:0 -16px;padding:10px 16px calc(16px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border)}
+html[data-box] .pf-win>.pf .btn{height:36px;padding:0 16px}
+html[data-box] .pf-win .indlist,html[data-box] .pf-win .dsec:has(>.chk)+.dsec .indlist,html[data-box] .pf-win .colpop-l{max-height:none;overflow:visible}
+html[data-box] .pf-win>.colpop-h>b{display:none}html[data-box] .pf-win .colpop-g{top:52px}
+html[data-box] .menu.pf-win>:is(button,a){min-height:44px}
+@media (max-height:480px){.dialog.qwin{min-height:0;height:calc(100vh - 16px)}}
+/* a small control takes a finger's width around it (finding 15); nothing looks different */
+html[data-box] :is(button.x,.watch-dot,.rmark){position:relative}html[data-box] :is(button.x,.watch-dot,.rmark)::after{content:"";position:absolute;inset:-11px -9px;opacity:0;border:0;background:none}
+/* a box drawn again is seen by this (shared/phone-box-press.ts) */
+@keyframes pw-seen{from{opacity:1}}html[data-box] .pf-win>:first-child{animation:pw-seen 1ms}

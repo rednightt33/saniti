@@ -236,7 +236,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   function dropdown(btn: HTMLElement, items: any[], onPick: (v: string) => void, opts: { w?: number } = {}) {
     closeMenus();
     const r = btn.getBoundingClientRect(), m = document.createElement('div') as HTMLDivElement & { _btn?: HTMLElement };
-    m.className = 'pop menu pf-win'; m.setAttribute('role', 'listbox');
+    m.className = 'pop menu pf-win'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-label', (btn.getAttribute('aria-label') || btn.textContent || '').split(':')[0].trim());
     m.style.cssText = `position:fixed;left:${Math.max(8, Math.min(r.left, innerWidth - (opts.w || 260) - 12))}px;top:${r.bottom + 6}px;width:${opts.w || 260}px;max-height:${Math.max(160, innerHeight - r.bottom - 24)}px;overflow:auto;z-index:var(--z-pop)`;
     m.innerHTML = items.map(it => it.title ? `<div class="menu-title">${it.title}</div>` : it.note ? `<div class="menu-note">${it.note}</div>`
       : `<button class="menu-item ${it.on ? 'on' : ''}" role="option" aria-selected="${!!it.on}" ${it.disabled ? 'disabled' : ''} data-v="${esc(it.v)}"><span>${it.label}</span>${it.right ? `<span class="mr">${it.right}</span>` : ''}</button>`).join('');

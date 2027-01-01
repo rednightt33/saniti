@@ -52,9 +52,7 @@ html[data-head=bar] [data-pf=all].tb>.g:has(>.pf-opts)>.plab{margin-right:auto}
 html[data-head=bar] [data-pf]:not([data-pf=find]).tb>.srch,html[data-head=bar] [data-pf=find].tb>.g{display:none}
 html[data-head=bar] [data-pf=find].tb>.srch{display:flex;flex:none;width:auto;height:44px;margin:0 0 12px;font-size:16px}html[data-head=bar] [data-pf=find].tb>.srch input{font-size:16px}
 .pf-row>.pf-find{padding:0 10px;gap:5px;max-width:40vw}.pf-find b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12)}.pf-find.set{border-color:var(--text)}
-/* a window of the page's own that a filter opens (a menu, two dates) and that lies on <body>: from below too, over the row and the filters (class `pf-win`) */
-html[data-head=bar] .pf-win:not([hidden]){inset:auto 0 0!important;width:auto!important;max-height:70%!important;padding:var(--s-8) var(--s-8) calc(var(--s-8) + env(safe-area-inset-bottom));border:0;border-radius:16px 16px 0 0;z-index:62!important}
-html[data-head=bar] body:has(>.pf-win:not([hidden]))::after{content:"";position:fixed;inset:0;z-index:61;background:rgba(0,0,0,.35)}
+/* a window of the page's own that a filter opens (class `pf-win`) comes from below as well: phone-box.css */
 /* the dark theme fills a chosen button with ink by an !important rule of a layer (edge-canonical.css decision 3); a list marks it by its tick. Of two
    !important rules the one of the first layer wins, so this one stands there */
 @layer edge-tokens{html[data-head=bar] [data-pf=one].tb>.g>.seg button{background:none!important;color:var(--text)!important;box-shadow:none!important}}

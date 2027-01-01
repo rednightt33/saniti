@@ -275,7 +275,7 @@ export function start(api: Api & AiApi) {
   let timer = 0, asking = false; const seen = () => document.visibilityState === 'visible' && innerWidth > 0;
   async function poll(): Promise<void> {
     clearTimeout(timer); if (asking) return; if (seen()) { asking = true;
-      try { const at = turns, s = await api.state(); await released(); if (at !== turns || busy.size) { asking = false; timer = window.setTimeout(poll, POLL_MS); return } refused = ''; misses = 0; signedOut = false; take(s) } catch (e) { const x = e as Said; refused = x.message || 'No answer'; misses++; signedOut = x.code === 'SIGNED_OUT'; if (S) head_(); else { $('#view').dataset.state = 'refused'; $('#tw').innerHTML = `<div class="empty"><strong>${x.code === 'STRATEGY_NOT_READY' ? 'The engine is starting' : 'The Strategy Monitor could not open'}</strong>${esc(refused)}</div>` } }
+      try { const at = turns, s = await api.state(); await released(); if (at !== turns || busy.size) { asking = false; timer = window.setTimeout(poll, POLL_MS); return } refused = ''; misses = 0; signedOut = false; take(s) } catch (e) { const x = e as Said; refused = x.message || 'No answer'; misses++; signedOut = x.code === 'SIGNED_OUT'; if (S) head_(); else { $('#view').dataset.state = 'refused'; $('#tw').innerHTML = `<div class="empty"><strong>${x.code === 'STRATEGY_NOT_READY' ? 'The engine is starting' : 'The Strategy Monitor could not open'}</strong>${esc(refused)}<p style="margin:12px 0 0"><button class="btn sm" type="button">Try again</button></p></div>`; $('#tw .empty button').onclick = () => void poll() } }
       asking = false } timer = window.setTimeout(poll, S ? POLL_MS : 2000);
   }
   let back: HTMLElement | null = null;

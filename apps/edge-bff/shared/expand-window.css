@@ -15,3 +15,5 @@
 .xw-s{font-size:var(--fs-md,13px);color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .xw-tools{display:flex;align-items:center;gap:8px;flex:none}.xw-tools:empty{display:none}
 .xw-b{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:auto}
+/* a phone that lies: the window fills it, its head low */
+@media (max-height:480px) and (pointer:coarse){.xw .xw-h{padding-top:6px;padding-bottom:6px}}

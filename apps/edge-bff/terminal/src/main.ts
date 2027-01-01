@@ -437,7 +437,9 @@ function tickerKnown(r: Known) {
 function failed(message: string) {
   document.querySelector('.ml-first')?.remove();
   if (known) document.documentElement.classList.add('view-failed');
-  fail(message);
+  /* the phone QA of 2027-01-01, finding 7: asked again here; inside EDGE's frame a phone has no reload of this page alone */
+  const again = document.createElement('button'); again.type = 'button'; again.className = 'btn notice-again'; again.textContent = 'Try again'; again.onclick = () => location.reload();
+  fail(message).append(again);
 }
 
 /** a page without broker data has no right side, but where a module of the lab build has a view of its own there (the AI chat, EXEC UD1045): true then */

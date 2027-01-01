@@ -1,6 +1,7 @@
 /* SYMBOL SEARCH — Ctrl/Cmd+K, the search bar or the symbol pill (reference lines 3557-3629).
    Choosing a ticker builds the page on it (app/pick.ts; the reference reloads); the list is the instrument master (live: the
    published ticker reference with its sector). */
+import { SHEET_ICON } from '../../../shared/phone-sheet.ts';
 import type { Ctx } from './context';
 import { $, hasLogos, labelOf, logoFinal, logoHtml, onLogos, rememberLogo } from './context';
 import { askLocked, lockMark } from './locked';
@@ -48,12 +49,13 @@ export function initSearch(ctx: Ctx) {
         `<button type="button" class="gp-mk" role="tab" aria-selected="false" data-m="${esc0(m)}">${esc0(m)}</button>`).join('')}</div>` : '<span class="gp-label"></span>';
     layer.innerHTML = `<div class="gp-dialog" role="dialog" aria-modal="true" aria-label="Search markets">
         <div class="gp-searchbar">${ICON}<input type="text" placeholder="${MARKETS.length ? 'Search ticker or name' : 'Search ticker or company name'}" role="combobox" aria-expanded="true" aria-controls="gp-results" autocomplete="off" spellcheck="false">
-          <div class="gp-shortcuts"><kbd>Ctrl K</kbd><span>/</span><kbd>⌘ K</kbd></div></div>
+          <div class="gp-shortcuts"><kbd>Ctrl K</kbd><span>/</span><kbd>⌘ K</kbd></div><button type="button" class="gp-x" aria-label="Close">${SHEET_ICON.close}</button></div>
         <div class="gp-section-head${MARKETS.length ? ' has-markets' : ''}">${head}
           <button type="button" class="gp-toggle" aria-pressed="false"><span>Group by sector</span><span class="gp-track" aria-hidden="true"><span class="gp-knob"></span></span></button></div>
         <div class="gp-results" id="gp-results" role="listbox"></div>
         <div class="gp-foot"><span>↑↓ Navigate · Enter Select · Esc Close</span><span>${MARKETS.length ? 'Search by ticker, name or sector' : 'Search by ticker, company or sector'}</span></div></div>`;
     document.body.appendChild(layer);
+    layer.querySelector('.gp-x').onclick = () => close();     // a phone has no Escape (the phone QA of 2027-01-01, finding 6)
     const input = layer.querySelector('input'), results = layer.querySelector('.gp-results'), toggle = layer.querySelector('.gp-toggle');
     const esc = esc0;
     const matches = () => rankInstruments(market === ALL ? INSTRUMENTS : INSTRUMENTS.filter(r => marketOf(r) === market), query);

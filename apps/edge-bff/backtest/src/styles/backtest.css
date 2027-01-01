@@ -1,3 +1,4 @@
+@import '../../../shared/phone-box.css';
 :root{
   --bg:#fafafa;--surface:#fff;--surface-2:#f7f7f7;--border:#eaeaea;--border-2:#dcdcdc;--hover:#f3f3f3;--sel:#efefef;
   --text:#171717;--text-2:#4d4d4d;--text-3:#6b6b6b;
