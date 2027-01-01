@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-01 — EDGE Price Structure V3: a broken level says Held or Failed, with a ring where it was retested (EXEC UD1165); `edge-bff` `e2d71ecf` on `d14cd2e81`
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang Held/Failed di Price Structure V3 ke halaman beta sekarang?".
+- **Sync:** `main` `a4fca46b0` merged before the push (the owner's strategies on the Setups table, EXEC UD1170; its `edge-bff` `c63d9902` of 17:26 UTC was SUCCESS and not yet recorded by its session); nothing building or waiting.
+- **`main` `a4fca46b0` to `d14cd2e81`: `edge-bff` `e2d71ecf`** SUCCESS, `/version` read back 17:33 UTC, `/ready` 200. `screener-worker` SKIPPED (it stands still), no other service built; no migration, no variable; the live site (`f2f7c047d`), `screener-table-beta` and `alert-worker` are not touched: the formula, the alerts and the Screener's figures are as they were.
+- **Before it:** the Terminal's suite 2,927, `look_check11` and `ticker_switch_check`, path 30 of `derivatives_check` on a computer and a phone, the chart on a stand-in of live prices, RAYUSDT's real candles of 5 minutes; the lists of the Backtest and the Screener written again for the changed explanation, the guard of the Backtest, 50 tests of the alert engine.
+- **Not done:** looked at on the beta itself, which takes the admin's sign-in.
+- **Way back:** redeploy `c63d9902` (`a4fca46b0`).
+
 ## 2027-01-01 — The AI chat goes on from the answers above, says itself whether a question is new, and answers about the days marked with Alt+S (EXEC UD1162, UD1163, UD1164; ERRORS M2018 to M2020); `edge-bff` `5a4703ee` and `screener-table-beta` `817a98fe` on `dfca6bb5d`
 
 - **The user's go:** "Pasang ke beta", to "Apakah saya pasang ke beta sekarang?", asked with the three parts and their 16 fixes, the order (the page, then the engine), the admin alone, and at most 10 paid questions (about US$ 0.02).
