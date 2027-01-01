@@ -29159,7 +29159,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1979 — Trapped Buyers was installed and stood nowhere in the Indicators window (found 2027-01-01 by the user, a picture of the search "trapp": "ga ada"; fixed in `40b81c3a7`, on the branch, not deployed, tested by its author only)
+### M1979 — Trapped Buyers was installed and stood nowhere in the Indicators window (found 2027-01-01 by the user, a picture of the search "trapp": "ga ada"; fixed in `48b62210a`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** on the beta the window said "No indicators match." for "trapp"; "All indicators 129" was the count of before.
 - **Root cause (verified in the code and in a browser, on the old and the new build):** its entry named the family "Broker cost", the Screener's word; `indMenu.ts` `menuItems` walks the families of `flowRegistry.json` and left out every entry of another family, without a word.
