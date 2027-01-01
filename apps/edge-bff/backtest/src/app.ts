@@ -3,6 +3,7 @@
    ticker from the injected BacktestApi, then the reference's listeners and its first render. The reference ends with
    run(false); this page does not run at load (CONTRACT.md D-no-autorun) and opens in its own "Not run yet" state,
    unless a test build asks for the reference's start (the fixture's 1:1 check). */
+import { phoneBoxes } from '../../shared/phone-box.ts';   // a box on a phone comes from below, its x in sight (verification/mobile_qa/REPORT.md)
 import type { BacktestApi } from './api/types.ts';
 import type { Catalog } from './core/contract.ts';
 import { CAT, PROVISIONAL, STOCKS, load, setEnv, setWaiting } from './env.ts';
@@ -20,6 +21,8 @@ import { renderResults } from './results/index.ts';
 import { bindRun, run } from './run.ts';
 import { touchMarkup } from '../../shared/touch-words.ts';   // check 3 EW3-1: the touch words of index.html
 import { loadLogos } from './logos.ts';
+
+phoneBoxes();
 
 export interface BootOptions {
   /** run once after the first render, as the reference does (test builds; 3e, the example mode: the stored run) */

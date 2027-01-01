@@ -123,3 +123,11 @@ html[data-head=bar] .ph-step input.idlg-in{width:64px;height:auto;min-width:0;pa
 .ph-acts svg{width:16px;height:16px}
 /* Broker activity over the chart, down to the foot */
 html[data-head=bar] .workspace.rp-drawer .side.right{top:0;bottom:52px;width:100vw!important;box-shadow:none;border:0}
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts): the search closes by its x, without the keys' words; the words of an empty Flow Timeline not over its folded head */
+.gp-x{display:none}
+html[data-box] .gp-x{display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;border-radius:8px;color:var(--text-2)}html[data-box] .gp-x:active{background:var(--sel)}
+html[data-box] .gp-foot,html[data-box] .gp-shortcuts{display:none}html[data-box] .gp-backdrop{padding-top:24px}html[data-box] .gp-results{max-height:min(480px,calc(100dvh - 170px))!important;overflow-y:auto}
+html[data-head=bar] .main-col.flow-collapsed #flowNote{display:none}
+html[data-box] .btp-pop.pf-win>.btp-q{height:40px;margin:0 0 8px}
+.notice-again{display:block;height:36px;margin:10px auto 0;padding:0 14px;border:1px solid var(--border);border-radius:8px;font-weight:600}

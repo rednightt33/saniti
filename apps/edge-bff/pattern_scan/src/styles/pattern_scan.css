@@ -159,7 +159,7 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 :is(#cvw,.cvw) .chip rect{fill:var(--gray-900)}:is(#cvw,.cvw) .chip text{fill:var(--gray-50);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
 :root.dark :is(#cvw,.cvw) .chip rect,:root[data-theme="dark"] :is(#cvw,.cvw) .chip rect{fill:var(--gray-200)}
 :root.dark :is(#cvw,.cvw) .chip text,:root[data-theme="dark"] :is(#cvw,.cvw) .chip text{fill:var(--gray-900)}
-.cmsg{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--text-3);font-size:12.5px}
+.cmsg{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:12px;padding:16px;text-align:center;color:var(--text-3);font-size:12.5px}
 .ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .grid{stroke:var(--chart-grid)}.axl{stroke:var(--chart-base)}
 .lbl{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;fill:var(--text-2);font-weight:600}
@@ -329,3 +329,5 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 @media (max-width:374px){table.pmx :is(tr.fr,tr.sub) th.l{font-size:10px}}
 /* EXEC-MOBILE-LOOK stage 5: on a phone, while EDGE's bar draws the head (shared/phone-own-head.ts) */
 html[data-head=bar] .pg{padding:12px 16px 24px}html[data-head=bar] .head{margin-bottom:12px}
+/* a small control takes a finger's width around it (finding 15); nothing looks different */
+html[data-box] :is(.lnk,.tipi){position:relative}html[data-box] :is(.lnk,.tipi)::after{content:"";position:absolute;inset:-11px -9px;opacity:0;border:0;background:none}

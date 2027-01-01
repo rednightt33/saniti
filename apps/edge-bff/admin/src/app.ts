@@ -7,10 +7,13 @@
      its file; the plans (read-only); the settings that are no secret.
    Every text a person wrote (a subject, a description, a name) is set as text, never as markup. A refusal shows the
    server's words, each field's reason under that field. */
+import { phoneBoxes } from '../../shared/phone-box.ts';   // a box on a phone comes from below, its x in sight (verification/mobile_qa/REPORT.md)
 import { AdminError } from './api.ts';
 import { actionsOf as auditActions, ago, bytes, changeOf, codeOf, count, day, endOf, fileName, fullName, nameOf, plural, reasonProblem,
          REASON_CHARS, usageOf, valueText, VIEW_LABEL, VIEWS, when, type View } from './model.ts';
 import type { Account, AccountDetail, AdminApi, AuditRow, Overview, Plans, StepState, Ticket, TicketRow } from './types.ts';
+
+phoneBoxes();
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, unknown>;

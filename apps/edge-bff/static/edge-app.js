@@ -35,8 +35,34 @@ function staticUrl(route) {
   if (pathRoutes) return new URL(route, location.origin).href;
   const url = new URL(entryDocument,baseUrl); url.hash = route; return url.href;
 }
+/* The phone's Back closes what lies over the page before it leaves the page (the phone QA of 2027-01-01, finding 8). While a box is open, of this frame or of the
+   page in it (shared/phone-box.ts says so: "edge-box"), one entry of the same address stands on top of the history: Back takes that entry and closes the box in
+   front. A box closed otherwise takes its entry with it; a page opened from a box (the menu) takes the entry's place. Only while the bar is the phone's. */
+const backCloses = (() => {
+  let guard = false, skip = false, source = null, asked = false;
+  const here = () => !!history.state?.edgeBox, seen = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+  const own = () => [...document.querySelectorAll("[role=dialog][aria-modal=true]")].filter(seen).at(-1);
+  const frameOpen = () => !!source && [...document.querySelectorAll("iframe")].some(f => f.contentWindow === source && seen(f));
+  const look = () => { asked = false; const need = document.documentElement.hasAttribute("data-phone-bar") && (!!own() || frameOpen());
+    if (need && !guard) { guard = true; history.pushState({ edgeBox: 1 }, ""); }
+    else if (!need && guard) { guard = false; if (here()) { skip = true; history.back(); } } };
+  const ask = () => { if (!asked) { asked = true; requestAnimationFrame(look); } };
+  if (here()) history.replaceState({}, "");                          // the page was loaded again over an open box
+  addEventListener("popstate", e => {
+    if (skip) { skip = false; e.stopImmediatePropagation(); return; }
+    if (!guard || here()) return;
+    guard = false; e.stopImmediatePropagation(); const box = own();
+    if (box) (box.contains(document.activeElement) ? document.activeElement : box).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    else if (frameOpen()) source.postMessage({ source: "edge", type: "box-back" }, location.origin);
+    setTimeout(ask, 400);                                            // one that stood under it is next
+  }, true);
+  addEventListener("message", e => { if (e.origin === location.origin && e.data?.type === "edge-box") { source = e.data.open ? e.source : source === e.source ? null : source; ask(); } });
+  const start = () => new MutationObserver(ask).observe(document.body, { childList: true, subtree: true });
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start);
+  return { leave: () => { const on = guard && here(); if (on) guard = false; return on; } };
+})();
 const routeHistory = {
-  pushState(state,title,path) { history.pushState(state,title,staticUrl(path)); },
+  pushState(state,title,path) { if (backCloses.leave()) history.replaceState(state,title,staticUrl(path)); else history.pushState(state,title,staticUrl(path)); },
   replaceState(state,title,path) { history.replaceState(state,title,staticUrl(path)); }
 };
 function initialValue(view,name,create) {

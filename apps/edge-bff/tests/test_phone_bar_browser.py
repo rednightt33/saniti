@@ -280,6 +280,69 @@ def test_broker_pnl_stands_under_the_bar_with_its_filters_in_one_row(site):
     assert errors == []
 
 
+def test_a_box_comes_from_below_and_back_closes_it_before_the_page(site):
+    """The phone QA of 2027-01-01 (verification/mobile_qa/REPORT.md): a box a page opens (shared/phone-box.ts) is whole on the screen with its x, the page behind it
+    stands still, and the phone's Back closes what is in front (static/edge-app.js, backCloses): the box, then the menu, then the page. A box closed otherwise leaves
+    nothing in the history. On the real pages' made-up data; a list higher than the screen (finding 1) is Broker P&L's."""
+    browser, origin, monkeypatch = site
+    monkeypatch.setattr(main, 'OVERVIEW_APP', fixture_page('overview'))
+    monkeypatch.setattr(main, 'BROKER_PNL_APP', fixture_page('broker_pnl'))
+    page = phone(browser)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    page.goto(origin + '/watchlist')
+    page.locator('.topbar .pages-btn').tap()
+    page.locator('.pages-group .pages-overview').tap()
+    page.locator('h1.page-name small i').nth(1).wait_for()
+    at = lambda: page.evaluate('location.pathname')  # noqa: E731
+    f = page.frames[-1]
+    custom = f.locator('button', has_text='Custom').first
+    custom.tap()
+    f.locator('.cpop .pw-x').wait_for()
+    b = f.evaluate("() => { const r = document.querySelector('.cpop').getBoundingClientRect(); return [r.left, innerWidth - r.right, innerHeight - r.bottom, document.querySelectorAll('[data-pw-held]').length] }")
+    assert [round(x) for x in b[:3]] == [0, 0, 0] and b[3] >= 1, b
+    page.wait_for_timeout(300)
+    shot(page, 'box')
+    page.go_back()
+    f.locator('.cpop').wait_for(state='hidden')
+    assert at() == '/overview'
+    page.wait_for_timeout(600)
+    page.locator('.topbar .pages-btn').tap()
+    page.locator('.pages-group').first.wait_for()
+    page.wait_for_timeout(400)
+    page.go_back()
+    page.locator('.pages-group').first.wait_for(state='detached')
+    assert at() == '/overview'
+    page.wait_for_timeout(600)
+    custom.tap()
+    f.locator('.cpop .pw-x').tap()
+    f.locator('.cpop').wait_for(state='hidden')
+    page.wait_for_timeout(600)
+    page.go_back()
+    page.wait_for_function("location.pathname === '/watchlist'")
+    page.goto(origin + '/broker_pnl')
+    page.locator('h1.page-name small i').nth(1).wait_for()
+    f = page.frames[-1]
+    f.locator('.tkq-b').tap()
+    f.locator('.pk .pw-x').wait_for()
+    ends = f.evaluate("() => [...document.querySelectorAll('.pk .pk-no, .pk .pk-ok, .pk .pw-x')].map(e => e.getBoundingClientRect()).map(r => r.top >= 0 && r.bottom <= innerHeight)")
+    assert ends == [True] * 3
+    shot(page, 'box_high')
+    f.locator('.pk .pk-no').tap()
+    f.locator('.pk').wait_for(state='detached')
+    f.get_by_label('Expand broker cost chart').tap()
+    f.locator('.xw .xs-chip').first.wait_for()
+    assert f.locator('.xw .fw-k').bounding_box()['height'] <= 110
+    f.locator('.xw .xs-chip', has_text='Period').tap()
+    f.locator('.ps .ps-li', has_text='6M').tap()
+    f.locator('.xw .xs-chip', has_text='6M').wait_for()
+    page.go_back()
+    f.locator('.xw').wait_for(state='detached')
+    assert at() == '/broker_pnl' and errors == []
+
+
 def made_up(folder):
     days = [d for d in (datetime.date(2026, 1, 5) + datetime.timedelta(n) for n in range(300)) if d.weekday() < 5]
     rows = [[str(d), 4000 + n % 40 * 10, 4060 + n % 40 * 10, 3960 + n % 40 * 10, 4020 + n % 40 * 10, 10 ** 7] for n, d in enumerate(days)]

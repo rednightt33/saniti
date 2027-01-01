@@ -1,0 +1,12 @@
+@import './phone-sheet.css';
+/* shared/phone-strip.ts: the controls of a window on a phone are one row, as the page's filters (phone-filters.css); the window's own stay where they are, unseen */
+.xw .fw-k.xs-on{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0}
+.xw .fw-k.xs-on>:not(.xs-row):not(:has(input:not([type=checkbox]):not([type=radio]))){position:absolute!important;left:16px;top:0;visibility:hidden;pointer-events:none;height:0;overflow:hidden}
+.xw .fw-k.xs-on>:has(input:not([type=checkbox]):not([type=radio])){margin:10px 16px 0;width:auto;max-width:none;flex:none}
+.xw .fw-k.xs-on>:has(input:not([type=checkbox]):not([type=radio]))>.plab{display:none}
+.xs-row{order:9;min-width:0}
+.xs-chips{display:flex;gap:6px;padding:10px 28px 10px 16px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.xs-chips::-webkit-scrollbar{display:none}
+.xs-chip.btn{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;max-width:260px;padding:0 10px;font-size:12px;font-weight:400;color:var(--text-3)}
+.xs-chip.btn::after{content:"";position:absolute;inset:-6px 0}.xs-chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--text)}.xs-chip svg{flex:none}
+.xs-note{padding:0 16px 10px;font-size:12px;color:var(--text-3)}

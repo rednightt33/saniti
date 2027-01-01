@@ -14,6 +14,7 @@
    Check 2 (2026-11-27, verification/sector_analysis/check2/FIXES.md): a stacked window grows to its tables (`widen`,
    OV2-1); a window whose detail is hidden is as tall as its card (`bare`, RP2-1); its touch areas are measured after each
    draw (touch.ts, MX2-4). */
+import { phoneStrip } from '../../shared/phone-strip.ts';
 import * as M from './model.ts';
 import { cloneState, type Card, type Ctx, type Detail, type State } from './ctx.ts';
 import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide } from './ui.ts';
@@ -45,7 +46,7 @@ export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLEl
   const vw = innerWidth, vh = innerHeight, phone = vw < 640;
   const Wd = Math.min(vw - 48, c1 ? 1100 : stacked ? 1040 : card.wide ? 1440 : 1280), Hh = Math.min(vh - 48, 820);
   let c: Ctx & { alive: boolean }, cols = '', laid = false, fitH = 0, wideW = 0, selSig = '';
-  const win = openExpandWindow({
+  const win = openExpandWindow({ controls: phoneStrip,
     title: '', cls: 'swin' + (card.detail ? '' : ' nod') + (stacked ? ' stk' : '') + (c1 ? ' c1' : '') + (card.align ? ' al' : ''),
     width: Wd, height: Hh, from, closeLabel: W.win.close,
     keepEsc: '.sx-rpop,.bxp:not([hidden]),.btxp:not([hidden])',

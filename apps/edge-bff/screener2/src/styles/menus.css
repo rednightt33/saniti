@@ -52,3 +52,10 @@
 .cl-f{flex:none;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);margin:8px -10px -10px;padding:7px 10px 7px 18px;font-size:var(--fs-12);color:var(--text-2)}
 #pop .mn.cs{width:320px}.cs-b{padding:4px 12px 10px;display:grid;gap:8px;overflow:auto}.cs-r{display:grid;grid-template-columns:minmax(0,1fr) 160px;align-items:center;gap:8px}.cs-r>.sel{width:100%;min-width:0}.cs-b p{margin:2px 0 0;font-size:var(--fs-12);color:var(--text-3)}.cs .pf-f{justify-content:space-between}
 @media(max-width:760px){.m-cols .menu-item{min-height:36px}}
+
+/* the phone QA of 2027-01-01 (shared/phone-box.ts): a menu from below, its list scrolling between its search and its foot */
+html[data-box] #pop .pf-win{padding:0 0 calc(10px + env(safe-area-inset-bottom))!important}html[data-box] #pop .pf-win>.pw-h{margin:0}
+html[data-box] #pop .pf-win:has(>.lsc){overflow:hidden}
+html[data-box] #pop .pf-win>.lsc{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+html[data-box] #pop .pf-win>.srch{margin:0 14px 8px}html[data-box] #pop .pf-win>.hc-h{display:none}html[data-box] #pop .pf-win>.cl-f{margin:0;padding:10px 16px 0}
+html[data-box] #pop .pf-win .menu-item{min-height:44px}

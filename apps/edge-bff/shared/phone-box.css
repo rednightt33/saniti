@@ -1,0 +1,21 @@
+/* shared/phone-box.ts: a page's box on a phone comes from below. Its measures are those of the filters' and the sheets' (phone-filters.css, phone-sheet.css).
+   The page's own placing is written on the element by its script: only !important is above it. */
+html[data-box] .pf-win:not([hidden]){position:fixed!important;inset:auto 0 0!important;z-index:1420!important;display:flex!important;flex-direction:column;align-items:stretch;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;
+  max-height:min(86%,calc(100% - 24px))!important;margin:0!important;padding:0 16px calc(16px + env(safe-area-inset-bottom))!important;box-sizing:border-box;border:0;border-radius:16px 16px 0 0;background:var(--surface);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;transform:none!important;resize:none;outline:0;cursor:default}
+html[data-box] .pf-win:not([hidden])>*{flex:none}
+html[data-box] .pf-win.pw-tall:not([hidden]){height:min(86%,calc(100% - 24px))!important}
+/* a box whose parts bring their own sides, and one whose list scrolls by itself between its head and its foot */
+html[data-box] .pf-win.pf-flush:not([hidden]){padding-left:0!important;padding-right:0!important}
+html[data-box] .pf-win.pf-fixed:not([hidden]){overflow:hidden}
+html[data-box] .pf-win.pf-fixed:not([hidden])>.pf-body{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.pw-h,.pw-veil,.th-tip{display:none}
+html[data-box] .pf-win>.pw-h{position:sticky;top:0;z-index:3;order:-1;display:flex;align-items:center;min-height:52px;margin:0 -16px;padding:6px 4px 0 16px;background:var(--surface);touch-action:none;user-select:none;-webkit-user-select:none}
+html[data-box] .pf-win.pf-flush>.pw-h{margin:0}
+.pw-h>strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;color:var(--text)}
+.pw-h>.pw-x{all:unset;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pw-h>.pw-x:active{background:var(--sel)}.pw-h>.pw-x:focus-visible{box-shadow:inset 0 0 0 2px var(--focus-ring)}
+.pw-grip{position:absolute;left:calc(50% - 18px);top:7px;width:36px;height:4px;border-radius:4px;background:var(--border-2)}
+html[data-box] .pw-veil{display:block;position:fixed;inset:0;z-index:1419;background:rgba(0,0,0,.35)}
+[data-pw-held]{overflow:hidden!important}
+/* shared/touch-hints.ts */
+html[data-box] .th-tip{display:block;position:fixed;z-index:1600;max-width:min(300px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;background:#171717;color:#fff;font-size:12px;font-weight:400;line-height:1.45;text-align:left;white-space:normal;overflow-wrap:anywhere;pointer-events:none}

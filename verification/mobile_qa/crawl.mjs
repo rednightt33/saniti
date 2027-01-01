@@ -26,7 +26,7 @@ const LIB = `(() => {
     info(e) { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), hx = a.position === 'absolute' && a.content !== 'none' ? 1 : 0; return { l: label(e), tag: e.tagName, type: e.type || '', off: !!e.disabled || e.getAttribute('aria-disabled') === 'true', box: box(e), hit: hx, fs: parseFloat(getComputedStyle(e).fontSize) } },
     /** into sight as a finger can bring it, then whether it can be touched: 'ok', 'outside' or what covers it */
     reach(e) { const at = () => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }; const free = () => { const [x, y] = at(); if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return 'outside'; const t = document.elementFromPoint(x, y); return t && (e.contains(t) || t.contains(e) || t.closest('label')?.contains(e)) ? 'ok' : 'covered by ' + (t ? own(t) : 'nothing') };
-      let f = free(); if (f !== 'ok') { e.scrollIntoView({ block: 'center', inline: 'center' }); f = free() } const [x, y] = at(); return { f, x, y } },
+      let f = free(); if (f !== 'ok') { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); f = free() } const [x, y] = at(); return { f, x, y } },
     mark() { Q.old = new Set([...document.querySelectorAll('body *')].filter(vis)); Q.n = 0; Q.ob?.disconnect(); Q.ob = new MutationObserver(m => { Q.n += m.length }); Q.ob.observe(document, { subtree: true, childList: true, attributes: true, characterData: true }); Q.foc = document.activeElement; Q.sc = scrollY },
     fresh() { const out = []; for (const e of document.querySelectorAll('body *')) { if (Q.old.has(e) || !vis(e) || out.some(o => o.contains(e))) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (e.matches('[role=tooltip]') || c.pointerEvents === 'none') continue; const box = e.matches('[role=dialog],[role=alertdialog],[role=menu],[role=listbox],dialog'); if ((box || c.position === 'fixed' || c.position === 'absolute' && +c.zIndex > 1) && r.width > 70 && r.height > 36 && (e.innerText || '').trim()) out.push(e) } return out },
     over() { const f = Q.fresh(); return f.sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0] || null },
@@ -112,6 +112,8 @@ async function field(path, inBox) {
   const num = o.type === 'number' || await h.evaluate(e => /numeric|decimal/.test(e.inputMode)).catch(() => false), was = await h.evaluate(e => e.value).catch(() => ''); await page.keyboard.type(num ? '7' : 'ba', { delay: 40 }); await rest(350);
   const now = await f.evaluate(e => e.isConnected ? e.value : document.activeElement?.value ?? '', h).catch(() => ''); out({ ...o, typed: true, bad: now === was ? 'NOT TYPED' : errs.length ? 'SCRIPT ERROR' : undefined, note: errs[0] ?? '' });
   for (let i = 0; i < (num ? 1 : 2); i++) await page.keyboard.press('Backspace'); await rest(250);
+  // a field that opens a list of its own: closed again, so that what stands under it can be tapped
+  if (await f.evaluate(() => [...document.querySelectorAll('.pf-win')].some(e => e !== window.__root && !e.contains(window.__root) && e.getClientRects().length)).catch(() => false)) { await page.keyboard.press('Escape'); await rest(300) }
 }
 async function step(path, inBox) {
   const c = path.at(-1), names = path.map(x => x.l), r = await tap(c, inBox), o = { path: names, kind: 'control', size: c.box.slice(2), tag: c.tag };

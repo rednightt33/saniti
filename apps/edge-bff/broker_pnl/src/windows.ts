@@ -8,6 +8,7 @@
    with digits; it stays while the window is open and goes when it closes; D-10 the cost window's subtitle counts what its
    table lists; D-15 the chevron selects its stock as the switcher does, a matrix row click pins as a Broker P&L row does,
    the inventory window applies the card's hidden layers and its legend toggles them. */
+import { phoneStrip } from '../../shared/phone-strip.ts';
 import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, viewCopy, viewRestore, type Detail, type View } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
@@ -97,7 +98,7 @@ export function fwOpen(id: string, arg = '') {
   if (id !== 'depth') { WS.keys = F0.brk.length ? [...F0.brk] : null; F0.brk = []; F0.bcl = '' }
   if (id === 'stock' && !S.canCustom && F0.per === 'CUS') { F0.per = M.DEF.per; F0.cus = null }
   let w: Win | null = null;
-  const win = openExpandWindow({
+  const win = openExpandWindow({ controls: phoneStrip,
     title: '', cls: big ? 'fw fw-full' : 'fw', width: big ? innerWidth : 1240, height: big ? innerHeight : 780, from: back,
     closeLabel: W.win.close, keepEsc: '.pk,.cusp,.bgm,.sp-back,.rs-t',
     onResize: () => { if (w && FW === w) fwDraw() }, onClose: () => { if (w) closed(w) },

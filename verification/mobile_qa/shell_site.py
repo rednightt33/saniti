@@ -20,9 +20,9 @@ def test_hold(settings, store, monkeypatch, tmp_path):
     (tmp_path / 'assets').mkdir()
     (tmp_path / 'index.html').write_text(bar.PROBE)
     (tmp_path / 'assets/probe.js').write_text(bar.SAYS)
-    for name in ('SECTOR_APP', 'WATCHLIST_APP', 'OVERVIEW_APP'):
-        if hasattr(main, name):
-            monkeypatch.setattr(main, name, tmp_path)
+    for name in ('SECTOR_APP', 'WATCHLIST_APP'):
+        monkeypatch.setattr(main, name, tmp_path)
+    monkeypatch.setattr(main, 'OVERVIEW_APP', bar.ROOT / 'overview/dist-fixture')       # a real page with a box of its own, on its made-up data (npm run build:fixture)
     # the new Screener's service on invented rows (test_screener2_browser.py)
     port, key = 50790, 's' * 40
     table = subprocess.Popen(['node', str(bar.ROOT.parents[1] / 'verification/screener/new_screener/serve.mjs'), str(port), key], stdout=subprocess.PIPE, text=True)

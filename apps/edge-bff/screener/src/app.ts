@@ -13,6 +13,7 @@
    S7  preview, Stock vs IHSG, counts and CSV wait until asked; S8 an edit marks the table out of date and nothing is
        sent until Screen now (EXEC-SCREENER-V21 product decision 6; run.ts, screen-gate.ts).
    ?perf=1 shows the stage marks (the Terminal's perf.ts; performance marks 'terminal:<stage>'). */
+import { phoneBoxes } from '../../shared/phone-box.ts';   // a box on a phone comes from below, its x in sight (verification/mobile_qa/REPORT.md)
 import { bindBrokerPick } from './broker-pick.ts';
 import type { CatalogResponse, RunResponse, UniverseResponse, Versions } from './core/contract.ts';
 import type { FileCache } from '../../terminal/src/data/rack.ts';
@@ -42,6 +43,8 @@ import { afterPress, bindPress } from './press.ts';
 import { bindKeepField, keepField } from './keep-field.ts';
 import { loadLogos } from './logos.ts';
 import { onTimeframeField } from './timeframes.ts';
+
+phoneBoxes();
 
 const $ = (id: string) => document.getElementById(id)!;
 let boot!: BootCache;
