@@ -29322,7 +29322,41 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
-### M1952 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1962 — A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable (found 2027-01-01 by the user on a picture of Broker P&L: "tidak ada tombol Ok atau cancel to close the box"; the class by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Symptom:** Broker P&L's ticker box was 681 px high on a screen of 612: Cancel and Apply at 678, no ×, and a way out of 8 px beside it. The same in Strategy Monitor ("Pause trades" 109 px out to the left), the Screener's Index, Sector and Export lists (Done at 792), the dates of Sector Analysis and the Overview (19 and 35 px out of their box), and on a phone that lies.
+- **Verified root cause (measured, each tapped):** a box was placed beside its button from the button's place and the box's own size; its greatest height was the screen's, not the room under the button, or there was none. Each page had its own placing, so each had its own fault.
+- **General class:** whatever a page lays over itself beside a control. Every page has some, and a new one adds its own.
+- **Solution (permanent):** one shared part, `apps/edge-bff/shared/phone-box.ts`: a box of the class `pf-win` comes from below on a phone, its name and × in sight, its content scrolling between its head and its foot; the page opens and closes it as before. Nothing in the part names a page. On a desktop nothing changes.
+- **Covers:** the boxes of ten pages, upright and lying. **Not:** a row's small menu that fits (Alerts), the AI Screener's column list, and a box a new page does not mark (`new-page.md` says to).
+- **Verified:** `verification/mobile_qa/confirm.mjs`, `crawl.mjs`; `tests/test_phone_bar_browser.py::test_a_box_comes_from_below_and_back_closes_it_before_the_page`.
+- **Lesson:** a phone check that opens a box has to close it again with a finger.
+
+### M1963 — The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Symptom:** the pages menu open, Back showed the page before; behind Alerts' Notification settings and Pattern Scan's Detection settings the page moved 167 and 389 px under the finger.
+- **Verified root cause (code, tried):** nothing that opens over a page was known to the history, and each dialog held the page behind it by itself or not at all.
+- **General class:** what every box must do and each page had to remember.
+- **Solution (permanent):** the page's shared part tells EDGE's frame that a box is open; the frame keeps one entry for it on top of the history (`static/edge-app.js` `backCloses`), and Back closes what is in front. The frame never goes back by itself when a box closes: a first version did and took a page that was being opened with it (the phone tests caught it). What scrolls behind a box is found and held while one is open. Both are read from what is drawn (`aria-modal`, `pf-win`), not listed.
+- **Covers:** every dialog, sheet and box of the frame and of the pages, on a phone. **Not:** a desktop, where Back is as it was.
+- **Verified:** `verification/mobile_qa/shell_steps.mjs`, the same test.
+
+### M1964 — Broker P&L on a phone that lies showed its filters and nothing else (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Symptom:** at 800 x 330 px the head and the filters covered 328 of 330 px, however far one pushed.
+- **Verified root cause (measured):** they are `position:sticky`, and higher together than the screen.
+- **General class:** a head that stays, higher than the screen; no other page has one (nine measured). A window of Broker P&L there is one thing under the other as well: beside its table the chart had 60 px.
+- **Solution (permanent):** on a screen of 480 px and less they scroll with the page.
+- **Verified:** `confirm.mjs lying`.
+
+### M1965 — Three pages that could not read their data had no way to ask again (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+
+- **Symptom:** the Terminal, Pattern Scan and the Strategy Monitor said that the data had not come, without a button; on a phone the page inside EDGE has no reload of its own.
+- **Verified root cause:** each page writes its own failure; the newer ones have Try again.
+- **Solution (permanent):** Try again on the three; the rule stands in `new-page.md`.
+- **Verified:** `confirm.mjs again`: refused, then answered, the page comes.
+
+### M1961 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
 
 - **Symptom:** after two taps on the price chart with indicator panes under it, the date labels were half hidden behind the events' marks; on a desktop as well.
 - **Verified root cause (measured, six panes):** `layoutMax` gave the other panes a share of nearly nothing, and the chart library draws every pane at least 2 px high without taking that from the others: the panes were 540 px high in a box of 528, and the dates' row, the last, lost the difference.

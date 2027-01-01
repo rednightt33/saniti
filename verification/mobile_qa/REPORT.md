@@ -1,6 +1,6 @@
 # Phone QA of EDGE, 2027-01-01
 
-Made-up data, Chromium with touches of the browser, 393x664, 360x560 and lying 800x330. No Safari, no real phone, no phone keyboard, no larger text. Nothing repaired yet: the user asked for the report first. How it runs: `crawl.mjs`, `confirm.mjs`, `shell_steps.mjs`.
+Made-up data, Chromium with touches of the browser, 393x664, 360x560 and lying 800x330. No Safari, no real phone, no phone keyboard, no larger text. How it runs: `crawl.mjs`, `confirm.mjs`, `shell_steps.mjs`.
 
 | no. | severity | finding | page | component | steps | expected | actual | cause | origin | proposal | sizes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -43,3 +43,9 @@ Made-up data, Chromium with touches of the browser, 393x664, 360x560 and lying 8
 | Admin | PASS | N/A | PASS | PASS | NOT TESTED | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
 | Masuk, daftar, lupa sandi | PASS | N/A | PASS | N/A | PASS | PASS | NOT TESTED | N/A | PASS |
 | Menu, akun, Contact support | FAIL | PASS | PASS | N/A | PASS | PASS | NOT TESTED | PASS | NOT TESTED |
+
+## After the repair (2027-01-01)
+
+All findings were repaired on the branch; 9 was none: `static/edge-boot.js` keeps an iPhone's scale since 2026-10-09 (read in the code, not tried on an iPhone). The table above is the state before. Repeated with
+`confirm.mjs`, `shell_steps.mjs` and a second round of `crawl.mjs`; what that round still says: a message that goes by itself is called a trap by the crawler (Watchlist, Backtest, Alerts, AI Screener), and the Overview's
+universe list goes past the screen's foot but scrolls with the page.
