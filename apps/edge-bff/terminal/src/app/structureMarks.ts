@@ -1,6 +1,6 @@
-/* A price structure on the price (EXEC UD1160, its mock-up verification/price_structure_v3_mockup): the swings by small names and a thin line from one to the next, the levels that were broken with how each ended and its retest (the Breakout's own signs, signMarks.ts), a small
-   arrow at each breakout, and the next resistance and support with a chip at the right edge. What it draws comes whole from the indicator's drawing (calc/indicators.ts StructureDrawing). A word never lies on a candle, on another word or on the chart's own legend: it takes the nearest free
-   place, a fine line back to its ring where that is further off. */
+/* A price structure on the price (EXEC UD1160, its mock-up verification/price_structure_v3_mockup): the swings by small names and a thin line from one to the next, the levels that were broken, each with one word for how it ended, Held or Failed, and a ring where the price
+   came back to it (the user 2027-01-01: "opsi A dengan keterangan held dan failed", "either held or failed"), a small arrow at each breakout, and the next resistance and support with a chip at the right edge. What it draws comes whole from the indicator's drawing (calc/indicators.ts
+   StructureDrawing). A word never lies on a candle, on another word or on the chart's own legend: it takes the nearest free place, a fine line back to its level where that is further off, and is left out where there is none. */
 import type * as LWC from 'lightweight-charts';
 import type { StructureDrawing, StructureLevel } from '../calc/indicators';
 import { priceText } from '../data/priceText';
@@ -13,11 +13,17 @@ const tint = (c: string, a: number) => `rgba(${parseInt(c.slice(1, 3), 16)},${pa
 const meets = (a: Box, b: Box, gap = 2) => a[0] < b[2] + gap && a[2] > b[0] - gap && a[1] < b[3] && a[3] > b[1];
 /** the name of a swing: HH, HL, LH or LL against the one before it; the first of a side is H or L */
 export const swingName = (s: StructureDrawing['swings'][number], words: StructureDrawing['words']): string => `${words === 'Swing High' ? s.high ? 'Swing High' : 'Swing Low' : `${s.up === null ? '' : s.up ? 'H' : 'L'}${s.high ? 'H' : 'L'}`}${s.open ? '?' : ''}`;
-/** the free place nearest to where a word belongs, [its middle, its baseline]: on its own side of the level first, then beside the ring, then on the other side; where all is taken, its own place */
-export function wordAt(x: number, y: number, w: number, under: boolean, taken: readonly Box[], candles: readonly Box[] = []): [number, number] {
-  const home = under ? y + 18 : y - 10, s = under ? 1 : -1; let best: [number, number] = [x, home], least = Infinity;
-  for (let n = 0; n <= 56; n += 4) for (const [ty, far] of [[home + s * n, 0], [(under ? y - 10 : y + 18) - s * n, 14]]) for (const dx of [0, w / 2 + 8, -w / 2 - 8]) {
-    const cost = n + Math.abs(dx) * .5 + far; if (cost < least && ty > 12 && !taken.some(b => meets([x + dx - w / 2, ty - 9, x + dx + w / 2, ty + 2], b)) && !candles.some(b => meets([x + dx - w / 2, ty - 10, x + dx + w / 2, ty + 3], b, 1))) { best = [x + dx, ty]; least = cost } }
+/** how a broken level ended, in the one word it is given, and the candle it stands at: that of its retest (a ring), else the one on which it was known (a dot). No word while the breakout still runs */
+export const endOf = (l: StructureLevel): { at: number; ring: boolean; word: 'Held' | 'Failed' | null } => ({ at:l.retest?.at ?? l.to, ring:!!l.retest, word:l.end > 0 ? 'Held' : l.end < 0 ? 'Failed' : null });
+/** the height of a label, and how far off its level it stands without a line back to it */
+const LABEL = 15, NEAR = 7;
+/** the free place nearest to where a label belongs, [its middle, its top]: at the mark on its own side of the level, beside it or on the other side; then along its own line, back to where that begins (`from`); then further off, with a fine line back to the mark. Inside the pane; null
+    where all is taken */
+export function labelAt(x: number, y: number, w: number, under: boolean, taken: readonly Box[], candles: readonly Box[] = [], width = Infinity, from = x): [number, number] | null {
+  let best: [number, number] | null = null, least = Infinity; const at = (dx: number, n: number) => { for (const below of [under, !under]) {
+    const mid = Math.max(w / 2 + 3, Math.min(x + dx, width - w / 2 - 3)), top = below ? y + 7 + n : y - 6 - LABEL - n, box: Box = [mid - w / 2, top, mid + w / 2, top + LABEL], cost = n + Math.abs(mid - x) * .5 + (below === under ? 0 : 14) + (n > NEAR ? 16 : 0);
+    if (cost < least && top > 3 && !taken.some(b => meets(box, b)) && !candles.some(b => meets(box, b, 1))) { best = [mid, top]; least = cost } } };
+  for (let n = 0; n <= 56; n += 4) for (const dx of [0, w / 2 + 8, -w / 2 - 8]) at(dx, n); for (let dx = -w / 2 - 16; x + dx - w / 2 >= from; dx -= 8) at(dx, 0);
   return best;
 }
 /** the top of a chip of 17 px at a level: clear of what stands at the right edge, over a resistance and under a support, else further off, and on the other side only where its own is full */
@@ -28,8 +34,8 @@ export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
   private d: StructureDrawing | null = null; private look = { off:0, op:1, conv:(v: number) => v }; private chart: LWC.IChartApiBase<LWC.Time> | null = null; private series: LWC.ISeriesApi<any> | null = null; private req: (() => void) | null = null;
   private legend: Box[] = []; private readAt = -Infinity; private again: ReturnType<typeof setTimeout> | null = null;
   private readonly all: LWC.IPrimitivePaneView[] = [{ zOrder:() => 'bottom', renderer:() => ({ draw:t => this.line(t) }) }, { zOrder:() => 'top', renderer:() => ({ draw:t => this.paint(t) }) }];
-  /** `boxes`: what the page lays over the chart (its legend, its notes), in the page's own coordinates */
-  constructor(private boxes: () => Box[]) {}
+  /** `boxes`: what the page lays over the chart (its legend, its notes), in the page's own coordinates; `name`: the word on the price's tag, and the candle whose price it stands at (null: the last one in view) */
+  constructor(private boxes: () => Box[], private name: () => { text: string; at: number | null }) {}
   attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.chart = p.chart; this.series = p.series as any; this.req = p.requestUpdate }
   detached() { this.chart = this.series = this.req = null; if (this.again !== null) clearTimeout(this.again); this.again = null }
   set(d: StructureDrawing | null, look: { off: number; op: number; conv(v: number): number }) { this.d = d; this.look = look; this.readAt = -Infinity; this.req?.(); this.soon() }
@@ -52,21 +58,24 @@ export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
   }
   /** the legend's boxes in the pane's coordinates, read at most a few times a second */
   private read(canvas: HTMLCanvasElement): Box[] { const now = performance.now(); if (now - this.readAt > 400) { this.readAt = now; const r = canvas.getBoundingClientRect(); this.legend = this.boxes().filter(b => b[1] < r.bottom && b[3] > r.top).map(b => [b[0] - r.left, b[1] - r.top, b[2] - r.left, b[3] - r.top]) } else this.soon(); return this.legend }
-  /** the candles in view */
-  private candles(width: number, px: number): Box[] { const out: Box[] = []; if (px < 1.5) return out; const first = Math.max(0, Math.floor(this.chart!.timeScale().coordinateToLogical(0) ?? 0)), half = px * .4, S = this.series!;
+  /** the candles in view, where they are not too many to keep clear of */
+  private candles(width: number, px: number): Box[] { const out: Box[] = []; if (width > px * 1000) return out; const first = Math.max(0, Math.floor(this.chart!.timeScale().coordinateToLogical(0) ?? 0)), half = px * .4, S = this.series!;
     for (let k = first; ; k++) { const a = this.chart!.timeScale().logicalToCoordinate(k as LWC.Logical) as number | null, bar = a === null || a > width ? null : S.dataByIndex(k) as any; if (!bar) return out; const t = S.priceToCoordinate(bar.high ?? bar.value), b = S.priceToCoordinate(bar.low ?? bar.value); if (t !== null && b !== null) out.push([a! - half, t, a! + half, b]) } }
+  /** the price's own name tag at the left edge of the pane, beside its value on the axis */
+  private tag(c: CanvasRenderingContext2D, width: number): Box[] { const S = this.series!, { text, at } = this.name(), bar = text ? S.dataByIndex(at ?? Math.floor(this.chart!.timeScale().coordinateToLogical(width) ?? 0), -1) as any : null, v = bar?.close ?? bar?.value, y = v === undefined ? null : S.priceToCoordinate(v); if (y === null) return [];
+    const fs = this.chart!.options().layout.fontSize; c.font = `${fs}px ${FONT}`; return [[0, y - fs, c.measureText(text).width + fs + 2, y + fs]] }
   private paint(target: Draw) {
     const d = this.d; if (!d || !this.chart || !this.series) return;
     target.useMediaCoordinateSpace(({ context:c, mediaSize:{ width } }) => {
       c.save(); c.globalAlpha = this.look.op; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.lineJoin = 'round';
-      const px = this.chart!.timeScale().options().barSpacing, small = width < NARROW, legend = this.read(c.canvas), taken: Box[] = [...legend], seen = (a: number) => a >= 0 && a <= width;
+      const px = this.chart!.timeScale().options().barSpacing, small = width < NARROW, legend = this.read(c.canvas), taken: Box[] = [...legend, ...this.tag(c, width)], seen = (a: number) => a >= 0 && a <= width;
       const say = (text: string, cx: number, by: number, ink: string, font: string) => { c.font = font; const w = c.measureText(text).width, l = Math.max(2, Math.min(cx - w / 2, width - w - 4)); c.strokeStyle = HALO; c.lineWidth = 3.5; c.setLineDash([]); c.strokeText(text, l, by); c.fillStyle = ink; c.fillText(text, l, by); taken.push([l - 1, by - 9, l + w + 1, by + 2]) };
+      /* one look for every chip: white under a tint of its tone, its words in that tone's darker ink */
+      const chip = (text: string, X: number, T: number, w: number, h: number, tone: string) => { c.setLineDash([]); c.lineWidth = 1; c.beginPath(); c.roundRect(X, T, w, h, 4); c.fillStyle = '#fff'; c.fill(); c.fillStyle = tint(tone, .1); c.fill(); c.strokeStyle = tint(tone, .45); c.stroke(); c.fillStyle = tone === GREY ? '#4d5551' : tone === UP ? '#087f5b' : '#c42b3a'; c.fillText(text, X + (w - c.measureText(text).width) / 2, T + h * .72); taken.push([X, T, X + w, T + h]) };
       const ink = (l: StructureLevel) => l.end < 0 ? GREY : l.up ? UP : DOWN, flat = (p: number) => { const y = this.y(p); return y === null ? null : Math.round(y) + .5 };
-      /* the broken levels: in their side's colour with a tick where the break held, grey with a cross where the price came back inside */
+      /* the broken levels: in their side's colour where the break held, grey where the price came back inside */
       for (const l of d.levels) { if (l.next) continue; const a = this.x(l.from), b = this.x(l.to), y = flat(l.price); if (a === null || b === null || y === null || b < 0 || a > width) continue;
-        c.strokeStyle = ink(l); c.lineWidth = 1.25; c.beginPath(); c.moveTo(a, y); c.lineTo(b, y); c.stroke(); taken.push([a, y - 2, b + 12, y + 3]); if (!l.end || px < 2.5) continue;
-        const ring = l.retest ? this.x(l.retest.at) : null, q = ring !== null && Math.abs(ring - b - 7) < 11 ? ring + 11 : b + 7; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath();
-        if (l.end < 0) { c.moveTo(q - 2.5, y - 2.5); c.lineTo(q + 2.5, y + 2.5); c.moveTo(q + 2.5, y - 2.5); c.lineTo(q - 2.5, y + 2.5) } else { c.moveTo(q - 3, y); c.lineTo(q - .5, y + 2.5); c.lineTo(q + 3.5, y - 3) } c.stroke(); c.lineCap = 'butt' }
+        c.strokeStyle = ink(l); c.lineWidth = 1.25; c.beginPath(); c.moveTo(a, y); c.lineTo(b, y); c.stroke(); taken.push([a, y - 2, b + 4, y + 3]) }
       /* the breakouts: an arrow off the candle, hollow and grey where it failed */
       for (const q of d.breaks) { const a = this.x(q.i), bar = this.series!.dataByIndex(q.i + this.look.off) as any; if (a === null || !bar || !seen(a)) continue; const e = this.series!.priceToCoordinate((q.up ? bar.low : bar.high) ?? bar.value); if (e === null) continue;
         const s = q.up ? 1 : -1, tip = e + s * 5; c.fillStyle = q.failed ? '#fff' : q.up ? UP : DOWN; c.strokeStyle = q.failed ? GREY : q.up ? UP : DOWN; c.lineWidth = 1.3; c.beginPath(); c.moveTo(a, tip); c.lineTo(a - 4.5, tip + s * 7.5); c.lineTo(a + 4.5, tip + s * 7.5); c.closePath(); c.fill(); c.stroke(); taken.push([a - 5, Math.min(tip, tip + s * 8), a + 5, Math.max(tip, tip + s * 8)]) }
@@ -76,14 +85,17 @@ export class StructurePrim implements LWC.ISeriesPrimitive<LWC.Time> {
         c.font = font; const w = c.measureText(text).width, free = (cx: number, by: number) => !taken.some(q => q !== dot && meets([cx - w / 2, by - 9, cx + w / 2, by + 2], q)); let cx = a, by = s.high ? b - 12 : b + 20;
         if (!free(cx, by)) { const beside = a + w / 2 + 8; if (free(beside, mid + 4)) { cx = beside; by = mid + 4 } else for (let n = 0; n < 8 && !free(a, by); n++) by += k * 4 } say(text, cx, by, tone, font); c.restore() }
       const bars = this.candles(width, px);
-      /* the retests: a ring at the level and its word */
-      for (const l of d.levels) { if (l.next || !l.retest) continue; const k = this.x(l.retest.at), b = this.x(l.to), y = flat(l.price); if (k === null || b === null || y === null || !seen(k)) continue; const tone = ink(l);
-        if (k > b + 12) { c.strokeStyle = tone; c.lineWidth = 1; c.setLineDash([1.5, 2.5]); c.beginPath(); c.moveTo(b + 12, y); c.lineTo(k, y); c.stroke(); c.setLineDash([]) }
-        c.fillStyle = '#fff'; c.strokeStyle = tone; c.lineWidth = 1.8; c.beginPath(); c.arc(k, y, 3.6, 0, 2 * Math.PI); c.fill(); c.stroke(); const font = `600 10px ${FONT}`, text = `${small ? 'R' : 'Retest'} ${l.retest.ok ? '✓' : '✕'}`; c.font = font; const w = c.measureText(text).width, [tx, ty] = wordAt(k, y, w, l.up, taken, bars);
-        if (Math.abs(ty - y) > 22) { c.strokeStyle = tint(tone, .5); c.lineWidth = 1; c.beginPath(); c.moveTo(k, y + (ty > y ? 5 : -5)); c.lineTo(tx, ty > y ? ty - 10 : ty + 4); c.stroke() } say(text, tx, ty, tone, font) }
+      /* how each ended: a ring at its retest or a dot where it was known, and its word. All the marks first, so that no word covers one; zoomed far out the rings alone */
+      const close = px >= (small ? .5 : 2.5), ends = d.levels.flatMap(l => { if (l.next) return []; const e = endOf(l), k = this.x(e.at), b = this.x(l.to), y = flat(l.price); if (k === null || b === null || y === null || !seen(k) || !e.ring && !(e.word && close)) return [];
+        const mark: Box = [k - 5, y - 5, k + 5, y + 5]; return legend.some(q => meets(mark, q, 0)) ? [] : [{ l, k, b, y, ring:e.ring, word:close ? e.word : null, mark }] });
+      for (const { l, k, b, y, ring, mark } of ends) { const tone = ink(l); if (k > b + 4) { c.strokeStyle = tone; c.lineWidth = 1; c.setLineDash([1.5, 2.5]); c.beginPath(); c.moveTo(b, y); c.lineTo(k, y); c.stroke(); c.setLineDash([]) }
+        c.fillStyle = ring ? '#fff' : tone; c.strokeStyle = tone; c.lineWidth = 1.8; c.beginPath(); c.arc(k, y, ring ? 3.6 : 2.6, 0, 2 * Math.PI); c.fill(); if (ring) c.stroke(); taken.push(mark) }
+      const words = ends.flatMap(({ l, k, y, word }) => { if (!word) return []; c.font = `600 10px ${FONT}`; const w = c.measureText(word).width + 10, at = labelAt(k, y, w, l.up, taken, bars, width, Math.max(0, this.x(l.from) ?? 0)); if (!at) return []; taken.push([at[0] - w / 2, at[1], at[0] + w / 2, at[1] + LABEL]); return [{ word, w, mid:at[0], top:at[1], k, y, tone:ink(l) }] });
+      for (const { mid, top, k, y, tone } of words) { const under = top > y, off = under ? top - y - 7 : y - 6 - LABEL - top; if (off <= NEAR) continue; c.strokeStyle = tint(tone, .5); c.lineWidth = 1; c.beginPath(); c.moveTo(k, y + (under ? 5 : -5)); c.lineTo(mid, under ? top : top + LABEL); c.stroke() }
+      for (const { word, w, mid, top, tone } of words) chip(word, mid - w / 2, top, w, LABEL, tone);
       /* the next ones: a fine dotted line to the right edge, its name and price on a chip there, beside the newest candle where there is room */
       for (const l of d.levels) { if (!l.next) continue; const a = this.x(l.from), z = this.x(l.to), y = flat(l.price); if (a === null || z === null || y === null || a > width) continue; const tone = l.up ? DOWN : UP, text = `${small ? l.next[0] : l.next} ${priceText(l.price)}`, R = width - 4; c.font = `600 10.5px ${FONT}`; const w = c.measureText(text).width + 12, X = R - w, room = R - z > w + 6, T = room ? y - 8.5 : chipAt(y, X, R, l.up, [...taken, ...bars]);
-        c.strokeStyle = tint(tone, .85); c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(a, y); c.lineTo(room ? X : R, y); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(X, T, w, 17, 4); c.fill(); c.fillStyle = tint(tone, .1); c.fill(); c.strokeStyle = tint(tone, .45); c.stroke(); c.fillStyle = l.up ? '#c42b3a' : '#087f5b'; c.fillText(text, X + 6, T + 12.2); taken.push([X, T, R, T + 17]) }
+        c.strokeStyle = tint(tone, .85); c.lineWidth = 1; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(a, y); c.lineTo(room ? X : R, y); c.stroke(); chip(text, X, T, w, 17, tone) }
       c.restore();
     });
   }
