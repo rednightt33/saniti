@@ -37,6 +37,8 @@ ADDED, OWN, REMARK_MOST = ('ai_', 'rp_'), 'rp_', 60
 # the fields of a condition an engine reads that does not say which it knows (before UD1170). It passes over any other, and the rule would go on as another one
 FIELDS_BEFORE = {'indicator', 'output', 'compare', 'op', 'level', 'timeframe', 'ticker', 'over', 'than', 'within', 'times', 'or'}
 # what the entry of a strategy from a file holds, and the least and the most risk of a trade (app/strategy.py LIMITS, the same)
+# and the longest a trade is held, in hours (apps/ai-gateway/app/alarms.py, the same)
+MOST_HOURS = 720
 ENTRY, TIMEFRAMES, RISK = {'side', 'timeframe', 'match', 'conditions', 'setup', 'stop_atr', 'target_atr', 'risk_pct', 'one_at_a_time'}, ('5m', '15m', '1h', '4h', '1D'), (0.1, 10)
 
 
@@ -159,10 +161,10 @@ class Rules:
         fit = lambda x: (x['ticker'], x['setup']) not in unfit      # noqa: E731
         return {'tickers': got['tickers'], 'setups': [setup_of(q) for q in rows], 'rows': [*filter(fit, got['rows'])], 'signals': [*filter(fit, got['signals'])], 'trades': got['trades'], 'unread': {tuple(k.split('|')) for k in got['errors']} | unfit}
 
-    def candles(self, path, ticker, setup, to, trade):
-        """its answer to a chart: the candles of a coin, or the panes of a setup on it"""
+    def candles(self, path, ticker, setup, to, signal):
+        """its answer to a chart: the candles of a coin, or the panes of a setup on it; `signal`: of a trade, the close its signal came at"""
         row = self.store.one(setup) if setup else None
-        return self.post('/v1/setups' + path, {'ticker': ticker, 'to': to, **({'rule': rule_of({**row, 'removed_at': None}), 'trade': trade} if row else {})})
+        return self.post('/v1/setups' + path, {'ticker': ticker, 'to': to, **({'rule': rule_of({**row, 'removed_at': None}), 'trade': signal is not None, **({'signal': signal} if signal is not None else {})} if row else {})})
 
     # -- the window that adds one --
 
@@ -192,7 +194,7 @@ class Rules:
         e, number = rule['entry'], lambda v, low, high: not isinstance(v, bool) and isinstance(v, (int, float)) and low <= v <= high      # noqa: E731
         wrong = [f'{k} is nothing an entry has' for k in sorted(set(e) - ENTRY)] + [f'{k} {words}' for k, fits, words in (
             ('side', e.get('side') in ('long', 'short'), 'is long or short'), ('timeframe', e.get('timeframe') in TIMEFRAMES, f'is one of {", ".join(TIMEFRAMES)}'), ('one_at_a_time', e.get('one_at_a_time') in ('strategy', 'coin'), 'is strategy or coin'),
-            ('risk_pct', number(e.get('risk_pct'), *RISK), f'is from {RISK[0]} to {RISK[1]}'), ('stop_atr', number(e.get('stop_atr'), .01, 100), 'is a number above 0'), ('target_atr', number(e.get('target_atr'), .01, 100), 'is a number above 0')) if not fits]
+            ('risk_pct', number(e.get('risk_pct'), *RISK), f'is from {RISK[0]} to {RISK[1]}'), ('stop_atr', number(e.get('stop_atr'), .01, 100), 'is a number above 0'), ('target_atr', number(e.get('target_atr'), .01, 100), 'is a number above 0'), ('hold_hours', number(rule['hold_hours'], 1, MOST_HOURS), f'is from 1 to {MOST_HOURS}')) if not fits]
         if wrong:
             raise invalid('entry', f'The entry of {rule["setup"]}: {"; ".join(wrong)}.')
         had = self.store.one(rule['setup'])
@@ -258,7 +260,7 @@ class Rules:
         if self.fields is None:
             self.exchange(int(self.clock()), [])
         if strange := fields_of(rule['entry']) - self.fields:
-            raise LayoutError(503, {'code': 'ENGINE_TOO_OLD', 'message': f'The engine that runs does not know {", ".join(sorted(strange))}: it would count another rule than {rule["setup"]}. Deploy the asset-indicator-worker that does, then add it.'})
+            raise LayoutError(503, {'code': 'ENGINE_TOO_OLD', 'message': f'The engine that runs knows no {", ".join(sorted(strange))} of a condition and would count another rule than {rule["setup"]}. If it is a slip, correct it in the file; if it is a field of a newer engine, deploy that asset-indicator-worker first.'})
         return self.fits(rule, coins, title, {c: self.counted_on(rule, c) for c in coins})
 
     def fits(self, rule, coins, title, figures):

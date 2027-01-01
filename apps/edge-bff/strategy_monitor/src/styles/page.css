@@ -99,7 +99,7 @@ img.slg{object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--border)}td>.
 @container (max-width:740px){table.su .dirc{width:20px;height:20px;padding:0;justify-content:center}}
 /* ---- UD990 (the user 2026-12-28, mockup v5) ---- */
 /* a box names its indicator: three lines from 761 px up (a phone shows the short value, and the list under it the rest) */
-.cdl .nm{text-wrap:balance}
+.cdl .nm{text-wrap:balance}#dl{box-sizing:border-box}
 .wfr{font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
 @container (max-width:900px){.fig{display:none}}
 /* the score in the colour of its value */
