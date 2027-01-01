@@ -70,7 +70,7 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 21) /* 17 of a coin, 4 of a share (shares.test.ts) */;
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 22) /* 17 of a coin, 5 of a share (shares.test.ts) */;
 });
 
 test('EDGE Price Structure V3: each break, and what became of it, rings on the candle the chart says it, on every timeframe (UD1160)', async () => {

@@ -32,7 +32,7 @@ describe('a coin', () => {
   it('says the money, the net and whether the two together are normal', () => {
     const o = run({ show:'Imbalance', ref:'Standard deviation', ref_sd:2, ref_len:100 }), text = (show: string, i: number) => said('dv_taker_futures', i, run({ show, ref:'Standard deviation', ref_sd:2, ref_len:100 }), { show, ref:'Standard deviation', ref_sd:2, ref_len:100 }, N, 'ready', false).replace(/<[^>]*>/g, ''), far = o.dot.findIndex((x: any) => x === 1), calm = o.dot.lastIndexOf(0);
     expect(text('Imbalance', far)).toMatch(/^(Buyers|Sellers) ahead · [\d.,KM]+ USDT traded \((small|usual|large)\) · net −?[\d.,KM]+, outside the normal range$/); expect(text('Imbalance', calm)).toMatch(/, normal$/); expect(text('Net (USDT)', far)).toMatch(/ahead · outside the normal range · imbalance [+−][\d.]+% · .* USDT traded/); expect(text('Imbalance', 30)).toMatch(/net −?[\d.,KM]+$/);      // no range yet: nothing said of it
-    const reg = (COINS as any[]).find(r => r.key === 'dv_taker_futures').params; expect(migrateParams({ show:'Buyers %', ref:'Percentile' }, reg)).toEqual({ show:'Flow share', ref:'Percentile' });
+    const reg = (COINS as any[]).find(r => r.key === 'dv_taker_futures').params; expect(migrateParams({ show:'Buyers %', ref:'Percentile' }, reg)).toEqual({ show:'Flow share', ref:'Percentile' }); expect(migrateParams({ show:'Buyers %', big_pct:85 }, reg), 'saved before there was a choice of line: Percentile then').toMatchObject({ show:'Flow share', ref:'Percentile', ref_pct:85 }); expect(migrateParams({ show:'Value (USDT)', ref:'Average' }, reg)).toEqual({ show:'Value (USDT)', ref:'Average' });
   });
 });
 

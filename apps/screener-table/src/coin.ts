@@ -64,7 +64,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const CHARTS_OWN = new Set(['dv_trap.days']);
 /** a setting of the contract's indicator that changes its figure; how it is drawn, and its reference line, are the chart's */
 function settingOf(q: any, key: string): any | null {
-  if (CHARTS_OWN.has(`${key}.${q.k}`) || q.k in (READ_AS[key] ?? {}) /* the words here are of one reading */ || /^(?:ref|big_|show$|plot$|legend$|unit$|sd$|moved$)/.test(q.k)) return null; const unit = /days/i.test(q.label) ? 'day' : 'candle', l = String(q.label).replace(/ \(.*$/, '');
+  if (q.drawn /* how it is drawn alone */ || CHARTS_OWN.has(`${key}.${q.k}`) || q.k in (READ_AS[key] ?? {}) /* the words here are of one reading */ || /^(?:ref|big_|show$|plot$|legend$|unit$|sd$|moved$)/.test(q.k)) return null; const unit = /days/i.test(q.label) ? 'day' : 'candle', l = String(q.label).replace(/ \(.*$/, '');
   if (q.type === 'enum') return { k: q.k, l, d: q.opts.indexOf(q.def), o: q.opts.map((t: string) => ({ t, s: { [q.k]: t } })) }; if (q.type !== 'integer') return null;
   const xs = [...new Set([1, q.def as number, ...(unit === 'day' ? [7, 30] : [4, 12, 24])])].sort((a, b) => a - b); return { k: q.k, l, d: xs.indexOf(q.def), o: xs.map(n => ({ t: plural(n, unit), s: { [q.k]: n } })) };
 }

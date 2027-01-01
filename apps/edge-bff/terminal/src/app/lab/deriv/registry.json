@@ -3207,7 +3207,8 @@
 "k": "show",
 "v": "Buyers %",
 "set": {
-"show": "Flow share"
+"show": "Flow share",
+"ref": "Percentile"
 }
 }
 ]
@@ -3736,7 +3737,8 @@
 "k": "show",
 "v": "Buyers %",
 "set": {
-"show": "Flow share"
+"show": "Flow share",
+"ref": "Percentile"
 }
 }
 ]
