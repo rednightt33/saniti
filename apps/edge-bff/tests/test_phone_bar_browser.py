@@ -343,6 +343,81 @@ def test_a_box_comes_from_below_and_back_closes_it_before_the_page(site):
     assert at() == '/broker_pnl' and errors == []
 
 
+def test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history(site):
+    """Three ways the phone's Back went wrong (ERRORS M1966): two quick ones over a list over a window left the page; a page with addresses of its own (the Radar) lost its
+    page instead of its menu; an address replaced in place made the next Back skip a page."""
+    browser, origin, monkeypatch = site
+    monkeypatch.setattr(main, 'BROKER_PNL_APP', fixture_page('broker_pnl'))
+    monkeypatch.setattr(main, 'RADAR_APP', fixture_page('radar'))
+    page = phone(browser)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    owner_signs_in(page, origin)
+    page.locator('.topbar').wait_for()
+    at = lambda: page.evaluate('location.pathname')  # noqa: E731
+
+    def menu(name):
+        page.locator('.topbar .pages-btn').tap()
+        page.locator(f'.pages-group .pages-{name}').tap()
+    page.goto(origin + '/watchlist')
+    menu('broker_pnl')
+    page.locator('h1.page-name small i').nth(1).wait_for()
+    f = page.frames[-1]
+    f.get_by_label('Expand broker cost chart').tap()
+    f.locator('.xw .xs-chip', has_text='Period').tap()
+    f.locator('.ps .ps-li').first.wait_for()
+    page.wait_for_timeout(300)
+    page.evaluate('() => { history.back(); setTimeout(() => history.back(), 120) }')
+    f.locator('.xw').wait_for(state='detached')
+    page.wait_for_timeout(600)
+    assert at() == '/broker_pnl' and not f.locator('.ps').count()
+    page.go_back()
+    page.wait_for_function("location.pathname === '/watchlist'")
+
+    menu('radar')
+    f = page.wait_for_selector('iframe[src*="/radar-app/"]').content_frame()
+    page.wait_for_timeout(500)
+    f.evaluate("location.replace('?data=madeup')")                  # its own made-up files; no entry of the history
+    f.locator('[data-open]').first.wait_for()
+    f.locator('[data-open]').first.evaluate("e => { location.hash = '#/filter/' + e.dataset.open }")
+    f.wait_for_function("location.hash.startsWith('#/filter/')")
+    page.locator('.topbar .pages-btn').tap()                       # a box opened and closed otherwise: its entry stays
+    page.locator('.pages-group').first.wait_for()
+    page.wait_for_timeout(300)
+    page.touchscreen.tap(385, 400)
+    page.locator('.pages-group').first.wait_for(state='detached')
+    first = f.evaluate('location.hash')
+    f.evaluate("location.hash += '?s=again'")
+    page.wait_for_timeout(500)
+    here = f.evaluate('location.hash')
+    assert here != first
+    f.locator('[aria-haspopup="listbox"]').first.evaluate('e => e.click()')
+    f.locator('.menu.pf-win').wait_for()
+    page.wait_for_timeout(400)
+    page.go_back()
+    f.locator('.menu.pf-win').wait_for(state='detached')
+    page.wait_for_timeout(500)
+    assert f.evaluate('location.hash') == here and at() == '/radar'
+
+    page.goto(origin + '/watchlist')
+    page.locator('.topbar').wait_for()
+    page.locator('.topbar .pages-btn').tap()
+    page.locator('.pages-group').first.wait_for()
+    page.wait_for_timeout(400)
+    page.touchscreen.tap(385, 400)
+    page.locator('.pages-group').first.wait_for(state='detached')
+    # signed in at an address with no page of its own: the frame puts the landing page's in its place (ERRORS M1084)
+    page.evaluate("history.replaceState(history.state, '', '/login'); dispatchEvent(new PopStateEvent('popstate'))")
+    page.wait_for_function("!['/login', '/watchlist'].includes(location.pathname)")
+    landing = at()
+    menu('broker_pnl')
+    page.wait_for_function("location.pathname === '/broker_pnl'")
+    page.wait_for_timeout(500)
+    page.go_back()
+    page.wait_for_timeout(700)
+    assert at() == landing and errors == []
+
+
 def made_up(folder):
     days = [d for d in (datetime.date(2026, 1, 5) + datetime.timedelta(n) for n in range(300)) if d.weekday() < 5]
     rows = [[str(d), 4000 + n % 40 * 10, 4060 + n % 40 * 10, 3960 + n % 40 * 10, 4020 + n % 40 * 10, 10 ** 7] for n, d in enumerate(days)]

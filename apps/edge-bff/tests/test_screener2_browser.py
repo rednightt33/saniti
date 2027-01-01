@@ -188,6 +188,25 @@ def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_s
     assert wrong == []
 
 
+def test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first(site, chromium, store):
+    """The file of the menus (press.ts) starts the phone's boxes when it arrives, also when that is at the second asking (ERRORS M1968)."""
+    page = chromium.new_context(viewport={'width': 390, 'height': 664}, is_mobile=True, has_touch=True).new_page()
+    failed = []
+    page.route('**/screener2-app/assets/press-*.js', lambda r: (failed.append(1), r.abort())[1] if not failed else r.continue_())
+    u = make_user(store, 'phone1', 'phone1-password')
+    subscribe(store, u['user_id'], 'paid')
+    sign_in(page, site, 'phone1', 'phone1-password')
+    page.wait_for_function("() => window.Edge && Edge.auth !== null && location.pathname === '/terminal'", timeout=20000)
+    page.goto(f'{site.origin}/screener2')
+    frame = page.frame_locator('iframe.terminal-frame[src*="/screener2-app/"]')
+    frame.locator('tr[data-tk]').first.wait_for(timeout=20000)
+    page.wait_for_timeout(500)
+    assert failed
+    frame.locator('[data-a="menu:presets"]:visible').first.tap()
+    frame.locator('#pop .pf-win .pw-x').tap()
+    frame.locator('#pop .pf-win').wait_for(state='detached')
+
+
 def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chromium, store):
     """UD969: the AI Screener names the screen it saved; the page opens it under its name, unchanged, and one deleted since opens by its conditions."""
     page, frame, asked, wrong = opened(chromium, site, store, 'ana', 'paid')

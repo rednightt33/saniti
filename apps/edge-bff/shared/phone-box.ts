@@ -61,13 +61,13 @@ function hold(on: boolean): void {
   for (const e of [root, document.body, ...document.querySelectorAll<HTMLElement>('body>*,body>*>*')]) if (e === root || /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && !e.closest('.pf-win,[aria-modal=true],dialog')) { e.setAttribute('data-pw-held', ''); held.add(e) }
 }
 
-let told = false;
+let told = 0;
 function look(): void {
   const on = boxPhone(), now = on ? boxes() : []; if (root.hasAttribute('data-box') !== on) root.toggleAttribute('data-box', on);
   const had = veils.size > 0; for (const el of [...veils.keys()]) if (!now.includes(el)) undress(el);
   now.forEach(el => dress(el, !had));                        // a box drawn whole again while one types in it keeps its cursor
-  const any = on && covers().length > 0; hold(any);
-  if (any !== told) { told = any; if (bar) parent.postMessage({ type: 'edge-box', open: any }, location.origin) }
+  const n = on ? covers().length : 0; hold(n > 0);
+  if (n !== told) { told = n; if (bar) parent.postMessage({ type: 'edge-box', open: n }, location.origin) }
   seen.takeRecords();
 }
 /* a page's drawings are many: what stands over it is looked for once after them, before the browser paints */
@@ -81,5 +81,6 @@ export function phoneBoxes(): void {
   const start = () => { watch(); low!.addEventListener('change', watch); if (bar) new MutationObserver(watch).observe(bar, { attributes: true, attributeFilter: ['data-phone-bar'] }) };
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
   addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.source === 'edge' && e.data.type === 'box-back') { const el = covers().at(-1); if (el) shutBox(el) } });
+  if (bar) addEventListener('hashchange', () => parent.postMessage({ type: 'edge-box', moved: true }, location.origin));       // an address of the page's own stands on the history now
   touchHints(boxPhone);
 }

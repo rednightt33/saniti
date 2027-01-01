@@ -1281,6 +1281,18 @@ await step('S4 the service down at the first screen: the page says so and how to
   must(/did not answer/.test(await page.locator('#cMsg').innerText()) && await page.locator('#cMsg [data-again]').isVisible(), 'no message in the chart');
 });
 
+await step('S6 Try again does again what failed: the read of the stored screens, which may find none, or the screen itself (ERRORS M1967)', async () => {
+  const words = () => page.locator('#tF').innerText();
+  await open(1440, 'light', { set: 'fail=1&stored=0', expect: [/status of 503/] });
+  must(/did not answer/.test(await words()), 'the failure is not told');
+  await set('fail=0'); await page.locator('#tF [data-again]').click();
+  await page.waitForFunction(() => /Press Screen to find/.test(document.querySelector('#tF').innerText));
+  must(!await page.locator('[data-again]').count(), 'the old failure stays');
+  await set('fail=1'); expected.push(/503/); await page.locator('#bScr').click(); await page.locator('#tF [data-again]').waitFor();
+  await set('fail=0'); await page.locator('#tF [data-again]').click();
+  await page.waitForFunction(() => document.querySelector('#bScr').getAttribute('aria-busy') === 'true' || document.querySelector('#tF tbody tr, #tF [role=row]'), null, { timeout: 3000 });
+});
+
 for (const s of done) console.log(s);
 for (const s of note) console.log('note ' + s);
 console.log(fails.length ? `\n${fails.length} FAILED:\n${fails.join('\n')}` : `\nall ${done.length} steps passed`);
