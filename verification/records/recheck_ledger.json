@@ -87466,6 +87466,31 @@
     "baed43139"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/UD1164",
+   "finding_id": "UD1164",
+   "title": "Alt+S marks a day on the chart, and the AI chat answers about the marks",
+   "errors": [],
+   "finding": "Check that Alt+S marks the candle under the pointer in the price pane and in an indicator's, on daily, weekly and minute candles of a share and on a coin, and takes it off again; that the marks stay after a reload and a change of ticker, and nothing is marked while another field is typed in. Ask who bought most with one, three and ten marks, a mark inside the period of Alt+B, a mark before the broker data: hold the total and every column against the raw rows, each day once. \"di S2 saja\" is S2 alone, a time of its own leaves the marks out, \"dari S1 sampai S2\" is the stretch between them, \"kenapa\" and an average price are of one mark and say which. The connector must have no way to them.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1164",
+   "author_test": "By its author only: tests/marked.test.ts, the engine's suites, the page's, the browser tests, chat_check.mjs, real rows of INDY against the mockup.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1164",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "0fb527390"
+   ],
+   "from": "feature"
   }
  ]
 }
