@@ -197,7 +197,9 @@
     "#res th .hs",
     "#rft [data-a=clearsort]",
     "#rsh .co",
-    "#condList .cd .switch"
+    "#condList .cd .switch",
+    "#condList [data-a^=\"del:\"]",
+    "#toast button"
    ]
   },
   "radar": {
@@ -312,7 +314,9 @@
     "#res th .hs",
     "#rft [data-a=clearsort]",
     "#rsh .co",
-    "#condList .cd .switch"
+    "#condList .cd .switch",
+    "#condList [data-a^=\"del:\"]",
+    "#toast button"
    ]
   },
   "radar": {
