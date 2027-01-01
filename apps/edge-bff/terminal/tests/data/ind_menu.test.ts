@@ -4,6 +4,7 @@ import { MENU_HIDDEN, NO_FLOW, heldBack, menuItems, menuRows, visibleItems } fro
 import { SINGLE_SECURITY } from '../../src/app/flowIndicators';
 import IND from '../../src/data/indRegistry.json';
 import FLOW from '../../src/data/flowRegistry.json';
+import SHARES from '../../src/app/lab/shares/registry.json';
 import menuSrc from '../../src/app/indMenu.ts?raw';
 import { ALL_INPUTS } from '../../src/data/inputs';
 
@@ -234,4 +235,12 @@ describe('R18: the shared indicator search over the registries', () => {
     expect(ids('qqqq zzzz')).toEqual([]);
     for (const id of MENU_HIDDEN) expect(ids(id.toLowerCase())).not.toContain(id);
   });
+});
+
+describe('no entry is left out of the window without a word (ERRORS M1973, the user 2027-01-01: "ga ada")', () => {
+  const reg = { families:(FLOW as any).families as string[], indicators:[...(FLOW as any).indicators, ...SHARES as any[]] }, rows = menuItems(IND as any[], reg);
+  it('every Flow indicator, the lab\'s own of a share too, stands in it under a family it names, and its name finds it', () => {
+    for (const r of reg.indicators) { if (MENU_HIDDEN.has(r.id)) continue; expect(rows.some(i => i.id === r.id), `${r.id} ${r.name}: not in the window`).toBe(true); expect(reg.families, `${r.id}: its family is none of the window's`).toContain(r.family); expect(visibleItems(rows, 'all', r.name.slice(0, 5).toLowerCase(), new Set()).some(i => i.id === r.id), `${r.id}: not found by its name`).toBe(true) }
+  });
+  it('one whose family nobody named is listed all the same, after the others', () => { const x = menuItems([], { families:['Share'], indicators:[{ id:'A', name:'A', family:'New', place:'pane' }, { id:'B', name:'B', family:'Share', place:'pane' }] }); expect(x.filter(i => i.kind === 'Flow').map(i => i.id)).toEqual(['B', 'A']) });
 });

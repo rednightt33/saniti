@@ -1768,6 +1768,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1970 | Trapped Buyers was counted again at every live price, for nothing | KS-13 |
 | M1971 | The chat ignored where the person lets the full colour begin | KS-23 |
 | M1972 | An empty Trapped Buyers said "nothing to measure here" where it lacked history | KS-21 |
+| M1973 | A new indicator missing from the window it is added from: its family was none of the list's, and a check that presses the rows there are sees none missing | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

@@ -29159,6 +29159,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
+### M1973 — Trapped Buyers was installed and stood nowhere in the Indicators window (found 2027-01-01 by the user, a picture of the search "trapp": "ga ada"; fixed in `FIXHASH`, on the branch, not deployed, tested by its author only)
+
+- **Symptom:** on the beta the window said "No indicators match." for "trapp"; "All indicators 129" was the count of before.
+- **Root cause (verified in the code and in a browser, on the old and the new build):** its entry named the family "Broker cost", the Screener's word; `indMenu.ts` `menuItems` walks the families of `flowRegistry.json` and left out every entry of another family, without a word.
+- **Why the checks missed it:** `derivatives_check.mjs` puts an indicator on the chart through the saved list and never through the window; the path that presses every row read the rows that were there, so a row that was not there failed nothing.
+- **Class:** a list that is filled by names kept elsewhere, and drops what has none (KS-24). The like: an entry of `lab/shares/registry.json` or of `flowRegistry.json` with a new or misspelt family. Not the technical indicators and the futures': their groups are made from the entries.
+- **Solution (permanent):** the family is the window's own, "Buy VWAP & Implied Cost", beside the other figures of what buyers paid; and `menuItems` lists a family nobody named after the others, so a row can be in the wrong place but never missing.
+- **Test:** `tests/data/ind_menu.test.ts` (every entry, the lab's own too, stands in the window under a family it names and is found by its name); `derivatives_check.mjs` path 25 (each of a share's own indicators, in the browser).
+
 ### M1972 — An empty Trapped Buyers said "nothing to measure here" where it lacked history (found 2027-01-01 by a code review of EXEC UD1157 the user ran; fixed in `61e2fb83b`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** "No value: nothing to measure here" on a monthly chart of 48 months, or a share listed 20 days ago.

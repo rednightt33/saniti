@@ -101,6 +101,8 @@ let failed = 0; const check = (name, ok, seen = '') => { if (!ok) failed++; cons
 const onPrice = page => page.evaluate(() => { const all = [...document.querySelectorAll('#chart canvas')].filter(x => x.width > 800), top = Math.min(...all.map(x => x.getBoundingClientRect().top)); let n = 0; for (const c of all.filter(x => x.getBoundingClientRect().top === top)) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) n = (n * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 2] + 17 * d[i + 3]) >>> 0 } return n });
 /** the choices of "Mark style" in the open settings, and the one that is on */
 const styles = page => page.evaluate(() => { const row = [...document.querySelectorAll('.idlg-row')].find(x => /^Mark style/.test(x.innerText.trim())), b = [...(row?.querySelectorAll('button') || [])]; return `${b.map(x => x.textContent.trim()).join()}:${b.find(x => x.classList.contains('on') || x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-checked') === 'true')?.textContent.trim()}` });
+/** the shares' own indicators of the lab, by their list */
+const SHARE_LIST = JSON.parse(readFileSync(new URL('../../../apps/edge-bff/terminal/src/app/lab/shares/registry.json', import.meta.url), 'utf8')), SHARES = SHARE_LIST.map(r => r.id);
 const paths = {
   async 'every timeframe'() {
     const { page, errors } = await open({ dpr:OUT ? 2 : 1 }), last = madeUp('CRYPTO:BTC').at(-1);
@@ -564,7 +566,9 @@ const paths = {
         const def = now.map(r => r.dataset.def).join(); now.forEach(r => r.querySelector('[data-act="del"]')?.click()); for (let k = 0; k < 20 && on().length > was.size; k++) await new Promise(ok => setTimeout(ok, 10)); return { id, name, said, count, def, left:on().length - was.size } }, id)); }
       const bad = seen.filter(x => x.said !== `${x.name} added` || x.count !== '1 on chart' || !x.def || x.left), by = Object.fromEntries(seen.map(x => [x.id, x.def]));
       check(`${of}: each of its ${rows.length} rows comes on the chart when it is pressed`, rows.length > 60 && !bad.length, bad.slice(0, 6));
-      check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? by.FL901 === 'FL901' && by.FL902 === 'FL902' && by.FL903 === 'FL903' : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
+      check(`${of}: and is the row's own indicator, never another of the same name`, new Set(seen.map(x => x.def)).size === rows.length && (ticker === 'BBRI' ? SHARES.every(id => by[id] === id) : by.DV16 === 'dv_absorption' && by.DV20 === 'dv_exhaustion' && by.DV21 === 'dv_breakout'), by);
+      /* and is found by its name in the search (the user 2027-01-01, a picture of "trapp": "ga ada"; ERRORS M1973) */
+      if (ticker === 'BBRI') { const lost = []; for (const r of SHARE_LIST) { await page.fill('#indMenu input', r.name.slice(0, 5).toLowerCase()); await page.waitForTimeout(150); if (!await page.evaluate(id => !!document.querySelector(`.im-row[data-id="${id}"]`)?.getClientRects().length, r.id)) lost.push(r.name) } check('a share: each of its own indicators is found by the first letters of its name', !lost.length, lost) }
       check(`${of}: no error on the page`, !errors.length, errors); await context.close() }));
   },
   /* the user 2026-12-31 on "HAKA/HAKI ... Retest" (ERRORS M1859): the names were larger than the pane's title and, in a pane of low rows, pushed off them. Read from the drawing: the letters beside the rows, and the rows */
