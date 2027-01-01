@@ -46,7 +46,7 @@ names what to measure.
   preset row gave 46-51 such rows at every width). Pages' own checks: `apps/edge-bff/leaderboard/tests/look/check.mjs` L1 (no figure cut, ERRORS M625),
   `apps/edge-bff/sector/tests/look/round2.mjs` step 7 (no clipped column above phone width), Terminal
   `verification/terminal_api/terminal_look/look_check11.mjs`.
-- **Examples.** M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
+- **Examples.** M1927 (a table made with prices of five digits, then a coin of eleven: a column cut and two prices in one; a window with four rows, then nine: draw the longest figures and the most rows the page can get), M1835 (a sentence short enough for a phone, but not beside the button another kind of pane has), M802 (the Terminal's chips in three fixed columns at a 280 px panel, a hint ending in "…"), M767 (A9-08: the multi-chart legend cut at the cell's edge), M768 (A10-02, A10-03: search fields squashed to
   17 px), M761 (A6-06: "By type" wrapped on a phone), M694 (matrix heads cut, 44 px columns), M693, M687, M578 (one
   industry name widened both aligned tables to 1080 px in a 1020 px scroller), M575 (BD-2, MX-1: distances cut "+104…"),
   M580 class 4 (a label measured against no width), M942 (Pattern Scan's heads: 16 px kept for a sort mark drawn 20 px
@@ -841,7 +841,7 @@ names what to measure.
   /* before */ const last = await redis.read(key);                           // answers for hours after its writer died
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
-- **Examples.** M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+- **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1928 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
 
 ## Index
 
@@ -1675,12 +1675,105 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1861 | A number said of each sector read as one of the stocks; a limit written beside the figure left out without a word | KS-22, KS-44 |
 | M1862 | A list of lab items read by another page, unknown to the guard that stands in the Terminal's tests | KS-24, KS-29 |
 | M1863 | "Median" answered with an average, "minimal 10" with more than ten, "tampilkan sahamnya" with the same table again | KS-22, KS-44 |
+| M1871 | One class name for a row of a window and for words only a screen reader hears: the rows 1 by 1 pixel | KS-24, KS-29 |
+| M1872 | Every value of the past held for every rule: the process out of memory at some fifty | KS-13 |
+| M1874 | The score of an hour ago made with a candle that still ran then | KS-18 |
+| M1875 | A chart asked first took the signals from the table's answer | KS-20 |
 | M1877 | On a touch screen the mark of the open tab stood over its word | KS-08 |
 | M1878 | Brokers can be ranked by net buying alone, though the loss of each is kept | KS-24 |
 | M1879 | One timeframe for all conditions of a mark; daily read on the chart's own candles without a word | KS-24, KS-44 |
 | M1880 | The figure asked for stands out of sight and the sentence tells another | KS-21, KS-44 |
 | M1881 | A check that compares with the table above made it with the new question, and refused a right answer | KS-22 |
 | M1882 | Buttons under a table in the other language, or that change nothing, or lead elsewhere than they say | KS-21, KS-23 |
+| M1883 | A note written before the program put the answer right, shown against its own table; brokers named beside one another as columns with the same heads | KS-21, KS-24 |
+| M1884 | A migration grants two tables, and the login script's list was left as it was | KS-24 |
+| M1885 | Six browser tests of the phone's look never ran in CI | KS-29, KS-24 |
+| M1886 | A test failed on what a test of another file had left | KS-29, KS-23 |
+| M1889 | A rule of the prompt forbids what the program can do since, so the first answer is "cannot" | KS-23 |
+| M1890 | No axis of a lightweight-charts chart could be stretched by a finger | KS-24, KS-29 |
+| M1891 | On a tall phone the Terminal's price column was wide again | KS-05, KS-29 |
+| M1892 | A trade of a strategy off the table: its name a code, its prices 0.00 | KS-14, KS-35 |
+| M1893 | One entry price in a message for two strategies that went in at two; no message with a time | KS-21, KS-24 |
+| M1894 | An order filled at its own price where the price had jumped over it | KS-23 |
+| M1895 | The conditions of a row over each other on a low laptop window | KS-08, KS-36 |
+| M1896 | A close judged on a figure whose feed still asked for it | KS-27 |
+| M1897 | Futures figures that stopped, shown as today's beside candles that go on | KS-45 |
+| M1898 | Two reasons for a signal without a trade that nobody was told | KS-24, KS-45 |
+| M1899 | "Runs again" said of a dead engine because another one reads the same coin | KS-27, KS-45 |
+| M1900 | A switch turned while one engine was silent erased the settings of its setups | KS-20, KS-24 |
+| M1901 | An entry read hours late taken as a trade | KS-24 |
+| M1902 | A signal's message given up after two and a half minutes, beside "linked" | KS-45 |
+| M1903 | Two versions of one strategy with a trade each on one coin | KS-24 |
+| M1904 | An answer that took longer than the wait thrown away and asked for again; a slow engine holding the other up | KS-13 |
+| M1905 | A migration's grants missing from the list of what the login may reach | KS-24 |
+| M1906 | A past counted with trades that overlap, beside an account that never holds two | KS-23 |
+| M1907 | A trade no longer followed where its entry candle is missing from the data | KS-19 |
+| M1908 | A pause between a signal and its entry that did not stop the purchase | KS-24 |
+| M1909 | A close judged on another coin's candle of before | KS-24, KS-45 |
+| M1910 | A rule's "one trade a coin" that Paper never read | KS-24 |
+| M1911 | A signal gone before its entry, bought all the same | KS-24 |
+| M1912 | A declined signal that waited for another's price | KS-24 |
+| M1913 | An entry hours after its signal on a quiet coin | KS-23 |
+| M1914 | One broken row that stopped every strategy | KS-14 |
+| M1915 | Rows gone, a message lost and a taken-off strategy bought when something came back | KS-20, KS-45 |
+| M1916 | A message id made of names | KS-20 |
+| M1917 | A coin two engines read, shown as the stopped one has it | KS-27, KS-45 |
+| M1918 | A stop told when its candle closed | KS-45 |
+| M1919 | Two measures of R side by side | KS-23 |
+| M1920 | The risk an AI chose, read by nobody | KS-24 |
+| M1921 | EDGE's own absence, told by nobody | KS-45 |
+| M1922 | A press lost to a redraw | KS-10 |
+| M1923 | A table measured anew for every letter typed | KS-13 |
+| M1924 | A limit of coins measured on an older build | KS-39 |
+| M1925 | A limit checked in another transaction than the write | KS-22 |
+| M1926 | Words made for one strategy told of all | KS-21, KS-35 |
+| M1927 | A window and tables made with four rows and prices of five digits, then nine rows and a coin of eleven: rows over each other, two prices in one | KS-01, KS-08 |
+| M1928 | An entry known when its candle opened and told when it closed, five minutes later | KS-45 |
+| M1930 | One engine asked for what two know | KS-27 |
+| M1931 | No candle at all, left out of the search for the engine behind | KS-45 |
+| M1932 | A signal judged by the other engine | KS-27 |
+| M1933 | A feed that stopped, told as a market that did | KS-45 |
+| M1934 | Remembered before it was written, the third of three | KS-24, KS-45 |
+| M1935 | One moment for all figures of a contract | KS-21 |
+| M1936 | None left, told as back | KS-45 |
+| M1937 | A stand-in without an end | KS-45 |
+| M1938 | A message key without its moment | KS-20 |
+| M1939 | A share sent after its limit | KS-23 |
+| M1940 | A drag cut by a redraw | KS-10 |
+| M1942 | A question for the bullish patterns of a stock on 15m and 1h was answered with its whole card, daily and bearish ones too | KS-44 |
+| M1943 | A text chosen in an older answer was sent without that answer, and the question was answered from the newest list | KS-41, KS-44 |
+| M1944 | One broker's foreign clients at a loss: refused in a list of stocks, though the table by broker has the same figure | KS-24 |
+| M1945 | A refusal that holds out a question which is refused as well | KS-26 |
+| M1946 | Trade flow known to the calculator and not to the test of the past; the refusal does not say so | KS-24, KS-26 |
+| M1947 | A word of an indicator's own name taken for a stock (EDGE Support/Resistance, the stock EDGE) | KS-24 |
+| M1948 | How far an indicator moved answered with how far the price moved, without a word | KS-44 |
+| M1949 | A right answer of the model is turned away by a rule of the program, and the one written in its place is not checked | KS-23 |
+| M1950 | A card as wide as its head, its table as wide as its words: the lines of the rows end short of the edge | KS-02 |
+| M1951 | The side said beside a word ("... band bawah", "breakout ke bawah") read by nobody | KS-24 |
+| M1952 | A stretch of time the question names, left out by the form and told otherwise in the note | KS-24 |
+| M1953 | The panel that was asked for missing under its candles, and nothing said | KS-24 |
+| M1954 | A figure under the name of four, without which of them it is | KS-24 |
+| M1955 | "The largest days": the newest were marked | KS-24 |
+| M1956 | A conversation that waits for a file only one kind of its answers needs | KS-09, KS-24 |
+| M1960 | A question about one stock answered with a list it is not on | KS-24 |
+| M1961 | A page test that holds the page to seconds, red on a slow machine | KS-29 |
+| M1962 | A share of money at a loss written with a plus, as if it had risen | KS-21 |
+| M1963 | A test whose questions together pass what one person may ask in 10 seconds, on a quick machine only | KS-29 |
+| M1964 | After a small rights issue or bonus the Screener told nearly every buyer at a loss | KS-24 |
+| M1965 | The chat beside the chart told Trapped Buyers 50 points too low | KS-21 |
+| M1966 | An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent | KS-45 |
+| M1967 | The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read | KS-24 |
+| M1968 | Trapped Buyers waited for a file it does not read | KS-19 |
+| M1969 | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | KS-24 |
+| M1970 | Trapped Buyers was counted again at every live price, for nothing | KS-13 |
+| M1971 | The chat ignored where the person lets the full colour begin | KS-23 |
+| M1972 | An empty Trapped Buyers said "nothing to measure here" where it lacked history | KS-21 |
+| M1973 | A form refused where only one thing can be meant | KS-24 |
+| M1974 | A question back that takes the broker and the length out of the question | KS-44 |
+| M1975 | Three months asked, 21 days looked at, and nothing said | KS-44 |
+| M1976 | A week told with the sum of 20 days | KS-21 |
+| M1977 | The reason of a refusal thrown away for a general line | KS-26 |
+| M1978 | A question after an answer forgets its figures or its periods | KS-44 |
 
 ### Checker findings with no ERRORS entry
 

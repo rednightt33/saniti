@@ -33,7 +33,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/past.ts`, `src/past.json`, `src/with-past.ts`, `src/place.ts` | a figure against the stock's own past |
 | `src/say.json` | the words of the sentence that says what a condition finds, one phrase a filter |
-| `src/own.ts`, `src/own-thread.ts`, `apps/edge-bff/shared/own-bar.ts` | the Terminal's own indicators of a share (`lab/shares/registry.json`: Exhaustion, Breakout Quality, Absorption; UD1105): their series from the catalog's entries with `from: "terminal"`, worked out by the Terminal's functions in a group of their own, whose name (`ownEngine`) is apart from the others', so one more has nothing else worked out again |
+| `src/own.ts`, `src/own-thread.ts`, `apps/edge-bff/shared/own-bar.ts` | the Terminal's own indicators of a share (`lab/shares/registry.json`: Exhaustion, Breakout Quality, Absorption, Trapped Buyers; UD1105, UD1157): their series from the catalog's entries with `from: "terminal"`, worked out by the Terminal's functions in a group of their own, whose name (`ownEngine`) is apart from the others', so one more has nothing else worked out again. An event found on the days that are known is told; "none" only where all of the last 20 are known (UD1146) |
 | `src/holders.ts`, `src/held-said.ts`, `src/held-period.ts` | what each broker holds of some stocks, at what price and with what gain or loss: the rows of the Broker P&L page's `broker_pnl-sides-<period>`, kept with the table (`beside` of `page-pnl.ts`: a block a period and broker, about 8 MB, `held.<period>@<broker>`); how a question comes to it. AI Screener and Terminal chat alone, no route of the connector |
 | `src/why-not.ts` | why a question could not be read, in a line for the person |
 | `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
@@ -48,7 +48,9 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/after.ts` | what prices did after conditions came true, over every stock and day |
 | `src/seasons.ts` | what prices did in each month of the year |
 | `src/one.ts` | one stock's own published files, read when a question needs them: sub-day candles, what brokers did each day; the newest 24 and 8 are held |
-| `src/panes.ts` | one stock drawn: its candles, what is read on the price, at most three panes; the lines from the Terminal's registry |
+| `src/panes.ts` | one stock drawn: its candles, what is read on the price, at most three panes, one of them of brokers or trades; the lines from the Terminal's registry |
+| `src/remarks.ts` | the days marked on that chart, and the remark of each (AI_SCREENER.md section 13) |
+| `src/inventory.ts` | what brokers built up in one stock since a day, a line a broker |
 | `src/figures.ts`, `src/average.ts` | figures side by side for what has no display of its own; the average price somebody bought and sold at |
 | `src/given.ts` | what the connector tells of a broker by name |
 | `src/engine.ts` | the name of what the kept figures were worked out with |

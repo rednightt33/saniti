@@ -4,6 +4,7 @@
 import './deriv.css';
 import '../shares/index';
 import '../shares/breakoutAbsorption';
+import '../shares/trappedLook';
 import { byPrice, PUBLISHED_DAYS, RATIO_TOP, READS_CANDLES, rolling, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
 import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
@@ -22,7 +23,7 @@ derivHooks.rows = ROWS;
 /* EXEC-COIN-ALERTS: an alert reads them by the same list as the worker (alertOutputs.ts) */
 const rowOf = (id: string) => (ROWS as any[]).find(r => r.id === id) ?? SHARE_ROWS.find(r => r.id === id), outsOfId = (id: string) => ALERT_OUTPUTS[rowOf(id)?.key] ?? [];
 derivHooks.alerts = { has:id => outsOfId(id).length > 0, share:id => SHARE_ROWS.some(r => r.id === id), day:(id, k) => !!outsOfId(id).find(o => o.k === k)?.day, params:shareParams, name:id => rowOf(id)?.name ?? null,
-  outputs:(id, p) => { const key = rowOf(id)?.key; return !key || alertRefusal(key, p) ? [] : outsOfId(id).filter(o => !o.when || o.when(p)).map(o => ({ k:o.k, label:o.label, kind:o.kind, unit:alertUnit(key, o, p), positive:!!o.pos, running:!!o.running })) },
+  outputs:(id, p) => { const key = rowOf(id)?.key; return !key || alertRefusal(key, p) ? [] : outsOfId(id).filter(o => !o.when || o.when(p)).map(o => ({ k:o.k, label:o.named?.(p) ?? o.label, kind:o.kind, unit:alertUnit(key, o, p), positive:!!o.pos, running:!!o.running })) },
   output:(id, k) => { const o = outsOfId(id).find(x => x.k === k); return o ? { label:o.label, kind:o.kind, positive:!!o.pos, running:!!o.running } : null } };
 const heard = new Map<string, { c: Contract; end: () => void }>();     // the chart built last listens, by timeframe; the one before it no more
 derivHooks.def = (r, base, api: DerivApi) => {

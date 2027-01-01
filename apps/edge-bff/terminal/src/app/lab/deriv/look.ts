@@ -3,7 +3,7 @@
    without the Terminal around them (app/lab/board/words.ts). */
 import { BREAK_ON, byStructure } from './breakout';
 import { drawsOnPrice, levels, priceText } from './levels';
-import { FORMS, RATIO_TOP, byPrice, rolling, trapDays } from './formulas';
+import { BANDS, FORMS, RATIO_TOP, byPrice, lineOver, rolling, trapDays } from './formulas';
 import { asked, farBy, markOf, ON, SIGNS, toldOf } from './exhaustion';
 import { DAY, rowSeconds } from '../../../data/derivativeRows';
 import { numberFormat } from '../../../data/intlCache';
@@ -103,7 +103,7 @@ const words = (coin: string, tf: string): Record<string, any> => {
 /** the rate a contract pays when nobody is in a hurry: 0.01 % each 8 hours, 0.005 % each 4, a year of it */
 const NORMAL = 10.95;
 /** the settings only the chosen measure reads */
-const WHEN: Record<string, (p: any) => boolean> = { quiet:p => signsOf(p), retest_within:p => p.retest !== false, retest_atr:p => p.retest !== false, retest_away:p => p.retest !== false, fund_pct:p => p.fund !== false, len:p => !byStructure(p), smi_k_length:byStructure, smi_d_length:byStructure, smi_ema_length:byStructure, smi_threshold:byStructure, one_signal_per_level:byStructure, ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average', ref_avg:p => p.ref === 'Average', roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off',
+const WHEN: Record<string, (p: any) => boolean> = { quiet:p => signsOf(p), retest_within:p => p.retest !== false, retest_atr:p => p.retest !== false, retest_away:p => p.retest !== false, fund_pct:p => p.fund !== false, len:p => !byStructure(p), smi_k_length:byStructure, smi_d_length:byStructure, smi_ema_length:byStructure, smi_threshold:byStructure, one_signal_per_level:byStructure, ref_sd:p => p.ref === 'Standard deviation' || p.ref === BANDS, ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' && p.ref !== 'Average' && p.ref !== BANDS, ref_avg:p => p.ref === 'Average' || p.ref === BANDS, roll:p => p.show !== 'Cumulative' && p.on_fade !== false, trend:p => p.on_fade !== false || p.on_close !== false, mark_style:p => p.marks !== false, usual_len:p => ON.some(k => k !== 'on_fade' && p[k] !== false), ref_of:p => p.ref !== 'Off',
   /* a limit of Exhaustion is asked while its sign is counted */ fade_left:p => p.on_fade !== false, held_pct:p => p.on_held !== false, held_moved:p => p.on_held !== false, close_pct:p => p.on_close !== false, liq_pct:p => p.on_liq !== false, crowd_pct:p => p.on_crowd !== false,
   /* the two limits mark a candle while no line does */ big_pct:p => (p.ref ?? 'Off') === 'Off', moved:p => (p.ref ?? 'Off') === 'Off' };
 /** the line of these is of both parts together, which their line form does not draw: no reference line there */
@@ -190,7 +190,7 @@ SAYS.dv_short_interest = (raw, i, p) => SAYS.dv_long_short(raw, i, { ...p, show:
 SAYS.dv_cvd_futures = SAYS.dv_cvd_spot = (raw, i, p) => { const b = raw.buyers[i], up = b >= 50, far = p.show === 'Per candle' ? (p.ref === 'Average' ? '' : raw.st[i] === (up ? 1 : -1) ? ', unusual' : measured(p) && raw.st[i] === (up ? -1 : 1) ? ', unusually weak' : '') : '';
   return [b === null ? '' : ink(up, `${up ? 'Buyers' : 'Sellers'} ${(up ? b : 100 - b).toFixed(0)}% of volume${far}`), p.show === 'Per candle' && p.ref !== 'Average' ? '' : odd(raw, i, p)].filter(Boolean).join(' · ') };
 /** beyond its reference line, in words; `up` false: the lower line of a comparison around its middle */
-const far = (is: boolean, p: any, up = true) => !is || !p.ref || p.ref === 'Off' ? '' : p.ref === 'Average' ? `, ${up ? 'above' : 'below'} the average of ${p.ref_avg}` : ', unusual';
+const far = (is: boolean, p: any, up = true) => !is || !p.ref || p.ref === 'Off' ? '' : p.ref === 'Average' ? `, ${up ? 'above' : 'below'} the average of ${p.ref_avg}` : p.ref === BANDS ? ', beyond the band' : ', unusual';
 /** the same of the two totals on either side of zero, each by its name */
 const bothFar = (raw: any, i: number, p: any, above: string, below: string) => !p.ref || p.ref === 'Off' ? '' : ([[raw.far_a, above], [raw.far_b, below]] as [any, string][]).filter(([f]) => f?.[i] === 1).map(([, name]) => `<b>${name} ${p.ref === 'Average' ? `above the average of ${p.ref_avg}` : 'unusually much'}</b>`).join(' · ');
 /** green for longs and buyers, red for shorts and sellers, in every futures pane */
@@ -247,7 +247,7 @@ const outside = (p: any, k: string, what = ''): Key[] => { const of = (t: string
 /** several parts, each by its full colour, and what pale is for all of them; with no line in view every bar is pale and is named by that */
 const full = (p: any, ...of: [string, string][]): Key[] => [...of.map(([k, t]): Key => [k, p.gauge === 'none' ? 0 : 1, t]), [of[0][0], 0, `Pucat: ${within(p, p.ref === 'Average' ? 'di bawah rata-rata' : 'wajar')}`]];
 /** two sizes on either side of zero, each full beyond its own line and pale within it: [output, its words, the shorter ones of the pale] */
-const sides = (p: any, ...of: [string, string, string?][]): Key[] => of.flatMap(([k, t, less = t]): Key[] => p.ref === 'Off' ? [[k, 1, t]] : p.ref === 'Average' ? [[k, 1, `${t}, di atas rata-rata`], [k, 0, `${less}, ${within(p, 'di bawahnya')}`]] : [[k, 1, `${t}, luar biasa`], [k, 0, `${less}, ${within(p, 'wajar')}`]]);
+const sides = (p: any, ...of: [string, string, string?][]): Key[] => of.flatMap(([k, t, less = t]): Key[] => p.ref === 'Off' ? [[k, 1, t]] : p.ref === 'Average' ? [[k, 1, `${t}, di atas rata-rata`], [k, 0, `${less}, ${within(p, 'di bawahnya')}`]] : p.ref === BANDS ? [[k, 1, `${t}, di luar band`], [k, 0, `${less}, ${within(p, 'di dalam band')}`]] : [[k, 1, `${t}, luar biasa`], [k, 0, `${less}, ${within(p, 'wajar')}`]]);
 /** a comparison around its middle */
 const middle = (p: any, k: string, up: string, down: string): Key[] => p.ref === 'Off' ? [[k, 1, up], [k, 3, down]] : p.ref === 'Average' ? [[k, 1, `${up}, di atas rata-rata`], [k, 0, up], [k, 3, `${down}, di bawah rata-rata`], [k, 2, down]] : FOUR(k, up, down);
 /** bars read against a line are green above it and grey not; the others by their sign */
@@ -263,7 +263,7 @@ export const unread = (key: string, raw: any, p: any, i: number): boolean => (p.
 export const gaugeOf = (key: string, raw: any, p: any, [from, to]: [number, number]): Gauge => { if (!raw || (p.ref ?? 'Off') === 'Off') return 'every'; let not = 0, all = 0;
   for (let i = Math.max(0, from); i <= to; i++) if (linesOf(key, p).some(k => (raw[k]?.[i] ?? null) !== null)) { all++; if (unread(key, raw, p, i)) not++ } return !not ? 'every' : not < all ? 'some' : 'none' };
 /** the figures of candle i there are up to it, of those its line needs */
-export const unreadWhy = (key: string, raw: any, p: any, i: number): string => { if (!unread(key, raw, p, i)) return ''; const k = linesOf(key, p).find(x => (raw[x]?.[i] ?? null) !== null)!, need = p.ref === 'Average' ? Math.max(2, Math.floor(+p.ref_avg || 20)) : Math.max(5, Math.floor(+p.ref_len || 100));
+export const unreadWhy = (key: string, raw: any, p: any, i: number): string => { if (!unread(key, raw, p, i)) return ''; const k = linesOf(key, p).find(x => (raw[x]?.[i] ?? null) !== null)!, need = lineOver(p);
   let have = 0; for (let j = i; j >= 0 && have < need; j--) if ((raw[k][j] ?? null) !== null) have++; return have < need ? `not measured yet: the reference line needs ${need} candles (${have} so far)` : 'not measured: too little in the candles before for a reference line' };
 /** the figures whose candle is the sum of what was traded in it */
 export const SUMMED = new Set(['dv_cvd_futures', 'dv_cvd_spot', 'dv_liquidations', 'dv_oi_flow', 'dv_taker_futures', 'dv_taker_spot', 'dv_strength', 'dv_absorption', 'dv_bubbles']);
@@ -286,7 +286,7 @@ export function lookOf(r: any, base: any, coin: string, tf: string, view: () => 
     /* the eye of the legend on the pane itself: kept with the settings, never a row among them */
     inputs:[...base.inputs.map((q: any) => TOGETHER.has(r.key) && /^ref/.test(q.key) ? { ...q, when:(p: any) => !lineless(r.key, p) && (WHEN[q.key]?.(p) ?? true) } : WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q), ...(KEYS[r.key] ? [{ key:'legendShut', label:'Colour legend shut', kind:'bool', def:false, when:() => false }] : [])],
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
-    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
+    outsOf:(p: any) => COUNTS.has(r.key) ? r.outs.filter((o: any) => o.r === 'state' || (o.mute ? !signsOf(p) : o.r === 'bubble' ? r.key === 'dv_breakout' ? drawsOnPrice(p) : p.marks !== false : linesOf(r.key, p).includes(o.k))) : r.outs.filter((o: any) => o.r === 'state' || (o.mute ? (p.ref ?? 'Off') !== 'Off' && !lineless(r.key, p) && (o.k !== 'mid' || p.ref === BANDS) && (o.k === 'up' || p.ref !== 'Average' || STACKS.has(r.key) && !oneSided(r.key, p)) : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
       .map((o: any) => { const two = beyondOf(r.key, p, o); return o.mute && p.ref === 'Average' ? { ...o, label:o.k === 'up' ? 'Average line' : 'Average line below zero' } : two ? { ...o, twoTone:true, paletteFrom:two[0], palette:two.slice(1) } : bySide(p, o) ? { ...o, paletteFrom:'paint' }
         : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o })
       .concat(measured(p) && !COUNTS.has(r.key) ? ['lit', 'paint', 'far_a', 'far_b'].filter(k => !r.outs.some((o: any) => o.k === k)).map(k => ({ k, label:k, r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' })) : []),

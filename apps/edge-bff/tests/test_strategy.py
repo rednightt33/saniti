@@ -1,5 +1,6 @@
 """EXEC-STRATEGY-ENGINE S1: the Strategy Monitor in edge-bff (app/strategy.py). The worker is a fake here (its answers' shape is held to the
 real one in test_the_real_worker_and_edge_bff_agree, which starts apps/strategy-worker on made-up candles). Prices are made up."""
+import asyncio
 import contextlib
 import copy
 import dataclasses
@@ -127,7 +128,7 @@ def test_a_signal_is_bought_followed_and_closed(engine, worker, store, told):
     assert (t['status'], t['entry'], round(t['stop'], 6), t['close_tf']) == ('open', 100, 99, '1h')
     # risk 2% of $1,000 over a 1% stop that is overshot 1.75 times: $1,142.86, under 3 x the balance
     assert round(t['size_usd'], 2) == 1142.86 and t['risk_usd'] == 20
-    assert [p['name'] for _, p in told] == ['Merah A: buy signal'] and told[0][1]['text'] == ('Paper bought at 100.00\nStop 99.00 (−1.0%), if a 1h candle closes under it\nTarget 106.00 (+6.0%)\n'
+    assert [p['name'] for _, p in told] == ['Merah A: buy signal'] and told[0][1]['text'] == ('Paper bought at 100.00, 28 Dec 11:00 WIB\nStop 99.00 (−1.0%), if a 1h candle closes under it\nTarget 106.00 (+6.0%)\n'
                                                                                                 'Size $1,143, risk $20\nTime limit 29 Dec 11:00 WIB')
     worker.price = 103.0
     engine.once()
@@ -142,7 +143,7 @@ def test_a_signal_is_bought_followed_and_closed(engine, worker, store, told):
     assert round(engine.state()['totals']['balance'], 2) == 1066.29 and round(engine.state()['totals']['closed_today'], 2) == 66.29 and engine.state()['running'] == []
     r = engine.trades.record()['merah_a']
     assert (r['trades'], r['win_rate'], round(r['expectancy'], 6), r['avg_loss'], r['profit_factor']) == (1, 100, 5.8, None, None)
-    assert [p['name'] for _, p in told] == ['Merah A: buy signal', 'Merah A closed, +5.80%'] and 'take profit at 106.00' in told[1][1]['text'] and '+5.80R' in told[1][1]['text']
+    assert [p['name'] for _, p in told] == ['Merah A: buy signal', 'Merah A closed, +5.80%'] and told[1][1]['text'].startswith('Ended by take profit at 106.00, 28 Dec 11:05 WIB. Bought at 100.00, 28 Dec 11:00 WIB.\n') and '+5.80R' in told[1][1]['text']
 
 
 def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told):
@@ -157,7 +158,7 @@ def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told
     worker.now += 30
     engine.once()
     engine.once()
-    assert said() == [('Merah A: buy signal', 'Buy signal at 100.00.\nMerah A: stop 99.00, 1.0% away. Paper enters at the next candle.')]
+    assert said() == [('Merah A: buy signal', 'Buy signal at 100.00.\nMerah A: stop 99.00, 1.0% away. Paper enters when the next 5-minute candle opens.')]
     restarted(engine).once()
     assert len(told) == 2 and told[0][0] == told[1][0] and told[0][0].endswith(':wait')
     # then its price came, and its end in the same answer: the signal is told before the end
@@ -166,7 +167,7 @@ def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told
     worker.step()
     engine.once()
     engine.once()
-    assert [n for n, _ in said()[2:]] == ['Merah A: buy signal', 'Merah A closed, +5.80%'] and said()[2][1].startswith('Paper bought at 100.00\n') and told[2][0] + ':wait' == told[0][0]
+    assert [n for n, _ in said()[2:]] == ['Merah A: buy signal', 'Merah A closed, +5.80%'] and said()[2][1].startswith('Paper bought at 100.00, 28 Dec ') and told[2][0] + ':wait' == told[0][0]
     # sold short: the stop over the price, the target under it
     del told[:], worker.ends['merah_a']
     worker.signal('merah_c')['side'] = 'short'
@@ -174,7 +175,7 @@ def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told
     engine.once()
     worker.step()
     engine.once()
-    assert said() == [('Merah C: sell signal', 'Paper sold short at 100.00\nStop 101.50 (+1.5%), if a 1h candle closes over it\nTarget 94.00 (−6.0%)\nSize $381, risk $10\nTime limit 29 Dec 11:05 WIB')]
+    assert said() == [('Merah C: sell short signal', 'Paper sold short at 100.00, 28 Dec 11:05 WIB\nStop 101.50 (+1.5%), if a 1h candle closes over it\nTarget 94.00 (−6.0%)\nSize $381, risk $10\nTime limit 29 Dec 11:05 WIB')]
     # signals only: told at once, paper does nothing later
     del told[:]
     engine.trades.save({**engine.kept['settings'], 'setups': {**engine.kept['settings']['setups'], 'merah_d': {'mode': 'signals', 'risk_pct': 1, 'max_leverage': 3}}}, 0)
@@ -190,9 +191,9 @@ def test_a_signal_is_one_message_with_what_paper_did(engine, worker, store, told
     engine.once()
     worker.step()
     engine.once()
-    assert said() == [('Merah A, Merah E: buy signal', 'Paper bought at 100.00')] and [h for h, _ in told[0][1]['parts']] == ['Merah A', 'Merah E'] and all(x.startswith('Stop 99.00') for _, x in told[0][1]['parts'])
+    assert said() == [('Merah A, Merah E: buy signal', 'Paper bought at 100.00, 28 Dec 11:15 WIB')] and [h for h, _ in told[0][1]['parts']] == ['Merah A', 'Merah E'] and all(x.startswith('Stop 99.00') for _, x in told[0][1]['parts'])
     text = telegram_alerts.compose([{**told[0][1], 'open': {'words': 'Open Strategy Monitor', 'path': '/strategy_monitor'}}], 'https://edge.test')[0]
-    assert text.startswith('<b>HYPE · Merah A, Merah E: buy signal</b>\nPaper bought at 100.00\n\n<b>Merah A</b>\nStop 99.00') and '\n\n<b>Merah E</b>\nStop' in text
+    assert text.startswith('<b>HYPE · Merah A, Merah E: buy signal</b>\nPaper bought at 100.00, 28 Dec 11:15 WIB\n\n<b>Merah A</b>\nStop 99.00') and '\n\n<b>Merah E</b>\nStop' in text
     # messages of signals off: nothing of a signal, its end still told
     del told[:]
     now = engine.kept
@@ -271,10 +272,10 @@ def test_the_switch_of_a_row_and_of_a_direction(engine, worker, store, told):
 def test_the_words_of_a_trade():
     e = lambda d: {'price': 74.3, 'stop': 72.64, 'dist_pct': d}
     assert S.too_far_words({'side': 'long'}, e(2.2342), 2, 2) == 'Paper did not buy at 74.30: the stop at 72.64 is 2.2% away, over the 2% limit.'
-    assert '2.004% away, over the 2% limit' in S.too_far_words({'side': 'long'}, e(2.0041), 2, 2) and 'did not sell' in S.too_far_words({'side': 'short'}, e(3), 2.5, 2)
+    assert '2.004% away, over the 2% limit' in S.too_far_words({'side': 'long'}, e(2.0041), 2, 2) and 'did not sell short' in S.too_far_words({'side': 'short'}, e(3), 2.5, 2)
     assert S.too_far_words({'side': 'long'}, e(2.2342), None, 2).endswith('is 2.2% away, over the limit.'), 'an engine before UD1003 names no limit'
     assert [S.dollars(v) for v in (697.5, 20, 19.996, 7.4, 1142.86)] == ['$698', '$20', '$20', '$7.40', '$1,143']
-    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, 'not_watched'} and S.skip_words('paused', 'short') == 'Paper did not sell: new trades are paused.'
+    assert set(S.SKIP_WORDS) == {*S.AT_SIGNAL, *S.AT_ENTRY, 'late', 'stop_too_far'} and S.skip_words('paused', 'short') == 'Paper did not sell short: new trades are paused.'
 
 
 def test_the_size_never_passes_the_leverage(engine, worker, store):
@@ -350,10 +351,11 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
         return {t['setup'] + str(int((t['signal_at'].timestamp() - T0) // 300)): t['skipped_for'] for t in trades(store)}
     now = engine.state()
     engine.trades.save({**now['settings'], 'max_open': 3}, now['revision'])
-    # the stop is too far: stored, no message
+    # the stop is too far: stored, and told at once (the user 2026-12-31: every reason is kept and told; ERRORS M1898)
     worker.signal('merah_a', dist=2.4, too_far=True)
     engine.once()
-    assert reasons() == {'merah_a-1': 'stop_too_far'} and told == []
+    assert reasons() == {'merah_a-1': 'stop_too_far'} and [p['text'] for _, p in told] == ['Buy signal at 100.00.\nMerah A: stop 97.60, 2.4% away. Paper did not buy: that is farther than this setup allows.']
+    told.clear()
     # A, C, D and E on one candle: three are bought, the fourth is one too many; one message for all four
     worker.step()
     for k in RISK:
@@ -368,7 +370,7 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
     (_, m), = told
     assert (m['name'], m['text'], [h for h, _ in m['parts']]) == ('Merah A, Merah C, Merah D, Merah E: buy signal', 'Buy signal at 100.00', ['Merah A', 'Merah C', 'Merah D', 'Merah E'])
     parts = dict(m['parts'])
-    assert parts['Merah A'].startswith('Paper bought at 100.00\nStop 99.00') and '\nNo target\n' in parts['Merah D'] and parts['Merah E'] == 'Paper did not buy: the most open trades is reached.'
+    assert parts['Merah A'].startswith('Paper bought at 100.00, 28 Dec 11:05 WIB\nStop 99.00') and '\nNo target\n' in parts['Merah D'] and parts['Merah E'] == 'Paper did not buy: the most open trades is reached.'
     worker.candle -= 300
     worker.now -= 5
     # the same setup again while its trade runs
@@ -424,7 +426,11 @@ def test_a_signal_seen_late_or_from_before_the_start_is_not_bought(engine, worke
     worker.step(4)                                                          # edge-bff was away for 20 minutes
     engine.once()
     t, = trades(store)
-    assert (t['status'], t['skipped_for']) == ('skipped', 'late') and told == []
+    # that nothing was read meanwhile is told too, for nobody else could (ERRORS M1921)
+    assert told.pop(0)[1] == {'ticker': 'EDGE', 'name': 'Strategy Monitor was away', 'text': 'EDGE read no candle from 28 Dec 11:00 WIB to 28 Dec 11:20 WIB. Signals of that time are not bought; the stops and targets of open paper trades are caught up now.', 'open': {'words': 'Open Strategy Monitor', 'path': '/strategy_monitor'}}
+    assert (t['status'], t['skipped_for']) == ('skipped', 'late') and [p['text'].split('away. ')[1] for _, p in told] == ['Paper did not buy: the signal was read more than 10 minutes after its candle closed.']
+    engine.once()
+    assert len(told) == 1
 
 
 def test_a_signal_the_candles_no_longer_give_stands_and_is_marked(engine, worker, store):
@@ -725,6 +731,20 @@ def test_the_signals_have_a_bot_of_their_own(settings, store, worker, caplog):
         assert row['bot'] == '8000000002' and 'Merah C' in row['payload']['name']
         assert c.post(S.BASE + '/telegram/test', headers=h).json() == {'sent': True}
         assert bot.sent[-1]['chat_id'] == 77 and 'Your strategy signals arrive here.' in bot.sent[-1]['text'] and c.post(S.BASE + '/telegram/test', headers=h).status_code == 429
+        # Telegram takes nothing for a while: a signal is tried until it is an hour old, not four times, and the page says what never came (ERRORS M1902)
+        for i in range(6):
+            db(store, "UPDATE edge_bff.telegram_outbox SET next_at = now() - interval '1 second' RETURNING outbox_id")
+            bot.answers = [(502, 'Bad Gateway')]
+            asyncio.run(tg.step())
+        row, = db(store, 'SELECT status, attempts FROM edge_bff.telegram_outbox')
+        assert (row['status'], row['attempts']) == ('pending', 6)
+        e.once()
+        assert e.state()['telegram_missed'] == 0
+        db(store, "UPDATE edge_bff.telegram_outbox SET expires_at = now() - interval '1 second' RETURNING outbox_id")
+        bot.answers = []
+        asyncio.run(tg.step())
+        e.once()
+        assert db(store, 'SELECT status FROM edge_bff.telegram_outbox')[0]['status'] == 'expired' and e.state()['telegram_missed'] == 1
         # blocked in Telegram, then disconnected: the page says each
         tg.tested.clear()
         bot.answers = [(403, 'Forbidden: bot was blocked by the user')]
@@ -798,7 +818,7 @@ def test_the_real_worker_and_edge_bff_agree(settings, store):
         # each signal is in one message, what became of it in its words; each end in one
         names = {q['id']: q['name'] for q in e.got['setups']}
         signals = [p for k, p in told if k.startswith('strategy:signal:')]
-        assert sorted(n for p in signals for n in p['name'].split(':')[0].split(', ')) == sorted(names[t['setup']] for t in rows if t['skipped_for'] not in ('late', 'stop_too_far') or t['entry_at'])
+        assert sorted(n for p in signals for n in p['name'].split(':')[0].split(', ')) == sorted(names[t['setup']] for t in rows)
         assert sum(k.startswith('strategy:closed:') for k, _ in told) == len(closed) and len({k for k, _ in told}) == len(told) and sum('Paper bought at' in json.dumps(p) for p in signals) > 0
         s = e.state()
         assert [x['setup'] for x in s['rows']] == list(RISK) and all(len(x['conditions']) == 4 and 0 <= x['score'] <= 100 and len(x['scores']) == 97 for x in s['rows'])

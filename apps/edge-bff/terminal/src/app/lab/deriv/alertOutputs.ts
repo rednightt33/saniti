@@ -1,31 +1,35 @@
 /* EXEC-COIN-ALERTS (the user 2026-12-30: "supaya alert worker juga bisa mendeteksi kripto dan indikator-indikator futures"): what an alert can read of a coin's futures indicators, one list for the
    Terminal's alert window and the alert worker, so that neither offers what the other refuses. An output is made from the figures the pane draws (formulas.ts): a size that is drawn below zero is told as the
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
-import { trapDays, PUBLISHED_DAYS } from './formulas';
+import { BANDS, lineOver, trapDays, PUBLISHED_DAYS } from './formulas';
 import { asked, markOf } from './exhaustion';
 import { BREAK_ON } from './breakout';
 import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
 import { BREAK_SHARE_ON } from '../shares/breakout';
 import SHARES from '../shares/registry.json' with { type:'json' };
+import { typedInvestors } from '../../../../../shared/broker-entries';
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
 /** value: a figure; state: 1 while it holds; event: 1 on the candle it happens */
 export interface AlertOut { /** the settings it is read with beside its own: what these outputs do not read is not waited for */ light?: P; /** of a share: reads the day's broker files and HAKA/HAKI, published after the close */ day?: true; /** always above zero: a percent move of it has a meaning. A size that is often nothing at all has none: from zero no percent is a number, and 196 of 832 jumps of the liquidations were passed over (the audit of 2026-12-30, ERRORS M1769) */ pos?: true;
   /** a sum since the first candle that is loaded: its height is that of the files read and changes when an old one goes, so no number and no drawing stands beside it, only its own line and how far it moves (ERRORS M1769) */ running?: true;
   /** why it could never ring with these settings; null: it could */ refusal?: (p: P) => string | null;
-  k: string; label: string; unit: string; kind: 'value' | 'state' | 'event'; /** offered with these settings only */ when?: (p: P) => boolean; from: (o: O, p: P) => Col }
+  k: string; label: string; /** its name with these settings, where they change what it is */ named?: (p: P) => string | undefined; unit: string; kind: 'value' | 'state' | 'event'; /** offered with these settings only */ when?: (p: P) => boolean; from: (o: O, p: P) => Col }
 
 const size = (c: Col): Col => c.map(v => v === null ? null : Math.abs(v)), plus = (c: Col, n: number): Col => c.map(v => v === null ? null : v + n), flag = (c: Col, f: (v: number) => boolean): Col => c.map(v => v === null ? null : +f(v));
 /** 1 where `of` has a figure and `mark` says so. Without a line yet (too few candles before it) nothing is known, which is not "no": an alert on a line that never comes is refused when it is made, not left silent (ERRORS M1769) */
 const marked = (of: Col, mark: Col | undefined, on: (v: number | null) => boolean, line: Col | undefined = mark): Col => of.map((v, i) => v === null || (line?.[i] ?? null) === null ? null : +on(mark?.[i] ?? null));
 const lined = (p: P) => !!p.ref && p.ref !== 'Off', unitOf = (p: P) => p.unit === 'USDT' ? 'USDT' : 'coins';
+/** a line in standard deviations over a few candles that nothing passes: one figure lies at most the root of (candles - 1) deviations from the mean it is part of (5 candles: 2) */
+const tooWide = (p: P): string | null => (p.ref === BANDS || p.ref === 'Standard deviation') && (+p.ref_sd || 2) >= Math.sqrt(lineOver(p) - 1) ? `is read against ${+p.ref_sd || 2} standard deviations of only ${lineOver(p)} candles, which no candle can pass, so this could never ring: take more candles, or fewer standard deviations` : null;
+const pastBand = (side: number) => side > 0 ? 'Spike in selling absorbed' : 'Spike in buying absorbed';
 /** a figure with one measure: above its line and, where it has one on either side, below it */
 const sides = (of: (p: P) => string): AlertOut[] => [
-  { k:'above', label:'Above its reference line', unit:'flag', kind:'state', when:lined, from:(o, p) => marked(o[of(p)], o.st, v => v === 1) },
-  { k:'below', label:'Below its reference line', unit:'flag', kind:'state', when:lined, from:(o, p) => marked(o[of(p)], o.st, v => v === -1) }];
+  { k:'above', label:'Above its reference line', unit:'flag', kind:'state', when:lined, refusal:tooWide, from:(o, p) => marked(o[of(p)], o.st, v => v === 1) },
+  { k:'below', label:'Below its reference line', unit:'flag', kind:'state', when:lined, refusal:tooWide, from:(o, p) => marked(o[of(p)], o.st, v => v === -1) }];
 /** `line`: which of the pane's two lines the figure is read against, the upper one or the one below zero */
-const beyond = (k: string, label: string, of: string, mark: string, line: 'up' | 'lo', when: (p: P) => boolean = () => true): AlertOut => ({ k, label:`${label} beyond its reference line`, unit:'flag', kind:'state', when:p => lined(p) && when(p), from:(o, p) => { /* no line although there were candles enough: hardly one had any of it, and nothing lies beyond a line that is not there. Before that it is not known */
-    const need = p.ref === 'Average' ? Math.max(2, Math.floor(+p.ref_avg || 20)) : Math.max(5, Math.floor(+p.ref_len || 100)); let have = 0; return o[of].map((v, i) => v === null || ++have < need && (o[line]?.[i] ?? null) === null ? null : +(o[mark]?.[i] === 1)) } });
+const beyond = (k: string, label: string, of: string, mark: string, line: 'up' | 'lo', when: (p: P) => boolean = () => true): AlertOut => ({ k, label:`${label} beyond its reference line`, unit:'flag', kind:'state', when:p => lined(p) && when(p), refusal:tooWide, from:(o, p) => { /* no line although there were candles enough: hardly one had any of it, and nothing lies beyond a line that is not there. Before that it is not known */
+    const need = lineOver(p); let have = 0; return o[of].map((v, i) => v === null || ++have < need && (o[line]?.[i] ?? null) === null ? null : +(o[mark]?.[i] === 1)) } });
 /** the figures that are always above zero, by their output's key */
 const ABOVE_ZERO = new Set(['oi', 'buyers', 'ls', 'pct', 'buy', 'sell', 'share', 'accounts']);
 const value = (k: string, label: string, unit: string, from: (o: O, p: P) => Col, when?: (p: P) => boolean): AlertOut => ({ k, label, unit, kind:'value', from, ...(when ? { when } : {}), ...(ABOVE_ZERO.has(k) ? { pos:true as const } : {}) });
@@ -36,7 +40,7 @@ const taker: AlertOut[] = [value('pct', 'Buyers, % of volume', '%', o => o.pct),
   ...sides(() => 'pct').map(x => ({ ...x, when:(p: P) => lined(p) && inShare(p) })), beyond('buy_beyond', 'Taker buy', 'buy', 'big_b', 'up', inValue), beyond('sell_beyond', 'Taker sell', 'sell', 'big_s', 'lo', inValue)];
 const trapSizes = (p: P) => p.show !== 'Long %' && p.show !== 'Long ÷ short';
 /** a large flow the price did not follow, by its side */
-const large = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
+const large = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.ref === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:tooWide, from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
 const STATE = (k: string, label: string, of: string): AlertOut => ({ k, label, unit:'flag', kind:'state', from:o => flag(o[of], v => v !== 0) });
 
 /** Exhaustion: whether the marked number of signs stands on a side (`state`), or comes to it (`event`: the dot on the price). An alert reads what the pane draws: a sign that cannot be told is not
@@ -59,10 +63,14 @@ const breaks = (can: (p: P) => number): AlertOut[] => [[1, 'up'], [-1, 'dn']].fl
 const nobody = (p: P): boolean => p.scope === 'selected' ? !p.brokers?.length : p.scope === 'all' && (p.investors ?? ['', '']).length > 1;
 /** how many of a share's signs or supports can be counted: the brokers' own is never known of no broker, nor of all of them (every purchase is a sale) */
 const counted = (on: readonly string[]) => (p: P): number => asked(p, on) - +(p.on_brok !== false && nobody(p));
+/** nobody is chosen: whatever is read of them never comes */
+const unchosen = (other: string) => (p: P): string | null => p.scope === 'selected' && nobody(p) ? `reads the chosen brokers and none is chosen, so this could never ring: choose one, or read ${other}` : null;
 const ofDay = (list: AlertOut[]): AlertOut[] => list.map(o => ({ ...o, day:true }));
 /** a marked day of Absorption, by the side that took it in; with brokers chosen, only what they took in is marked */
-const took = (k: string, label: string, side: number): AlertOut => ({ k, label, unit:'flag', kind:'event', refusal:p => p.scope === 'selected' && nobody(p) ? 'reads the chosen brokers and none is chosen, so this could never ring: choose one, or read the largest' : null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
+const took = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.band === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:p => unchosen('the largest')(p) ?? tooWide({ ref:p.band, ref_avg:p.band_len, ref_sd:p.band_sd })?.replaceAll('candle', 'day') ?? null, from:o => o.dotted.map((v, i) => v === null ? null : +(v === 1 && o.took[i]! * side > 0)) });
 
+/** both kinds of investors are read, so one of them says something of its own. Brokers chosen with their kind ("AK:F") bring it with them: the row "Investor type" is not read then (exhaustion.ts `chosen`) */
+const reads = (who: string) => (p: P): boolean => { const L = (p.scope === 'selected' ? typedInvestors(p.brokers) : null) ?? p.investors as string[] | undefined; return !L || L.length > 1 && L.includes(who) };
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_cvd_futures:cvd, dv_cvd_spot:cvd,
@@ -87,7 +95,12 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   FL901:ofDay(tired(counted(SIGN_SHARE_ON))),
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
   FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
+  /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
+  FL904:ofDay(([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
+    value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))] as AlertOut[]).map(o => ({ ...o, refusal:unchosen('all brokers') }))),
 };
+/** whether a share's indicator reads HAKA/HAKI beside the brokers (its entry's `needs`): only then a day waits for that file */
+export const needsTrade = (id: string): boolean => (SHARES as any[]).find(r => r.id === id)?.needs === 'trade_flow';
 /** the shares' indicators in the form of the futures indicators' registry; how one is drawn (`drawn`) is no part of an alert */
 const TYPES: Record<string, string> = { select:'enum', int:'integer', num:'number', bool:'boolean', multi:'multi', brokers:'brokers' };
 export const SHARE_ROWS = (SHARES as any[]).filter(r => ALERT_OUTPUTS[r.id]).map(r => ({ id:r.id as string, key:r.id as string, name:r.name as string,

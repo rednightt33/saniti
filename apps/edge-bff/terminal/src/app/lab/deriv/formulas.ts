@@ -25,14 +25,19 @@ export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Co
 export const PCT_MOST = 99.9;
 
 const empty = (n: number): Col => new Array(n).fill(null);
+/** a reference line of Absorption (EXEC UD1146, the user 2026-12-31: "ketika spike, either dia naik menembus Bollinger Band ataupun turun"): the bars' own moving average and `ref_sd` standard deviations over and under it, this candle
+    counted in, as on a price. The other two lines stand on the bars' size alone, the same on either side of zero */
+export const BANDS = 'Bollinger Bands';
+/** how many figures a line needs before it stands, this candle's among them */
+export const lineOver = (p: Params): number => p.ref === 'Average' || p.ref === BANDS ? Math.max(2, Math.floor(+(p.ref_avg as number) || 20)) : Math.max(5, Math.floor(+(p.ref_len as number) || 100));
 /** up, lo: the band's edges; st: 1 above it, -1 below, 0 inside; score: how far (standard deviations from the mean, or the percentile) */
 export function measure(v: Col, p: Params): { up: Col; lo: Col; st: Col; score: Col } {
-  const N = v.length, n = Math.max(5, Math.floor(+p.ref_len || 100)), up = empty(N), lo = empty(N), st = empty(N), score = empty(N);
+  const N = v.length, n = lineOver(p), up = empty(N), lo = empty(N), st = empty(N), score = empty(N);
   if (p.ref === 'Off') return { up, lo, st, score };
   if (p.ref === 'Average') {                                 // one line, the mean of the last n values up to this one, as the Flow indicators' Reference line (calc/flow.ts refRead)
-    const m = Math.max(2, Math.floor(+p.ref_avg || 20)), w: number[] = [];
-    v.forEach((x, i) => { if (x === null) return; w.push(x); if (w.length > m) w.shift(); if (w.length < m) return;
-      const a = w.reduce((s, y) => s + y, 0) / m, eps = 1e-9 * Math.max(1, Math.abs(a)); up[i] = a; st[i] = x > a + eps ? 1 : x < a - eps ? -1 : 0 });
+    const w: number[] = [];
+    v.forEach((x, i) => { if (x === null) return; w.push(x); if (w.length > n) w.shift(); if (w.length < n) return;
+      const a = w.reduce((s, y) => s + y, 0) / n, eps = 1e-9 * Math.max(1, Math.abs(a)); up[i] = a; st[i] = x > a + eps ? 1 : x < a - eps ? -1 : 0 });
     return { up, lo, st, score };
   }
   const k = +p.ref_sd || 2, q = Math.min(PCT_MOST, Math.max(50, +p.ref_pct || 95));
@@ -249,14 +254,18 @@ export function absorbed(D: ContractBars, p: Params, n: number) {
   }
   return { net, ret, usual, took, big };
 }
+/** the bars of an absorption against Bollinger Bands: marked is one beyond the band on its own side of zero. A small one under a band that stands high is a weak candle, no spike the other way */
+export function bands(v: Col, p: Params): { up: Col; lo: Col; mid: Col; big: Col } {
+  const m = measure(v, { ...p, ref:BANDS }); return { up:m.up, lo:m.lo, mid:m.up.map((u, i) => u === null ? null : (u + m.lo[i]!) / 2), big:v.map((x, i) => x === null ? null : m.st[i] && m.st[i] === Math.sign(x) ? 1 : 0) };
+}
 const ABSORB = { roll:1, moved:25, ...LARGE, ...PCT, ref:'Off' };
 /** with a reference line what is marked is what lies beyond it, and not the two limits. A candle holds back selling or buying, never both, and one of them can be rare: both directions
     are one size, with its line on either side of zero (a line of their own would stand on zero, and the smallest bar beyond it) */
 function marked(D: ContractBars, p: Params, n: number) {
-  const a = absorbed(D, p, n); if (p.ref === 'Off') return { ...a, up:empty(n), lo:empty(n) };
-  const size = a.took.map(x => x === null ? null : Math.abs(x)), m = measure(size, p); return { ...a, big:beyond(size, m.st, p), up:m.up, lo:under(m.up) };
+  const a = absorbed(D, p, n); if (p.ref === 'Off') return { ...a, up:empty(n), lo:empty(n), mid:empty(n) }; if (p.ref === BANDS) return { ...a, ...bands(a.took, p) };
+  const size = a.took.map(x => x === null ? null : Math.abs(x)), m = measure(size, p); return { ...a, big:beyond(size, m.st, p), up:m.up, lo:under(m.up), mid:empty(n) };
 }
-add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo'], (D, p, n) => { const a = marked(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
+add('dv_absorption', { plot:'Histogram', ...ABSORB }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual', 'up', 'lo', 'mid'], (D, p, n) => { const a = marked(D, p, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
 add('dv_bubbles', { ...ABSORB }, ['held', 'shown', 'net', 'ret', 'usual'], (D, p, n) => { const a = marked(D, p, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });
 
 /* DV20 (EXEC-EXHAUSTION): the signs that the side which moved the price is running out; the rule stands in exhaustion.ts */

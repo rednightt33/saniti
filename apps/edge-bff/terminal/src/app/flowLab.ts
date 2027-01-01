@@ -6,7 +6,7 @@ export interface FlowLab {
   entries?: any[];
   /** an entry's line in the list of indicators */
   line?: (id: string) => string;
-  /** its definition, from the one every Flow indicator gets */
-  def?: (row: any, base: any) => any;
+  /** its definition, from the one every Flow indicator gets; `word`: what the chart's candles are, "days", "weeks" or "months" (a setting in days counts them) */
+  def?: (row: any, base: any, word?: string) => any;
 }
 export const flowLab: FlowLab = {};

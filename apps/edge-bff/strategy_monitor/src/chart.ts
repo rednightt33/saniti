@@ -1,7 +1,7 @@
 /* The chart of a setup or a trade: candles over one pane per condition that has a scale of its own, one date axis (CHART_INTERACTIONS C7). Every gesture is
    shared/chart-zoom.ts's (wheel, drag, throw, axis stretch, Ctrl box, glide: C1-C5, C15); the reset is Pattern Scan's (right-click, Alt+R, 0).
    Taken from the agreed mockup (verification/strategy_monitor/mockup/v4/chart.ts); the candles lie on a grid of 5 minutes, so an index is a time. */
-import { atRest, axHover, dateZoom, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, dateZoom, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomShift, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { fontsNow, heightAt, laid, widest, type Laid } from '../../shared/steady-line.ts';
 import { day, hhmm, stamp } from './model.ts';
 import type { Nn } from './types.ts';
@@ -58,7 +58,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
     for (const m of V.marks.filter(q => q.pane < 0)) { const x = X(m.i), y = Y(m.v) + (m.below ? 18 : -18); if (x > L && x < R) { over += num(x, y, m.n, m.c); if (m.text) over += `<text class="mkt" x="${f(x + 12)}" y="${f(y + 3.5)}">${esc(m.text)}</text>` } }
     // the levels: a dashed line and a badge at the right; out of view it waits at the edge
     const bd2: { y: number; l: Level; out: number }[] = []; if (!hid.has('levels')) for (const l of V.levels) { const y = Y(l.v), out = y < T ? -1 : y > pb ? 1 : 0; if (!out) c += `<line x1="${f(l.from !== undefined ? Math.max(L, X(l.from)) : L)}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${l.c}" stroke-width="1.2" stroke-dasharray="${l.dash ?? '5 4'}"/>`; bd2.push({ y: out < 0 ? T + 11 : out > 0 ? pb - 11 : y, l, out }) }
-    bd2.sort((a, q) => a.y - q.y); for (let i = 1; i < bd2.length; i++) if (bd2[i].y - bd2[i - 1].y < 20) bd2[i].y = bd2[i - 1].y + 20; for (let i = bd2.length - 1; i >= 0; i--) { const m = i === bd2.length - 1 ? pb - 10 : bd2[i + 1].y - 20; if (bd2[i].y > m) bd2[i].y = m }
+    bd2.sort((a, q) => a.out - q.out || a.y - q.y || q.l.v - a.l.v); /* one past the edge stands beyond every one in sight, however low the pane is */ for (let i = 1; i < bd2.length; i++) if (bd2[i].y - bd2[i - 1].y < 20) bd2[i].y = bd2[i - 1].y + 20; for (let i = bd2.length - 1; i >= 0; i--) { const m = i === bd2.length - 1 ? pb - 10 : bd2[i + 1].y - 20; if (bd2[i].y > m) bd2[i].y = m }
     for (const q of bd2) { const tx = `${q.l.lab} ${price(q.l.v, V.dec)}${q.out < 0 ? ' ↑' : q.out > 0 ? ' ↓' : ''}`, w = Math.round(tx.length * 6.1 + 14); over += `<g class="bdg${q.l.c === INK ? ' ink' : ''}"><rect x="${R - 2 - w}" y="${f(q.y - 9)}" width="${w}" height="18" rx="4" ${q.l.c === INK ? '' : `fill="${q.l.c}"`}/><text x="${R - 2 - w / 2}" y="${f(q.y + 3.6)}" text-anchor="middle">${esc(tx)}</text></g>` }
     { const y = Y(b.c[now]); if (y > T && y < pb) over += `<line x1="${L}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="var(--text-3)" stroke-dasharray="1 3"/><g class="bdg ink"><rect x="8" y="${f(y - 8)}" width="${L - 11}" height="16" rx="3"/><text x="${8 + (L - 11) / 2}" y="${f(y + 3.6)}" text-anchor="middle">${price(b.c[now], V.dec)}</text></g>` }
     // the panes
@@ -100,9 +100,11 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   }
   const atHome = () => Math.abs(z.x0 - V!.home[0]) < .01 && Math.abs(z.x1 - V!.home[1]) < .01;
   const F = (): DWin => ({ x0: LEFT, x1: V!.now + RIGHT, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
-  function bind() {
-    dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { last: V!.now, keep: 3 }, autoY: () => yAuto,
-      home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && atHome(), toDefault: () => { yAuto = true; return { ...z, ...homeX() } },
+  /** once: bound again with every state that comes, a drag, a stretch or a box under way lost its beginning (ERRORS M1940; board/chart.ts does the same) */
+  let bound = false; function bind() {
+    if (bound) { zoomSync(host); return } bound = true;
+    dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: LEAST }, reset: '', resetControl: false, openRight: { get last() { return V!.now }, keep: 3 }, autoY: () => yAuto,
+      home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && atHome(), toDefault: () => { yAuto = true; return { ...z, ...homeX() } }, byHand: () => { if (yAuto) Object.assign(z, ext([lo, hi])); yAuto = false },
       paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host);
   }
   let press: { x: number; y: number; ax: boolean } | null = null;
@@ -118,11 +120,11 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   host.addEventListener('keydown', e => { if (!V || e.ctrlKey || e.metaKey || e.altKey) return; const sp = z.x1 - z.x0, m = (z.x0 + z.x1) / 2; if (e.key === '0') { zoomReset(host); return } if (e.key === 'Escape') { held = null; paint(); return }
     if (['ArrowLeft', 'ArrowRight', '+', '=', '-'].includes(e.key)) viewStop(host); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.max(LEFT, Math.min(V.now - 3, z.x0 + d)); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=' || e.key === '-') { const f0 = F(), w = Math.max(LEAST, Math.min(f0.x1 - f0.x0, e.key === '-' ? sp * 1.3 : sp / 1.3)); z.x0 = Math.max(f0.x0, Math.min(f0.x1 - w, m - w / 2)); z.x1 = z.x0 + w } else return; e.preventDefault(); paint() });
   new ResizeObserver(() => { if (V) { paint(); zoomSync(host) } }).observe(host);
-  return { show(v: View) { const was = V, keep = !!was && was.id === v.id, moved = keep && was!.bars.t[0] !== v.bars.t[0] ? (was!.bars.t[0] - v.bars.t[0]) / STEP : 0, home = keep && yAuto && atHome(); V = v;
+  return { show(v: View) { const was = V, keep = !!was && was.id === v.id, moved = keep && was!.bars.t[0] !== v.bars.t[0] ? (was!.bars.t[0] - v.bars.t[0]) / STEP : 0, home = keep && yAuto && atHome(); if (!keep) viewStop(host); V = v;
     // the prices' own width on the left: 0.00001380 needs more than 61.25
     let top = 0; for (const h of v.bars.h) if (h > top) top = h; Lw = Math.max(L0, Math.ceil(price(top, v.dec).length * 6.6 + 18));
     const wd = host.clientWidth - Lw - R0, end = v.end ?? v.now, rm = Math.min(152, wd * .46); v.home[1] = Math.max(v.home[1], end + (end - v.home[0]) * rm / (wd - rm));   // the newest candle stands clear of the level badges
-    held = keep && held !== null ? held + moved : null; if (keep) { z.x0 += moved; z.x1 += moved } if (!keep || home) { yAuto = true; fy = null; z = { x0: v.home[0], x1: v.home[1], y0: 0, y1: 1 }; geometry() } paint(); bind() },
+    held = keep && held !== null ? held + moved : null; if (keep && moved) { z.x0 += moved; z.x1 += moved; zoomShift(host, moved) } if (!keep || home) { yAuto = true; fy = null; z = { x0: v.home[0], x1: v.home[1], y0: 0, y1: 1 }; geometry() } paint(); bind() },
     /** the running candle's price: the last candle drawn again, nothing else */
     tick(c: { o: number; h: number; l: number; c: number }) { if (!V) return; const b = V.bars, i = V.now; if (b.c[i] === c.c && b.h[i] === c.h && b.l[i] === c.l) return; b.o[i] = c.o; b.h[i] = c.h; b.l[i] = c.l; b.c[i] = c.c; b.none[i] = 0; if (!viewMoving(host)) paint() },
     clear() { V = null; svg()?.remove(); ohlc.innerHTML = ''; kept = '' }, tf(k: number) { tf = k; paint() }, toggle(k: string, on: boolean) { if (on) hid.delete(k); else hid.add(k); fy = null; paint() }, hidden: () => hid };

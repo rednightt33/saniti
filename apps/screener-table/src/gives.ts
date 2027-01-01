@@ -3,12 +3,13 @@
    question means is the model's to judge. A word nobody here knows ("insider", "P/E", "dividen") leaves the answer as it is, and nothing near takes its place (EXEC UD1060). No indicator is named here: whose figure it is, and how it is held against its own past, are read off the catalog. */
 import { plainWords, wordsIn } from './marks.ts';
 import { isBare } from './no-figure.ts';
+import { CLIENT_WORDS, HABIT, TYPE_WORDS } from './said-in.ts';
 import { Refused, type Screener } from './screen.ts';
 import type { SaidCond } from './chat.ts';
 
 type Cat = { indicators: any[]; missing?: [string, string][] };
 /** who may be named in a question, and the choice of the catalog that is it */
-export const BUYERS: [RegExp, RegExp][] = [[/\b(?:asing(?:nya)?|foreign(?:ers?)?)\b/i, /^Foreign/], [/\b(?:domestik|lokal|domestic|local)\b/i, /^Domestic/], [/\b(?:institusi|insti|institutions?|institutional)\b/i, /^Institutions/], [/\b(?:ritel|retail|retel|indi)\b/i, /^Retail/], [/\bniche\b/i, /^Niche/], [/\bmixed\b/i, /^Mixed/]];
+export const BUYERS: [RegExp, RegExp][] = Object.entries({ ...CLIENT_WORDS, ...TYPE_WORDS }).map(([k, w]) => [new RegExp(`\\b(?:${w})\\b`, 'i'), new RegExp(`^${k}`)]);
 export const ONE = /^One broker/;
 /** the setting of an indicator that says whose figure it is, and its choice for this buyer */
 const choiceFor = (i: any, of: RegExp): [string, string] | null => { for (const p of i?.p ?? []) if (p.k !== 'clients' && p.k !== 'investor') { const o = p.o.find((o: any) => of.test(o.t)); if (o) return [p.k, o.t] } return null };
@@ -17,8 +18,7 @@ export const offers = (i: any, of: RegExp): boolean => !!i?.p.some((p: any) => p
 export const codesIn = (q: string, S: Screener): string[] => { const known = new Set(((S.table.file.meta as any).brokers ?? []).map((b: any) => b.code)); return [...new Set(q.match(/\b[A-Z]{2}\b/g) ?? [])].filter(x => known.has(x)) };
 export const buyersIn = (q: string, S: Screener): RegExp[] => [...BUYERS.filter(([w]) => w.test(q)).map(([, of]) => of), ...(codesIn(q, S).length ? [ONE] : [])];
 
-/** said of a figure that stands outside its own habit, whatever figure it is */
-export const HABIT = /\b(?:(?:tidak|tdk|gak|ga|nggak|enggak|ndak)\s?(?:biasa(?:nya)?|wajar|normal|lazim)|di ?luar (?:kebiasaan|biasanya|normal|kewajaran)|luar biasa|un?usu?al(?:ly)?|unsual|abnormal|anomali|anomaly|outliers?|aneh|janggal)\b/i;
+export { HABIT };
 const SOLD = /\b(?:jual(?:an|in)?|menjual|penjualan|dijual|buang|lepas|keluar|sell(?:s|ing)?|sold)\b/i;
 /** a question about how a figure was over time */
 const OVER = /\b(?:paling lama|be(?:r)?(?:turut|untun)(?:-turut)?|terendah|tertinggi|terpanjang|terlama|rata-?\s?rata|berapa kali|seberapa sering|paling sering|korelasi|mirip|dibanding(?:kan)?|minggu lalu|bulan lalu|ihsg|streak|longest|lowest|highest|how often|average|correlat\w+)\b/i;

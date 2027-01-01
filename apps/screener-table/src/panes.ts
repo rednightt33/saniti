@@ -25,12 +25,14 @@ import { drawnAs } from './states.ts';
 import { LONG } from './sums.ts';
 import { headOf, titleOf } from './words.ts';
 
-/** panes under the candles; figures one chart is told with: more are a table's; candles of a day its broker figures reach back over */
-export const MOST_PANES = 3, MOST_DRAWN = 6, DAYS_BACK = 125;
+/** panes under the candles; figures one chart is told with: more are a table's; candles of a day its broker figures reach back over. Of what brokers, foreigners and trades did one pane at most (the user 2026-12-31: "maksimal satu saja. Lebih dari satu, sudah pakai table") */
+export const FLOW_PANES = 1, MOST_PANES = 3, MOST_DRAWN = 6, DAYS_BACK = 125;
 /** a line: how it is drawn, and its values on the candles shown. `by`: green and red by the side of the candle, of nothing, or of the price it stands on; `up`: of marks, which way they point */
 export interface Line { n: string; r: 'line' | 'bar' | 'dots' | 'marks'; v: (number | null)[]; by?: 'candle' | 'zero' | 'price'; up?: 0 | 1 }
 export interface Pane { /** which of the figures asked it is: its chip has the same colour */ k: number; /** the indicator */ i: string; n: string; s: string; tf: string; u: string; lines: Line[]; guides?: number[]; /** the first and the last line hold a band */ band?: 1; /** the last day it has a figure of, where that is before the candles' */ to?: string }
-export interface Drawing { t: string; name: string; tf: string; d: string[]; o: number[]; h: number[]; l: number[]; c: number[]; over: Pane[]; panes: Pane[]; levels?: Level[]; /** figures told and not drawn, for a chart takes three panes */ left?: string[]; /** those with no figure on any candle shown */ blank?: string[] }
+/** days brought out on the chart (remarks.ts): `n`, the number it carries; `key`, the row of the answer's table it is */
+export interface Mark { n: number; key: string; from: string; to: string }
+export interface Drawing { /** the days marked, and where they were asked for the remark of each, as HTML */ marks?: Mark[]; remarks?: { id: string[]; en: string[] }; t: string; name: string; tf: string; d: string[]; o: number[]; h: number[]; l: number[]; c: number[]; over: Pane[]; panes: Pane[]; levels?: Level[]; /** figures told and not drawn, for a chart takes three panes */ left?: string[]; /** those with no figure on any candle shown */ blank?: string[] }
 
 type Out = { k: string; label: string; r: string; vis: boolean; marker?: { shape?: string; position?: string } };
 type Entry = { id: string; key: string; name: string; short: string; zone: 'overlay' | 'panel' | 'volume'; outs: Out[]; guides: number[]; fill: string | null; params: { k: string; def: unknown }[] };
@@ -38,12 +40,12 @@ const REG = new Map((IND as unknown as Entry[]).map(r => [r.id, r])), FLOWS = ne
 /** the series a condition reads on the days' candles, where it is one a chart can be read by; none of a pattern, of several timeframes at once or of what a figure is against its past */
 export function seriesOf(S: Screener, c: Cond): SeriesDef | null { if (S.parted(c)) return null; const i = S.ind(c.i), own = i.f.some(f => f.k === c.f) ? seriesAt(c, S) : undefined, def = own && c.x ? exactly(i, c.p, c.x, p => seriesAt({ ...c, p }, S)) : own; return def && def.kind !== 'past' && (def.group === 'tech' || def.group === 'flow' || def.group === 'trade') ? def : null }
 const walk = (o: any, see: (x: any) => void): void => { if (!o || typeof o !== 'object') return; if (o.kind) see(o); Object.values(o).forEach(x => walk(x, see)) };
-export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] }; def: SeriesDef; /** the registry's indicator it is a figure of */ reg?: Entry; params?: Record<string, unknown>; /** which of its outputs the figure is read from: some are not drawn in the Terminal, a last peak for example */ output?: string; volume?: number }
+export interface Read { c: Cond; ind: Ind & { h: string; s?: string; f: any[] }; def: SeriesDef; /** the registry's indicator it is a figure of */ reg?: Entry; params?: Record<string, unknown>; /** which of its outputs the figure is read from: some are not drawn in the Terminal, a last peak for example */ output?: string; volume?: number; /** by whose clients, or of several brokers as one: the files of a stock have it not in one series, the sums of net buying have it by the day, as the answer beside the chart does (ERRORS M1953) */ sums?: true }
 
 /** how a figure can be drawn, or null: what is one number of today (a market cap), of a stretch between two days, of several timeframes at once, or of another page has no days to draw */
 export function drawable(S: Screener, c: Cond): Read | null {
-  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past || c.br?.includes('+') || S.parted(c)) return null; const own = c.as && seriesOf(S, c), def = c.as ? own && drawnAs(own, c.i, c.as) : c.x ? seriesOf(S, c) : defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
-  if (def.group !== 'tech') return daily && S.one ? { c, ind, def } : null; if (!daily && c.i in allSeries().day) return null; let reg: Entry | undefined, params: Record<string, unknown> | undefined, output = '', volume = 0, index = false; const frame = framed(S, def, c.tf); if (!frame) return null;
+  const ind = S.ind(c.i) as Read['ind'], daily = c.tf === DAY; if (c.with || c.dates || c.sh || c.place || c.past) return null; const sums = S.parted(c) || !!c.br?.includes('+'); if (sums && !(daily && S.bars && S.summed(c))) return null; const own = c.as && seriesOf(S, c), def = c.as ? own && drawnAs(own, c.i, c.as) : c.x ? seriesOf(S, c) : defOf(S.baseKey(c)); if (!def || def.kind !== 'num' && def.kind !== 'line' || def.group === 'mtf') return null;
+  if (def.group !== 'tech') return sums ? { c, ind, def, sums } : daily && S.one ? { c, ind, def } : null; if (!daily && c.i in allSeries().day) return null; let reg: Entry | undefined, params: Record<string, unknown> | undefined, output = '', volume = 0, index = false; const frame = framed(S, def, c.tf); if (!frame) return null;
   walk(def.kind === 'line' ? [frame.lhs, frame.rhs] : frame.ref, x => { if (x.kind === 'indicator' && !reg) { reg = REG.get(x.indicator); params = x.params ?? {}; output = x.output } if (x.kind === 'price' && x.field === 'volume') volume ||= 20; if (x.fn === 'vs_index') index = true });
   if (index && !daily && !(c.tf in LONG)) return null; if (reg && readsTimeframes(reg.key, params as any).length) return null; if (!(c.tf in LONG) && !daily && !S.one) return null; if (daily || c.tf in LONG ? !S.bars : !S.frames[c.tf]) return null;
   return { c, ind, def, ...(reg ? { reg, params, output } : volume ? { volume } : {}) };
@@ -66,17 +68,18 @@ export const depth = (def: SeriesDef): number => { const own = ownRef(def); if (
 
 /** what it takes to draw them: the stock's candles of their timeframe, and its broker files where one of them is read from those */
 export async function fetchFor(S: Screener, t: string, rs: readonly Read[], tf: string, back = DAYS_BACK): Promise<{ bars: TickerBars; traded: Traded | null }> {
-  const flow = rs.filter(r => r.def.group !== 'tech'), day = S.bars!.bars(t, undefined, true), short = tf !== DAY && !(tf in LONG);
+  const flow = rs.filter(r => r.def.group !== 'tech' && !r.sums), day = S.bars!.bars(t, undefined, true), short = tf !== DAY && !(tf in LONG);
   const [bars, traded] = await Promise.all([short ? S.one!.candles(t, tf, S.frames[tf].window) : tf === DAY ? day : longer(day, LONG[tf].every), flow.length ? S.one!.brokers(t, back + Math.max(...flow.map(r => depth(r.def))) + 1, flow.some(r => r.def.group === 'trade')) : null]); return { bars, traded };
 }
 
 /** the series of a figure on every candle, by the reader the table's figures are read with; of a line its two sides */
 function readerOf(S: Screener, r: Read, tf: string, bars: TickerBars, traded: Traded | null): { num?: ArrayLike<unknown>; sides?: [ArrayLike<unknown>, ArrayLike<unknown>] } {
+  if (r.sums) { const m = S.sumsByDay(r.c), k = S.at(bars.ticker); return { num: bars.dates.map(d => m.of(k, d)) } }
   const b = boundOn(S, r.def, tf, traded); if (!b) return {}; const flow = r.def.group !== 'tech', R = traded?.rows, T = traded?.trade, rows = flow && R ? r.c.br ? oneBroker(R as any, r.c.br) : R as any : undefined;
   const rd = reader({ bars, rows: () => rows, flow: { first: R?.dates[0] ?? null, last: R?.dates.at(-1) ?? null, classification: S.classes(), ...(T?.dates.length ? { trade: () => T, tradeWindow: { first: T.dates[0], last: T.dates.at(-1) } } : {}) } as any }, () => rows, false); return b.num ? { num: rd.full(b.num) as any } : b.above && 'r' in b.above[0] && 'r' in b.above[1] ? { sides: [rd.full((b.above[0] as any).r) as any, rd.full((b.above[1] as any).r) as any] } : {};
 }
 /** the days a broker figure is whole from: before the files read reach far enough back it is of fewer days than it says */
-const wholeFrom = (r: Read, traded: Traded | null): string => { if (r.def.group === 'tech') return ''; const D = r.def.group === 'trade' ? traded?.trade?.dates : traded?.rows.dates; return D?.[Math.min(D.length - 1, depth(r.def))] ?? '9' };
+const wholeFrom = (r: Read, traded: Traded | null): string => { if (r.def.group === 'tech' || r.sums) return ''; const D = r.def.group === 'trade' ? traded?.trade?.dates : traded?.rows.dates; return D?.[Math.min(D.length - 1, depth(r.def))] ?? '9' };
 /** a number of one stock on every candle there is, in its own unit; null where it is no series of a chart */
 export async function valuesOf(S: Screener, t: string, c: Cond): Promise<{ d: readonly string[]; v: (number | null)[] } | null> {
   const r = drawable(S, c); if (!r || r.def.kind !== 'num') return null; const { bars, traded } = await fetchFor(S, t, [r], c.tf, 250 /* a year: the days picked may lie further back than a card's chart */), num = readerOf(S, r, c.tf, bars, traded).num; if (!num) return null; const scale = scaleOf(unitOf(r.ind, r.ind.f.find(f => f.k === c.f)!, c.p)), first = wholeFrom(r, traded);
@@ -84,12 +87,12 @@ export async function valuesOf(S: Screener, t: string, c: Cond): Promise<{ d: re
 }
 
 /** The chart of these figures, or why there is none. `levels`: with its support and resistance on the candles */
-export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, bars: TickerBars, traded: Traded | null, levels = false): { drawing: Drawing | null; bare?: string } {
-  const x = oneOf(S, t), lv = levels ? levelsOf(S, x, tf).filter(l => l.k === 'res' || l.k === 'sup') : [], { chart, bare } = chartOf(S, x, lv.map(l => [l.v, l.k === 'res' ? 'h' : 'l'] as const), tf, bars); if (!chart) return { drawing: null, bare };
-  const N = bars.dates.length, n = chart.d.length, from = N - n, B = bars.bars as any, cut = (xs: ArrayLike<unknown> | undefined, scale = 1): (number | null)[] => Array.from({ length: n }, (_, k) => { const y = xs?.[from + k]; return typeof y === 'number' ? six(y / scale) : null }), over: Pane[] = [], panes: Pane[] = [], left: string[] = [], blank: string[] = [], had = new Set<string>();
+export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, bars: TickerBars, traded: Traded | null, levels = false, /** a day it has to reach back to */ since?: string): { drawing: Drawing | null; bare?: string } {
+  const x = oneOf(S, t), lv = levels ? levelsOf(S, x, tf).filter(l => l.k === 'res' || l.k === 'sup') : [], { chart, bare } = chartOf(S, x, lv.map(l => [l.v, l.k === 'res' ? 'h' : 'l'] as const), tf, bars, since); if (!chart) return { drawing: null, bare };
+  const N = bars.dates.length, n = chart.d.length, from = N - n, B = bars.bars as any, cut = (xs: ArrayLike<unknown> | undefined, scale = 1): (number | null)[] => Array.from({ length: n }, (_, k) => { const y = xs?.[from + k]; return typeof y === 'number' ? six(y / scale) : null }), over: Pane[] = [], panes: Pane[] = [], left: string[] = [], blank: string[] = [], had = new Set<string>(), flows = new Set<Pane>();
   const own = (r: Read) => readerOf(S, r, tf, bars, traded);
   for (const r of rs) {
-    const { c, ind, def, reg } = r, h = headOf(c, ind), one = plainOf(c, ind, true), id = reg ? `${reg.id} ${JSON.stringify(r.params)}${reg.outs.some(o => o.k === r.output && o.vis) ? '' : r.output}` : r.volume ? 'volume' : S.baseKey(c) + c.br; if (had.has(id)) continue; had.add(id); let p: Pane; const k = Number(c.id.slice(1)) - 1 || 0;
+    const { c, ind, def, reg } = r, h = headOf(c, ind), one = plainOf(c, ind, true), id = reg ? `${reg.id} ${JSON.stringify(r.params)}${reg.outs.some(o => o.k === r.output && o.vis) ? '' : r.output}` : r.volume ? 'volume' : S.baseKey(c) + c.br + (r.sums ? JSON.stringify(c.p) : ''); if (had.has(id)) continue; had.add(id); let p: Pane; const k = Number(c.id.slice(1)) - 1 || 0;
     if (reg?.zone === 'volume' || r.volume) { const w = Number((r.params as any)?.length ?? r.volume ?? 20), ema = reg?.id === 'I36', V = B.V as (number | null)[], avg = calculate(BY_ID[ema ? 'I36' : 'I35'], B, resolveParams(BY_ID[ema ? 'I36' : 'I35'], { length: w }) as any) as any;
       p = { k, i: c.i, n: 'Volume', s: `shares, with its ${w}-${tf === DAY ? 'day' : 'candle'} average`, tf, u: '', lines: [{ n: 'Volume', r: 'bar', by: 'candle', v: cut(V) }, { n: `Average ${w}`, r: 'line', v: cut(Object.values(avg)[0] as any) }], guides: [0] } }
     else if (reg) { const E = BY_ID[reg.id], ps = resolveParams(E, r.params ?? {}) as any, out = calculate(E, B, ps) as any, on = reg.zone === 'overlay';
@@ -105,7 +108,7 @@ export function draw(S: Screener, t: string, rs: readonly Read[], tf: string, ba
       if (price0) { over.push({ k, i: c.i, n: ind.s ?? ind.h, s: h.sub, tf, u: 'Rp', lines: [{ n: ind.s ?? ind.h, r: 'line', v }] }); continue }
       const below = v.some(y => y !== null && y < 0), kind = flow ? FLOWS.get(c.i)?.params.find((q: any) => q.key === 'plot')?.default : 'line', bar = flow && kind !== 'line' && (below || unit.startsWith('Rp') || unit === 'days'); const at = v.findLastIndex(y => y !== null);
       p = { k, i: c.i, n: ind.f.length === 1 ? h.head : `${ind.s ?? ind.h}: ${h.head}`, s: [h.sub, unit && unit !== '%' && unit !== '×' ? unit : ''].filter(Boolean).join(', '), tf, u: unit, lines: [{ n: h.head, r: bar ? 'bar' : 'line', v, ...(bar && below ? { by: 'zero' as const } : {}) }], ...(below || bar ? { guides: [0] } : {}), ...(at < n - 1 ? { to: chart.d[at] } : {}) } }
-    if (panes.length < MOST_PANES) panes.push(p); else left.push(one);
+    if (panes.length < MOST_PANES && (def.group === 'tech' || panes.filter(y => flows.has(y)).length < FLOW_PANES)) { panes.push(p); if (def.group !== 'tech') flows.add(p) } else left.push(one);
   }
   if (!panes.length && !over.length) return { drawing: null }; return { drawing: { t, name: x.name, tf, d: chart.d, o: chart.o, h: chart.h, l: chart.l, c: chart.c, over, panes, ...(lv.length ? { levels: lv } : {}), ...(left.length ? { left } : {}), ...(blank.length ? { blank } : {}) } };
 }

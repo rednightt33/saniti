@@ -3,22 +3,22 @@
 import type { Reply } from './api.ts';
 import { tableM, type TableM } from './measure-words.ts';
 import { esc, face, svg } from './view.ts';
-/** what the page tells of single days: a condition only the table keeps, for its newest 21 (the calculator tells the others); here, for few answers are of it */
+/** what the page tells of single days: a condition only the table keeps, for its newest 21 (the calculator tells the others), and what a thing means; here, for few answers are of it */
 export { allDays, daysSentence, daysTable } from './view.ts';
 
 export type Measured = Extract<Reply, { kind: 'measure' }>; export type Part = Measured['parts'][number]; export type Choice = Part['menu'][number];
 /** rows seen before "Show all" */
 export const SEEN = 5;
 const DOWN = '<svg class="cv" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 5L6 7.5 8.5 5"/></svg>', TICK = svg('M3.5 8.5l3 3 6-7');
-export interface Look { logo: (t: string) => string | null; /** every row of its table is shown */ all?: boolean }
+export interface Look { logo: (t: string) => string | null; /** every row of its table is shown */ all?: boolean; /** the number a row carries on the chart above, by its key */ pins?: ReadonlyMap<string, number> }
 /** the parts of the question, each with what stands behind it */
 export const parts = (r: Pick<Measured, 'parts'>, logo: Look['logo']): string => `<div class="un"><span>Understood as</span>${r.parts.map((p, k) => { const t = p.b ? `<b>${esc(p.text)}</b>` : p.k === 'against' && p.t ? `against ${face(p.t, logo(p.t))}${esc(p.t)}` : `${p.t ? face(p.t, logo(p.t)) : ''}${esc(p.text)}`; return p.menu.length ? `<button type="button" class="uc prt" data-ms="part" data-k="${k}" aria-haspopup="menu" aria-expanded="false">${t}${DOWN}</button>` : `<span class="uc prt">${t}</span>` }).join('')}</div>`;
 /** its table: one line a row, equal gaps, the answer's row marked */
 export function table(m: TableM, o: Look, most = SEEN): string {
-  const xs = o.all ? m.rows : m.rows.slice(0, most); return `<div class="ms0"><div class="ms-w${o.all && m.rows.length > 12 ? ' tall' : ''}"><table class="ms"><thead><tr>${m.heads.map(h => `<th>${o.logo(h) || /^[A-Z]{4}$/.test(h) ? `<span class="ms-s">${face(h, o.logo(h))}<b>${esc(h)}</b></span>` : esc(h)}</th>`).join('')}</tr></thead><tbody>${xs.map(r => `<tr${r.hi ? ' class="hi"' : ''} data-key="${esc(r.key)}">${r.cells.map((c, k) => `<td${c.tone ? ` class="${c.tone}"` : ''}>${!k && r.t ? `<span class="ms-s">${face(r.t, o.logo(r.t))}<b>${esc(c.t)}</b></span>` : c.bar === undefined ? esc(c.t) : `<span class="ms-b"><u><i style="width:${Math.max(1.5, Math.round(1000 * c.bar) / 10)}%"></i></u>${esc(c.t)}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${m.rows.length > most ? `<div class="ms-f"><button type="button" class="btn sm" data-ms="rows" aria-expanded="${!!o.all}">${o.all ? 'Show less' : `Show all ${m.all}`}</button></div>` : ''}</div>`;
+  const xs = o.all ? m.rows : m.rows.slice(0, most); return `<div class="ms0"><div class="ms-w${o.all && m.rows.length > 12 ? ' tall' : ''}"><table class="ms"><thead><tr>${m.heads.map(h => `<th>${o.logo(h) || /^[A-Z]{4}$/.test(h) ? `<span class="ms-s">${face(h, o.logo(h))}<b>${esc(h)}</b></span>` : esc(h)}</th>`).join('')}</tr></thead><tbody>${xs.map(r => `<tr${r.hi ? ' class="hi"' : ''} data-key="${esc(r.key)}">${r.cells.map((c, k) => `<td${c.tone ? ` class="${c.tone}"` : ''}>${!k && o.pins ? `<i class="kp${o.pins.has(r.key) ? '' : ' no'}">${o.pins.get(r.key) ?? 0}</i>` : ''}${!k && r.t ? `<span class="ms-s">${face(r.t, o.logo(r.t))}<b>${esc(c.t)}</b></span>` : c.bar === undefined ? esc(c.t) : `<span class="ms-b"><u><i style="width:${Math.max(1.5, Math.round(1000 * c.bar) / 10)}%"></i></u>${esc(c.t)}</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${m.rows.length > most ? `<div class="ms-f"><button type="button" class="btn sm" data-ms="rows" aria-expanded="${!!o.all}">${o.all ? 'Show less' : `Show all ${m.all}`}</button></div>` : ''}</div>`;
 }
 /** what stands under the sentence */
-export function html(r: Measured, o: Look): string { const m = tableM(r.pack, r.names ?? [], o.all ? Infinity : SEEN), notes = [m?.note, ...r.notes].filter(Boolean); return `${parts(r, o.logo)}${m ? table(m, o) : ''}${notes.length ? `<div class="dt0">${notes.map(t => esc(t)).join(' ')}</div>` : ''}` }
+export function html(r: Measured, o0: Look): string { const D = r.beside, o = D?.marks && (D.marks.length > 1 || D.remarks) && !r.pack.moved ? { ...o0, pins: new Map(D.marks.map(q => [q.key, q.n])) } : o0, m = tableM(r.pack, r.names ?? [], o.all ? Infinity : SEEN), notes = [m?.note, ...r.notes].filter(Boolean); return `${parts(r, o.logo)}${m ? table(m, o) : ''}${notes.length ? `<div class="dt0">${notes.map(t => esc(t)).join(' ')}</div>` : ''}` }
 /** the columns stand apart by equal gaps, and the table fills its box: in a narrow one the bars give way first; one still too wide moves sideways */
 export function spread(e: ParentNode): void {
   for (const t of e.querySelectorAll<HTMLTableElement>('table.ms')) {

@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-31 — EXEC-STRATEGY-ENGINE: the figures of two strategies on the Setups table, and three reasons more for a signal that is not taken (the services that read them: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "Kalau memang benar, juga silahkan diperbaiki dan push ke beta alongside perbaikan di atas." (2026-12-31).
+- On orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back, then applied in one job (`b9b60fb9`, 16:02 UTC), read back.
+- **`20261231_160_edge_bff_strategy_figures_alone.sql`** (sha256 `9d3a7cba…`, ERRORS M1906): the past of `ai_163` "Pantulan funding" counted one trade a coin, as Paper trades it: ETH 45 trades and +1.62% a trade, BTC 25 and +1.08%, RAY 12 and +2.82%.
+- **`20261231_170_edge_bff_strategy_skip_reasons.sql`** (sha256 `dcaebb8c…`, ERRORS M1910, M1911, M1913): `edge_bff.strategy_trades.skipped_for` also takes `coin_held`, `taken_back` and `no_price`.
+- **`20261231_180_edge_bff_strategy_figures_ray.sql`** (sha256 `fc3db82c…`, ERRORS M1919): the sums of `ai_457` "Long terjebak" on RAY, which were not stored; its 20 trades are the same.
+- Read back: all 15 coins of the table have their sums and meet the owner's figures; the four stored trades unchanged.
+- **Rollback:** the first lines of each migration.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2026-12-31 — EXEC-STRATEGY-ENGINE UD1120: the AI traders' strategies of the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** "Ok" (2026-12-31), taken as the answer to "Boleh saya pasang ketiganya ke beta sekarang?" after two questions of theirs (how the system works, what it costs).

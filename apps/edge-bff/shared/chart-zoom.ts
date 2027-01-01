@@ -316,6 +316,10 @@ interface FingerBind {
   at(e: PointerEvent): [number, number] | null;
   /** what a slide that begins here does: moves the view, or stretches the dates (on their axis); null: there is nothing to move, so the crosshair goes with the finger */
   slide(mx: number, my: number): string | null;
+  /** the value axis here, which a finger that goes up or down stretches as the mouse does (C4; the user 2026-12-31: "chart lainnya samakan juga"); null elsewhere */
+  axis(mx: number, my: number): string | null;
+  /** a finger begins to stretch a value axis */
+  byHand?(): void;
   /** the crosshair here; false: outside of the plot, and it is gone. `held`: a finger that has it takes it to the edge of the plot and no farther */
   read(mx: number, my: number, held?: boolean): boolean;
   leave(): void;
@@ -324,29 +328,32 @@ interface FingerBind {
 }
 type Finger = { x: number; y: number };
 /** a gesture under way, kept on the host: a chart drawn again in the middle of it binds anew and goes on */
-interface Fingers extends Track { o: FingerBind; on: Map<number, Finger>; how: 'wait' | 'read' | 'pinch' | 'none' | 'move'; as: string; x: number; y: number; from: [number, number]; far: number; calm: boolean; held: number }
+interface Fingers extends Track { o: FingerBind; on: Map<number, Finger>; how: 'wait' | 'read' | 'pinch' | 'none' | 'move'; as: string; /** the value axis the finger was laid on */ ax: string | null; /** the last tap on an axis */ axTap: number; x: number; y: number; from: [number, number]; far: number; calm: boolean; held: number }
 const inside = (p: Plot, mx: number, my: number): [number, number] => [Math.max(p.L, Math.min(p.R, mx)), Math.max(p.T, Math.min(p.B, my))];
 /** the last tap in a plot, on the screen. What it also chooses (a line, a dot, a day, a broker) draws the chart again, in the same box or in a new one, and the crosshair comes back where it was tapped */
 let TAP = { at: -Infinity, x: 0, y: 0 };
 const tappedHere = (host: Host) => { if (performance.now() - TAP.at < 800) requestAnimationFrame(() => { const s = host.__fingers, p = s && host.isConnected && host.contains(document.elementFromPoint(TAP.x, TAP.y)) && s.o.at({ clientX: TAP.x, clientY: TAP.y } as PointerEvent); if (p) s.o.read(...p) }) };
 /** px a finger goes before it is a slide; ms it rests before a slide reads instead (the Terminal's main chart: lightweight-charts' own long tap) */
-const SLIDE = 6, HELD_MS = 240;
+const SLIDE = 6, HELD_MS = 240, TAPS_MS = 320;
 /** as on the Terminal's main chart: one finger sideways moves the view and a quick one lets it glide on, two zoom it between them, a tap shows the crosshair and keeps it, and a finger that rests a moment first takes
-    the crosshair along instead. Up and down is the page's scroll, always (`touch-action`), and so is what the browser takes for one */
+    the crosshair along instead. Up and down in the plot is the page's scroll, always (`touch-action`), and so is what the browser takes for one; on a value axis it
+    stretches the axis, and two taps on an axis give it back (what a double-click does there, the chart's own part of it included) */
 function fingers(host: Host, o: FingerBind): void {
-  host.style.touchAction = 'pan-y'; const s: Fingers = host.__fingers ||= { o, on: new Map(), how: 'none', as: '', x: 0, y: 0, from: [0, 0], far: 1, calm: false, held: 0 }; s.o = o; if (host.__fingersOn) return; host.__fingersOn = true; tappedHere(host);
+  host.style.touchAction = 'pan-y'; const s: Fingers = host.__fingers ||= { o, on: new Map(), how: 'none', as: '', ax: null, axTap: -Infinity, x: 0, y: 0, from: [0, 0], far: 1, calm: false, held: 0 }; s.o = o; if (host.__fingersOn) return; host.__fingersOn = true; tappedHere(host);
   const two = () => { const [a, b] = [...s.on.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) } };
   const starts = (how: Fingers['how'], as: string, x: number, y: number) => { s.how = how; s.as = as; s.x = x; s.y = y; s.lt = undefined; s.vx = s.vy = 0; s.o.leave(); s.o.begin(); host.dataset.drag = '1' };
   const rests = () => { if (!host.dataset.drag) return; delete host.dataset.drag; host.__noClick = true; setTimeout(() => { if (!s.on.size) host.__noClick = false }, 400); host.dispatchEvent(new Event('dragend', { bubbles: true })) };        // a short slide may still be told as a click
   const down = (e: PointerEvent) => {
-    if (isMouse(e)) return; clearTimeout(s.held); if (e.isPrimary) s.on.clear(); const p = s.o.at(e); if (!p || s.on.size > 1) return; glideStop(host); s.on.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (isMouse(e)) return; clearTimeout(s.held); if (e.isPrimary) s.on.clear(); const p = s.o.at(e); if (!p || s.on.size > 1) return; s.ax = s.on.size ? null : s.o.axis(...p); glideStop(host); s.on.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (s.on.size === 1) { s.how = 'wait'; s.calm = false; s.x = e.clientX; s.y = e.clientY; s.from = p; s.held = window.setTimeout(() => { if (s.how === 'wait' && s.o.read(...s.from)) s.how = 'read' }, HELD_MS); return }
     const c = two(), q = s.o.at({ clientX: c.x, clientY: c.y } as PointerEvent); if (!q) return; s.from = q; s.far = c.d; s.calm = true; starts('pinch', '', c.x, c.y); try { for (const id of s.on.keys()) host.setPointerCapture(id) } catch { /* a finger is gone */ }
   };
   const move = (e: PointerEvent) => {
     const f = s.on.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY;
     if (s.how === 'wait') {
-      const dx = f.x - s.x, dy = f.y - s.y; if (Math.hypot(dx, dy) < SLIDE) return; clearTimeout(s.held); if (Math.abs(dy) > Math.abs(dx)) { s.how = 'none'; return }        // the page's scroll: the browser takes it from here
+      const dx = f.x - s.x, dy = f.y - s.y; if (Math.hypot(dx, dy) < SLIDE) return; clearTimeout(s.held);
+      if (s.ax && Math.abs(dy) >= Math.abs(dx)) { try { host.setPointerCapture(e.pointerId) } catch { /* the finger is gone */ } s.o.byHand?.(); starts('move', s.ax, f.x, f.y); return }
+      if (Math.abs(dy) > Math.abs(dx)) { s.how = 'none'; return }        // the page's scroll: the browser takes it from here
       const as = s.o.slide(...s.from); try { host.setPointerCapture(e.pointerId) } catch { /* the finger is gone */ }
       if (as === null) s.how = 'read'; else starts('move', as, f.x, f.y);
     }
@@ -355,10 +362,16 @@ function fingers(host: Host, o: FingerBind): void {
   const up = (e: PointerEvent) => {
     if (!s.on.delete(e.pointerId)) return; clearTimeout(s.held); const was = s.how, off = e.type !== 'pointerup';
     if (was === 'pinch' && s.on.size === 1) { const [f] = s.on.values(); starts('move', s.o.slide(...s.from) ?? '', f.x, f.y); return }        // one finger lifted: the other goes on
-    s.how = 'none'; if (!off && Math.hypot(e.clientX - s.x, e.clientY - s.y) < SLIDE && (was === 'wait' || was === 'read')) { TAP = { at: performance.now(), x: s.x, y: s.y }; s.o.read(...s.from) }
+    s.how = 'none'; if (!off && Math.hypot(e.clientX - s.x, e.clientY - s.y) < SLIDE && (was === 'wait' || was === 'read')) { TAP = { at: performance.now(), x: s.x, y: s.y }; s.o.read(...s.from);
+      if (host.__onAxis?.(e)) { const t = performance.now(), twice = t - s.axTap < TAPS_MS; s.axTap = twice ? -Infinity : t; if (twice) host.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY })) } }
     if (was === 'move' && !off && !s.calm && thrown(s)) glideThrow(host, s.as === 'pan' ? s.vx || 0 : 0, s.as === 'pan' ? s.vy || 0 : 0); if (was === 'move' || was === 'pinch') rests();
   };
   host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  /* along a value axis: the browser is told at every move that it is no scroll, before it takes the finger away. Told from the very element the finger was laid on: the chart
+     is drawn again at each move, that element is then in no document any more, and its touches reach nobody above it */
+  const mine = (e: TouchEvent) => { const t = e.touches[0]; if (s.ax && e.cancelable && e.touches.length === 1 && (s.how === 'move' || s.how === 'wait' && Math.abs(t.clientY - s.y) >= Math.abs(t.clientX - s.x))) e.preventDefault() };
+  host.addEventListener('touchstart', e => { const at = e.target; if (s.ax && at && !(at as any).__axis) { (at as any).__axis = true; at.addEventListener('touchmove', mine as EventListener, { passive: false }) } }, { passive: true });
+  host.addEventListener('touchmove', () => {}, { passive: false });      // so that a touch here waits for an answer at all
   host.addEventListener('click', () => tappedHere(host));
 }
 
@@ -490,14 +503,16 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     if (zn !== 'plot' || atHome()) return;
     drag = { mode: 'pan', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave();
   };
+  /** the window `W` with one axis stretched around its middle: down widens the values, left the other axis (C4) */
+  const stretch = (W: Win, a: string, dx: number, dy: number) => { const y = a === 'y', [w0, w1, f0, f1, h0, h1] = y ? [W.y0, W.y1, F.y0, F.y1, H.y0, H.y1] : [W.x0, W.x1, F.x0, F.x1, H.x0, H.x1];
+    const c = (w0 + w1) / 2, ns = Math.max((h1 - h0) * 0.03, Math.min(f1 - f0, (w1 - w0) * Math.exp((y ? dy : -dx) / 120))); if (y) setWin(W.x0, W.x1, c - ns / 2, c + ns / 2); else setWin(c - ns / 2, c + ns / 2, W.y0, W.y1) };
   host.onpointermove = e => {
     if (!drag || !isMouse(e)) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
     if (!drag.moved) { drag.moved = true; host.dataset.drag = '1'; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
     const V = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T;
     if (drag.mode === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); cursorOf(host, 'crosshair'); return }
-    if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max((H.y1 - H.y0) * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); cursorOf(host, 'ns-resize'); return }
-    if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max((H.x1 - H.x0) * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); cursorOf(host, 'ew-resize'); return }
+    if (drag.mode === 'y' || drag.mode === 'x') { stretch(V, drag.mode, dx, dy); cursorOf(host, drag.mode === 'y' ? 'ns-resize' : 'ew-resize'); return }
     const shx = -(dx / iw) * (V.x1 - V.x0), shy = (dy / ih) * (V.y1 - V.y0);
     track(drag, e.clientX, e.clientY);
     setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); cursorOf(host, 'grabbing');
@@ -519,7 +534,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     if (zn === 'y') goTo({ x0: b.x0, x1: b.x1, y0: H.y0, y1: H.y1 }); else if (zn === 'x') goTo({ x0: H.x0, x1: H.x1, y0: b.y0, y1: b.y1 }) };
   let V0: Win = { ...z }; const shift = (w: Win, dx: number, dy: number) => { const p = o.plot(), sx = -(dx / (p.R - p.L)) * (w.x1 - w.x0), sy = (dy / (p.B - p.T)) * (w.y1 - w.y0); setWin(w.x0 + sx, w.x1 + sx, w.y0 + sy, w.y1 + sy) };
   fingers(host, {
-    at: e => { const sv = o.svg(); return sv ? at(sv, e) : null }, slide: (mx, my) => (zone(mx, my) === 'plot' && !atHome() ? 'pan' : null), read: (mx, my, held) => { const at = held ? inside(o.plot(), mx, my) : [mx, my] as const, on = zone(...at) === 'plot'; if (on) o.hover(...at); else o.leave(); return on }, leave: () => o.leave(), begin: () => { V0 = { ...z } }, move: (as, dx, dy) => { if (as) shift(V0, dx, dy) },
+    at: e => { const sv = o.svg(); return sv ? at(sv, e) : null }, slide: (mx, my) => { const zn = zone(mx, my); return zn === 'x' ? 'x' : zn === 'plot' && !atHome() ? 'pan' : null }, axis: (mx, my) => (zone(mx, my) === 'y' ? 'y' : null), read: (mx, my, held) => { const at = held ? inside(o.plot(), mx, my) : [mx, my] as const, on = zone(...at) === 'plot'; if (on) o.hover(...at); else o.leave(); return on }, leave: () => o.leave(), begin: () => { V0 = { ...z } }, move: (as, dx, dy) => { if (as === 'x' || as === 'y') stretch(V0, as, dx, dy); else if (as) shift(V0, dx, dy) },
     pinch: (f, mx, my, dx, dy) => { const p = o.plot(); shift(scatterWheel(V0, F, f, Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))), Math.max(0, Math.min(1, (my - p.T) / (p.B - p.T))), H), dx, dy) },
   });
   rs.onclick = e => { e.stopPropagation(); goTo({ ...H }) };
@@ -583,6 +598,8 @@ export interface DateBind {
       or a throw then changes the dates alone. A gesture carried the axis of its first frame along, so the axis read as
       stretched and the lines ran out of the plot (ERRORS M1021, KS-04) */
   autoY?(): boolean;
+  /** a finger begins to stretch a value axis: a chart that keeps an automatic axis of its own ends it here and holds the range drawn (what its own press of the mouse does) */
+  byHand?(): void;
   /** a Ctrl box chosen, before the view goes there: a chart whose value axis is told from the dates in view (or whose lines
       count from the view's first date) says the box's values in the new view's terms */
   boxed?(w: DWin): void;
@@ -722,8 +739,9 @@ export function dateZoom(host: Host, o: DateBind) {
     if (zn && zn !== 'plot') { const w = base() as DWin; set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number, w); glideTo(host, w as unknown as Wd) } };
   let V0: DWin | null = null; fingers(host, {
     at: e => { const sv = o.svg(); return sv && V() ? at(sv, e) : null }, slide: (mx, my) => { const zn = zone(mx, my); return zn === 'x' ? 'x' : zn === 'plot' && !full() ? 'pan' : null },
+    axis: (mx, my) => { const zn = zone(mx, my); return zn === 'y' || zn === 'r' ? zn : null }, byHand: () => o.byHand?.(),
     read: (mx, my, held) => { const at = held ? inside(o.plot(), mx, my) : [mx, my] as const; inPlot = zone(...at) === 'plot'; if (inPlot) o.hover(...at); else o.leave(); return inPlot }, leave: () => { inPlot = false; o.leave() }, begin: () => { const v = V(); V0 = v && { ...v.z } },
-    move: (as, dx, dy) => { const v = V(); if (!v || !V0 || !as) return; back(v, V0); if (as === 'x') zoomAx('x', Math.exp(-dx / 120), (V0.x0 + V0.x1) / 2, 0.5); else shift(v, V0, dx, dy); upd() },
+    move: (as, dx, dy) => { const v = V(); if (!v || !V0 || !as) return; back(v, V0); if (as === 'pan') shift(v, V0, dx, dy); else zoomAx(as as Ax, Math.exp((as === 'x' ? -dx : dy) / 120), ((g0(V0, as as Ax) as number) + (g1(V0, as as Ax) as number)) / 2, 0.5); upd() },
     /* as the wheel: the dates alone, and the one between the fingers stays between them */
     pinch: (f, mx, _my, dx) => { const v = V(); if (!v || !V0) return; back(v, V0); const p = o.plot(), of = (x: number) => Math.max(0, Math.min(1, (x - p.L) / (p.R - p.L))), [l0, l1] = lim(v, 'x'), n0 = sp(V0, 'x'), ns = Math.max(minSp(v, 'x'), Math.min(l1 - l0, n0 * f)), av = V0.x0 + n0 * of(mx), fr = of(mx + dx); set('x', av - ns * fr, av + ns * (1 - fr)); upd() },
   });
@@ -734,8 +752,11 @@ export function dateZoom(host: Host, o: DateBind) {
     const w = { ...v.z }; AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number, w) }); glideTo(host, w as unknown as Wd) };
   if (rs) rs.onclick = e => { e.stopPropagation(); resetNow() };
   (host as any).__zoomReset = resetNow;
+  (host as any).__zoomShift = (d: number) => { for (const w of [drag?.V, V0, gl.tgt, gl.from] as ({ x0?: number; x1?: number } | null | undefined)[]) if (w && w.x0 !== undefined && w.x1 !== undefined) { w.x0 += d; w.x1 += d } };
   sync();
 }
+/** the dates of a date chart got other places (its data begins `d` places later or earlier): a drag, a finger or a glide under way goes on from where it stands, not from the place it began at (ERRORS M1940) */
+export const zoomShift = (host: HTMLElement, d: number) => (host as any).__zoomShift?.(d);
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
 /** ends a glide where it is: a page's own keys start from the view that is drawn, as a press of the pointer does */
 export const viewStop = (host: HTMLElement) => glideStop(host);

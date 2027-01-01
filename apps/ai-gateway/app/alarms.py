@@ -112,6 +112,8 @@ class Entry(BaseModel):
     risks: dict[str, float] = Field({}, max_length=100, description='Another risk_pct for single coins, by ticker')
     one_at_a_time: Literal['strategy', 'coin'] | None = Field(None, description='Yours to choose. strategy: EDGE does not go in while a trade of this strategy is open on that coin; coin: while any trade of yours is. Such a signal is written down (held) and followed. None: it goes in each time the rule comes true anew, '
                                                                                 'so positions may stack: test it the same way')
+    # here for both forms: one took it in entry and the other refused it there (Claude 2, 7, 8 and 9, 2027-01-01)
+    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held, in hours; none: the longest in read_account, or that of the version before')
 
 
 class Enter(BaseModel):
@@ -125,7 +127,6 @@ class Enter(BaseModel):
 class Point(Entry):
     """One way of going in, exact enough to be counted: what the market looks like at that moment (conditions, setup), how it goes in, and the way out. Coins, risk and one_at_a_time are no part of it."""
     enter: Enter | None = Field(None, description='An order that waits. None: at the next candle')
-    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held; none: the longest in read_account')
 
 
 class Reading(BaseModel):
@@ -264,6 +265,12 @@ def changed(old, new):
 
 # what a test of a rule does not depend on: how much is risked, when its AI is called, whether a second position goes in beside one, on which coins it runs: a test tells each coin by itself, and one it was not tried on is told so
 BESIDE_THE_TEST = ('coins', 'risk_pct', 'risks', 'near_stop_pct', 'near_target_pct', 'one_at_a_time')
+# {coin: what it lacks} of every launched strategy (of one AI, or all: t NULL) with a coin that no longer meets the least figures by EDGE's newest count of its rule, also where that is the count of the version before with the same rule. A coin that was
+# never counted is not among them. Whatever changes a count is covered by it, whether an indicator was mended (ERRORS M1929), older data were revised, or the strategy became worse
+_RULE = "{0}.entry - ARRAY['" + "','".join(BESIDE_THE_TEST) + "']"
+HELD_BACK = f'''SELECT s.strategy_id, r.short FROM (SELECT DISTINCT ON (trader, name) * FROM ai_trader.strategy WHERE %(t)s::text IS NULL OR trader = %(t)s ORDER BY trader, name, version DESC) s JOIN ai_trader.account a USING (trader)
+    CROSS JOIN LATERAL (SELECT r.figures -> 'short' AS short FROM ai_trader.strategy v JOIN ai_trader.replay r USING (strategy_id) WHERE v.trader = s.trader AND v.name = s.name AND {_RULE.format("v")} = {_RULE.format("s")}
+        AND v.hold_hours IS NOT DISTINCT FROM s.hold_hours AND r.figures ? 'short' ORDER BY v.version DESC LIMIT 1) r WHERE s.launched AND s.status = 'active' AND a.must_prove AND r.short <> '{{}}'::jsonb'''
 
 
 def same_test(old, new):
@@ -474,13 +481,19 @@ def where(a):
     return f'{"every coin" if a["coins"] is None else ", ".join(t.split(":")[1] for t in a["coins"])}, {a["timeframe"]}'
 
 
-def on_said(on, coins):
-    """on which of its coins a launched strategy goes in, and on which its signals are only written down; `on` None: all of them"""
-    short = lambda ts: ', '.join(t.split(':')[1] for t in ts)      # noqa: E731
+def on_said(on, coins, held=None):
+    """on which of its coins a launched strategy goes in, and on which its signals are only written down; `on` None: all of them; `held`: {coin: what it lacks} of those held back"""
+    short, held = lambda ts: ', '.join(t.split(':')[1] for t in ts), {t: w for t, w in (held or {}).items() if t in (on or coins or held)}      # noqa: E731
+    back = f', HELD BACK on {"; ".join(f"{t.split(":")[1]} ({", ".join(w)})" for t, w in held.items())}: by EDGE\'s newest count the least figures are no longer met there, and its signals are only written down until they are' if held else ''
     if on is None:
-        return ''
+        return back
     left = [t for t in coins or [] if t not in on]
-    return f' on {short(on)}' + (f', NOT on {short(left)} (the least figures are not met: signals only written down)' if left else '' if coins else ' only')
+    return f' on {short(t for t in on if t not in held) or "no coin now"}' + (f', NOT on {short(left)} (the least figures are not met: signals only written down)' if left else '' if coins else ' only') + back
+
+
+def goes_on(s, held, every):
+    """the coins a launched strategy goes in on now, None: every one. `held`: those that are held back; `every`: all there are"""
+    return [t for t in s['launched_on'] or (s['entry'] or {}).get('coins') or every if t not in held] if held else s['launched_on']
 
 
 def for_worker(a, after=None):

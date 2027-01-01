@@ -3,7 +3,7 @@
 
    The candles and the contract are computed apart: a candle is there seconds after its close, its open interest and long/short ratio up to a minute later. */
 import { SourceGate } from '../../alert-worker/src/gate.ts';
-import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+import { COLUMNS, Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, HOUR, slice, STEP, TF_S, TIMEFRAMES, WINDOW_DAYS, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
@@ -15,10 +15,10 @@ import { compute, computing, yearBarsOf } from './compute.ts';
 import type { Input, Values } from './compute.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published, Reach } from './files.ts';
-import { join } from './live.ts';
+import { join, running } from './live.ts';
 import { pack, unpack } from './packed.ts';
 import type { Packed } from './packed.ts';
-import type { Contract5m, Live } from './live.ts';
+import type { Contract5m, Glance, Live, LiveRow, Running } from './live.ts';
 import { sig } from './read.ts';
 import type { Col } from './read.ts';
 import { comparedOf, ownPointAt } from './relative.ts';
@@ -26,19 +26,35 @@ import type { Point } from './relative.ts';
 import { became, beyond, change, CLOSES, trend, just, loaders, odd, readOne } from './sheet.ts';
 import type { Became, Loaders, Readings } from './sheet.ts';
 
-export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
+export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<Glance[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
 
 /** candles before the window, so that a formula's own start is long past: with 1,500 every value of BTC, HYPE and PEPE was that of the whole history (README "How much history") */
 export const WARM = 3000;
 export const keepOf = (tf: string) => windowOf(tf) + WARM;
 export const SETTLE = 1500;
-/** the most coins under the heap of the Dockerfile */
-export const MOST_COINS = 20;
+/** the most coins under the heap of the Dockerfile: with sixty rows of the Setups table on them it holds 200 of its 256 MB at 16 coins, 214 at 18 and 221 at 20, before an alarm is judged or a rule rehearsed (on the real files 2026-12-31,
+    verification/strategy_monitor/check_20261231/coins_memory.ts; ERRORS M1924). More of them: measure again, and a larger heap first */
+export const MOST_COINS = 16;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 /** a live row of the contract (live.ts contractRows): where its two late values stand, and how long they are waited for; SPOT_TRADED: what was traded on spot by the contract's own feed, null where that has no spot of the coin */
-const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, WAIT_S = 120;
+const OI = 6, ACCOUNTS = 7, SPOT = 4, SPOT_TRADED = 13, /** the feed asks once more, 130 s after a candle, for a reading that did not come (asset-derivative-feed FILL_AT): judged before that, a close was read on a figure that then changed (ERRORS M1896) */ READINGS_WAIT_S = 150;
+/** which figures of a row the feed gives with every 5 minutes, and what the others are counted from (terminal/src/data/derivativeRows.ts positions, trapped). No spot: a coin may stand without a spot trade for a while, and that is no feed that stopped; nor the
+    top traders' positions, which come a day later */
+const FED = new Set(['c', 'f', 'fu', 'oi', 'ls', 'fr', 'lo', 'sh', 'fv']), COUNTED = new Set(['xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']);
+/** the open of the newest 5 minutes of the coin's contract that have all of `figures` (compute.ts looksAt), in Redis-Assets, else in the published files: a feed that is gone altogether is as old as its last candle, never "none" (ERRORS M1936). null: the
+    contract never had them */
+export function contractRead(c: Coin | undefined, figures: readonly string[]): number | null {
+  const need = [...new Set(figures.flatMap(k => COUNTED.has(k) ? ['f', 'oi'] : FED.has(k) ? [k] : []))], at = need.map(k => (COLUMNS as readonly string[]).indexOf(k) + 1), l = c?.live?.rows ?? [];
+  for (let i = l.length - 1; i >= 0; i--) if (at.every(k => typeof l[i][k] === 'number')) return l[i][0];
+  let last: number | null = null; for (const f of c?.rows.get('5m')?.files ?? []) { const of = new Map(f.cols), t = of.get('t'), v = need.map(k => of.get(k)); if (t && v.every(x => x)) for (let i = t.length - 1; i >= 0; i--) if (v.every(x => !Number.isNaN(x![i]))) { last = Math.max(last ?? 0, t[i]); break } }
+  return last;
+}
+/** how long a candle is waited for that closes with another: a coin nobody traded has none */
+export const WAIT_S = 120;
+/** the 5 minutes that run, as they stand at this look: a coin is read whole when a candle of it closed, and until the next one its price stood still, the open a paper trade goes in at was not known and a touched stop not seen (ERRORS M1928, M1918) */
+function runs(c: Coin, x: LiveRow | null | undefined): void { const f = c.frames.get('5m'); if (x && !x.closed && f && !f.gap && x.p === f.bars.t.at(-1)) { f.forming = x.row[3]; f.next = running(x) } }
 /** a computation lets the others be answered after this long */
 const HOLD_MS = 25, pause = () => new Promise(ok => setImmediate(ok));
 
@@ -47,7 +63,7 @@ export interface Rehearsal { days: number; calls: number; per_day: number | null
 const LEAST_DAYS = 10;
 /** tails: the last values of the outputs an alarm reads as they stand or on earlier candles, the newest candle of the source last */
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number; tails: Map<string, Col> }
-export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
+export interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; next: Running | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; past: Record<string, number>; first: Record<string, number | undefined>; reach: Record<string, Reach | undefined>; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** when the contract's newest 5 minutes are taken as they are, though a value of them has not come (ms); 0: nothing is waited for */ due: number; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 /** the timeframes some indicator reads beside its own */
@@ -68,7 +84,7 @@ export class Room {
   private down(source: 'list' | 'files' | 'live', e: unknown, now: number) { this.gates[source].fail(e, now, l => { const { error, retry_in_ms } = JSON.parse(l); this.log('warn', 'source_unreadable', { source, error, message: (e as Error).message, retry_in_ms }) }) }
   private async look(now: number) {
     if ((!this.coins.size || now - this.listedAt >= HOUR * 1000) && this.gates.list.open(now)) try {
-      // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: well at 20 coins, dead at 30)
+      // those held stay, new ones join while there is room: past it the memory of the process ends and with it every sheet (measured 2026-12-28: dead at 30 coins)
       const all = await this.src.tickers(), list = [...all.filter(t => this.coins.has(t)), ...all.filter(t => !this.coins.has(t))].slice(0, MOST_COINS), out = all.filter(t => !list.includes(t)); this.gates.list.ok(); this.listedAt = now;
       if (out.join() !== this.leftOut.join()) this.log(out.length ? 'error' : 'info', 'coins_left_out', { most: MOST_COINS, tickers: out }); this.leftOut = out;
       for (const t of list) if (!this.coins.has(t)) { this.coins.set(t, { ticker: t, published: null, past: {}, first: {}, reach: {}, askedAt: 0, seen: '', readAt: 0, frames: new Map(), loaders: [], due: 0, rows: new Map(), error: 'starting', refused: false }); this.log('info', 'coin_added', { ticker: t }) }
@@ -78,9 +94,9 @@ export class Room {
     for (const c of coins) if (now - c.askedAt >= this.refreshMs && this.gates.files.open(now)) try { const p = await this.src.files(c.ticker, c.published?.stamp ?? ''); if (p) this.take(c, p); c.askedAt = now; this.gates.files.ok(); c.error = null }
       catch (e) { if (e instanceof NotSupported) { c.refused = true; c.error = e.message; this.log('error', 'coin_refused', { ticker: c.ticker, why: e.message }); continue } this.down('files', e, now); if (!c.published) c.error = 'its published files cannot be read' }
     if (!this.gates.live.open(now)) return;
-    let seen: string[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
+    let seen: Glance[]; try { seen = await this.src.glance(coins.map(c => c.ticker)); this.gates.live.ok() } catch (e) { this.down('live', e, now); return }
     for (const [i, c] of coins.entries()) {
-      const mark = `${c.published?.stamp}|${seen[i]}`; if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due)) continue;
+      const mark = `${c.published?.stamp}|${seen[i]?.mark}`; runs(c, seen[i]?.run); if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs && !(c.due && now >= c.due)) continue;
       let live: Live; try { live = await this.src.live(c.ticker) } catch (e) { this.down('live', e, now); return }
       try { c.seen = mark; c.readAt = now; await this.lay(c, live, now); c.error = null }
       // it is tried again when a candle closes or the files are asked again, not at every look: the same data fails the same way
@@ -100,9 +116,9 @@ export class Room {
     p.contract.docs = {};
   }
   /** the candles and the contract of one coin, laid over the published ones; what changed is computed. The contract once a candle: its open interest and its accounts follow its price by up to a minute
-      (apps/asset-derivative-feed WRITE_AT), so its newest 5 minutes count when they are whole, or after WAIT_S. Until then its readings are those of the candle before, and say so */
+      (apps/asset-derivative-feed WRITE_AT), so its newest 5 minutes count when they are whole, or after READINGS_WAIT_S. Until then its readings are those of the candle before, and say so */
   private async lay(c: Coin, live: Live, now: number) {
-    const newest = live.contract.rows.at(-1), late = newest && (newest[OI] === null || newest[ACCOUNTS] === null) ? (newest[0] + STEP + WAIT_S) * 1000 : 0, contract5m: Contract5m = late > now ? { ...live.contract, through: newest![0] } : live.contract;
+    const newest = live.contract.rows.at(-1), late = newest && (newest[OI] === null || newest[ACCOUNTS] === null) ? (newest[0] + STEP + READINGS_WAIT_S) * 1000 : 0, contract5m: Contract5m = late > now ? { ...live.contract, through: newest![0] } : live.contract;
     c.due = late > now ? late : 0; c.live = contract5m;
     const p = c.published!, joined = new Map(TIMEFRAMES.map(tf => [tf, join(p.bars[tf], live.bars[tf] ?? [], keepOf(tf))])), frames = Object.fromEntries([...joined].map(([tf, j]) => [tf, j.bars]));
     for (const [tf, j] of joined) {
@@ -122,7 +138,7 @@ export class Room {
         }
       }
       if (price !== was?.price || contract !== was?.contract || j.gap !== was?.gap) this.figures = {};
-      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, price, contract, contractAt });
+      c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, next: j.next, price, contract, contractAt });
     }
   }
   private contractOn(c: Coin, tf: string, bars: Bars, whole: number[], live: Contract5m): { rows: Rows; figures: Figures; at: number | null } {

@@ -541,7 +541,7 @@ def test_a_phone_reaches_sector_analysis_through_the_pages_menu(settings, store,
                 button.wait_for()
                 button.tap()
                 items = page.locator('.pages-menu [role=menuitem]')
-                assert items.all_text_contents()[:3] == ['Overview', 'Sector Analysis', 'Watchlist']
+                assert items.all_text_contents()[:3] == ['Overview', 'Sector Analysis', 'Corporate Actions']
                 item = page.locator('.pages-menu [role=menuitem].pages-sector')
                 assert item.bounding_box()['height'] >= 44 and item.locator('svg').count() == 1
                 item.tap()

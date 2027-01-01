@@ -28,9 +28,9 @@ test('values that follow their candle are waited for, and every close is judged 
   }
   const got = Object.fromEntries(r.rang), all = Object.fromEntries(ALARMS.map(a => [a.id, past(s.room, a, T)])); assert.deepEqual(got, all); assert.ok(Object.values(all).every(v => v.length) && all.flow.some(t => t > T + 5 * STEP && t <= T + 8 * STEP), `rings also while nobody looked: ${JSON.stringify(Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.map(t => (t - T) / STEP)])))}`);
 });
-test('a value that never comes is waited for two minutes, and a hole in the candles judges nothing', async () => {
+test('a value that never comes is waited for two and a half minutes, until its feed has asked for it once more, and a hole in the candles judges nothing', async () => {
   const s = await stand([mkt(A)], T + 100), read = (now: number) => s.room.check([ALARMS[1]], now)[0].coins; s.set(T + 100, 12, { readingsLate: 9_999 }); await s.look();
-  assert.deepEqual([read(T + 100)[0].waits, read(T + 100)[0].closes.at(-1)!.at], [true, T - STEP]); await s.look(T + 121); assert.deepEqual([read(T + 121)[0].waits, read(T + 121)[0].closes.at(-1)!.at], [false, T]);
+  assert.deepEqual([read(T + 100)[0].waits, read(T + 100)[0].closes.at(-1)!.at], [true, T - STEP]); await s.look(T + 151); assert.deepEqual([read(T + 151)[0].waits, read(T + 151)[0].closes.at(-1)!.at], [false, T]);
   s.set(T + STEP + 100, 0, { hole: T - 7200 }); await s.look(); assert.equal(s.room.coins.get(A)!.frames.get('5m')!.gap, true); assert.deepEqual(read(T + STEP + 100), []); s.set(T + 2 * STEP + 100); await s.look(); assert.equal(read(T + 2 * STEP + 100)[0].closes.at(-1)!.at, T + 2 * STEP);
   assert.deepEqual(s.room.check([{ ...ALARMS[2], after: T - 2 * STEP }], T + 2 * STEP + 100)[0].coins[0].closes.map(k => (k.at - T) / STEP), [-1, 0, 1, 2]);
 });

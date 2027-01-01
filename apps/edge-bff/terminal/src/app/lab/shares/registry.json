@@ -916,7 +916,7 @@
   "own_gaps": true,
   "id": "FL903",
   "name": "Absorption",
-  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
+  "tip": "Absorption menunjukkan beli atau jual agresif (HAKA/HAKI) yang besar tetapi tidak banyak menggerakkan harga, karena ditampung pihak lain. Hijau ke atas: jual ditampung pembeli. Merah ke bawah: beli ditampung penjual. Tinggi batang: bagian yang ditampung, dalam Rupiah. Warna penuh: alirannya besar dan harga bergerak jauh lebih kecil dari biasanya. Tanda di harga memuat broker yang menampung paling banyak hari itu. Dengan Reference line Bollinger Bands, warna penuh dan tanda muncul saat yang ditampung jauh lebih banyak dari 20 hari terakhirnya, yaitu di luar band. HAKA/HAKI saham hanya ada sebagai total per hari di pasar Regular, jadi nama yang disebut adalah pembeli atau penjual bersih terbesar hari itu, bukan lawan tiap transaksi.",
   "params": [
    {
     "key": "marks",
@@ -1032,6 +1032,54 @@
     "hint": "The flow, the price and the brokers of this many days together"
    },
    {
+    "key": "band",
+    "label": "Reference line",
+    "status": "PROPOSED",
+    "kind": "select",
+    "options": [
+     [
+      "Off",
+      "Off"
+     ],
+     [
+      "Bollinger Bands",
+      "Bollinger Bands"
+     ]
+    ],
+    "default": "Off",
+    "hint": "Bollinger Bands: marks the days with far more than usual"
+   },
+   {
+    "key": "band_len",
+    "label": "Average of the last (days)",
+    "status": "PROPOSED",
+    "kind": "int",
+    "default": 20,
+    "min": 5,
+    "max": 1000,
+    "when": {
+     "band": [
+      "Bollinger Bands"
+     ]
+    },
+    "hint": "This day and the ones before it"
+   },
+   {
+    "key": "band_sd",
+    "label": "Standard deviations",
+    "status": "PROPOSED",
+    "kind": "num",
+    "default": 2,
+    "min": 0.5,
+    "max": 10,
+    "when": {
+     "band": [
+      "Bollinger Bands"
+     ]
+    },
+    "hint": "A higher number marks fewer days"
+   },
+   {
     "key": "big_pct",
     "label": "Large flow: above percentile",
     "status": "DECIDED",
@@ -1039,7 +1087,12 @@
     "default": 90,
     "min": 50,
     "max": 99.9,
-    "hint": "90: among the largest 10 % of the days before"
+    "hint": "90: among the largest 10 % of the days before",
+    "when": {
+     "band": [
+      "Off"
+     ]
+    }
    },
    {
     "key": "moved",
@@ -1049,7 +1102,12 @@
     "default": 50,
     "min": 0,
     "max": 100,
-    "hint": "50: half of the move such a flow usually makes, or less"
+    "hint": "50: half of the move such a flow usually makes, or less",
+    "when": {
+     "band": [
+      "Off"
+     ]
+    }
    },
    {
     "key": "usual_len",
@@ -1060,6 +1118,137 @@
     "min": 5,
     "max": 1000,
     "hint": "What unusual is measured against, never later days. A week or a month chart has fewer candles: take a shorter one there"
+   },
+   {
+    "key": "legend",
+    "label": "Colour legend",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "Show",
+      "Show"
+     ],
+     [
+      "Hide",
+      "Hide"
+     ]
+    ],
+    "default": "Show",
+    "hint": "What the colours mean, at the bottom left of the pane",
+    "segment": true,
+    "drawn": true
+   }
+  ]
+ },
+ {
+  "family": "Broker cost",
+  "place": "pane",
+  "unit": "0-100",
+  "needs_frequency": false,
+  "own_gaps": true,
+  "id": "FL904",
+  "name": "Trapped Buyers",
+  "tip": "Trapped Buyers menunjukkan berapa persen dari saham yang dibeli dalam 60 hari terakhir, dan masih dipegang, yang harga belinya di atas harga sekarang. 100%: semua pembeli baru sedang rugi. 0%: semuanya sedang untung. 50% di tengah. Merah ke atas: lebih banyak yang rugi. Hijau ke bawah: lebih banyak yang untung. Harga beli adalah harga rata-rata tiap broker per hari, dan saham yang dijual lagi mengurangi yang dipegang. Pembelian sebelum masa itu tidak ikut dihitung.",
+  "params": [
+   {
+    "key": "show",
+    "label": "Show",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "Total"
+     ],
+     [
+      "split",
+      "Foreign vs domestic"
+     ]
+    ],
+    "default": "all",
+    "segment": true,
+    "hint": "All of them together, or foreign and domestic buyers apart",
+    "drawn": true
+   },
+   {
+    "key": "scope",
+    "label": "Broker scope",
+    "status": "DECIDED",
+    "kind": "select",
+    "options": [
+     [
+      "all",
+      "All brokers"
+     ],
+     [
+      "selected",
+      "Selected brokers"
+     ]
+    ],
+    "default": "all",
+    "group": "Broker filters",
+    "hint": "Whose buying is counted"
+   },
+   {
+    "key": "brokers",
+    "label": "Brokers",
+    "status": "DECIDED",
+    "kind": "brokers",
+    "default": [],
+    "typed": true,
+    "hint": "The brokers it reads"
+   },
+   {
+    "key": "boards",
+    "label": "Market board",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Regular",
+     "Nego",
+     "Cash"
+    ],
+    "default": [
+     "Regular"
+    ],
+    "hint": "Where they bought"
+   },
+   {
+    "key": "investors",
+    "label": "Investor type",
+    "status": "DECIDED",
+    "kind": "multi",
+    "options": [
+     "Foreign",
+     "Domestic"
+    ],
+    "default": [
+     "Foreign",
+     "Domestic"
+    ],
+    "hint": "Whose money it is"
+   },
+   {
+    "key": "days",
+    "label": "Bought in the last (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 60,
+    "min": 2,
+    "max": 250,
+    "group": "Trapped Buyers",
+    "hint": "Older buying is not counted"
+   },
+   {
+    "key": "limit",
+    "label": "Full colour from (%)",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 90,
+    "min": 51,
+    "max": 100,
+    "hint": "90: at least 90 % at a loss, or at least 90 % in profit"
    },
    {
     "key": "legend",

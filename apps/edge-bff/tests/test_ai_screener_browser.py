@@ -95,6 +95,9 @@ def of_one(q):
     return {**base, 'kind': 'stock', 'stock': 'AAXX', 'part': facts['part'], 'facts': facts}
 
 
+SECTORS = [('Energy', 12.5, 2), ('Consumer Non-Cyclicals', 3.25, 2), ('Moon', -1.0, 1)] + [(f'Sector {k}', -2.0 - k, 3) for k in range(14)]
+
+
 def side_by_side(q):
     """One stock drawn with its indicators, or figures of some stocks side by side (UD1013, UD1014): made-up figures."""
     n, tf = 60, '1h' if '1 jam' in q else 'daily'
@@ -106,6 +109,14 @@ def side_by_side(q):
                  'over': [pane(3, 'SMA 20', [line('line', close)])], 'panes': [pane(0, 'RSI 14', [line('line', [30 + k % 40 for k in range(n)])], guides=[30, 70]), pane(1, 'MACD', [line('line', [k % 9 - 4 for k in range(n)]), line('bar', [k % 5 - 2 for k in range(n)], by='zero')], guides=[0]),
                                                                                   pane(2, 'Volume', [line('bar', [1e6 * (k % 6 + 1) for k in range(n)], by='candle')], guides=[0])]}
         return tabled('figures', [], {}, cols=[], rows=[{'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030, 'v': []}], of=1, chart=drawn, next={'id': ['Kalau di candle harian?'], 'en': []}, notes=[]) | {'says': {'id': 'AAXX <b>di candle ini</b>.', 'en': 'x'}}
+    if 'terbuka' in q:
+        y = tabled('figures', [], {'free': {'by': 'sector', 'cols': []}}, kind=['sector', 'sectors'], open=1, cols=[{'h': 'Net', 's': '3 days', 'u': 'Rp B', 'c': 1}, {'h': 'Stocks', 's': '', 'u': 'stocks'}], rows=[{'t': '', 'name': n, 'v': [v, k]} for n, v, k in SECTORS], of=len(SECTORS), next={'id': [], 'en': []}, notes=[])
+        y['data']['figures'] = [FIGURE]
+        return y | {'says': {'id': 'Per sektor.', 'en': 'x'}}
+    if 'satu kolom' in q:
+        y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': 'PT ' + 'Nama Yang Panjang ' * 2, 'last': 1030}, cols=[{'h': 'Net', 's': '', 'u': 'Rp B', 'c': 1}], rows=[{'t': c, 'name': '', 'v': [k - 1.5]} for k, c in enumerate(('YU', 'BK', 'SQ'))], of=3, next={'id': [], 'en': []}, notes=[])
+        y['data']['figures'] = [FIGURE]
+        return y | {'says': {'id': 'Tiga broker.', 'en': 'x'}}
     if 'tiap broker' in q:
         heads = [('Net', '10 days', 'Rp B', 1), ('Avg buy', 'Rp', 'Rp', 0), ('Avg sell', 'Rp', 'Rp', 0), ('Bought', '10 days', 'Rp B', 0), ('Last vs avg buy', '', '%', 1), ('% of value', '10 days', '%', 0)]
         y = tabled('figures', [], {}, by='broker', stock={'t': 'AAXX', 'name': ROWS[0]['name'], 'last': 1030}, cols=[{'h': h, 's': s, 'u': u, **({'c': 1} if c else {})} for h, s, u, c in heads],
@@ -144,6 +155,10 @@ def with_chart(q):
 
 
 def answer(q):
+    if 'ditandai' in q:
+        weeks, chart = measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None}), {**side_by_side('panel')['data']['chart']}
+        marks = [{'n': k + 1, 'key': g['k'], 'from': g['from'], 'to': g['to']} for k, g in enumerate(weeks['names'][0]['m']['groups'][-3:])]
+        return weeks | {'beside': {**chart, 'panes': chart['panes'][:1], 'marks': marks, **({'remarks': {'id': [f'<b>catatan {m["n"]}</b>' for m in marks], 'en': ['x'] * 3}} if 'remark' in q else {})}}
     if 'per minggu' in q:
         return measured({'of': ['AAXX'], 'fig': {'own': 'volume'}, 'per': 'week', 'tell': 'total', 'which': None})
     if 'berchart' in q:
@@ -201,6 +216,8 @@ def serve(route):
             return route.fulfill(json={'items': [{'id': 'ais_' + '1' * 32, 'at': '2026-12-26T09:31:00Z', 'q': HISTORY[0], 'more': ' '.join(HISTORY[1:]), 'n': None, 'top': []}]})
         if path.endswith('/screen'):
             SCREENS.append(json.loads(req.post_data))
+            if 'row' in SCREENS[-1]:
+                return route.fulfill(json={'rows': [{'t': r['t'], 'name': r['name'], 'last': 1, 'v': [k - 1.5, None]} for k, r in enumerate(ROWS[:2])], 'of': 2}) if SCREENS[-1]['row'] != ['Moon'] else route.fulfill(status=400, json={'error': {'code': 'INVALID_SCREEN', 'message': 'There is no row "Moon".'}})
             if 'measure' in SCREENS[-1]:
                 return route.fulfill(json=measured(SCREENS[-1]['measure']))
             if 'cols' in SCREENS[-1]:
@@ -684,6 +701,32 @@ def test_the_next_question_goes_on_from_what_stands_on_the_page(page):
     assert SENT[-1]['turns'] == [] and len(SCREENS) == asked
 
 
+def test_a_text_chosen_in_an_older_answer_takes_the_question_back_to_that_answer(page):
+    """The user's pictures of 2026-12-31 (ERRORS M1943): banks, then other sectors, then the text of the banks' answer chosen
+    again; the question was answered from the newest list, for the text went along without the answer it stands in."""
+    for q in ('saham bank', 'saham teknologi', 'saham energi', 'saham tambang', 'saham properti', 'saham ritel'):
+        ask(page, q)
+
+    def chosen(answer, q):
+        SENT.clear()
+        page.locator('.an').nth(answer).locator('p').first.evaluate('e => { const r = document.createRange(); r.selectNodeContents(e); const g = getSelection(); g.removeAllRanges(); g.addRange(r); e.scrollIntoView({ block: "center" }) }')
+        page.locator('.an').nth(answer).locator('p').first.click(button='right', position={'x': 20, 'y': 8})
+        page.locator('.cm [data-a="pick"]').click()
+        ask(page, q)
+        return [t['q'] for t in SENT[0]['turns']], SENT[0]['selected']
+    turns, text = chosen(0, 'yang RSI di bawah 60')
+    assert turns == ['saham bank'] and 'saham' in text, turns
+    # the answer it gave is the newest now, and a question without a chosen text goes on from it
+    SENT.clear()
+    ask(page, 'yang uptrend')
+    assert SENT[0]['turns'][-1]['q'] == 'yang RSI di bawah 60' and not SENT[0].get('selected')
+    # one in the middle takes the answers before it along; the newest is as it was
+    turns, _ = chosen(2, 'yang asingnya beli')
+    assert turns == ['saham bank', 'saham teknologi', 'saham energi'], turns
+    turns, _ = chosen(8, 'yang likuid saja')
+    assert turns[-1] == 'yang asingnya beli', turns
+
+
 def test_a_question_that_failed_is_asked_again_with_its_context(page):
     ask(page, 'rsi')
     page.unroute('**/*')
@@ -929,6 +972,64 @@ def test_an_answer_of_one_stock_has_its_chart_above_the_details(page):
     assert last.locator('table').count() == 0 and last.locator('.kx .hg').count() == 1 and last.locator('.kx-h .fc').count() == 1
     ask(page, 'berchart keluarin')
     assert page.locator('.an').last.locator('button:not(.wy)').count() == 0 and page.locator('.an').last.locator('p').first.inner_text() == 'Mau chart saham yang mana?'
+
+
+def test_the_days_of_an_answer_are_marked_on_its_chart_with_the_numbers_of_its_table(page):
+    """EXEC UD1152 (the user 2026-12-31: "kita pakai opsi 4 saja. Kalau AI disuruh remark, dia tinggal tambahin komennya sama seperti opsi 10"): a band and a number a day, the same number in the table, a line for each under the chart where it was asked for."""
+    shape = """e => { const b = x => x.getBoundingClientRect(), s = e.querySelector('.kx-c'), t = e.querySelector('.ms0 table'), n = x => [...x].map(y => y.textContent.trim()); const pins = [...e.querySelectorAll('.kx-pin circle')].map(b), bands = [...e.querySelectorAll('.kx-mk')].map(b);
+        return { pins: n(e.querySelectorAll('.kx-pin')), rows: n(e.querySelectorAll('.ms0 .kp:not(.no)')), told: n(e.querySelectorAll('.kn li>i')), notes: n(e.querySelectorAll('.kn li>span')), over: b(s).bottom <= b(t).top, in: pins.every(p => p.left >= b(s).left - 1 && p.right <= b(s).right && p.top >= b(s).top), on: pins.every((p, k) => Math.abs((p.left + p.right) / 2 - (bands[k].left + bands[k].right) / 2) < 1),
+            apart: pins.every((p, k) => pins.slice(k + 1).every(q => Math.abs(p.left - q.left) > 16 || Math.abs(p.top - q.top) > 16)), line: [...e.querySelectorAll('.ms0 tbody tr')].map(r => Math.round(b(r).height)), page: document.documentElement.scrollWidth - innerWidth } }"""
+    for q, notes in (('ditandai', []), ('ditandai dengan remark', ['catatan 1', 'catatan 2', 'catatan 3'])):
+        ask(page, q)
+        card = page.locator('.an').last
+        card.locator('.kx-c').wait_for(state='attached')
+        if page.viewport_size['width'] < 500:
+            card.locator('.hg>summary').click()
+        page.wait_for_timeout(120)
+        m = card.evaluate(shape)
+        assert m['pins'] == ['1', '2', '3'] and m['told'] == (['1', '2', '3'] if notes else []) and m['notes'] == notes, m
+        assert sorted(m['rows']) == ['1', '2', '3'] and m['over'] and m['in'] and m['on'] and m['apart'] and m['page'] <= 0 and max(m['line']) - min(m['line']) <= 1, m
+    # a head wider than its table: the rows still reach both edges of the card (ERRORS M1950)
+    ask(page, 'angka satu kolom')
+    w = page.locator('.an').last.evaluate("e => { const t = e.querySelector('.rt table'), b = t.closest('.rt'); return [t.getBoundingClientRect().width, b.clientWidth, b.querySelector('.kx-h').getBoundingClientRect().width] }")
+    assert abs(w[0] - w[1]) <= 1 and abs(w[1] - w[2]) <= 1, w
+
+
+def test_a_row_of_several_stocks_opens_in_its_place(page):
+    """EXEC UD1154 (the user 2026-12-31: "1 sahamnya dibuatkan opsi, jadi bisa langsung kelihatan kalau diklik"): asked of the service once, no model; closed and opened again without it; the window of all rows does the same."""
+    rows = "e => [...e.querySelectorAll('tbody tr:not(.sz)')].filter(r => r.cells.length > 1).map(r => r.querySelector('b').textContent + (r.ariaExpanded === 'true' ? ' open' : ''))"
+    ask(page, 'angka terbuka')
+    card, n = page.locator('.an').last, page.locator('.an').count()
+    SCREENS.clear()
+    first = card.locator('tr[data-c="Consumer Non-Cyclicals"]')
+    first.focus()
+    page.keyboard.press('Enter')
+    card.locator('tr.sb0').first.wait_for()
+    assert card.evaluate(rows)[:5] == ['Energy', 'Consumer Non-Cyclicals open', ROWS[1]['t'], ROWS[0]['t'], 'Moon'] or card.evaluate(rows)[:5] == ['Energy', 'Consumer Non-Cyclicals open', ROWS[0]['t'], ROWS[1]['t'], 'Moon']
+    sent, = SCREENS
+    assert sent['row'] == ['Consumer Non-Cyclicals'] and {'ask', 'table'} <= set(sent) and page.locator('.an').count() == n
+    assert page.evaluate('document.activeElement.dataset.c') == 'Consumer Non-Cyclicals', 'the focus stays on the row'
+    look = card.evaluate("""e => { const b = x => x.getBoundingClientRect(), p = e.querySelector('tr[aria-expanded=true]'), c = e.querySelector('tr.sb0'), name = b(p.querySelector('b')), chev = p.querySelector('.gn0'); return { one: name.height < 20 && b(p).height <= 44, in: b(c.querySelector('.fc')).left - name.left, logo: !!c.querySelector('.fc'), page: document.documentElement.scrollWidth - innerWidth, under: b(c).top - b(p).bottom, small: b(c).height <= b(p).height, pad: parseFloat(getComputedStyle(chev).paddingLeft) } }""")
+    assert look['one'] and abs(look['in']) <= 1 and look['logo'] and look['page'] <= 0 and abs(look['under']) <= 1 and look['small'] and look['pad'] == 19, look
+    first.click()
+    assert card.locator('tr.sb0').count() == 0
+    first.click()
+    assert card.locator('tr.sb0').count() == 2 and len(SCREENS) == 1, 'they stay with the answer'
+    # a refusal is said and the row is shut again
+    card.locator('tr[data-c="Moon"]').click()
+    page.locator('#toast', has_text='no row').wait_for()
+    assert card.locator('tr[data-c="Moon"]').get_attribute('aria-expanded') == 'false'
+    # the window of all rows: it counts sectors, opens a row there, and the list stays where it is
+    card.locator('[data-a="all"]').click()
+    page.locator('.lw tr[data-t]').first.wait_for()
+    assert page.locator('.lw [role=status]').inner_text() == '17 sectors'
+    page.locator('.lw tr[data-c="Energy"]').click()
+    page.wait_for_function('document.querySelectorAll(".lw tr.sb0").length === 4')
+    assert page.locator('.lw [role=status]').inner_text() == '17 sectors'
+    assert page.locator('.lw').evaluate("e => new Set([...e.querySelectorAll('tbody tr[data-t]')].map(r => Math.round(r.getBoundingClientRect().height))).size") == 1
+    page.keyboard.press('Escape')
+    page.wait_for_function('!document.querySelector(".lw")')
+    assert card.locator('tr.sb0').count() == 4
 
 
 def test_no_table_leaves_its_logos_out(page, monkeypatch):
