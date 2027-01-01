@@ -344,7 +344,9 @@ export class Screener {
   baseKey(c: Cond): string { const i = this.inds.get(c.i)!; return this.key({ ...c, tf: DAY }, i, i.f.find(x => x.k === c.f)!) }
   classes(): Record<string, string> { return this.classed ??= Object.fromEntries(((this.table.file.meta as any).brokers ?? []).flatMap((b: any) => b.cls ? [[b.code, b.cls]] : [])) } private classed?: Record<string, string>;
   keyOf(c: Cond): string { const i = this.inds.get(c.i)!; return this.key(c, i, i.f.find(x => x.k === c.f)!) }
-  summed(c: Cond): boolean { const i = this.inds.get(c.i)!; return !!this.flows && !c.as && !!this.sums(i, i.f.find(x => x.k === c.f)!, c.p) }
+  summed(c: Cond): boolean { return !!this.sumOf(c) }
+  /** what a figure of net buying adds up; null where it is no such sum */
+  sumOf(c: Cond) { const i = this.inds.get(c.i)!; return this.flows && !c.as ? this.sums(i, i.f.find(x => x.k === c.f)!, c.p) : null }
   /** a sum of net buying on every broker day, over its own length: of a stock by its place in the table; NaN where there is none */
   sumsByDay(c: Cond): { first: string; of(k: number, day: string): number } {
     const W = this.flows!, i = this.inds.get(c.i)!, s = this.sums(i, i.f.find(x => x.k === c.f)!, c.p)!, len = lengthOf(settingsIn(i, c)), mine = this.ownDays(), net = W.every(s.rows(c.br), len, mine), all = s.of ? W.every([s.of], len, mine) : null, at = new Map(W.stocks.flatMap((x, k) => { const t = this.place.get(x); return t === undefined ? [] : [[t, k] as const] }));

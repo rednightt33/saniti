@@ -117,10 +117,23 @@ def routes(app, auth, screener2, store, candles):
     @app.get(BASE + '/history/{history_id}')
     async def ai_screener_history_open(history_id: str, request: Request, p: Principal = Depends(reader)):
         turns, earlier = await run_in_threadpool(history.turns, p.owner_key, history_id)
-        again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'measure', 'part', 'over', 'test', 'alike', 'seek', 'term', 'on') if t.get(k) is not None} for t in turns if t['kind'] in KINDS]
+        again = [{k: t[k] for k in ('kind', 'ask', 'stock', 'table', 'measure', 'part', 'over', 'test', 'alike', 'seek', 'term', 'on', 'own') if t.get(k) is not None} for t in turns if t['kind'] in KINDS or t.get('own')]
         answers = replies(turns, said(await screener2.ask(request, p, 'POST', '/v1/ask/again', {'turns': again, 'charts': True}))['answers'] if again else [])
-        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), **({'on': t['on']} if t.get('on') else {}), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
-                                            for t, a in zip(turns, answers)]}
+        return {'id': history_id, 'earlier': earlier, 'turns': [{'q': t['q'], 'at': t.get('at'), 'n': t.get('n'), **({'on': t['on']} if t.get('on') else {}), **({'branch': t['branch']['q']} if t.get('branch') and not (turns[k + 1:] and turns[k + 1].get('branch')) else {}), 'answer': {**a, 'language': t['language'], 'note': t.get('note') or ''}}
+                                            for k, (t, a) in enumerate(zip(turns, answers))]}
+
+    @app.post(BASE + '/history/{history_id}/rewind')
+    async def ai_screener_history_rewind(history_id: str, request: Request, p: Principal = Depends(writer)):
+        body = await screener2.body(request)
+        if isinstance(body, dict) and body.get('undo') is not None:
+            await run_in_threadpool(history.unwind, p.owner_key, history_id, body['undo'])
+            return {}
+        return {'undo': await run_in_threadpool(history.rewind, p.owner_key, history_id, body)}
+
+    @app.post(BASE + '/history/{history_id}/branch')
+    async def ai_screener_history_branch(history_id: str, request: Request, p: Principal = Depends(writer)):
+        body = await screener2.body(request)
+        return await run_in_threadpool(history.branch, p.owner_key, history_id, body)
 
     @app.delete(BASE + '/history')
     async def ai_screener_history_clear(p: Principal = Depends(writer)):

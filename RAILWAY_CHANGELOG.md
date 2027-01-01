@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-01 — EDGE on a phone: boxes from below, Back closes what is in front, a drawing removed by a tap, the timeframe held (EXEC-MOBILE-LOOK; ERRORS M1990 to M1999); `edge-bff` `7a8a9c2a` on `9860fcbdb`
+
+- **The user's go:** "ok pasang ke beta kalau semua sudah hijau"; one check was red, which was told with its cause; then "ok pasang ke beta sekarang", to "Mau saya pasang perubahan tampilan HP ini ke beta sekarang, walaupun satu uji AI Trader itu masih merah?".
+- **`main` `9d6688234` to `9860fcbdb`: `edge-bff` `7a8a9c2a`** (it was `660e450e`) SUCCESS, `/version` read back 07:53 UTC, `/ready` 200. No other service was built; the live site (`f2f7c047d`) is not touched. No migration, no variable.
+- **The checks of `9860fcbdb`:** green but one, `test_the_figures_are_those_the_ai_trader_page_counts` in "Backend tests", red on `9d6688234` too: `apps/ai-gateway/app/replayed.py` asks for no profit factor since `0bfa22118`, `apps/edge-bff/app/counted.py` still asks for 1.3. Left to the AI Trader's work.
+- **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
+- **Way back:** redeploy `660e450e` (`9d6688234`).
+
 ## 2027-01-01 — EXEC-AI-TRADER, the sentence of the least figures names the coins it is asked of (ERRORS M1986); `ai-gateway` `24b401bf` on `8e1204c6e`
 
 - **The user's go:** "OK", to "Boleh saya perbaiki kalimat itu di `ai-gateway` dan memasangnya di dev?".
@@ -14,6 +22,14 @@
 - **Not changed:** the five strategies of the Setups table are copies and go on (8 of their 15 rows come from claude-1 and claude-7): all 15 stood at the candle of 07:30 at 07:38 UTC (`edge_bff.strategy_engine`); the live site; the beta.
 - **Before it:** the suites of the service, 103, 83 and 82.
 - **Way back:** `5cb6262e`; Continue on the page and the scheduled task on, for each.
+
+## 2027-01-01 — AI Screener: a stretch of time read whole, a week that is the week's own, and a question that knows the answer above it (EXEC UD1159; ERRORS M1974 in part, M1975, M1976, M1978); `screener-table-beta` `b2999930`, `edge-bff` `3428ac0f` on `8e22b3077`
+
+- **The user's go:** "Pasang & bangun mockup", to "Boleh saya pasang tiga perbaikan ke beta, lalu membangun kedua mockup seperti gambarnya?".
+- **Sync:** nothing new on `main` beyond the branch, nothing building or waiting. The engine's 36 suites, the page's 223, the browser tests 33, 62 and 36, the generated files and the documents had passed on this code.
+- **1. `screener-table-beta` `b2999930`** (CLI upload of `8e22b3077`; it was `29b102be`) SUCCESS, listening 06:40:40 UTC with the table it had (`2026-12-30-96a2cc2dae63`). **2. `main` `1faa93df9` to `8e22b3077`: `edge-bff` `3428ac0f`** (it was `b5988d88` on `48b62210a`) SUCCESS, `/version` read back. Since 06:46 UTC the beta runs `660e450e` on `9d6688234`, another session's push, which holds it. The live site (`f2f7c047d`) and `screener-table` are not touched. No migration, no variable.
+- **Read back with 5 questions to the model, the user's own (US$ 0.010, 4 to 47 s):** KZ foreign clients "on weekly basis" in ARTO: 28 periods, 163 days, of 5 days each; the brokers of five periods added up; "untuk ARTO apa artinya" with ARTO's figures. BBRI's three months were told since 2025: ERRORS M2010, fixed on the branch, not deployed.
+- **Way back:** `29b102be`, and the page on `48b62210a`.
 
 ## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`, `edge-bff` `660e450e` on `9d6688234`
 

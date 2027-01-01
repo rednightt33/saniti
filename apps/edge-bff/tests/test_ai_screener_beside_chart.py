@@ -11,7 +11,7 @@ import re
 import pytest
 
 from e2e_people import CHROMIUM
-from test_ai_screener_browser import ASK, BY, DATES, SENT, STATIC, answer, playwright, serve
+from test_ai_screener_browser import ASK, BRANCH, BY, CUTS, DATES, SENT, STATIC, answer, playwright, serve
 
 HOST = """<!doctype html><body style="margin:0"><iframe id="f" style="border:0;width:315px;height:820px"></iframe><script>
 const said = [], hear = [], own = id => id && id.split('/').pop(); window.mine = []; window.times = 1; let chart = { t: 'AAXX', name: 'AAXX', tf: 'daily', tfName: '1D', to: '2026-12-23', chg: -1.4, idx: true };
@@ -401,6 +401,10 @@ def test_a_question_under_way_is_stopped(chat):
     f.click('.cp .stop')
     assert 'Stopped.' in f.inner_text('.no0') and f.locator('.cp .stop').count() == 0
     ask(f, 'support')
+    # gone back or on from an answer, the history is told of it: it may hold that question all the same (ERRORS M2012)
+    f.locator('.an [data-ra="fork"]').last.click()
+    f.locator('.brd').wait_for()
+    assert CUTS[-1][1:] == ('branch', {'of': 'support', 'later': [], 'lost': ['lama sekali']})
 
 
 def late(p, body):
@@ -640,3 +644,43 @@ def test_a_long_list_of_drawings_shows_whole_lines(chat):
     cut = "(() => { const b = document.querySelector('.dw-b').getBoundingClientRect(), l = document.querySelector('.dw-l').getBoundingClientRect(); return [l.bottom <= innerHeight && l.right <= innerWidth, Math.min(...[...document.querySelectorAll('.dw-r')].map(r => r.getBoundingClientRect()).filter(r => r.top < b.bottom - 1).map(r => b.bottom - r.bottom))] })()"
     fits, short = f.evaluate(cut)
     assert fits and short >= -.5 and bar(f)[1] == '3 of 14 shown'
+
+
+def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(chat):
+    """EXEC UD1159, UD1150, in the panel beside a chart: a row opened stands open when its period is lit on the chart; Rewind takes the drawings of the later answers off the chart, Undo puts them back, and a branch goes on in a conversation of its own."""
+    p, f = chat
+    f.wait_for_function('window.aiTalk')
+    ask(f, 'volume per minggu')
+    # a long part of the question takes two lines in its box, its words never stand over the border (ERRORS M2011)
+    part = f.evaluate("""() => [...document.querySelectorAll('.an .prt')].slice(0, 2).map(e => { const t = [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()) ?? e.firstChild; t.textContent = 'Net buying, % of value (broker ZP, Foreign clients, 23 Sep to 23 Dec 2026, 66 trading days)'; const r = document.createRange(), b = e.getBoundingClientRect(); r.selectNodeContents(e); const w = r.getBoundingClientRect(); return { lines: b.height > 30, in: w.right <= b.right && w.bottom <= b.bottom && w.top >= b.top, page: document.documentElement.scrollWidth <= innerWidth } })""")
+    assert part and all(x == {'lines': True, 'in': True, 'page': True} for x in part), part
+    row = f.locator('.own tr[data-ms="open"]').nth(1)
+    row.click()
+    f.locator('.own tr.su').nth(5).wait_for()
+    f.wait_for_timeout(120)                                # its period is lit after the press, which writes the table again
+    look = f.evaluate("""() => { const b = e => e.getBoundingClientRect(), su = [...document.querySelectorAll('.own tr.su')], up = su[0].previousElementSibling, t = su[0].closest('table'); return { n: su.length, open: up.ariaExpanded, small: b(su[0]).height < b(up).height, out: t.scrollWidth - t.parentElement.clientWidth, page: document.documentElement.scrollWidth - innerWidth } }""")
+    assert look == {'n': 6, 'open': 'true', 'small': True, 'out': look['out'], 'page': 0} and look['out'] <= 0, look
+    ask(f, 'support AAXX')
+    lines = told(p, 'show')[-1]
+    ask(f, 'tandai hari turun')
+    f.wait_for_function('document.querySelectorAll(".an .by .ra").length === 3')
+    both = told(p, 'show')[-1]
+    assert len(both) > len(lines)
+    f.locator('.an').nth(1).locator('[data-ra="back"]').click()
+    f.locator('.rn').wait_for()
+    f.wait_for_timeout(60)
+    assert told(p, 'show')[-1] == lines and f.locator('.an').count() == 2
+    f.click('.rn button')
+    f.wait_for_function('document.querySelectorAll(".an").length === 3')
+    f.wait_for_timeout(60)
+    assert sorted(told(p, 'show')[-1]) == sorted(both)
+    left = lambda: dict(f.evaluate("JSON.parse(localStorage.getItem('aiscrn.drawn') ?? '[]')"))           # noqa: E731
+    chat0, was = SENT[-1]['chat'], left()
+    assert was[chat0] == {'tandai hari turun#0': 'o'}, was
+    f.locator('.an').nth(1).locator('[data-ra="fork"]').click()
+    f.locator('.brd').wait_for()
+    f.wait_for_timeout(60)
+    assert told(p, 'show')[-1] == lines and CUTS[-1][1:] == ('branch', {'of': 'support AAXX', 'later': ['tandai hari turun'], 'lost': []})
+    assert left()[chat0] == was[chat0] and left()[BRANCH] == {'support AAXX#0': 'o'}, 'how the drawings of the conversation it is from were left stays as it was (ERRORS M2012)'
+    ask(f, 'support ABXX')
+    assert SENT[-1]['chat'] == BRANCH and len(SENT[-1]['turns']) == 2

@@ -85070,6 +85070,539 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1973"
   },
   {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/ai-screener-rows-open",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "finding_id": "AI-SCREENER-ROWS-OPEN",
+   "title": "A row of the calculator opens to its days and its brokers, and a figure is told of one stock first (the user 2027-01-01: \"4 kalau bisa langsung di keluarin aja dengan cara klik\", \"Pasang & bangun mockup\")",
+   "finding": "On the AI Screener page and in the Terminal's chat (1440, 390, the panel at 315 px, light and dark): weeks, months, periods, the turning points and the highest days open and close in their place by pointer and keyboard; the days add up to the row; the brokers are those behind the figure (whose clients, which type, the top 3) against Broker activity; \"untuk ARTO apa artinya\" begins with ARTO's own figures, its range line has no label over another; opened from the history it is worked out anew. The connector gives no broker behind a figure.",
+   "errors": [],
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "apps/screener-table/src behind.ts, inside.ts, reading.ts; ai_screener/src inside.ts, talk.ts, measure-words.ts",
+   "author_test": "tests/inside.test.ts of the engine (4) and of the page, browser tests at 1440, 390 and beside a chart, the real figures of 23 December against the mock-up",
+   "recheck_action": "Open ten rows of five questions and add up their days and brokers from Broker activity; ask \"untuk X apa artinya\" after five kinds of answers.",
+   "evidence": "EXEC.md UD1159"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/ai-screener-rewind-branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "finding_id": "AI-SCREENER-REWIND-BRANCH",
+   "title": "Rewind and Branch under every answer (the user: \"opsi to rewind chat and create branch maybe?\", \"Pasang & bangun mockup\" 2027-01-01)",
+   "finding": "On the AI Screener page and in the Terminal's chat: Rewind drops what came after an answer, on the page, in the history and on the chart; Undo brings all of it back until something is asked; Branch makes a conversation of its own, the one it is from stays whole, the branch stands under it in History and says where it left when it is opened again; two tabs on one conversation; an answer pressed for (no question of the history) between two others; Delete and its Undo of a parent and of a branch.",
+   "errors": [],
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "apps/edge-bff/app/ai_screener_history.py cut, rewind, unwind, branch; ai_screener/src talk.ts, history.ts trees, beside-chart.ts gone",
+   "author_test": "tests/test_ai_screener.py (two tests on Postgres), browser tests at 1440, 390 and beside a chart",
+   "recheck_action": "Walk through the list above with two tabs open, and read the rows of edge_bff.ai_screener_history between the steps.",
+   "evidence": "EXEC.md UD1150"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/1",
+   "finding_id": "1",
+   "title": "A stretch of time of a figure without a choice of one day",
+   "finding": "A question with two days written in it ended in no answer for a figure that has no choice \"1 day\" (FL23): refused twice with \"Over the last is 1. Send a number that is none of its choices\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Five questions with a stretch of time about a broker's built-up position, asked of a model on the beta: each is answered, in one call.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/2",
+   "finding_id": "2",
+   "title": "How many days a week, opened",
+   "finding": "\"How many days a week did broker X buy\": a week of 1 day opened to \"Mon 19 Oct 0\", the price change of that day under the head Times.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks and months of a table of how often and of a share, with brokers in the condition: no day stands there with a figure, the brokers do.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/3",
+   "finding_id": "3",
+   "title": "The change of the price by the week, opened",
+   "finding": "A week of +4.3% opened to \"Mon 19 Oct +491.0%\": the price written as a percent; of the value the value.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks of the change of price, value and an index: the days multiply to the week.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/4",
+   "finding_id": "4",
+   "title": "The types of broker by name",
+   "finding": "Of a figure of Mixed or Niche brokers \"untuk ARTO apa artinya\" said \"broker ritel\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what the figure means after each of the four types, in both languages.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/5",
+   "finding_id": "5",
+   "title": "Two stocks named",
+   "finding": "\"kalau untuk T007 dan T006 apa artinya\" under a table of T005 was told of T005.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask of two, of three and of no stock under tables of one and of many.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/6",
+   "finding_id": "6",
+   "title": "A year on other candles",
+   "finding": "\"dalam setahun terakhir\" of an RSI on 1h candles was of two months, on weekly ones of nearly five years.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what an RSI means on 15m, 1h, 4h, 1D, weekly and monthly candles and count the days between low and high.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/7",
+   "finding_id": "7",
+   "title": "A request kept from before",
+   "finding": "After an answer from before M2010 with a stretch in its condition every next question failed with INVALID_SCREEN, and the history said that one of its conditions is no longer there.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open conversations of 2026-12-31 and 2027-01-01 from the history, press their parts and ask on in them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/8",
+   "finding_id": "8",
+   "title": "Brokers over the days of the figure",
+   "finding": "A week of net buying over 20 days, -1.2%, opened to \"Through OD +1.42B, DX +1.00B\": buyers alone.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open weeks and months of figures of 5, 20 and 50 days and add the brokers up by hand over the days the line names.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/9",
+   "finding_id": "9",
+   "title": "A short stretch and what it means",
+   "finding": "After an RSI of 10 days \"untuk T007 apa artinya\" had nothing of T007.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask what a figure means after answers of 1, 2 and 6 weeks and of a stock listed for less than a month.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/10",
+   "finding_id": "10",
+   "title": "Two things explained at once",
+   "finding": "\"Untuk ARTO apa artinya RSI dan broker inventory\" stood as two paragraphs \"Secara umum: ...\" without their names.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Ask of two and of three things, on the page and in the Terminal, at 315 px.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/11",
+   "finding_id": "11",
+   "title": "Rewind and Branch after a question that was stopped",
+   "finding": "Q1, Q2, Q3 stopped: Rewind to Q1 was refused with \"changed in another tab\"; with Q2 stopped it stayed in the history.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Stop questions before, between and after answers, cut the connection, then go back, undo, branch and open the history again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/12",
+   "finding_id": "12",
+   "title": "A question sent while Undo is under way",
+   "finding": "Undo and Enter at once: \"Reading your question...\" stayed and the answer paid for was lost.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Undo and Branch on a slow connection, a question typed meanwhile, another conversation opened meanwhile.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/13",
+   "finding_id": "13",
+   "title": "The drawings of the conversation a branch is from",
+   "finding": "After Branch in the Terminal the conversation it is from was opened again with its later drawings hidden.",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Three answers with drawings, one kept on the chart; branch at the first, open the first conversation again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/14",
+   "finding_id": "14",
+   "title": "A conversation longer than the history holds",
+   "finding": "In a chat of 45 questions Rewind to the third said \"later must be the questions after the answer, at most 40\"; in one deleted and asked on in \"changed in another tab\".",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Both, with Undo after them, and a branch from an answer that is no longer kept.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/15",
+   "finding_id": "15",
+   "title": "A split on a day without trade",
+   "finding": "The day after such a split could stand as a fall of about 80% (read in the code).",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Open the weeks of the splits of the last two years, of stocks that were suspended over them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "review_20270101",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2012"
+   ],
+   "key": "review_20270101/16",
+   "finding_id": "16",
+   "title": "Undo beside another tab",
+   "finding": "Undo could write over a question that another tab was writing down at that moment (read in the code).",
+   "fix_commits": [
+    "135712449"
+   ],
+   "fix_note": "ERRORS M2012",
+   "author_test": "By its author only: the tests ERRORS M2012 names.",
+   "recheck_action": "Two tabs on one conversation: Undo in one while the answer of the other arrives.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2012"
+  },
+  {
+   "run": "agent_20270101-six",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2010"
+   ],
+   "key": "agent_20270101-six/M2010",
+   "finding_id": "M2010",
+   "title": "Two days written in a condition",
+   "finding": "\"kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F\", asked on the beta: \"24 kali sejak 2025, total 49 hari\", after 47 seconds; the three months were left out without a word.",
+   "fix_commits": [
+    "14777afb6"
+   ],
+   "fix_note": "ERRORS M2010",
+   "author_test": "By its author only: tests/whole.test.ts, with and without a chart, a window and two stretches.",
+   "recheck_action": "Ten questions with a stretch of time and brokers, asked of a model on the beta: the answer is of that stretch, each day by itself, and no second call is made for it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2010"
+  },
+  {
+   "run": "agent_20270101-six",
+   "open_row": "",
+   "recheck": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "errors": [
+    "M2011"
+   ],
+   "key": "agent_20270101-six/M2011",
+   "finding_id": "M2011",
+   "title": "The words of a part stand over the border of its box",
+   "finding": "\"Net buying by type (Institutions, Foreign clients, All markets)\" ran out of its box at the right at 315 and 390 px.",
+   "fix_commits": [
+    "14777afb6",
+    "9b956e183"
+   ],
+   "fix_note": "ERRORS M2011",
+   "author_test": "By its author only: measured at 315 and 430 px, and tests/test_ai_screener_beside_chart.py.",
+   "recheck_action": "The parts of ten answers of the calculator at 300, 315, 360 and 390 px, light and dark: every word inside its box, no part taller than two lines.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2011"
+  },
+  {
    "run": "user_20270101-pictures",
    "open_row": "",
    "recheck": [],
@@ -86447,6 +86980,276 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "61e2fb83b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1990",
+   "finding_id": "M1990",
+   "title": "The Terminal's dates were cut under the events' row while one chart had the whole height",
+   "errors": [
+    "M1990"
+   ],
+   "finding": "The Terminal's dates were cut under the events' row while one chart had the whole height.",
+   "fix_note": "ERRORS M1990, Solution",
+   "author_test": "By its author only: terminal_check.mjs at six panes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1990",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "a8f71abb1"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1991",
+   "finding_id": "M1991",
+   "title": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable",
+   "errors": [
+    "M1991"
+   ],
+   "finding": "A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable.",
+   "fix_note": "ERRORS M1991, Solution",
+   "author_test": "By its author only: confirm.mjs, crawl.mjs, test_a_box_comes_from_below_and_back_closes_it_before_the_page.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1991",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1992",
+   "finding_id": "M1992",
+   "title": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled",
+   "errors": [
+    "M1992"
+   ],
+   "finding": "The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled.",
+   "fix_note": "ERRORS M1992, Solution",
+   "author_test": "By its author only: shell_steps.mjs and the same browser test.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1992",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1993",
+   "finding_id": "M1993",
+   "title": "Broker P&L on a phone that lies showed its filters and nothing else",
+   "errors": [
+    "M1993"
+   ],
+   "finding": "Broker P&L on a phone that lies showed its filters and nothing else.",
+   "fix_note": "ERRORS M1993, Solution",
+   "author_test": "By its author only: confirm.mjs lying, lying_windows at 800x330.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1993",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1994",
+   "finding_id": "M1994",
+   "title": "Three pages that could not read their data had no way to ask again",
+   "errors": [
+    "M1994"
+   ],
+   "finding": "Three pages that could not read their data had no way to ask again.",
+   "fix_note": "ERRORS M1994, Solution",
+   "author_test": "By its author only: confirm.mjs again.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1994",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "c79bdfe8f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1995",
+   "finding_id": "M1995",
+   "title": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector",
+   "errors": [
+    "M1995"
+   ],
+   "finding": "On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector.",
+   "fix_note": "ERRORS M1995, Solution",
+   "author_test": "By its author only: confirm.mjs hold; the broker rows of the Terminal not tried.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1995",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1996",
+   "finding_id": "M1996",
+   "title": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page ",
+   "errors": [
+    "M1996"
+   ],
+   "finding": "The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect.",
+   "fix_note": "ERRORS M1996, Solution",
+   "author_test": "By its author only: test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history, red without its parts; no real phone.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1996",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1997",
+   "finding_id": "M1997",
+   "title": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the store",
+   "errors": [
+    "M1997"
+   ],
+   "finding": "Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening.",
+   "fix_note": "ERRORS M1997, Solution",
+   "author_test": "By its author only: pattern_scan check.mjs S6.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1997",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1998",
+   "finding_id": "M1998",
+   "title": "The new Screener's menus stood without their phone form when their file failed at the first asking",
+   "errors": [
+    "M1998"
+   ],
+   "finding": "The new Screener's menus stood without their phone form when their file failed at the first asking.",
+   "fix_note": "ERRORS M1998, Solution",
+   "author_test": "By its author only: test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1998",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "42868dc36"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1999",
+   "finding_id": "M1999",
+   "title": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red",
+   "errors": [
+    "M1999"
+   ],
+   "finding": "Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red.",
+   "fix_note": "ERRORS M1999, Solution",
+   "author_test": "By its author only: the two pages' bundle tests, confirm.mjs screener_boxes.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1999",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-MOBILE-LOOK",
+   "area": "EDGE on a phone",
+   "fix_commits": [
+    "3077e4737"
    ],
    "from": "fix"
   },

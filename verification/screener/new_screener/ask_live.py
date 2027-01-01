@@ -38,6 +38,8 @@ def turn(q, r):
         return {'q': q, 'said': r['question']}
     if k == 'table':
         return {'q': q, 'ask': r['ask'], 'table': r['table']}
+    if k == 'measure':
+        return {'q': q, 'ask': r['ask'], 'measure': r['measure']}
     if k == 'days':
         return {'q': q, 'stock': r['stock'], 'ask': r['ask'], **{x: r[x] for x in ('alike', 'seek') if r.get(x)}, **({'term': {k: r['term'][k] for k in ('w', 'at', 'i', 'near', 'st', 'n') if r['term'].get(k) is not None}} if r.get('term') else {})}
     if k == 'stock':
@@ -88,6 +90,10 @@ def main():
             for k, row in enumerate(((r.get('data') or {}).get('rows') or [])[:2] if status == 200 and (r.get('data') or {}).get('open') else []):   # its first rows opened as the page opens them (EXEC UD1154): no model
                 status, inside, ms = call('/v1/ask/screen', {'ask': r['ask'], 'table': r['table'], 'row': [row['name'], *(row.get('k') or [])[:1 if r['data'].get('and') else 0]]}, f'{n + 256:016x}')
                 pack(f"{x['id']}-row{k}", {'status': status, 'ms': ms, 'row': row, 'r': inside})
+            names = (r.get('names') or []) if status == 200 and r.get('kind') == 'measure' and r['pack']['tf'] == 'daily' else []
+            for k, g in enumerate([g for g in names[0]['m']['groups'] if g['from'] < g['to']][-2:] if len(names) == 1 else []):                       # the newest stretches of the calculator opened (EXEC UD1159): no model either
+                status, inside, ms = call('/v1/ask/screen', {'ask': r['ask'], 'measure': r['measure'], 'open': {'from': g['from'], 'to': g['to']}}, f'{n + 256:016x}')
+                pack(f"{x['id']}-open{k}", {'status': status, 'ms': ms, 'row': {y: g[y] for y in ('from', 'to', 'n', 'v', 'chg')}, 'r': inside})
         except Exception as e:                                    # noqa: BLE001 - told, and the others go on
             print('FAILED', x['id'], type(e).__name__, str(e)[:200], flush=True)
         finally:

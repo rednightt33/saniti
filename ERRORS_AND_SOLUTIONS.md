@@ -29168,7 +29168,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the family is the window's own, "Buy VWAP & Implied Cost", beside the other figures of what buyers paid; and `menuItems` lists a family nobody named after the others, so a row can be in the wrong place but never missing.
 - **Test:** `tests/data/ind_menu.test.ts` (every entry, the lab's own too, stands in the window under a family it names and is found by its name); `derivatives_check.mjs` path 25 (each of a share's own indicators, in the browser).
 
-### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; fixed the same day in `9cda9bc6d`, on the beta since 2027-01-01 in its commit `8e22b3077`; tested by its author only)
+### M1978 — A question after an answer forgets what that answer was of: its figures, or its periods (found 2027-01-01 by the user, pictures 5 and 6; fixed the same day in `9cda9bc6d`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Symptom:** after a card of ARTO's built-up position "untuk ARTO apa artinya" got the general meaning again, without ARTO's figures. After "5 periode ARTO serupa" the question "broker yang paling banyak membeli dalam periode2 tsb?" was answered for the one period picked on the chart.
 - **Verified root cause (code):** `exampleOf` (`explain.ts`) takes its example from the conditions or the rank of an earlier screen; a card of the calculator keeps its figure in `measure` and a card of one stock is passed over, so there is no example. `markOn` (`beside-chart.ts`) sends the periods of marked states alone (`isStates` leaves `alike` out), and the brokers of one stock are told over one stretch (`stretch`, `facts.ts`).
@@ -29182,7 +29182,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (asked again on the beta):** the answer is `cannot` with the reason in `missing` ("Pola rising wedge hanya diketahui keadaannya di hari terakhir"), and the page shows `note` or `why` alone (`page.ts`). M1945 put its sentence on refused forms (`unread`), not on this path. That the days of past patterns are not in this data is true (EXEC UD1151, open); that nobody is told so is the defect.
 - **General class:** every `cannot` whose reason stands in `missing` alone. The model's words may be poor ("basis"), so the line is to be made by the program where the thing missing has a name in the dictionary.
 
-### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; fixed the same day in `9cda9bc6d`, on the beta since 2027-01-01 in its commit `8e22b3077`; tested by its author only)
+### M1976 — A week of net buying was told with the sum of 20 days: ARTO "minggu 14 – 18 Des jual bersih Rp 5,10 miliar" where it was Rp 1,83 miliar; and "weekly" of a broker is refused (found 2027-01-01 by the agent on the user's pictures 3 and 4; fixed the same day in `9cda9bc6d`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Verified root cause (worked out again on the figures of 23 December, no model):** the calculator lays a figure that is itself of 20 days out by the week and takes the week's last day: −7.49, −10.2, −11.0, −5.10, +1.08, the very table of the picture. The sentence and the head "Week" say it is the week's own. Of 5 days it is −1.83 on 18 December.
 - **The other way round:** "on weekly basis" of a broker, written as weekly candles or as "1 week", is refused (`conditions[0].tf`, `set[2]`): broker data is by the day, and a week of it is 5 days, which the program could write itself.
@@ -29191,7 +29191,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader.** An amount by the week, month or year is what was bought in it (`measureOf`); a percent says "di akhir minggu"; "weekly" and "1 week" of brokers are 5 days (`byDays`); "weekly basis" is how often (`HOW_OFTEN`). PERMANENT. Does not cover: a figure of the Top 3 buyers by the week, whose brokers change by the day; it is told as of the week's end.
 - **Tested on:** every flow indicator with a length of 5 days, institutions and retail by week and month against the sum between the two dates; ARTO 14 to 18 December −Rp 1.83 billion.
 
-### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; fixed the same day in `9cda9bc6d` and `f5ac75c96`, on the beta since 2027-01-01 in its commit `8e22b3077`; tested by its author only)
+### M1975 — "3 bulan terakhir" of brokers was answered over 21 days without a word, and not marked on the chart (found 2027-01-01 by the agent, asking the user's question; fixed the same day in `9cda9bc6d` and `f5ac75c96`, in the engine `screener-table-beta` `b2999930` and the page `edge-bff` `3428ac0f`; tested by its author only)
 
 - **Symptom:** "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F": 8 days, where the three months hold 14; "... yang ketika dijumlah positif": 13, where they hold 32 of 65 days. What is listed is right; the two months before are not looked at, and the answer does not say so.
 - **Verified root cause (code and figures):** the chart reads no figure by whose clients and none of several brokers added up (`readOf` in `on-chart.ts` is null for them), so the answer falls back on `Screener.days`, which looks at 21 days, and the time asked for is not held against it. The daily sums of every broker by whose clients are there (`sumsByDay`).
@@ -29199,7 +29199,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution, layer: the reader of a question over a chart** (`beyond`, `chat.ts`): such days go to the calculator, which has every day and draws them on the chart; what cannot be held to the stretch says so (`shortOf`). PERMANENT. The sentence names the brokers and how many days in all.
 - **Tested on:** two brokers by foreign clients over 2 months and over 40 days, several as one, RSI over 3 months, days picked on the chart, a pattern, a word of several indicators; BBRI on real figures: 14 and 32 days.
 
-### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN in part: a named broker stays since `9cda9bc6d`, on the beta since 2027-01-01 in its commit `8e22b3077`; the rest not asked for, EXEC UD1159)
+### M1974 — "Net buy yang mana?" takes the broker and the length out of a question that named them (found 2027-01-01 by the user, picture 2; OPEN in part: a named broker stays since `9cda9bc6d`, in the engine `screener-table-beta` `b2999930`; the rest not asked for, EXEC UD1159)
 
 - **Symptom:** "apakah KZ dan ZP sblmnya juga pernah net buy dalam seminggu?" was asked back which net buy, with "foreigners" and "biggest brokers" to choose from, and the answer named ZP alone.
 - **Verified root cause (run again without a model):** `meant` (`chat.ts`) takes the words "net buy" for an open word although the condition names its buyer, and `optionsOf` (`marks.ts`) writes each other choice anew with no broker and the usual length. Of the four choices three were of no broker; the one that was pressed did count KZ, but its label is the word and the indicator's name, without the broker (`statesFound`, `beside-marks.ts`).
@@ -29470,38 +29470,38 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Met on the way:** a chart drawn again at each move takes the touched element out of the page, and its touches reach nobody above it: the browser took the finger for a scroll after 15 px. The answer is given on the touched element itself (`chart-zoom.ts` `mine`).
 - **Lesson:** a rule that says "as on that chart" is checked on that chart as well.
 
-### M1999 — Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red (found 2027-01-01 by CI on `59cd29d00`, never deployed; fixed in `3077e4737` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1999 — Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red (found 2027-01-01 by CI on `59cd29d00`, never deployed; fixed in `3077e4737` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** "Backend tests" failed at the admin page (its script may hold no `innerHTML`), "Backtest look-ahead gate" at the Screener (no `MutationObserver`).
 - **Verified root cause:** `shared/phone-box.ts` came into every page with both; the two pages' bundle tests read the built script, and had been run here against a build from before, or not at all (the Screener's).
 - **Solution (permanent):** the head of a box is made without markup; how a page's drawings are noticed is given by the page (`shared/phone-box-core.ts`): an observer (`phone-box.ts`), or, for the Screener, its presses, keys and a style's animation (`phone-box-press.ts`). The two rules stand as they were.
 - **Verified:** both bundle tests on a new build; `confirm.mjs screener_boxes`; the phone tests. The Screener's whole suite did not end here within 9 minutes (its real-price tests): CI runs it.
 
-### M1995 — On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1995 — On a phone a long press on a row of Sector's Rotation showed a hint and no longer added the sector (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Verified root cause:** two long presses of half a second on one finger: the hint's (`shared/touch-hints.ts`) came first and dropped the next click, which was the one Sector's own long press sends (`initLongPress`).
 - **Solution (permanent):** the hint leaves a finger that rests to the page where the page has a long press of its own (`OWN_HOLD`: `[data-cmp]`, the Terminal's broker rows), and drops only a click the browser itself sends. A new part with its own long press joins `OWN_HOLD`.
 - **Verified:** `confirm.mjs hold` (two rows held, two chosen, no hint); `hint` as before. The Terminal's broker rows were not tried.
 
-### M1996 — The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1996 — The phone's Back left the page with a window still open after two quick presses, lost the Radar's filter page instead of its menu, or skipped a page after a redirect (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Verified root cause:** one flag stood for "a box's entry is on top of the history": one entry for any number of boxes, put back 400 ms later; not told when the page in the frame adds an address of its own (`location.hash`); left set when the frame replaces the address.
 - **Solution (permanent):** `backCloses` (`static/edge-app.js`) numbers its entries, one for every open box, put there when the box opens; the page's shared part says how many are open and when its own address moved; each write of the address reads the number again.
 - **Verified:** `test_back_takes_one_box_at_a_time_whatever_the_page_did_to_the_history`; fails without each part that was taken out (the whole, the redirect's). In Chromium with a phone's measures, not with a real phone's Back.
 
-### M1997 — Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1997 — Pattern Scan's Try again kept the old failure when nothing is stored, and after a failed Screen read the stored ones instead of screening (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Verified root cause:** the answer "none stored" did not clear the failure, and one button stood for two failures with one action, over the timeframes of the page's opening.
 - **Solution (permanent):** the answer clears it; the button does again what failed last, over the timeframes chosen now.
 - **Verified:** `pattern_scan/tests/look/check.mjs` S6.
 
-### M1998 — The new Screener's menus stood without their phone form when their file failed at the first asking (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1998 — The new Screener's menus stood without their phone form when their file failed at the first asking (found 2027-01-01 by the review of the branch, never deployed; fixed in `42868dc36` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Verified root cause:** the phone's boxes were started by the first asking's answer only; a later asking loaded the file and started nothing.
 - **Solution (permanent):** the file starts them when it arrives (`screener2/src/press.ts`), whoever asked.
 - **Verified:** `test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first`.
 
-### M1991 — A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable (found 2027-01-01 by the user on a picture of Broker P&L: "tidak ada tombol Ok atau cancel to close the box"; the class by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1991 — A box a page opened on a phone stood partly outside the screen, its Cancel and Apply unreachable (found 2027-01-01 by the user on a picture of Broker P&L: "tidak ada tombol Ok atau cancel to close the box"; the class by the agent's QA; fixed in `c79bdfe8f` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** Broker P&L's ticker box was 681 px high on a screen of 612: Cancel and Apply at 678, no ×, and a way out of 8 px beside it. The same in Strategy Monitor ("Pause trades" 109 px out to the left), the Screener's Index, Sector and Export lists (Done at 792), the dates of Sector Analysis and the Overview (19 and 35 px out of their box), and on a phone that lies.
 - **Verified root cause (measured, each tapped):** a box was placed beside its button from the button's place and the box's own size; its greatest height was the screen's, not the room under the button, or there was none. Each page had its own placing, so each had its own fault.
@@ -29511,7 +29511,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** `verification/mobile_qa/confirm.mjs`, `crawl.mjs`; `tests/test_phone_bar_browser.py::test_a_box_comes_from_below_and_back_closes_it_before_the_page`.
 - **Lesson:** a phone check that opens a box has to close it again with a finger.
 
-### M1992 — The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1992 — The phone's Back left the page while a menu or a box lay over it, and the page behind some boxes scrolled (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** the pages menu open, Back showed the page before; behind Alerts' Notification settings and Pattern Scan's Detection settings the page moved 167 and 389 px under the finger.
 - **Verified root cause (code, tried):** nothing that opens over a page was known to the history, and each dialog held the page behind it by itself or not at all.
@@ -29520,7 +29520,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every dialog, sheet and box of the frame and of the pages, on a phone. **Not:** a desktop, where Back is as it was.
 - **Verified:** `verification/mobile_qa/shell_steps.mjs`, the same test.
 
-### M1993 — Broker P&L on a phone that lies showed its filters and nothing else (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1993 — Broker P&L on a phone that lies showed its filters and nothing else (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** at 800 x 330 px the head and the filters covered 328 of 330 px, however far one pushed.
 - **Verified root cause (measured):** they are `position:sticky`, and higher together than the screen.
@@ -29528,14 +29528,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** on a screen of 480 px and less they scroll with the page.
 - **Verified:** `confirm.mjs lying`.
 
-### M1994 — Three pages that could not read their data had no way to ask again (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1994 — Three pages that could not read their data had no way to ask again (found 2027-01-01 by the agent's QA; fixed in `c79bdfe8f` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** the Terminal, Pattern Scan and the Strategy Monitor said that the data had not come, without a button; on a phone the page inside EDGE has no reload of its own.
 - **Verified root cause:** each page writes its own failure; the newer ones have Try again.
 - **Solution (permanent):** Try again on the three; the rule stands in `new-page.md`.
 - **Verified:** `confirm.mjs again`: refused, then answered, the page comes.
 
-### M1990 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the branch `claude/mobile-look-1798704306`, not deployed; tested by the author only)
+### M1990 — The Terminal's dates were cut under the events' row while one chart had the whole height (found 2027-01-01 by the agent on a user's picture; fixed in `a8f71abb1` on the beta since 2027-01-01 (`9860fcbdb`), tested by its author only)
 
 - **Symptom:** after two taps on the price chart with indicator panes under it, the date labels were half hidden behind the events' marks; on a desktop as well.
 - **Verified root cause (measured, six panes):** `layoutMax` gave the other panes a share of nearly nothing, and the chart library draws every pane at least 2 px high without taking that from the others: the panes were 540 px high in a box of 528, and the dates' row, the last, lost the difference.
@@ -29667,6 +29667,51 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Class:** a place looked up again by a value that is not unique, where the code that made the value knew the place. The like: any drawing or date that is found by comparing prices. Not the "N-day high/low" levels: there the latest candle of that price is the one meant.
 - **Solution (permanent):** `calc/edgeIndicators.ts` `swingsV2` gives each swing with the candle that made it; the labels of Price Structure V2, the levels of the Breakout (`calc/breakoutRule.ts`) and Price Structure V3 all read it. The Breakout's rule moved there from `app/lab/deriv/breakout.ts`, number for number.
 - **Test:** `tests/calc/breakout.test.ts` (each level begins on a swing's own candle, with three settings), `tests/calc/alpha_price_structure_v3.test.ts`.
+
+### M2012 — Sixteen defects of the rows that open, "untuk ARTO apa artinya" and Rewind and Branch, found in review before their deploy (found 2027-01-01 by `/code-review`, run twice at the user's word; fixed the same day in `135712449`, on the branch, not deployed; tested by its author only)
+
+None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5, 6, 7, 8, 9), two in part (4, 10), six were read in the code.
+
+| # | Symptom | Verified root cause | Solution |
+|---|---|---|---|
+| 1 | A stretch of time of a figure without a choice "1 day" (`FL23`) ended in no answer: refused twice for a 1 the program had written itself | `ofOneDay` set the length 1 and left the choice beside it at the usual one; the reader of a request asks for the nearest | the nearest choice is written with it (`settingOf`, `exact.ts`) |
+| 2 | "How many days a week" opened to the price change under Times | a day's line took the figure's value for whatever was told | of how often, no day lines: the brokers alone |
+| 3 | The change of the price by the week opened to +491.0%, which was the price | the same: "change" beside the figure price or value | a day's line is how far the price moved that day |
+| 4 | Brokers of the type Mixed or Niche were told as "broker ritel" | two types written by hand where the catalog has four | the one list of types (`CLASS`, `TYPE`) |
+| 5 | "untuk BBCA dan BMRI apa artinya" was told of the stock above | the stock above stood in wherever not exactly one was named | it stands in only where none is named |
+| 6 | "dalam setahun terakhir" of 1h candles was two months, of weekly ones five years | a year counted as 250 candles | a year by the date |
+| 7 | A chat with a stretch written in a condition before M2010 took no further question | `measureOf` refuses such a request, and the earlier turns go through it | `measureKept`: of a request that was kept the two days are its stretch; of one that cannot be read the next question is answered all the same |
+| 8 | A week of a figure of 20 days, net sold, opened to buyers alone | the brokers were added up over the week, the figure is of the days before it too | over the figure's own days, and the line says which |
+| 9 | After an answer of two weeks the explanation had nothing of the stock again (M1978) | under 20 days nothing was said, and the example of before was gone | a stretch that short is told among the days of a year |
+| 10 | Two things asked about at once stood without their names | the page's new drawing left the names out | each under its name |
+| 11 | After a question that was stopped Rewind and Branch were refused, or kept it | the history writes its answer down, the page did not say that it has none | the page names the question of the answer and those it has no answer of |
+| 12 | A question sent while Undo or Branch was under way lost its answer | nothing held the field meanwhile | it is held |
+| 13 | A branch in the Terminal wrote over how the drawings of the chat it is from were left | drawn anew under the old conversation's id | the id goes with it |
+| 14 | Rewind was refused in a chat of over 40 questions, or one deleted and asked on in | the history holds fewer questions than the page | the page goes back all the same; a branch says why it cannot start there |
+| 15 | The day after a split on a day without trade could stand as a fall of 80% | the split's date was looked for among the trading days | the rule of `measure.ts`: between the close before and this one |
+| 16 | Undo could write over a question another tab was writing down | looked at and written in two steps | one statement, which waits for the other |
+
+- **General class:** a new way to look at an answer (its rows, its meaning, its history) that works its figures or its place out anew instead of by the rule of what it stands under. It can hit every figure of the calculator and every conversation kept.
+- **Solution, layer:** where each rule lives: the engine's request and rows (`measure.ts`, `inside.ts`, `reading.ts`, `ask.ts`), the history's own statements (`ai_screener_history.py`), the page (`talk.ts`, `page.ts`, `beside-chart.ts`). All PERMANENT. Do not cover: the same words asked twice, answered once and stopped once, in a history where neither can be told apart (the answered one stays).
+- **Tested on:** `tests/inside.test.ts` (the days of a week of price, value and change against the closes, how often, 20 days, a split on a day without trade, the four types, a short stretch, 1h and weekly candles, two stocks), `tests/whole.test.ts` (`FL23` with a stretch as last, average, highest and when; a request kept from before, opened again, sent by a page, asked on from), `tests/test_ai_screener.py` (stopped questions, over 40, deleted and asked on in, Undo beside another tab's writing), the browser tests of both chats.
+- **Lesson:** a part that is opened is held beside the row it opens from, for every kind of thing a row can say, before it is shown.
+
+### M2011 — A long part of a question runs out of its box in a narrow chat: "Net buying by type (Institutions, Foreign clients, All markets)" at 315 and 390 px (found 2027-01-01 by the agent, holding the mock-ups beside what was built; fixed the same day in `14777afb6` and `9b956e183`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the words of a part under "Understood as" stood over the border of its box at the right, in the Terminal's chat at 315 px and on a phone.
+- **Verified root cause (measured):** the boxes of the calculator's parts were of one fixed height with no line break allowed (`.uc.prt`), and their width ends at the card's; the longest names are longer than that. The boxes of a list's conditions wrap.
+- **General class:** a label whose words come from the data in a box of fixed height.
+- **Solution, layer: the style of the part** (`page.css`, `beside-look.ts`): a least height and a line break, so a long part takes two lines; a short one looks as before. PERMANENT.
+- **Tested on:** every part of five answers at 315 and 430 px: the words lie inside the box; `test_ai_screener_beside_chart.py` with a name of 90 letters.
+
+### M2010 — "kapan 3 bulan terakhir BBRI di beli oleh ZP-F, BK-F, RX-F" was told since 2025: two days written in a condition were left out without a word (found 2027-01-01 by the agent, reading the user's question asked on the beta after the deploy; fixed the same day in `14777afb6`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "24 kali ZP, BK dan RX (asing) beli bersih sejak 2025, total 49 hari", where three months were asked for, 47 seconds after the question; and the days were of net buying over 5 days, not of a day.
+- **Verified root cause (the answer's own request, and a test that fails without the fix):** the model wrote the three months as `dates` in every condition, beside `window=1 day`. A list adds such a stretch up as one figure, so the reader refuses a window beside dates; the model's second answer left the window out (the usual 5 days then), and the calculator, which tells every day by itself, never looks at a condition's dates.
+- **General class:** a place of the request's form that one kind of answer reads and another passes over. The same for every figure with dates (`FL11`, `FL23`, `FL56`, `fnet`), in a condition as in the figure that is measured, and for the connector's `measure_over_time`, which goes through the same reader.
+- **Solution, layer: the reader of the calculator's form** (`readMeasure`, `measure-said.ts`): two days written there are the stretch that is told (`from`, `to`), before the form is read, so no second call is paid; without a window the days are single days; an amount "last" of two days is all of it; two different stretches are refused with how to write one. `measureOf` refuses a condition that still has dates, whoever sends it. PERMANENT. Does not cover: a percent of a whole stretch as one figure, which is a list's.
+- **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
+- **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
 ### M1986 — "MET on none" stood beside "LAUNCHED on" six coins (told by Claude 5 on 2027-01-01; fixed in `8e1204c6e`)
 
