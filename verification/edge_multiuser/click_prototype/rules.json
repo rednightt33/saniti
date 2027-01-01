@@ -112,7 +112,12 @@
   "alerts": {
    "open": true,
    "box": "Sign in to open Alerts",
-   "box_at": []
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    "[role=tab]"
+   ]
   },
   "pattern_scan": {
    "open": true,
@@ -146,6 +151,14 @@
     ".f-presets",
     "#pop",
     "[data-a=now]"
+   ]
+  },
+  "radar": {
+   "open": true,
+   "after": true,
+   "box": "Sign in to open Radar",
+   "box_at": [
+    "body"
    ]
   }
  },
@@ -192,7 +205,12 @@
   "alerts": {
    "open": true,
    "box": "Sign in to open Alerts",
-   "box_at": []
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    "[role=tab]"
+   ]
   },
   "pattern_scan": {
    "open": true,
@@ -226,6 +244,79 @@
     ".f-presets",
     "#pop",
     "[data-a=now]"
+   ]
+  },
+  "radar": {
+   "open": true,
+   "after": true,
+   "box": "Sign in to open Radar",
+   "box_at": [
+    "body"
+   ]
+  },
+  "watchlist": {
+   "open": true,
+   "box": "Sign in to open Watchlist",
+   "box_at": [
+    "body"
+   ]
+  },
+  "overview": {
+   "open": true,
+   "box": "Sign in to open Overview",
+   "box_at": [
+    "#datebtn",
+    "#tm .tile",
+    "#tmvb .tmv-r"
+   ],
+   "go_at": {
+    "#termbtn": "terminal"
+   }
+  },
+  "sector": {
+   "open": true,
+   "box": "Sign in to open Sector Analysis",
+   "box_at": [
+    "#datebtn",
+    "#view [data-t]:not([role=tab])",
+    "[data-term]"
+   ],
+   "go_at": {
+    "#termbtn": "terminal"
+   },
+   "windows": true,
+   "free_at": [
+    ".xw [data-pi]"
+   ]
+  },
+  "terminal": {
+   "open": true,
+   "after": true,
+   "box": "Sign in to open Terminal",
+   "box_at": [
+    "#timeframeGroup button:nth-of-type(-n+4)",
+    ".ir-wctl .ir-tog",
+    "#indBtn",
+    "#alertBtn",
+    "#mcGridBtn",
+    ".fl-pop",
+    ".lay-menu",
+    ".gp-backdrop [role=option]",
+    ".gp-backdrop li",
+    ".gp-backdrop [data-t]",
+    ".veil",
+    ".st:has(.veil.sect) .st-pop",
+    "#rpRail .rb:not([data-view=broker])",
+    ".iw-ctl .seg button",
+    ".iw-ctl select",
+    ".ir-wctl .ir-g:not(.ir-push) select",
+    "#invFilter",
+    ".ea-mem",
+    ".nm",
+    "#invLegend",
+    ".iw-chips",
+    ".iw-t th[data-sk=b]",
+    ".iw-rm"
    ]
   }
  }

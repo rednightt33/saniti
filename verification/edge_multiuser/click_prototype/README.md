@@ -25,3 +25,6 @@ The pages the site shows nobody without a plan: `pages_data.py <folder> corp_act
 `real_static.mjs` records each with its built app, `all_logos.py` gives the logos. The alerts, one stock's chart on Broker P&L and its other periods are made up: the file is about what may be pressed. Each page is packed by itself and unpacked when
 it is first opened. `open_five.cjs` presses every kind of control on them.
 What stands closed on them is drawn by `closed.js` with `broker_pnl_after.js` and `screener2_after.js`. `real_screener.ts` (bundled with esbuild) gives the Screener its five screens with made-up stocks. `open_closed.cjs` presses the rules of Corporate Actions, Broker P&L and the Screener. `pattern_scan_after.js` closes Pattern Scan's stocks and prices; `open_scan.cjs` presses it and the Leaderboard.
+
+What Free gets more than a Guest stands in `rules.json` under `free`; `overview_periods.py` gives the Overview the periods a visitor's file does not hold (made-up figures). `open_free.cjs` presses them, and the Radar, Alerts and Watchlist. `mouse.cjs` takes a part (`guest 1/4`): whole it is longer than two minutes.
+The Terminal builds itself again at another timeframe and ends every observer and interval made in its page (`app/life.ts`): `terminal_after.js` watches from the stage's window, else the brokers and the closed sections come open at W and M.
