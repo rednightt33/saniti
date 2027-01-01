@@ -368,7 +368,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 92 | 0 | 71 | 21 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 92 | 0 | 92 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -734,7 +734,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 78 | 0 | 75 | 1 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 78 | 0 | 76 | 0 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -885,27 +885,27 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | beta | M2023 | 1 |
 | `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | beta | M2023 | 1 |
 | `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | beta | M2032 | 1 |
-| `agents_20270101-rp/P1` | Medium (highest). "All active · Signal already given" when no signal was given (rp_6, rp_9, rp_10) | `3eabf9928` | branch | M2051 | 0 |
-| `agents_20270101-rp/P2` | Medium. Marks of "in the last N" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2052 | 0 |
-| `agents_20270101-rp/P3` | Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8) | `3eabf9928` | branch | M2053 | 0 |
-| `agents_20270101-rp/P4` | Medium. "Needs" of a crossing reads as met when it is not (rp_3, rp_5, rp_8) | `3eabf9928` | branch | M2054 | 0 |
-| `agents_20270101-rp/P5` | Medium. "Needs over 0%" or "under 0%" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2054 | 0 |
-| `agents_20270101-rp/P6` | Medium. The Waiting column says "3 on one candle" for events that may be candles apart (rp_2, rp_8, rp_10) | `3eabf9928` | branch | M2054 | 0 |
-| `agents_20270101-rp/P7` | Medium. rp_1 "time left" and "N candles ago" are wrong (`left` of an "in the last 13" condition) | `3eabf9928` | branch | M2054 | 0 |
-| `agents_20270101-rp/P9` | Low. "Now top 5% · Needs top 5%" or "Now lowest 49% · Needs lowest 50%" while not met | `3eabf9928` | branch | M2054 | 0 |
-| `agents_20270101-rp/P8` | Medium. rp_1 and rp_4 marked triggers are drawn as "Active at the signal" | `3eabf9928` | branch | M2055 | 0 |
-| `agents_20270101-rp/T1` | A signal is bought although the strategy's position was still open at the signal's close. Proven | `3eabf9928` | branch | M2056 | 0 |
-| `agents_20270101-rp/T2` | The daily loss limit is not checked again at the entry. Proven | `3eabf9928` | branch | M2056 | 0 |
-| `agents_20270101-rp/T3` | A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars | `3eabf9928` | branch | M2057 | 0 |
-| `agents_20270101-rp/T4` | A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven | `3eabf9928` | branch | M2058 | 0 |
-| `agents_20270101-rp/T5` | An own-research file with `one_at_a_time: "coin"` is accepted. Proven | `3eabf9928` | branch | M2058 | 0 |
-| `agents_20270101-rp/T6` | A typo in a condition field gets a refusal that points the wrong way. Proven | `3eabf9928` | branch | M2058 | 0 |
-| `agents_20270101-rp/T7` | The documents say 1h or 4h candles, but RP J runs on 15m | `3eabf9928` | branch | M2058 | 0 |
-| `agents_20270101-rp/S1` | High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle | `3eabf9928` | branch | M2060 | 0 |
-| `agents_20270101-rp/S2` | High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing | `3eabf9928` | branch | M2061 | 0 |
-| `agents_20270101-rp/S3` | Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current | `3eabf9928` | branch | M2062 | 0 |
-| `agents_20270101-rp/S4` | Low, proven: the spec's 150 s wait for liquidations does not exist | `3eabf9928` | branch | M2062 | 0 |
-| `errors/M2059` | The last condition of a long list was cut where the list scrolls | `3eabf9928` | branch | M2059 | 0 |
+| `agents_20270101-rp/P1` | Medium (highest). "All active · Signal already given" when no signal was given (rp_6, rp_9, rp_10) | `3eabf9928` | beta | M2051 | 0 |
+| `agents_20270101-rp/P2` | Medium. Marks of "in the last N" steps stand on a candle that did not meet the condition, and are stored for good (rp_2, rp_8, rp_10) | `3eabf9928` | beta | M2052 | 0 |
+| `agents_20270101-rp/P3` | Medium. A trade's chart opened later draws the other side's liquidations under the stored mark (rp_5, rp_6, rp_8) | `3eabf9928` | beta | M2053 | 0 |
+| `agents_20270101-rp/P4` | Medium. "Needs" of a crossing reads as met when it is not (rp_3, rp_5, rp_8) | `3eabf9928` | beta | M2054 | 0 |
+| `agents_20270101-rp/P5` | Medium. "Needs over 0%" or "under 0%" for the SMA band once it was met candles ago (rp_2, rp_8, rp_10) | `3eabf9928` | beta | M2054 | 0 |
+| `agents_20270101-rp/P6` | Medium. The Waiting column says "3 on one candle" for events that may be candles apart (rp_2, rp_8, rp_10) | `3eabf9928` | beta | M2054 | 0 |
+| `agents_20270101-rp/P7` | Medium. rp_1 "time left" and "N candles ago" are wrong (`left` of an "in the last 13" condition) | `3eabf9928` | beta | M2054 | 0 |
+| `agents_20270101-rp/P9` | Low. "Now top 5% · Needs top 5%" or "Now lowest 49% · Needs lowest 50%" while not met | `3eabf9928` | beta | M2054 | 0 |
+| `agents_20270101-rp/P8` | Medium. rp_1 and rp_4 marked triggers are drawn as "Active at the signal" | `3eabf9928` | beta | M2055 | 0 |
+| `agents_20270101-rp/T1` | A signal is bought although the strategy's position was still open at the signal's close. Proven | `3eabf9928` | beta | M2056 | 0 |
+| `agents_20270101-rp/T2` | The daily loss limit is not checked again at the entry. Proven | `3eabf9928` | beta | M2056 | 0 |
+| `agents_20270101-rp/T3` | A 5m candle missing inside the published files is not filled from the live candles, so a stop in it is missed and a later target is told. Proven on made-up bars | `3eabf9928` | beta | M2057 | 0 |
+| `agents_20270101-rp/T4` | A repeated key in a strategy file is taken without a word (class KS-22, like M2027). Proven | `3eabf9928` | beta | M2058 | 0 |
+| `agents_20270101-rp/T5` | An own-research file with `one_at_a_time: "coin"` is accepted. Proven | `3eabf9928` | beta | M2058 | 0 |
+| `agents_20270101-rp/T6` | A typo in a condition field gets a refusal that points the wrong way. Proven | `3eabf9928` | beta | M2058 | 0 |
+| `agents_20270101-rp/T7` | The documents say 1h or 4h candles, but RP J runs on 15m | `3eabf9928` | beta | M2058 | 0 |
+| `agents_20270101-rp/S1` | High (wrong signal; needs BTC data late or stopped), proven: rp_3 is judged on an old BTC 4h candle | `3eabf9928` | beta | M2060 | 0 |
+| `agents_20270101-rp/S2` | High by the definition (a signal the full data does not give), rare, proven: a signal one candle late when the liquidation figure of the first candle is missing | `3eabf9928` | beta | M2061 | 0 |
+| `agents_20270101-rp/S3` | Medium, proven: a missing liquidation loses the signal for now, nothing says so, and the row shows the hour before as current | `3eabf9928` | beta | M2062 | 0 |
+| `agents_20270101-rp/S4` | Low, proven: the spec's 150 s wait for liquidations does not exist | `3eabf9928` | beta | M2062 | 0 |
+| `errors/M2059` | The last condition of a long list was cut where the list scrolls | `3eabf9928` | beta | M2059 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4592,7 +4592,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2018` | A question that narrows the marks above answered as a new one | `e6deaae78` | beta | M2018 | 0 |
 | `errors/M2019` | Whether a question is new or goes on was settled by its first words | `baed43139` | beta | M2019 | 0 |
 | `errors/M2021` | The link "Only the new one" missing, or of the newest 20 days alone; "setelah itu" after a signal looked one day far | `add995724` | beta | M2021 | 0 |
-| `errors/M2033` | A question about the period just picked answered of the marks taken off before it | `caf2abe74` | branch | M2033 | 0 |
+| `errors/M2033` | A question about the period just picked answered of the marks taken off before it | `caf2abe74` | beta | M2033 | 0 |
 | `code-review-2027-01-01/1` | A new condition is dropped as a duplicate of one above | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/2` | A follow-up about brokers jumps to the marked days | `01b8aa9e8` | beta | M2020 | 0 |
 | `code-review-2027-01-01/3` | "Since S1" is answered for the day of S1 alone | `01b8aa9e8` | beta | M2020 | 0 |
