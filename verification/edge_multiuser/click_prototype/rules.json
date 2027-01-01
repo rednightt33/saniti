@@ -208,6 +208,31 @@
    "box": "Sign in to open Radar",
    "box_at": [
     "body"
+   ],
+   "yet_at": [
+    ".dchips .tkc",
+    ".srch",
+    "#pv .btn.primary",
+    "[data-act=term]",
+    "#pv [data-pi]"
+   ],
+   "free_at": [
+    "[data-go]",
+    ".fwr-t",
+    "[data-fw]",
+    "th[data-k]",
+    ".rsr",
+    "[data-dmet]",
+    "[data-dview]",
+    "[data-dseg]",
+    ".ct [data-act=uni]",
+    ".hb",
+    "[data-today]",
+    "[data-open]",
+    ".rc",
+    "[data-s]",
+    ".xlg-i",
+    ".menu,.pop,[role=menu],[role=listbox]"
    ]
   }
  },
@@ -325,6 +350,31 @@
    "box": "Sign in to open Radar",
    "box_at": [
     "body"
+   ],
+   "yet_at": [
+    ".dchips .tkc",
+    ".srch",
+    "#pv .btn.primary",
+    "[data-act=term]"
+   ],
+   "free_at": [
+    "[data-go]",
+    ".fwr-t",
+    "[data-fw]",
+    "th[data-k]",
+    ".rsr",
+    "[data-dmet]",
+    "[data-dview]",
+    "[data-dseg]",
+    ".ct [data-act=uni]",
+    ".hb",
+    "[data-today]",
+    "[data-open]",
+    ".rc",
+    "[data-s]",
+    ".xlg-i",
+    ".menu,.pop,[role=menu],[role=listbox]",
+    "#pv [data-pi]"
    ]
   },
   "watchlist": {
