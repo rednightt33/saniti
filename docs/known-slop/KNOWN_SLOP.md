@@ -1779,7 +1779,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2010 | Three months written in a condition and told since 2025, without a word | KS-44 |
 | M2011 | The words of a part stand over the border of its box where the chat is narrow | KS-04 |
 | M2012 | A row that is opened says other figures than the row; an explanation of another stock, type of broker or year than it names; Rewind and Branch where the history holds other questions than the page | KS-44 |
-| M2014 | A check left out because another seemed to hold the same, and a suite grown up to its time limit | KS-29 |
+| M2013 | The AI's instructions teach one thing twice and differently; a word means another thing by its spelling | KS-23 |
+| M2014 | Nearly every longer answer of the AI asked for twice, by a limit that was never measured again | KS-39 |
+| M2015 | The connector's limit held EDGE's own page too: three days answered with five | KS-24 |
+| M2017 | A check left out because another seemed to hold the same, and a suite grown up to its time limit | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

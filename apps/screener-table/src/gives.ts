@@ -3,7 +3,10 @@
    question means is the model's to judge. A word nobody here knows ("insider", "P/E", "dividen") leaves the answer as it is, and nothing near takes its place (EXEC UD1060). No indicator is named here: whose figure it is, and how it is held against its own past, are read off the catalog. */
 import { plainWords, wordsIn } from './marks.ts';
 import { isBare } from './no-figure.ts';
-import { CLIENT_WORDS, HABIT, TYPE_WORDS } from './said-in.ts';
+import { CLIENT_WORDS, HABIT, TYPE_WORDS, daysSaid } from './said-in.ts';
+import { askedFor, nearestOf, wordOf } from './exact.ts';
+import { unitOf } from './keys.ts';
+import { isTime, settingsIn, sumsOf } from './sums.ts';
 import { Refused, type Screener } from './screen.ts';
 import type { SaidCond } from './chat.ts';
 
@@ -64,9 +67,23 @@ export function there(q: string, missing: readonly string[], S: Screener, cat: C
   const over = OVER.test(q), forms = buyersIn(all, S).flatMap(of => figuresFor(of, ONE.test(of.source) || of === ONE ? codes[0] ?? null : null, S, cat, takes, { habit, sold, first: named })), other = [...named].filter(id => S.has(id) && !forms.some(w => w.i === id)).slice(0, 3); if (!forms.length && !other.length && !over) return null;
   return new Refused('missing', `What you call missing (${xs.map(x => `"${x.slice(0, 80)}"`).join(', ')}) is here. ${[...(forms.length ? [`${codes.length ? codes.join(', ') : 'Of that buyer'}: ${forms.map(w => told(S, w)).join('; ')}`] : []), ...(other.length ? [`${other.map(id => `${id} (${S.ind(id).n})`).join(', ')}`] : []), ...(over ? ['How low, high, long or often a figure of named stocks or of IHSG was, on average, in total, or against another week, is answer "measure"'] : [])].join('. ')}. Right: the answer the question asks for ("measure" for how it was over time, "days" for when, "screen" for which stocks) with the one that fits. Wrong: "cannot" because one indicator lacks a buyer that another has. Only where the question looks for something else that is not here, write "cannot" again and name that in missing.`);
 }
+/* Brokers named by their codes, read by the program (EXEC UD1161). Three things it knows stood in the model's way: that a ranking goes by one figure, so several brokers are one buyer there; the figure their trades are added up in, read off the catalog; and how many days the question says. Before, it
+   told "BK, RX, ZP: one broker each" beside a question for one ranking, and the model turned that over for 3,000 to 7,000 words (ERRORS M2013). What the question means by them stays the model's to judge: the line says of what it is */
+const MOST = /\b(?:paling|ter(?:banyak|besar|gede|tinggi|kuat)|teratas|top|most|largest|biggest|highest)\b/i, AS_ONE = /\b(?:gabungan|digabung\w*|total\s+mereka|dijumlah\w*|combined|added\s+up)\b/i, TRADED = /\b(?:(?:di|mem|nge)?beli\w*|(?:di|me|nge)?borong\w*|(?:di|me|nge)?serok\w*|(?:di|me|ng)?kumpul\w*|(?:di|nge)?tampung\w*|nampung|masuk|net\s?buy|net\s?beli|buy(?:s|ing)?|bought)\b/i, OTHERWISE = /\b(?:harga|modal\w*|rata-?\s?rata|rugi\w*|untung\w*|cuan|nyang?kut\w*|frekuensi|transaksi|lot|berturut\S*|beruntun|streak|in\s+a\s+row|price|cost|average|loss|profit|kapan|when)\b/i, STRETCH = /\b(?:hari|minggu|pekan|bulan|tahun|sejak|antara|januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|days?|weeks?|months?|years?|since|between|today|kemarin|yesterday)\b/i;
+/** the figure of the catalog that adds one broker's trades up in rupiah, over the days said; null where none does */
+function inRupiah(of: string, days: number | null, S: Screener, cat: Cat): string | null {
+  for (const i of cat.indicators) { const c = S.has(i.id) ? choiceFor(i, ONE) : null, f = i.f.find((f: any) => f.kind === 'number' && !f.two); if (!c || !f) continue; const p = Object.fromEntries(i.p.map((q: any) => [q.k, q.k === c[0] ? q.o.findIndex((o: any) => o.t === c[1]) : q.d])), sum = sumsOf(i.id, f.k, settingsIn(i, { p })); if (!sum || sum.of !== null || !unitOf(i, f, p).startsWith('Rp')) continue;
+    const time = i.p.find((q: any) => isTime(q)), n = days === null || !time ? null : askedFor(time, `${days} days`) === null ? time.o[nearestOf(time, days)].t : wordOf(time, days); return JSON.stringify({ i: i.id, f: f.k, set: [c.join('='), ...(n ? [`${time.k}=${n}`] : [])], broker: of }) }
+  return null;
+}
+function brokersSaid(codes: readonly string[], q: string, S: Screener, cat: Cat): string {
+  const bare = () => `${codes.join(', ')}: ${codes.length > 1 ? 'brokers' : 'a broker'}. Figures that take one broker: ${cat.indicators.filter(i => S.has(i.id) && choiceFor(i, ONE)).slice(0, 24).map(i => i.id).join(', ')}`, sold = SOLD.test(q); if (!sold && !TRADED.test(q) || OTHERWISE.test(q)) return bare();
+  const one = codes.length > 1 && (MOST.test(q) || AS_ONE.test(q)), said = daysSaid(q), days = said ?? (STRETCH.test(q) ? null : 5), xs = inRupiah(one ? codes.join('+') : codes[0], days, S, cat), whose = BUYERS.slice(0, Object.keys(CLIENT_WORDS).length).find(([w]) => w.test(q))?.[1].source.slice(1); if (!xs) return bare();
+  return `${codes.join(', ')}: ${one ? `${MOST.test(q) ? 'a ranking goes by one figure, so they are added up as one there' : 'added up as one'}, said in note` : codes.length > 1 ? 'each a condition or a figure of its own' : 'one broker'}. ${sold && !TRADED.test(q) ? 'What they sold on balance, in rupiah and below 0' : 'What they bought on balance, in rupiah'}${days === null ? ', over the days the question says' : said === null ? ', over the usual 5 days' : ''}: ${xs}${one || codes.length < 2 ? '' : ', and the same with each other code'}${whose ? `, with "clients=${whose}" where their ${whose.toLowerCase()} clients are meant` : ''}`;
+}
 /** Told before a question that names a buyer the catalog's most common figures do not all take: which do, and where the question asks for what is out of the ordinary, how it is asked of that buyer */
 export function toldBuyers(q: string, S: Screener, cat: Cat, takes: Takes): string {
   const codes = codesIn(q, S), whose = buyersIn(q, S), habit = HABIT.test(q), lines: string[] = []; if (!whose.length || !habit && !codes.length) return '';
-  for (const of of whose.slice(0, 3)) { const one = of === ONE, name = one ? codes.join(', ') : of.source.replace(/^\^/, ''); if (habit) { const ws = figuresFor(of, one ? codes[0] : null, S, cat, takes, { habit, sold: SOLD.test(q), most: 2 }); if (ws.length) lines.push(`${name} against its own past: ${ws.map(w => told(S, w)).join(' or ')}`) } else if (one) lines.push(`${name}: one broker each. Figures that take one: ${cat.indicators.filter(i => S.has(i.id) && choiceFor(i, ONE)).slice(0, 24).map(i => i.id).join(', ')}`) }
+  for (const of of whose.slice(0, 3)) { const one = of === ONE, name = one ? codes.join(', ') : of.source.replace(/^\^/, ''); if (habit) { const ws = figuresFor(of, one ? codes[0] : null, S, cat, takes, { habit, sold: SOLD.test(q), most: 2 }); if (ws.length) lines.push(`${name} against its own past: ${ws.map(w => told(S, w)).join(' or ')}`) } else if (one) lines.push(brokersSaid(codes, q, S, cat)) }
   return lines.length ? `[${lines.join('. ')}. What the question itself says goes before this.]\n` : '';
 }

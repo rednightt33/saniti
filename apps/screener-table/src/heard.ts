@@ -9,7 +9,7 @@ import { Refused, type Ask, type Screener } from './screen.ts';
 import type { SaidCond } from './chat.ts';
 
 /** a word as it stands in the question, and what of the table tells it, the nearest first. One there is no figure of is no word of these (no-figure.ts) */
-export interface Word { said: string; t: Term; xs: { i: string; n: string; c: Partial<SaidCond> }[]; /** the question itself says whose buying it is: nothing is left to tell of how the word was read */ whose?: 1 }
+export interface Word { said: string; t: Term; xs: { i: string; n: string; c: Partial<SaidCond> }[]; /** the question itself says whose buying it is: nothing is left to tell of how the word was read */ whose?: 1; /** the same word as the model's text has it */ is?: string }
 type Cat = { indicators: any[] };
 
 /* what the model's text says already: a word that stands in it, or whose every part stands in one line of what the words usually mean ("volume ... meledak"). Read from the text itself, so a rule added there takes its word from here */
@@ -36,11 +36,12 @@ const ANY = [...BUYERS.map(([, of]) => of), ONE];
 export function heardIn(q: string, prompt: string, S: Screener, cat: Cat, takes: Takes): Word[] {
   const whose = buyersIn(q, S), ofBuyers = (id: string) => { const i = at(id); return ANY.some(of => offers(i, of)) || /^Foreign\b/.test(i?.n ?? '') }, settled = (w: string, t: Term, id: string) => { const ids = (t.i ?? []).map(x => itemOf(x)), me = BUYERS.find(([x]) => x.test(w)); return !!whose.length && (me ? offers(at(id), me[1]) : (!!t.s || ids.some(x => x.side)) && 2 * ids.filter(x => ofBuyers(x.id)).length >= ids.length) }, at = (id: string) => cat.indicators.find(y => y.id === id), away = (t: Term, id: string) => whose.some(of => !offers(at(id), of)) && (t.i ?? []).some(x => ANY.some(of => offers(at(itemOf(x).id), of)));
   const held = inRules(prompt), names = (t: Term) => (t.i ?? []).some(x => { const i = cat.indicators.find(y => y.id === itemOf(x).id); return i && namesIt(q, i) }); if (made?.of !== prompt) made = { of: prompt, by: new Map() }; const by = made.by;
-  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs, ...(xs.length && settled(said, t, xs[0].i) ? { whose: 1 as const } : {}) } }).filter(x => x.xs.length && !away(x.t, x.xs[0].i));
+  return wordsIn(q, t => S.at(t) >= 0).filter(([w, t]) => t.k !== 'list' && !isBare(t) && !held(w) && !names(t)).map(([said, t]) => { let xs = by.get(t); if (!xs) { const l = t.l as Partial<SaidCond> | undefined; xs = l && S.has(l.i!) && whole(l, S.ind(l.i!).f.find(x => x.k === l.f)?.kind ?? '', takes) ? [{ i: l.i!, n: S.ind(l.i!).n, c: l }] : []; for (const y of (t.i ?? []).map(itemOf)) { const f = filterOf(t, y, S, takes); if (f && !xs.some(z => z.i === f.i)) xs.push(f) } by.set(t, xs) } return { said, t, xs, ...(t.as[0] !== said && held(t.as[0]) ? { is: t.as[0] } : {}), ...(xs.length && settled(said, t, xs[0].i) ? { whose: 1 as const } : {}) } }).filter(x => x.xs.length && !away(x.t, x.xs[0].i));
 }
 /** what the model is told of them */
 export function toldHeard(xs: readonly Word[]): string {
-  if (!xs.length) return ''; const say = (x: Word) => `"${x.said}": ${JSON.stringify(x.xs[0].c)}${x.t.s || x.xs[0].c.op ? '' : ', the side and the number as the question says'}`;
+  // one meaning a word, however it is spelt: "uptren" was the peaks and bottoms and "uptrend" the topic, "bo" the last peak and "breakout" the high of 20 days, each with its own stocks (ERRORS M2013)
+  if (!xs.length) return ''; const say = (x: Word) => x.is ? `"${x.said}" is "${x.is}", read as this text has it` : `"${x.said}": ${JSON.stringify(x.xs[0].c)}${x.t.s || x.xs[0].c.op ? '' : ', the side and the number as the question says'}`;
   return `[Traders' words in the question, where it screens by them: ${xs.slice(0, 6).map(say).join('; ')}. A side, a number, days or an indicator the question itself says goes before these.]\n`;
 }
 /** What the person is told of the words the list was made by: which reading was taken, and of a word that has several the others by name. A word that is the indicator's own name says nothing, one that has a sentence of its own says that (ERRORS M1748: "belum naik" was read as behind the IHSG, and only the other word was told) */

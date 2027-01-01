@@ -11,7 +11,7 @@ import { chipsOn, stillOn, tongueOf } from '../src/taken-off.ts';
 import { brokered, inRp, inUnits, lostBroker, ranked } from '../src/unheld.ts';
 import { leftOutIn, pointsBack } from '../src/said-in.ts'; import { heldPeriod, otherPeriod } from '../src/held-period.ts';
 import { TOPICS } from '../src/topics.ts';
-import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
+import { MODELS, ModelError, QUIET_MS, THOUGHT, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
 
@@ -183,7 +183,7 @@ test('one call when the answer can be read; the refusal goes back once, then it 
 test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
   const [D] = MODELS, M = MODELS.find(m => m.levels.includes('off'))!, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 800, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {
     const b = JSON.parse(String(o.body)), n = got.push({ level: b.reasoning.effort ?? b.reasoning.enabled, stopped: false }) - 1, x = ms[n], w = x.ms; let done = false; o.signal!.addEventListener('abort', () => { got[n].stopped = !done; no(o.signal!.reason) });
-    if (w === 'fails') ok(new Response('{}', { status: 400 })); else setTimeout(() => { done = true; ok(new Response(JSON.stringify({ choices: [{ message: { content: `"${n}"` }, finish_reason: x.cut ? 'length' : 'stop' }], usage: {} }))) }, w) })) as typeof fetch } }, go = (c: any, m = D, l = 'high', patient = 60) => callSoon(c, m, l, [], SCHEMA, 40, patient);
+    if (w === 'fails') ok(new Response('{}', { status: 400 })); else setTimeout(() => { done = true; ok(new Response(JSON.stringify({ choices: [{ message: { content: `"${n}"` }, finish_reason: x.cut ? 'length' : 'stop' }], usage: {} }))) }, w) })) as typeof fetch } }, go = (c: any, m = D, l = 'high', patient = 60) => callSoon(c, m, l, [], SCHEMA, { quiet: 40, patient });
   // in time: one call
   let r = await go(after([{ ms: 5 }])); assert.deepEqual([r.reply.text, r.level, got.length], ['"0"', 'high', 1]);
   // late: the second, light, comes first and the first is given up; or the first comes after all
@@ -195,6 +195,23 @@ test('an answer that does not come for a while is asked for once more, and the f
   // MiMo is asked again with its reasoning on; one that fails leaves the other; both late or failed is told
   r = await go(after([{ ms: 300 }, { ms: 20 }]), M, 'on'); assert.deepEqual(got.map(x => x.level), [true, true]); r = await go(after([{ ms: 90 }, { ms: 'fails' }])); assert.equal(r.reply.text, '"0"');
   await assert.rejects(go(after([{ ms: 'fails' }])), (e: any) => e.code === 'MODEL_REFUSED'); await assert.rejects(go(after([{ ms: 1400 }, { ms: 1400 }])), (e: any) => e.code === 'MODEL_TIMEOUT');
+});
+/** a model that writes as it is told: [ms to wait, what is written then]; a word of thinking begins with "~", one that is not shown with "#" */
+const writes = (calls: [number, string][][]) => { const got: { stopped: boolean }[] = []; let n = 0; return { got, c: { url: 'x', key: 'k', timeoutMs: 1500, fetch: (async (_: unknown, o: RequestInit) => {
+  const k = got.push({ stopped: false }) - 1, body = new ReadableStream<Uint8Array>({ async start(to) { const put = (x: string) => to.enqueue(new TextEncoder().encode(x)); let done = false; o.signal!.addEventListener('abort', () => { if (!done) { got[k].stopped = true; done = true; to.error(o.signal!.reason) } }); put(': OPENROUTER PROCESSING\n\n');
+    for (const [ms, x] of calls[k]) { await new Promise(ok => setTimeout(ok, ms)); if (done) return; put(`data: ${JSON.stringify({ provider: 'P', choices: [{ delta: x[0] === '~' ? { content: '', reasoning_details: [{ type: 'reasoning.text', text: x.slice(1), index: 0 }], ...(n++ % 2 ? { reasoning: x.slice(1) } : {}) } : x[0] === '#' ? { content: '', reasoning_details: [{ type: 'reasoning.encrypted', data: '[REDACTED]', index: 0 }] } : { content: x } }] })}\n\n`) }
+    if (done) return; put('data: {"choices":[{"delta":{"content":""},"finish_reason":"stop"}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":5,"cost":0.0004,"prompt_tokens_details":{"cached_tokens":8}}}\n\ndata: [DONE]\n\n'); done = true; to.close() } }); return new Response(body, { headers: { 'content-type': 'text/event-stream' } }) }) as unknown as typeof fetch } } };
+test('a model is asked a second time where it writes nothing, stands still, or thinks without end, and never for a long answer alone (EXEC UD1161)', async () => {
+  const [D] = MODELS, go = (c: any) => callSoon(c, D, 'high', [], SCHEMA, { quiet: 120, thought: 50, patient: 30 }); assert.deepEqual([QUIET_MS, THOUGHT], [10_000, 10_000], 'the user\'s numbers');
+  // written bit by bit for longer than the limit, and put together as one reply
+  let x = writes([[[40, '~hm '], [60, '{"a"'], [60, ':'], [60, '1'], [60, '}']]]), r = await go(x.c); assert.deepEqual([r.reply.text, r.reply.cut, r.reply.tokens, r.reply.usd, r.reply.provider, r.given, x.got.length], ['{"a":1}', false, { in: 10, cached: 8, out: 5 }, .0004, 'P', undefined, 1]); assert.ok(r.reply.ms > 200 && r.reply.first! >= 35 && r.reply.first! < 120 && r.reply.gap! >= 50, JSON.stringify(r.reply));
+  x = writes([[[60, '#'], [60, '#'], [60, '#'], [60, '{}']]]); r = await go(x.c); assert.deepEqual([r.reply.text, x.got.length, r.given], ['{}', 1, undefined], 'thinking that is not shown is no silence');
+  // nothing at all ("still working" is no writing), and a stop in the middle, of the answer too
+  x = writes([[[900, '{}']], [[20, '{"b":2}']]]); r = await go(x.c); assert.deepEqual([r.reply.text, r.level, r.given, x.got.map(y => y.stopped)], ['{"b":2}', 'low', { tokens: 0 }, [true, false]]);
+  x = writes([[[10, '{"a": "abcdefgh"'], [900, '}']], [[20, '{"b":2}']]]); r = await go(x.c); assert.deepEqual([r.reply.text, r.given], ['{"b":2}', { tokens: 4 }]);
+  // so many words of thinking and no answer begun; once the answer is being written its length asks nobody again
+  const long = '~' + 'x'.repeat(240), slow: [number, string][] = Array.from({ length: 12 }, () => [60, '~y']); x = writes([[[10, long], ...slow, [10, '{}']], [[20, '{"b":2}']]]); r = await go(x.c); assert.deepEqual([r.reply.text, x.got.length], ['{"b":2}', 2]); assert.ok(r.given!.tokens >= 60);
+  x = writes([[[10, '{'], [10, long.slice(1).replaceAll('x', ' ')], [60, ' '], [60, ' '], [10, '}']]]); r = await go(x.c); assert.equal(x.got.length, 1); assert.equal(r.given, undefined);
 });
 test('the call: what is sent, what comes back, and a failure by its kind', async () => {
   const got: any[] = [], turn: (() => [number, unknown])[] = [], srv = http.createServer((q, s) => { let b = ''; q.on('data', d => { b += d }); q.on('end', () => { got.push({ head: q.headers, body: JSON.parse(b) }); const [c, x] = turn.shift()!(); if (c) s.writeHead(c, { 'content-type': 'application/json' }).end(JSON.stringify(x)) }) }); await new Promise<void>(ok => srv.listen(0, '127.0.0.1', () => ok()));

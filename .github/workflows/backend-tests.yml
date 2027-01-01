@@ -776,7 +776,7 @@ jobs:
   # EXEC-SCREENER-SIMPLE stages 1 and 2: the new Screener's service: its table against the current Screener's own engine on
   # 600 conditions drawn from the whole catalog, its shortcuts against the plain formulas, a round end to end, the DuckDB
   # file, a broken publication, the refusals (apps/screener-table/README.md "Tests"). Invented market, no database, no secrets.
-  # In two halves (ERRORS M2014): the suite took 12 minutes of its 15, and was cut off on a slower machine.
+  # In two halves (ERRORS M2017): the suite took 12 minutes of its 15, and was cut off on a slower machine.
   screener-table:
     runs-on: ubuntu-latest
     timeout-minutes: 15
