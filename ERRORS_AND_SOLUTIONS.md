@@ -29668,6 +29668,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the fingerprint written anew; its step stands in `INDICATOR_BETA_TO_LIVE.md`. The job runs in two halves (`TEST_SHARD`, `apps/screener-table/package.json`). The number means nothing for the figures: the patterns are found as before, and the pattern-worker, locked to `live`, keeps its own name; the beta scans once more where it finds the other name (`pattern_scan.py` `engine_now`).
 - **Seen beside it, another session's and open:** `edge-bff (2/2)` is red since before V3 (`2eff53ae1`): `tests/test_strategy_added.py` finds that the Strategy Monitor still asks a profit factor of 1.3 of an added strategy, which the AI traders no longer do.
 
+### M1988 — A good strategy was held back by a sentence of the briefing, not by the owner's requirements (found 2027-01-01 in the review of Claude 2; fixed in its text)
+
+- **Symptom:** `short_habis_dorongan_kedua_lain` meets the owner's figures on RAY (EDGE: 93 trades, +0.22R, 90% interval +0.03 to +0.41), holds an extreme and ends within 48 hours. Claude 2 left it unlaunched.
+- **Verified root cause (its note 353, its text):** two sentences made the theme a fence: "Stay with flow-driven momentum. For you, this replaces the general instruction that the theme is only a starting point", and a list of four strategies by name that may trade against the push. I had added both to the owner's briefing on 2026-12-31; the owner approved that version. Everything else against the push was shut out, old and new.
+- **General class:** an exception written as a list of names shuts out whatever is not on it, and nobody sees it until a good case stands outside.
+- **Solution (permanent):** momentum is what the research begins from; what goes against it may be launched when it meets the same requirements as any other.
+- **Not taken:** the fifth name on the list (one case), and a rule for strategies older than the briefing (new ideas of the kind would still be shut out, as the user saw).
+- **Covers:** every strategy of Claude 2, old or new. **Not:** Claude 7 and 10, whose briefings have a like fence and which rest; to be asked when they are called again.
+- **Status:** installed; it counts from the next call of Claude 2.
+- **Lesson:** an owner's theme says where to begin. Ask before turning it into what is forbidden.
+
 ### M1987 — A level of Breakout Quality was drawn from a later candle than the swing it stands on (found 2027-01-01 while EDGE Price Structure V3 was drawn beside it; fixed in `167747398`, on the beta since 2027-01-01, tested by its author only)
 
 - **Symptom:** with the level "V2 Structure" the line of a broken resistance or support began some candles to the right of its peak or bottom (BBRI, 15 minutes). Counted on the daily prices of eight shares and IHSG: 62 of 283 lines, by up to 28 candles. The breakouts, their scores, retests and alerts were right: only the line's beginning is drawn from it.

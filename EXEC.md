@@ -32606,6 +32606,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Instruksi Claude 2, 3, 8, dan 9: menunggu sinyal baru, membelah data menurut waktu, dan syarat lama tidak boleh menahan; ragu boleh, dengan alasan dan angkanya
 - [x] Mandat Claude 9 tanpa kalimat "jangan terburu-buru membuka posisi"
 - [x] 40 sinyal lama AI yang mati tidak diikuti lagi; terpasang `b951e480` (dev)
+- [x] Claude 2: momentum fokus utama, bukan pagar; strategi melawan dorongan boleh diluncurkan bila memenuhi syarat user (user: "Ok"; ERRORS M1988)
 - [ ] Tinjauan sekali atas 54 strategi oleh keempat AI; sesudah itu `task/once.md` dihapus
 
 ### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
@@ -33302,6 +33303,13 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
   "Try again" di Terminal, Pattern Scan dan Strategy Monitor; keterangan bisa dibaca dengan menahan jari (`shared/touch-hints.ts`); area sentuh tombol kecil; saat HP miring jendela Broker P&L dan Backtest muat di layar. Temuan 9 ternyata bukan masalah: `static/edge-boot.js` sudah mencegah iPhone memperbesar halaman sejak 2026-10-09.
 - **Tinjauan kode cabang ini** (user: /code-review, lalu meminta 7 temuannya diperbaiki): di `42868dc36` (M1995–M1998); dua aturan halaman lain yang terlanggar (admin, Screener) di `3077e4737` (M1999).
 - **Status:** di beta sejak 2027-01-01 (`9860fcbdb`; go user: "ok pasang ke beta kalau semua sudah hijau", lalu, sesudah diberi tahu bahwa satu uji AI Trader merah di `main` juga dan bukan dari pekerjaan ini: "ok pasang ke beta sekarang"). Belum dicoba di HP sungguhan. Syarat yang ditambahkan agen sudah disebutkan ke user dan belum dijawab satu per satu.
+
+### Watchlist di HP: daftar ringkas (2027-01-01)
+
+- **Permintaan user:** "Untuk bagian watchlist di mobile view boleh di revamp nggak? Coba kasih saya opsi. Pain point-nya adalah kalau di cards scroll down-nya mesti panjang Dan tidak bisa begitu langsung klik watchlist langsung tahu saham-saham yang ada di watchlist-nya user apa." Lima opsi ditunjukkan sebagai mockup; pilihan user: "pakai daftar ringkas, syaratnya ok". Sebelumnya 10 saham setinggi 3.019 px dan sekitar 2 terlihat.
+- **Syarat yang disetujui:** ketukan membuka rincian dari bawah (Terminal dua ketukan); "New list" di titik tiga dan "Add ticker" jadi "+"; Radar dan Corporate action jadi titik; tanpa Table/Cards di HP; desktop tetap.
+- **Dibangun** (`watchlist/src/app.ts` `phoneTop`, `phoneList`, `openStock`, `openSort`, `openFilter`): satu baris 56 px per saham, nama list menempel di atas, urutan menurut setiap angka yang dulu bisa diurutkan di tabel, filter yang sama. Diuji: `verification/mobile_look/watchlist_check.mjs` (393 dan 360 px), 46 pemeriksaan tampilan halaman, `pages_check.mjs`. Di beta sejak 2027-01-01 (`6c40c50a5`; go user: "sync dan pasang"); belum dicoba di HP sungguhan.
+- **Enam syarat tambahan, disetujui user ("Ok"):** angka yang dipakai mengurutkan menggantikan 1D di baris; urutan memakai satu angka; "PT" dan "Tbk" tidak ditulis di baris; rincian memuat semua indikator list; "Remove from list" langsung di rincian, dengan Undo; HP miring di atas 720 px memakai tampilan desktop.
 
 ### Menunggu user
 

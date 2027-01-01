@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-01 — The Watchlist on a phone is a compact list (EXEC-MOBILE-LOOK); `edge-bff` `548ca4e8` on `6c40c50a5`
+
+- **The user's go:** "pakai daftar ringkas, syaratnya ok"; "Ok", to "Mau saya pasang Watchlist baru ini ke beta setelah semua pemeriksaan otomatis hijau, dengan keenam syarat di pesan sebelumnya?"; "sync dan pasang", told that the AI Trader's figures test and the Pattern Scan's identity file were red for other work.
+- **`main` `acd8d531a` to `6c40c50a5`: `edge-bff` `548ca4e8`** SUCCESS, `/version` read back 15:16 UTC, `/ready` 200. Of the pages only the Watchlist's two files changed. No other service, no migration, no variable; the live site is not touched.
+- **Before it:** the checks of GitHub on `3a5a7790a` (the same two files): green but for the two named above, the records and the time limit of `screener-table`, whose tests passed here; the identity file, the records and that limit were put right on `main` since (ERRORS M2017) and are in this commit. On `6c40c50a5` itself: the Watchlist's check on a phone, its suite, the phone's 14 browser tests, 174 of the page rules.
+- **Read back:** the beta serves the new script of the Watchlist. Not tried on a real phone.
+- **Way back:** redeploy `b0229bb2` (`979b3d90b`).
+
 ## 2027-01-01 — The chart pattern engine's fingerprint written anew, and the new Screener's tests of GitHub in two halves (ERRORS M2017); `edge-bff` `b0229bb2` on `979b3d90b`
 
 - **The user's go:** "Kirim perbaikannya", to "Boleh saya kirim dua perbaikan cek ini ke `main`, yang memasang ulang halaman beta sekali?".
@@ -39,6 +47,13 @@
 - **The checks of `9860fcbdb`:** green but one, `test_the_figures_are_those_the_ai_trader_page_counts` in "Backend tests", red on `9d6688234` too: `apps/ai-gateway/app/replayed.py` asks for no profit factor since `0bfa22118`, `apps/edge-bff/app/counted.py` still asks for 1.3. Left to the AI Trader's work.
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
+
+## 2027-01-01 — EXEC-AI-TRADER, momentum is no fence for Claude 2 (ERRORS M1988); text of one scheduled task, no deploy
+
+- **The user's go:** "Ok", to replacing two sentences of Claude 2's briefing by: "Momentum adalah fokus utama riset Anda, bukan pagar. Bila riset Anda menemukan strategi bagus yang melawan dorongan, strategi itu boleh diluncurkan selama memenuhi syarat pemilik, baik strategi lama maupun baru."
+- **Scheduled task (claude.ai, not Railway):** the text of Claude 2 alone, 2027-01-01 after 15:35 UTC, compared letter for letter with `apps/ai-gateway/task/text.py` (65,328 of 65,536 bytes).
+- **Unchanged:** the owner's requirements for a launch, 48 hours at most, the theme in EDGE. The briefings of Claude 7 and 10 hold a like sentence; both rest, and nobody asked to change them.
+- **Way back:** `apps/ai-gateway/task/briefing_2.md` of `8b6d25b5e`.
 
 ## 2027-01-01 — EXEC-AI-TRADER, what an AI adds of its own holds no launch back (ERRORS M2016); texts of the scheduled tasks and the theme of Claude 9, no deploy
 

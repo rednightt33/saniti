@@ -19,7 +19,7 @@ const strategy = async () => { const port = 8700 + process.pid % 200, c = spawn(
 /** `dates`: what the bar shows; `acts`: what stands behind the name; `stays`: what is still on the page; `gone`: what the bar took over */
 const PAGES = {
   overview: { serve: files('overview'), dates: ['Prices 27 Nov', 'Broker 27 Nov'], acts: ['date', 'terminal'], stays: ['#kpis'], gone: ['h1', '#pills', '#datebtn', '#termbtn'], day: f => f.locator('.kpis').innerText() },
-  watchlist: { serve: files('watchlist'), dates: ['Prices 13 Nov', 'Broker 9 Nov'], acts: [], stays: ['[data-act=open-ind]', '[data-act=open-add]', '.tabs'], gone: ['h1', '.wlh .pills'] },
+  watchlist: { serve: files('watchlist'), dates: ['Prices 13 Nov', 'Broker 9 Nov'], acts: [], stays: ['.tabs button', '[data-act=open-ind]', '[data-act=open-add]', '.wr'], gone: ['h1', '.wlh .pills'] },
   radar: { serve: files('radar', '&data=wide'), dates: ['Prices 20 Nov', 'Broker 9 Nov'], acts: ['date'], stays: ['.kb'], gone: ['h1', '[data-act=date]'], day: f => f.locator('.kb').innerText() },
   corp_actions: { serve: files('corp_actions', '&today=2026-12-20'), dates: ['Events 13 Dec', 'Prices 17 Dec'], notes: ['Status as of today, Sun 20 Dec.'], acts: [], stays: ['#grid'], gone: ['h1', '#meta'] },
   pattern_scan: { serve: pattern, dates: ['Prices 14 Dec'], acts: [], stays: ['.chartc', '#bScr', '#bSet', '[data-sc]'], gone: ['h1', '#pPrice'] },
