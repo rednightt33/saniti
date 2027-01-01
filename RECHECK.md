@@ -344,7 +344,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1107` | Breakout Quality: the days (candles) without a breakout filled with thin bars | `780cb01d0` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1121` | Futures indicators: full beyond the reference line, pale within it, no orange | `6a8076373` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1146` | Bollinger Bands on Absorption: chart, alerts, the coins' board and the new Screener | `8e1331b64`, `691976974` | beta |
-| Terminal: indikator koin dan saham (lab) | `feature/UD1157` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `fc4bd6479`, `4271ab789` | branch |
+| Terminal: indikator koin dan saham (lab) | `feature/UD1157` | Trapped Buyers of a share: the chart, the alerts and the new Screener | `61e2fb83b` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
@@ -352,7 +352,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1152` | Days marked on the chart, remarks, brokers' inventory | `2bcf74aa2` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1154` | A row of several stocks opens on its stocks | `79bba6834` | beta |
 
-## Menunggu uji ulang: 1951 item
+## Menunggu uji ulang: 1952 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -725,9 +725,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Futures indicators: audit 30 Desember | EXEC-ASSET-DERIVATIVES | 31 | 0 | 31 | 0 | 0 | 0 |
 | The AI Screener and the AI chat in the Terminal's right panel (lab) | EXEC-SCREENER-SIMPLE | 85 | 0 | 85 | 0 | 0 | 0 |
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
-| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 28 | 0 | 19 | 9 | 0 | 0 |
+| Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 28 | 0 | 28 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 33 | 0 | 28 | 3 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 34 | 0 | 31 | 1 | 2 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -4471,15 +4471,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1858` | Three indicators of a coin that a share has too could not be added from the Indicators window | `780cb01d0` | beta | M1858 | 0 |
 | `errors/M1859` | The names beside the rows of Exhaustion and Breakout Quality were too large and stood off their rows | `780cb01d0` | beta | M1859 | 0 |
 | `errors/M1941` | An alert against a line in standard deviations that no candle can pass was taken and could never ring | `8e1331b64` | beta | M1941 | 0 |
-| `errors/M1964` | After a small rights issue or bonus the Screener told nearly every buyer at a loss | `4271ab789` | branch | M1964 | 0 |
-| `errors/M1965` | The chat beside the chart told Trapped Buyers 50 points too low | `4271ab789` | branch | M1965 | 0 |
-| `errors/M1966` | An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent | `4271ab789` | branch | M1966 | 0 |
-| `errors/M1967` | The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read | `4271ab789` | branch | M1967 | 0 |
-| `errors/M1968` | Trapped Buyers waited for a file it does not read | `4271ab789` | branch | M1968 | 0 |
-| `errors/M1969` | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | `4271ab789` | branch | M1969 | 0 |
-| `errors/M1970` | Trapped Buyers was counted again at every live price, for nothing | `4271ab789` | branch | M1970 | 0 |
-| `errors/M1971` | The chat ignored where the person lets the full colour begin | `4271ab789` | branch | M1971 | 0 |
-| `errors/M1972` | An empty Trapped Buyers said "nothing to measure here" where it lacked history | `4271ab789` | branch | M1972 | 0 |
+| `errors/M1964` | After a small rights issue or bonus the Screener told nearly every buyer at a loss | `61e2fb83b` | beta | M1964 | 0 |
+| `errors/M1965` | The chat beside the chart told Trapped Buyers 50 points too low | `61e2fb83b` | beta | M1965 | 0 |
+| `errors/M1966` | An alert on Trapped Buyers with "Selected brokers" and none chosen was taken and stayed silent | `61e2fb83b` | beta | M1966 | 0 |
+| `errors/M1967` | The foreign and domestic alerts of Trapped Buyers were offered by a setting that is not read | `61e2fb83b` | beta | M1967 | 0 |
+| `errors/M1968` | Trapped Buyers waited for a file it does not read | `61e2fb83b` | beta | M1968 | 0 |
+| `errors/M1969` | Choosing "Foreign vs domestic" on the chart let an alert on Trapped Buyers fall behind | `61e2fb83b` | beta | M1969 | 0 |
+| `errors/M1970` | Trapped Buyers was counted again at every live price, for nothing | `61e2fb83b` | beta | M1970 | 0 |
+| `errors/M1971` | The chat ignored where the person lets the full colour begin | `61e2fb83b` | beta | M1971 | 0 |
+| `errors/M1972` | An empty Trapped Buyers said "nothing to measure here" where it lacked history | `61e2fb83b` | beta | M1972 | 0 |
 
 ### Alert: indikator koin dan saham (lab) (7)
 
@@ -4493,7 +4493,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (33)
+### The new Screener, the AI Screener and the connector (lab) (34)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4521,21 +4521,22 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agent_20261231-ind/M1950` | A card wider than its table | `2bcf74aa2` | beta | M1950 | 0 |
 | `user_20261231/M1951` | The side said beside a word is read by nobody | `9debbfe3b` | beta | M1951 | 0 |
 | `agent_20261231-five/M1952` | A stretch counted back that the form left out | `241da741e`, `418c07d54` | beta | M1952 | 0 |
-| `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | branch | M1952 | 0 |
-| `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094` | branch | M1960 | 0 |
+| `agent_20261231-five/M1952b` | A note that tells of another time in other words | `94665949f` | beta | M1952 | 0 |
+| `agent_20270101-five/M1960` | A question about one stock answered with an empty list | `b0c196094`, `982373115` | beta | M1960 | 0 |
+| `agent_20270101-five/M1973` | Two lengths written in the settings | `982373115` | branch | M1973 | 0 |
 | `agent_20261231-five/M1953` | No panel of a buyer with one kind of client | `241da741e` | beta | M1953 | 0 |
 | `agent_20261231-five/M1954` | A figure without which of its kinds it is | `241da741e` | beta | M1954 | 0 |
 | `agent_20261231-five/M1955` | The largest days of a figure | `731d501f0`, `418c07d54` | beta | M1955 | 0 |
 | `ci_20261231/M1956` | A conversation waits for the calculator's file | `418c07d54` | beta | M1956 | 0 |
-| `errors/M1962` | A share of money at a loss was written "+98%" in the Screener's table | `8c43b56ab` | branch | M1962 | 0 |
-| `errors/M1963` | The Screener's service test spent one person's limit on a quick machine | `f3d820395` | bukan kode | M1963 | 0 |
-| `errors/M1961` | CI's Backtest page smoke measured the clock | `0582a1682` | bukan kode | M1961 | 0 |
+| `errors/M1962` | A share of money at a loss was written "+98%" in the Screener's table | `61e2fb83b` | beta | M1962 | 0 |
+| `errors/M1963` | The Screener's service test spent one person's limit on a quick machine | `61e2fb83b` | bukan kode | M1963 | 0 |
+| `errors/M1961` | CI's Backtest page smoke measured the clock | `61e2fb83b` | bukan kode | M1961 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1951 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1952 |
 | `fixed` | diuji ulang agen lain: beres | 515 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4545,7 +4546,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 326 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3144** |
+| **Total** | | **3145** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -36,8 +36,11 @@ const SPELT: Record<Counted['unit'], string> = { day: 'hari|hr|days?', week: 'mi
 const COUNTED = new RegExp(String.raw`(?<![\p{L}\d.,])(?:(?:(\d{1,3})\s*|(se))(${SPANS})(?:\s+(?:bursa|trading))?\s+(?:terakhir|belakangan|ke\s?belakang)|(?:(?:dalam|selama|sepanjang)\s+(\d{1,3})\s*|(se))(${SPANS})\s+ini|(?:last|past)\s+(\d{1,3})\s+(?:trading\s+)?(${SPANS})|past\s+(week|month|year))(?!\p{L})`, 'giu');
 const LIMIT = /(?:\b(?:atas|bawah|above|below|under|over|than|dari|minimal|maksimal|lebih|kurang)|[<>=])\s*$/i, COMPARED = /\b(?:di)?banding\w*|\bsebelum(?:nya|\s+itu)\b|\bvs\b|\bversus\b|\bcompared?\b|\bprevious\b|\bprior\b/i;
 /** The one stretch of time a question counts back from now: "3 bulan terakhir", "sebulan ini", "last 6 weeks". Null where it names none, or several, or holds it against another ("dibanding minggu sebelumnya"), or where the number is a limit */
-export function countedBack(q0: string): Counted | null {
-  const q = inDigits(q0), xs = [...q.matchAll(COUNTED)]; if (xs.length !== 1 || COMPARED.test(q)) return null; const m = xs[0], before = q.slice(0, m.index), rest = before + ' ; ' + q.slice(m.index! + m[0].length), n = Number(m[1] ?? m[4] ?? m[7] ?? 1); if (!n || m[1] && LIMIT.test(before)) return null;
+export const countedBack = (q: string): Counted | null => COMPARED.test(q) ? null : theStretch(q);
+/** the stretch a question holds against the one right before it: "seminggu terakhir dibanding minggu sebelumnya", "the last 5 days against the previous 5" */
+export const againstBefore = (q: string): Counted | null => /\bsebelum(?:nya|\s+itu)\b|\bprevious\b|\bprior\b|\bbefore (?:that|it)\b/i.test(q) && /\b(?:di)?banding\w*|\bvs\b|\bversus\b|\bcompared?\b|\bagainst\b|\b(?:naik|turun|berubah|perubahan|lebih)\b|\bthan\b/i.test(q) ? theStretch(q) : null;
+function theStretch(q0: string): Counted | null {
+  const q = inDigits(q0), xs = [...q.matchAll(COUNTED)]; if (xs.length !== 1) return null; const m = xs[0], before = q.slice(0, m.index), rest = before + ' ; ' + q.slice(m.index! + m[0].length), n = Number(m[1] ?? m[4] ?? m[7] ?? 1); if (!n || m[1] && LIMIT.test(before)) return null;
   return { n, unit: unitOf((m[3] ?? m[6] ?? m[8] ?? m[9])!), ...(new RegExp(String.raw`(?<![\d.,])${n}(?![\d.,]*\d)`).test(rest) ? { twice: true as const } : {}) };
 }
 /** about how many trading days it holds, as a figure's own length would have it */

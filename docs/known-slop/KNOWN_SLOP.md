@@ -1768,6 +1768,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1970 | Trapped Buyers was counted again at every live price, for nothing | KS-13 |
 | M1971 | The chat ignored where the person lets the full colour begin | KS-23 |
 | M1972 | An empty Trapped Buyers said "nothing to measure here" where it lacked history | KS-21 |
+| M1973 | A form refused where only one thing can be meant | KS-24 |
+| M1974 | A question back that takes the broker and the length out of the question | KS-44 |
+| M1975 | Three months asked, 21 days looked at, and nothing said | KS-44 |
+| M1976 | A week told with the sum of 20 days | KS-21 |
+| M1977 | The reason of a refusal thrown away for a general line | KS-26 |
+| M1978 | A question after an answer forgets its figures or its periods | KS-44 |
 
 ### Checker findings with no ERRORS entry
 
