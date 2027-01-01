@@ -189,7 +189,7 @@ def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_s
 
 
 def test_a_menu_comes_from_below_on_a_phone_though_its_file_failed_at_first(site, chromium, store):
-    """The file of the menus (press.ts) starts the phone's boxes when it arrives, also when that is at the second asking (ERRORS M1988)."""
+    """The file of the menus (press.ts) starts the phone's boxes when it arrives, also when that is at the second asking (ERRORS M1998)."""
     page = chromium.new_context(viewport={'width': 390, 'height': 664}, is_mobile=True, has_touch=True).new_page()
     failed = []
     page.route('**/screener2-app/assets/press-*.js', lambda r: (failed.append(1), r.abort())[1] if not failed else r.continue_())
