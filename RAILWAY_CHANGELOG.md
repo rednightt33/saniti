@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-01 — A question about the period just picked with Alt+B is answered of it, not of marks taken off before (ERRORS M2033); `screener-table-beta` `38061860` on `eb3e5d132`
+
+- **The user's go:** "ok", to "Apakah saya pasang perbaikan Alt+B ini ke mesin Screener beta?", then the plan approved: told that every figure is worked out again (about 12 minutes), that the page and the live site stay, and at most 3 paid questions.
+- **Sync:** `main` `a715cf149` merged, nothing building or waiting. Before it, on the merged code: the engine's 41 suites (474; the four of this change again after the merge), the type check, 65 tests of generated files and the three of the registries (16 minutes), 28 of the documents.
+- **1. `main` `a715cf149` to `eb3e5d132`:** no service built from it (`edge-bff` SKIPPED). **2. `screener-table-beta` `38061860`** (CLI upload of `eb3e5d132`; it was `b3ec98a9`) SUCCESS, listening 18:05:11 UTC with the table it had. Every figure worked out again, for the texts of Price Structure V3 changed the name of the figures (`05b52a2ad93de247` to `b0de7e8005e44b1d`), not their formulas: 865 stocks, 24,196 series, 790 MB in 11 minutes, in use 18:16:09 (`2026-12-30-48f4d3dde058`), the old table answering until then. No migration, no variable; the live site (`f2f7c047d`) and `screener-table` are not touched.
+- **The beta's page** stands at `edge-bff` `e2d71ecf` on `d14cd2e81`, deployed 17:32 UTC by the session of EDGE Price Structure V3 and in no record when this was read.
+- **Read back with 3 questions to the model (1017, Low, US$ 0.0019):** over BBRI, S1 and S2 asked about and taken off, 29 Oct to 30 Dec picked: the user's own question is of 29 Oct to 23 Dec (ZP +422.9, YU −1,239.2 billion, as column B of the question with three marks before the fix), "kalau di S2 saja?" of 17 Dec, foreign net buying of 29 Oct to 23 Dec. One call each, 1.9 to 2.1 s.
+- **Way back:** `b3ec98a9`; its name of the figures is another, so they are worked out again.
+
 ## 2027-01-01 — EDGE Price Structure V3: a broken level says Held or Failed, with a ring where it was retested (EXEC UD1165); `edge-bff` `e2d71ecf` on `d14cd2e81`
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang Held/Failed di Price Structure V3 ke halaman beta sekarang?".
