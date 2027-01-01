@@ -1,14 +1,15 @@
 # Railway changelog
 
-## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`
+## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`, `edge-bff` `660e450e` on `9d6688234`
 
 - **The user's go:** "Ok, pasang semuanya", to "Boleh saya pasang perbaikan ini di `ai-trader-engine` dan `ai-gateway` (dev) serta halaman EDGE (beta)?"; then "C", to three ways of asking for proof (C: an average above 0 and sure enough, without a profit factor; it was said that it changes the engine, the gateway and the texts of the AIs).
 - **1.** `ai-trader-engine` `3594a6ed` (it was `b58b6dab`) and `ai-gateway` `fc8ed835` (it was `342dc4fd`), CLI uploads of `3aecaec01`, SUCCESS 06:04 UTC: the four findings. **2.** `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a`, CLI uploads of `cf3fd853b`, SUCCESS 06:22 UTC, `/health` ok: the rule without a profit factor.
 - **3.** The texts of the scheduled tasks of claude-1 to 3 and 5 to 10, 06:24 to 06:26 UTC: what was sent compared with the files letter for letter. Claude 4, which is off, was left as it is. Claude 5's call of 06:23 began with the text of before; the gateway told it the new rule.
 - **4.** What is stored judged again (DATABASE_CHANGELOG.md, the same day).
-- **Before it:** the suites of the service, 103, 82 and 82, on each of the two.
+- **5. `main` `8e22b3077` to `9d6688234`: `edge-bff` `660e450e`** (it was `3428ac0f` on `8e22b3077`), SUCCESS, `/version` read back 06:47 UTC; the go: "Ok, masukkan ke main dan perbarui beta". The page's sentence for a strategy held back on every coin (M1980); none is now. The live site is not touched.
+- **Before it:** the suites of the service, 103, 82 and 82, on each of the two; the page's 135 and edge-bff's 17 of the AI Trader.
 - **Read back 06:32 UTC from `/v1/state`:** `tembus_20hari_ramai` of claude-1 goes in on BTC again (75 trades, profit factor 1.27); CVX of `long_dua_sisi_disapu` stays held back (1 trade).
-- **Way back:** `b58b6dab` and `342dc4fd`, the texts of `07c359b72`, then `verification/ai_trader/judged/again.py` once more.
+- **Way back:** `b58b6dab`, `342dc4fd` and `3428ac0f`, the texts of `07c359b72`, then `verification/ai_trader/judged/again.py` once more.
 
 ## 2027-01-01 — Trapped Buyers stands in the Indicators window (ERRORS M1979); `edge-bff` `b5988d88` on `48b62210a`
 

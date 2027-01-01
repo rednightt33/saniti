@@ -29625,7 +29625,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, by `test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before`.
 - **Lesson:** key a guard by what it guards, not by its newest copy.
 
-### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; the service fixed in `ca4b98aa1`)
+### M1980 — A strategy held back on every coin stood on the page as a draft (found 2027-01-01 by code review; fixed in `ca4b98aa1`)
 
 - **Symptom (by reading; none was seen):** with all its coins held back a launched strategy was told as not launched, so the page said "Draft" and left out why.
 - **Verified root cause (code):** `as_read` gave `launched: false` as soon as no coin was left.

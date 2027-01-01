@@ -32605,7 +32605,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Pilihan user C: syarat koin adalah rata-rata di atas nol dan cukup yakin (80% dari interval 90% di atas nol, minimal 5 trade). Profit factor 1,3 tidak diminta lagi, tetapi tetap ditampilkan. Dari 1.146 pasangan strategi dan koin, 21 gagal karena itu saja
 - [x] Putusan yang tersimpan dinilai ulang: 128 hasil uji menjadi memenuhi, koin yang ditahan dihitung dengan aturan baru (M1984)
 - [x] Uji 267 lulus; terpasang `5cb6262e` dan `59bec29a` (dev); teks Claude 1-3 dan 5-10 diganti; BTC di `tembus_20hari_ramai` aktif lagi
-- [ ] Halaman beta (kalimat "Launched on no coin now"): menunggu jawaban user
+- [x] Halaman beta (kalimat "Launched on no coin now"): terpasang `660e450e` dari `9d6688234` (user: "Ok, masukkan ke main dan perbarui beta")
 
 ### Tiga tulisan dan formulir yang menyandung AI (user 2027-01-01: "Ok", untuk ketiga perbaikan di `ai-gateway`)
 
