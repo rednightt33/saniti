@@ -6,7 +6,7 @@ import { AVERAGE, averageOf } from './average.ts';
 import { asksMany } from './on-chart.ts';
 import { asNumber, bySize, clientsIn, read, same, saidAverage, withColumns, type Cat, type Said, type SaidFigure, type SaidStocks, type TableAsk, type Turn } from './chat.ts';
 import { limited } from './free-cases.ts';
-import { own } from './other-reading.ts';
+import { sameOf } from './other-reading.ts';
 import { MOST_COLS, colNames, freeOf, freeTable } from './free.ts';
 import { FREE_ROWS, GROUP_ROWS, WAYS, isTimeRow, TYPES, type Case, type FreeAsk, type FreeBy, type FreeCol, type Over, type Way } from './free-parts.ts';
 import { EACH_STOCK, TYPE_Q, brokersHold, heldCond, holdersForm, isOfHolders, onSide } from './held-said.ts';
@@ -110,7 +110,7 @@ function joined(a: Pick<Ask, 'conds' | 'logic' | 'need'>, b: Pick<Ask, 'conds' |
   return { conds: bySize(out), logic: 'all', need: 1 };
 }
 /** what of an added condition stands in the answer above already, as it is: left out. The same figure with another number or other settings comes on top, for that is what `same` says; one in its place is a form written whole. Words ("ganti", "kalau" against "juga", "saja") decided it here before, whatever the model had written (EXEC UD1163) */
-function added(was: readonly Cond[], now: readonly Cond[]): Cond[] { const had = new Set(was.map(own)); return now.filter(c => !had.has(own(c))) /* all it says: by a list of parts, RSI over its own past was the RSI above it (ERRORS M2020) */ }
+function added(was: readonly Cond[], now: readonly Cond[]): Cond[] { const same1 = sameOf(was, now); return now.filter(c => !was.some(a => same1(a, c))) /* all it says: by a list of parts, RSI over its own past was the RSI above it (ERRORS M2020) */ }
 /** a column asked for as one */
 const ADDED = /\b(?:tambah\w*|kolom\w*|sertakan|masukkan|add|columns?|include)\b/i;
 const NOT_JOINED = 'The answer above asks for some of its conditions, and one more cannot be put beside them. Write same false and the whole screen.';

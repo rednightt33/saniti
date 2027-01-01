@@ -82,10 +82,12 @@ def main():
         if x.get('on') in done:
             done[x['on']].wait(200)
             before = turns.get(x['on'], [])
+        if x.get('told') and before:                              # what the page tells of the answer right above: how many, and the first of them (ai_screener/src/gave.ts)
+            before = [*before[:-1], {**before[-1], 'told': x['told']}]
         try:
             status, r, ms = call('/v1/ask', {'q': x['q'], 'turns': before, 'level': p.get('level', 'low'), **({'model': p['model']} if p.get('model') else {}), **({'on': x['chart']} if x.get('chart') else {})}, f'{n + 256:016x}')
             t = turn(x['q'], r) if status == 200 else None
-            turns[x['id']] = [*before, *([t] if t else [])]
+            turns[x['id']] = [*before, *([{**t, 'n': len(before) + 1, **({'above': r['above']} if r.get('above') is not None else {})}] if t else [])]
             pack(x['id'], {'status': status, 'ms': ms, 'r': r})
             for k, row in enumerate(((r.get('data') or {}).get('rows') or [])[:2] if status == 200 and (r.get('data') or {}).get('open') else []):   # its first rows opened as the page opens them (EXEC UD1154): no model
                 status, inside, ms = call('/v1/ask/screen', {'ask': r['ask'], 'table': r['table'], 'row': [row['name'], *(row.get('k') or [])[:1 if r['data'].get('and') else 0]]}, f'{n + 256:016x}')
