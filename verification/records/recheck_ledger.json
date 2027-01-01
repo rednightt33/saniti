@@ -88144,13 +88144,13 @@
    "finding_id": "4",
    "title": "A missing figure can let a late signal through",
    "errors": [
-    "M2021"
+    "M2032"
    ],
    "finding": "code-review 2027-01-01, apps/asset-indicator-worker/src/alarm.ts:187, important: A rule with marked triggers can signal although its trigger began earlier. `rings` sets `before` from `opened(i)` whenever `x.known`, and a candle counts as known when any other condition is false for sure, even while a trigger's own figure is missing; `opened` then reads the missing figure as \"did not stand\". Fix: renew `before` only where the marked conditions themselves are known, and use the same in `Room.check` (`was`) and in `told` (`passed`). RP Panik Sesaat: the triggers stand from 10:00, the liquidation figure of 11:00 is missing and Stochastic is not oversold. At 12:00 the figure is back and Stochastic is oversold: a signal and a trade come two candles late, which the rule forbids.",
-   "fix_note": "ERRORS M2021, Solution",
-   "author_test": "By its author only: the test named in ERRORS M2021.",
+   "fix_note": "ERRORS M2032, Solution",
+   "author_test": "By its author only: the test named in ERRORS M2032.",
    "recheck_action": "Take a figure of a trigger away at one candle and bring another condition true after it: no signal. Do it with an indicator of price and with one of the contract.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2021",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2032",
    "step8_fate": null,
    "step8_key": null,
    "run": "code-review-2027-01-01-rp",

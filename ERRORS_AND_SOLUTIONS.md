@@ -29723,7 +29723,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** any number of steps, of any strategy.
 - **Test:** `tests/setups.test.ts`, `tests/steps.test.ts`, the look check `own` (RP C, E, G two steps, K one).
 
-### M2021 — A missing figure could let a signal through that came too late (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
+### M2032 — A missing figure could let a signal through that came too late (found 2027-01-01 by the code review the user asked for (`/code-review`, EXEC UD1170); fixed in `bac731214`, not deployed; tested by its author only)
 
 - **Symptom:** the trigger stands from 10:00, its figure of 11:00 is missing, and at 12:00 another condition comes true: a signal and a trade two candles late, which the rule forbids.
 - **Root cause (verified in the code; the test fails without the fix):** `rings` took "the trigger did not stand" from a candle whose figure was missing, as soon as any other condition was false for sure.

@@ -888,7 +888,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `code-review-2027-01-01-rp/1` | Two steps in a row are shown as one candle | `bac731214`, `0077ec29f` | branch | M2022 | 0 |
 | `code-review-2027-01-01-rp/2` | A met setup shows the wrong alternative's figure | `bac731214` | branch | M2023 | 0 |
 | `code-review-2027-01-01-rp/3` | A signal stores its mark from the wrong alternative | `bac731214` | branch | M2023 | 0 |
-| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | branch | M2021 | 0 |
+| `code-review-2027-01-01-rp/4` | A missing figure can let a late signal through | `bac731214` | branch | M2032 | 0 |
 | `code-review-2027-01-01-rp/5` | An older engine's wrong count is stored unnoticed | `bac731214` | branch | M2026 | 0 |
 | `code-review-2027-01-01-rp/6` | The entry of a strategy file is not checked | `bac731214` | branch | M2027 | 0 |
 | `code-review-2027-01-01-rp/7` | After a signal the row says "Trigger passed" | `bac731214`, `0077ec29f` | branch | M2024 | 0 |

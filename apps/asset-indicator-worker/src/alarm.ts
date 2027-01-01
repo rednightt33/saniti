@@ -159,7 +159,7 @@ export function judge(a: Alarm, tracks: readonly Track[]): { /** whether the tri
   const denied = (each: readonly boolean[], i: number) => a.match !== 'any' && groups[0].some((ns, q) => !each[q] && ns.every(n => !list[n].than?.setup && on(n, tracks[n].spot(i), i) !== null));
   const bound = (c: Condition) => c.compare === 'average' ? 0 : c.level;
   const marked = groups[0].filter((_, q) => a.conditions[q].trigger), opens = (i: number) => { const on = (j: number) => marked.every(ns => one(ns, i, j)); if (groups.length === 1) return on(-1); for (const j of before(0, i)) if (on(j)) return true; return false };
-  /** a trigger with a figure that is missing neither stands nor is over: read as over, it would begin anew when the figure is back, and signal too late (ERRORS M2021) */
+  /** a trigger with a figure that is missing neither stands nor is over: read as over, it would begin anew when the figure is back, and signal too late (ERRORS M2032) */
   const tells = (i: number): boolean | null => opens(i) ? true : marked.some(ns => !one(ns, i, -1) && ns.every(n => list[n].than?.setup || on(n, tracks[n].spot(i), i) !== null)) ? false : marked.every(ns => one(ns, i, -1)) && groups.slice(1).every(s => s.every(ns => has(ns, i))) ? false : null;
   const opened = (i: number) => { for (let k = i; k >= 0 && k > i - MOST_WITHIN; k--) { const v = tells(k); if (v !== null) return v } return false };
   return {
