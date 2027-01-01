@@ -25,6 +25,14 @@
 - **Read back:** the frame and eleven pages serve the new script and styles; the Screener, the Backtest, the admin page, the Strategy Monitor and the AI Screener answer 404 without a session, so they were not read there. Not tried on a real phone.
 - **Way back:** redeploy `660e450e` (`9d6688234`).
 
+## 2027-01-01 — EXEC-AI-TRADER, what an AI adds of its own holds no launch back (ERRORS M1987); texts of the scheduled tasks and the theme of Claude 9, no deploy
+
+- **The user's go:** "ok A", to two ways of changing the instructions of Claude 2, 3, 8 and 9 (A: only what goes against the owner's own rules holds a launch back no more; the 54 strategies held back are looked at once more; doubt and the same bet may still hold one).
+- **Scheduled tasks (claude.ai, not Railway):** the texts of Claude 2, 3, 8 and 9, 2027-01-01 from 09:58 UTC, compared letter for letter with `apps/ai-gateway/task/text.py`. Claude 2's is 65,493 of 65,536 bytes: eight passages of the common part are said shorter for it, none of them its owner's.
+- **Migration `20270101_110`** (DATABASE_CHANGELOG.md): the theme of Claude 9.
+- **TEMPORARY:** `task/once.md` asks each of the four to look once more at what it held back; it goes, with `ONCE` in `task/text.py`, when all four have noted that it is done.
+- **Before it:** 103, 83 and 82 tests. **Way back:** the texts of `c30cefa75`, and the theme before as a new row.
+
 ## 2027-01-01 — EXEC-AI-TRADER, what the AIs that rest had begun is followed no more (ERRORS M1985); `ai-trader-engine` `b951e480` on `c30cefa75`
 
 - **The user's go:** "Hentikan juga 40 sinyal lama itu."

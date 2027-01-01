@@ -29713,6 +29713,17 @@ None of them reached the beta. Eight were shown with the test market (1, 2, 3, 5
 - **Tested on:** `tests/whole.test.ts`: the question over a chart and without one, with a window and without, against the sums of every day; `fnet` of two months as "last" and "total"; two stretches; a page's own request.
 - **Lesson:** a part of the form that an answer does not read is refused or moved to where it is read, never passed over.
 
+### M1987 — Strategies that met the owner's figures waited for conditions their AI had made up (found 2027-01-01 when the user asked why there was no trade; fixed in the texts of the scheduled tasks)
+
+- **Symptom:** no entry of the four AIs at work for a day. 28 strategies were launched; 54 more met the owner's figures on a coin by EDGE's count and were not.
+- **Verified root cause (their reasons, their handovers, the count):** 23 of the 54 waited for new signals ("BTC diluncurkan bila 8 sinyal baru > +0,2R", "hanya bila 20 sinyal baru > +0,3R", which for one of them is about two years), 25 were held for a part of the time ("rugi di 2025-2026"), 15 named conditions that are gone. The text let them: "masih ragu, jangan" says nothing of what may be a reason.
+- **Not the cause:** the engine. Of every entry EDGE counted for a launched rule since 30 December none is missing among the signals. A day without an entry of what is launched is 17% of all days of the last half year.
+- **General class:** room for judgement without its borders is filled with conditions nobody agreed on, and these outlive the rules they came from, in notes, reasons and scripts.
+- **Solution (permanent):** the text names what holds nothing back: waiting for a number of signals, splitting by time, conditions that are gone; doubt may, with its reason and its figures, as the user said on 2026-12-29. **TEMPORARY:** one review of what was held back (`task/once.md`).
+- **Covers:** every AI that reads the text, and launches of every kind. **Not:** how many ideas were tried, which remains theirs to weigh; so some of the 54 will stay back. Nothing in EDGE enforces it: a reason is free text. To be looked at after each of the four has reviewed.
+- **Status:** the texts are in; whether it helps is read in their next handovers.
+- **Lesson:** ask of a rule that gives freedom what it may not be used for.
+
 ### M1986 — "MET on none" stood beside "LAUNCHED on" six coins (told by Claude 5 on 2027-01-01; fixed in `8e1204c6e`)
 
 - **Symptom:** saving a launched strategy again answered that the least figures are met on none, and that it is launched on six coins.
