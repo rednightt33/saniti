@@ -87387,6 +87387,33 @@
     "b3caa0490"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M2018",
+   "finding_id": "M2018",
+   "title": "A question that narrows the marks above answered as a new one",
+   "errors": [
+    "M2018"
+   ],
+   "finding": "\"remark tradeflow BBRI beralih dari negatif ke positif\", then \"sekarang hanya remark ketika sebelumnya BBRI baru tembus EMA26\": the second answer marked every break of EMA 26 and had nothing of the first; it also said that EMA 26 is not offered, which it is.",
+   "fix_note": "ERRORS M2018, Solution",
+   "author_test": "By its author only: tests/one-after.test.ts, the engine's suites, the page's.",
+   "recheck_action": "On the chart of a share and of a coin: mark something, narrow it with \"sebelumnya\", \"setelah itu\", \"hanya\", \"juga\", three and more questions in a row, with another question in between; count the days by hand from each condition alone. Ask a new mark that leans on nothing: nothing of the old one may stay.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2018",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "e6deaae78"
+   ],
+   "from": "fix"
   }
  ]
 }
