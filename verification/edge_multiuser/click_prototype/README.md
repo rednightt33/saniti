@@ -16,3 +16,7 @@ A page that is opened (`rules.json`, `"open": true`) runs for real instead of it
 and `build.py` takes that file as its fourth argument. `box_at` lists what asks for the sign-in box (the user calls it PI), `go_at` what leads to another page; everything else answers as the page itself does. `open_overview.cjs` presses all of it by mouse.
 Sector Analysis also reads each sector's stocks, which a visitor is not given: `python3 sector_stocks.py <real_sector.json>` adds them from the database (read only). A choice of periods is known by what it holds (`data-pi`, player.html), and
 `"windows": true` makes every control of an expanded panel ask but the one that closes it. `open_sector.cjs` presses the five tabs and their panels by mouse.
+
+The Terminal runs as the beta runs it, on BBCA's own rows (market data: a folder outside Git): `terminal_look/export_rows.py <rows> --ticker BBCA --years 2` and `terminal_rows.py <rows>` read them, `npx vite build --mode lab --outDir <build>/terminal-app`
+builds the page, `TERMINAL_BUILD=<build>/terminal-app node real_terminal.mjs <rows> <real_terminal.json>` records it. What is closed there (`terminal_after.js`: three looks, `html[data-veil]`) is drawn over real figures, for looks only: a build must not send them.
+`real.cjs watchlist ...` and `watchlist_logos.py` give the Watchlist's table with its logos. `open_terminal.cjs` presses both by mouse.

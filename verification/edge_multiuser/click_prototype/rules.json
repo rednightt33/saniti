@@ -32,6 +32,32 @@
     "#termbtn": "terminal"
    },
    "windows": true
+  },
+  "watchlist": {
+   "open": true,
+   "box": "Sign in to open Watchlist",
+   "box_at": [
+    "body"
+   ]
+  },
+  "terminal": {
+   "open": true,
+   "after": true,
+   "box": "Sign in to open Terminal",
+   "box_at": [
+    "#timeframeGroup button",
+    "#indBtn",
+    "#alertBtn",
+    "#mcGridBtn",
+    ".fl-pop",
+    ".lay-menu",
+    ".gp-backdrop [role=option]",
+    ".gp-backdrop li",
+    ".gp-backdrop [data-t]",
+    ".veil",
+    ".st:has(.veil) .st-pop",
+    "#rpRail .rb:not([data-view=broker])"
+   ]
   }
  },
  "free": {}
