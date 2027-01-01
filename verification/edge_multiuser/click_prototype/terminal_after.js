@@ -1,4 +1,4 @@
-/* What a visitor's Terminal shows closed (the user 2027-01-01): the chart before 1 Sep 2025, frosted; Broker summary and Foreign x Domestic map stay folded; of Top brokers the rows of the brokers alone are closed, in the look he chooses (html[data-look]). A button is an eye without words ("mulai sekarang kita pakai gambar mata"). A press on a veil is the page's box (PI); the wheel and a drag still move the chart under it. */
+/* What a visitor's Terminal shows closed (the user 2027-01-01): the chart before 1 Sep 2025, frosted; Broker summary and Foreign x Domestic map stay folded; of Top brokers the brokers are not named, as in Broker inventory, and their figures shown (his choice of three). A button is an eye without words ("mulai sekarang kita pakai gambar mata"). A press on a veil is the page's box (PI); the wheel and a drag still move the chart under it. */
 (() => { const SAY = parent.parent.whoNow() === 'free' ? 'Upgrade' : 'Sign in', FROM = '2025-09-01', FOLDED = ['bs', 'fdmap'], EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.75"/></svg>';
   document.head.insertAdjacentHTML('beforeend', `<style>
   .veil{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:var(--text,#171717)}
@@ -7,8 +7,8 @@
   .veil.hist{inset:0 auto auto 0;z-index:3;border-right:1px dashed var(--border-strong,#c4c4c4)}
   .veil{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:color-mix(in srgb,var(--surface,#fff) 42%,transparent)}
   .veil.slim button{display:none}
-  /* Top brokers: 1 the rows blurred under one eye, 2 the brokers not named and their figures shown, 3 the names and figures blurred and the bars shown */
-  #accBody{position:relative} #accBody .pa-row{pointer-events:none;user-select:none} [data-look="1"] #accBody .pa-row{filter:blur(6px)} [data-look="3"] #accBody .pa-row>:is(.pa-b,.v){filter:blur(5px)} .veil.rows{inset:auto 0 auto 0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none} [data-look="2"] .veil.rows button{display:none}
+  /* Top brokers: a press on a row is the box, hover tells nothing */
+  #accBody{position:relative} #accBody .pa-row{pointer-events:none;user-select:none} .veil.rows{inset:auto 0 auto 0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none} .veil.rows button{display:none}
   #accBody .pa-b .cl-nm{gap:3px} #accBody .pa-b:last-child .cl-nm{flex-direction:row-reverse}
   /* the brokers' side of the big Institutional vs Retail window: blurred by the sheet itself, so a redraw never shows it for a moment */
   .ir-side{position:relative} .ir-side>*:not(.veil){filter:blur(6px);pointer-events:none;user-select:none}
@@ -17,7 +17,6 @@
   .cl-nm{display:inline-flex;align-items:center;gap:4px;vertical-align:-2px;line-height:1;cursor:pointer;color:var(--text,#171717);font-weight:600} .cl-nm svg{width:12px;height:12px;color:var(--text-2,#666)} .cl-nm:hover svg{color:var(--text,#171717)} .cl-nm em{font-style:normal}
   #rpRail .rb[data-view=chat]{display:none}</style>`);
   const veil = (cls, b) => { const v = document.createElement('div'); v.className = 'veil ' + cls; v.innerHTML = `<button type="button" tabindex="0" aria-label="${b}">${EYE}<span>${b}</span></button>`; return v };
-  const root = document.documentElement; root.dataset.look = parent.parent.lookNow();
   const close = () => { for (const k of FOLDED) { const st = document.querySelector(`#rightScroll .st[data-sec=${k}]`); if (st && !st.classList.contains('collapsed')) { st.classList.add('collapsed'); st.querySelector('.st-head')?.setAttribute('aria-expanded', 'false') } }
     const body = document.getElementById('accBody'), rows = body ? [...body.querySelectorAll('.pa-row')] : []; let v = body?.querySelector('.veil'); if (!rows.length) return void v?.remove(); if (!v) body.append(v = veil('rows', SAY + ' to see the brokers')); const top = rows[0].offsetTop, h = rows.at(-1).offsetTop + rows.at(-1).offsetHeight - top, css = `top: ${top}px; height: ${h}px;`; if (v.style.cssText !== css) v.style.cssText = css;
     for (const b of body.querySelectorAll('.pa-b')) { unsaid(b); const bk = b.querySelector('.bk'); if (bk && !bk.querySelector('.cl-nm')) { const t = bare(bk); if (t) name(t, b.dataset.b) } } };
