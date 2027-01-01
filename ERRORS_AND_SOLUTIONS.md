@@ -29150,13 +29150,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** two ways of counting over the past that do not know the same figures; and no word for "consistent" in what the model is told.
 - **Stopgap:** none.
 
-### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; tested by its author only)
+### M1961 — "TLKM sudah golden cross MA20 dan MA50 belum?" was not read: "Yang belum bisa dibaca seperti itu: SMA" (found 2027-01-01 by the agent, reading its questions after a deploy; fixed the same day in `982373115`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the form was refused twice at `conditions[0].set[1]`, and the person was told that SMA cannot be read like that.
+- **Verified root cause:** a filter of two lengths takes the fast one in `set` and the slow one in `second`. Both written in `set` ("period=20" and "period=50", or "second=50") are refused, with no way out (run again without the model; which of the two it wrote is not logged).
+- **General class:** a refusal where only one thing can be meant: every filter of two lengths (SMA, EMA and the like).
+- **Solution, layer: the reader of the form** (`apart` in `chat.ts`): two lengths in the settings are the fast and the slow one, however the second is named; three, or one that is no choice, are refused as before. PERMANENT.
+- **Tested on:** every filter of two lengths, in five spellings, against the right form.
+
+### M1960 — "Net buy asing BBRI seminggu terakhir dibanding minggu sebelumnya" was answered with a list on which no stock stands (found 2027-01-01 by the agent, reading its five questions after a deploy; fixed the same day in `b0c196094`, in the engine `screener-table-beta` `7ed585aa`; its second half in `982373115`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the answer was a screen of BBRI alone with two conditions (this week above the week before; this week above 0), and "0 stocks". Neither week's figure was told.
 - **Verified root cause:** the model wrote a comparison of one named stock as a filter and added "above 0" by itself. Foreigners had sold Rp 280 billion net, after Rp 558 billion the week before, so the added condition did not hold. The program had no rule for a list asked of named stocks alone that holds none of them, and showed it empty.
 - **General class:** a question about a named stock answered as a filter it does not pass: two weeks, two buyers, a figure against a limit or another stock ("apakah RSI BBCA di atas 70?").
 - **Solution, layer: the engine's answer** (`src/unmet.ts`, `Questions.unmet`): the figures its conditions are about are told for those stocks in the table (or the chart) there is, of a crossing or a signal the number of its indicator, with the columns asked for, and a sentence says which conditions hold and which do not. No second call of the model. PERMANENT.
 - **Tested on:** both weeks against the broker sums; every filter of every indicator as a condition that does not hold (235 told); columns; several stocks; the stock it is held against. The sweep found a fault of the first version before it was deployed: a column of the list's own ("change") broke the whole answer. What goes wrong here now leaves the list as it was.
+- **The second half** (found the same day by asking the question again on the beta): the model now wrote it as how far the figure of 5 days moved, without a first day, and was told "naik Rp 241 miliar" since 8 January 2025. Held against the days right before, a figure of so many days now starts that many days back (`turnOf` in `measure-said.ts`, `againstBefore` in `said-in.ts`): Rp 278 billion up, from
+  −Rp 558 billion to −Rp 280 billion. One question has several right forms, and each is tried in `tests/unmet.test.ts`.
 - **Does not cover:** a list that holds at least one of the stocks (it is the answer), stocks the question does not name ("dari saham itu"), a chart pattern, and the average of a sector a figure is held against, which is told in words alone.
 
 ### M1956 — A conversation opened again waited for the calculator's file, and stayed empty while that was slow (found 2026-12-31 by CI, `test_an_answer_stands_whole_while_the_file_that_draws_its_card_is_on_its_way`; on the beta since `1ca4608ac`; fixed the same day in `418c07d54`, on the beta since 2027-01-01 in its commit `71ec45c3f`; tested by its author only)
