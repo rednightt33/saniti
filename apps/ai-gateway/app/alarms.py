@@ -112,6 +112,8 @@ class Entry(BaseModel):
     risks: dict[str, float] = Field({}, max_length=100, description='Another risk_pct for single coins, by ticker')
     one_at_a_time: Literal['strategy', 'coin'] | None = Field(None, description='Yours to choose. strategy: EDGE does not go in while a trade of this strategy is open on that coin; coin: while any trade of yours is. Such a signal is written down (held) and followed. None: it goes in each time the rule comes true anew, '
                                                                                 'so positions may stack: test it the same way')
+    # here for both forms: one took it in entry and the other refused it there (Claude 2, 7, 8 and 9, 2027-01-01)
+    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held, in hours; none: the longest in read_account, or that of the version before')
 
 
 class Enter(BaseModel):
@@ -125,7 +127,6 @@ class Enter(BaseModel):
 class Point(Entry):
     """One way of going in, exact enough to be counted: what the market looks like at that moment (conditions, setup), how it goes in, and the way out. Coins, risk and one_at_a_time are no part of it."""
     enter: Enter | None = Field(None, description='An order that waits. None: at the next candle')
-    hold_hours: int | None = Field(None, ge=1, le=720, description='The longest it is held; none: the longest in read_account')
 
 
 class Reading(BaseModel):
