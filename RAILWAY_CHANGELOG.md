@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-01 — Trapped Buyers stands in the Indicators window (ERRORS M1979); `edge-bff` `b5988d88` on `48b62210a`
+
+- **The user's go:** "Oke", to "Boleh saya pasang perbaikan jendela Indicators ini ke halaman beta?".
+- **Sync:** `main` had moved by seven commits of the AI Screener's session (EXEC UD1158); merged, its six entries M1973 to M1978 kept and this one renumbered to M1979.
+- **`main` `51a65d9fb` to `48b62210a`: `edge-bff` `b5988d88`** (it was `1c4cc1f5` on `61e2fb83b`) SUCCESS, `/version` read back 06:20 UTC, `/ready` 200. The Screener's engine, the alert engine and the live site (`f2f7c047d`) are not touched. No migration, no variable.
+- **Before it:** the Terminal's suite 2,905, and every row of the window pressed in a browser, a share's own four found by their names.
+- **Way back:** `61e2fb83b`.
+
 ## 2027-01-01 — AI Screener: two weeks held against each other, and two lengths of an average (EXEC UD1158; ERRORS M1960, its second half, and M1973); `screener-table-beta` `29b102be`
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang dua perbaikan ini ke mesin Screener beta setelah semua tesnya lolos?".
