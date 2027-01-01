@@ -73,12 +73,29 @@
   "corp_actions": {
    "open": true,
    "box": "Sign in to open Corporate Actions",
-   "box_at": []
+   "box_at": [
+    "body"
+   ]
   },
   "broker_pnl": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Broker P&L",
-   "box_at": []
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb input",
+    "[data-top] button",
+    ".fw-tbar>.g",
+    "#view input",
+    ".veil",
+    ".nm",
+    ".fw .fw-dtools input",
+    ".fw .fw-dtools select",
+    ".fw .fw-dtools .unq",
+    ".fw .fw-dtools [data-f=brk] button",
+    ".nmx"
+   ]
   },
   "leaderboard": {
    "open": true,
@@ -94,18 +111,51 @@
    "open": true,
    "box": "Sign in to open Pattern Scan",
    "box_at": []
+  },
+  "screener2": {
+   "open": true,
+   "after": true,
+   "looks": [
+    "tick"
+   ],
+   "box": "Sign in to open Screener",
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    ".f-presets",
+    "#pop",
+    "[data-a=now]"
+   ]
   }
  },
  "free": {
   "corp_actions": {
    "open": true,
    "box": "Sign in to open Corporate Actions",
-   "box_at": []
+   "box_at": [
+    "body"
+   ]
   },
   "broker_pnl": {
    "open": true,
+   "after": true,
    "box": "Sign in to open Broker P&L",
-   "box_at": []
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb input",
+    "[data-top] button",
+    ".fw-tbar>.g",
+    "#view input",
+    ".veil",
+    ".nm",
+    ".fw .fw-dtools input",
+    ".fw .fw-dtools select",
+    ".fw .fw-dtools .unq",
+    ".fw .fw-dtools [data-f=brk] button",
+    ".nmx"
+   ]
   },
   "leaderboard": {
    "open": true,
@@ -121,6 +171,22 @@
    "open": true,
    "box": "Sign in to open Pattern Scan",
    "box_at": []
+  },
+  "screener2": {
+   "open": true,
+   "after": true,
+   "looks": [
+    "tick"
+   ],
+   "box": "Sign in to open Screener",
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    ".f-presets",
+    "#pop",
+    "[data-a=now]"
+   ]
   }
  }
 }

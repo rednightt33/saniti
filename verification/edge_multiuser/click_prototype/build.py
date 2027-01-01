@@ -21,7 +21,8 @@ free = d['who'].get('free', {}).get('pages', {}).get('terminal', {}).get('does',
 for k in ('5 minutes', '15 minutes', '1 hour', '4 hours'):
     if f'page|{k}' in free:
         free[f'page|{k}'] = {'says': 'membuka grafik intraday BBCA (di live; gambarnya belum disalin)'}
-d['after'] = (HERE / 'terminal_after.js').read_text(encoding='utf-8')
+own = lambda f: (HERE / f).read_text(encoding='utf-8')
+d['after'] = {'terminal': own('terminal_after.js'), **{t: own('closed.js') + own(t + '_after.js') for t in ('broker_pnl', 'screener2')}}
 rules = json.loads((HERE / 'rules.json').read_text(encoding='utf-8'))
 data = base64.b64encode(gzip.compress(json.dumps(d, ensure_ascii=False).encode(), 9)).decode()
 out = (HERE / 'player.html').read_text(encoding='utf-8').replace('/*RULES*/', json.dumps(rules, ensure_ascii=False, indent=1).replace('</', '<\\/')).replace('/*DATA*/', data).replace('<!--REAL-->', ''.join(real))
