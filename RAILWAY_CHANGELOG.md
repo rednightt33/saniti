@@ -9,6 +9,15 @@
 - **Read back with 3 questions to the model (1017, Low, US$ 0.0019):** over BBRI, S1 and S2 asked about and taken off, 29 Oct to 30 Dec picked: the user's own question is of 29 Oct to 23 Dec (ZP +422.9, YU −1,239.2 billion, as column B of the question with three marks before the fix), "kalau di S2 saja?" of 17 Dec, foreign net buying of 29 Oct to 23 Dec. One call each, 1.9 to 2.1 s.
 - **Way back:** `b3ec98a9`; its name of the figures is another, so they are worked out again.
 
+## 2027-01-01 — EDGE Price Structure V3: a broken level says Held or Failed, with a ring where it was retested (EXEC UD1165); `edge-bff` `e2d71ecf` on `d14cd2e81`
+
+- **The user's go:** "Pasang ke beta", to "Boleh saya pasang Held/Failed di Price Structure V3 ke halaman beta sekarang?".
+- **Sync:** `main` `a4fca46b0` merged before the push (the owner's strategies on the Setups table, EXEC UD1170; its `edge-bff` `c63d9902` of 17:26 UTC was SUCCESS); nothing building or waiting.
+- **`main` `a4fca46b0` to `d14cd2e81`: `edge-bff` `e2d71ecf`** SUCCESS, `/version` read back 17:33 UTC, `/ready` 200. `screener-worker` SKIPPED (it stands still), no other service built; no migration, no variable; the live site (`f2f7c047d`), `screener-table-beta` and `alert-worker` are not touched: the formula, the alerts and the Screener's figures are as they were.
+- **Before it:** the Terminal's suite 2,927, `look_check11` and `ticker_switch_check`, path 30 of `derivatives_check` on a computer and a phone, the chart on a stand-in of live prices, RAYUSDT's real candles of 5 minutes; the lists of the Backtest and the Screener written again for the changed explanation, the guard of the Backtest, 50 tests of the alert engine.
+- **Not done:** looked at on the beta itself, which takes the admin's sign-in.
+- **Way back:** redeploy `c63d9902` (`a4fca46b0`).
+
 ## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table, with the nine findings of their code review put right (ERRORS M2022 to M2032); `asset-indicator-worker` `0af3940f` and `edge-bff` `c63d9902`, both on `a4fca46b0`
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?", asked with the order, the minutes in which the AI traders' strategies are not judged, and Paper at 1% risk.

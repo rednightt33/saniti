@@ -1797,6 +1797,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2032 | A missing figure could let a signal through that came too late | KS-14 |
 | M2033 | A question over the period just picked answered of the marks taken off before it | KS-44 |
 | M2034 | A question read in part handed to the model as if whole: it thinks to the end of its room and is asked again | KS-44 |
+| M2035 | A record named a commit of the session branch, which `main` never holds | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

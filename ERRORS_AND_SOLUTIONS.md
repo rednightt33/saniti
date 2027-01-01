@@ -29853,6 +29853,13 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Risk:** the days are fewer than before the first 20 candles of the data, for what came before them is not known. The engine and the page go together: an older page would read two events as of one day, so the page goes first.
 - **Test:** `tests/one-after.test.ts`: the user's two questions, each way the model may leave the order out, held against both conditions read by themselves and joined by hand; twelve questions in a row; the calculator, the test of the past, a coin; 200 random pairs candle by candle. It found one defect of its own making: "di atas SMA 9" and "di atas SMA 12" were taken for one condition.
 
+### M2035 — The check of the records red on `main` for 45 minutes: a ledger row named the session branch's commit, which `main` never holds (found 2027-01-01 in GitHub's checks of `d14cd2e81`; a records mistake, put right in `43b9a5fde` by another session)
+
+- **Symptom:** job `records`, `test_recheck_ledger.py` "fix commits not in git: ['ebe61bf52']", of the row `feature/UD1165`; green in the session.
+- **Root cause (verified):** this session sends its branch to `main` as one new commit. The row went with it and named the commit of the branch, which the branch's history holds and `main`'s does not; the test, run on the branch, could not see it.
+- **Class:** M598's (a hash of before the copy), here by a squash in place of a cherry-pick; any record written before `main` has the commit it names (the ledger, EXEC, an ERRORS heading).
+- **Solution:** a row, a heading or a changelog line that names a commit goes with the records after the push, when `main` holds that commit; `INDICATOR_BETA_TO_LIVE.md` (mistakes) says so, and the session's own push stops when a ledger row it sends names a commit `main` does not hold. Nothing on a page was touched by it.
+
 ### M2017 — Two checks of GitHub red after the deploy of EDGE Price Structure V3: a fingerprint not written anew, and a suite cut off by its time (found 2027-01-01 in the runs of `50897ac29`; fixed in `979b3d90b`)
 
 - **Symptom:** `repository-scripts`: "chart_patterns.json is not of the engine's files as they are". `screener-table`: cancelled 15 minutes after its start, no test red; on `2eff53ae1`, before V3, it had taken 12 minutes once and been cut off once.
