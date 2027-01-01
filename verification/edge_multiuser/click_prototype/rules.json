@@ -69,7 +69,58 @@
     ".iw-t th[data-sk=b]",
     ".iw-rm"
    ]
+  },
+  "corp_actions": {
+   "open": true,
+   "box": "Sign in to open Corporate Actions",
+   "box_at": []
+  },
+  "broker_pnl": {
+   "open": true,
+   "box": "Sign in to open Broker P&L",
+   "box_at": []
+  },
+  "leaderboard": {
+   "open": true,
+   "box": "Sign in to open Leaderboard",
+   "box_at": []
+  },
+  "alerts": {
+   "open": true,
+   "box": "Sign in to open Alerts",
+   "box_at": []
+  },
+  "pattern_scan": {
+   "open": true,
+   "box": "Sign in to open Pattern Scan",
+   "box_at": []
   }
  },
- "free": {}
+ "free": {
+  "corp_actions": {
+   "open": true,
+   "box": "Sign in to open Corporate Actions",
+   "box_at": []
+  },
+  "broker_pnl": {
+   "open": true,
+   "box": "Sign in to open Broker P&L",
+   "box_at": []
+  },
+  "leaderboard": {
+   "open": true,
+   "box": "Sign in to open Leaderboard",
+   "box_at": []
+  },
+  "alerts": {
+   "open": true,
+   "box": "Sign in to open Alerts",
+   "box_at": []
+  },
+  "pattern_scan": {
+   "open": true,
+   "box": "Sign in to open Pattern Scan",
+   "box_at": []
+  }
+ }
 }

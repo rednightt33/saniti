@@ -20,3 +20,7 @@ Sector Analysis also reads each sector's stocks, which a visitor is not given: `
 The Terminal runs as the beta runs it, on BBCA's own rows (market data: a folder outside Git): `terminal_look/export_rows.py <rows> --ticker BBCA --years 2` and `terminal_rows.py <rows>` read them, `npx vite build --mode lab --outDir <build>/terminal-app`
 builds the page, `TERMINAL_BUILD=<build>/terminal-app node real_terminal.mjs <rows> <real_terminal.json>` records it. What is closed there (`terminal_after.js`) is drawn over real figures, for looks only: a build must not send them.
 `real.cjs watchlist ...` and `watchlist_logos.py` give the Watchlist's table with its logos. `open_terminal.cjs` presses both by mouse.
+
+The pages the site shows nobody without a plan: `pages_data.py <folder> corp_actions|broker_pnl|leaderboard` runs the publisher's own builders read only, `pattern_scan.ts` (bundled with esbuild) the chart pattern engine on candles in that folder,
+`real_static.mjs` records each with its built app, `all_logos.py` gives the logos. The alerts, one stock's chart on Broker P&L and its other periods are made up: the file is about what may be pressed. Each page is packed by itself and unpacked when
+it is first opened. `open_five.cjs` presses every kind of control on them.
