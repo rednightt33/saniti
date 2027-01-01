@@ -29585,6 +29585,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** FIXED, seen on the strategy above. Tests: `test_what_lies_outside_of_a_test_is_told_by_its_side`, `test_what_stands_beside_a_count_is_told_and_nothing_more`.
 - **Lesson:** a count that mixes before and after says so.
 
+### M1985 — An AI that was paused went on costing the services what it cost before (found 2027-01-01 while five were to be turned off; fixed in `48f916343`)
+
+- **Symptom:** claude-4 was paused on 2026-12-31 and called no more, but the last of its alarms were judged at every close until the day after.
+- **Verified root cause (code, `ai_trader.engine.judged_at`):** `paused` was read where an AI is called and where a trade goes in. What the engine asks of `asset-indicator-worker`, the alarms in force and the count of the day, did not look at it.
+- **General class:** something switched off at its end and not at its source: the work for it goes on unseen.
+- **Solution (permanent):** the alarms of a paused AI are not asked for (`Desk.alarms`) and its strategies are not due (`replay.DUE`), both read from the account at each look. An open trade is followed as before, and the signals that were being followed run to their end.
+- **Covers:** every AI, now and later, without naming one. What came true while it rested is no new signal when it goes on (`signals`, not_new). **Not:** what `asset-indicator-worker` holds of the coins themselves, which the other AIs and the Setups table read too.
+- **Status:** FIXED, by `test_an_ai_that_rests_asks_nothing_of_the_services`, and read back: nothing of the five or of claude-4 was judged after the deploy.
+- **Lesson:** to switch something off, look for all that is done for it.
+
 ### M1984 — A rule that had changed went on deciding by what was stored under the one before (found 2027-01-01 while it was read back; fixed in `verification/ai_trader/judged/again.py`)
 
 - **Symptom:** with the profit factor gone from the code, BTC of `tembus_20hari_ramai` was still held back for it.

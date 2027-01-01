@@ -32599,6 +32599,14 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - **Yang dipasang:** mesin mencatat AI yang sudah dipanggil tetapi belum memakai pintunya selama 3 menit (`desk.OPENED_S`), dan edge-bff mengirim satu pesan Telegram per kejadian, sampai AI itu terdengar lagi. Angka 3 menit disetujui user; dari 223 panggilan, yang paling lambat 17 detik.
 - **Tidak termasuk:** konektornya sendiri, yang hanya bisa dinyalakan pemilik; AI yang berhenti di tengah pekerjaan; tampilan halaman.
 
+### Lima AI dimatikan: 1, 5, 6, 7, dan 10 (user 2027-01-01: "Ok, jalankan semuanya, strategi di Setups biarkan saja")
+
+- [x] Dijeda dan jadwalnya dimatikan pukul 14:10 WIB; tetap jalan: Claude 2, 3, 8, dan 9
+- [x] Tiga posisi ditutup di pembukaan candle 14:15 WIB (PUMP Claude 1 dan 5, LIT Claude 6)
+- [x] AI yang dijeda tidak lagi membebani mesin: alarm tidak dicek, strategi tidak dihitung ulang (ERRORS M1985); uji 268 lulus; terpasang `9ac4c3b4` (dev)
+- [x] Ide tetap utuh, 46 strategi tetap berlabel Launched; 15 baris Setups tetap berjalan
+- [ ] Ukur ulang memori dan prosesor sesudah 24 jam (2 Januari, 14:25 WIB)
+
 ### Syarat bukti tanpa profit factor, dan empat temuan tinjauan kode (user 2027-01-01: "Ok, pasang semuanya"; lalu "C")
 
 - [x] Strategi yang semua koinnya ditahan tidak lagi disebut Draft (ERRORS M1980); koin yang ditahan tetap ditahan saat strateginya disimpan ulang (M1981); peluncuran dinilai dengan hitungan yang cara masuknya sama (M1982); jurnal penuh menyebut nama strategi yang tidak muat (M1983)

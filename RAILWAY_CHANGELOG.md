@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-01 — EXEC-AI-TRADER, five of the ten AIs rest, and one that rests costs nothing (ERRORS M1985); `ai-trader-engine` `9ac4c3b4` on `48f916343`
+
+- **The user's go:** "saya berencana untuk menghentikan subagent, kecuali claude 8 2 9 3", then "Ok, jalankan semuanya, strategi di Setups biarkan saja", to the plan of five steps.
+- **1. Migration `20270101_100`** (07:10 UTC, DATABASE_CHANGELOG.md): claude-1, 5, 6, 7 and 10 are paused, their three positions closed at the open of 07:15. **2. Scheduled tasks (claude.ai, not Railway):** those five are off since 07:10 UTC, their texts as they were. None of them was at work.
+- **3. `ai-trader-engine` `9ac4c3b4`** (it was `5cb6262e`), CLI upload of `48f916343`, SUCCESS 07:11 UTC: no alarm is judged and no strategy counted for an AI that is paused, claude-4 among them. Asked of `asset-indicator-worker` from now on: 93 alarms (222 before) and 87 strategies a day (211).
+- **Measured before** (24 hours until 06:50 UTC, by minute): `asset-indicator-worker` 465 MB on average (p10 392, most 875) and 0.279 of a processor, in the round of the day 657 MB and 0.78 for 33 minutes; `ai-trader-engine` 125 MB, `ai-gateway` 128. Calm minutes stand at 434 MB: what is held is of the 11 coins, not of the AIs. Measured again on 2 January.
+- **Not changed:** the five strategies of the Setups table are copies and go on (8 of their 15 rows come from claude-1 and claude-7); the live site; the beta.
+- **Before it:** the suites of the service, 103, 83 and 82.
+- **Way back:** `5cb6262e`; Continue on the page and the scheduled task on, for each.
+
 ## 2027-01-01 — EXEC-AI-TRADER, a profit factor is asked for no more, and four findings of a code review (ERRORS M1980 to M1984); `ai-trader-engine` `5cb6262e` and `ai-gateway` `59bec29a` on `cf3fd853b`, `edge-bff` `660e450e` on `9d6688234`
 
 - **The user's go:** "Ok, pasang semuanya", to "Boleh saya pasang perbaikan ini di `ai-trader-engine` dan `ai-gateway` (dev) serta halaman EDGE (beta)?"; then "C", to three ways of asking for proof (C: an average above 0 and sure enough, without a profit factor; it was said that it changes the engine, the gateway and the texts of the AIs).
