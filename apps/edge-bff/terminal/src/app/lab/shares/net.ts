@@ -6,7 +6,7 @@ import { tradeSides } from '../../../data/flowViews';
 import type { Days } from './exhaustion';
 
 type Col = (number | null)[];
-export const NET_DEFAULTS = { window:5, ref_sd:2, usual_len:100 };
+export const NET_DEFAULTS = { window:1, ref_sd:2, usual_len:100 };
 /** `far_up`, `far_dn`: 1 on a day the net is above, below its range; none before there is a range */
 export function shareNet(c: Days, given: Partial<typeof NET_DEFAULTS>): { net: Col; far_up: Col; far_dn: Col } {
   const p = { ...NET_DEFAULTS, ...given }, none = (): Col => c.close.map(() => null); if (!c.trade) return { net:none(), far_up:none(), far_dn:none() };

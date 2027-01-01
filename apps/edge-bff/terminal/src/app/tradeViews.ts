@@ -33,14 +33,14 @@ export function withViews({ def, look, sides, onCandles, rupiah }: ViewApi): any
     value:[line('buy', 'Buy', UP, { r, ...money }), line('sell', 'Sell', DOWN, { r, ...money }), line('net_v', 'Net', NET_LINE, { w:1, ...money })],
     net:[line('net', 'Net', NET_LINE, { r, ...money, ...(r === 'histogram' ? inked(NET_INKS, 'ntone', ['Net bought', 'Net bought, outside the normal range', 'Net sold', 'Net sold, outside the normal range']) : {}) })],
   } as Record<FlowView, any[]> };
-  /** the outputs of a view with its reference line: the net's own range is drawn in Net and told by a dot in Imbalance, whose bars its colours never follow */
-  const KEYS: Record<FlowView, string[]> = { imb:[], share:['share'], value:['buy', 'sell'], net:['net'] };
+  /** the outputs of a view with its reference line: the net's own range is drawn in Net and told by a dot in Imbalance, whose bars its colours never follow; Value has the net's line and no other (the mock-up) */
+  const KEYS: Record<FlowView, string[]> = { imb:[], share:['share'], value:[], net:['net'] };
   const outsOf = (p: any): any[] => { const view = viewOf(p?.show ?? 'imb'), own = view === 'net' ? { ...p, ref_color:false } : p; const fmt: any = view === 'value' || view === 'net' ? money : view === 'share' ? { fmt:sharePct, fk:'pct', minMove:.01 } : {};
     /* its lines are what a bar is read against: grey, without a figure in the title or on the axis, as the coins'. Net as a line has a colour of its own (`net_l`), for the bars' first colour is the pale one */
-    return [...refOutputs(figures(p)[view], { refKeys:KEYS[view], p:own, ink:view === 'value', fmt:fmt.fmt ?? def.format, band:true }).map((o: any) => o.refOf && o.r === 'line' ? { ...o, ...fmt, color:RANGE, colors:[RANGE], mute:true, noBadge:true } : o.k === 'net' && o.r === 'line' ? { ...o, k:'net_l' } : o), ...STATES] };
+    return [...refOutputs(figures(p)[view], { refKeys:KEYS[view], p:own, ink:false, fmt:fmt.fmt ?? def.format, band:true }).map((o: any) => o.refOf && o.r === 'line' ? { ...o, ...fmt, color:RANGE, colors:[RANGE], mute:true, noBadge:true } : o.k === 'net' && o.r === 'line' ? { ...o, k:'net_l' } : o), ...STATES] };
   const every = ['hist', 'line'].flatMap(plot => (['imb', 'share', 'value', 'net'] as FlowView[]).flatMap(show => outsOf({ ...look.defaults, show, plot }))), outs = every.filter((o, i) => every.findIndex(x => x.k === o.k) === i);
-  const WHEN: Record<string, (p: any) => boolean> = { slow:is('imb'), slow_window:is('imb'), ref_color:is('share', 'value') }, both = (a?: (p: any) => boolean, b?: (p: any) => boolean) => a && b ? (p: any) => a(p) && b(p) : a ?? b;
-  const given = (q: any) => ({ ...q, ...(look.defaults && q.key in look.defaults ? { def:look.defaults[q.key] } : {}), ...(WHEN[q.key] ? { when:both(WHEN[q.key], q.when) } : {}) });
+  const WHEN: Record<string, (p: any) => boolean> = { slow:is('imb'), slow_window:is('imb'), ref_color:is('share'), ref:is('imb', 'share', 'net') }, both = (a?: (p: any) => boolean, b?: (p: any) => boolean) => a && b ? (p: any) => a(p) && b(p) : a ?? b;
+  const given = (q: any) => ({ ...q, ...(look.defaults && q.key in look.defaults ? { def:look.defaults[q.key] } : {}), ...((w => w ? { when:both(w, q.when) } : {})(WHEN[q.key] ?? (q.key.startsWith('ref_') ? WHEN.ref : undefined))) });
   const fills = [{ a:'net_ref', b:'net_lo', color:'#78808c', opacity:.1, with:'net' }];
   return { ...def, reg:{ ...def.reg, outs, fills, was:undefined, ...(look.tip ? { tip:look.tip, info:look.tip } : {}) }, fills, inputs:[...TRADE_VIEW_INPUTS.first, ...def.inputs.map(given), ...TRADE_VIEW_INPUTS.last], outsOf,
     compute:(p: any) => { const o = def.compute(plain(p)); if (!Array.isArray(o.value)) return o; const s = sides(p); if (!s) return o;

@@ -1289,7 +1289,7 @@
     "label": "Rolling window (days)",
     "status": "DECIDED",
     "kind": "int",
-    "default": 5,
+    "default": 1,
     "min": 1,
     "max": 60,
     "hint": "The days added up"

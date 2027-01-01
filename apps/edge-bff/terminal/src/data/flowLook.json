@@ -5,6 +5,7 @@
   "FL58": {
    "views": "trade",
    "defaults": {
+    "window": 1,
     "slow": false,
     "ref": "sd",
     "ref_sd": 2,
