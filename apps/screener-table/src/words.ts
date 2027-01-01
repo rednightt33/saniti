@@ -6,9 +6,10 @@ import { anotherThan, besides, lengthBeside, saidInstead, unsaid } from './marks
 import { unitAs } from './states.ts';
 import type { Range } from './flows.ts';
 import { CHANGED, codesOf, isTime, sumsOf } from './sums.ts';
-import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
+import { DAY, WITHIN, unitOf, type Filter, type Ind } from './keys.ts';
 import { optT } from '../../edge-bff/screener2/src/tf.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
+import { isEvent, isWord } from './word-cells.ts';
 import { GROUPS, MENU, OWN, firstOf, named, ownOf, startOf, type ColTold, type Figure, type Own } from '../../edge-bff/shared/screen-columns.ts';
 import type { Ask, Avg, Cond, Col, RefFigure, Uni } from './screen.ts';
 import { chipsOf } from './topics.ts';
@@ -63,6 +64,13 @@ export function titleOf(c: Cond, i0: Ind & { h: string; f: Filter[] }, lists?: M
   if (c.with) { const o = c.with.c, i1 = inds?.get(o.i) ?? i0; return `${titleOf({ ...c, with: undefined, place: undefined }, i0)} ${c.with.how === 'size' ? 'less, by their size,' : c.with.how === 'minus' ? 'minus' : unitOf(i0, i0.f.find(x => x.k === c.f)!, c.p).startsWith('Rp') ? 'as % of' : 'divided by'} ${titleOf(o, i1)}${c.place ? `, ${placeT(c, lists)}` : ''}` } const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return `${both(i, f, len)}${rest.length ? ` (${rest.join(', ')})` : ''}${c.tf === DAY ? '' : ` on ${tfOf(c.tf)}`}${c.place ? `, ${placeT(c, lists)}` : ''}` }
 /** a figure as the head of a column: its short name, and under it what of its settings a reader needs */
 export function headOf(c: Cond, i0: Ind & { h: string; s?: string; f: Filter[] }, now = ''): Head { const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return { head: `${i.f.length === 1 ? i.s ?? i.h : f.l}${len ? ` ${len}` : ''}`, sub: rest.filter(t => t !== TYPES_TODAY && t !== ALL).map(t => brieflyOf(t, c, now)).join(', ') } }
+/** the name of a figure as a column: of an event, over how many candles it is looked for */
+export const textOfCol = (t: string, c: Cond, i: { h: string; f: unknown[] }, f: Filter): string => !isWord(f) ? t : `${(f.kind === 'line' && i.f.length === 1 ? t.replace(i.h, f.l) : t).replace(/ is(?= on |$)/, '')}${isEvent(c.i, f) ? `, last ${WITHIN} ${c.tf === DAY ? 'days' : 'candles'}` : ''}`;
+/** the head of a column of words (word-cells.ts). One line against another: what stands above or below, and under it what it is held against; an event or a state by its own name, where its indicator has several */
+export function wordHead(c: Cond, i0: Ind & { h: string; s?: string; f: Filter[] }, now = ''): Head {
+  const i = naming(i0 as any, c) as typeof i0, f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c), x = headOf(c, i0, now); if (f.kind !== 'line') return { head: x.head.replace(/ is$/, ''), sub: [i.f.length > 1 ? i.s ?? i.h : '', x.sub].filter(Boolean).join(', ') };
+  return { head: f.two ? `${i.s ?? i.h} ${len}` : f.a!, sub: [`vs ${f.two ? i.p[0].o[c.two].t : `${f.b}${len ? ` ${len}` : ''}`}`, ...rest.filter(t => t !== TYPES_TODAY && t !== ALL).map(t => brieflyOf(t, c, now))].join(', ') };
+}
 /** the words of a condition for a page: its days in short; of a figure less another both heads; and on how many candles it is counted */
 function short(w: Words, c: Cond, inds: Map<string, any>, now: string): Words {
   const out: Words = { ...w }, i = inds.get(c.i), plain0 = !!c.with && c.with.how !== 'per' && !c.place && !c.avg && !c.ref; if (c.dates && !c.with && !w.head.endsWith(')')) out.head = `${w.head} (${shortSpan(c.dates, now)})`; let say = brieflyOf(w.text, c, now);
@@ -161,8 +169,8 @@ function toldOf(a: Ask, inds: Map<string, any>, lists: { code: string; name: str
     figures from this. `low`: the least a figure can be, as the table has it */
 export function tellCols(a: Pick<Ask, 'cols'>, inds: Map<string, any>, low: (i: string, f: string) => number | undefined, lists?: Map<string, string>, now = ''): ColTold[] {
   const out = (a.cols ?? []).map((c: Col): ColTold => { if ('own' in c) return { id: c.id, own: c.own, ...(c.off ? { off: 1 as const } : {}), text: OWN[c.own][0], head: OWN[c.own][1], sub: '', unit: '' };
-    const i = inds.get(c.i), f = i.f.find((x: Filter) => x.k === c.f), n = named(c, i), h = c.with ? { head: c.with.how !== 'per' ? 'Difference' : 'Share', sub: '' } : headOf(c, i, now), tf = c.tf === DAY ? '' : tfOf(c.tf), change = c.sh ? `${step(c.tf, c.sh)} change` : '', more = [change, tf].filter(Boolean).join(', '), signed = !!c.sh || !!c.with && c.with.how !== 'per' || (low(c.i, c.f) ?? 0) < 0;
-    return { id: c.id, text: n?.t ?? `${brieflyOf(titleOf(c, i, lists, inds), c, now)}${change ? `, ${change}` : ''}`, head: n?.h ?? h.head, sub: n?.sub ?? [h.sub, more].filter(Boolean).join(', '), unit: unitIn(i, f, c), ...(f.whole ? { whole: 1 as const } : {}), ...(signed ? { signed: 1 as const } : {}) } });
+    const i = inds.get(c.i), f = i.f.find((x: Filter) => x.k === c.f), word = isWord(f), n = named(c, i), h = c.with ? { head: c.with.how !== 'per' ? 'Difference' : 'Share', sub: '' } : word ? wordHead(c, i, now) : headOf(c, i, now), tf = c.tf === DAY ? '' : tfOf(c.tf), change = c.sh ? `${step(c.tf, c.sh)} change` : '', more = [change, tf].filter(Boolean).join(', '), signed = !!c.sh || !!c.with && c.with.how !== 'per' || (low(c.i, c.f) ?? 0) < 0;
+    return { id: c.id, text: n?.t ?? textOfCol(`${brieflyOf(titleOf(c, i, lists, inds), c, now)}${change ? `, ${change}` : ''}`, c, i, f), head: n?.h ?? h.head, sub: n?.sub ?? [h.sub, more].filter(Boolean).join(', '), unit: word ? '' : unitIn(i, f, c), ...(word ? { word: 1 as const } : {}), ...(f.whole ? { whole: 1 as const } : {}), ...(signed ? { signed: 1 as const } : {}) } });
   // two heads that read the same are told apart by the whole name of each
   return out.map((x, k) => out.some((y, j) => j !== k && y.head === x.head && y.sub === x.sub) ? { ...x, sub: x.text.startsWith(x.head) ? x.text.slice(x.head.length).replace(/^[\s,(]+|\)$/g, '') || x.sub : x.text } : x);
 }

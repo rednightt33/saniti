@@ -22,6 +22,10 @@ const NAMED = PATTERNS.map(p => ({ id: `cp_${p.k}`, n: twice.has(p.n) ? `${p.n},
 /** what an indicator of this group asks: one type, or every type of a direction */
 const WHAT = new Map([...NAMED, ...ANY].map(x => [x.id, x]));
 export const isPattern = (id: string) => WHAT.has(id);
+/** a type and a stage as they are called on the pages */
+export const nameOfPattern = (k: string): string => WHAT.get(`cp_${k}`)?.n ?? k, stageOf = (st: string): string => STAGES[st as keyof typeof STAGES]?.n ?? st;
+/** Every candlestick pattern as one ("pola candle apa saja"; EXEC UD1173): twenty columns are more than a table has room for. Like the chart patterns it stands in no file: the screen reads it from the twenty (screen.ts) */
+export const ANY_CANDLE = 'candle_any', CANDLES = 'Candlestick patterns';
 /** what each shape looks like, for a question of what it means (explain.ts): [its up type, its down type, the line a close breaks, what the target is measured by], from the engine's own rules (CHART_PATTERNS.md section 4) */
 const POLE = '80% of the height of that first move', HIGH = 'as far again as the pattern is high', DEEP = 'as far again as the cup is deep', LINES = ['the upper line', 'the lower line'], NECK = ['the high between them (the neckline)', 'the low between them (the neckline)'], RIM = ["the cup's right rim", "the cup's right rim"];
 const LOOKS: Record<string, [string, string, string[], string]> = {
@@ -41,7 +45,7 @@ export function withPatterns<T extends { indicators: any[] }>(file: T): T {
   const catalog = withClients(withPast(file));
   const pick = [...KEPT.map(v => ({ v, t: STAGES[v].n })), { v: ACTIVE, t: 'Any active stage' }];
   return { ...catalog, indicators: [...catalog.indicators, ...[...WHAT.values()].map(x => ({ id: x.id, h: x.n, n: x.n, s: x.n, y: ['pattern', 'pola', x.d === 1 ? 'bullish' : 'bearish'], g: GROUP, sub: GROUP, desc: x.one ? `A ${x.d === 1 ? 'bullish' : 'bearish'} shape on the chart, found by Pattern Scan.` : `Every ${x.d === 1 ? 'bullish' : 'bearish'} shape Pattern Scan finds.`,
-    how: 'Forming: still taking shape. Awaiting: complete, waiting for a close beyond the breakout price. In play: broken out, on its way to the target. Active is the three together. Pattern Scan reads the market at its own hours; its day stands beside the result.', d: 's1', p: [], f: [{ k: 's1', kind: 'signal', l: 'Stage is', o: {}, pick, st: 1 }] }))] };
+    how: 'Forming: still taking shape. Awaiting: complete, waiting for a close beyond the breakout price. In play: broken out, on its way to the target. Active is the three together. Pattern Scan reads the market at its own hours; its day stands beside the result.', d: 's1', p: [], f: [{ k: 's1', kind: 'signal', l: 'Stage is', o: {}, pick, st: 1 }] })), ...(catalog.indicators.some(i => i.g === CANDLES) ? [{ id: ANY_CANDLE, h: 'Any candlestick pattern', n: 'Any candlestick pattern', s: 'Candle pattern', y: ['candlestick', 'pola candle'], g: CANDLES, sub: CANDLES, desc: 'Any one of the candlestick patterns here.', how: 'It tells which one came last, and how many days ago.', d: 's1', p: [], f: [{ k: 's1', kind: 'signal', l: 'Any candlestick pattern', o: {} }], fix: '' }] : [])] };
 }
 const RANK = ['awaiting', 'forming', 'confirmed', 'reached'];
 /** the patterns of each stock an indicator asks for, the one nearest its breakout first */
