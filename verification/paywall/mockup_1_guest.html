@@ -691,41 +691,77 @@ a{color:inherit}
 .brand{justify-self:start;justify-content:flex-start;display:flex;align-items:center;gap:var(--s-5);border:0;background:none;padding:0;color:inherit;box-shadow:none;height:auto}
 .brand:hover{box-shadow:none;background:none}
 
-/* the small cards of the drawings */
-.fcard{text-align:left;padding:10px;height:108px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;white-space:normal;color:var(--text);font-weight:400}
+/* shell */
+.shell{display:grid;grid-template-columns:56px minmax(0,1fr);min-height:calc(100vh - 44px)}
+.rail{position:sticky;top:0;height:calc(100vh - 44px);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;overflow-y:auto;scrollbar-width:none;z-index:30}
+.rail .mark{margin-bottom:8px}
+.rail button{width:40px;height:40px;min-height:40px;border:0;border-radius:10px;background:none;color:var(--text-2);display:grid;place-items:center;padding:0;box-shadow:none;position:relative}
+.rail button:hover{background:var(--hover);color:var(--text);box-shadow:none}
+.rail button.on{background:var(--sel);color:var(--text)}
+.rail button.on::after{content:"";position:absolute;right:-8px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--text)}
+.rail button span{display:none}
+.rail hr{width:38px;border:0;border-top:1px solid var(--border);margin:4px 0}
+.rail .av{width:32px;height:32px;min-height:32px;border-radius:50%;background:var(--sel);font-weight:600;font-size:var(--fs-12)}
+.mtop{display:none}
+.banner{display:flex;align-items:center;gap:var(--s-5);min-height:45px;padding:4px 12px;background:var(--surface);border-bottom:1px solid var(--border);color:var(--text-3);font-size:var(--fs-12)}
+.banner p{margin:0;flex:1}
+.banner .btn{height:36px;padding:0 var(--s-8);font-size:var(--fs-base)}
+.page{padding:20px 24px 40px;min-width:0}
+
+/* Radar, the page the click starts from */
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:10px 14px 12px;margin-bottom:16px}
+.ctl .f{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:var(--fs-12)}
+.ctl .pick{width:240px;justify-content:flex-start;gap:8px}
+.ctl .pick .g{flex:1;text-align:left;color:var(--text-3);font-weight:400}
+.ctl .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
+.rrow{display:grid;grid-template-columns:232px minmax(0,1fr);gap:8px;margin-bottom:10px}
+.fcard{text-align:left;padding:10px;height:108px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;white-space:normal;cursor:pointer;color:var(--text);font-weight:400}
+.fcard:hover,.scard:hover{border-color:transparent;box-shadow:var(--shadow)}
 .fcard .t{display:flex;justify-content:space-between;align-items:center}
 .fcard .t b{height:20px;padding:0 8px;border-radius:99px;background:var(--text);color:var(--surface);font-size:var(--fs-xs);line-height:20px;font-weight:600}
 .fcard .n{font-size:var(--fs-12);color:var(--text-2);line-height:16px}
 .fcard .b{display:flex;justify-content:space-between;align-items:flex-end;font-size:var(--fs-12)}
-.scard{display:flex;align-items:center;gap:8px;padding:0 8px;height:50px;border-radius:8px;color:var(--text);font-weight:400}
+.scards{display:grid;grid-template-rows:repeat(2,50px);grid-auto-flow:column;grid-auto-columns:212px;gap:8px 6px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent)}
+.scard{display:flex;align-items:center;gap:8px;padding:0 8px;height:50px;border-radius:8px;cursor:pointer;color:var(--text);font-weight:400}
 .scard .m{width:20px;height:20px;border-radius:50%;background:var(--sel);color:var(--text-2);font-size:var(--fs-2xs);font-weight:600;display:grid;place-items:center;flex:none}
 .scard .k{text-align:left;flex:1;line-height:15px;font-size:var(--fs-12);font-variant-numeric:tabular-nums}
 .scard .k b{display:block;font-size:var(--fs-base)}
-.scard svg{flex:none}
-.scard .tag{white-space:nowrap;flex:none;height:16px;padding:0 5px;border-radius:4px;background:var(--sel);font-size:var(--fs-2xs);line-height:16px;font-weight:600;color:var(--text-2)}
+.scard .tag{height:16px;padding:0 5px;border-radius:4px;background:var(--sel);font-size:var(--fs-2xs);line-height:16px;font-weight:600;color:var(--text-2)}
 .scard .tag.new{background:var(--blue-bg);color:var(--blue-tag)}
 
-/* the account pages (the live sign-in page's sizes and colours) */
-.auth{--in:#f3f3f5;--ink:#030213;--mut:#717182;min-height:calc(100vh - 44px);display:grid;grid-template-columns:minmax(0,1fr);background:#fff;color:#0a0a0a}
-.dark .auth{--in:#262626;--ink:#fafafa;--mut:#a1a1a1;background:#0a0a0a;color:#fafafa}
-.auth-l{display:flex;flex-direction:column;min-width:0}
-.auth-top{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;gap:12px}
-.auth-top .r{display:flex;gap:8px;align-items:center}
-.auth-mid{flex:1;display:flex;align-items:center;justify-content:center;padding:16px 24px 32px}
-.auth-box{width:100%;max-width:390px}
-.auth-box h1{font-size:24.5px;letter-spacing:-.02em;line-height:31px}
-.auth-box .lead{margin:8px 0 20px;color:var(--mut);font-size:14px;line-height:20px}
-.auth-box .tabs{margin-bottom:20px}
-.auth-box form{display:grid;gap:14px}
+/* the dialog in the middle of the screen; the page behind is blurred and dimmed */
+.ov{position:fixed;inset:0 0 44px;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(15,17,22,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overflow:auto}
+.ov[hidden]{display:none}
+.dark .ov{background:rgba(0,0,0,.58)}
+body.locked{overflow:hidden}
+.dlg{position:relative;width:100%;max-height:100%;overflow:auto;background:var(--surface);border-radius:16px;box-shadow:0 32px 80px -20px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.06)}
+.dlg.in{animation:up .18s var(--ease,ease-out)}
+.dark .dlg{box-shadow:0 32px 80px -16px rgba(0,0,0,.8),0 0 0 1px var(--border)}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.dlg.in{animation:none}}
+.dlg.tall{max-width:420px;padding:26px 28px 24px}
+.dlg.wide{max-width:800px}
+.x{position:absolute;right:14px;top:14px;z-index:2;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--text-3);display:grid;place-items:center}
+.x:hover{background:var(--hover);color:var(--text);box-shadow:none}
+.dlg h1{font-size:22px;line-height:29px;letter-spacing:-.015em}
+.line{margin:0;font-weight:600;letter-spacing:-.02em;font-size:24px;line-height:30px;color:var(--text)}
+
+/* daftar, masuk, kode */
+.tall{--in:#f3f3f5;--ink:#030213}
+.dark .tall{--in:#2f2f2f;--ink:#fafafa}
+.line+h1{font-size:var(--fs-xl);line-height:21px;letter-spacing:0;margin-top:18px}
+.tall .lead{margin:4px 0 0;color:var(--text-2);font-size:var(--fs-base);line-height:19px}
+.line+h1+.lead{margin-top:2px}
+.tall form{display:grid;gap:12px;margin-top:14px}
 .af{display:grid;gap:6px;align-content:start;min-width:0}
 .af label{color:inherit;font-size:12.25px;font-weight:500;line-height:18px}
-.af input,.pw{width:100%;height:40px;border:1px solid transparent;border-radius:7px;background:var(--in);font-size:14px;padding:0 12px;color:inherit;font-family:inherit;outline:none;min-width:0}
-.af input::placeholder{color:var(--mut);opacity:1}
+.af input,.pw{width:100%;height:38px;border:1px solid transparent;border-radius:7px;background:var(--in);font-size:14px;padding:0 12px;color:inherit;font-family:inherit;outline:none;min-width:0}
+.af input::placeholder{color:var(--text-3);opacity:1}
 .af input:focus,.pw:focus-within{border-color:transparent;box-shadow:var(--shadow)}
 .pw{display:flex;align-items:center;padding:0 4px 0 0}
-.pw input,.pw input:focus{flex:1;border:0;background:none;box-shadow:none;height:38px}
-.pw button{height:32px;padding:0 8px;border:0;background:none;box-shadow:none;color:var(--mut);font-size:12.25px}
-.af small{color:var(--mut);font-size:12px;line-height:16px}
+.pw input,.pw input:focus{flex:1;border:0;background:none;box-shadow:none;height:36px}
+.pw button{height:32px;padding:0 8px;border:0;background:none;box-shadow:none;color:var(--text-3);font-size:12.25px}
+.af small{color:var(--text-3);font-size:12px;line-height:16px}
 .af.bad input:not(.pw input),.af.bad .pw{border-color:var(--red)}
 .af.bad small{color:var(--red)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -736,30 +772,11 @@ a{color:inherit}
 .tl2{border:0;background:none;box-shadow:none;padding:0;height:auto;font-size:12.25px;font-weight:500;color:inherit}
 .tl2:hover{text-decoration:underline;box-shadow:none}
 .end{display:flex;justify-content:flex-end;margin-top:-6px}
-.mid{text-align:center;margin:20px 0 0;font-size:12.25px;color:var(--mut)}
+.mid{text-align:center;margin:20px 0 0;font-size:12.25px;color:var(--text-3)}
 .mid .tl2{color:var(--text)}
 .code{font-size:22px!important;letter-spacing:.42em;text-align:center;font-weight:600;height:52px!important;font-variant-numeric:tabular-nums;padding-left:calc(12px + .42em)!important}
-.auth-r{display:none}
-@media (min-width:1080px){
- .auth{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- .auth-r{display:flex;flex-direction:column;justify-content:center;gap:28px;background:var(--bg);border-left:1px solid var(--border);padding:40px clamp(32px,4.5vw,72px);overflow:hidden}
-}
-.auth-r h2{font-size:28px;line-height:36px;letter-spacing:-.02em;font-weight:600;margin:0;max-width:15em}
-.glance{display:grid;gap:12px}
-.glance .pairc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.glance .card{box-shadow:var(--shadow-sm)}
-.glance .top{display:flex;align-items:baseline;gap:8px;padding:14px 16px 4px}
-.glance .top b{font-size:var(--fs-lg)}
-.glance .top .s{color:var(--text-3);font-size:var(--fs-12)}
-.glance .top .p{margin-left:auto;font-weight:600;color:var(--text);font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
-.glance .in{padding:0 16px 14px}
-svg.ch{display:block;width:100%;height:auto}
-.ch text{font-size:10.5px;fill:var(--text-3);font-family:var(--sans);font-variant-numeric:tabular-nums}
-
-.sq{width:36px;height:36px;padding:0;justify-content:center;flex:none}
 .okb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;background:var(--green-bg);color:var(--green-tag)}
 .okb .ic{width:22px;height:22px}
-.auth-box .lead+.go{margin-top:4px}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:8px;padding:10px 14px;font-size:var(--fs-base);box-shadow:var(--shadow-lg);display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
@@ -777,16 +794,39 @@ svg.ch{display:block;width:100%;height:auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 
-@media (max-width:760px){
- .auth-top{padding:12px 16px}.auth-mid{padding:16px 20px 32px;align-items:flex-start}
+@media (max-height:740px) and (min-width:761px){
+ .ov{padding:10px 20px}
+ .dlg.tall{padding:18px 26px 16px}
+ .line{font-size:20px;line-height:25px}.line+h1{margin-top:10px}
+ .tall form{gap:8px;margin-top:10px}.af{gap:4px}.af input,.pw,.go{height:36px}.pw input{height:34px}
+ .mid{margin-top:12px}
 }
-@media (pointer:coarse){.mock button{height:32px}}
+@media (max-width:760px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .mtop{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+ .mtop .iconbtn{width:36px;height:36px;border:0;background:none;box-shadow:none;color:var(--text);display:grid;place-items:center;padding:0;border-radius:8px}
+ .rail{display:none;position:fixed;left:0;top:52px;bottom:44px;height:auto;width:248px;align-items:stretch;padding:8px;box-shadow:var(--shadow-lg)}
+ .rail.open{display:flex}
+ .rail .mark,.rail button.on::after{display:none}
+ .rail button{width:100%;grid-template-columns:22px 1fr;justify-items:start;gap:12px;padding:0 10px;align-items:center;font-size:var(--fs-base);font-weight:500}
+ .rail button span{display:block}
+ .rail .av{width:100%;border-radius:10px;background:none;height:40px}
+ .rail hr{width:100%}
+ .page{padding:18px 16px 32px}
+ .banner .btn{padding:0 var(--s-6)}
+ .ctl .pick{width:100%}
+ .rrow{grid-template-columns:minmax(0,1fr);gap:6px}
+ .ov{padding:12px}
+ .dlg.tall{padding:20px 18px 20px}
+ .line{font-size:22px;line-height:28px}
+}
+@media (pointer:coarse){.mock button,.mock select{height:32px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* shared by both mockups: made-up data, the drawings and the strip of the reviewer */
+/* shared by both mockups: the page behind (EDGE's Radar, made-up figures), the dialog in the middle, the reviewer's strip */
 const ICONS={
 "Overview": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"></rect><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"></rect></svg>",
 "Sector Analysis": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19.5 13.5A8 8 0 1 1 10.5 4.5\"></path><path d=\"M13.5 3.5a7 7 0 0 1 7 7h-7z\"></path></svg>",
@@ -804,7 +844,7 @@ const ICONS={
 "Settings": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"></path></svg>",
 "Sign in": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"></circle><path d=\"M4 21a8 8 0 0 1 16 0\"></path></svg>"
 };
-const MARK='<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#0b0f1a"/><stop offset="1" stop-color="#6b7ea6"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#mk)"/><path d="M13 9.5h7M13 16h5M13 22.5h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+const MARK='<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f1422"/><path d="M13 9.5h7M13 16h5M13 22.5h7" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 const I={lock:'<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',check:'<path d="m3.5 8.5 3 3 6-7"/>',back:'<path d="M9.5 3.5 5 8l4.5 4.5"/>',x:'<path d="m4 4 8 8M12 4l-8 8"/>',search:'<circle cx="7" cy="7" r="4"/><path d="m10 10 3.5 3.5"/>',chev:'<path d="m4.5 6.5 3.5 3.5 3.5-3.5"/>',cal:'<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>',menu:'<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>',down:'<path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/>',copy:'<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>',warn:'<path d="M8 2.5 14 13H2zM8 6.5v3M8 11.2v.1"/>',clock:'<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/>',sun:'<circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/>'};
 const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`;
 const $=(s,r=document)=>r.querySelector(s);
@@ -815,75 +855,77 @@ const cls=v=>v>0?'up':v<0?'down':'';
 
 /* the pages of EDGE, in the rail's order; `sample`: an account without a paid plan sees a sample of it, otherwise nothing */
 const PAGES=[
- {id:'overview',name:'Overview',sample:1,view:'map',lead:'What is happening in the market today, before you pick a stock.',pts:['Market map, sector performance and foreign flow','Any period, from one day to a year','Click a sector or a stock for its details']},
- {id:'sector',name:'Sector Analysis',sample:1,view:'sector',lead:'Which sectors lead, which fall behind, and who is buying them.',pts:['Every sector against the IHSG','Sector rotation map','Foreign and domestic flow per sector']},
- {id:'watchlist',name:'Watchlist',sample:1,view:'cards',lead:'The stocks you follow, with the signals that matter to you.',pts:['Your own lists of stocks','Indicators you choose on every stock','Corporate actions and Radar hits marked on the card']},
- {id:'terminal',name:'Terminal',sample:1,view:'candle',lead:'Charts with the flow of brokers and foreign investors beside the price.',pts:['Every IDX stock, from intraday to monthly','Indicators, drawings and saved layouts','Broker activity and the flow timeline']},
- {id:'screener',name:'Screener',sample:1,view:'rows',lead:'Find the stocks that match the conditions you set.',pts:['Ready-made screens to start from','Your own conditions on price, flow and brokers','Save a screen and open it again any day']},
- {id:'radar',name:'Radar',sample:1,view:'cards',lead:'The stocks EDGE\u2019s filters picked up today, and which filters found them.',pts:['All filters, at Loose, Standard or Strict','Results for the newest trading day','Find a stock and see every filter it is in']},
- {id:'corp',name:'Corporate Actions',view:'events',lead:'Dividends, rights issues, stock splits and meetings in one place.',pts:['Cum, ex, recording and payment dates','Upcoming, running and past events','What each event is worth per share']},
- {id:'pnl',name:'Broker P&L',view:'bars',lead:'What each broker holds of a stock, its average price, and its profit or loss.',pts:['Position and average price per broker','Brokers that are accumulating','Profit and loss over the period you choose']},
- {id:'leader',name:'Leaderboard',view:'bars',lead:'Where the largest flows are, ranked every trading day.',pts:['Stocks with the largest net buying and selling','Foreign, domestic and broker groups side by side','Negotiated and cash market deals']},
- {id:'alerts',name:'Alerts',view:'alert',lead:'EDGE tells you when a stock reaches the level you set.',pts:['Alerts on price, indicators and drawn lines','A message by email when it happens','Every alert in one list']},
- {id:'pattern',name:'Pattern Scan',view:'pattern',lead:'Chart patterns found on every stock, with the breakout level marked.',pts:['Daily, 4-hour, 1-hour and 15-minute charts','Wedges, double tops, cups, ranges and more','Target and invalidation drawn on the chart']},
+ {id:'overview',name:'Overview',sample:1,lead:'What is happening in the market today, before you pick a stock.',pts:['Market map, sector performance and foreign flow','Any period, from one day to a year','Click a sector or a stock for its details']},
+ {id:'sector',name:'Sector Analysis',sample:1,lead:'Which sectors lead, which fall behind, and who is buying them.',pts:['Every sector against the IHSG','Sector rotation map','Foreign and domestic flow per sector']},
+ {id:'watchlist',name:'Watchlist',sample:1,lead:'The stocks you follow, with the signals that matter to you.',pts:['Your own lists of stocks','Indicators you choose on every stock','Corporate actions and Radar hits marked on the card']},
+ {id:'terminal',name:'Terminal',sample:1,lead:'Charts with the flow of brokers and foreign investors beside the price.',pts:['Every IDX stock, from intraday to monthly','Indicators, drawings and saved layouts','Broker activity and the flow timeline']},
+ {id:'screener',name:'Screener',sample:1,lead:'Find the stocks that match the conditions you set.',pts:['Ready-made screens to start from','Your own conditions on price, flow and brokers','Save a screen and open it again any day']},
+ {id:'radar',name:'Radar',sample:1,lead:'The stocks EDGE\u2019s filters picked up today, and which filters found them.',pts:['All filters, at Loose, Standard or Strict','Results for the newest trading day','Find a stock and see every filter it is in']},
+ {id:'corp',name:'Corporate Actions',lead:'Dividends, rights issues, stock splits and meetings in one place.',pts:['Cum, ex, recording and payment dates','Upcoming, running and past events','What each event is worth per share']},
+ {id:'pnl',name:'Broker P&L',lead:'What each broker holds of a stock, its average price, and its profit or loss.',pts:['Position and average price per broker','Brokers that are accumulating','Profit and loss over the period you choose']},
+ {id:'leader',name:'Leaderboard',lead:'Where the largest flows are, ranked every trading day.',pts:['Stocks with the largest net buying and selling','Foreign, domestic and broker groups side by side','Negotiated and cash market deals']},
+ {id:'alerts',name:'Alerts',lead:'EDGE tells you when a stock reaches the level you set.',pts:['Alerts on price, indicators and drawn lines','A message by email when it happens','Every alert in one list']},
+ {id:'pattern',name:'Pattern Scan',lead:'Chart patterns found on every stock, with the breakout level marked.',pts:['Daily, 4-hour, 1-hour and 15-minute charts','Wedges, double tops, cups, ranges and more','Target and invalidation drawn on the chart']},
 ];
 const page=id=>PAGES.find(p=>p.id===id);
+const LINE='<p class="line">Understand the market,<br>understand your edge.</p>';   /* the user 2027-01-02: "logo spt ini bagus" */
 
-/* drawings: svg text, no library */
+/* the page behind */
 function spark(k,up,w=46,h=18){const r=rnd(k),n=14,v=[];let y=0;for(let i=0;i<n;i++){y+=(r()-.5)*2+(up?.28:-.28);v.push(y)}const a=Math.min(...v),b=Math.max(...v);return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" aria-hidden="true"><path d="${v.map((q,i)=>(i?'L':'M')+(i*(w-2)/(n-1)+1).toFixed(1)+' '+(h-2-(q-a)/(b-a||1)*(h-4)).toFixed(1)).join('')}" stroke="var(--${up?'up':'down'})" stroke-width="1.3" stroke-linejoin="round"/></svg>`}
 function bars(k,n=24,w=70,h=18){const r=rnd(k);let s='';for(let i=0;i<n;i++){const q=5+r()*12*(.5+Math.sin(i/n*3.1)*.5);s+=`<rect x="${i*w/n}" y="${h-q}" width="${w/n-1}" height="${q}" fill="${i===n-1?'var(--text)':'var(--border-2)'}"/>`}return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${s}</svg>`}
-function series(k,n,path){const r=rnd(k),o=[];let p=path?path(0):100;for(let i=0;i<n;i++){const t=path?path(i/(n-1)):p+(r()-.46)*2.2,op=i?o[i-1].c:t,c=t+(r()-.5)*(path?1.1:1.6);o.push({o:op,c,h:Math.max(op,c)+r()*1.1,l:Math.min(op,c)-r()*1.1});p=c}return o}
-function candles(d,{w=560,h=250,flow=0,over=()=>'',scale=44,pad=0}={}){
- const ph=flow?h-82:h-18,a=Math.min(...d.map(x=>x.l))-pad,b=Math.max(...d.map(x=>x.h))+pad,iw=w-scale,X=i=>(i+.5)*iw/d.length,Y=v=>8+(b-v)/(b-a)*(ph-16),bw=Math.max(2,iw/d.length-2.4);
- let s='';for(let i=0;i<4;i++){const v=a+(b-a)*(i+.5)/4;s+=`<path d="M0 ${Y(v).toFixed(1)}H${iw}" stroke="var(--chart-grid)"/><text x="${w}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end">${(Math.round(v*80/5)*5).toLocaleString('en-US')}</text>`}
- d.forEach((x,i)=>{const u=x.c>=x.o,c=`var(--${u?'up':'down'})`;s+=`<path d="M${X(i).toFixed(1)} ${Y(x.h).toFixed(1)}V${Y(x.l).toFixed(1)}" stroke="${c}"/><rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(Math.max(x.o,x.c)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(Y(x.o)-Y(x.c))).toFixed(1)}" fill="${c}"/>`});
- if(flow){const r=rnd('flow'+d.length),z=h-28;s+=`<path d="M0 ${ph}H${iw}" stroke="var(--border)"/><text x="0" y="${ph+13}">Foreign net</text><path d="M0 ${z}H${iw}" stroke="var(--chart-base)"/>`;d.forEach((x,i)=>{const v=(x.c-x.o)*5+(r()-.42)*14,q=Math.min(24,Math.abs(v)*1.5);s+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(v>0?z-q:z).toFixed(1)}" width="${bw.toFixed(1)}" height="${q.toFixed(1)}" fill="var(--${v>0?'up':'down'})"/>`})}
- return `<svg class="ch" viewBox="0 0 ${w} ${h}" role="img" aria-label="Sample price chart">${s}${over(X,Y,iw)}</svg>`}
-
 const FILTERS=[['Heavy foreign accumulation',4,-3],['Strengthening foreign flow',14,1],['Concentrated net buying',29,-2],['Foreign accumulation (5D)',20,4],['Quiet accumulation',10,2],['Breakout with volume',7,1]];
 const TICK=['BBCA','TLKM','ASII','ANTM','MDKA','ITMG','PGAS','KLBF','UNTR','ICBP','SMGR','INCO','ADRO','BRPT','CPIN','MEDC','EXCL','JSMR','TINS','ELSA','AKRA','BRIS','ISAT','PTBA'];
-function stock(k,t){const r=rnd(k+t),v=Math.round((r()*12-5.5)*100)/100,d=2+Math.floor(r()*6);return `<div class="card scard"><span class="m">${t[0]}</span><span class="k"><b>${t}</b><span class="${cls(v)}">${pct(v)}</span></span>${spark(k+t,v>0)}<span class="tag ${r()>.75?'new">New':`">Day ${d}`}</span></div>`}
-const fcard=f=>`<div class="card fcard"><span class="t">${bars(f[0],9,20,16)}<b>${f[1]} stocks</b></span><span class="n">${f[0]}</span><span class="b">${bars(f[0]+'x')}<span class="${cls(f[2])}">${f[2]>0?'+':'\u2212'}${Math.abs(f[2])} vs yday</span></span></div>`;
-const themeBtn=()=>`<button type="button" class="btn sq" data-act="theme" aria-label="Switch theme">${ic('sun')}</button>`;
-/* one screen at a time; the address's # keeps the browser's Back working */
+function stock(k,t){const r=rnd(k+t),v=Math.round((r()*12-5.5)*100)/100,d=2+Math.floor(r()*6);return `<button type="button" class="card scard" data-act="hit"><span class="m">${t[0]}</span><span class="k"><b>${t}</b><span class="${cls(v)}">${pct(v)}</span></span>${spark(k+t,v>0)}<span class="tag ${r()>.75?'new">New':`">Day ${d}`}</span></button>`}
+const fcard=(f,el='button')=>`<${el} class="card fcard" ${el==='button'?'type="button" data-act="hit"':''}><span class="t">${bars(f[0],9,20,16)}<b>${f[1]} stocks</b></span><span class="n">${f[0]}</span><span class="b">${bars(f[0]+'x')}<span class="${cls(f[2])}">${f[2]>0?'+':'\u2212'}${Math.abs(f[2])} vs yday</span></span></${el}>`;
+function radar(){return `<div class="head"><div><h1>Radar</h1><p>Stocks picked up by the screener library, and which filters found them. Candidates to study, not buy or sell signals.</p></div><div class="actions"><span class="pill"><span class="dot"></span>Prices to Fri 30 Oct</span><span class="pill"><span class="dot"></span>Broker data to Fri 30 Oct</span><button type="button" class="btn" data-act="hit">${ic('cal')}Results for Fri 30 Oct${ic('chev')}</button></div></div>
+<div class="card ctl"><button type="button" class="btn pick" data-act="hit">${ic('search')}<b>All stocks</b><span class="g">Universe</span>${ic('chev')}</button>${[['Gate',['Broad','Liquid'],0],['Level',['Loose','Standard','Strict'],1],['Show',['All hits','New today','In 2+ filters'],0]].map(([l,o,n])=>`<span class="f">${l}<span class="seg">${o.map((x,i)=>`<button type="button" class="${i===n?'on':''}" data-act="hit">${x}</button>`).join('')}</span></span>`).join('')}</div>
+${FILTERS.map((f,i)=>{const n=i?16:4,r=rnd(f[0]),a=TICK.slice().sort(()=>r()-.5).slice(0,n);return `<div class="rrow">${fcard(f)}<div class="scards">${a.map(t=>stock(f[0],t)).join('')}</div></div>`}).join('')}`}
+
+const themeBtn=(c='btn')=>`<button type="button" class="${c}" data-act="hit" aria-label="Switch theme">${ic('sun')}</button>`;
+function shell(active,body,{banner='',av=''}={}){const b=(p)=>`<button type="button" data-act="hit" data-id="${p.id}" class="${p.id===active?'on':''}" aria-label="${esc(p.name)}" title="${esc(p.name)}" ${p.id===active?'aria-current="page"':''}>${ICONS[p.name]}<span>${esc(p.name)}</span></button>`;
+ return `<div class="mtop"><button type="button" class="iconbtn" data-act="hit" aria-label="Menu">${ic('menu')}</button>${MARK}<span class="word">EDGE</span><span style="flex:1"></span>${themeBtn('iconbtn')}</div><div class="shell"><nav class="rail" aria-label="Pages">${MARK}${PAGES.map(b).join('')}<hr><button type="button" data-act="hit" aria-label="Switch theme" title="Switch theme">${ic('sun').replace('class="ic "','class="ic" style="width:20px;height:20px"')}<span>Theme</span></button><button type="button" class="av" data-act="hit" aria-label="Account" title="Account">${av||ICONS['Sign in']}<span>${av?'Account':'Sign in'}</span></button></nav><main>${banner}<div class="page">${body}</div></main></div>`}
+
+
+/* one dialog at a time over the page; "" is the page alone, where any click opens the dialog again */
 const S={screen:'',toast:0};
-function go(s,why){S.screen=s;try{if(location.hash.slice(1)!==s)location.hash=s}catch{}render();if(!why)scrollTo(0,0)}
-addEventListener('hashchange',()=>{const s=location.hash.slice(1);if(SCREENS[s]&&s!==S.screen)go(s)});
+function go(s){S.screen=s;try{if(location.hash.slice(1)!==s)location.hash=s}catch{}render()}
+addEventListener('hashchange',()=>{const s=location.hash.slice(1);if(s!==S.screen&&(!s||SCREENS[s]))go(s)});
+function draw(title,extra){const v=SCREENS[S.screen],bg=$('#bg'),ov=$('#ov'),opens=ov.hidden;bg.inert=!!v;ov.hidden=!v;document.body.classList.toggle('locked',!!v);
+ if(v)ov.innerHTML=`<div class="dlg ${v.size} ${opens?'in':''}" role="dialog" aria-modal="true" aria-labelledby="dt"><button type="button" class="x" data-act="close" aria-label="Close">${ic('x')}</button>${v.draw()}</div>`;
+ $('.mock').innerHTML=`<b>${title}</b>${Object.entries(SCREENS).map(([k,q])=>`<button type="button" data-go="${k}" class="${S.screen===k?'on':''}">${q.mock}</button>`).join('')}<i></i><button type="button" data-act="theme">Terang / gelap</button>${v?extra||'':'<i></i><em>Popup ditutup. Klik apa pun di halaman untuk membukanya lagi.</em>'}`;
+ $('.mock .on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function toast(t){$('.toast')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${ic('check')}${esc(t)}</div>`);clearTimeout(S.toast);S.toast=setTimeout(()=>$('.toast')?.remove(),4200)}
-function mock(title,extra=''){$('.mock').innerHTML=`<b>${title}</b>${Object.entries(SCREENS).filter(([,v])=>v.mock).map(([k,v])=>`<button type="button" data-go="${k}" class="${S.screen===k?'on':''}">${v.mock}</button>`).join('')}${extra}`;$('.mock .on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
-function start(first){document.body.insertAdjacentHTML('beforeend','<div class="mock" role="toolbar" aria-label="Kontrol mockup"></div>');
- document.addEventListener('pointerdown',()=>document.documentElement.dataset.modality='pointer',true);document.addEventListener('keydown',()=>document.documentElement.dataset.modality='keyboard',true);
- document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='theme'){document.documentElement.classList.toggle('dark');return}if(a==='out'){toast('Kembali ke halaman EDGE sebelumnya (di luar mockup)');return}ACT[a]?.(b,e)});
+function start(first,behind){$('#app').innerHTML=`<div id="bg">${behind}</div><div id="ov" class="ov" hidden></div>`;document.body.insertAdjacentHTML('beforeend','<div class="mock" role="toolbar" aria-label="Kontrol mockup"></div>');
+ document.addEventListener('pointerdown',()=>document.documentElement.dataset.modality='pointer',true);document.addEventListener('keydown',e=>{document.documentElement.dataset.modality='keyboard';if(e.key==='Escape'&&S.screen)go('')},true);
+ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='theme'){document.documentElement.classList.toggle('dark');return}if(a==='close')return go('');ACT[a]?.(b,e)});
  const h=location.hash.slice(1);go(SCREENS[h]?h:first)}
-/* Mockup 1: a guest (not signed in). Any click on a page leads to the account page; nothing there speaks of paid plans. */
+/* Mockup 1: a guest (not signed in). Any click on a page opens this dialog; nothing in it speaks of paid plans. */
 const G={email:'',left:0};
 const field=(id,l,o={})=>`<div class="af" data-f="${id}"><label for="${id}">${l}</label>${o.pw?`<div class="pw"><input id="${id}" type="password" autocomplete="${o.ac||'new-password'}"><button type="button" data-act="eye" aria-label="Show ${l.toLowerCase()}">Show</button></div>`:`<input id="${id}" type="${o.type||'text'}" autocomplete="${o.ac||'off'}" ${o.ph?`placeholder="${o.ph}"`:''} ${o.im?`inputmode="${o.im}"`:''}>`}<small ${o.hint?'':'hidden'} data-hint="${o.hint||''}">${o.hint||''}</small></div>`;
-const glance=()=>{const d=series('guest',58,t=>100+Math.sin(t*5)*3.5+t*16),n=d.length,z=Math.round(d[n-1].c*16)*5,ch=(d[n-1].c/d[n-2].c-1)*100;return `<aside class="auth-r" aria-hidden="true"><h2>Understand the market, understand your edge.</h2><div class="glance"><div class="card"><div class="top"><b>BBCA</b><span class="s">1D, sample data</span><span class="p">${z.toLocaleString('en-US')}</span><span class="${cls(ch)}">${pct(ch)}</span></div><div class="in">${candles(d,{h:300,flow:1})}</div></div><div class="pairc">${fcard(FILTERS[1])}${fcard(FILTERS[3])}</div></div></aside>`};
-const auth=(h,back=true)=>`<div class="auth"><section class="auth-l"><header class="auth-top"><button type="button" class="brand" data-act="out" aria-label="EDGE">${MARK}<span class="word">EDGE</span></button><span class="r">${back?`<button type="button" class="btn ghost" data-act="out">${ic('back')}Back</button>`:''}${themeBtn()}</span></header><div class="auth-mid"><div class="auth-box">${h}</div></div></section>${glance()}</div>`;
-const tabs=()=>`<div class="tabs" role="tablist">${[['register','Create account'],['signin','Sign in']].map(([k,l])=>`<button type="button" role="tab" data-go="${k}" aria-selected="${S.screen===k}" class="${S.screen===k?'on':''}">${l}</button>`).join('')}</div>`;
+const top1=(t,l='')=>`${LINE}<h1 id="dt">${t}</h1>${l?`<p class="lead">${l}</p>`:''}`;
 const SCREENS={
- register:{mock:'Daftar',draw:()=>auth(`<h1>Create your account</h1><p class="lead">Use your email to create an EDGE account.</p>${tabs()}<form novalidate data-form="register"><div class="pair">${field('first','First name',{ac:'given-name'})}${field('last','Last name',{ac:'family-name'})}</div>${field('user','Username',{ac:'username',hint:'3 to 30 lowercase letters, digits or _'})}${field('email','Email',{type:'email',ac:'email'})}${field('phone','Phone',{type:'tel',ac:'tel',ph:'0812 3456 7890'})}<div class="pair">${field('pass','Password',{pw:1,hint:'At least 8 characters'})}${field('again','Repeat password',{pw:1})}</div><button class="go" type="submit">Create account</button></form>`)},
- signin:{mock:'Masuk',draw:()=>auth(`<h1>Welcome to EDGE</h1><p class="lead">Sign in with your username or email.</p>${tabs()}<form novalidate data-form="signin">${field('login','Username or email',{ac:'username'})}${field('spass','Password',{pw:1,ac:'current-password'})}<div class="end"><button type="button" class="tl2" data-go="forgot">Forgot password?</button></div><button class="go" type="submit">Sign in</button></form>`)},
- verify:{mock:'Kode email',draw:()=>auth(`<h1>Check your email</h1><p class="lead">We sent a 6-digit code to <b style="color:var(--text)">${esc(G.email||'you@example.com')}</b>. It works for 10 minutes.</p><form novalidate data-form="verify">${field('code','Code',{ac:'one-time-code',im:'numeric'}).replace('<input','<input class="code" maxlength="6"')}<button class="go" type="submit">Verify</button></form><p class="mid"><span data-resend></span></p><p class="mid" style="margin-top:8px"><button type="button" class="tl2" data-go="register">Use another email</button></p>`)},
- forgot:{mock:'Lupa password',draw:()=>auth(`<h1>Forgot your password?</h1><p class="lead">Enter the email of your account. We will send you a code.</p><form novalidate data-form="forgot">${field('femail','Email',{type:'email',ac:'email'})}<button class="go" type="submit">Send code</button></form><p class="mid"><button type="button" class="tl2" data-go="signin">Back to sign in</button></p>`)},
- done:{mock:'Selesai',draw:()=>auth(`<div class="okb">${ic('check')}</div><h1>Your account is ready</h1><p class="lead">You are signed in as <b style="color:var(--text)">${esc(G.email||'you@example.com')}</b>.</p><button type="button" class="go" data-act="out">Continue to EDGE</button>`,false)},
+ register:{mock:'Daftar',size:'tall',draw:()=>`${top1('Create your account')}<form novalidate data-form="register"><div class="pair">${field('first','First name',{ac:'given-name'})}${field('last','Last name',{ac:'family-name'})}</div>${field('user','Username',{ac:'username',hint:'3 to 30 lowercase letters, digits or _'})}${field('email','Email',{type:'email',ac:'email'})}${field('phone','Phone',{type:'tel',ac:'tel',ph:'0812 3456 7890'})}<div class="pair">${field('pass','Password',{pw:1,hint:'At least 8 characters'})}${field('again','Repeat password',{pw:1})}</div><button class="go" type="submit">Create account</button></form><p class="mid">Already have an account? <button type="button" class="tl2" data-go="signin">Sign in</button></p>`},
+ signin:{mock:'Masuk',size:'tall',draw:()=>`${top1('Welcome to EDGE','Sign in with your username or email.')}<form novalidate data-form="signin">${field('login','Username or email',{ac:'username'})}${field('spass','Password',{pw:1,ac:'current-password'})}<div class="end"><button type="button" class="tl2" data-go="forgot">Forgot password?</button></div><button class="go" type="submit">Sign in</button></form><p class="mid">No account yet? <button type="button" class="tl2" data-go="register">Create account</button></p>`},
+ verify:{mock:'Kode email',size:'tall',draw:()=>`${top1('Check your email',`We sent a 6-digit code to <b style="color:var(--text)">${esc(G.email||'you@example.com')}</b>. It works for 10 minutes.`)}<form novalidate data-form="verify">${field('code','Code',{ac:'one-time-code',im:'numeric'}).replace('<input','<input class="code" maxlength="6"')}<button class="go" type="submit">Verify</button></form><p class="mid"><span data-resend></span></p><p class="mid" style="margin-top:8px"><button type="button" class="tl2" data-go="register">Use another email</button></p>`},
+ forgot:{mock:'Lupa password',size:'tall',draw:()=>`${top1('Forgot your password?','Enter the email of your account. We will send you a code.')}<form novalidate data-form="forgot">${field('femail','Email',{type:'email',ac:'email'})}<button class="go" type="submit">Send code</button></form><p class="mid"><button type="button" class="tl2" data-go="signin">Back to sign in</button></p>`},
+ done:{mock:'Selesai',size:'tall',draw:()=>`<div class="okb">${ic('check')}</div><h1 id="dt">Your account is ready</h1><p class="lead">You are signed in as <b style="color:var(--text)">${esc(G.email||'you@example.com')}</b>.</p><button type="button" class="go" style="margin-top:18px" data-act="close">Continue to EDGE</button>`},
 };
 const MSG={first:v=>v?'':'Enter your first name.',last:v=>v?'':'Enter your last name.',user:v=>/^[a-z0-9_]{3,30}$/.test(v)?'':'Use 3 to 30 lowercase letters, digits or _.',email:v=>/^\S+@\S+\.\S+$/.test(v)?'':'Enter an email such as name@example.com.',femail:v=>MSG.email(v),phone:v=>v.replace(/\D/g,'').length>8?'':'Enter a phone number such as 0812 3456 7890.',pass:v=>v.length>7?'':'The password needs at least 8 characters.',again:v=>v&&v===$('#pass').value?'':'The two passwords are not the same.',login:v=>v?'':'Enter your username or email.',spass:v=>v?'':'Enter your password.',code:v=>/^\d{6}$/.test(v)?'':'Enter the 6 digits of the code.'};
 function check(el){const f=el.closest('.af'),s=$('small',f),m=MSG[el.id]?.(el.value.trim())||'';f.classList.toggle('bad',!!m);el.setAttribute('aria-invalid',!!m);s.textContent=m||s.dataset.hint;s.hidden=!s.textContent;return !m}
-function render(){$('#app').innerHTML=SCREENS[S.screen].draw();
- mock('Mockup 1: Guest','<i></i><em>Kode email: 6 angka bebas.</em>');
+function render(){draw('Mockup 1: Guest','<i></i><em>Kode email: 6 angka bebas.</em>');
  clearInterval(G.t);if(S.screen==='verify'){G.left=60;const d=()=>{const e=$('[data-resend]');if(!e)return;e.innerHTML=G.left>0?`You can send a new code in ${G.left} s`:'<button type="button" class="tl2" data-act="resend">Send a new code</button>';G.left--};d();G.t=setInterval(d,1000)}
- if(matchMedia('(min-width:761px)').matches)$('.auth-box input')?.focus({preventScroll:true})}
+ if(matchMedia('(min-width:761px)').matches)$('.dlg input')?.focus({preventScroll:true})}
 const ACT={
+ hit(){go('register')},
  eye(b){const i=$('input',b.parentNode),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show'},
  resend(){toast('A new code is on its way.');render()},
 };
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.form,bad=[...f.querySelectorAll('input')].filter(i=>!check(i));if(bad.length)return bad[0].focus();
  const b=$('.go',f),t=b.textContent;b.disabled=true;b.innerHTML=`<span class="spin"></span>${{register:'Creating…',signin:'Signing in…',verify:'Verifying…',forgot:'Sending…'}[k]}`;if(k==='register')G.email=$('#email').value.trim();if(k==='forgot')G.email=$('#femail').value.trim();
- setTimeout(()=>{if(k==='register'||k==='forgot')go('verify');else if(k==='verify')go('done');else toast('Masuk berhasil: kembali ke halaman EDGE sebelumnya (di luar mockup)'),render()},700)});
+ setTimeout(()=>{if(k==='register'||k==='forgot')go('verify');else if(k==='verify')go('done');else{go('');toast('You are signed in.')}},700)});
 document.addEventListener('focusout',e=>{const i=e.target;if(i.matches?.('.af input')&&i.value)check(i)});
 document.addEventListener('input',e=>{const i=e.target;if(!i.matches('.af input'))return;const f=i.closest('.af');if(f.classList.contains('bad')){f.classList.remove('bad');i.setAttribute('aria-invalid','false');const s=$('small',f);s.textContent=s.dataset.hint;s.hidden=!s.textContent}if(i.id==='code'){i.value=i.value.replace(/\D/g,'');if(i.value.length===6)i.form.requestSubmit()}});
-start('register');
+start('register',shell('radar',radar(),{banner:'<div class="banner"><p>Radar with the data of Fri 30 Oct 2026.</p><button type="button" class="btn" data-go="signin">Sign in</button><button type="button" class="btn primary" data-go="register">Create account</button></div>'}));
 </script>
 </body>
 </html>
