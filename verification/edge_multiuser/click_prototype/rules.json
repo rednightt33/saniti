@@ -163,6 +163,14 @@
    ],
    "free_at": [
     ".xw"
+   ],
+   "after": true,
+   "yet_at": [
+    ".veil",
+    ".cl-nm",
+    ".cl-tl",
+    "input[type=search]",
+    "table.cl-stocks th"
    ]
   },
   "alerts": {
@@ -338,6 +346,14 @@
    ],
    "free_at": [
     ".xw"
+   ],
+   "after": true,
+   "yet_at": [
+    ".veil",
+    ".cl-nm",
+    ".cl-tl",
+    "input[type=search]",
+    "table.cl-stocks th"
    ]
   },
   "alerts": {
