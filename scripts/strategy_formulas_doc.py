@@ -39,7 +39,8 @@ def md5(*paths):
 
 def fingerprints():
     return {'strategy-worker/src': md5(*(WORKER / 'src' / f for f in ENGINE)), 'setups.json': md5(WORKER / 'setups.json'), 'app/strategy.py': md5(API),
-            'asset-indicator-worker/src/setups.ts': md5(ADDED), 'app/strategy_added.py+counted.py': md5(*(API.parent / f for f in ADDS))}
+            'asset-indicator-worker/src/setups.ts': md5(ADDED), 'app/strategy_added.py+counted.py': md5(*(API.parent / f for f in ADDS)),
+            'strategy_monitor/src/report.ts': md5(ROOT / 'apps/edge-bff/strategy_monitor/src/report.ts')}
 
 
 def assigned(names):

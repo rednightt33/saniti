@@ -172,6 +172,8 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
              lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN),
              # stocks left out, and conditions joined in part (UD946)
              lambda x: x['uni'].update({'not': {'sec': ['Energy']}}), lambda x: x['conds'][0].update(g='g1'), lambda x: x['uni'].update(radar={'S1': 'Loose'}, radar_min=0), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
+             # a number none of the choices has, and two days (EXEC UD1175)
+             lambda x: x['conds'][0].update(x={'who': 6}), lambda x: x['conds'][0].update(dates={'from': '2026-11-02', 'to': '2026-11-27'}),
              lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
              # what is left out is no filter to the service, not the page's own start
              lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),

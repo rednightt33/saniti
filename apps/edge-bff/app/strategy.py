@@ -10,6 +10,8 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; write
   GET  /api/strategy/v1/state      the Setups table, the open trades, the totals, the engine's health and the settings; from memory, asked
                                    by an open page every few seconds (304 while nothing changed)
   GET  /api/strategy/v1/trades     the signals and trades that are over, newest first, and what each setup made beside its backtest
+  GET  /api/strategy/v1/stats?ticker=&setup=           what the strategy made on that coin, trade by trade: on past candles until it was put on the table, and on Paper since (UD1177)
+  GET  /api/strategy/v1/thesis?setup=          why a strategy of the owner's own research should work, when it goes in and when it gets out (UD1177)
   GET  /api/strategy/v1/bars?ticker=&trade=            the chart's 5-minute candles (28 days; an old trade's own days)
   GET  /api/strategy/v1/chart?ticker=&setup=&trade=    one setup's panes, strips, marks and levels over them
   PUT  /api/strategy/v1/settings   {settings, revision}
@@ -41,6 +43,7 @@ import hashlib
 import json
 import logging
 import math
+from pathlib import Path
 import threading
 import time
 
@@ -257,6 +260,18 @@ def whose(s):
     return {k: s[k] for k in ('ai', 'own') if s.get(k)}
 
 
+# what each strategy is, in one sentence (UD1177)
+ABOUT = json.loads((Path(__file__).resolve().parents[1] / 'catalog' / 'strategy_about.json').read_text())['strategies']
+
+
+# why it should work and when it goes in, of those that have it written down (UD1177)
+THESIS = json.loads((Path(__file__).resolve().parents[1] / 'catalog' / 'strategy_thesis.json').read_text())['strategies']
+
+
+def about_of(s):
+    return ABOUT.get(f"ai:{s['ai']['key']}" if s.get('ai') else s['id'])
+
+
 def risk_on(mine, setup, ticker):
     """The percent of the balance a trade of `setup` (as the engine tells it) risks on this coin: the setting, and where its AI puts more or less on a coin than on the others, the same share more or less of it (ERRORS M1920)."""
     own = (setup.get('risks') or {}).get(ticker)
@@ -332,6 +347,17 @@ class StrategyStore:
     def over(self):
         with self.store.connect() as c:
             return c.execute(f'''SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status IN ('closed', 'skipped') ORDER BY signal_at DESC, trade_id DESC LIMIT %s''', (HISTORY,)).fetchall()
+
+    def stats(self, ticker, setup, version):
+        """Every trade of a strategy on a coin that is over, as the page's Stats counts them (UD1177): those of the past up to the moment Paper began with it, and Paper's own. One that was open at that moment is in neither."""
+        with self.store.connect() as c:
+            began = c.execute('SELECT (setups ->> %s)::bigint AS t FROM edge_bff.strategy_engine WHERE ticker = %s', (f'{setup}:{version}', ticker)).fetchone()
+            past = c.execute('SELECT since, until, trades, source FROM edge_bff.strategy_past WHERE setup = %s AND version = %s AND ticker = %s', (setup, version, ticker)).fetchone()
+            paper = c.execute('''SELECT entry_at, ended_at, result_pct, ended_by FROM edge_bff.strategy_trades WHERE setup = %s AND version = %s AND ticker = %s AND status = 'closed' ORDER BY ended_at, trade_id''', (setup, version, ticker)).fetchall()
+        began = began['t'] if began else None
+        return {'since': secs(past['since']) if past else None, 'source': past['source'] if past else None, 'paper_from': began,
+                'past': [t for t in past['trades'] if began is None or t[1] <= began] if past else None,
+                'paper': [[secs(t['entry_at']), secs(t['ended_at']), round(t['result_pct'], 4), t['ended_by']] for t in paper]}
 
     def record(self):
         """What the closed trades of each setup made, in R (the figures of HYPEUSDT_STRATEGIES.md 8.1)."""
@@ -771,7 +797,7 @@ def state_of(got, kept, now, reachable):
     # of a coin two engines read: the setups of the one that stands still while the other goes on
     behind = {i for t in got['tickers'] if not stopped(t) for e in t.get('engines', ()) if stopped(e) for i in e['setups']}
     return {'tickers': [{**{k: v for k, v in t.items() if k != 'engines'}, 'stopped': stopped(t)} for t in got['tickers']], 'behind': [s['name'] for s in got['setups'] if s['id'] in behind], 'futures_late': {'coins': sorted({k.split(':')[1] for k, _ in late}), 'since': min(late.values())} if late else None, 'reachable': reachable, 'rows': rows, 'running': running,
-            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **whose(s)} for s in got['setups'] if s['watched']],
+            'setups': [{**{k: s[k] for k in ('id', 'name', 'side', 'backtest', 'overshoot')}, 'enters_after': s.get('enters_after', 0), 'fees': one_r(s['id'], 0), 'risks': {t: v / s['paper']['risk_pct'] for t, v in (s.get('risks') or {}).items()}, **({'about': about_of(s)} if about_of(s) else {}), **({'thesis': True} if s['id'] in THESIS and s.get('outs') else {}), **whose(s)} for s in got['setups'] if s['watched']],
             'totals': {'result_usd': sum(o.get('result_usd') or 0 for o in opened), 'size_usd': sum(o['size_usd'] for o in opened), 'risk_usd': sum(o['risk_usd'] for o in opened), 'open': len(running),
                        'closed_today': kept['closed_today'], 'balance': kept['balance']},
             'settings': settings, 'telegram': kept['telegram'], 'telegram_missed': kept.get('missed', 0), 'paused': kept['paused'], 'sides': sides_of(settings, kept['paused']), 'revision': kept['revision'], 'over': kept['over'], 'fee_pct': 2 * FEE_SIDE_PCT}
@@ -1011,6 +1037,21 @@ class Strategy:
             def read():
                 return packing({'trades': [trade_out(t) for t in self.trades.over()], 'record': self.trades.record()})
             return packed(request, *await work(read))
+
+        @app.get(BASE + '/stats')
+        async def strategy_stats(request: Request, ticker: str = '', setup: str = '', p: Principal = Depends(reader)):
+            self.known(ticker, setup)
+            version = next(s['version'] for s in self.got['setups'] if s['id'] == setup)
+            return packed(request, *await work(lambda: packing(self.trades.stats(ticker, setup, version))))
+
+        @app.get(BASE + '/thesis')
+        async def strategy_thesis(request: Request, setup: str = '', p: Principal = Depends(reader)):
+            if self.got is None:
+                raise not_ready()
+            outs = next((s.get('outs') for s in self.got['setups'] if s['id'] == setup), None)
+            if setup not in THESIS or not outs:
+                raise missing('Nobody wrote down why this strategy should work.')
+            return packed(request, *packing({**THESIS[setup], 'outs': outs}))
 
         @app.get(BASE + '/bars')
         async def strategy_bars(request: Request, ticker: str = '', trade: int | None = None, p: Principal = Depends(reader)):

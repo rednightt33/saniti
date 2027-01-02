@@ -11,7 +11,7 @@ Routes (the tab strategy_monitor, at the lab stage: the admin on the beta; the w
   POST /api/strategy/v1/ai/call    {trader, message?}: call it now; with at (UTC seconds) then, and with days (1 Monday to 7 Sunday, WIB) again at that time
   GET  /api/strategy/v1/ai/talk    ?trader=&talk=: the talks with one AI and what was said in one (0: the list alone; left out: the newest); asked every few seconds while it is open (304 while nothing is new)
   GET  /api/strategy/v1/ai/replay  ?trader=&name=&version=: the statistics of a strategy as EDGE counts them, beside those of its AI
-  GET  /api/strategy/v1/ai/entry   ?trader=&trade=: what the very way a trade went in made before, and how its AI weighed it
+  GET  /api/strategy/v1/ai/entry   ?trader=&trade=: what the very way a trade went in made before, how its AI weighed it, and what it wrote of it once it had ended
   POST /api/strategy/v1/ai/say     {trader, message, talk?, about?}: the owner's words in a talk, in a new one without its number; about: the strategy, test or trade they have open
   POST /api/strategy/v1/ai/uncall  {trader, id}: take a planned call back
   POST /api/strategy/v1/ai/theme   {trader, name, words, retire}: what it begins from, read at its next call; retire: its strategies and alarms are put away

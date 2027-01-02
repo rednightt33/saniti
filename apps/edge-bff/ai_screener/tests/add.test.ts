@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { searchCache } from '../../shared/indicator-search.ts';
 import type { Adds } from '../src/api.ts';
-import { keysOf, listOf, listed } from '../src/add.ts';
+import { keysOf, listOf } from '../../shared/broker-picker.ts';
+import { listed } from '../src/add.ts';
 import type { Name } from '../src/names.ts';
 const A: Adds = { often: ['I13', 'gone'], all: [{ i: 'I13', n: 'RSI', s: 'RSI', y: ['Relative Strength Index', 'oversold'], sub: 'Momentum' }, { i: 'I14', n: 'Stochastic RSI', s: 'Stoch RSI', y: [], sub: 'Momentum' }, { i: 'fnet', n: 'Foreign net buying', s: 'Foreign net', y: ['asing'], sub: 'Net buying' }] };
 const names: Name[] = [['stock', 'BBCA', 'PT Bank Central Asia Tbk'], ['stock', 'BBRI', 'PT Bank Rakyat Indonesia Tbk'], ['stock', 'RSIX', 'PT Rsix Tbk'], ['sector', 'Energy', 'Sector'], ['sector', 'Financials', 'Sector'], ['index', 'LQ45', 'Index'], ['broker', 'AK', 'UBS'], ['preset', 'RSI below 30', 'Preset']];

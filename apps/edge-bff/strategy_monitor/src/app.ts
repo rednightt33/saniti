@@ -22,6 +22,8 @@ import { openLink, telegramRow } from './telegram.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Switched, Telegram, Ticker, Trade } from './types.ts';
 import { grid, LINES, setupView, tradeView } from './view.ts';
+import { reportView } from './report.ts';
+import { thesisHtml, type Levels } from './thesis.ts';
 import { actives, bar, bare, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
 
 export const POLL_MS = 5000;
@@ -45,6 +47,8 @@ export function start(api: Api & AiApi) {
   let S: State | null = null, past: Past | null = null, pastOf = '', refused = '', misses = 0, signedOut = false;
   /* ---- the engine's answers, by what the page shows ---- */
   const tick = (t: string): Ticker | undefined => S!.tickers.find(q => q.ticker === t), sym = (t: string) => tick(t)?.symbol ?? t.split(':').pop()!, setupName = (id: string) => S!.setups.find(s => s.id === id)?.name ?? S!.rows.find(r => r.setup === id)?.name ?? allTrades().find(t => t.setup === id && t.name)?.name ?? id;
+  /** the strategy in one sentence */
+  const about = (r: Row) => S!.setups.find(s => s.id === r.setup)?.about ?? '';
   const decOf = (t: string) => tick(t)?.decimals ?? allTrades().find(q => q.ticker === t)?.decimals ?? 2, pr = (v: number | null, t: string) => num(v, decOf(t)), open = () => S!.running.filter(t => t.status === 'open'), over = () => past?.trades ?? [], real = () => over().filter(t => t.status === 'closed');
   const allTrades = () => [...S!.running, ...over()];
   /** the trades that are over, of this state, are read: until then a trade that just ended is in neither list */
@@ -70,7 +74,7 @@ export function start(api: Api & AiApi) {
     const how = () => JSON.stringify([W, S!.settings, S!.sides]), whole = sorted(all, keys, value, (a, b) => b.score - a.score || rowId(a).localeCompare(rowId(b)));
     const hd = (k: string, h: string, c: string) => `<th class="${c}${keys.some(x => x.k === k) ? ' on' : ''}" data-k="${k}" tabindex="0">${h}<span class="ar arr">${sortMark(keys, k)}</span></th>`, el = $('#tw'), W = el.clientWidth;
     const go = (r: Row) => `<span class="pill go${r.side === 'long' ? '' : ' sl'}">${r.side === 'long' ? 'Buy' : 'Sell'}</span>`;
-    const line = (r: Row, c: Cols) => { const id = rowId(r), s = sym(r.ticker), m = r.left_s === null ? null : r.left_s / 60; return `<tr data-id="${id}" tabindex="0" aria-selected="${id === st.sel}" class="${id === st.sel ? 'on' : ''}${r.signal ? ' buy' : ''}${on(r) && !held(r) ? '' : ' poff'}"><td class="l ct"><span class="tkc">${logo(r.ticker)}<b>${esc(s)}</b></span></td><td class="l cs">${dirc(r.side)}<span title="${esc(r.name)}${r.ai ? `, of ${niceAi(r.ai.trader)}` : r.own ? ', private research' : ''}">${esc(r.name)}</span></td><td class="r cv">${r.signal && !c.left ? go(r) : `<span class="pv">${r.score}</span>`}</td><td class="l stp1">${bar(r)}</td>${c.wait ? `<td class="l cw">${waiting(r)}</td>` : ''}${c.left ? `<td class="r cl0">${r.signal ? go(r) : `<span class="${m !== null && m < 60 ? 'soon' : m === null ? 'mut' : ''}">${left(r.left_s)}</span>`}</td>` : ''}${c.sw ? `<td class="r tsw">${turn_(r)}</td>` : ''}</tr>` };
+    const line = (r: Row, c: Cols) => { const id = rowId(r), s = sym(r.ticker), m = r.left_s === null ? null : r.left_s / 60; return `<tr data-id="${id}" tabindex="0" aria-selected="${id === st.sel}" class="${id === st.sel ? 'on' : ''}${r.signal ? ' buy' : ''}${on(r) && !held(r) ? '' : ' poff'}"><td class="l ct"><span class="tkc">${logo(r.ticker)}<b>${esc(s)}</b></span></td><td class="l cs">${dirc(r.side)}<span title="${esc(about(r) ? `${r.name}: ${about(r)}` : r.name)}${r.ai ? `, of ${niceAi(r.ai.trader)}` : r.own ? ', private research' : ''}">${esc(r.name)}</span></td><td class="r cv">${r.signal && !c.left ? go(r) : `<span class="pv">${r.score}</span>`}</td><td class="l stp1">${bar(r)}</td>${c.wait ? `<td class="l cw">${waiting(r)}</td>` : ''}${c.left ? `<td class="r cl0">${r.signal ? go(r) : `<span class="${m !== null && m < 60 ? 'soon' : m === null ? 'mut' : ''}">${left(r.left_s)}</span>`}</td>` : ''}${c.sw ? `<td class="r tsw">${turn_(r)}</td>` : ''}</tr>` };
     let again = L.length > 0 && laid !== null && laid.of === all && laid.how === how() && el.querySelector('table') !== null;
     if (again) { const H = [...el.querySelectorAll<HTMLElement>('th[data-k]')]; for (const h of H) { const k = h.dataset.k!; h.classList.toggle('on', keys.some(x => x.k === k)); h.querySelector('.ar')!.innerHTML = sortMark(keys, k) } again = !H.some(h => h.scrollWidth > h.clientWidth) }      // a second key makes a mark wider: laid out anew where its head has no room for it
     if (!again) laid = null; if (again) { /* the rows below */ }
@@ -100,15 +104,15 @@ export function start(api: Api & AiApi) {
   function strip(): number { const el = $('#dA'), r = S!.rows.find(q => q.past), on = S!.rows.find(q => rowId(q) === st.sel); if (!r) return 0; if (!el.hidden) return el.offsetHeight; drawPast(r); const h = el.offsetHeight; if (on) drawPast(on); return h }
   let rowsShown = 0; const steps = stepCard($('#tw'), id => S?.rows.find(r => rowId(r) === id), () => st.sel);
   /** whole rows in a room that does not depend on the row chosen, so that a click never moves the rows under the pointer: up to six rows stand whole and the conditions take the rest; of a longer list, or in a low window, the
-      card under it has the height its conditions (up to six) and the score need, less where four rows would not stand. What a setup needs more of it takes from the score, then its conditions scroll */
+      card under it has the height its conditions (up to six) and the score need, less where four rows would not stand; its one sentence is taken from that, and from no row of the table (UD1177). What a setup needs more of it takes from the score, then its conditions scroll */
   function fitSetups() {
     const el = $('#tw'), tab = $('#tabSetups'), card = $('.tabc', tab), c = $('.cond', tab), at = el.scrollTop, narrow = matchMedia(NARROW).matches; el.style.height = el.style.flex = c.style.height = ''; tab.classList.toggle('few', rowsShown <= FEW); if (!el.querySelector('table')) return;
     for (const q of el.querySelectorAll<HTMLElement>('tbody tr')) q.style.height = ''; el.scrollTop = 0;
     if (narrow) { if (rowsShown > FEW) capList(el, 8) } else {
       const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), pn = $('#scw').parentElement!, hid = pn.classList.contains('nosc'), one = (pn.classList.remove('nosc'), (li && parseFloat(getComputedStyle(li).minHeight)) || 36),      // the height of a condition as it is beside the score, also where the last row left that no room
-         two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + strip() + (n + 1) * one + (two ? one : 0); pn.classList.toggle('nosc', hid);
+         two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + $('#dD').offsetHeight + strip() + (n + 1) * one + (two ? one : 0); pn.classList.toggle('nosc', hid);
       const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
-      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)), room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
+      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) - $('#dD').offsetHeight, room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
     }
     // after a resize the list stands on whole rows again, on the row it stood on
     el.scrollTop = topRow === null ? at : topRow * tall();
@@ -118,11 +122,13 @@ export function start(api: Api & AiApi) {
   const tall = () => $('#tw tbody tr')?.getBoundingClientRect().height ?? 0, resized = (f: () => void) => { const h = tall(); topRow = h ? Math.round($('#tw').scrollTop / h) : null; try { f() } finally { topRow = null } };
   /** the candles offered: a rule judged on 1h or 4h is read on those */
   function frames(r: Row | null) { const fam = r?.tf ?? '5m'; if (fam === st.fam) return; st.fam = fam; const K = Object.keys(CANDLES), a = Math.max(0, Math.min(K.length - 3, K.indexOf(fam) - 1)); st.tf = CANDLES[fam] ?? 1; $('#tfs').innerHTML = K.slice(a, a + 3).map(w => `<button type="button" data-g="tf:${CANDLES[w]}">${w}</button>`).join(''); controls(); chart.tf(st.tf) }
+  /** the strategy in one sentence, in a room that holds the longest one there is, so that a click moves nothing under it */
+  let roomFor = ''; function oneLine(r: Row) { const el = $('#dD'), W = el.clientWidth, say = about, all = [...new Set(S!.rows.map(say))], k = W + '|' + all.length; if (k !== roomFor) { roomFor = k; el.style.minHeight = ''; el.style.minHeight = Math.max(...all.map(w => { el.textContent = w; return el.offsetHeight })) + 'px' } el.textContent = say(r) }
   function drawConds(r: Row) {
     const s = sym(r.ticker), t = tick(r.ticker)?.candle_t ?? null, until = r.left_s === null || t === null ? null : t + 300 + r.left_s;
     $('#dT').innerHTML = `${logo(r.ticker, 18)}${esc(s)} · ${esc(r.name)}`; $('#dS').textContent = summary(r, until); $('#dSw').innerHTML = `Trade${turn_(r)}`;
     const long = (f: (c: CondRow) => string) => { const n = Math.max(...r.conditions.map(c => f(c).length)); return n > 13 ? Math.ceil(n * 7.7) + 'px' : '0px' }; $('#dl').style.setProperty('--nv', long(c => c.met ? '' : c.now + '   ')); $('#dl').style.setProperty('--nd', long(c => c.needs));
-    drawPast(r); $('#dl').innerHTML = list(r); steps.drawn();
+    oneLine(r); drawPast(r); $('#dl').innerHTML = list(r); steps.drawn();
   }
   $('#scL').innerHTML = SCORE_BANDS.map((q, k) => `<span><i style="background:var(${q.c})"></i>${k ? k < SCORE_BANDS.length - 1 ? `${q.from} to ${SCORE_BANDS[k + 1].from}` : `${q.from} and over` : `Under ${SCORE_BANDS[1].from}`}</span>`).join('');
   /** the score of the chosen setup over the last 24 hours, every 15 minutes */
@@ -230,9 +236,30 @@ export function start(api: Api & AiApi) {
     else { lv.innerHTML = ''; steps.innerHTML = '' }
   }
   function blank(text: string) { standby(false); chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
+  /* the chosen strategy's views, in the chart's card (UD1177, mockups v15 A and v16): its chart, why it should work (only one of the user's own research has it written down), what it made, and its Pine */
+  type Face = 'chart' | 'thesis' | 'stats' | 'pine'; let face: Face = 'chart', thesisOf = '', thesisNow = ''; const rep = reportView($('#cR'));
+  /** what the strategy made: read anew when a trade of it ended, and the one that is open now as the page knows it */
+  async function stats(r: Row): Promise<void> {
+    const id = rowId(r), mine = S!.running.filter(t => t.setup === r.setup && t.ticker === r.ticker && t.status === 'open'), open_ = () => mine.map(t => ({ t: t.entry_t!, pct: t.result_pct ?? 0 }));
+    try { const d = await once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)); if (face === 'stats' && st.tab === 'setups' && id === st.sel) rep.show(id, d, open_(), (tick(r.ticker)?.candle_t ?? 0) + 300) } catch (e) { if (id === st.sel) rep.failed(id, e instanceof Error ? e.message : '') }
+  }
+  /** why the strategy should work, when it goes in and when it gets out; what its trades made stands beside the ways out where it can be read */
+  async function thesis(r: Row): Promise<void> {
+    const id = rowId(r), here = () => face === 'thesis' && st.tab === 'setups' && id === st.sel, put = (h: string) => { const el = $('#cW'); if (thesisOf !== id) el.scrollTop = 0; thesisOf = id; if (thesisNow !== h) el.innerHTML = thesisNow = h }; if (thesisOf !== id) put('<p class="nt">Loading…</p>');
+    try {
+      const [t, a] = await Promise.all([once(`h|${r.setup}`, () => api.thesis(r.setup)), once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)).catch(() => null)]); if (!here()) return;
+      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, stop: o.stop!, target: o.target, until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
+      put(thesisHtml(t, r.side === 'long', lv, a, v => pr(v, r.ticker)));
+    } catch (e) { if (here()) put(`<div class="empty"><strong>The thesis could not be read</strong>${esc(e instanceof Error ? e.message : '')}</div>`) }
+  }
+  function views() {
+    const r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) : undefined, has = st.tab === 'setups' && !!S!.rows.length, told = !!r && !!S!.setups.find(q => q.id === r.setup)?.thesis, v: Face = !has || face === 'thesis' && !told ? 'chart' : face, c = $('.chartc'); $('#cV [data-w=thesis]').hidden = !told; $('#cV').hidden = !has; c.classList.toggle('noch', v !== 'chart'); $('#cR').hidden = v !== 'stats'; $('#cP').hidden = v !== 'pine'; $('#cW').hidden = v !== 'thesis';
+    c.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === v))); if (r && v === 'stats') void stats(r); if (r && v === 'thesis') void thesis(r)
+  }
+  $('#cV').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-w]'); if (!b) return; face = b.dataset.w as Face; views(); if (face === 'chart') void chosen() });
   async function chosen(): Promise<void> {
     const n = ++asked, r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) ?? S!.rows[0] ?? null : null, t = st.tab === 'trades' ? allTrades().find(q => String(q.id) === st.trade) ?? null : null, what = r ?? t; frames(r);
-    if (r) { drawConds(r); fitSetups(); drawScore(r); head(r.ticker, r.side, r.name, `${r.tf ? `${r.tf} rule · ` : ''}Score ${r.score}`) } else if (t) head(t.ticker, t.side, setupName(t.setup), t.status === 'skipped' ? 'Skipped' : t.status === 'closed' ? `Closed: ${ended(t).toLowerCase()}` : t.status === 'open' ? 'Open' : t.side === 'long' ? 'Buying' : 'Selling'); facts(r, t);
+    if (r) { drawConds(r); fitSetups(); drawScore(r); head(r.ticker, r.side, r.name, `${r.tf ? `${r.tf} rule · ` : ''}Score ${r.score}`) } else if (t) head(t.ticker, t.side, setupName(t.setup), t.status === 'skipped' ? 'Skipped' : t.status === 'closed' ? `Closed: ${ended(t).toLowerCase()}` : t.status === 'open' ? 'Open' : t.side === 'long' ? 'Buying' : 'Selling'); facts(r, t); views();
     if (!what) { if (st.tab !== 'trades' || pastRead() || !st.trade) { $('#cT').innerHTML = ''; $('#cS').textContent = '' } if (st.tab === 'trades' && !pastRead()) return st.trade ? undefined : blank('Loading…'); return blank(st.tab === 'trades' ? '<strong>No trade yet</strong>The first signal shows its chart here.' : '') }
     const T = tick(what.ticker), candle = T?.candle_t ?? 0, id = t ? t.id : null, tag = t ? `t${t.id}` : what.ticker, ask = <X,>(k: string, f: () => Promise<X>) => once(`${k}|${candle}`, f), slow = window.setTimeout(() => { if (n === asked && drawn && drawn !== what.ticker) blank('Loading…') }, 150);   // never another coin's candles under this one's name
     try {
@@ -270,7 +297,7 @@ export function start(api: Api & AiApi) {
     const was = S; S = next; $('#view').dataset.state = 'ready'; if (!was) return draw(); head_(); if (apart(st.tab)) { const T = (x: State) => JSON.stringify([x.adds, x.setups, x.rows.map(rowId)]); if (st.tab === 'ai' && T(was) !== T(next)) ai.redraw(); return }
     const began = (x: State) => x.tickers.map(t => t.forming?.t ?? 0).join(), same = <K extends keyof State>(k: K) => JSON.stringify(was[k]) === JSON.stringify(next[k]), candle = next.tickers.some(t => was.tickers.find(q => q.ticker === t.ticker)?.candle_t !== t.candle_t) || began(was) !== began(next), rows = !same('rows') || !same('settings') || !same('sides'), trades = JSON.stringify(was.running.map(t => [t.id, t.status])) !== JSON.stringify(next.running.map(t => [t.id, t.status])) || was.over !== next.over;
     const fresh = next.rows.filter(r => r.signal && !was.rows.some(q => rowId(q) === rowId(r) && q.signal)); if (fresh.length) toast([...new Set(fresh.map(r => `${r.side}|${r.ticker}`))].map(k => { const mine = fresh.filter(r => `${r.side}|${r.ticker}` === k); return `${mine[0].side === 'long' ? 'Buy' : 'Sell'} signal: ${sym(mine[0].ticker)}, ${mine.map(r => r.name).join(', ')}` }).join('. '));      // one line of words: a second toast takes the first away
-    if (st.tab === 'setups') { if (rows) holding($('#tw'), drawSetups); if (rows || candle || broken) void chosen() }
+    if (st.tab === 'setups') { if (rows) holding($('#tw'), drawSetups); if (rows || candle || broken) void chosen(); else if (trades || !same('running')) views() }      // a trade that ended, or the one that runs, is in its Stats
     else { void history(); if (trades || !same('settings')) drawTrades(); else { if (!same('totals')) drawKpis(); if (!same('running')) { holding($('#ot'), drawOpen); const t = allTrades().find(q => String(q.id) === st.trade); if (t?.status === 'open') facts(null, t) } } if (trades || candle || broken) void chosen() }
     if (!candle && shownKey) { const f = tick(shownKey)?.forming; if (f) chart.tick(f) }
   }
@@ -309,7 +336,7 @@ export function start(api: Api & AiApi) {
     else if (q.id === 'bOpen') { const r = st.tab === 'setups' ? S.rows.find(x => rowId(x) === st.sel) : allTrades().find(x => String(x.id) === st.trade); if (r) api.terminal(r.ticker) } });
   $<HTMLInputElement>('#q').oninput = e => { if (!S) return; st.q = (e.target as HTMLInputElement).value; const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() };
   makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') resized(() => { drawSetups(); const r = S!.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) }); else drawTrades() } }, SPLIT);
-  let size = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(() => holding($(st.tab === 'trades' ? '#tabTrades' : '#tw'), draw)) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
+  let size = ''; new ResizeObserver(() => rep.again()).observe($('.chartc')); new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== size) { size = w; resized(() => holding($(st.tab === 'trades' ? '#tabTrades' : '#tw'), draw)) } }).observe(document.documentElement); void document.fonts.ready.then(draw);
   document.addEventListener('visibilitychange', () => { if (seen()) void poll() }); controls(); void poll();
   /* on a phone EDGE's bar draws the title, whether it is live and that it is paper (EXEC-MOBILE-LOOK stage 5) */
   ownHead({ watch: $('.head'), about: () => 'The setups that are watched, how far each one is, and its paper trades.', pills: () => [$('#pmode'), $('#pill'), $('#aiPill')] });

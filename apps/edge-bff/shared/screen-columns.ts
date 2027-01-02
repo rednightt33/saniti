@@ -10,11 +10,11 @@ export type Own = keyof typeof OWN;
 
 type Param = { k: string; l: string; d: number; o: { t: string; b?: unknown }[] };
 export interface Indicator { id: string; n: string; h: string; f: { k: string; kind: string; l: string; u?: string; /** it compares two lengths: a column holds one */ two?: unknown }[]; p: Param[] }
-export interface Figure { i: string; f: string; p: Record<string, number>; br?: string; tf?: string; sh?: number; dates?: unknown; with?: unknown }
+export interface Figure { i: string; f: string; p: Record<string, number>; br?: string; tf?: string; sh?: number; /** a setting by a number none of its choices has, beside the nearest of them */ x?: Record<string, number>; dates?: unknown; with?: unknown }
 /** the figures every row has already, by their indicator: asked for as a column they are that one */
 const SAME: Record<string, Own> = { last: 'last', chg_1d_pct: 'd1', adv20_idr: 'adv', cap: 'cap', vol_ratio: 'vol' }, DAYS: Record<string, Own> = { 1: 'd1', 5: 'd5' };
 export function ownOf(c: Figure, i: Indicator): Own | null {
-  if (c.sh || c.dates || c.with || (c.tf ?? 'daily') !== 'daily') return null; if (SAME[c.i]) return SAME[c.i];
+  if (c.sh || c.x || c.dates || c.with || (c.tf ?? 'daily') !== 'daily') return null; if (SAME[c.i]) return SAME[c.i];
   return c.i === 'I17' ? DAYS[i.p[0].o[c.p[i.p[0].k] ?? i.p[0].d].t] ?? null : null;
 }
 
@@ -50,12 +50,14 @@ export function named(c: Figure, i: Indicator): Named | null {
   return { t: [t, ...own].join(', '), h, sub: [sub, ...own].filter(Boolean).join(', ') };
 }
 
-/** a figure as a word a browser keeps: "I01.n1?period=50"; with a broker, or on other candles, "&br=YP", "&tf=4h". A choice that is the indicator's own first one is written too: that one may change */
-export const keyOf = (c: Figure, i: Indicator): string => `${c.i}.${c.f}?${[...i.p.map(p => [p.k, p.o[c.p[p.k] ?? p.d].t]), ...(c.br ? [['br', c.br]] : []), ...(c.tf && c.tf !== 'daily' ? [['tf', c.tf]] : [])].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
+/** a figure as a word a browser keeps: "I01.n1?period=50"; with a broker, on other candles, with a number of its own or between two days "&br=YP", "&tf=4h", "&x.top=6", "&dates=2026-11-02..2026-11-27". A choice that is the indicator's own first one is written too: that one may change */
+export const keyOf = (c: Figure, i: Indicator): string => `${c.i}.${c.f}?${[...i.p.map(p => [p.k, p.o[c.p[p.k] ?? p.d].t]), ...(c.br ? [['br', c.br]] : []), ...(c.tf && c.tf !== 'daily' ? [['tf', c.tf]] : []), ...Object.entries(c.x ?? {}).map(([k, v]) => [`x.${k}`, String(v)]), ...(c.dates ? [['dates', Object.values(c.dates).slice(0, 2).join('..')]] : [])].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 /** the figure such a word is; null where the catalog has no such indicator, filter or choice any more */
 export function figureOf(key: string, by: Map<string, Indicator>): Figure | null {
   const m = /^(\w+)\.(\w+)\?(.*)$/.exec(key), i = m && by.get(m[1]), f = i && i.f.find(f => f.k === m![2]); if (!m || !i || !f || f.two) return null; const q = new Map(m[3].split('&').filter(Boolean).map(x => { const [k, v] = x.split('='); return [k, decodeURIComponent(v ?? '')] as const })), p: Record<string, number> = {};
-  for (const x of i.p) { const t = q.get(x.k), n = t === undefined ? x.d : x.o.findIndex(o => o.t === t); if (n < 0) return null; p[x.k] = n } return { i: i.id, f: m[2], p, ...(q.get('br') ? { br: q.get('br')! } : {}), ...(q.get('tf') ? { tf: q.get('tf')! } : {}) };
+  for (const x of i.p) { const t = q.get(x.k), n = t === undefined ? x.d : x.o.findIndex(o => o.t === t); if (n < 0) return null; p[x.k] = n }
+  const own = [...q].flatMap(([k, v]) => k.startsWith('x.') && k.slice(2) in p && Number(v) > 0 ? [[k.slice(2), Number(v)]] : []), at = /^(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/.exec(q.get('dates') ?? '');
+  return { i: i.id, f: m[2], p, ...(q.get('br') ? { br: q.get('br')! } : {}), ...(q.get('tf') ? { tf: q.get('tf')! } : {}), ...(own.length ? { x: Object.fromEntries(own) } : {}), ...(at ? { dates: { from: at[1], to: at[2] } } : {}) };
 }
 /** an entry of the menu as the figure it starts with; null where the catalog does not hold it */
 export function startOf(e: Extract<Entry, { i: string }>, by: Map<string, Indicator>): Figure | null { const i = by.get(e.i); return i ? figureOf(`${e.i}.${e.f}?${Object.entries(e.set ?? {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`, by) : null }
@@ -64,7 +66,7 @@ export function firstOf(i: Indicator & { d?: string }): Figure | null { const f 
 
 const RUPIAH: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 /** what the service tells of a column beside the answer: its names, its unit, and whether its figure can be below nothing, which then takes a sign and the colours of up and down */
-export interface ColTold { id: string; /** of the condition it stands beside, with the same settings: that one's chip tells it and changes it */ of?: string; own?: Own; off?: 1; text: string; head: string; sub: string; unit: string; whole?: 1; signed?: 1; /** its cells are words, not figures (apps/screener-table src/word-cells.ts) */ word?: 1; /** the same column as the Screener page has it, null where it has none (apps/screener-table src/payers.ts) */ there?: { p: Record<string, number>; br: string } | null }
+export interface ColTold { id: string; /** of the condition it stands beside, with the same settings: that one's chip tells it and changes it */ of?: string; own?: Own; off?: 1; text: string; head: string; sub: string; unit: string; whole?: 1; signed?: 1; /** its cells are words, not figures (apps/screener-table src/word-cells.ts) */ word?: 1 }
 /** a figure of a column as text, in its unit */
 export function told(v: number | null | undefined, c: Pick<ColTold, 'unit' | 'whole' | 'signed'>): string {
   if (v == null || !Number.isFinite(v)) return '—'; const u = c.unit, a = Math.abs(v), up = c.signed && v > 0 ? '+' : '';

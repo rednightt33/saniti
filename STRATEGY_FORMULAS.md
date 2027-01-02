@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=3a521b723bf983c38f6b9674735095ef, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=79e341edfbec91f5ad89bdbe0e2dc976 -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=c1e40ed69d1c717d02e482a7a3ef1c6a, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=8dd74192afc1b10f147635cb10747861 -->
 
 ## 1. Dari mana angkanya datang
 
@@ -204,7 +204,33 @@ Selama itu strategi tersebut tidak memberi sinyal, sedangkan trade yang terbuka 
 
 Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan targetnya mengikuti garis di chart, belum bisa ditaruh di Setups. Alat penambahnya menolak dengan alasannya.
 
-## 10. Nilai yang berlaku sekarang
+## 10. Tab Stats, Thesis dan Pine
+
+Di kartu chart sebuah strategi ada tab **Chart**, **Thesis**, **Stats** dan **Pine** (UD1177, 2 Januari 2027). Di bawah nama strateginya ada satu kalimat tentang strategi itu.
+
+**Stats: satu deret trade.** *Past* adalah trade di candle masa lalu sampai saat Paper mulai memegang strategi itu; *Paper* adalah trade Paper sesudahnya; *All* keduanya bersambung. Trade yang sedang terbuka tepat saat Paper mulai tidak masuk ke mana pun, supaya tidak dihitung dua kali.
+Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Paper bertambah sendiri setiap kali sebuah trade selesai. Trade yang masih berjalan tidak masuk hitungan; hasilnya sementara ditulis terpisah.
+
+| Angka | Cara dihitung |
+|---|---|
+| **Trades, Won** | jumlah trade yang selesai, dan persen yang hasilnya di atas nol sesudah biaya |
+| **Avg win, Avg loss** | rata-rata hasil trade yang untung, dan yang rugi, dalam persen |
+| **A trade** | rata-rata hasil semua trade (expectancy). **Contoh:** +3%, −2%, −4%, +1% = −0,5% per trade |
+| **Profit factor** | total untung dibagi total rugi. Contoh tadi: 4 / 6 = 0,67 |
+| **Deepest fall** | penurunan terdalam garis saldo dari puncaknya |
+| **Losing streak** | kalah berturut-turut yang terpanjang |
+| **Garis saldo** | seluruh saldo dipakai di tiap trade tanpa leverage dan hasilnya diputar. Trade yang masuk saat trade lain masih terbuka tidak mengubah garis. Cara yang sama dipakai `HYPEUSDT_STRATEGIES.md` 8.1 (Merah A: $100 menjadi $194,02, di sini +94,0%) |
+| **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
+| **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
+
+Angka Past bisa sedikit berbeda dari angka di kartu kiri, karena angka di kartu itu dihitung saat strateginya ditaruh di tabel, sedangkan Past dihitung sekali lagi dengan data yang sejak itu bertambah.
+
+**Thesis** hanya ada di strategi riset pribadi (RP). *Why it should work*, *It fails when* dan *Why it goes in* ditulis tangan (`apps/edge-bff/catalog/strategy_thesis.json`). *When it gets out* dibuat dari aturannya sendiri: target dan stop dalam kelipatan "usual hourly move" (ATR 14 di timeframe strateginya), dan batas waktunya. **Contoh:** masuk di 72,14, ATR 0,93, target 3 kali:
+72,14 + 2,80 = 74,94. Kolom harganya memakai trade yang sedang terbuka; kalau tidak ada, di mana ketiganya seandainya masuk sekarang. *How often* = persen trade (Past dan Paper) yang berakhir di jalan keluar itu, dengan rata-rata hasilnya.
+
+**Pine** masih kosong untuk semua strategi sampai user memvalidasi strateginya.
+
+## 11. Nilai yang berlaku sekarang
 
 <!-- strategy-live:start -->
 
@@ -250,8 +276,9 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `3a521b723bf983c38f6b9674735095ef` |
+| `app/strategy.py` | `c1e40ed69d1c717d02e482a7a3ef1c6a` |
 | `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
-| `app/strategy_added.py+counted.py` | `79e341edfbec91f5ad89bdbe0e2dc976` |
+| `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
+| `strategy_monitor/src/report.ts` | `8dd74192afc1b10f147635cb10747861` |
 
 <!-- strategy-live:end -->

@@ -6,6 +6,7 @@ import '../../shared/phone-box.css';
 import '../../shared/select-title.ts';
 import '../../shared/table-rove.ts';
 import '../../shared/edge-mark.css';
+import '../../shared/broker-picker.css';
 import './styles/screener2.css';
 import { Said } from './api.ts';
 import { example } from './example.ts';

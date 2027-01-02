@@ -1,6 +1,6 @@
 /* The window of the "+" at the end of "Understood as" (EXEC UD1175 A; the pictures the user approved on 2027-01-02): any indicator by its name, a stock, a sector or an index, put beside what an answer was understood as, with no model. What an indicator becomes, a condition of a list or a column of a
    table, is the service's (apps/screener-table/src/parts.ts). And the window to choose brokers by their codes, each with whose clients, as the Broker P&L and the Leaderboard have it. A file of its own: asked for by the first press. */
-import { byCode, openBrokerPicker, type Side } from '../../shared/broker-picker.ts';
+import { pickCounted } from '../../shared/broker-picker.ts';
 import { rankSearch, searchCache } from '../../shared/indicator-search.ts';
 import type { Adds, Change } from './api.ts';
 import { esc } from './bits.ts';
@@ -29,11 +29,4 @@ export function openAdd(o: { at(): HTMLElement | null; get(): Promise<Adds>; nam
   Promise.all([o.get(), o.names()]).then(x => { if (!f.on) return; [a, names] = x; draw() }, () => { if (!f.on) return; f.shut(true); o.say('The list could not be loaded. Try again.') });
 }
 
-/** "AK:F+BK" as the picker has it, and back; a type of brokers is none of its own */
-export const keysOf = (br: string): string[] => br.split('+').filter(x => x && x[0] !== '@').flatMap(x => { const [c, s] = x.split(':'); return (s ? [s as Side] : ['D', 'F'] as Side[]).map(y => `${c}-${y}`) });
-export const listOf = (keys: readonly string[]): string => [...byCode(keys)].map(([c, s]) => s.size === 2 ? c : `${c}:${[...s][0]}`).join('+');
-/** the most brokers that are counted together (apps/screener-table src/payers.ts MOST_NAMED) */
-const MOST = 10;
-export function pickBrokers(o: { owner: HTMLElement; br: string; names: readonly Name[]; /** '': none was chosen, every broker counts */ apply(br: string): void }): void {
-  openBrokerPicker({ brokers: o.names.filter(n => n[0] === 'broker').map(n => ({ code: n[1], name: n[2], cls: null })), start: { cls: null, sides: ['D', 'F'], keys: keysOf(o.br) }, classes: false, max: MOST, owner: o.owner, apply: p => { const br = listOf(p.keys); if (br !== o.br) o.apply(br) } });
-}
+export function pickBrokers(o: { owner: HTMLElement; br: string; names: readonly Name[]; /** '': none was chosen, every broker counts */ apply(br: string): void }): void { pickCounted({ ...o, brokers: o.names.filter(n => n[0] === 'broker').map(n => ({ code: n[1], name: n[2], cls: null })) }) }

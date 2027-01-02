@@ -105,7 +105,8 @@ def plain(by_id, c):
         return (c['i'], c['f'], c['op'], float(c['v']) if number else None, float(c['v2']) if number and c['op'] in ('bt', 'no') else None,
                 int(c.get('n') or 1) if dated else 1, int(c.get('w') or 1), tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
                 (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily',
-                c.get('g') or '')    # the group it is joined in: a ready-made screen has none, so a group is a screen of one's own
+                c.get('g') or '',     # the group it is joined in: a ready-made screen has none, so a group is a screen of one's own
+                json.dumps([c.get('x') or None, c.get('dates') or None], sort_keys=True))    # a number none of the choices has, and two days: none of a ready-made screen's
     except (KeyError, StopIteration, TypeError, IndexError, AttributeError) as e:
         raise ValueError(type(e).__name__) from None
 

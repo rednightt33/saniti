@@ -89328,7 +89328,7 @@
    "errors": [
     "M2077"
    ],
-   "finding": "\"Gap to loaders line\" for every stock takes 3.5 to 14 s on the beta the first time; over all days since January 2025 the service answers nobody for two minutes and starts again.",
+   "finding": "\"Gap to loaders line\" for every stock takes 3.5 to 14 s on the beta the first time; over all days since January 2025 the service answers nobody for two minutes and starts again. After such questions the service keeps 140 MB more than before them.",
    "fix_note": "ERRORS M2077, Solution",
    "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and nine questions against the old code with every piece of the disk made to take 1.5 ms.",
    "recheck_action": "On the beta, without a model (verification/screener/new_screener/payers_live.py): 5, 20, 40 days and all days since January 2025, the first time and again; ask /health while the longest runs; read the memory of the service before, during and after.",
@@ -89340,11 +89340,13 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
-    "e3455aa24"
+    "e3455aa24",
+    "a00bc31d8",
+    "ea7ab9138"
    ],
    "from": "fix"
   },
@@ -89420,7 +89422,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89587,6 +89589,165 @@
     "0950e8ac6"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M2078",
+   "finding_id": "M2078",
+   "title": "A column of a number none of the choices has was called by the nearest choice",
+   "errors": [
+    "M2078"
+   ],
+   "finding": "A column \"RSI 10\" asked of the AI Screener holds the RSI of 10 candles under the head \"RSI 9\"; \"Foreign net buying, 7 days\" says \"5 days\". Opened in the Screener the column is the RSI of 9.",
+   "fix_note": "ERRORS M2078, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/columns.test.ts, apps/edge-bff/screener2/tests/choice.test.ts.",
+   "recheck_action": "Ask for columns with a number of their own (RSI 10, SMA 60, net buying of 7 days, a price change of 13 days) in the AI Screener and beside a chart; compare head and figure with the Terminal; open the list in the Screener and read both again.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2078",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2079",
+   "finding_id": "M2079",
+   "title": "A stock whose split is not decided stood in the Screener page's list and not in the answer in words",
+   "errors": [
+    "M2079"
+   ],
+   "finding": "\"Gap to loaders line, Institutions + Individual, Top 6, 2 to 27 November, below 2%\" finds 198 stocks in the AI Screener and 199 on the Screener page; the one more is PPGL, whose corporate action of 3 November is not decided.",
+   "fix_note": "ERRORS M2079, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts.",
+   "recheck_action": "Ask figures of broker prices between two dates in the AI Screener, open them in the Screener and compare the two lists stock by stock, over stretches that begin just before an undecided corporate action.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2079",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b730e7da4"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1175-card",
+   "finding_id": "UD1175",
+   "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",
+   "errors": [],
+   "finding": "Check on the Screener page (wide, phone, dark): the four settings on the ten indicators of what brokers paid, in the card and in the Add window; brokers by their codes, none chosen, the window closed without a choice; the same settings give the same stocks as the AI Screener. \"Open in Screener\" and \"Save\" of an answer with the top 6, two days, several types or brokers with whose clients: the card says and asks them until another choice is made, the line and the names beside it go along, and leave with the condition. Screens saved before 2 January 2027 (one broker, each ready-made one) give the figures they gave. The connector has none of it.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/edge-bff/screener2/tests/choice.test.ts and say.test.ts, apps/edge-bff/tests/test_screener2_browser.py, apps/screener-table/tests/paid.test.ts, a picture against the third of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a00bc31d8"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2080",
+   "finding_id": "M2080",
+   "title": "A past asked for while the worker had just started was counted on 300 days and passed for all of it",
+   "errors": [
+    "M2080"
+   ],
+   "finding": "Short bayar on RAY had 17 trades since 8 March 2026 where the table showed 26 since December 2024, asked seconds after the asset-indicator-worker had started; the same question minutes later gave 26. No error was told.",
+   "fix_note": "ERRORS M2080, Solution",
+   "author_test": "By its author only: `tests/replay.test.ts` (fails on the code before), and all 25 rows counted on real data right after a start.",
+   "recheck_action": "Start a copy of the worker and ask POST /v1/replay and GET /v1/past?since=count at once, for a coin and for a rule that names another: 404 STARTING, then the whole past. Look for another reader of the room that takes \"not read yet\" for \"has none\".",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2080",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "c968d2672"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2081",
+   "finding_id": "M2081",
+   "title": "On a phone two words of a strategy's card ran together",
+   "errors": [
+    "M2081"
+   ],
+   "finding": "\"Private research, version 1HYPE since Jan 2026\" in the card of a strategy at 390 px.",
+   "fix_note": "ERRORS M2081, Solution",
+   "author_test": "By its author only: look parts own and ownwide.",
+   "recheck_action": "Read the card of an AI strategy and of one of the own research at 390 and 360 px.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2081",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/UD1177",
+   "finding_id": "UD1177",
+   "title": "What stands beside a strategy: its sentence, Stats, Thesis, and the Pine tab (empty)",
+   "errors": [],
+   "finding": "Check what EXEC UD1177 says: one sentence under the name of each strategy, true to its rule; Stats counts the past up to the moment Paper began and Paper from then on, no trade twice or left out, and follows by itself when a trade ends; each figure of it against the trades in edge_bff.strategy_past and strategy_trades; the tab Thesis on the ten strategies of the own research alone, its words true to the rule, its stop, target and time those that trade; Pine empty for all.",
+   "fix_note": "EXEC UD1177",
+   "author_test": "By its author only: `tests/report.test.ts`, `tests/thesis.test.ts`, `tests/thesis_texts.test.mjs`, `tests/test_strategy_added.py`, `tests/replay.test.ts`, the look parts stats, statswide and thesis.",
+   "recheck_action": "Take three strategies, count their figures anew from the trades with code of your own, and read every sentence of their thesis against the rule file.",
+   "evidence": "EXEC.md UD1177",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "6462175cc",
+    "c968d2672"
+   ],
+   "from": "feature"
   }
  ]
 }

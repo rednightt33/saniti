@@ -162,8 +162,10 @@ export const leftT = (xs: readonly string[], all: boolean, wide: boolean): strin
 };
 /** candles whose newest one is still open on most days */
 const LONG: Record<string, [string, string]> = { weekly: ['Weekly', 'week'], monthly: ['Monthly', 'month'] };
-/** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions, nor what its page has no place for (a setting that is none of its choices, two days, two figures, days counted, an order, a past day, the candles of weeks and months) */
-export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.ago || c.place || c.x || c.as || LONG[c.tf]) && ![...s.words.conds, s.words.rank, ...(s.words.cols ?? [])].some(w => w?.there === null);
+/** a condition whose card there keeps them (apps/screener-table src/payers.ts) */
+const kept1 = (s: Screen, c: Ask['conds'][number]) => !!(c === s.ask.rank?.c ? s.words.rank : s.words.conds.find(w => w.id === c.id))?.card;
+/** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions, nor what its page has no place for (a setting that is none of its choices and two days, but of what brokers paid; two figures, days counted, an order, a past day, the candles of weeks and months) */
+export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => (c.dates || c.x) && !kept1(s, c) || c.with || c.times || c.after || c.ago || c.place || c.as || LONG[c.tf]);
 /** the words of a condition for its chip */
 /** the chip's words; that brokers are counted by the type they have now is said once under the figures, as under a table, and not in every chip */
 const BY_TYPE = ', based on current broker type';
@@ -291,10 +293,10 @@ export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)
 /** the screen as the Screener's page opens it: a ranking is its last condition, which ranks the stocks that pass the rest (UD972) */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number; cols?: Ask['cols'] } {
   // a figure of another stock becomes the number that finds the same stocks today
-  const there = (id: string | undefined) => [...s.words.conds, s.words.rank, ...(s.words.cols ?? [])].find(w => w?.id === id)?.there ?? {}, r = s.ask.rank, conds = s.ask.conds.map(c0 => { const c = { ...c0, ...there(c0.id) },  { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, ...there('rank'), id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
+  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
   // the same stocks there: that page leaves out those without a trade by a switch of its own, and one whose price is not true by its code
   const torn = (s.answer.aside ?? []).filter(x => x.why === 'price').map(x => x.t), uni = !s.ask.aside ? s.ask.uni : { ...s.ask.uni, ...(s.answer.aside?.some(x => x.why === 'trade') ? { stale: true } : {}), ...(torn.length ? { not: { ...s.ask.uni.not, only: [...new Set([...s.ask.uni.not?.only ?? [], ...torn])] } } : {}) };
-  return { name: 'From a question', conds, uni, logic: s.ask.logic, need: s.ask.need, ...(s.ask.cols ? { cols: s.ask.cols.map(c => ({ ...c, ...there(c.id) })) } : {}) };
+  return { name: 'From a question', conds, uni, logic: s.ask.logic, need: s.ask.need, ...(s.ask.cols ? { cols: s.ask.cols } : {}) };
 }
 
 /* ---- what is chosen with @ (names.ts) ---- */

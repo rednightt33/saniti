@@ -886,7 +886,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 20,
@@ -922,7 +923,8 @@
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 19,
@@ -958,7 +960,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 18,
@@ -994,7 +997,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 17,
@@ -1030,7 +1034,8 @@
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 16,
@@ -1066,7 +1071,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 15,
@@ -1102,7 +1108,8 @@
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 14,
@@ -1138,7 +1145,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 13,
@@ -1174,7 +1182,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 12,
@@ -1210,7 +1219,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 11,
@@ -1246,7 +1256,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 10,
@@ -1282,7 +1293,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 8,
@@ -1318,7 +1330,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 7,
@@ -1354,7 +1367,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 6,
@@ -1390,7 +1404,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 5,
@@ -1426,7 +1441,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 4,
@@ -1462,7 +1478,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 3,
@@ -1498,7 +1515,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 2,
@@ -1534,7 +1552,8 @@
       "closed": "Alasan masuknya sudah tidak ada: pembeli spot berhenti dan posisi terbuka turun lagi."
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     },
     {
      "trade_id": 1,
@@ -1570,7 +1589,8 @@
       "closed": null
      },
      "enter_at": null,
-     "enter_until": null
+     "enter_until": null,
+     "learned": null
     }
    ],
    "decisions": [

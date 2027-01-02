@@ -26,7 +26,7 @@ function topsOf(q: Setting): Setting {
 }
 /** The Loaders line of the Terminal (its box "Loaders", FL51) as an indicator of stocks: one line of all of them together (the user 2027-01-02: "Satu garis gabungan") */
 const LOADERS_IND = { id: LOADERS, n: 'Gap to loaders line', h: 'Gap to loaders line', s: 'Gap to loaders', g: 'Flow', made: 1, y: ['Loaders', 'Loaders line', 'loaders', 'accumulators', 'bandar average'], d: 'n1', fix: 'Regular market',
-  desc: 'How far the price is from one line of what the biggest buyers by shares paid.', how: 'The line is what all of them paid together over the shares they bought. 2 means the price is 2% above it; below 0 they are at a loss together, though one of them may be in profit. Types of brokers: based on each broker\'s current type.',
+  desc: 'How far the price is from one line of what the biggest buyers by shares paid.', /** the same on its card, where the settings stand under it (the picture of EXEC UD1175) */ card: 'How far the price is above or below the one line of these loaders.', how: 'Loaders are the biggest buyers by shares. The line is what all of them paid together over the shares they bought. 2 means the price is 2% above it; below 0 they are at a loss together, though one of them may be in profit. Types of brokers: based on each broker\'s current type.',
  
   f: [{ k: 'n1', l: 'Gap to loaders line', kind: 'number', u: '%', x: true, ch: true, o: {}, v: 2, op: 'lt' }, { k: 'n2', l: 'Loaders line', kind: 'number', u: 'Rp', x: false, ch: false, alone: 1, beside: 1, o: {}, v: 1000, op: 'gt' }, { k: 'w1', l: 'Loaders', kind: 'signal', st: 1, names: 1, alone: 1, beside: 1, o: {} }] };
 
@@ -91,10 +91,6 @@ export function whose(i: { p: readonly unknown[] }, c: Of): string[] | null {
 export function asTabled(i: { id: string; made?: 1; p: readonly unknown[] }, c: Of): { p: Record<string, number>; br: string } | null {
   if (i.made || c.dates || c.x && Object.keys(c.x).length) return null; const qs = i.p as Setting[], inv = qs.find(q => q.k === INVESTOR)!; if (at(c, inv) !== 0) return null; const br = qs.find(q => q.k === BROKERS), top = qs.find(ranked)!, own: Record<string, number> = { [top.k]: top.d, ...c.p }, one = top.o.findIndex(o => o.b), code = CODE.test(c.br) ? c.br : '';
   if (br && at(c, br) !== 0) { if (!br.o[at(c, br)].b || !code || one < 0 || top.o[at(c, top)].t !== ALL_OF && !top.o[at(c, top)].b) return null; own[top.k] = one; own[br.k] = 0 } const o = top.o[own[top.k]]; return o.made || o.b && !code ? null : { p: own, br: o.b ? code : '' };
-}
-/** The same condition as the Screener page has it, for "Open in Screener" and "Save": `there` null where that page has no card for it, as long as it is not given these settings (its card waits for the user's word, EXEC UD1175). Nothing for any other indicator */
-export function onPage(i: { id: string; made?: 1; p: readonly unknown[] }, c: Of): { there?: { p: Record<string, number>; br: string } | null } {
-  if (!isPayer(i as unknown as Pick<Ind, 'p'>)) return {}; const t = asTabled(i, c); if (!t) return { there: null }; const { [BROKERS]: _, [INVESTOR]: _1, ...p } = t.p; return { there: { p, br: t.br } };
 }
 /** what the formula of it is given: the settings by the Terminal's names, how many candles, and since when */
 export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { params: Record<string, unknown>; mode: 'window' | 'since'; n: number } {
