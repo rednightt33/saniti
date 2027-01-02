@@ -746,7 +746,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
       (n.lastChild as HTMLElement).textContent = (o.edit ? !!o.edit.line_alert : !srcFlow())
         // EXEC-ALERT-LINE-GAP decisions 6 and 7: the price on the live bar against the line as last published, then the day's line
         ? 'Checked through the day against the Flow line as last published (the day before), and again when the day’s broker data is in.'
-        : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${lv ? `; the line stays at ${lv}` : ''}.`;
+        : `Checked once a day, when the day’s broker data is in. The alert reads this pane as it is set: change the pane’s settings and the alert follows them${!lv ? '' : /^horizontal/.test(d!.kind) ? `; the line stays at ${lv}` : `; the drawing stays where you drew it`}.`;
       cell('', n);
     }
     /* EXEC-COIN-ALERTS: a futures figure is whole when its candle has closed and its last reading has come: said, for a price condition is read while the candle runs */
