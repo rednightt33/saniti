@@ -9,7 +9,7 @@ import { pointsOf } from '../../screener2/src/line.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
 import { rupiah } from './table-words.ts';
 import { follow } from './tables.ts';
-import type { Aside, About, Ask, Cell, Cond, Dates, Days, Model, Off, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Topics, Words } from './api.ts';
+import type { Aside, About, Ask, Cell, Cond, Dates, Days, Hand, Model, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Topics, Words } from './api.ts';
 
 export { esc, face, tfTag };
 export const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -144,7 +144,6 @@ let pic: Logo = () => null; export const pictures = (l: Logo) => { pic = l };
 /** how many conditions a screen is told to have: those joined with one another are one */
 const condsN = (s: Pick<Screen, 'words' | 'ask'>): number => joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).length;
 export const counted = (s: Pick<Screen, 'words' | 'ask'>): number => s.words.stocks.length + condsN(s) + (s.words.topics?.filter(p => !p.fix).length ?? 0) + (s.words.rank ? 1 : 0) + (s.words.like ? 1 : 0);
-export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: say(c) })), ...(w.topics ?? []), ...(w.rank ? [{ k: 'rank', v: '', text: say(w.rank) }] : []), ...(w.like ? [{ k: 'like', v: '', text: w.like.text }] : [])];
 const ORD = ['', '', 'kedua', 'ketiga', 'keempat', 'kelima'];
 /** nothing matches: what each part costs, so the next step is one press and no guess. The press takes the part off; it screens nothing */
 function none(s: Screen, id: boolean, last: boolean): string {
@@ -156,19 +155,15 @@ function none(s: Screen, id: boolean, last: boolean): string {
 }
 /** the conditions of the screen before that an answer left out though it holds none of its own: "semua radar" read as a new question. Told, and put back with one press, whatever the question was read as */
 export const leftOut = (r: Reply, before: Screen | null): Words[] => r.kind === 'screen' && before && !r.ask.conds.length && !r.ask.rank && !r.ask.like && !r.ask.topics ? before.words.conds.filter(w => before.ask.conds.some(c => c.id === w.id)) : [];
-/** what was taken off, or left out of the answer, stays in sight, and one press puts it back */
-export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, label = 'Taken off'): string {
-  if (!xs.length) return ''; const see = all ? xs : xs.slice(wide ? -2 : -1).reverse(), more = xs.length - see.length;
-  return `<div class="un gn"><span>${label}</span>${see.map(x => `<span class="uc"><span>${esc(x.text)}</span>${last ? `<button type="button" class="bk" data-back="${esc(x.k)}|${esc(x.v)}" title="Put back" aria-label="Put back ${esc(x.text)}">${BACK}</button>` : ''}</span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
-}
-/** the conditions changed and nothing was screened yet: only the button does (the user 2026-12-27: "Ada opsi lagi aja untuk klik screen now [...] hitungannya juga jadi lebih jelas") */
-export function waiting(left: number, id: boolean): string {
-  return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
-}
+/** conditions of the answer above that were left out of this one stay in sight, and one press puts each in */
+export const leftT = (xs: readonly string[], all: boolean, wide: boolean): string => {
+  if (!xs.length) return ''; const see = xs.map((t, k) => [t, k] as const).slice(0, all ? undefined : wide ? 2 : 1), more = xs.length - see.length;
+  return `<div class="un gn"><span>Left out</span>${see.map(([t, k]) => `<span class="uc"><span>${esc(t)}</span><button type="button" class="bk" data-back="${k}" title="Put back" aria-label="Put back ${esc(t)}">${BACK}</button></span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
+};
 /** candles whose newest one is still open on most days */
 const LONG: Record<string, [string, string]> = { weekly: ['Weekly', 'week'], monthly: ['Monthly', 'month'] };
 /** whether the Screener can hold the screen of an answer: not stocks like another, which have no conditions, nor what its page has no place for (a setting that is none of its choices, two days, two figures, days counted, an order, a past day, the candles of weeks and months) */
-export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.ago || c.place || c.x || c.as || LONG[c.tf]);
+export const holds = (s: Screen) => !s.words.like && !s.ask.topics && !s.ask.as_of && ![...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])].some(c => c.dates || c.with || c.times || c.after || c.ago || c.place || c.x || c.as || LONG[c.tf]) && ![...s.words.conds, s.words.rank, ...(s.words.cols ?? [])].some(w => w?.there === null);
 /** the words of a condition for its chip */
 export const say = (w: Words): string => w.say ?? w.text;
 /** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */
@@ -200,14 +195,24 @@ export function aboutCard(x: { stock: string; about: About }, o: { logo: (t: str
 }
 
 /* ---- the words around it ---- */
+const DOWN = '<svg class="cv" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 5L6 7.5 8.5 5"/></svg>', OFF = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg>';
+/** A part of an answer that is changed by hand (EXEC UD1174): its words open what may stand in its place (parts.ts), the cross takes it off. `fixed`: words alone, in a list of its own or in an answer that is not worked out again from its parts */
+export const partChip = (fixed: boolean, inner: string, t: string, k: string, v = '', o: { /** it cannot go: a table has rows */ stays?: boolean; /** nothing to choose from */ bare?: boolean; title?: string } = {}): string => {
+  const tip = o.title ? ` title="${esc(o.title)}"` : ''; if (fixed || o.stays && o.bare) return `<span class="uc"${tip}>${inner}</span>`; const at = `data-p="${esc(k)}" data-v="${esc(v)}"`;
+  return `<span class="uc ed"${tip}>${o.bare ? `<span class="ed-b">${inner}</span>` : `<button type="button" class="ed-b" ${at} aria-haspopup="dialog" aria-expanded="false">${inner}${DOWN}</button>`}${o.stays ? '' : `<button type="button" class="ed-x" data-x="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)}">${OFF}</button>`}</span>`;
+};
 export function chips(s: Pick<Screen, 'words' | 'ask'>, off: boolean, hue: (id: string) => number = id => s.words.conds.findIndex(w => w.id === id), /** on a phone or in the small panel: joined conditions in short */ small = false): string {
-  const x = (t: string, k: string, v: string) => off ? '' : `<button type="button" data-x="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)}">${X}</button>`, any = condsN(s) > 1 && s.ask.logic !== 'all' ? `<span class="uc lg">${s.ask.logic === 'any' ? 'Any of' : `At least ${s.ask.need} of`}</span>` : '';
-  const one = (w: Words, short?: string) => `<span class="uc"${short || w.say ? ` title="${esc(w.text)}"` : ''}><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(short ?? bareTf(w, say(w)))}${short ? '' : onTf(w)}${x(say(w), 'cond', w.id)}</span>`;
-  const part = (p: Part, n = 0) => { const t = p.tip ?? p.lists?.map(l => `${l.n}: ${l.text}`).join('\n'); return `<span class="uc"${t ? ` title="${esc(t)}"` : ''}>${n ? `<i class="sq" style="background:var(--c${n})"></i>` : ''}${p.k === 'only' ? `<span class="hy-g">${(p.text.match(/\b[A-Z]{4}\b/g) ?? []).slice(0, 5).map(t => face(t, pic(t))).join('')}</span>` : ''}${esc(p.text)}${p.fix ? '' : x(p.text, p.k, p.v)}</span>` };
-  return `<div class="un"><span>Understood as</span>${s.ask.as_of ? `<span class="uc">As of ${day(s.ask.as_of)}</span>` : ''}${s.words.stocks.map(p => part(p)).join('')}${any}${joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).map(p => { const ws = p.map(k => s.words.conds[k]); if (ws.length < 2) return one(ws[0]); const j = small ? s.words.groups?.find(g => ws.every(w => g.ids.includes(w.id))) : undefined;
+  const any = condsN(s) > 1 && s.ask.logic !== 'all' ? partChip(off, `<span class="lg0">${s.ask.logic === 'any' ? 'Any of' : `At least ${s.ask.need} of`}</span>`, '', 'logic', '', { stays: true }) : '', sq = (c: string) => `<i class="sq" style="background:var(--${c})"></i>`;
+  const one = (w: Words, short?: string) => partChip(off, `${sq(`c${hue(w.id) % 6 + 1}`)}<span>${esc(short ?? bareTf(w, say(w)))}</span>${short ? '' : onTf(w)}`, say(w), 'cond', w.id, short || w.say ? { title: w.text } : {});
+  const part = (p: Part, n = 0) => { const t = p.tip ?? p.lists?.map(l => `${l.n}: ${l.text}`).join('\n'); return partChip(off, `${n ? sq(`c${n}`) : ''}${p.k === 'only' ? `<span class="hy-g">${(p.text.match(/\b[A-Z]{4}\b/g) ?? []).slice(0, 5).map(t => face(t, pic(t))).join('')}</span>` : ''}<span>${esc(p.text)}</span>`, p.text, p.k, p.v, { stays: !!p.fix, bare: p.k === 'same' || !!p.lists, ...(t ? { title: t } : {}) }) };
+  return `<div class="un"><span>Understood as</span>${s.ask.as_of ? partChip(off, `As of ${day(s.ask.as_of)}`, `as of ${day(s.ask.as_of)}`, 'as_of', '', { bare: true }) : ''}${s.words.stocks.map(p => part(p)).join('')}${any}${joined(s.words.conds.map(w => ({ g: s.ask.conds.find(c => c.id === w.id)?.g }))).map(p => { const ws = p.map(k => s.words.conds[k]); if (ws.length < 2) return one(ws[0]); const j = small ? s.words.groups?.find(g => ws.every(w => g.ids.includes(w.id))) : undefined;
     // the word that joins them stands after a chip, so that a chip on the next line starts at the edge
-    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${(s.words.topics ?? []).map((p, k) => part(p, (s.words.conds.length + k) % 6 + 1)).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(bareTf(s.words.rank, say(s.words.rank)))}${onTf(s.words.rank)}${x(say(s.words.rank), 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>${(cs => cs.length ? `<div class="un cl0"><span>Columns</span>${cs.map(c => `<span class="uc" title="Only shown: it picks no stock">${COLUMNS}${esc(c.text)}${x(c.text, 'col', c.id)}</span>`).join('')}</div>` : '')(asked1(s as Screen).more)}`;
+    return `<span class="uc any${j ? j.same ? ' same' : ' each' : ''}" role="group">${j?.same ? `<b>${esc(j.same)}</b><span class="pl">` : ''}${ws.map((w, k) => `<span class="rw">${one(w, j?.own[j.ids.indexOf(w.id)])}${k < ws.length - 1 ? `<em>${s.ask.logic === 'any' ? 'and' : 'or'}</em>` : ''}</span>`).join('')}${j?.same ? '</span>' : ''}</span>` }).join('')}${(s.words.topics ?? []).map((p, k) => part(p, (s.words.conds.length + k) % 6 + 1)).join('')}${s.words.rank ? partChip(off, `${sq('text-3')}<span>${esc(bareTf(s.words.rank, say(s.words.rank)))}</span>${onTf(s.words.rank)}`, say(s.words.rank), 'rank') : ''}${s.words.like ? partChip(off, `${sq('text-3')}<span>${esc(s.words.like.text)}</span>`, s.words.like.text, 'like', '', { title: s.words.like.figures.map(w => w.text).join('\n') }) : ''}</div>${(cs => cs.length ? `<div class="un cl0"><span>Columns</span>${cs.map(c => partChip(off, `${COLUMNS}<span>${esc(c.text)}</span>`, c.text, 'col', c.id, { title: 'Only shown: it picks no stock', bare: !!c.own })).join('')}</div>` : '')(asked1(s as Screen).more)}`;
 }
+/** What was changed by hand, under the chips: from the first version to the one that stands, and the way back (EXEC UD1174). Of two that say the same, which figure each is of */
+export const changedBy = (hand: readonly Hand[]): string => !hand.length ? '' : `<div class="ch0"><span>Changed by you: <b>${hand.map(h => `<span${h.of ? ` title="${esc(h.of)}"` : ''}>${esc(h.of && hand.filter(x => x.t === h.t).length > 1 ? `${h.of}: ${h.t}` : h.t)}</span>`).join(' · ')}</b></span><button type="button" data-a="reset">Reset</button></div>`;
+/** what an answer has to do with one that was changed above it: it uses the version before, or the one that stands; and what it has again of what was changed */
+export const sinceChange = (o: { before?: boolean; from?: string; back?: readonly string[] }): string => `${o.before ? '<div class="ch0"><span>Uses the version before your change</span></div>' : o.from ? `<div class="ch0"><span>From your changed answer: <b>“${esc(o.from.length > 34 ? `${o.from.slice(0, 33).trimEnd()}…` : o.from)}”</b></span></div>` : ''}${o.back?.length ? `<div class="ch0"><span>Is back: <b>${o.back.map(esc).join(' · ')}</b></span></div>` : ''}`;
 /** how many, in the language of the question; an average it was compared with is told with its number of stocks */
 /** what the stock compared with has itself: its figure, the day, and how it stands among all stocks. A "spike" it does not have is said */
 export function beside(conds: Words[], ref: Record<string, RefFigure> | undefined, id: boolean, spike: boolean): string {
@@ -234,10 +239,9 @@ export const explained = (r: Extract<Reply, { kind: 'explain' }>, small = false)
 export function apart(s: Screen, id: boolean): string { const w = s.words.conds.find(y => y.kind === 'number'), op = s.ask.conds.find(c => c.id === w?.id)?.op; return s.answer.rows.length < 2 || s.words.rank || s.words.like || patOf(s) || !w?.pair || op !== 'gt' && op !== 'lt' ? '' : id ? ` Urutan: selisih ${op === 'gt' ? 'terbesar' : 'paling minus'} di atas.` : ` The ${op === 'gt' ? 'largest' : 'lowest'} difference comes first.` }
 /** a stock that has stopped, or whose price is torn, says so beside its one figure */
 const note0 = (s: Screen) => { const t = s.answer.rows[0]?.note; return t ? ` ${esc(t)}.` : '' };
-export function sentence(s: Screen, id: boolean, more: boolean, changed: boolean, spike = false): string {
+export function sentence(s: Screen, id: boolean, more: boolean, spike = false): string {
   if (s.words.like && s.answer.like) { const l = s.answer.like, n = s.answer.match, when = l.day ? ` (${day(l.day, id)})` : ''; if (Object.values(l.v).every(v => v === null)) return id ? `${esc(s.words.like.t)} tidak punya angka-angka ini${when}, jadi tidak ada yang bisa dibandingkan.` : `${esc(s.words.like.t)} has none of these figures${when}: there is nothing to compare.`; if (n) return id ? `Ini <b>${int(n)} saham</b> yang paling mirip dengan ${esc(s.words.like.t)}${when}, dari ${int(l.of)} yang dibandingkan.` : `These <b>${int(n)} stocks</b> are the most like ${esc(s.words.like.t)}${when}, of ${int(l.of)} compared.` }
   const n = s.answer.match, avg = s.words.conds.filter(w => w.avg && w.avg.v !== null).map(w => id ? `Rata-rata ${esc(w.head)} dari ${int(w.avg!.n)} saham (${esc(w.avg!.of)}) sekarang ${num(w.avg!.v, 1).replace('.', ',')}. ` : `The average ${esc(w.head)} of ${int(w.avg!.n)} stocks (${esc(w.avg!.of)}) is ${num(w.avg!.v, 1)} now. `).join('') + beside(s.words.conds, s.answer.ref, id, spike);
-  const left = counted(s); if (changed) return avg + (id ? `Sudah dihitung ulang dengan ${left} syarat yang tersisa: ${n ? `<b>${int(n)} saham</b> cocok` : 'belum ada yang cocok'}.` : `Screened again with the ${left} ${left === 1 ? 'condition' : 'conditions'} left: ${n ? `<b>${int(n)} ${n === 1 ? 'stock matches' : 'stocks match'}</b>` : 'no stock matches'}.`);
   const tp = s.answer.topics?.says[id ? 'id' : 'en']; if (tp) return tp;
   if (!n) return avg + (id ? 'Belum ada yang cocok.' : 'No stock matches.'); const own = s.words.rank && !s.ask.conds.length && s.ask.uni.only?.length === n ? s.words.rank : null;
   // the figure of the stocks that were named: said, for one of them
@@ -285,10 +289,10 @@ export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)
 /** the screen as the Screener's page opens it: a ranking is its last condition, which ranks the stocks that pass the rest (UD972) */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number; cols?: Ask['cols'] } {
   // a figure of another stock becomes the number that finds the same stocks today
-  const r = s.ask.rank, conds = s.ask.conds.map(c => { const { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
+  const there = (id: string | undefined) => [...s.words.conds, s.words.rank, ...(s.words.cols ?? [])].find(w => w?.id === id)?.there ?? {}, r = s.ask.rank, conds = s.ask.conds.map(c0 => { const c = { ...c0, ...there(c0.id) },  { ref, by, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }); if (r) conds.push({ ...r.c, ...there('rank'), id: 'rank', op: r.dir === 'high' ? 'top' : 'bot', v: r.n, v2: null, n: 1 });
   // the same stocks there: that page leaves out those without a trade by a switch of its own, and one whose price is not true by its code
   const torn = (s.answer.aside ?? []).filter(x => x.why === 'price').map(x => x.t), uni = !s.ask.aside ? s.ask.uni : { ...s.ask.uni, ...(s.answer.aside?.some(x => x.why === 'trade') ? { stale: true } : {}), ...(torn.length ? { not: { ...s.ask.uni.not, only: [...new Set([...s.ask.uni.not?.only ?? [], ...torn])] } } : {}) };
-  return { name: 'From a question', conds, uni, logic: s.ask.logic, need: s.ask.need, ...(s.ask.cols ? { cols: s.ask.cols } : {}) };
+  return { name: 'From a question', conds, uni, logic: s.ask.logic, need: s.ask.need, ...(s.ask.cols ? { cols: s.ask.cols.map(c => ({ ...c, ...there(c.id) })) } : {}) };
 }
 
 /* ---- what is chosen with @ (names.ts) ---- */

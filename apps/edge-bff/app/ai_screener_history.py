@@ -18,7 +18,7 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
-from .screener2 import failure
+from .screener2 import Screener2Error, failure
 
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
@@ -26,6 +26,7 @@ TICKER, STAMP = re.compile(r'[A-Za-z0-9][A-Za-z0-9:._-]{0,39}\Z'), re.compile(r'
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
 KINDS = ('screen', 'table', 'days', 'stock', 'test', 'measure')     # answers with a request the service works out again
 WORDS = {'cannot': ('missing', 'note', 'next'), 'ask': ('question', 'choices'), 'explain': ('items', 'plain', 'used'), 'unread': ()}      # answers that are words: kept as they were said
+VERSION = ('ask', 'table', 'measure', 'note', 'n', 'top')      # what of an answer is another once a part of it is changed by hand (EXEC UD1174)
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 
@@ -212,6 +213,25 @@ class History:
         if found is None and at:
             raise failure(409, 'CHANGED', 'This conversation has changed in another tab. Open it again from the history.')
         return turns[:found or 0], turns               # none left: all that is kept came after that answer (over 40 questions, or a conversation deleted and asked on in)
+
+    def alter(self, owner, history_id, body, response):
+        """After a part of an answer was changed by hand (a background task): the answer is kept as it stands now, with what was changed (`hand`), how many answers stood under it then (`under`) and its first version for Reset, which is put
+        back once nothing differs from it. Found by its question and those after it, as a rewind finds it; a conversation that is not there, or that another tab asked on in, is left as it is."""
+        try:
+            answer = said(response)
+            new, hand = turn_of('x', answer), answer.get('hand') if isinstance(answer, dict) else None
+            if new is None or not isinstance(hand, list):
+                return
+            with self.connect() as c:
+                left, whole = self.cut(c, owner, history_id, body) or ([], [])
+                if not left:
+                    return
+                old = left[-1]
+                first, rest = old.get('first') or {k: old[k] for k in VERSION if k in old}, {k: v for k, v in old.items() if k not in (*VERSION, 'first', 'hand', 'under')}
+                turn = {**rest, **{k: new[k] for k in VERSION if k in new and k != 'note'}, 'first': first, 'hand': clipped(hand), 'under': len(whole) - len(left)} if hand else {**rest, **first}
+                c.execute('UPDATE edge_bff.ai_screener_history SET turns = %s WHERE owner_key = %s AND history_id = %s', (Jsonb([*left[:-1], turn, *whole[len(left):]]), owner, history_id))
+        except (psycopg.Error, Screener2Error, ValueError, KeyError, TypeError, OSError) as e:
+            logger.warning(json.dumps({'event': 'ai_screener_history_not_changed', 'error': type(e).__name__}))
 
     def rewind(self, owner, history_id, body):
         """A conversation goes back to an answer; the id under which the whole of it waits for Undo, None where nothing had to go."""

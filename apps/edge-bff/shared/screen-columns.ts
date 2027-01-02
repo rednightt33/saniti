@@ -64,7 +64,7 @@ export function firstOf(i: Indicator & { d?: string }): Figure | null { const f 
 
 const RUPIAH: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 /** what the service tells of a column beside the answer: its names, its unit, and whether its figure can be below nothing, which then takes a sign and the colours of up and down */
-export interface ColTold { id: string; own?: Own; off?: 1; text: string; head: string; sub: string; unit: string; whole?: 1; signed?: 1; /** its cells are words, not figures (apps/screener-table src/word-cells.ts) */ word?: 1 }
+export interface ColTold { id: string; own?: Own; off?: 1; text: string; head: string; sub: string; unit: string; whole?: 1; signed?: 1; /** its cells are words, not figures (apps/screener-table src/word-cells.ts) */ word?: 1; /** the same column as the Screener page has it, null where it has none (apps/screener-table src/payers.ts) */ there?: { p: Record<string, number>; br: string } | null }
 /** a figure of a column as text, in its unit */
 export function told(v: number | null | undefined, c: Pick<ColTold, 'unit' | 'whole' | 'signed'>): string {
   if (v == null || !Number.isFinite(v)) return '—'; const u = c.unit, a = Math.abs(v), up = c.signed && v > 0 ? '+' : '';

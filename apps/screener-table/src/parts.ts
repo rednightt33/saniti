@@ -25,8 +25,8 @@ export interface Choice { t: string; /** what a change is sent with */ to: strin
 export interface Row { k: string; t: string; xs: Choice[]; any?: { v: number | null; u?: string }; end?: { v: number | null }; now: string }
 export interface Menu { title: string; rows: Row[]; /** of the chips that say which stocks: every list and stock that is named, each taken off by itself */ which?: { k: string; v: string; t: string; name?: string; not?: 1 }[] }
 export interface Held { ask: Ask; table?: TableAsk }
-/** `set` and `to`: a row of the part's menu and a choice of it (`end` the second number of a range). `off`: the part is taken off. `add`: an indicator, or a name of a list, beside the others */
-export interface Change { k: string; v?: string; set?: string; to?: unknown; end?: unknown; off?: 1; add?: 1 }
+/** `set` and `to`: a row of the part's menu and a choice of it (`end` the second number of a range). `off`: the part is taken off. `add`: an indicator, or a name of a list, beside the others; with `c` a condition as it stood above, put back (`logic`, `need`: how those conditions went together) */
+export interface Change { k: string; v?: string; set?: string; to?: unknown; end?: unknown; off?: 1; add?: 1; c?: Cond; logic?: Ask['logic']; need?: number }
 /** What a person changed, in a few words; `of`: of which figure */
 export interface Hand { t: string; of?: string }
 
@@ -71,7 +71,7 @@ function set(S: Screener, c: Cond, q: Setting, p: number, x?: number): void {
   const was = q.o[c.p[q.k]], now = q.o[p] ?? no(`p.${q.k}`, `There is no such choice of ${q.l}.`); c.p = { ...c.p, [q.k]: p }; const { [q.k]: _, ...rest } = c.x ?? {}; const xs = x === undefined ? rest : { ...rest, [q.k]: x }; if (Object.keys(xs).length) c.x = xs; else delete c.x; if (isTime(q as never)) delete c.dates; if (was?.b && !now.b && !indOf(S, c).p.some(y => y.o[c.p[y.k]].b)) c.br = '';
   if (c.as) { const as = Object.fromEntries(Object.entries(c.as).filter(([k]) => !(k in now.s))); if (Object.keys(as).length) c.as = as; else delete c.as }
 }
-const SIDES: Record<Filter['kind'], [string, string][]> = { number: [['gt', 'Above'], ['lt', 'Below'], ['bt', 'Between']], line: [['ab', 'Above'], ['be', 'Below'], ['xu', 'Crossed above'], ['xd', 'Crossed below']], signal: [['in', 'Yes'], ['out', 'No']] }, OTHER: Record<string, string> = { no: 'Outside', xu: 'Crossed above', xd: 'Crossed below', top: 'Highest', bot: 'Lowest' };
+const SIDES: Record<Filter['kind'], [string, string][]> = { number: [['lt', 'Below'], ['gt', 'Above'], ['bt', 'Between']], line: [['be', 'Below'], ['ab', 'Above'], ['xu', 'Crossed above'], ['xd', 'Crossed below']], signal: [['in', 'Yes'], ['out', 'No']] }, OTHER: Record<string, string> = { no: 'Outside', xu: 'Crossed above', xd: 'Crossed below', top: 'Highest', bot: 'Lowest' };
 /** how far back a signal or a crossing may be */
 const dated = (f: Filter, c: Cond) => c.op[0] === 'x' || f.kind === 'signal' && c.op === 'in' && isEvent(c.i, f);
 const USUAL_BACK = [1, 3, 5, 10, 20];
@@ -114,7 +114,7 @@ function putFig(S: Screener, c: Cond, k: string, to: unknown, end?: unknown): vo
   const f = filterOf(S, c), i = indOf(S, c);
   if (k === 'op') {
     const was = c.op, op = String(to); c.op = op; if (f.kind !== 'number') { if (dated(f, c)) c.n = Math.max(c.n, was[0] === 'x' ? c.n : 1); else c.n = 1; if (!dated(f, c)) delete c.ago; return }
-    if (op === 'bt' && c.v !== null && c.v2 === null) { const v = c.v, far = v === 0 ? (f as { v?: number }).v || 1 : v / 2; [c.v, c.v2] = was === 'gt' ? [v, v === 0 ? Math.abs(far) : v + Math.abs(v) / 2] : [v === 0 ? -Math.abs(far) : v - Math.abs(v) / 2, v] } else if (op !== 'bt' && op !== 'no' && c.v2 !== null) { if (op === 'lt') c.v = c.v2; c.v2 = null } return;
+    if (op === 'bt' && c.v !== null && c.v2 === null) { const v = c.v, far = Number((v === 0 ? Math.abs((f as { v?: number }).v || 1) : Math.abs(v) / 2).toPrecision(2)); [c.v, c.v2] = was === 'gt' ? [v, Number((v + far).toPrecision(6))] : [Number((v - far).toPrecision(6)), v] } else if (op !== 'bt' && op !== 'no' && c.v2 !== null) { if (op === 'lt') c.v = c.v2; c.v2 = null } return;
   }
   if (k === 'v') { c.v = number(to, 'v'); if (end !== undefined) c.v2 = number(end, 'v2'); if (c.v2 !== null && c.v2 !== undefined && c.v! > c.v2) [c.v, c.v2] = [c.v2, c.v]; return }
   if (k === 'n' || k === 'w') { c[k] = number(to, k); if (c.ago && c.ago >= c[k]!) delete c.ago; if (k === 'w' && c.times && c.times > c.w!) c.times = c.w; return } if (k === 'pick') { c.pick = String(to); return } if (k === 'two') { c.two = number(to, 'two'); return } if (k === 'tf') { c.tf = String(to); return }
@@ -148,7 +148,7 @@ function putTable(S: Screener, h: Held, s: Slot, k: string, to: unknown): void {
 /** how many, above or below what, which month: what stands beside the figures of a table */
 function besideRows(h: Held, k: string): Row[] {
   const t = h.table!; if (k === 'first') return [{ k: 'n', t: 'Stocks', xs: choice([1, 3, 5, 10].map(n => [n, String(n)] as const), t.first), any: { v: [1, 3, 5, 10].includes(t.first!) ? null : t.first ?? null }, now: `${t.first} stock${t.first === 1 ? '' : 's'}` }];
-  if (k === 'count' && t.count) return [{ k: 'op', t: 'Days', xs: choice([['above', 'Above'], ['below', 'Below']], t.count.op), now: t.count.op }, { k: 'v', t: 'Value', xs: [], any: { v: t.count.v }, now: num(t.count.v) }];
+  if (k === 'count' && t.count) return [{ k: 'op', t: 'Days', xs: choice([['below', 'Below'], ['above', 'Above']], t.count.op), now: t.count.op }, { k: 'v', t: 'Value', xs: [], any: { v: t.count.v }, now: num(t.count.v) }];
   if (k === 'month') { const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; return [{ k: 'n', t: 'Month', xs: choice([[null, 'All'], ...M.map((m, j) => [j + 1, m.slice(0, 3)] as const)], t.month ?? null), now: t.month ? M[t.month - 1] : 'every month' }] } return [];
 }
 const USUAL_ROWS = ['sector', 'industry', 'index', 'group', 'stock'] as const;
@@ -171,17 +171,17 @@ function rows(S: Screener, cat: Cat, h: Held, k: string, v: string): { title: st
 const place = (u: any, k: string): string[] => { const [not, f] = k.startsWith('not.') ? [true, k.slice(4)] : [false, k]; if (!not) return u[f] ??= []; u.not ??= {}; return u.not[f] ??= [] };
 /** the request with one change in it, as this service takes it */
 export async function changed(S: Screener, cat: Cat, h0: Held, ch: Change): Promise<Held> {
-  let h = structuredClone(h0) as Held; const k = String(ch.k), v = String(ch.v ?? ''), u = h.ask.uni as any; if (ch.add) return checked(S, await added(S, cat, h, k, v));
+  let h = structuredClone(h0) as Held; const k = String(ch.k), v = String(ch.v ?? ''), u = h.ask.uni as any; if (ch.add && ch.c) { const a = h.ask; a.conds.push({ ...ch.c, id: a.conds.some(x => x.id === ch.c!.id) ? freeId(a.conds.map(x => x.id)) : ch.c.id }); if (ch.logic && a.conds.length > 1) { a.logic = ch.logic; a.need = ch.logic === 'some' ? Math.min(ch.need ?? 1, a.conds.length) : 1 } return checked(S, h) } if (ch.add) return checked(S, await added(S, cat, h, k, v));
   if (ch.off) {
     if (k === 'fig') { const t = h.table ?? no('k', 'This answer is no table.') as never as TableAsk, n = Number(v), many = figsOf(t).length; if (!figsOf(t)[n]) no('v', 'There is no such figure.'); if (many < 2) no('v', 'A table has at least one figure.');
       if (t.free) { const f = t.free; f.cols.splice(n, 1); for (const x of ['sort', 'say'] as const) if (f[x] !== undefined) { if (f[x] === n) delete f[x]; else if (f[x]! > n) f[x]! -= 1 } } else { const a = t.figures.length, b = a + (t.averages?.length ?? 0); if (n < a) t.figures.splice(n, 1); else if (n < b) t.averages!.splice(n - a, 1); else t.tops!.splice(n - b, 1); if (!t.averages?.length) delete t.averages; if (!t.tops?.length) delete t.tops; delete t.sort; if (!t.figures.length || !t.averages && !t.tops) delete t.lead } return checked(S, h) }
-    if (k === 'first' || k === 'count') { delete h.table![k]; return checked(S, h) } if (k === 'col') { h.ask.cols = h.ask.cols?.filter(c => c.id !== v); return checked(S, h) }
+    if (k === 'first' || k === 'count' || k === 'levels') { if (!h.table) no('k', 'This answer is no table.'); delete h.table![k]; return checked(S, h) } if (k === 'as_of') { delete h.ask.as_of; return checked(S, h) } if (k === 'which') { for (const f of LISTS) u[f] = []; delete u.not; return h.table || without(h.ask, '', '') ? checked(S, h) : no('k', 'Nothing is left to look for. Change it, or ask a new question.') } if (k === 'col') { h.ask.cols = h.ask.cols?.filter(c => c.id !== v); return checked(S, h) }
     if (ch.set === 'name') { const xs = place(u, k), at = xs.indexOf(v); if (at < 0) no('v', `${v} is not there.`); xs.splice(at, 1); if (k.startsWith('not.') && !xs.length) delete u.not[k.slice(4)] } else h.ask = without(h.ask, k, v, true)!; if (!h.table && !without(h.ask, '', '')) no('k', 'Nothing is left to look for. Change it, or ask a new question.'); return checked(S, h);
   }
   if (ch.set === undefined) return no('set', 'Say what of it is to change.'); const to = ch.to, s = slotOf(h, k, v);
   if (k === 'by') return checked(S, await rowsBy(S, h, String(to) as FreeBy)); if (k === 'rank' && (ch.set === 'dir' || ch.set === 'many')) { if (ch.set === 'dir') h.ask.rank!.dir = to as 'high'; else h.ask.rank!.n = number(to, 'n') } else if (s && (s.role === 'cond' || s.role === 'col' || s.role === 'rank')) putFig(S, s.c, ch.set, to, ch.end); else if (s) putTable(S, h, s, ch.set, to);
   else if (k === 'first' || k === 'month') { if (to === null) delete h.table![k]; else h.table![k] = number(to, k) } else if (k === 'count') { if (ch.set === 'op') h.table!.count!.op = to as 'above'; else h.table!.count!.v = number(to, 'v') } else if (k === 'cap') u.cap[ch.set === 'to' ? 1 : 0] = to === null ? null : number(to, 'cap'); else if (k === 'adv' || k === 'price') u[k] = to === null ? null : number(to, k);
-  else if (k === 'radar' && u.radar[v]) u.radar[v].l = String(to); else if (k === 'topic') { const T = h.ask.topics?.find(x => x.t === v) ?? no('v', 'There is no such topic.') as never; if (to === null) delete T.is; else T.is = [String(to)] as never } else if (k === 'like' && h.ask.like) h.ask.like.n = number(to, 'n'); else if (k === 'logic') { h.ask.logic = to as 'all'; if (to !== 'some') h.ask.need = 1 } else if (k === 'only' && ch.set === 'all') { u.only = [] } else no('k', `This answer has no part ${JSON.stringify(k).slice(0, 40)}.`);
+  else if (k === 'radar' && u.radar[v]) u.radar[v].l = String(to); else if (k === 'topic') { const T = h.ask.topics?.find(x => x.t === v) ?? no('v', 'There is no such topic.') as never; if (to === null) delete T.is; else T.is = [String(to)] as never } else if (k === 'like' && h.ask.like) h.ask.like.n = number(to, 'n'); else if (k === 'logic') { h.ask.logic = to as 'all'; if (to !== 'some') h.ask.need = 1 } else no('k', `This answer has no part ${JSON.stringify(k).slice(0, 40)}.`);
   return checked(S, h);
 }
 /** other rows for the same figures: as the one table, told by the display there was before where that holds it (free-said.ts) */
@@ -213,6 +213,10 @@ export async function menuOf(S: Screener, cat: Cat, h: Held, k: string, v: strin
   for (const r of x.rows) { const xs: Choice[] = []; for (const c of r.xs) if (c.on || await takes(r.k, c.to)) xs.push(c); let any = r.any; if (any && r.xs.length) { const own = r.xs.map(c => Number(/^\d+/.exec(c.t)?.[0])).filter(Number.isFinite), probe = own.length > 1 ? [...own.map(n => n + 1), 2].find(n => n > 0 && !own.includes(n)) : undefined, key = r.k.replace(/^p\./, 'x.'); if (probe === undefined || any.v === null && !await takes(key, probe)) any = undefined } if (xs.length > 1 || any) out.push({ ...r, xs, any }) }
   return { title: x.title, rows: out };
 }
+
+/* ---- the calculator ---- */
+/** what was changed in a question of the calculator, whose parts have their menus by themselves (measure.ts): part by part where they stand as they stood, else what went and what came */
+export const handOfParts = (a: readonly { k: string; text: string }[], b: readonly { k: string; text: string }[]): Hand[] => a.length === b.length && a.every((x, k) => x.k === b[k].k) ? a.flatMap((x, k) => x.text === b[k].text ? [] : [{ t: `${x.text} → ${b[k].text}` }]) : [...a.filter(x => !b.some(y => y.text === x.text)).map(x => ({ t: `${x.text} taken off` })), ...b.filter(y => !a.some(x => x.text === y.text)).map(y => ({ t: `${y.text} added` }))];
 
 /* ---- what was changed ---- */
 const textOf = (S: Screener, c: Cond, r: Row[]) => { const at = (k: string) => r.find(x => x.k === k)?.now, f = filterOf(S, c); return [bareName(c, indOf(S, c)), ...(f.kind === 'number' ? [at('op'), at('v')] : [])].filter(Boolean).join(' ') };

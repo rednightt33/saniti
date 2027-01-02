@@ -52,7 +52,7 @@ const PAST_DAYS = 4;
 /** which end first, of the months: any other word was read as the highest (ERRORS M1612) */
 const orderOf = (x: unknown): string => x === null || x === undefined ? 'highest' : inForm(x, { type: 'string', enum: ['highest', 'lowest'] }, 'order');
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
-const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
+const FILE = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8')), catalog = withPatterns(FILE), /* without the settings of what brokers paid until their card is approved (EXEC UD1175): `onPage` of payers.ts keeps such an answer from being opened there */ PAGE = pageCatalog(withPatterns(FILE, false));
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
 class Answered extends Error { readonly status: number; readonly body: Record<string, unknown>; readonly retryS?: number; constructor(status: number, body: Record<string, unknown>, retryS?: number) { super(String(body.message)); this.status = status; this.body = body; this.retryS = retryS } }
 

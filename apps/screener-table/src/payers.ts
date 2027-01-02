@@ -92,6 +92,10 @@ export function asTabled(i: { id: string; made?: 1; p: readonly unknown[] }, c: 
   if (i.made || c.dates || c.x && Object.keys(c.x).length) return null; const qs = i.p as Setting[], inv = qs.find(q => q.k === INVESTOR)!; if (at(c, inv) !== 0) return null; const br = qs.find(q => q.k === BROKERS), top = qs.find(ranked)!, own: Record<string, number> = { [top.k]: top.d, ...c.p }, one = top.o.findIndex(o => o.b), code = CODE.test(c.br) ? c.br : '';
   if (br && at(c, br) !== 0) { if (!br.o[at(c, br)].b || !code || one < 0 || top.o[at(c, top)].t !== ALL_OF && !top.o[at(c, top)].b) return null; own[top.k] = one; own[br.k] = 0 } const o = top.o[own[top.k]]; return o.made || o.b && !code ? null : { p: own, br: o.b ? code : '' };
 }
+/** The same condition as the Screener page has it, for "Open in Screener" and "Save": `there` null where that page has no card for it, as long as it is not given these settings (its card waits for the user's word, EXEC UD1175). Nothing for any other indicator */
+export function onPage(i: { id: string; made?: 1; p: readonly unknown[] }, c: Of): { there?: { p: Record<string, number>; br: string } | null } {
+  if (!isPayer(i as unknown as Pick<Ind, 'p'>)) return {}; const t = asTabled(i, c); if (!t) return { there: null }; const { [BROKERS]: _, [INVESTOR]: _1, ...p } = t.p; return { there: { p, br: t.br } };
+}
 /** what the formula of it is given: the settings by the Terminal's names, how many candles, and since when */
 export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { params: Record<string, unknown>; mode: 'window' | 'since'; n: number } {
   const { of: _, clients: _1, window, anchor_sessions, scope, top, rank, ...rest } = settings(i, c), all = scope === 'selected' || scope === 'all' /* they are picked before it: all there is left is one of them */; return { params: { ...rest, ...(scope === undefined ? {} : all ? { scope: 'all' } : { scope, rank }), ...(all || top === undefined ? {} : { top }) }, mode: window === undefined ? 'since' : 'window', n: Number(window ?? anchor_sessions) };

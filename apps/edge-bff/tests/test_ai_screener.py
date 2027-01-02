@@ -357,6 +357,42 @@ def test_an_answer_of_the_calculator_is_kept_by_its_parts_and_worked_out_again(a
     assert call(app, 'POST', '/screen', {'ask': ASK, 'measure': parts}, app.h).json() == {'kind': 'measure'} and service.calls[-1]['body'] == {'ask': ASK, 'measure': parts}
 
 
+def test_an_answer_changed_by_hand_is_kept_as_it_stands_with_its_first_version(app, service, store):          # noqa: F811
+    """EXEC UD1174, gap 6: a chip changed without the model. Opened again it is the version that stands, with what was changed and the first one for Reset; put back by hand, nothing of it is left. Other answers of the conversation stay."""
+    service.answers['/v1/ask'] = screen(4, ('AAAA', 5))
+    for q in ('satu', 'dua'):
+        call(app, 'POST', '/ask', {**QUESTION, 'q': q, 'chat': CHAT}, app.h)
+    first, now = {'ask': ASK}, {**ASK, 'conds': [{**ASK['conds'][0], 'v': 50}]}
+    change, at = {'k': 'cond', 'v': 'c1', 'set': 'v', 'to': 50}, {'chat': CHAT, 'of': 'satu', 'later': ['dua']}
+    status, body, more = screen(9, ('BBBB', 7))
+    service.answers['/v1/ask/change'] = (status, {**body, 'ask': now, 'hand': [{'of': 'RSI', 't': 'below 30 → 50'}]}, more)
+    done = call(app, 'POST', '/change', {**first, 'first': first, 'change': change, 'at': at}, app.h)
+    assert done.status_code == 200 and done.json()['hand'][0]['of'] == 'RSI' and service.calls[-1]['body'] == {**first, 'first': first, 'change': change}, 'where it stands is the history\'s, the service is not told'
+    one, two = rows(store)[0]['turns']
+    assert (one['q'], one['ask'], one['n'], one['top'], one['hand'], one['under'], one['first']['ask'], one['first']['n']) == ('satu', now, 9, ['BBBB'], [{'of': 'RSI', 't': 'below 30 → 50'}], 1, ASK, 4)
+    assert two['ask'] == ASK and 'hand' not in two
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': now}, {'kind': 'screen', 'ask': ASK}]}, {})
+    a, b = (t['answer'] for t in app.get(f'{ai_screener.BASE}/history/{CHAT}').json()['turns'])
+    assert service.calls[-1]['body']['turns'][0]['ask'] == now and (a['hand'][0]['t'], a['first']['ask'], a['under']) == ('below 30 → 50', ASK, 1) and 'hand' not in b
+    # changed once more: the first version stays the first; put back, it is as it was
+    service.answers['/v1/ask/change'] = (status, {**body, 'ask': {**ASK, 'conds': []}, 'hand': [{'t': 'RSI below 30 taken off'}]}, more)
+    call(app, 'POST', '/change', {'ask': now, 'first': first, 'change': change, 'at': at}, app.h)
+    assert rows(store)[0]['turns'][0]['first']['ask'] == ASK
+    service.answers['/v1/ask/change'] = (status, {**body, 'ask': ASK, 'hand': []}, more)
+    call(app, 'POST', '/change', {**first, 'first': first, 'at': at}, app.h)
+    one = rows(store)[0]['turns'][0]
+    assert (one['ask'], one['n'], one['top']) == (ASK, 4, ['AAAA']) and not {'hand', 'first', 'under'} & set(one)
+    # a conversation that is not there, one of another owner or one that went on in another tab is left alone, and the answer comes all the same
+    before = rows(store)
+    for where in ({**at, 'chat': OTHER}, {**at, 'later': []}, {**at, 'of': 'x'}, {'chat': CHAT}, {**at, 'chat': '../x'}, 'x'):
+        service.answers['/v1/ask/change'] = (status, {**body, 'ask': now, 'hand': [{'t': 'x'}]}, more)
+        assert call(app, 'POST', '/change', {**first, 'first': first, 'change': change, 'at': where}, app.h).status_code == 200
+    assert rows(store) == before
+    service.answers['/v1/ask/parts'] = (200, {'title': 'RSI', 'rows': []}, {})
+    assert call(app, 'POST', '/parts', {'ask': ASK, 'part': {'k': 'cond', 'v': 'c1'}}, app.h).json()['title'] == 'RSI'
+    assert call(app, 'POST', '/change', first).status_code in (401, 403), 'a write needs the token of the page'
+
+
 def test_what_is_no_answer_and_what_has_no_conversation_is_not_kept(app, service, store):         # noqa: F811
     service.answers['/v1/ask'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Later.'}}, {})
     call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h)
