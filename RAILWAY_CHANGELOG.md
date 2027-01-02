@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-02 — Liquidation Levels for coins on the beta, and its Heatmap drawn another way (EXEC UD1178, ERRORS M2086 to M2089); `edge-bff` `a878c734` on `96ed50fec`, then `b20a823a` on `90e0c858c`
+
+- **The user's go:** "Deploy then jalankan 2 prompt terlampir lagi", to "Boleh saya pasang Liquidation Levels ke halaman beta?"; the two texts ask for a mandatory line that fails to be mended, installed again and measured again.
+- **`main` `311067957` to `96ed50fec`: `edge-bff` `a878c734`** (it was `add91ea0` on `4c4b09c7b`) SUCCESS 14:35 UTC. **`437e36c41` to `90e0c858c`: `b20a823a`** SUCCESS 15:17 UTC, in between two installs of other sessions. `/version` and `/ready` read back. An indicator of the lab, for the admin on the beta alone; the files everybody gets differ by two shared lines. No other service started, no migration, no variable; the live site untouched.
+- **Verified by criteria set before the install** (`verification/asset_door/liquidation_install/CRITERIA.md`, `RESULT.md` beside it).
+- **For another upload:** asset-indicator-worker lists DV22 as no figure for the AI traders; it runs as it did until somebody uploads it.
+- **Way back:** `edge-bff` of `437e36c41`, without the second step; `add91ea0` (`4c4b09c7b`), without the indicator and what came after.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the heads of the positions stand over their columns again (ERRORS M2090); `edge-bff` `f146da65` on `437e36c41`
 
 - **The user's go:** "ok", to "Mau saya perbaiki judul kolom di tab Positions itu dan memasangnya di beta?"

@@ -89884,6 +89884,36 @@
     "81f3529a5"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/UD1178",
+   "finding_id": "UD1178",
+   "title": "Liquidation Levels for coins: Zones, Profile, Heatmap",
+   "errors": [
+    "M2087",
+    "M2088",
+    "M2089"
+   ],
+   "finding": "Check what EXEC UD1178 says: a long stands at entry x (1 - 1/L) / 0.995, a short at entry x (1 + 1/L) / 1.005; every rise of open interest is one of each at the row's middle price, every fall takes the same part off all; a level ends at the candle that reaches it or when it is older than the days asked; what a candle shows does not depend on what came after it; the three views speak of the same levels; the legend's nearest zones are the nearest of those shown; nothing calls a size an amount of money.",
+   "fix_note": "EXEC UD1178",
+   "author_test": "By its author only: `tests/calc/liq_levels.test.ts`, `derivatives_check.mjs`, the pictures of the approved mock-up on the same rows, and after the install the lines of verification/asset_door/liquidation_install/CRITERIA.md (RESULT.md beside it), the live figures of five coins against a count written apart among them.",
+   "recheck_action": "On a liquid coin and a small one, 5 minutes to a month: count one zone by hand from open interest and the candles; change leverage, days and view; zoom and drag; a phone; a coin without futures; another coin and back. On a slow computer zoom the Heatmap at 30 days and four leverages: nothing is held up, and its rows are as fine as on a page opened anew once it stands still.",
+   "evidence": "EXEC.md UD1178",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Terminal: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "96ed50fec",
+    "90e0c858c"
+   ],
+   "from": "feature"
   }
  ]
 }
