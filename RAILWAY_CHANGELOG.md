@@ -4,6 +4,7 @@
 
 - **The user's go:** with a picture of the chart, "clean up yang gak aktif dari chart + disable claude 9 as well"; the plan approved on its screen.
 - **`main` `96ed50fec` to `644072a80`: `edge-bff` `6148a3a2`** (it was `a878c734`) SUCCESS, `/version` read back. No other service, no migration, no variable.
+- **claude-9 switched off** at 15:04:43 UTC: `POST /v1/pause` of `ai-trader-engine` by a job on orc-test-runner, as the page's own button does; no open position. Its scheduled task is off as well. Its row on the Setups table (`ai_163`) goes on.
 - **Verified by criteria set before the install** (`verification/ai_trader/active/CRITERIA.md`, `RESULT.md` beside it).
 - **Seen beside it, not of this change and not touched:** since `c968d2672` (EXEC UD1177) a rule `.wn{display:none}` of the whole page hides the head "Entered" of the Positions of the AI traders, whose class is `wn` too, and the heads stand one column off. `tests/look/check.mjs aifind` stops there, on `main` without this change as well.
 - **Way back:** `edge-bff` `a878c734`.

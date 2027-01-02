@@ -32663,7 +32663,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Uji AI memakai candle 5 menit yang sama dengan hitungan EDGE, jawaban yang jelas bila datanya belum ada, dan keterangan posisi bertumpuk (rencana disetujui 2 Jan; ERRORS M2076); dev: `asset-indicator-worker` `f99365c7`, `ai-gateway` `efa0317e`; diperiksa sesudah pasang menurut tujuh kriteria
 - [x] Refleksi AI untuk tiap trade yang selesai terlihat di halaman: sebab di daftar Closed, teksnya saat trade dibuka (user 2027-01-02: "Ok, bangun dan pasang di beta"); `ai-trader-engine` `b2f75aba` (dev), beta `2d618cef4`; diperiksa sesudah pasang menurut enam kriteria. Tiga trade (25, 28, 32) tidak punya: AI-nya dimatikan sebelum dipanggil lagi
 - [x] Grafik Return hanya menggambar AI yang aktif; yang dijeda tetap bila posisinya masih terbuka, bila dipilih, atau bila semuanya dijeda. Leaderboard tetap memuat semua (rencana disetujui user 2 Jan); beta `644072a80`
-- [ ] Claude 9 dimatikan: dijeda di EDGE dan jadwalnya mati (rencana yang sama); "Pantulan funding" di Setups tetap berjalan
+- [x] Claude 9 dimatikan 2 Jan pukul 22:04 WIB: dijeda di EDGE dan jadwalnya mati (rencana yang sama), tanpa posisi terbuka; "Pantulan funding" di Setups tetap berjalan. Yang aktif: Claude 2, 3, dan 8
 - [ ] Diukur, belum diputuskan user: tiga strategi yang berjalan tidak memenuhi syarat bila dihitung satu posisi (`short_crush_habis` RAY 68%, `short_menutup_lanjut_4h` BTC 65%, `pantulan4h_funding_negatif` HYPE 63%); bertumpuk ketiganya memenuhi
 - [ ] Ditunda user ("risk management ini kita put pending dulu"): batas total risiko 15% per AI, posisi minimal 0,5x, tiga metrik risiko
 
