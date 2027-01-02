@@ -148,7 +148,8 @@
     "#sc"
    ],
    "free_at": [
-    "#sc .zrs"
+    "#sc .zrs",
+    "tr[data-t] .cl-stk"
    ]
   },
   "leaderboard": {
@@ -322,7 +323,8 @@
     "#sc"
    ],
    "free_at": [
-    "#sc .zrs"
+    "#sc .zrs",
+    "tr[data-t] .cl-stk"
    ]
   },
   "leaderboard": {
