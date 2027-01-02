@@ -33380,3 +33380,28 @@ penting logo dan theme saja serta nama dibagian atas"; "yg paling parah adalah b
 - Mencoba beta di iPhone sungguhan (sentuhan di grafik, keyboard, jendela dari bawah).
 - Lanjut atau tidak dengan halaman yang belum dirombak (Screener, Alerts, Monitor, Backtest, admin).
 - Salinan sistem desain di claude.ai belum dibangun ulang (satu aturan sentuh berubah, M1877).
+
+---
+
+## EXEC-VISITOR-LIVE — popup Guest dan Free, dan sebelas halaman dengan nama tertutup, langsung ke live (rencana disetujui user 2027-01-02; go pemasangan user 2027-01-02: "Once sudah, langsung deploy saja. Kemudian apply. Prompt terlampir.")
+
+**Kata user.** 2026-12-28 sampai 2027-01-02, modul demi modul di prototipe klik (register UD1047). 2027-01-02: "pakai yang ini" (dua desain popup, `verification/paywall/final_1_guest_v11.html` dan `final_2_user_free_v11.html`); "ini langsung di pasang ke live"; "no 4 di isi
+coming soon saja semua". Jawaban atas tiga pertanyaan: isi yang naik "Popup & sensor saja"; "Semua sekaligus"; pendaftaran "Tetap ditutup dulu". Rencananya disetujui lewat layar rencana.
+
+**Pengecualian yang dicatat.** `live` biasanya mengambil seluruh isi beta (LIVE_PROMOTION.md). Kali ini user memilih hanya pekerjaan ini: commit-commitnya dibuat di atas `live` `f2f7c047d`, digabung ke `main`, lalu `live` maju ke commit itu. Pekerjaan beta lain tidak ikut naik.
+
+**Yang dibangun**
+- **Popup** (`static/edge-gate.js`): kotak di atas halaman yang diburamkan. Guest: masuk, lupa password, dan formulir daftar yang belum tampil selama pendaftaran ditutup. Free: Money Flow, lalu halaman `/plans` dengan "Coming soon". Halaman pesanan dan QR tidak dipasang.
+- **Halaman aslinya untuk Guest dan Free** (`app/visitor.py`, `visitor_views.py`, `closed.py`, `static/edge-visitor*.js`, `catalog/visitor_rules.json`): nama yang tertutup diganti kode acak di server dan tidak pernah dikirim; urutan daftar mengikuti kode itu. Yang boleh ditekan ada di berkas aturan.
+- **Terminal BBCA** (terminal-api `app/closed.py`, data set `broker_closed`): data broker dan peristiwa tanpa nama broker, tidak ada data sebelum 1 September 2025.
+- **Hak paket**: migrasi `20270103_010`, hanya menambah baris untuk paket tamu dan Free.
+- **Jalan kembali**: `EDGE_VISITOR_VIEW=old` pada `edge-bff-live`.
+
+**Beda dari prototipe, diberitahukan ke user**
+- EDGE algo (garis Absorbers) tidak ada di Terminal live, juga untuk Paid (tahap lab, UD721), jadi tidak tampil di sini.
+- Screener menampilkan tiga dari lima layar siap pakai: dua memakai indikator yang belum ada di live, juga untuk Paid.
+- Di Leaderboard nama saham memang dikirim, karena sebagian besar panelnya menampilkannya; panel yang tertutup ditutup oleh halaman.
+- Titik warna golongan broker tidak tampil di daftar pilihan broker Terminal, supaya golongan tidak memberi tahu nama.
+- Dua "feature" yang menunggu pemeriksaan pertama: `RECHECK.md`, baris `feature/EXEC-VISITOR-LIVE-*`.
+
+**Kriteria dan hasil:** `verification/visitor_live/CRITERIA.md` (ditulis sebelum pemasangan) dan `RESULT.md`.

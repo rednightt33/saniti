@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 344 item
+## Fitur baru menunggu cek pertama: 347 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -369,6 +369,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-card` | The card of what brokers paid on the Screener page, and a loaders answer opened and saved there | `a00bc31d8` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
+| Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE) | `feature/EXEC-VISITOR-LIVE-box` | The box of a visitor and of the Free plan over the blurred page | `c3931bf65` | branch |
+| Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE) | `feature/EXEC-VISITOR-LIVE-pages` | The eleven pages for a visitor and the Free plan, their closed names never sent | `53edfaad7`, `852d2688b`, `3e28c7a6a` | branch |
+| Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE) | `feature/EXEC-VISITOR-LIVE-terminal` | BBCA in the Terminal without a broker named and from 1 September 2025 on | `a5e2f8c3c`, `51ca696e0` | branch |
 
 ## Menunggu uji ulang: 2060 item
 
@@ -4682,9 +4685,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 344 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 347 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3281** |
+| **Total** | | **3284** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
