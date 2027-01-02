@@ -24,6 +24,7 @@ import { INDEX, type Bars } from './prices.ts';
 import { ON, Screener, type Cond } from './screen.ts';
 import { drawnAs } from './states.ts';
 import { LONG, codesOf, sumsOf } from './sums.ts';
+import { Wait, waiting } from './wait.ts';
 import type { Table } from './table.ts';
 
 export interface Block { t: Uint16Array; v: Float32Array; n: number; days: number }
@@ -127,7 +128,10 @@ export class Made {
     const m = all.length, width = (past as string) === ON ? SIDES : b?.width ?? 0, v = new Float32Array(m * width); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: width } : null) }) }
 }
 /** answers a question, making what it lacks: it is asked again for each series that was not there */
-export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> { for (let n = 0; ; n++) try { return await work() } catch (e) { if (!(e instanceof Later) || !S.made || n > 60) throw e; charge(A_SERIES); await S.made.make(e.key) } }
+export async function ready<T>(S: Screener, work: () => T | Promise<T>): Promise<T> {
+  /* pieces of the disk that are fetched and asked for again: a question needs a few rounds, and one that came to this many is worked out as it is, without waiting */ let rounds = 0;
+  for (let n = 0; ; n++) try { return await (rounds < 100 ? waiting(work) : work()) } catch (e) { if (e instanceof Wait) { rounds++; n--; await e.load(); continue } if (!(e instanceof Later) || !S.made || n > 60) throw e; charge(A_SERIES); await S.ownAhead(); await S.made.make(e.key) }
+}
 
 /** the indicators whose figures are sums of net buying: what else than prices is known of a past day */
 const summedUp = (cat: { indicators: Ind[] }): string[] => cat.indicators.filter(i => { const start = Object.fromEntries(i.p.map(q => [q.k, q.d])), who = i.p.find(q => q.k === 'who' || q.k === 'group'); return i.f.some(f => (who?.o ?? [null]).some((_, k) => sumsOf(i.id, f.k, Object.assign({}, ...i.p.map(q => q.o[q === who ? k : start[q.k]].s))))) }).map(i => i.id);

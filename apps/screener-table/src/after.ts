@@ -8,7 +8,7 @@
    exchange is not here, and its sector and indices are today's. The limits on value a day and price are read on each day as it was. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { everyBar, holdsOn, reader, type Bound, type OnDays } from './calc.ts';
-import { alone, boundTo, isPrice, pause, priceInput } from './history.ts';
+import { alone, boundTo, isPrice, pause, priceInput, ready } from './history.ts';
 import { INDEX } from './prices.ts';
 import { BY_ID, resolveParams } from '../../edge-bff/backtest/src/core/registry.ts';
 import { resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
@@ -55,7 +55,7 @@ async function test(S: Screener, a1: Ask, o: Over): Promise<After> {
   const lo0 = o.from ? B.dayAt(o.from) + +(D[B.dayAt(o.from)] !== o.from) : 0, hi = o.to ? B.dayAt(o.to) : D.length - 1; if (hi < lo0) no('from', `There is no trading day in that time: prices run from ${D[0]} to ${D.at(-1)}.`);
   // what is read of every bar: series of prices, and sums of net buying by the broker days
   const flat = a.conds.flatMap(c => c.with ? [c, c.with.c] : [c]), priced = flat.filter(c => !S.summed(c)), bound = new Map<string, Bound>(boundTo([...new Set(priced.map(c => S.keyOf(c)))], B, D.length - 1).map(b => [b.def.key, b])), rest = pause(), lost = priced.find(c => !bound.has(S.keyOf(c))); if (lost) no('conds', `${S.ind(lost.i).n} cannot be worked out over the years.`);
-  const idOf = (c: Cond) => JSON.stringify([c.i, c.f, c.p, c.br]), sums = new Map<string, ReturnType<Screener['sumsByDay']>>(); for (const c of flat) if (S.summed(c) && !sums.has(idOf(c))) { sums.set(idOf(c), S.sumsByDay(c)); await rest() }
+  const idOf = (c: Cond) => JSON.stringify([c.i, c.f, c.p, c.br]), sums = new Map<string, ReturnType<Screener['sumsByDay']>>(); for (const c of flat) if (S.summed(c) && !sums.has(idOf(c))) { sums.set(idOf(c), await ready(S, () => S.sumsByDay(c))); await rest() }
   // what is compared is of the same days: a sum of net buying is known from a day on, and neither a signal nor "any day" is of the years before it. On that first day it is not known whether it held already
   const sumsFrom = Math.max(-1, ...[...sums.values()].map(m => B.dayAt(m.first))), lo = Math.max(lo0, sumsFrom + 1); if (hi < lo) no(o.to ? 'to' : 'conds', `Net buying is known from ${D[sumsFrom]} here, for the broker data starts on ${S.flows!.first}. Take a later time, or a shorter window.`);
   const spread = held.map(() => [0, 0, 0, 0]), reached = held.map(() => [] as number[]), ways: Ended[] = [];

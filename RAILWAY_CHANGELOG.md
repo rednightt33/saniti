@@ -10,6 +10,19 @@
 - **Not touched:** `strategy-worker`, `ai-gateway`, `ai-trader-engine`, `alert-worker`, the locked engines, the live site, any variable. No other service deployed (52 read).
 - **Way back:** `asset-indicator-worker` `f99365c7`, `edge-bff` `1b9f6a55` (`419b0fd9d`); either alone works with the other's new one (Stats then says that the past is not counted, or cannot be read). The table may stay.
 
+
+## 2027-01-02 — The card of what brokers paid on the new Screener, its memory given back, and names of columns (EXEC UD1175 B, ERRORS M2077 to M2079); `screener-table-beta` `1d6e2359`, `edge-bff` `1b9f6a55`, both on `419b0fd9d`
+
+- **The user's go:** "Pasang ke beta", then the plan approved on its screen (criteria first, main merged, engine, page, measured without a model, stop and ask over a limit).
+- **Sync:** `origin/main` `486433c49` was merged and tested; nothing building or waiting; `live` `f2f7c047d`. The beta's page ran `2d618cef4` (`df357641`), another session's.
+- **Before the install** the same question was asked both ways, and PPGL stood in one list alone: ERRORS M2079, mended before anything was put there.
+- **1. `screener-table-beta` `1d6e2359`** (it was `33dbb514`), CLI upload of the tree of `419b0fd9d`, 11:18:52 UTC; its table made again at 11:20:40, 865 stocks kept and none worked out anew. **2. `main` to `419b0fd9d`: `edge-bff` `1b9f6a55`** SUCCESS 11:19:55 UTC, `/version` read back.
+- **Measured by criteria written before** (`verification/screener/new_screener/CRITERIA_UD1175.md`, `IMPACT_UD1175.md`; `RESULT_UD1175.md` has each line): every figure the same as before, both pages name the same stocks. **Two lines failed:** all days since January 2025 take 3.4 s against 3, and the memory. No paid question was asked. Found beside them, and older: ERRORS M2082 (the top brokers held everybody up for 18.6 s).
+  Their fixes are on the branch.
+- **Not touched:** `screener-table` `e5c18d9b` and the live site `f2f7c047d`, read back.
+- **Since 12:09 UTC the beta's page runs `2ef127356`** (`edge-bff` `77e50360`), the install of EXEC UD1177 by another session, whose entry it is.
+- **Way back:** `screener-table-beta` `33dbb514`, `edge-bff` `df357641` (`2d618cef4`).
+
 ## 2027-01-02 — EXEC-AI-TRADER, what each AI learned of a trade that ended stands on the page; `ai-trader-engine` `b2f75aba` and `edge-bff` `df357641`, both on `2d618cef4`
 
 - **The user's go:** "Ok, buatkan contoh gambarnya dulu", then "Ok, bangun dan pasang di beta", to the question that named the page of the beta and the small change of `ai-trader-engine`.

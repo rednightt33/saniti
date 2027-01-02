@@ -5,7 +5,7 @@
      a signal  "Hammer, 5 days"                             seen within the last n days
    It knows the catalog and the calls of api.ts, nothing else. */
 import { MENUS } from './menus.ts';
-import { apart } from '../../shared/load-apart.ts';
+import { OLD, apart, whenOld } from '../../shared/load-apart.ts';
 import type * as Press from './press.ts';
 import { equalColumns } from './columns.ts';
 import { esc, fmtValue, hue, nf, slug, type ValueFormat } from '../../screener/src/format.ts';
@@ -193,6 +193,7 @@ const wipe = (host: Element) => { drawn.delete(host); host.innerHTML = '' };
 const told = (e: unknown) => e instanceof Said ? e.message : 'Check your connection, then try again.';
 let toastT = 0, undoFn: (() => void) | null = null;
 function toast(t: string, undo?: () => void, label = 'Undo') { draw($('toast'), `<div class="toast" role="status"><span>${esc(t)}</span>${undo ? `<button type="button" data-a="undo">${label}</button>` : ''}</div>`); undoFn = undo ?? null; clearTimeout(toastT); toastT = window.setTimeout(() => wipe($('toast')), undo ? 6000 : 2600) }
+whenOld(() => toast(OLD, () => location.reload(), 'Reload'));
 
 /** the candles of the shorter timeframes have a day of their own, told when a screen uses them; the Radar's is in its menu, and here only when it is
     not the prices' (a filter chosen moves nothing: ERRORS M1241) */

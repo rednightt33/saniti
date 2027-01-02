@@ -38,15 +38,22 @@ const SUMMED = new Set([...Object.entries(TWIN).flat(), LOADERS]);
 type Num = number | null;
 /** the rows of candles a to e as the formulas read them, each broker's added up into one candle whose price is `close` */
 function asOne(r: Rows, at: Int32Array, a: number, e: number, close: Num, day: string): FlowContext {
-  const B = r.brokers.length, had = new Uint8Array(B), xs = new Float64Array(4 * B), ks: number[] = []; for (let k = 0; k < r.rows; k++) { const t = at[r.D[k]]; if (t < a || t > e) continue; const b = r.B[k], o = 4 * b; if (!had[b]) { had[b] = 1; ks.push(b) } xs[o] += r.BV[k]; xs[o + 1] += r.SV[k]; xs[o + 2] += r.BL[k]; xs[o + 3] += r.SL[k] }
-  ks.sort((x, y) => r.brokers[x] < r.brokers[y] ? -1 : 1); const n = ks.length, col = (c: number) => { const out = new Float64Array(n); for (let k = 0; k < n; k++) out[k] = xs[4 * ks[k] + c]; return out }, none = new Float64Array(n).fill(NaN);
-  return { rows: { n, N: 1, t: new Int32Array(n), b: Uint16Array.from(ks.keys()), inv: new Uint8Array(n), brd: new Uint8Array(n), bv: col(0), sv: col(1), bl: col(2), sl: col(3), bf: none, sf: none, brokers: ks.map(b => r.brokers[b]), has: new Uint8Array([1]) }, dates: [day], close: [close], before: null, volume: [null], insider: [], classification: {} } as unknown as FlowContext;
+  const B = r.brokers.length, had = new Uint8Array(B), xs = new Float64Array(4 * B); for (let k = 0; k < r.rows; k++) { const t = at[r.D[k]]; if (t < a || t > e) continue; const b = r.B[k], o = 4 * b; had[b] = 1; xs[o] += r.BV[k]; xs[o + 1] += r.SV[k]; xs[o + 2] += r.BL[k]; xs[o + 3] += r.SL[k] } return oneDay(r.brokers, had, xs, close, day);
+}
+/** the sums of some brokers (`had` 1, by their places: rupiah and lots bought and sold) as one candle of the formulas */
+function oneDay(brokers: readonly string[], had: Uint8Array, xs: Float64Array, close: Num, day: string): FlowContext {
+  // lots are whole shares; adding them up leaves a rest of some 1e-12, by which a broker that sold all it bought stood among the loaders (PEGE, ERRORS M2077)
+  for (let b = 0; b < had.length; b++) if (had[b]) for (const c of [2, 3]) xs[4 * b + c] = Math.round(xs[4 * b + c] * 1e5) / 1e5;
+  const ks = Array.from(had.keys()).filter(b => had[b]).sort((x, y) => brokers[x] < brokers[y] ? -1 : 1); const n = ks.length, col = (c: number) => { const out = new Float64Array(n); for (let k = 0; k < n; k++) out[k] = xs[4 * ks[k] + c]; return out }, none = new Float64Array(n).fill(NaN);
+  return { rows: { n, N: 1, t: new Int32Array(n), b: Uint16Array.from(ks.keys()), inv: new Uint8Array(n), brd: new Uint8Array(n), bv: col(0), sv: col(1), bl: col(2), sl: col(3), bf: none, sf: none, brokers: ks.map(b => brokers[b]), has: new Uint8Array([1]) }, dates: [day], close: [close], before: null, volume: [null], insider: [], classification: {} } as unknown as FlowContext;
 }
 /** the line of the brokers that bought the most lots on balance, over the context's one candle: what all of them paid over the shares they bought, as the Terminal's Loaders box reads a group (loadersView.ts combinedRow) */
 export function loadersLine(c: FlowContext, top: number): { line: Num; codes: string[] } {
   const T = loadersTable(c, { side: 'load', top, cost: 'avg', boards: ['Regular'], start: c.dates[0], end: c.dates[0] } as never), codes = T.rows.slice(0, T.nl).map(r => r.b), R = c.rows, own = new Set(codes); let V = 0, L = 0; for (let k = 0; k < R.n; k++) if (own.has(R.brokers[R.b[k]])) { V += R.bv[k]; L += R.bl[k] } return { line: L > 0 ? V / (100 * L) : null, codes };
 }
 const valueOf = (metric: string, c: FlowContext, params: Record<string, unknown>): Num[] => (computeFlow(metric, c, params as never) as Record<string, Num[]>).value ?? [], real = (x: unknown): Num => typeof x === 'number' && Number.isFinite(x) ? x : null;
+/** the figure of a stretch that is one candle, and who it is of */
+function ofOne(p: Paid, c: FlowContext, close: Num): { v: Num; codes: string[] } { if (p.metric !== LOADERS) return { v: real(valueOf(TWIN[p.metric] ?? p.metric, c, { ...p.params, window: 1 })[0]), codes: [] }; const { line, codes } = loadersLine(c, p.params.top as number); return { codes, v: p.as === 'names' ? codes.length : p.as === 'price' || line === null ? line : close === null ? null : 100 * (close / line - 1) } }
 /** a stock's figure on its newest candles, by their places among all its candles; `at`: the one it is told of */
 function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], steps: LotStep[] | undefined, open: readonly { ex: string }[] | undefined): { s: Num[]; at: number; codes?: string[] } | null {
   const end = T.length - 1, lo = T.findIndex(d => d >= r.dates[r.D[0]]), final = r.dates[r.D[r.rows - 1]]; let hi = end; while (hi >= 0 && T[hi] > final) hi--; if (lo < 0 || hi < lo) return null;
@@ -59,31 +66,39 @@ function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], ste
   let all: FlowContext | null = null, who: string[] = []; const context = () => all ??= { rows: brokerFlowRows(r, T.slice(lo, hi + 1)), dates: T.slice(lo, hi + 1), close: C.slice(lo, hi + 1), before: null, volume: new Array(hi - lo + 1).fill(null), insider: [], classification: {} } as unknown as FlowContext;
   /** what stood on candle e, counted from candle a, beside the price of candle `k` */
   const told = (a: number, e: number, k: number): Num => { if (a < first || !has[e] || !whole(a)) return null;
-    if (SUMMED.has(p.metric)) { const c = asOne(r, at, a, e, C[k], T[lo + e]); if (p.metric !== LOADERS) return real(valueOf(twin, c, { ...p.params, window: 1 })[0]); const { line, codes } = loadersLine(c, p.params.top as number); who = codes; return p.as === 'names' ? codes.length : p.as === 'price' || line === null ? line : C[k] === null ? null : 100 * (C[k]! / line - 1) }
+    if (SUMMED.has(p.metric)) { const x = ofOne(p, asOne(r, at, a, e, C[k], T[lo + e]), C[k]); who = x.codes; return x.v }
     const c = sliceContext(context(), a, e); return real(valueOf(p.metric, p.dates ? { ...c, close: c.close.map(() => C[k]) } : c, { ...p.params, ...(p.mode === 'window' ? { window: e - a + 1 } : { anchor: c.dates[0] }) })[e - a]) };
   if (p.dates) { s[end] = told(first, z, end); return { s, at: end, codes: who } }
   // the loaders' line is held against the price of every candle, those after the last broker day too; the others stand on their broker days, as the table's do
   if (p.as === 'names') { s[end] = told(z - W + 1, z, end); return { s, at: end, codes: who } }
-  if (p.metric === LOADERS) { for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k) } return { s, at: end, codes: who } }
+  // (who they are is told of the newest candle alone: the one before it, for a crossing, overwrote it where the prices end with the broker data, ERRORS M2085)
+  if (p.metric === LOADERS) { let codes: string[] = []; for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k); if (k === end) codes = s[k] === null ? [] : who } return { s, at: end, codes } }
   // over a window the formula gives every day at once
   const every = p.days > 1 && (p.mode === 'window' || p.metric in TWIN) ? valueOf(twin, context(), { ...p.params, window: W }) : null;
   for (let e = z; e >= 0 && e >= z - p.days; e--) s[lo + e] = every ? whole(Math.max(0, e - W + 1)) ? real(every[e]) : null : told(e - W + 1, e, lo + e); return { s, at: lo + z };
 }
 
+/** the place of the first day on or after one */ const firstFrom = (T: readonly string[], day: string): number => { let lo = 0, hi = T.length; while (lo < hi) { const m = lo + hi >> 1; if (T[m] < day) lo = m + 1; else hi = m } return lo };
 /** the prices of so many stocks are asked for together */ const ASKED = 64;
 /** The figure of every stock, the newest day first, as the table's blocks are; null where no stock has one. `bound`: of a line, the same figure with settings the catalog has: by it its crossings are told */
 export async function paidFigure(p: Paid, from: PaidFrom, bound: Bound | null, rest: () => Promise<void>): Promise<{ t: Uint16Array; v: Float32Array; n: number; days: number } | null> {
   const { deals: W, bars: B, names, to } = from, lines = p.metric === LOADERS && (p.dates || p.days === 1) ? from.lines : undefined, same = lines && JSON.stringify([{ ...p, as: 0 }, W.id, to]), ofLine = (x: Lines[number][1]): Float32Array => { const out = new Float32Array(p.as === 'names' ? MOST_TOP : 1).fill(NaN); if (p.as === 'names') x.codes.slice(0, MOST_TOP).forEach((b, j) => { out[j] = W.brokers.indexOf(b) }); else if (x.line !== null && (p.as === 'price' || x.close !== null)) out[0] = p.as === 'price' ? x.line : 100 * (x.close! / x.line - 1); return out },
     block = (all: [number, Float32Array][], wide: number) => { if (!all.length) return null; all.sort((a, b) => a[0] - b[0]); const n = all.length, v = new Float32Array(n * wide); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * n + q] = y })); return { t: Uint16Array.from(all, x => x[0]), v, n, days: wide } }, told = (xs: Lines) => block(xs.flatMap(([k, x]) => { const y = ofLine(x); return y.some(v => !Number.isNaN(v)) ? [[k, y] as [number, Float32Array]] : [] }), p.as === 'names' ? MOST_TOP : 1);
+  /** each stock's figure between two days by what each broker did in them all in all (deals.ts `totals`); of what is not told by that, by its rows */
+  const figures = async (q: Paid, use: (t: string, y: ReturnType<typeof figureOf>) => void): Promise<void> => {
+    if (!p.dates || !SUMMED.has(p.metric)) return W.each(want, whose, (t, r) => { const { T, C } = its.get(t)!; use(t, figureOf(q, r, T, C, from.steps[t], from.open[t])) }, rest);
+    await W.totals(want.map(w => w.t), p.dates.from, p.dates.to, whose, { days: (t, ds) => { const { T } = its.get(t)!; let on = 0, k = firstFrom(T, ds[0]); ds.forEach((d, j) => { while (k < T.length && T[k] < d) k++; if (T[k] === d) on |= 1 << j }); return on }, factor: (t, ds) => { const s = from.steps[t]; if (!s?.length) return 1; const f = lotFactor(s), x = f(ds[0]); return ds.every(d => f(d) === x) ? x : NaN } },
+      (t, x) => { const { T, C } = its.get(t)!, end = T.length - 1, s: Num[] = new Array(T.length).fill(null); if (from.open[t]?.some(y => y.ex > x.first && y.ex <= T[end])) return use(t, { s, at: end }); for (let k = 2; k < x.sums.length; k += 4) { x.sums[k] /= 100; x.sums[k + 1] /= 100 } const y = ofOne(q, oneDay(W.brokers, x.had, x.sums, C[end], x.last), C[end]); s[end] = y.v; use(t, { s, at: end, codes: y.codes }) }, rest);
+  };
   if (lines?.has(same!)) return told(lines.get(same!)!); const whose = whoseOf(p.of, W.brokers, from.classes), its = new Map<string, { k: number; T: string[]; C: number[] }>(), want: { t: string; from: string; to: string }[] = [], need = p.n + p.days + SPARE, day = p.dates ? Math.max(0, B.dayAt(p.dates.from)) : 0;
   for (let a = 0; a < names.length; a += ASKED) { await Promise.all(names.slice(a, a + ASKED).map(async (t, j) => { const k = a + j; let x = p.dates ? await B.newest(t, to, 0, day) : await B.newest(t, to, need); if (!x.T.length) return; if (p.dates) { its.set(t, { k, ...x }); want.push({ t, ...p.dates }); return }
     // as far back as its own candles say: a stock that missed days reads older ones
     let z = x.T.length - 1; while (z >= 0 && x.T[z] > W.last) z--; if (z < 0) return; if (z + 1 < need && x.T.length >= need) { x = await B.newest(t, to, need + x.T.length - 1 - z); z = x.T.length - 1; while (x.T[z] > W.last) z-- } its.set(t, { k, ...x }); want.push({ t, from: x.T[Math.max(0, z + 1 - need)], to: x.T[z] }) })); await rest() }
-  if (lines) { const its1: Lines = []; await W.each(want, whose, (t, r) => { const { k, T, C } = its.get(t)!, y = figureOf({ ...p, as: 'price' }, r, T, C, from.steps[t], from.open[t]); if (y) its1.push([k, { line: y.s[y.at], close: real(C[y.at]), codes: y.codes ?? [] }]) }, rest); if (lines.size >= 8) lines.delete(lines.keys().next().value!); lines.set(same!, its1); return told(its1) }
+  if (lines) { const its1: Lines = []; await figures({ ...p, as: 'price' }, (t, y) => { const { k, C } = its.get(t)!; if (y) its1.push([k, { line: y.s[y.at], close: real(C[y.at]), codes: y.codes ?? [] }]) }); if (lines.size >= 8) lines.delete(lines.keys().next().value!); lines.set(same!, its1); return told(its1) }
   const all: [number, Float32Array][] = [], wide = bound ? bound.width : p.as === 'names' ? MOST_TOP : p.days, at = new Map(W.brokers.map((b, k) => [b, k]));
-  await W.each(want, whose, (t, r) => { const { k, T, C } = its.get(t)!, y = figureOf(p, r, T, C, from.steps[t], from.open[t]); if (!y) return; const out = new Float32Array(wide).fill(NaN);
+  await figures(p, (t, y) => { const { k, T, C } = its.get(t)!; if (!y) return; const out = new Float32Array(wide).fill(NaN);
     if (p.as === 'names') { if (y.s[y.at] !== null) y.codes!.slice(0, wide).forEach((b, j) => { out[j] = at.get(b)! }) } else if (bound) { const q = reader({ bars: { ticker: t, dates: T, bars: { T, O: C, H: C, L: C, C, V: C } } /* a line is held against the close */, rows: () => undefined, flow: { first: null, last: null, classification: {} } } as never, () => undefined); compute(bound, q.t, (s: ResolvedSeries) => (s as { flowEntry?: unknown }).flowEntry ? y.s : q.full(s), y.at, out, 0) }
     else for (let d = 0; d < wide && y.at - d >= 0; d++) { const v = y.s[y.at - d]; if (v !== null) out[d] = v }
-    if (out.some(v => !Number.isNaN(v))) all.push([k, out]) }, rest);
+    if (out.some(v => !Number.isNaN(v))) all.push([k, out]) });
   return block(all, wide);
 }

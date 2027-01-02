@@ -13,7 +13,8 @@ import { BROKERS, INVESTOR, MOST_TOP, asTabled, choiceOf, formulaOf, isNames, is
 import { ANY_CANDLE, CANDLES, found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import { asWord, isWord, wordsAt } from './word-cells.ts';
 import type { Table } from './table.ts';
-import type { Flows, OwnDays, Range } from './flows.ts';
+import { NO_DAYS, type Flows, type OwnDays, type Range } from './flows.ts';
+import { Wait, canWait, together } from './wait.ts';
 import type { Made } from './history.ts';
 import type { Bars } from './prices.ts';
 import type { One } from './one.ts';
@@ -335,11 +336,17 @@ export class Screener {
     const xs = who.o.filter((_, k) => of({ ...p0, [who.k]: k })).map(o => o.t); return xs.length ? [`${i.id} ${i.n} (${xs.join(', ')})`] : [] })].join('; ') }
   /** a figure of the sums for every stock, between two days or over its last so many broker days, on each of the days asked (0 the newest), laid out as the table's own blocks are; a stock nobody traded in them has no percent */
   private spans(c: Cond, i: Ind, f: Filter, days: readonly number[]): { n: number; days: number; t: Uint16Array; v: Float32Array } | null {
-    if (c.i === CHANGED) { const B = this.bars, r = c.dates; if (!B || !r) return null; const names = this.rows.map(x => x.ticker), was = B.closes(B.dayAt(r.from) - 1, names), now = B.closes(B.dayAt(r.to), names); return { n: this.n, days: days.length, t: Uint16Array.from(names.keys()), v: Float32Array.from({ length: this.n * days.length }, (_, k) => (now[k % this.n] / was[k % this.n] - 1) * 100) } }
+    if (c.i === CHANGED) { const B = this.bars, r = c.dates; if (!B || !r) return null; const names = this.rows, was = this.closesAt(B, B.dayAt(r.from) - 1), now = this.closesAt(B, B.dayAt(r.to)); return { n: this.n, days: days.length, t: Uint16Array.from(names.keys()), v: Float32Array.from({ length: this.n * days.length }, (_, k) => (now[k % this.n] / was[k % this.n] - 1) * 100) } }
     const W = this.flows, s = this.sums(i, f, c.p); if (!W || !s) return null; const len = lengthOf(settingsIn(i, c)), at = W.stocks.flatMap((x, k) => { const t = this.place.get(x); return t === undefined ? [] : [[k, t]] }), n = at.length, v = new Float32Array(n * days.length).fill(NaN);
     const read = (rows: readonly string[], d: number) => c.dates ? W.sum(rows, c.dates) : W.over(rows, d, len, this.ownDays()); days.forEach((d, j) => { const net = read(s.rows(c.br), d), all = s.of ? read([s.of], d) : null; if (!net) return; at.forEach(([k], m) => { if (!all || all[k]) v[j * n + m] = all ? 100 * net[k] / all[k] : net[k] }) });
     return { n, days: days.length, t: Uint16Array.from(at, x => x[1]), v };
   }
+  /** every stock's last close on or before a market day; those of the last days that were asked for are held, 7 KB each */
+  private closesAt(B: Bars, k: number): Float64Array {
+    const key = `${B.id} ${k}`, had = this.closes1.get(key); if (had) return had; const names = this.rows.map(x => x.ticker), keep = (x: Float64Array) => { if (this.closes1.size >= 12) this.closes1.delete(this.closes1.keys().next().value!); this.closes1.set(key, x); return x };
+    if (canWait()) throw new Wait(async () => { keep(await B.closesLater(k, names)) }); return keep(B.closes(k, names));
+  }
+  private closes1 = new Map<string, Float64Array>();
   /** the newest `need` days of a figure, wherever it is kept; of one broker every stock first as if the broker had not traded it, then those it did */
   private blocks(c0: Cond, i: Ind, f: Filter, key: string, need: number) { const c = this.tabled(c0, i), bs = c ? this.blocks1(c, i, f, key, need) : [this.got(key, need)], open = this.pays(i.id) && this.lotsOpen; if (!open) return bs;
     // across a corporate action that is not decided yet no price paid is known: the table has one, of lots of before and after it together. By the days that are asked for, for every setting and as `untrue` reads them: a stock nobody bought before it stood in one list and not in the other
@@ -349,8 +356,13 @@ export class Screener {
   /** On which broker days the stocks that missed some were traded: those with a candle. "10 days" of such a stock are its own ten, by the table's figures and by the sums alike: MORA's foreign clients were told over ten days of the market
       beside all its clients over ten of its own, a part larger than the whole (ERRORS M1672). Before the prices are there the days are the market's */
   ownDays(): OwnDays {
-    const W = this.flows!, B = this.bars, id = `${W.id} ${B?.id}`; if (this.owned?.id === id) return this.owned.days; const first = B ? Math.max(0, B.dayAt(W.first)) : 0, last = B?.days.at(-1) ?? '', at = new Map((B?.days ?? []).map((d, k) => [d, k] as const));
-    const days = !B ? new Map() as OwnDays : W.own((t, D) => { if (!B.has(t)) return null; const c = B.since(t, first); return Uint8Array.from(D, d => { const k = at.get(d); return +(k === undefined ? d > last : Number.isFinite(c[k - first])) }) }); this.owned = { id, days }; return days;
+    const W = this.flows!, B = this.bars, id = `${W.id} ${B?.id}`; if (this.owned?.id === id) return this.owned.days; if (B && canWait()) throw new Wait(() => this.ownAhead()); return this.ownOf(id, t => B!.since(t, B ? Math.max(0, B.dayAt(W.first)) : 0));
+  }
+  /** the same, read while others are answered: a piece of each stock */
+  async ownAhead(): Promise<void> { const W = this.flows, B = this.bars; if (!W || !B) return; const id = `${W.id} ${B.id}`; if (this.owned?.id === id) return; const first = Math.max(0, B.dayAt(W.first)), ts = W.stocks.filter(t => B.has(t)), got = new Map<string, Float64Array>(); await together(ts.length, async k => { got.set(ts[k], await B.sinceLater(ts[k], first)) }); if (this.owned?.id !== id) this.ownOf(id, t => got.get(t)!) }
+  private ownOf(id: string, closes: (t: string) => Float64Array): OwnDays {
+    const W = this.flows!, B = this.bars; this.fewer.clear(); const first = B ? Math.max(0, B.dayAt(W.first)) : 0, last = B?.days.at(-1) ?? '', at = new Map((B?.days ?? []).map((d, k) => [d, k] as const));
+    const days = !B ? new Map() as OwnDays : W.own((t, D) => { if (!B.has(t)) return null; const c = closes(t); return Uint8Array.from(D, d => { const k = at.get(d); return +(k === undefined ? d > last : Number.isFinite(c[k - first])) }) }); this.owned = { id, days }; return days;
   }
   private owned?: { id: string; days: OwnDays };
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
@@ -595,7 +607,14 @@ export class Screener {
   breaks(k: number): string[] { return this.rows[k].remarks.filter((x: any) => x.code === 'PRICE_BREAK' && x.kind !== 'uncertain').map((x: any) => x.ex_date) }
   called(): { code: string; name: string }[] { return this.table.file.meta.lists ?? [] }
   /** rows of the broker sums between two broker days, by a stock's place in the table */
-  netOf(rows: readonly string[], r: Pick<Range, 'from' | 'to'>, /** the last so many days, each stock's own */ last = 0): Float64Array { const W = this.flows!, x = last ? W.over(rows, 0, last, this.ownDays())!.map(v => v || 0) : W.sum(rows, r), out = new Float64Array(this.n); W.stocks.forEach((t, k) => { const at = this.place.get(t); if (at !== undefined) out[at] = x[k] }); return out }
+  /** the same of several lists of rows over the same days, fetched together where they are not there yet: of each broker by itself. What it says is true of the stocks `ks` alone */
+  netsOf(lists: readonly (readonly string[])[], r: Pick<Range, 'from' | 'to'>, last: number, ks: readonly number[]): Float64Array[] {
+    const W = this.flows!, own = last ? this.ownOfThese(ks) : NO_DAYS, at = last ? W.ending(0, last) ?? r : r, miss = lists.filter(x => !W.there(x, at, 0, last, own)); if (miss.length > 1 && canWait()) throw new Wait(() => W.ahead(miss, at, 0, last, own)); return lists.map(x => this.netOf(x, r, last, own));
+  }
+  /** the own days of some stocks alone: those of all the others are read for nothing */
+  private ownOfThese(ks: readonly number[]): OwnDays { const all = this.ownDays(); if (ks.length === this.n || !all.size) return all; const want = new Set(ks), W = this.flows!, its = [...all].filter(([s]) => want.has(this.place.get(W.stocks[s]) ?? -1)), key = its.map(x => x[0]).join(); let had = this.fewer.get(key); if (!had) { if (this.fewer.size >= 50) this.fewer.clear(); this.fewer.set(key, had = new Map(its)) } return had }
+  private fewer = new Map<string, OwnDays>();
+  netOf(rows: readonly string[], r: Pick<Range, 'from' | 'to'>, /** the last so many days, each stock's own */ last = 0, own?: OwnDays): Float64Array { const W = this.flows!, x = last ? W.over(rows, 0, last, own ?? this.ownDays())!.map(v => v || 0) : W.sum(rows, r), out = new Float64Array(this.n); W.stocks.forEach((t, k) => { const at = this.place.get(t); if (at !== undefined) out[at] = x[k] }); return out }
   /** The stocks that match, then those one condition short, with the columns asked for beside them. */
   screen(a: Ask): Answer { const out = this.matched(a), cs = figuresOf(a); if (cs.length) this.fillCols(a, cs, [...out.rows, ...(out.like?.row ? [out.like.row] : [])]); return out }
   /** the figures of the columns in the cells of some rows: a dash where a stock has none, or where it would be untrue in a list that leaves such stocks out (`aside`) */
