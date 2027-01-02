@@ -119,7 +119,7 @@ export class Screener {
   /** every daily bar since 2018 (prices.ts); null until they are there */
   bars: Bars | null = null;
   /** the series worked out when they are asked for (history.ts): longer candles, and all there is of a past day */
-  get made(): Made | null { return this.maker } set made(m: Made | null) { this.maker = m; if (m) m.paid = () => this.deals && this.bars ? { deals: this.deals, classes: this.classes(), steps: this.table.file.meta.lot_steps ?? {}, open: this.table.file.meta.held_open ?? {} } : null; if (m) m.net = () => this.flows ? { flows: this.flows, own: this.ownDays(), classes: this.classes(), place: t => this.place.get(t) } : null } private maker: Made | null = null;
+  get made(): Made | null { return this.maker } set made(m: Made | null) { this.maker = m; if (m) m.paid = () => this.deals && this.bars ? { deals: this.deals, classes: this.classes(), steps: this.table.file.meta.lot_steps ?? {}, open: this.lotsOpen ?? {} } : null; if (m) m.net = () => this.flows ? { flows: this.flows, own: this.ownDays(), classes: this.classes(), place: t => this.place.get(t) } : null } private maker: Made | null = null;
   /** a stock's own files: its candles shorter than a day, what each broker traded (one.ts); null: they are not to be had here */
   one: One | null = null;
   /** the past day this Screener stands on (history.ts `onDay`); null: the newest one */
@@ -153,7 +153,7 @@ export class Screener {
   private untrue(cs: readonly Cond[]): (k: number) => Aside | null {
     const M = this.table.file.meta, now = M.price as string, all = cs.flatMap(c => c.with ? [c, c.with.c] : [c]), live = all.some(c => !c.dates), t0 = Date.parse(now), back = (n: number) => Number.isNaN(t0) ? '' : new Date(t0 - n * 864e5).toISOString().slice(0, 10);
     const over = all.flatMap((c): [string, string][] => { const i = this.inds.get(c.i)!; if (byBrokers(i, c.f) || M.kinds?.market?.includes(c.i)) return []; if (c.dates) return [[c.dates.from, c.dates.to]]; if (i.g === 'Price & size') return [[now, now]]; const n = c.i === CHANGED ? Number(i.p[0].o[c.p[i.p[0].k]].t) : NaN; const B = this.bars; return [[c.tf in LONG ? '' : n && B && c.tf === DAY ? B.days[Math.max(0, B.dayAt(now) - n + 1)] : back(n ? Math.ceil(n * 1.5) + 4 : 365), now]] });
-    const paid = all.filter(c => this.pays(c.i)), open = this.table.file.meta.held_open as Record<string, { ex: string }[]> | undefined, since = paid.length && open ? paid.map(c => this.paidSince(c)).sort()[0] : null;
+    const paid = all.filter(c => this.pays(c.i)), open = this.lotsOpen, since = paid.length && open ? paid.map(c => this.paidSince(c)).sort()[0] : null;
     return k => { const r = this.rows[k]; if (live && r.stale) return { t: r.ticker, why: 'trade', day: r.last_bar }; const x = over.length ? r.remarks.find((y: any) => y.code === 'PRICE_BREAK' && y.kind !== 'uncertain' && over.some(([a, z]) => y.ex_date >= a && y.ex_date <= z)) : undefined; if (x) return { t: r.ticker, why: 'price', day: x.ex_date }; const y = since && open![r.ticker]?.find(y => y.ex > since && y.ex <= now); return y ? { t: r.ticker, why: 'lots', day: y.ex } : null };
   }
   /** a figure no stock has at all is refused with the reason, never answered with "no stock matches": too few days before a past day, too few weeks or months for the length asked, data that has not come */
@@ -341,7 +341,7 @@ export class Screener {
     return { n, days: days.length, t: Uint16Array.from(at, x => x[1]), v };
   }
   /** the newest `need` days of a figure, wherever it is kept; of one broker every stock first as if the broker had not traded it, then those it did */
-  private blocks(c0: Cond, i: Ind, f: Filter, key: string, need: number) { const c = this.tabled(c0, i); if (!c) return [this.got(key, need)]; const bs = this.blocks1(c, i, f, key, need), open = this.pays(i.id) && this.table.file.meta.held_open as Record<string, { ex: string }[]> | undefined; if (!open) return bs;
+  private blocks(c0: Cond, i: Ind, f: Filter, key: string, need: number) { const c = this.tabled(c0, i); if (!c) return [this.got(key, need)]; const bs = this.blocks1(c, i, f, key, need), open = this.pays(i.id) && this.lotsOpen; if (!open) return bs;
     // across a corporate action that is not decided yet no price paid is known: the table has one, of lots of before and after it together
     const since = this.paidSince(c), now = this.table.file.meta.price as string, odd = new Set(Object.entries(open).flatMap(([t, xs]) => xs.some(x => x.ex > since && x.ex <= now) ? [this.place.get(t)] : [])); if (odd.size) for (const b of bs) if (b) for (let k = 0; k < b.v.length; k++) if (odd.has(b.t[k % b.n])) b.v[k] = NaN; return bs }
   private blocks1(c: Cond, i: Ind, f: Filter, key: string, need: number) { return this.bySums(c) ? [this.spans(c, i, f, Array.from({ length: need }, (_, d) => d))] : c.br ? [this.got(brokerKey(key, NOBODY), need), this.got(brokerKey(key, c.br), need)] : [this.got(key, need)] }
@@ -356,6 +356,7 @@ export class Screener {
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
   /** for the figures of every day (after.ts): an indicator, the series a condition reads, and whether that is a sum of net buying */
   ind(id: string): Ind { return this.inds.get(id)! }
+  indicators(): Ind[] { return [...this.inds.values()] }
   /** the series of a figure as it is on the day's candles, and the class of each broker */
   baseKey(c: Cond): string { const i = this.inds.get(c.i)!; return this.key({ ...c, tf: DAY }, i, i.f.find(x => x.k === c.f)!) }
   classes(): Record<string, string> { return this.classed ??= Object.fromEntries(((this.table.file.meta as any).brokers ?? []).flatMap((b: any) => b.cls ? [[b.code, b.cls]] : [])) } private classed?: Record<string, string>;
@@ -404,6 +405,8 @@ export class Screener {
     const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!; if (this.tabled(c, i)) return null; const of = whose(i, c); if (!of) return null; const line = f.kind === 'line';
     return { metric: i.id, ...formulaOf(i, c), ...(c.dates ? { dates: { from: c.dates.from, to: c.dates.to } } : {}), of, days: !c.dates && (need > 1 || line && (c.op[0] === 'x' || (c.w ?? 1) > 1 || !!c.ago)) ? DAYS_KEPT : 1, as: line ? 'line' : isNames(f) ? 'names' : isPrice(f) ? 'price' : 'number' };
   }
+  /** the actions of each stock whose lots are not decided yet, or of which the publisher decided nothing (build.ts) */
+  private get lotsOpen(): Record<string, { ex: string }[]> | undefined { const m = this.table.file.meta as { lots_open?: Record<string, string[]>; held_open?: Record<string, { ex: string }[]> }; return m.lots_open ? this.open1 ??= Object.fromEntries(Object.entries(m.lots_open).map(([t, xs]) => [t, xs.map(ex => ({ ex }))])) : m.held_open } private open1?: Record<string, { ex: string }[]>;
   /** the brokers a figure of what was paid is of, by their codes, of each stock by its place, the largest first */
   paidBy(c: Cond): (k: number) => string[] { const i = this.inds.get(c.i)!, b = this.got(this.key(c, i, i.f.find(x => x.k === c.f)!), MOST_TOP), at = new Map(Array.from(b?.t ?? [], (k, j) => [k, j])), codes = this.deals?.brokers ?? []; return k => { const j = at.get(k); return j === undefined ? [] : Array.from({ length: b!.days }, (_, d) => b!.v[d * b!.n + j]).flatMap(x => Number.isNaN(x) ? [] : [codes[x]]) } }
   private key(c: Cond, i: Ind, f: Filter, need = 1): string { const paid = this.paidOf(c, need); if (paid) { const base = f.kind === 'line' ? seriesKey(this.own1.get(i.id)!, { f: f.k, p: Object.fromEntries(i.p.map(q => [q.k, 0])) }) : ''; return this.made?.pay(`${i.id}.${f.k}`, paid, this.same[base] ?? base) ?? '' } return this.key1(this.tabled(c, i) ?? c, i, f) }

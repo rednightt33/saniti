@@ -21,7 +21,7 @@ export interface Paid {
   /** the brokers and clients that are counted: "AK", "AK:F", "@Institutional-heavy:D", "*:F" of every broker its foreign clients; none: all of them (payers.ts `whose`) */ of: string[];
   /** on how many of its newest days it is told */ days: number;
   /** what is told of it: the formula's own number (a percent), the price itself, or how far the last price is from it as a line (calc.ts compute) */ as: 'number' | 'price' | 'line' | /** who they are, by their places among the brokers, the largest first */ 'names' }
-export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string; type: string }[]> }
+export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string }[]> }
 
 /** which sides of each broker are counted, by its place: 1 domestic, 2 foreign */
 export function whoseOf(of: readonly string[], brokers: readonly string[], classes: Record<string, string>): Uint8Array {

@@ -7,7 +7,7 @@ import type { Filter, Ind } from './keys.ts';
 /** a type of broker: the word a list of brokers has it by, its name in the publication, and what a person reads (the user's "insti" and "individual"; EDGE's page of brokers calls the second Retail) */
 export const TYPES = { inst: ['Institutional-heavy', 'Institutions'], retail: ['Retail-heavy', 'Individual'], mixed: ['Mixed', 'Mixed'], niche: ['Niche', 'Niche'] } as const; type TypeId = keyof typeof TYPES;
 export const BROKERS = 'brokers', INVESTOR = 'investor', EVERYONE = '*', /** the most largest ones of a figure, and the most brokers or types named for it */ MOST_TOP = 10, MOST_NAMED = 10, LOADERS = 'FL51';
-type Choice = { t: string; s: Record<string, unknown>; b?: 1; /** in no table: worked out when it is asked for */ made?: 1; /** said another way now, and still read where a screen was saved with it */ old?: 1 };
+export type Choice = { t: string; s: Record<string, unknown>; b?: 1; /** in no table: worked out when it is asked for */ made?: 1; /** said another way now, and still read where a screen was saved with it */ old?: 1 };
 export type Setting = { k: string; l: string; d: number; o: Choice[]; sum?: 1; /** any whole number in place of this one of its choices, from and to (to: as many days as there are) */ any?: [name: string, from: number, to: number] };
 /** the setting of whose price it is, of the largest buyers or sellers */
 const ranked = (q: Setting): boolean => q.o.some(o => typeof o.s.top === 'number'), spanned = (q: Setting): string | null => ['window', 'anchor_sessions'].find(k => q.o.every(o => typeof o.s[k] === 'number')) ?? null;
@@ -77,18 +77,20 @@ export const listT = (br: string): string => entriesOf(br).map(x => `${x.type ? 
 export const choiceOf = (q: Setting, br: string): number => q.o.findIndex(o => Array.isArray(o.s.of) && (o.s.of as string[]).slice().sort().join('+') === br.split('+').sort().join('+'));
 
 /* ---- what a condition asks for ---- */
+/** the choice of a setting; one that is not named, as in a request kept from before the setting was there, is the usual one */
+const at = (c: { p: Record<string, number> }, q: { k: string; d: number }): number => c.p[q.k] ?? q.d;
 /** the settings of a condition as the formulas are given them, with the numbers of its own in their places */
-const settings = (i: { p: readonly unknown[] }, c: { p: Record<string, number>; x?: Record<string, number> }): Record<string, unknown> => Object.assign({}, ...(i.p as Setting[]).map(q => { const s = q.o[c.p[q.k]].s, n = c.x?.[q.k]; return n === undefined || !q.any ? s : { ...s, [q.any[0]]: n } }));
+const settings = (i: { p: readonly unknown[] }, c: { p: Record<string, number>; x?: Record<string, number> }): Record<string, unknown> => Object.assign({}, ...(i.p as Setting[]).map(q => { const s = q.o[at(c, q)].s, n = c.x?.[q.k]; return n === undefined || !q.any ? s : { ...s, [q.any[0]]: n } }));
 interface Of { p: Record<string, number>; x?: Record<string, number>; br: string; dates?: { from: string; to: string } }
 /** the brokers and clients that are counted, each by its name or its type: "AK:F", "@Institutional-heavy"; "*:F": of every broker its foreign clients; none: everybody. Null where a broker's own clients and the investors asked for are two different ones */
 export function whose(i: { p: readonly unknown[] }, c: Of): string[] | null {
-  const s = settings(i, c), named = (i.p as Setting[]).some(q => q.o[c.p[q.k]].b), xs = named ? entriesOf(c.br) : entriesOf(((s.of as string[] | undefined) ?? []).join('+')), side = (s.clients as string | undefined) ?? '', out: string[] = [];
+  const s = settings(i, c), named = (i.p as Setting[]).some(q => q.o[at(c, q)].b), xs = named ? entriesOf(c.br) : entriesOf(((s.of as string[] | undefined) ?? []).join('+')), side = (s.clients as string | undefined) ?? '', out: string[] = [];
   for (const x of xs) { if (x.side && side && x.side !== side) return null; const w = x.side || side; out.push(`${x.type ? `@${TYPES[x.type][0]}` : x.name}${w ? `:${w}` : ''}`) } return out.length ? out : side ? [`${EVERYONE}:${side}`] : [];
 }
 /** the same condition as the nightly table has it, by its first settings alone; null where that holds no such figure: whose trades, how many, how long or which days are its own */
 export function asTabled(i: { id: string; made?: 1; p: readonly unknown[] }, c: Of): { p: Record<string, number>; br: string } | null {
-  if (i.made || c.dates || c.x && Object.keys(c.x).length) return null; const qs = i.p as Setting[], inv = qs.find(q => q.k === INVESTOR)!; if (c.p[inv.k] !== 0) return null; const br = qs.find(q => q.k === BROKERS), top = qs.find(ranked)!, own = { ...c.p }, one = top.o.findIndex(o => o.b), code = CODE.test(c.br) ? c.br : '';
-  if (br && c.p[br.k] !== 0) { if (!br.o[c.p[br.k]].b || !code || one < 0 || top.o[c.p[top.k]].t !== ALL_OF && !top.o[c.p[top.k]].b) return null; own[top.k] = one; own[br.k] = 0 } const o = top.o[own[top.k]]; return o.made || o.b && !code ? null : { p: own, br: o.b ? code : '' };
+  if (i.made || c.dates || c.x && Object.keys(c.x).length) return null; const qs = i.p as Setting[], inv = qs.find(q => q.k === INVESTOR)!; if (at(c, inv) !== 0) return null; const br = qs.find(q => q.k === BROKERS), top = qs.find(ranked)!, own: Record<string, number> = { [top.k]: top.d, ...c.p }, one = top.o.findIndex(o => o.b), code = CODE.test(c.br) ? c.br : '';
+  if (br && at(c, br) !== 0) { if (!br.o[at(c, br)].b || !code || one < 0 || top.o[at(c, top)].t !== ALL_OF && !top.o[at(c, top)].b) return null; own[top.k] = one; own[br.k] = 0 } const o = top.o[own[top.k]]; return o.made || o.b && !code ? null : { p: own, br: o.b ? code : '' };
 }
 /** what the formula of it is given: the settings by the Terminal's names, how many candles, and since when */
 export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { params: Record<string, unknown>; mode: 'window' | 'since'; n: number } {
@@ -122,7 +124,7 @@ export function readPayer(i: { n: string; p: readonly unknown[] }, set: readonly
   return { p: Object.fromEntries(qs.map(q => [q.k, p[q.k] ?? q.d])), ...(Object.keys(x).length ? { x } : {}), br, ...(since ? { since } : {}) };
 }
 /** the same settings told to the model, those that are not the usual ones */
-export const tellPayer = (i: { p: readonly unknown[] }, c: Of): string[] => (i.p as Setting[]).flatMap(q => { const n = c.p[q.k], x = c.x?.[q.k]; return q.k === BROKERS && q.o[n].b ? [`${q.k}=${listT(c.br)}`] : c.dates && q.any && q.any[0] !== 'top' ? [] : x !== undefined ? [`${q.k}=${wordAs(q, n, x)}`] : n !== q.d ? [`${q.k}=${q.o[n].b ? ALL_OF : q.o[n].t}`] : [] });
+export const tellPayer = (i: { p: readonly unknown[] }, c: Of): string[] => (i.p as Setting[]).flatMap(q => { const n = at(c, q), x = c.x?.[q.k]; return q.k === BROKERS && q.o[n].b ? [`${q.k}=${listT(c.br)}`] : c.dates && q.any && q.any[0] !== 'top' ? [] : x !== undefined ? [`${q.k}=${wordAs(q, n, x)}`] : n !== q.d ? [`${q.k}=${q.o[n].b ? ALL_OF : q.o[n].t}`] : [] });
 /** a line of the dictionary names only what it has of its own, and the head of their part says the rest for all of them */
 export const ofItself = (q: Setting): boolean => !(q.sum && (q.k === BROKERS || q.k === INVESTOR));
 export const PAYERS_SAY = `in set: "who=Top 6 buyers" (1 to ${MOST_TOP}, or "${ALL_OF}"); "window=13 days" or since, any number, or dates against the price now; "brokers=Institutions" (Individual, Mixed, Niche, joined by +, or "AK foreign + BK domestic"); "investor=Foreign"`;
