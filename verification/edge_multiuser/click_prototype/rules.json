@@ -100,6 +100,31 @@
    "box": "Sign in to open Corporate Actions",
    "box_at": [
     "body"
+   ],
+   "after": true,
+   "yet_at": [
+    ".veil",
+    "[data-act=terminal]",
+    "#pv .cl-nm"
+   ],
+   "free_at": [
+    "#types",
+    "#scope",
+    "#stseg",
+    "#range",
+    "#cpop",
+    "input",
+    "[data-clear]",
+    "#snote",
+    "#thr",
+    "#more",
+    "[data-act=reset]",
+    ".rsz",
+    "[data-hist]",
+    "[data-act=pvfold]",
+    "#pvRail",
+    "#sortSel",
+    "#sortDir"
    ]
   },
   "broker_pnl": {
@@ -244,6 +269,31 @@
    "box": "Sign in to open Corporate Actions",
    "box_at": [
     "body"
+   ],
+   "after": true,
+   "yet_at": [
+    ".veil",
+    "[data-act=terminal]",
+    "#pv .cl-nm"
+   ],
+   "free_at": [
+    "#types",
+    "#scope",
+    "#stseg",
+    "#range",
+    "#cpop",
+    "input",
+    "[data-clear]",
+    "#snote",
+    "#thr",
+    "#more",
+    "[data-act=reset]",
+    ".rsz",
+    "[data-hist]",
+    "[data-act=pvfold]",
+    "#pvRail",
+    "#sortSel",
+    "#sortDir"
    ]
   },
   "broker_pnl": {
