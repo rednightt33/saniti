@@ -10,6 +10,18 @@
 - **Not touched:** asset-indicator-worker (one test joined), edge-bff-live, the Terminal, the texts of the AIs.
 - **Way back:** `ai-gateway` `af41f0c3`; the page of `c215c8efc`.
 
+## 2027-01-02 — Aggressive buying against selling in four views, for shares and coins (EXEC UD1172); `screener-table-beta` `f202b2e3`, `edge-bff` `2ad2c1e8` and `alert-worker` `c31241f3`, all on `c215c8efc`
+
+- **The user's go:** "Ok", to "Boleh saya pasang empat tampilan ini ke beta: halaman beta, mesin Screener beta, dan mesin alert?", asked with what each of them is, that the alert engine is one for both sites and that the live site stays as it is.
+- **Sync:** `main` `98a468815` was in the branch, nothing building or waiting, `live` `f2f7c047d`.
+- **1. `screener-table-beta` `f202b2e3`** (CLI upload of the tree of `c215c8efc`; it was `38061860`), SUCCESS, listening 01:09 UTC with the table it had: the name of the old figures is the same (`b0de7e8005e44b1d`), only the group of the Terminal's own indicators was worked out again.
+- **2. `main` `98a468815` to `c215c8efc`: `edge-bff` `2ad2c1e8`** (it was `798050e5` on `7204f39ce`) SUCCESS, `/version` read back, `/ready` 200.
+- **3. `alert-worker` `c31241f3`** (it was `bd71bfd2`), pinned to `c215c8efc`, SUCCESS 01:45 UTC: one alert of the beta and none of the live site, all read.
+- **Read back:** the connector's answer for FL905 over 5 days on 2026-12-23, 16 stocks bought and 6 sold outside their normal range, is stock for stock and figure for figure the list a query of the database gave by itself before the deploy.
+- **At 01:45 UTC another session's push moved the beta on:** `edge-bff` `09a679ac` on `93bef2795` (the page of who holds a strategy, EXEC-AI-TRADER), SUCCESS, `/version` read back; it holds `c215c8efc`.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, `asset-indicator-worker` (its list leaves the new views out from its next upload; the one that runs reads the coins as before), the database: no migration, no variable.
+- **Way back:** `screener-table-beta` `38061860`, `edge-bff` `798050e5`, `alert-worker` pinned to `167747398`.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the AIs test by EDGE's own measure, and a strategy its AI holds back says so with what it would have made (ERRORS M2064); `ai-gateway` `af41f0c3` on `bc8a47870`, `ai-trader-engine` `efcb5bdf` on `5fefc38ea`, `edge-bff` `798050e5` on `7204f39ce`
 
 - **The user's go:** the plan approved on its screen ("/plan ok gas"), from "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai strategi tersebut pass atau tidak" and "AI menahan, tapi harus ada 2 hitungan ... harus di-remark bahwa strategi ini di hold oleh AI atau tidak". Times below in UTC, 1 January.
