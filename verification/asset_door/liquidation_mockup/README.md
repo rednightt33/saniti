@@ -1,6 +1,6 @@
-# Liquidation Levels: the mock-up and what was measured before it (EXEC UD1177, 2027-01-02)
+# Liquidation Levels: the mock-up and what was measured before it (EXEC UD1178, 2027-01-02)
 
-Where the exchange would close longs and shorts, for a coin. A copy of the Terminal's own source with one indicator added (`terminal.patch`: `liq.ts` the formula, `liqPaint.ts` the drawing, `liqDef.ts` the settings), opened with real rows of HYPE and BTC
+Where the exchange would close longs and shorts, for a coin. A copy of the Terminal's own source with one indicator added (`terminal.patch`: `liq.ts` the formula, `liqPaint.ts` the drawing, `liqDef.ts` the settings; `registry_entry.json` its entry), opened with real rows of HYPE and BTC
 (Binance's files, 10 June to 26 December 2026). Nothing of it runs anywhere. The rows and the pictures are market data and stay out of Git; the paths name the session's scratch folder.
 
 **The formula.** Every rise of open interest is one long and one short at that row's middle price; every fall takes the same part off all that is open. With leverage L and a margin of 0.5 %: a long goes at entry x (1 - 1/L) / 0.995, a short at
