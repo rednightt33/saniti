@@ -89774,7 +89774,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89801,7 +89801,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89828,7 +89828,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
