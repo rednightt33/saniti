@@ -34,7 +34,7 @@ export function said(i: number, raw: any, p: any): string {
   return `${head} · <b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buying' : 'Selling'} absorbed</b>: net ${up ? 'HAKA' : 'HAKI'} ${rp(raw.net[i])}, price ${pct(raw.ret[i])}, usually ${pct(raw.usual[i])}${who ? ` · ${up ? 'sold' : 'bought'} by ${who}` : ''}`;
 }
 
-flowLab.entries = ROWS as any[];
+flowLab.entries = (ROWS as any[]).filter(r => !r.of);      // `of`: a reading of another indicator, for the Screener alone (net.ts: a view of FL58 here)
 flowLab.line = id => id === ID ? 'Tanda bahwa pembeli atau penjual mulai habis sesudah harga bergerak jauh.' : '';
 flowLab.def = (r, base) => {
   if (r.id !== ID) return null; const reason = base.note, signs = (p: any) => p.show === 'signs', { meaning, ...rest } = base; void meaning;

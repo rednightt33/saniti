@@ -63,6 +63,8 @@ function ofContract(key: string, p: Params, k: string, B: Bars): Series {
   if (p.ref === 'Average') return out(new Int8Array(v.length));
   if (key === 'dv_absorption') { const s = out(sides(v, (i, x) => raw.big[i] === 1 && (k === 'took_l' ? x > 0 : x < 0) ? 1 : 0), p.ref !== 'Off'); return p.ref === 'Off' ? { ...s, by:largeFlow(raw, p) } : p.ref === BANDS ? { ...s, by:offMiddle(v, raw, k === 'took_l' ? 1 : -1) } : s }      // a size of its own ("Large flow") where the line is off
   if (!limited(p)) return out(new Int8Array(v.length), false);
+  /* an imbalance stands out when what it comes to in money does: the net against its own range (EXEC UD1172), so how far out it is is the net's distance from the middle of that range */
+  if (k === 'imb') return { ...out(sides(v, i => raw.st[i]), false), by:{ size:raw.net.map((x, i) => x === null || raw.up[i] === null ? null : Math.abs(x - (raw.up[i]! + raw.lo[i]!) / 2)), limit:raw.up.map((u, i) => u === null ? null : (u - raw.lo[i]!) / 2) } };
   const far = ({ dv_liquidations:{ short:raw.bar_s, long:raw.bar_l }, dv_trap:{ trap_l:raw.big_l, trap_s:raw.big_s }, dv_oi_flow:{ open_l:raw.far_a, close_l:raw.far_b }, dv_taker_futures:{ buy:raw.big_b, sell:raw.big_s }, dv_taker_spot:{ buy:raw.big_b, sell:raw.big_s } } as Record<string, Record<string, Col>>)[key]?.[k];
   if (far) return out(one(far));
   if (raw.tone) return out(tone(raw.tone));

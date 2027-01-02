@@ -15,7 +15,7 @@ COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
 COPY apps/edge-bff/terminal/src/lab ./apps/edge-bff/terminal/src/lab
 COPY apps/edge-bff/chartpatterns/src ./apps/edge-bff/chartpatterns/src
 COPY apps/edge-bff/terminal/src/data/indRegistry.json ./apps/edge-bff/terminal/src/data/indRegistry.json
-COPY apps/edge-bff/terminal/src/data/unreadParams.ts apps/edge-bff/terminal/src/data/derivativeRows.ts ./apps/edge-bff/terminal/src/data/
+COPY apps/edge-bff/terminal/src/data/unreadParams.ts apps/edge-bff/terminal/src/data/derivativeRows.ts apps/edge-bff/terminal/src/data/flowViews.ts ./apps/edge-bff/terminal/src/data/
 COPY apps/edge-bff/terminal/src/app/lab/deriv/formulas.ts apps/edge-bff/terminal/src/app/lab/deriv/breakout.ts apps/edge-bff/terminal/src/app/lab/deriv/entries.ts apps/edge-bff/terminal/src/app/lab/deriv/exhaustion.ts apps/edge-bff/terminal/src/app/lab/deriv/held.ts apps/edge-bff/terminal/src/app/lab/deriv/inventory.ts apps/edge-bff/terminal/src/app/lab/deriv/registry.json ./apps/edge-bff/terminal/src/app/lab/deriv/
 COPY apps/edge-bff/shared/price-rows.ts ./apps/edge-bff/shared/price-rows.ts
 COPY apps/edge-bff/terminal/src/data/flowRegistry.json ./apps/edge-bff/terminal/src/data/flowRegistry.json

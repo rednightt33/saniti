@@ -11,6 +11,7 @@ import '../../edge-bff/terminal/src/app/lab/deriv/formulas.ts';
 import { ALERT_OUTPUTS, alertRefusal, alertUnit, needsTrade, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/deriv/alertOutputs.ts';
 import { shareBreakout, shareBreaks } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
+import { shareNet } from '../../edge-bff/terminal/src/app/lab/shares/net.ts';
 import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
 import { shareExhaustion } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
 import type { Days } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
@@ -18,6 +19,7 @@ import { brokerFlowRows, tradeOnCandles } from '../../edge-bff/screener/src/core
 import { listProblem } from '../../edge-bff/shared/broker-entries.ts';
 import REG from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import type { Figures } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
+import { migrateParams } from '../../edge-bff/terminal/src/data/typeChoice.ts';
 
 export interface ContractRef { kind: 'contract'; indicator: string; output: string; params: Record<string, unknown> }
 interface Param { k: string; label: string; type: string; def: unknown; opts?: string[]; min?: number; max?: number; /** how it is drawn alone */ drawn?: boolean }
@@ -27,7 +29,7 @@ const BY_ID = new Map<string, Row>([...REG as unknown as Row[], ...SHARE_ROWS as
    both are published for a day, for that day: as a Flow alert (engine.ts), on the days that have both (conditions.ts dataDaysOf) */
 const SHARE = new Set(SHARE_ROWS.map(r => r.id));
 type Outs = Record<string, (number | null)[]>;
-const OF_DAY: Record<string, (c: Days, p: never) => Outs> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as never;
+const OF_DAY: Record<string, (c: Days, p: never) => Outs> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers, FL905: shareNet } as never;
 /** a share's day as the page gives it to these formulas: the candles, the broker rows and the trade flow laid on them; null without the brokers' file */
 const DAYS = new WeakMap<Calc, Days | null>();
 function daysOf(c: Calc): Days | null {
@@ -60,7 +62,7 @@ export function checkContract(ref: unknown, field: string): { row: Row; ref: Con
   const x = isObj(ref) ? ref : refuse(`${field} is a futures indicator of a coin (right: {"kind": "contract", "indicator": "DV05", "output": "long", "params": {}}).`, field) as never;
   const row = BY_ID.get(String(x.indicator)) ?? refuse(`${field}.indicator: ${String(x.indicator)} is not a futures indicator (right: "DV05").`, `${field}.indicator`, CONTRACT_IDS) as never;
   if (x.params !== undefined && !isObj(x.params)) refuse(`${field}.params is the settings of ${row.id} (right: {"roll": 4}).`, `${field}.params`);
-  const given = (x.params ?? {}) as Record<string, unknown>, params: Record<string, unknown> = { ...(DEFAULTS as Record<string, object>)[row.key] };
+  const given = migrateParams((x.params ?? {}) as Record<string, unknown>, row.params as never) /* an alert saved under a choice's name before (Taker Buy/Sell "Buyers %", now Flow share; EXEC UD1172) goes on */, params: Record<string, unknown> = { ...(DEFAULTS as Record<string, object>)[row.key] };
   for (const k of Object.keys(params)) if (drawn(row, k)) delete params[k];
   for (const q of row.params) if (!drawn(row, q.k)) params[q.k] = q.def;
   for (const [k, v] of Object.entries(given)) {

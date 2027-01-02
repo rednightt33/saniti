@@ -12,6 +12,7 @@ import { ALERT_OUTPUTS, SHARE_ROWS } from '../../edge-bff/terminal/src/app/lab/d
 import { shareBreakout } from '../../edge-bff/terminal/src/app/lab/shares/breakout.ts';
 import { shareAbsorption } from '../../edge-bff/terminal/src/app/lab/shares/absorption.ts';
 import { shareExhaustion } from '../../edge-bff/terminal/src/app/lab/shares/exhaustion.ts';
+import { shareNet } from '../../edge-bff/terminal/src/app/lab/shares/net.ts';
 import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
 import { aggregateRows } from '../../edge-bff/terminal/src/data/timeframe.ts';
 import { checkConditions } from '../src/conditions.ts';
@@ -28,7 +29,7 @@ const C: number[] = [], H: number[] = [], L: number[] = [], V: number[] = [], ro
 for (let i = 0, p = 1000, way = 1; i < N; i++) { if (rnd() < .12) way = -way; const was = p, r = way * .022 * rnd() + (rnd() - .5) * .03; p = Math.max(200, Math.round(p * (1 + r))); C.push(p); H.push(Math.round(Math.max(p, was) * (1 + .008 * rnd()))); L.push(Math.round(Math.min(p, was) * (1 - .008 * rnd()))); V.push(Math.round(1e6 * (1 + 3 * rnd() * rnd())));
   const worth = p * V[i], net = (rnd() < .12 ? -1 : 1) * Math.sign(r || 1) * worth * .5 * rnd() ** 2 * (rnd() < .1 ? 2 : 1); trade.push({ d: days[i], bv: worth / 2 + net / 2, sv: worth / 2 - net / 2, bl: V[i] / 2, sl: V[i] / 2, bf: 10, sf: 10 });
   for (const b of Object.keys(CLS)) for (const inv of ['Foreign', 'Domestic']) { const x = (rnd() - .5 + way * .2) * worth * .2; rows.push({ d: days[i], b, i: inv, m: 'Regular', bv: Math.max(0, x), sv: Math.max(0, -x), bl: Math.max(0, x) / (100 * p), sl: Math.max(0, -x) / (100 * p) }) } }
-const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers } as any, at = new Map(days.map((d, i) => [d, i]));
+const F: Record<string, (c: any, p: any) => any> = { FL901: shareExhaustion, FL902: shareBreakout, FL903: shareAbsorption, FL904: trappedBuyers, FL905: shareNet } as any, at = new Map(days.map((d, i) => [d, i]));
 const defaults = (id: string) => Object.fromEntries(SHARE_ROWS.find(r => r.id === id)!.params.map(q => [q.k, q.def]));
 /** what the page draws of all of it */
 const page = (id: string, p: any) => F[id]({ rows: flowRows(rows, N, d => at.get(d) ?? -1), close: C, high: H, low: L, volume: V, trade: tradeFlow(trade, N, d => at.get(d) ?? -1), classification: CLS }, { ...defaults(id), ...p });
@@ -63,7 +64,7 @@ test('what the prices of a share tell: each output rings at the close of every d
 });
 
 test('what reads the brokers and HAKA/HAKI rings for its own day once both files are there (the brokers alone: once theirs is), however late the second is; no day is lost and none rings twice', async () => {
-  const w = new World(), ways: [string, any][] = [['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }], ['FL904', {}], ['FL904', { days: 20, limit: 70, investors: ['Foreign'] }], ['FL904', { days: 30, limit: 75, scope: 'selected', brokers: ['CC', 'AA'] }]], list: [string, string, any, string[]][] = [];
+  const w = new World(), ways: [string, any][] = [['FL905', { window: 1, usual_len: 20 }], ['FL901', {}], ['FL901', { mark: 2, scope: 'all', investors: ['Domestic'] }], ['FL901', { mark: 2, scope: 'selected', brokers: ['BK:F', 'AA:D'] }], ['FL902', {}], ['FL902', { mark: 2, len: 8, window: 3 }], ['FL903', {}], ['FL903', { roll: 3, big_pct: 70, scope: 'selected', brokers: ['@retail:FD'] }], ['FL903', { band: 'Bollinger Bands' }], ['FL903', { band: 'Bollinger Bands', band_len: 10, band_sd: 1.5, scope: 'selected', brokers: ['@retail:FD'] }], ['FL904', {}], ['FL904', { days: 20, limit: 70, investors: ['Foreign'] }], ['FL904', { days: 30, limit: 75, scope: 'selected', brokers: ['CC', 'AA'] }]], list: [string, string, any, string[]][] = [];
   for (const [id, p] of ways) { const raw = page(id, p); for (const o of ALERT_OUTPUTS[id]) if (o.day && (!o.when || o.when({ ...defaults(id), ...p }))) list.push([id, o.k, p, marked(id, o.k, p, raw)]) }
   w.price = w.broker = w.trades = FROM + 1; w.now = evening(FROM); const tests = list.map(([id, k, p]) => { const kind = ALERT_OUTPUTS[id].find(o => o.k === k)!.kind; return kind === 'event' ? rings(ref(id, k, p)) : above(ref(id, k, p), kind === 'value' ? 0 : .5) });
   w.feed(tests.map((t, i) => alert(i, t, 'bar'))); await w.read(); const got = list.map(() => [] as string[]); let early = 0;

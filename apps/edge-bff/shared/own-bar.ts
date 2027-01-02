@@ -1,4 +1,4 @@
-/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption, Trapped Buyers; EXEC UD1105, UD1157), read on every bar as every other figure is (every-bar.ts). No formula is written
+/* The indicators that the Terminal has of a share in a list of its own (terminal/src/app/lab/shares/registry.json: Exhaustion, Breakout Quality, Absorption, Trapped Buyers, and the net of Trade Flow, a view of FL58 there; EXEC UD1105, UD1157), read on every bar as every other figure is (every-bar.ts). No formula is written
    here: the figures are the Terminal's functions, and what is read off them are the readings its alerts have (lab/deriv/alertOutputs.ts), so a chart, an alert and a list of stocks say the same. The Screener's service, its calculator and the chat over a chart
    bind their series here.
 
@@ -13,6 +13,7 @@ import { ALERT_OUTPUTS, needsTrade } from '../terminal/src/app/lab/deriv/alertOu
 import { shareAbsorption } from '../terminal/src/app/lab/shares/absorption.ts';
 import { shareBreaks, shareBreakout } from '../terminal/src/app/lab/shares/breakout.ts';
 import { shareExhaustion, type Days } from '../terminal/src/app/lab/shares/exhaustion.ts';
+import { shareNet } from '../terminal/src/app/lab/shares/net.ts';
 import { trappedBuyers } from '../terminal/src/app/lab/shares/trapped.ts';
 
 type Outs = Record<string, (number | null)[]>; type Params = Record<string, unknown>;
@@ -22,7 +23,7 @@ const settings = (r: OwnRef): Params => r.fixed ? { ...r.params, ...r.fixed } : 
 export const ownRef = (d: { ref?: unknown } | null | undefined): OwnRef | null => { const r = d?.ref as OwnRef | undefined; return r?.kind === 'own' ? r : null };
 /** the function of each, and the one that needs its prices alone. `late`: settings that a reading applies and the function does not, so one run serves every choice of them */
 export const OF: Record<string, { all: (c: Days, p: never) => Outs; price?: (c: Pick<Days, 'close' | 'high' | 'low'>, p: never) => Outs; late?: string[] }> = {
-  FL901: { all: shareExhaustion as never }, FL902: { all: shareBreakout as never, price: shareBreaks as never, late: ['mark'] }, FL903: { all: shareAbsorption as never }, FL904: { all: trappedBuyers as never } };
+  FL901: { all: shareExhaustion as never }, FL902: { all: shareBreakout as never, price: shareBreaks as never, late: ['mark'] }, FL903: { all: shareAbsorption as never }, FL904: { all: trappedBuyers as never }, FL905: { all: shareNet as never } };
 
 const nums = (x: ArrayLike<unknown>): (number | null)[] => Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? v : null), EMPTY = { rows: 0, dates: [], brokers: [], investor_types: ['Domestic', 'Foreign'], boards: ['Regular', 'Nego', 'Tunai'], D: [], B: [], I: [], M: [], BV: [], SV: [], BL: [], SL: [], BF: [], SF: [] };
 const PRICES = new WeakMap<object, Pick<Days, 'close' | 'high' | 'low' | 'volume'>>(), DAYS = new WeakMap<object, Days>(), RUNS = new WeakMap<object, Map<string, Outs>>();

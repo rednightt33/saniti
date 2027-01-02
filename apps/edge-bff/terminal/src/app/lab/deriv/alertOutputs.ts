@@ -2,6 +2,7 @@
    Terminal's alert window and the alert worker, so that neither offers what the other refuses. An output is made from the figures the pane draws (formulas.ts): a size that is drawn below zero is told as the
    size it is, a share drawn around zero as the percent it is. Lab items: only the lab build of the Terminal and the worker import this file. */
 import { BANDS, lineOver, trapDays, PUBLISHED_DAYS } from './formulas';
+import { viewOf } from '../../../data/flowViews';
 import { asked, markOf } from './exhaustion';
 import { BREAK_ON, endedAt, retestAt } from './breakout';
 import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
@@ -35,9 +36,12 @@ const ABOVE_ZERO = new Set(['oi', 'buyers', 'ls', 'pct', 'buy', 'sell', 'share',
 const value = (k: string, label: string, unit: string, from: (o: O, p: P) => Col, when?: (p: P) => boolean): AlertOut => ({ k, label, unit, kind:'value', from, ...(when ? { when } : {}), ...(ABOVE_ZERO.has(k) ? { pos:true as const } : {}) });
 
 const cvd: AlertOut[] = [value('delta', 'Taker buy minus sell', 'amount', o => o.delta, p => p.show !== 'Cumulative'), { ...value('cvd', 'CVD', 'amount', o => o.cvd, p => p.show === 'Cumulative'), running:true }, value('buyers', 'Buyers, % of volume', '%', o => o.buyers, p => p.show !== 'Cumulative'), ...sides(p => p.show === 'Cumulative' ? 'cvd' : 'delta')];
-const inValue = (p: P) => p.show === 'Value (USDT)', inShare = (p: P) => !inValue(p);
-const taker: AlertOut[] = [value('pct', 'Buyers, % of volume', '%', o => o.pct), value('buy', 'Taker buy', 'USDT', o => o.buy), value('sell', 'Taker sell', 'USDT', o => size(o.sell)),
-  ...sides(() => 'pct').map(x => ({ ...x, when:(p: P) => lined(p) && inShare(p) })), beyond('buy_beyond', 'Taker buy', 'buy', 'big_b', 'up', inValue), beyond('sell_beyond', 'Taker sell', 'sell', 'big_s', 'lo', inValue)];
+/* Taker Buy/Sell in its four views (EXEC UD1172): every figure in each of them; the line is the one the view reads, and in Imbalance and Net that is the net's own range */
+const inValue = (p: P) => viewOf(p.show) === 'value', inShare = (p: P) => viewOf(p.show) === 'share', ofNet = (p: P) => !inValue(p) && !inShare(p), range = (p: P) => p.ref === 'Standard deviation' ? 'normal range' : 'reference line';
+const netSide = (word: string) => (p: P) => ofNet(p) ? `Net ${word} its ${range(p)}` : undefined;
+const taker: AlertOut[] = [value('imb', 'Imbalance', '%', o => o.imb), value('pct', 'Flow share', '%', o => o.pct), value('net', 'Net, bought minus sold', 'USDT', o => o.net), value('buy', 'Taker buy', 'USDT', o => o.buy), value('sell', 'Taker sell', 'USDT', o => size(o.sell)),
+  ...sides(p => ofNet(p) ? 'net' : 'pct').map(x => ({ ...x, named:netSide(x.k), when:(p: P) => lined(p) && !inValue(p) })),
+  { k:'outside', label:'Net outside its reference line', named:netSide('outside'), unit:'flag', kind:'state', when:p => lined(p) && p.ref !== 'Average' && ofNet(p), refusal:tooWide, from:o => marked(o.net, o.dot, v => v === 1) }, beyond('buy_beyond', 'Taker buy', 'buy', 'big_b', 'up', inValue), beyond('sell_beyond', 'Taker sell', 'sell', 'big_s', 'lo', inValue)];
 const trapSizes = (p: P) => p.show !== 'Long %' && p.show !== 'Long ÷ short';
 /** a large flow the price did not follow, by its side */
 const large = (k: string, label: string, side: number): AlertOut => ({ k, label, named:p => p.ref === BANDS ? pastBand(side) : undefined, unit:'flag', kind:'event', refusal:tooWide, from:(o, p) => (o.took ?? o.took_l).map((v, i) => { const t = o.took ? v : (o.took_l[i] ?? 0) + (o.took_s[i] ?? 0); return v === null || (o.usual?.[i] ?? null) === null || (o.up?.[i] ?? null) === null && p.ref && p.ref !== 'Off' && o.up ? null : +(o.big[i] === 1 && (t ?? 0) * side > 0) }) });
@@ -96,6 +100,8 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
   FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
   /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
+  /* the net of a share's Trade Flow (lab/shares/net.ts, EXEC UD1172): read by the Screener; the alert window does not offer it, for none of a share's Trade Flow indicators has alerts yet (UD641) */
+  FL905:ofDay([{ k:'far_up', label:'Net bought, outside its normal range', unit:'flag', kind:'event', from:o => o.far_up }, { k:'far_dn', label:'Net sold, outside its normal range', unit:'flag', kind:'event', from:o => o.far_dn }, value('net', 'Net, bought minus sold', 'amount', o => o.net)]),
   FL904:ofDay(([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
     value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))] as AlertOut[]).map(o => ({ ...o, refusal:unchosen('all brokers') }))),
 };

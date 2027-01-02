@@ -2180,6 +2180,9 @@ html.fit:not(.ind-narrow) .ind-row.in-pane:has(.ind-keys) > b{order:2}
 /* EXEC-CHART-PATTERNS T-R2 (mockup v2, verification/pattern_scan/mockup_i68_settings_v2.html): a choice drawn as the pill in
    its row (registry `control` "segment", I68's Status), each choice as wide as its word */
 .idlg-segrow .idlg-seg{grid-auto-columns:auto}
+/* four choices or more on a phone: the pill under its name, over the whole width, two in a row (the fourth was cut off at 390 px: Taker Buy/Sell and Net Ratio, EXEC UD1172) */
+@media (max-width:480px){.idlg-segrow:has(.idlg-seg > :nth-child(4)){flex-wrap:wrap;row-gap:var(--s-2);padding:var(--s-3) 0}.idlg-segrow:has(.idlg-seg > :nth-child(4)) > span:first-child{flex:1 0 100%}
+  .idlg-segrow .idlg-seg:has(> :nth-child(4)){width:100%;height:auto;grid-auto-flow:row;grid-template-columns:1fr 1fr}}
 /* T-R1 (CP73 A, mockup v2): a grouped list of ticks (registry type "types", I68's Patterns) after the dialog's rows: its head
    (the label, "N of M" and the quick choice on the pill), the columns' words, each group's box with its count, its types
    in two columns; the Terminal's checkbox (.idlg-cb) and pill (.seg-pill.idlg-seg) */

@@ -34,6 +34,8 @@ import { NotPublished } from '../data/notPublished';
 import { LockedData } from './locked';
 import { rowsOfDays, type DayRows } from '../data/worker';
 import FLOW_LOOK from '../data/flowLook.json';
+import { tradeSides } from '../data/flowViews';
+import { withViews } from './tradeViews';
 
 export interface FlowRegParam { key: string; label: string; kind: string; status: string; default?: any; options?: any[]; min?: number | null; max?: number | null; text?: string }
 export interface FlowRegIndicator { id: string; name: string; family: string; place: 'pane' | 'price' | 'marker'; unit: string; needs_frequency: boolean; outputs: string[]; tip: string; params: FlowRegParam[] }
@@ -1375,6 +1377,8 @@ export function initFlowIndicators(ctx: Ctx) {
         return spec.titled(parts[0], parts.slice(1));
       },
     }; })();
+    /* EXEC UD1172: Trade Flow · Net Ratio in four views (app/tradeViews.ts), where data/flowLook.json says so */
+    const V = (FLOW_LOOK as any).indicators?.[r.id]; if (V?.views === 'trade') return withViews({ def, look:V, sides:(p: any) => trade ? tradeSides(trade, Number(p.window) || 1) : null, onCandles:o => toCandles(o, false), rupiah:spec.idr });
     return flowLab.entries?.includes(r) ? flowLab.def?.(r, def, word) ?? def : def;
   });
 }
