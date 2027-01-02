@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: where a person moved a paper trade's stop and target to, and what its rule alone makes of it (the service that uses it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** "pasang, once beres jalankan prompt terlampir", to "Boleh saya pasang v17 ke beta, yaitu membuat dua tabel baru di database lalu mengganti versi halaman beta?".
+- **`20270102_150_edge_bff_strategy_moves.sql`** (sha256 `ddada998…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back (15:07 UTC), then applied (15:08 UTC), read back. New and empty: `edge_bff.strategy_moves` (each pair of levels and the 5-minute candle it holds from) and `edge_bff.strategy_rule_trades` (the rule's own trade of a signal where Paper parted from it); `edge_bff_runtime` reads, adds and changes, and deletes nothing (refused in the rehearsal). No row of another table changed.
+- Two starts of the rehearsal before it ended without a database address: the agent's own first start was still cleaning up when the second began (ERRORS M1501 among one's own jobs). Nothing was run in them.
+- **Rollback:** at the end of the file's head; no older service reads the tables, the live site's included.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made on past candles, trade by trade (the services that read it: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** "Deploy, after deployed identify succession criterai and jalankan 2 prompt terlampir", to "Boleh saya pasang Stats, Thesis, dan perbaikan hitungan ini ke beta?", which named the new table.
