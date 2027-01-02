@@ -75,7 +75,9 @@ for k, x in enumerate(P['asks']):
             out['aside'] = [[y['t'], y['why']] for y in (a.get('answer') or {}).get('aside') or [] if y['why'] != 'trade'][:6]
             out['sum'] = told(a.get('answer') or {})
             if x.get('page'):
-                c2, b, s2 = ask('/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond], 'uni': held['ask']['uni']})
+                gone = (a.get('answer') or {}).get('aside') or []       # as "Open in Screener" opens it (ai_screener/src/view.ts, forScreener): what the answer set aside stays out there by that page's own two ways
+                torn = [y['t'] for y in gone if y['why'] == 'price']
+                c2, b, s2 = ask('/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond], 'uni': {**held['ask']['uni'], **({'stale': True} if any(y['why'] == 'trade' for y in gone) else {}), **({'not': {'only': torn}} if torn else {})}})
                 out['page'] = {'code': c2, 's': s2, 'match': b.get('match'), 'same': {r['t'] for r in b.get('rows') or []} == {r['t'] for r in rows}, 'error': b.get('error')}
         print('OUT', json.dumps(out))
     if x.get('change') and code == 200:
