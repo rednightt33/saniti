@@ -82,6 +82,12 @@ def met_on(figures, coins=None):
     return [t for t, c in ((figures or {}).get('coins') or {}).items() if c.get('sums') and not unproven(proof(c['sums'])) and (not coins or t in coins)]
 
 
+def each_said(figures, coins=None):
+    """what a rule makes on each of its coins by EDGE's count, as short as it goes: the average in R and its trades. '' where it is not counted"""
+    of = [(t, proof(c.get('sums'))) for t, c in ((figures or {}).get('coins') or {}).items() if not coins or t in coins]
+    return ', '.join(f'{t.split(":")[1]} {p["mean"]:+.2f} R in {p["trades"]}' for t, p in of if p and p['mean'] is not None)
+
+
 def proof_said(x):
     lacks = unproven(x)
     if x is None or x['low'] is None:

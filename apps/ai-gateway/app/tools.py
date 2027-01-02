@@ -312,18 +312,31 @@ def runs_text(s, catalog, most_hours=None):
     return f'EDGE runs: {entry_text(s["entry"], catalog)} Goes in {AGAIN[s["entry"].get("one_at_a_time")]}.{closed}' if s['entry'] else f'It has no entry rule: EDGE goes in by it only when you do.{closed}'
 
 
+def passing(s, counts, catalog, must_extreme):
+    """the coins a strategy could be launched on by EDGE's count"""
+    return [] if not s['entry'] or must_extreme and not alarms.extremes(s['entry'], catalog) else replayed.met_on(((counts or {}).get(s['strategy_id']) or [{}])[0].get('figures'), s['entry'].get('coins'))
+
+
+def unsaid_text(active, counts, catalog, must_extreme):
+    """those that pass, are not launched and say not why: in a part of its own, for the more strategies there are the fewer of them find a row (claude-2, 2027-01-02: 14 held, none was asked)"""
+    some = [f'{s["name"]} ({", ".join(t.split(":")[1] for t in on)})' for s in active if not s['launched'] and not s.get('held_by') and (on := passing(s, counts, catalog, must_extreme))]
+    return f'# PASS BY EDGE\'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\nLaunch each on the coins named, or say in one sentence with its figure why you hold it (save_strategy, launch false, held_because): your owner reads it beside what the rule would have made\n{cut("; ".join(some), 1_500)}' if some else ''
+
+
 def holder_text(s, counts, catalog, must_extreme):
     """of a strategy that is not launched: who holds it and why, or, where nobody said, on which coins it passes by EDGE's count"""
     if s['launched'] or not s['entry']:
         return ''
     if s['held_by']:
         return f', {"HELD BY YOU" if s["held_by"] == "ai" else "STOPPED BY YOUR OWNER"}: {s["held_because"]}'
-    passes = [] if must_extreme and not alarms.extremes(s['entry'], catalog) else replayed.met_on(((counts or {}).get(s['strategy_id']) or [{}])[0].get('figures'), s['entry'].get('coins'))
+    passes = passing(s, counts, catalog, must_extreme)
     return f', PASSES by EDGE\'s count on {", ".join(t.split(":")[1] for t in passes)}: launch it there, or say why you hold it (save_strategy, held_because)' if passes else ''
 
 
 def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
-    """the strategies in use: first those with an open position, then the launched ones, which are never left out, then the newest. Twelve in the order of their names hid eight launched ones, one with an open trade (audit 2026-12-30)"""
+    """the strategies in use: first those with an open position, then the launched ones, which are never left out, then the newest. Twelve in the order of their names hid eight launched ones, one with an open trade (audit 2026-12-30).
+    Where they are many, those without a position are told shorter, the oldest first: with what EDGE runs by and makes, then in one line. A row could not go under 1,700 characters, so 19 launched ones took the room of what the other AIs say to avoid,
+    of the tests and of the points (claude-2, 2027-01-02)"""
     traded, tested, counts = j['traded'], j['tested'], j['replayed']
     held = {s['name'] for s in active if any(r['open'] for r in traded.get(s['name'], []))}
     active = sorted(active, key=lambda s: (s['name'] not in held, not s['launched'], -s['created_at'].timestamp()))
@@ -335,19 +348,30 @@ def strategies_text(active, j, catalog, room=STRATEGIES_CHARS):
         return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}{holder_text(s, counts, catalog, j.get("must_extreme"))}, {when(s["created_at"])}). ' + '\n  '.join([
             runs_text(s, catalog, j['hold_hours']), f'Your words: {cut(s["rules"], max(least, share * 5 // 8), whole)}', f'Why this version{after(s)}: {cut(s["reason"], max(least, share // 4))}',
             cut(cases.per_coin(tested.get(n, []), traded.get(s['name'], []), coins), 300 + 2 * least), *([cut(replayed.said(*counts.get(n, (None, ()))), 1000)] if s['entry'] and counts is not None else [])]))
+    def short(s, ruled):
+        """`ruled`: with what EDGE runs by"""
+        coins, made = (s['entry'] or {}).get('coins'), [r for r in traded.get(s['name'], []) if r['trades']]
+        figures = replayed.each_said(((counts or {}).get(s['strategy_id']) or [{}])[0].get('figures'), s['launched_on'] if s['launched'] else coins)
+        return (f'- {s["name"]} v{s["version"]} ({"LAUNCHED" + alarms.on_said(s["launched_on"], coins, s["held_back"]) if s["launched"] else "NOT LAUNCHED"}{holder_text(s, counts, catalog, j.get("must_extreme"))}). '
+                + (runs_text(s, catalog, j['hold_hours']) if ruled else f'{s["entry"]["side"]} at the {s["entry"]["timeframe"]} close.' if s['entry'] else 'It has no entry rule.')
+                + (f' EDGE\'s count: {figures}.' if figures else '') + (f' Traded: {", ".join(f"{r["ticker"].split(":")[1]} {r["trades"]}, {r["average_r"]:+.2f} R each" for r in made)}.' if made else ''))
     share, kept = RULES_CHARS // max(1, min(many, len(active))), sum(s['launched'] or s['name'] in held for s in active)
-    for least in (260, 220, 180, 140, 100, 60, 20):
+    for least in (260, 220, 180, 140):
         rows = [row(s, share, least) for s in active[:many]]
-        if least == 100:                                    # words cut shorter than this say nothing: those that neither run nor hold a position stand by their name instead
-            while len(rows) > kept and sum(map(len, rows)) > room:
-                rows.pop()
-            many = min(many, len(rows))
         if sum(map(len, rows)) <= room:
             break
         share = share * 2 // 3
+    else:                                                   # words cut shorter than this say nothing: those that neither run nor hold a position stand by their name instead, and then the rows themselves get shorter
+        while len(rows) > kept and sum(map(len, rows)) > room:
+            rows.pop()
+        many = min(many, len(rows))
+        for ruled in (True, False):
+            for i in reversed(range(len(rows))):
+                if sum(map(len, rows)) > room and active[i]['name'] not in held:
+                    rows[i] = min(rows[i], short(active[i], ruled), key=len)
     rest, judged = active[many:], any(s['entry'] for s in active)
     head = '# Strategies, the newest version of each: those with an open position, the launched ones, then the newest' + (f'. "EDGE runs" is said by EDGE from the rule itself: where your words say otherwise, they are out of date. {replayed.HEAD}' if judged else '')
-    more = f'\n{len(rest)} more are in use and not launched (read_journal with strategy "NAME" shows one whole; retire those you are done with): {", ".join(s["name"] for s in rest)}' if rest else ''
+    more = ('\nThose told in short: read_journal with strategy "NAME" shows one whole.' if any('\n  Your words: ' not in r for r in rows) else '') + (f'\n{len(rest)} more are in use and not launched (read_journal with strategy "NAME" shows one whole; retire those you are done with): {", ".join(s["name"] for s in rest)}' if rest else '')
     return head + '\n' + ('\n'.join(rows) or 'None in use.') + cut(more, 1200)
 
 
@@ -355,7 +379,7 @@ def untried_text(named, catalog):
     """told, asked of nobody (the user 2026-12-31: "daftar indikatornya tetap tampil sebagai informasi"): the indicators no test of any AI, or none of this one's, named, and how its tests spread over the timeframes. Counted at every reading, so that what is new to EDGE stands here by itself"""
     own, others, groups = set(named['own'] or []), set(named['any'] or []), {}
     for x in catalog['indicators']:
-        if x['outs'] and x['key'] not in own:
+        if x['key'] not in own and any(not o.get('late') for o in x['outs']):       # one that is known a day late cannot be waited for, and every tool refuses it (claude-3, 2027-01-02)
             groups.setdefault(x['key'] in others, {}).setdefault(x['group'], []).append(x['key'])
     said = lambda g: '; '.join(f'{k}: {", ".join(v)}' for k, v in g.items()) or 'none'      # noqa: E731
     return (f'# NOT TRIED YET, for your information: nothing asks you to try them. That one stands here says nothing of its worth: take only what has a reason to help your theme\nNamed by no test of any AI: {said(groups.get(False, {}))}\nBy others, not by you: {said(groups.get(True, {}))}\n'
@@ -409,6 +433,8 @@ def journal_text(j, now=(), catalog=None, address=lambda f: ''):
         parts['files'] = (f'# Files you kept, newest first (each address works for {FILE_HOURS} hours: curl -sS -o NAME \'ADDRESS\')\n' + section([f'- {f["name"]} ({when(f["created_at"])}, {max(1, f["size"] // 1024):,} KB): {f["about"]} {address(f)}' for f in j['files']], 3_000 - 1_300 * bool(j['talk'])))
     active, retired = [s for s in j['strategies'] if s['status'] == 'active'], [s for s in j['strategies'] if s['status'] != 'active']
     parts['strategies'] = (strategies_text(active, j, catalog, min(STRATEGIES_CHARS, left() - 21_000)))
+    if unsaid := unsaid_text(active, j['replayed'], catalog, j.get('must_extreme')):
+        parts['unsaid'] = unsaid
     if any(not s['entry'] for s in active):
         parts['no_rule'] = ('# NO ENTRY RULE: EDGE cannot tell when these come true, so it can neither launch nor follow them. Save each again with entry\n' + cut(', '.join(s['name'] for s in active if not s['entry']), 400))
     if retired:
@@ -867,7 +893,7 @@ def build(store, worker, max_risk_pct, public_url, links) -> MCPServer:
         return (f'HOW EDGE WILL JUDGE IT. Build it for this from the start: what is launched is decided by EDGE\'s own count of the rule (count_entry), in R and not in percent. R is what a trade made after costs, divided by what it would have lost at its stop, costs included: '
                 f'3% made with a stop 2% away is {in_r(2)}, with a stop 5% away {in_r(5)}. So a rule that looks good in percent may fail, and the other way round. To pass it needs: {"; ".join(asked)}.\n'
                 f'EDGE\'s calculator goes in, goes out, counts costs and judges as that count does: one file of plain Python, its head says how. Get it once a session, give it to your sub-agents, and measure with nothing else: {calculator(trader)}. '
-                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: EDGE follows the trades of the last months on them, and without them the trades of a short timeframe come out otherwise. "}Its figures() is the row finish_experiment asks for, its write() the file. '
+                f'{"" if tf == "5m" else "Get the 5-minute candles of each coin too, the same address with &fine=1 inside the quotes, and give them to it as fine: EDGE follows the trades of the last months on them, and without them the trades of a short timeframe come out otherwise. "}Its standing() reads a percentile or sd as EDGE judges it, a rank of pandas does not; its figures() is the row finish_experiment asks for, its write() the file. '
                 'EDGE counts every candle it has, so test from the earliest day on. A rule that is MET there is worth count_entry, which decides.')
 
     def by_file(trader, call, experiment_id):

@@ -11,6 +11,7 @@ with the same measure there. The address register_experiment gives holds this fi
 
 R is what a trade made after costs, divided by what it would have lost at its stop, costs included. A launch is judged in R, each coin by itself. What is not in it: how you read your indicators, and funding, which EDGE does not count either.
 How EDGE counts, and this file with it:
+- A condition by percentile or sd compares a value with the OTHERS of its window: standing() gives it. A rank that counts the value among itself misses one candle in five at "below 5" of 100: a rule on 11 coins had 181 trades where EDGE counts 211.
 - A rule goes in when it BECOMES true at a close, not at every candle while it stays true (newly).
 - In at the next open; stop and target are laid from that price, in ATR of the candle that closed, and no stop is nearer than what going in and out costs.
 - Out at the stop or the target when a candle touches it, the stop first when one candle touches both, and at the open when a candle opens beyond it; else at the end of `hours`.
@@ -80,6 +81,28 @@ def candles(path):
     head, rows = rows[0], [r for r in rows[1:] if r]
     at = next(i for i, k in enumerate(head) if k in ('time', 't'))
     return {'t': [_seconds(r[at]) for r in rows], **{k: [_number(r[i]) for r in rows] for i, k in enumerate(head) if i != at}}
+
+
+def standing(values, window):
+    """how EDGE reads a condition by percentile or sd: where each value stands among the last `window` values that are there, the OTHERS only, itself not counted among them ->
+    [{'above': the percent of the others that are lower, 'below': the percent of them that are lower or equal, 'sd': deviations from the mean of the window, itself included}], None where a candle has no value of its own or
+    fewer than `window` came so far. "above percentile 95" is above > 95, "below percentile 5" is below < 5. The window is the indicator's own (100 or 300: list_indicators). A rank of pandas counts a value among itself, so its "below 5" of 100
+    lets 4 candles in where EDGE lets 5"""
+    values = [_number(v) for v in values]
+    out, kept, order = [None] * len(values), [], []                     # the window as it came, and in order
+    for i, x in enumerate(values):
+        if x is None:
+            continue
+        kept.append(x)
+        bisect.insort(order, x)
+        if len(kept) > window:
+            del order[bisect.bisect_left(order, kept[-window - 1])]
+        if len(order) == window:
+            last = kept[-window:]
+            m = math.fsum(v - x for v in last) / window                 # from the distances to x: of sums in billions the spread would be lost
+            sd = (max(0, math.fsum((v - x)**2 for v in last) / window - m * m))**.5
+            out[i] = {'above': 100 * bisect.bisect_left(order, x) / (window - 1), 'below': 100 * (bisect.bisect_right(order, x) - 1) / (window - 1), 'sd': -m / sd if sd > 0 else 0.}
+    return out
 
 
 def newly(met):

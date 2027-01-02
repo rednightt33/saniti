@@ -1,6 +1,7 @@
 """The settings, the door's pace and the checks of a decision, without a server."""
 import asyncio
 import json
+from datetime import timedelta
 
 import httpx
 import psycopg
@@ -218,12 +219,40 @@ def test_a_journal_full_of_rules_gives_way_from_its_least_part(launched, watched
     text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
     assert len(text) < MOST_CHARACTERS
     assert 'w' * 2000 in text and 's' * said in text and 'o' * 2000 in text and '# What your owner told you' in text and 'Trades to judge' in text, 'the theme, the last handover, the owner and what is to be judged stand whole'
-    if launched <= 12:
-        assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)) and text.count('EDGE runs: long COIN0') >= launched, 'and every rule that runs'
-        assert '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text, 'with something of the rest'
-    assert 'read_journal with strategy "NAME" shows' in text and 'rule_' in text.split('are in use and not launched')[-1] if launched <= 12 else 'The journal is full' in text
-    assert all(f'rule_{i} v1 (' in text or f'rule_{i}' in text.split('left out', 1)[-1] for i in range(launched + watched)), 'whatever finds no place stands by its name'
-    assert launched < 45 or text.index('LAUNCHED and left out: ') < text.index('In use, not launched, and left out: ')
+    assert all(f'- rule_{i} v1 (LAUNCHED' in text for i in range(launched)), 'every rule that runs has its row'
+    assert 'The journal is full' not in text and '# Decisions, newest first\n- 1 ' in text and '# Notes, newest first\n- 1 ' in text and '# What the AI traders say to avoid' in text, 'and nothing else is left out for them (claude-2, 2027-01-02: 19 launched rules took the place of what the others say to avoid, of the tests and of the points)'
+    assert launched > 12 or text.count('EDGE runs: long COIN0') >= launched
+    assert 'read_journal with strategy "NAME" shows' in text and all(f'rule_{i} v1 (' in text or f'rule_{i}' in text.split('are in use and not launched')[-1] for i in range(launched + watched)), 'whatever finds no place stands by its name'
+
+
+def test_many_rules_are_told_short_and_what_is_held_without_a_reason_is_asked_for():
+    """the one with an open position stays whole; the oldest get short first, with what EDGE runs by and makes, then without the rule; of those that pass and are not launched each is named, whether it has a row or not"""
+    from app.tools import MOST_CHARACTERS, journal_text
+    j, one = full_journal(), None
+    entry = {'side': 'long', 'coins': ['CRYPTO:COIN0', 'CRYPTO:COIN1'], 'timeframe': '1h', 'match': 'all', 'conditions': [{'indicator': 'rsi', 'output': 'rsi', 'compare': 'percentile', 'op': 'above', 'level': 95., 'within': 24}] * 5, 'stop_atr': 2., 'target_atr': 4., 'risk_pct': 1.}
+    one = {**j['strategies'][1], 'status': 'active', 'entry': entry, 'launched_on': ['CRYPTO:COIN0'], 'held_back': None, 'held_by': None, 'held_because': None}
+    now = one['created_at']
+    for launched, whole in ((5, 5), (20, None), (50, None)):
+        j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'launched': i < launched, 'created_at': now - timedelta(hours=i), **({'held_by': 'ai', 'held_because': 'Mungkin kebetulan.'} if i == launched else {})} for i in range(launched + 14)]
+        j['replayed'] = {i: ({'figures': {'coins': {'CRYPTO:COIN0': {'sums': [40, 12, 40, 60, 30]}, 'CRYPTO:COIN1': {'sums': [40, -14, 40, 30, 60]}}}, 'wrong': None, 'counted_at': now}, [], None) for i in range(launched + 14)}
+        j['traded'], j['must_extreme'] = {f'rule_{launched - 1}': [{'ticker': 'CRYPTO:COIN0', 'trades': 2, 'average_r': .5, 'open': [7]}]}, False
+        text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
+        assert len(text) < MOST_CHARACTERS and 'The journal is full' not in text
+        rows = {i: text.split(f'\n- rule_{i} v1 (LAUNCHED on COIN0, NOT on COIN1')[1].split('\n- rule_')[0].split('\n\n')[0] for i in range(launched)}
+        assert 'Your words: ' in rows[launched - 1] and 'EDGE runs: ' in rows[launched - 1], 'its trade is open'
+        told = sum('Your words: ' in r for r in rows.values())
+        assert told == (whole or told) and (whole or told < launched and "EDGE's count: COIN0 +0.30 R in 40." in rows[launched - 2])
+        assert launched < 50 or 'EDGE runs: ' not in rows[launched - 2] and 'long at the 1h close.' in rows[launched - 2]
+        asked = text.split("# PASS BY EDGE'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\n")[1].split('\n\n')[0]
+        assert all(f'rule_{i} (COIN0)' in asked for i in range(launched + 1, launched + 14)) and f'rule_{launched} (' not in asked
+
+
+def test_what_every_tool_refuses_is_not_offered():
+    """an indicator that is known a day late stood among those not tried yet (claude-3, 2027-01-02); one with a figure in time stays"""
+    from app.tools import untried_text
+    out = lambda k, **more: {'k': k, 'kind': 'figure', 'label': k, **more}        # noqa: E731
+    text = untried_text({'own': [], 'any': [], 'frames': None}, {'timeframes': ['1h'], 'indicators': [{'key': k, 'group': 'Contract', 'outs': o} for k, o in (('all_late', [out('a', late=True)]), ('half', [out('a', late=True), out('b')]), ('now', [out('a')]), ('none', []))]})
+    assert 'Contract: half, now\n' in text and 'all_late' not in text
 
 
 def test_what_lies_outside_of_a_test_is_told_by_its_side():
