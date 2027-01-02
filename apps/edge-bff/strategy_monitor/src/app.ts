@@ -23,6 +23,7 @@ import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './ta
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Switched, Telegram, Ticker, Trade } from './types.ts';
 import { grid, LINES, setupView, tradeView } from './view.ts';
 import { reportView } from './report.ts';
+import { thesisHtml, type Levels } from './thesis.ts';
 import { actives, bar, bare, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
 
 export const POLL_MS = 5000;
@@ -235,16 +236,25 @@ export function start(api: Api & AiApi) {
     else { lv.innerHTML = ''; steps.innerHTML = '' }
   }
   function blank(text: string) { standby(false); chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
-  /* the chosen strategy's three views, in the chart's card (UD1177, mockup v15 A): its chart, what it made, and its Pine */
-  type Face = 'chart' | 'stats' | 'pine'; let face: Face = 'chart'; const rep = reportView($('#cR'));
+  /* the chosen strategy's views, in the chart's card (UD1177, mockups v15 A and v16): its chart, why it should work (only one of the user's own research has it written down), what it made, and its Pine */
+  type Face = 'chart' | 'thesis' | 'stats' | 'pine'; let face: Face = 'chart', thesisOf = '', thesisNow = ''; const rep = reportView($('#cR'));
   /** what the strategy made: read anew when a trade of it ended, and the one that is open now as the page knows it */
   async function stats(r: Row): Promise<void> {
     const id = rowId(r), mine = S!.running.filter(t => t.setup === r.setup && t.ticker === r.ticker && t.status === 'open'), open_ = () => mine.map(t => ({ t: t.entry_t!, pct: t.result_pct ?? 0 }));
     try { const d = await once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)); if (face === 'stats' && st.tab === 'setups' && id === st.sel) rep.show(id, d, open_(), (tick(r.ticker)?.candle_t ?? 0) + 300) } catch (e) { if (id === st.sel) rep.failed(id, e instanceof Error ? e.message : '') }
   }
+  /** why the strategy should work, when it goes in and when it gets out; what its trades made stands beside the ways out where it can be read */
+  async function thesis(r: Row): Promise<void> {
+    const id = rowId(r), here = () => face === 'thesis' && st.tab === 'setups' && id === st.sel, put = (h: string) => { const el = $('#cW'); if (thesisOf !== id) el.scrollTop = 0; thesisOf = id; if (thesisNow !== h) el.innerHTML = thesisNow = h }; if (thesisOf !== id) put('<p class="nt">Loading…</p>');
+    try {
+      const [t, a] = await Promise.all([once(`h|${r.setup}`, () => api.thesis(r.setup)), once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)).catch(() => null)]); if (!here()) return;
+      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, stop: o.stop!, target: o.target, until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
+      put(thesisHtml(t, r.side === 'long', lv, a, v => pr(v, r.ticker)));
+    } catch (e) { if (here()) put(`<div class="empty"><strong>The thesis could not be read</strong>${esc(e instanceof Error ? e.message : '')}</div>`) }
+  }
   function views() {
-    const has = st.tab === 'setups' && !!S!.rows.length, v: Face = has ? face : 'chart', c = $('.chartc'); $('#cV').hidden = !has; c.classList.toggle('noch', v !== 'chart'); $('#cR').hidden = v !== 'stats'; $('#cP').hidden = v !== 'pine';
-    c.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === v))); if (v === 'stats') { const r = S!.rows.find(q => rowId(q) === st.sel); if (r) void stats(r) }
+    const r = st.tab === 'setups' ? S!.rows.find(q => rowId(q) === st.sel) : undefined, has = st.tab === 'setups' && !!S!.rows.length, told = !!r && !!S!.setups.find(q => q.id === r.setup)?.thesis, v: Face = !has || face === 'thesis' && !told ? 'chart' : face, c = $('.chartc'); $('#cV [data-w=thesis]').hidden = !told; $('#cV').hidden = !has; c.classList.toggle('noch', v !== 'chart'); $('#cR').hidden = v !== 'stats'; $('#cP').hidden = v !== 'pine'; $('#cW').hidden = v !== 'thesis';
+    c.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === v))); if (r && v === 'stats') void stats(r); if (r && v === 'thesis') void thesis(r)
   }
   $('#cV').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-w]'); if (!b) return; face = b.dataset.w as Face; views(); if (face === 'chart') void chosen() });
   async function chosen(): Promise<void> {

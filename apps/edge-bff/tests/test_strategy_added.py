@@ -1251,6 +1251,27 @@ def test_the_job_keeps_what_each_strategy_made_on_past_candles(engine, rules, st
     assert len(kept()['rp_4', HYPE]['trades']) == 8
 
 
+def test_a_strategy_of_the_own_research_has_its_thesis_and_its_ways_out_are_the_rules_own(settings, store, worker, rules, journal, engine):
+    """the user 2027-01-02: "thesis ini hanya untuk strategy private ya": the tab stands on those alone, and what ends a trade is read from the rule that trades"""
+    job = the_job()
+    job.run({'mode': 'ADD_OWN', 'files': sorted(S.THESIS)}, engine.rules)
+    s = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, indicator_worker_url='http://rules', indicator_worker_key=KEY)
+    with TestClient(create_app(s, store, FakeOrc())) as c:
+        e, at = c.app.state.strategy, lambda: worker.now + 20      # noqa: E731
+        e.client.transport, e.rules.transport, e.clock, e.keeper.clock, e.rules.clock = httpx.MockTransport(worker.handler), httpx.MockTransport(rules.handler), at, at, at
+        q = '/api/strategy/v1/thesis?setup='
+        assert c.get(q + 'rp_6').status_code == 401
+        login(c)
+        assert c.get(q + 'rp_6').status_code == 503, 'no engine has answered yet'
+        e.once()
+        told = {x['id'] for x in c.get('/api/strategy/v1/state').json()['setups'] if x.get('thesis')}
+        assert told == set(S.THESIS) and len(told) == 10
+        for name in told:
+            rule, got = json.loads((ROOT / f'scripts/strategy/rules/{name}.json').read_text()), c.get(q + name)
+            assert got.status_code == 200 and got.json() == {**S.THESIS[name], 'outs': {'timeframe': rule['entry']['timeframe'], 'stop_atr': rule['entry']['stop_atr'], 'target_atr': rule['entry']['target_atr'], 'hours': rule['hold_hours']}}, name
+        assert c.get(q + 'rp_6', headers={'if-none-match': c.get(q + 'rp_6').headers['etag']}).status_code == 304
+
+
 def test_the_statistics_join_the_past_and_papers_own_trades(settings, store, worker, rules, journal, engine):
     """the past up to the moment Paper began with it, and every trade of Paper from then on, as soon as it is over; one that was open at that moment is in neither"""
     began = T0 - 86400
@@ -1284,6 +1305,9 @@ def test_the_statistics_join_the_past_and_papers_own_trades(settings, store, wor
         # its sentence comes with the strategy, a new version of it too; one without has none
         about = {q['id']: q.get('about') for q in c.get('/api/strategy/v1/state').json()['setups']}
         assert about['ai_354'] == S.ABOUT['ai:tembus_20hari_ramai'] and about['merah_a'] == S.ABOUT['merah_a'] and about['ai_336'] is None
+        # the thesis: of the owner's own research alone
+        assert not any(q.get('thesis') for q in c.get('/api/strategy/v1/state').json()['setups'])
+        assert c.get('/api/strategy/v1/thesis?setup=ai_354').status_code == 404 and c.get('/api/strategy/v1/thesis?setup=merah_a').status_code == 404 and c.get('/api/strategy/v1/thesis').status_code == 404
         # the page before its table: the rest goes on
         db(store, 'ALTER TABLE edge_bff.strategy_past RENAME TO strategy_past_away')
         try:
