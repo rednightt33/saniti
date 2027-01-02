@@ -1825,6 +1825,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2074 | No line could be drawn in the pane of an indicator whose first line is off | KS-24 |
 | M2077 | What brokers paid read the disk in thousands of small pieces: a blink on the agent's machine, 14 seconds on the service's volume over a network | KS-39, KS-13 |
 | M2078 | A column of the RSI of 10 candles stood under "RSI 9", and went to the Screener as the RSI of 9: the reader of a figure's name knew its choices, not the number beside them | KS-21, KS-24 |
+| M2079 | PPGL stood in the Screener page's list and not in the answer in words: whether an undecided split lies within the days was judged by the days asked for in one place and by the first day with a deal in the other | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

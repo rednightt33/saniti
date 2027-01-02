@@ -29681,6 +29681,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2079 — A stock whose split is not decided stood in the Screener page's list and not in the answer in words: PPGL, loaders of 2 to 27 November (found 2027-01-02 by the agent, by asking one question both ways before the install of EXEC UD1175; on the beta since `28814c66d`, fixed on the branch in `b730e7da4`, not deployed)
+
+- **Symptom:** "Gap to loaders line, Institutions + Individual, Top 6, 2 to 27 November, below 2%" finds 198 stocks in the AI Screener and 199 on the Screener's page. The one more is PPGL: its corporate action of 3 November is not decided, so the answer in words leaves it out and says so.
+- **Root cause (verified: reproduced in a test, and on the beta):** two rules for one question, "does the stretch hold an action that is not decided". The answer in words goes by the days asked for (`untrue` in `apps/screener-table/src/screen.ts`, from 2 November). The figure went by the first day the stock has a deal (`figureOf` in `paid.ts`, 3 November), and the rule by the days asked for was applied to the settings of the catalog only (`blocks`). Nobody dealt in PPGL on the 2nd, so the two came apart.
+- **General class (KS-21):** one rule written in two places that differ at an edge. Reached by every figure of broker prices with a setting of its own (ten indicators, any stock that did not trade on the first day asked for and had an action just after); not by the settings of the catalog, which had the rule already.
+- **Solution (permanent):** `blocks` applies the one rule, by the days asked for, to every setting. The stock has no figure there, in the page's list as in the answer.
+- **Covers:** lists, columns, tables and rankings of these ten indicators on both pages. **Not:** whether the lots of 3 November did change on that day, which the publisher has yet to decide; then the stock comes back by itself.
+- **Tests:** `apps/screener-table/tests/paid.test.ts` ("lots of before a split ..."): both lists asked for a stretch that begins a day before the action and for one that begins on it. It failed before the fix. By its author only.
+- **Lesson:** a question that can be asked two ways is asked both ways on the real data before an install; `payers_live.py` does it now (`page`).
+
 ### M2078 — A column of a number none of the choices has was called by the nearest choice: RSI 10 stood under "RSI 9" (found 2027-01-02 by the agent while building the card of EXEC UD1175; on the beta since 29 December 2026 (UD1031), fixed on the branch in `a00bc31d8`, not deployed)
 
 - **Symptom:** a column "RSI 10" asked of the AI Screener holds the RSI of 10 candles and its head says "RSI 9"; "Foreign net buying, 7 days" says "5 days". The figures are right, the name is another one's. And "Open in Screener" carried such a column over without its number, so there the figure too was the RSI of 9.

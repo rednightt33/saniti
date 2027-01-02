@@ -89618,6 +89618,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2079",
+   "finding_id": "M2079",
+   "title": "A stock whose split is not decided stood in the Screener page's list and not in the answer in words",
+   "errors": [
+    "M2079"
+   ],
+   "finding": "\"Gap to loaders line, Institutions + Individual, Top 6, 2 to 27 November, below 2%\" finds 198 stocks in the AI Screener and 199 on the Screener page; the one more is PPGL, whose corporate action of 3 November is not decided.",
+   "fix_note": "ERRORS M2079, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts.",
+   "recheck_action": "Ask figures of broker prices between two dates in the AI Screener, open them in the Screener and compare the two lists stock by stock, over stretches that begin just before an undecided corporate action.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2079",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "b730e7da4"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1175-card",
    "finding_id": "UD1175",
    "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",
