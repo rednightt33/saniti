@@ -9,7 +9,7 @@ first. "This container": four processors, no graphics card; frames as median / n
 | L2 nothing of it in public | 0 files | 0 files | 0 of the 5 files of the Terminal on the beta, 0 on the live site; its own build answers 404 to a visitor. The 5 files are byte for byte those of a build of the installed commit | **PASS** | sha256 of each |
 | L3 right figures on live data | none | as a count written apart | BTC, ETH, HYPE, CVX, PEPE, 5 minutes and 1 hour: 10 of 10 without a difference (5,957 levels); every coin has zones on both sides; 6 to 15 ms a count. The same of the first install | **PASS** | `figures.mjs`, beside the services, 15:12 UTC |
 | L4 it follows the market | none | what the price reached is gone, the rest stands | ten minutes later: 248 levels reached and gone (BTC 118, ETH 107, PEPE 17, CVX 6, HYPE 0), 26 new, 0 wrong. After the first install 10 gone, 0 wrong | **PASS** | `figures.mjs`, 15:22 UTC |
-| L5 nothing else started, no suite red | `edge-bff` alone | `edge-bff` alone, no suite newly red | eleven other services on the deployments of before, after both installs. CI: section "CI" below | **PASS** for the services | deployment lists |
+| L5 nothing else started, no suite red | `edge-bff` alone | `edge-bff` alone, no suite newly red | eleven other services on the deployments of before, after both installs. CI: no suite red by this work (section "CI" below) | **PASS** | deployment lists, GitHub |
 | L6 light in the hand | longest 19 to 23 | under 50 | drag 21 / 20 / 31, zoom 19 / 22 / 25 (Zones / Profile / Heatmap) | **PASS** | this container, full speed |
 | L7 as light on a slow computer as without it | the chart without it, in turn | nine in ten within a third more | **First install: FAIL** for the Heatmap, a zoom 84 against 59 (+42 %). **Second:** Heatmap zoom 75 against 62 (+22 %, 18 runs each), drag 57 against 51 (+11 %, 9 each); Zones drag +27 %, zoom no more; Profile drag +5 %, zoom no more | **PASS** | `timing.mjs`, 4x |
 | L8 the other indicators as before | 35 paths, suite 2,956 | all green | 35 of 35 paths on the installed build, suite 2,958, `look_check11` and `ticker_switch_check` exit 0 (on the public build, which the second install did not change) | **PASS** | `derivatives_check.mjs` |
@@ -34,7 +34,16 @@ first. "This container": four processors, no graphics card; frames as median / n
 
 ## CI
 
-Read once at the end of the work; written here then.
+Read at the end, 2027-01-02, 16:30 UTC: every run of `96ed50fec`, `90e0c858c` and the records' `32ec4e64a` to its end (a run that another push left out is read on the next commit that holds it).
+
+| Run | How it ended | Whose |
+|---|---|---|
+| Backtest look-ahead gate, Backtest page smoke, image builds, generated files | green | |
+| Backend tests on `90e0c858c` (53316234069) | the Terminal's suite and the engines green; two tests red | `test_first_reads.py`: `shared/load-apart.ts` of the Screener is not in its list, red since `4c4b09c7b`, before this work; still so. `test_strategy_moves.py`: of the Strategy Monitor, mended there since (`822fe8f6c`), green here on that version |
+| the same, `test_terminal_room_browser.py`, the pin that hides the tabs | red once, green when run again by itself | a strip not yet gone when it was measured; nothing of this work is in it |
+| Record statuses | red | M2077 and M2082 to M2085 still say "not deployed" while the beta runs their commits; the Screener's to write, for what its engine runs cannot be read from here |
+
+No suite is red by this work: L5 **PASS**. Since 16:08 UTC the beta runs `df5ccf237` of another session, which holds it.
 
 ## Not tested, and what is known too little
 
