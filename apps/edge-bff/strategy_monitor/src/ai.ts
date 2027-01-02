@@ -4,7 +4,7 @@
 import { MINUS, num } from '../../shared/fmt.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
 import { makeSplit } from '../../pattern_scan/src/split.ts';
-import { btcOf, curves, held, stack, versus, type Price } from './ai-curve.ts';
+import { btcOf, curves, drawn, held, stack, versus, type Price } from './ai-curve.ts';
 import { openPanel, type Panel } from './ai-panel.ts';
 import { byTheme, FREE, made, rOf, winRate as wonOf } from './ai-theme.ts';
 import type { AiAlarm, AiApi, AiDecision, AiMade, AiOne, AiRecord, AiState, AiStrategy, AiTest, AiTrade } from './ai-types.ts';
@@ -67,7 +67,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void, onTable: () => Re
   const stand = (who: string, s: AiStrategy) => { const q = there(who, s); return !q && !canStand(s) ? '' : `<div class="adr"><span>${q ? `<b>In Setups as ${esc(q.title)}</b> version ${q.version}, on ${said(q)}` : '<b>Not in Setups</b> Its signals open trades of the AI alone'}</span><button type="button" class="btn${q ? '' : ' primary'}" data-add2="${esc(`${who}|s|${s.name}`)}">${q ? 'Change' : 'Add to Setups'}</button></div>` };
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T, box = $('#tabAi');
   const st = { on: false, tab: 'dec' as Tab, /** the AI of the position or decision that was pressed: its row on the board is the one marked */ at: '', span: 604800, show: 'trades', who: 'all', dec: 0, most: SHOWN, card: 'acc', board: 'ai', ctf: 1, al: '', sort: stored(SORT_KEY) || 'ai', dir: 'all', q: '', iq: '', kind: 's', sts: 'all', co: 'all', /** the filter on statistics: open, and what is filled in */ fo: false, fs: {} as Record<string, string>, xt: 0, xm: new Set<string>(), sorts: { ai: [], th: [], pos: [], done: [] } as Record<List, SortKey[]>, fold: new Set<string>(names(stored(FOLD_KEY))) }; let S: AiState | null = null, refused = '', timer = 0, asking = false, drawnOf = '';
-  const all = () => S?.traders ?? [], mine = () => all().filter(t => st.who === 'all' || t.trader === st.who), base = () => all().find(t => t.trader === st.who) ?? all()[0], btcNow = () => S?.coins.find(c => c.ticker === 'CRYPTO:BTC')?.price ?? null;
+  const all = () => S?.traders ?? [], mine = () => all().filter(t => st.who === 'all' || t.trader === st.who), base = () => all().find(t => t.trader === st.who) ?? drawn(all(), st.who)[0], btcNow = () => S?.coins.find(c => c.ticker === 'CRYPTO:BTC')?.price ?? null;
   const color = (t: AiOne) => COL[all().indexOf(t) % COL.length], sw = (t: AiOne | null) => t ? all().length > 1 || st.tab === 'dec' ? `<i class="sw" style="background:${color(t)}"></i>` : '' : '<i class="sw ds"></i>';
   /* ---- candles: a coin's for the chart, BTC's by the hour beside the accounts; asked again when a new one has closed ---- */
   const kept = new Map<string, { at: number; a: BarsAnswer | null; words: string; asking: boolean; /** not before: an answer that failed is asked for again after a while */ next: number }>(); let shown: Shown | null = null, chosen = false, panel: Panel | null = null;
@@ -117,7 +117,7 @@ export function makeAi(api: AiApi, toast: (s: string) => void, onTable: () => Re
   function accounts() {
     const el = $('#aiEq'), W = el.clientWidth - 32, H = Math.max(150, el.clientHeight - 8); if (!S || W < 100 || !all().length) { el.innerHTML = ''; return }
     const nar = W < 620, R = nar ? 72 : 226, L = 52, T = 10, B = 22, now = S.now, own = base(), bal = own.limits.start_balance, prices = btc(), y = (v: number) => (v / bal - 1) * 100;
-    const lines = curves(all(), own, prices, now, st.span), ys = lines.flatMap(l => l.y.map(y)), a = Math.min(...lines.map(l => l.t[0])), z = now;
+    const lines = curves(drawn(all(), st.who), own, prices, now, st.span), ys = lines.flatMap(l => l.y.map(y)), a = Math.min(...lines.map(l => l.t[0])), z = now;
     let lo = Math.min(...ys), hi = Math.max(...ys); const pad = Math.max((hi - lo) * .08, .2); lo -= pad; hi += pad;
     const X = (t: number) => L + (z > a ? (t - a) / (z - a) : 1) * (W - L - R), Y = (v: number) => T + (hi - v) / (hi - lo) * (H - T - B), stp = niceStep(hi - lo, 5), f = (v: number) => sg(v, stp < 1 ? 1 : 0) + '%'; let g = '';
     for (let v = Math.ceil(lo / stp) * stp; v < hi; v += stp) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${f(v)}</text>`;
