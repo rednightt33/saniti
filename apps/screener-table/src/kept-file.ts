@@ -9,7 +9,7 @@ export const giveBack = (file: string): void => { spawn('dd', [`if=${file}`, 'if
 export class KeptFile {
   private readonly file: string; private readonly fd: number; private readonly most: number; private readonly quiet: number; private took = 0; private rest: NodeJS.Timeout | null = null;
   /** `most`: so many bytes and it is given back while the reading goes on; `quiet`: so many ms after the last piece, which the next question of the same conversation still finds there */
-  constructor(file: string, most = 48e6, quiet = 20_000) { this.file = file; this.fd = fs.openSync(file, 'r'); this.most = most; this.quiet = quiet }
+  constructor(file: string, most = 24e6, quiet = 20_000) { this.file = file; this.fd = fs.openSync(file, 'r'); this.most = most; this.quiet = quiet }
   close(): void { if (this.rest) clearTimeout(this.rest); this.rest = null; fs.closeSync(this.fd) }
   release(): void { this.took = 0; giveBack(this.file) }
   /** the whole service waits for it: a piece costs a millisecond or more on its disk, however small it is (ERRORS M2077). `later` is the same while others are answered */

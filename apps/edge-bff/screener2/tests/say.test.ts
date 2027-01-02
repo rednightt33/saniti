@@ -11,12 +11,12 @@ const say = (id: string, o: Partial<Cond> = {}) => { const i = ind(id), c = { id
 const text = (id: string, o: Partial<Cond> = {}) => bare(say(id, o));
 describe('the sentence of a condition', () => {
   it('there is one for every filter, and no phrase of a filter that is gone', () => {
-    const want = cat.indicators.filter(i => !i.id.startsWith('cp_')).flatMap(i => i.f.filter(f => !f.beside /* a column: no condition is made of it */).map(f => `${i.id}.${f.k}`)); expect(want.filter(k => !SAY.f[k as 'last.n1'])).toEqual([]);
-    expect(Object.keys(SAY.f).filter(k => !k.startsWith('cp') && !want.includes(k))).toEqual([]); expect(Object.keys(SAY.past).sort()).toEqual(cat.indicators.flatMap(i => i.f.filter(f => f.past).map(f => `${i.id}.${f.k}`)).sort());
+    const want = cat.indicators.filter(i => !i.id.startsWith('cp_')).flatMap(i => i.f.filter(f => !f.beside /* a column: no card offers it */).map(f => `${i.id}.${f.k}`)), all = cat.indicators.flatMap(i => i.f.map(f => `${i.id}.${f.k}`)) /* one that is no longer offered still stands in a screen saved with it */; expect(want.filter(k => !SAY.f[k as 'last.n1'])).toEqual([]);
+    expect(Object.keys(SAY.f).filter(k => !k.startsWith('cp') && !all.includes(k))).toEqual([]); expect(Object.keys(SAY.past).sort()).toEqual(cat.indicators.flatMap(i => i.f.filter(f => f.past).map(f => `${i.id}.${f.k}`)).sort());
   });
   it('is whole for every operator and every choice of every filter', () => {
     let n = 0; const odd: string[] = [];
-    for (const i of cat.indicators) for (const f of i.f.filter(f => !f.beside)) { const ops = f.kind === 'number' ? ['gt', 'lt', 'bt', 'no', 'top', 'bot', ...(f.x ? ['xu', 'xd'] : [])] : f.kind === 'line' ? ['ab', 'be', 'xu', 'xd'] : ['in', 'out'], ps = [{}, ...i.p.flatMap(p => p.o.map((_, k) => ({ [p.k]: k })))];
+    for (const i of cat.indicators) for (const f of i.f.filter(f => !f.beside || SAY.f[`${i.id}.${f.k}` as 'last.n1'])) { const ops = f.kind === 'number' ? ['gt', 'lt', 'bt', 'no', 'top', 'bot', ...(f.x ? ['xu', 'xd'] : [])] : f.kind === 'line' ? ['ab', 'be', 'xu', 'xd'] : ['in', 'out'], ps = [{}, ...i.p.flatMap(p => p.o.map((_, k) => ({ [p.k]: k })))];
       const as: Partial<Cond>[] = [...ops.flatMap(op => ps.flatMap(p => (f.pick ?? [{ v: '' }]).map(q => ({ op, p, pick: q.v, n: 5 }) as Partial<Cond>))), ...Object.entries(f.past ?? {}).flatMap(([past, [v]]) => (past === 'sd' ? ['gt', 'lt', 'no', 'top', 'bot'] : past === 'pct' ? ['gt', 'lt', 'top', 'bot'] : ['gt', 'lt']).map(op => ({ past, op, v, n: 3 }) as Partial<Cond>)), ...(f.ch ? ['gt', 'lt', 'bt', 'no', 'top', 'bot'].map(op => ({ op, sh: 5 }) as Partial<Cond>) : [])];
       for (const a of as) { const t = text(i.id, { f: f.k, v: 7, v2: 9, two: i.p[0] ? i.p[0].o.length - 1 : 0, ...a }); n++; if (!/^(Stocks|Every stock but|The one stock|The \d+ stocks) .+\.$/.test(t) || /undefined|NaN|[{}[\]~|]|\s\s|\(\)|\(,|,,|, ?\.|\s,/.test(t)) odd.push(`${i.id}.${f.k} ${JSON.stringify(a)}: ${t}`) } }
     expect(odd).toEqual([]); expect(n).toBeGreaterThan(3000);

@@ -1,7 +1,7 @@
 /* What an answer of the calculator says (EXEC UD1087): the sentence, which begins with what was asked, and the table under it, from the figures alone (shared/measure.ts). One file for the service, the page and the chat beside a chart, so the same
    figures read the same in all three. A sentence is put together of the parts of the question as the figures are: whose, what, while what, since when; no sentence is written for one question. The table is in English, the sentence in the language
    of the question. */
-import { MINUS, int, num, price } from '../../shared/fmt.ts';
+import { MINUS, int, millions, num, price } from '../../shared/fmt.ts';
 import { inTurn, mondayOf, type Group, type Measured, type Per, type Standing, type Tell, type Which } from '../../shared/measure.ts';
 import { BULAN, MON, MONTH, spoken } from './table-words.ts';
 
@@ -17,12 +17,12 @@ const dec = (v: number, u: string): number => { const a = Math.abs(v); return u 
 export function figureT(v: number, u: string, id: boolean): string {
   const a = Math.abs(v), m = v < 0 && /[1-9]/.test(num(a, dec(v, u))) ? MINUS : '', put = (t: string) => m + (id ? ID(t) : t); if (/^Rp [TBM]$/.test(u)) return spoken(v, u, id); if (u === 'Rp') return put(price(a));
   if (u === 'shares') { const [k, w] = a >= 1e9 ? [1e9, id ? ' miliar' : ' billion'] : a >= 1e6 ? [1e6, id ? ' juta' : ' million'] : [1, '']; return `${put(num(a / (k as number), k === 1 || a / (k as number) >= 100 ? 0 : a / (k as number) >= 10 ? 1 : 2))}${w} ${id ? 'saham' : 'shares'}` }
-  const n = put(num(a, Number.isInteger(a) && u !== '×' && u !== '%' ? 0 : dec(v, u))); return u === '%' || u === '×' ? n + u : u ? `${n} ${id ? ({ days: 'hari', lots: 'lot', brokers: 'broker', pts: 'poin' } as Record<string, string>)[u] ?? u : u}` : n;
+  if (!u && a >= 1e6) return put(millions(a)); const n = put(num(a, Number.isInteger(a) && u !== '×' && u !== '%' ? 0 : dec(v, u))); return u === '%' || u === '×' ? n + u : u ? `${n} ${id ? ({ days: 'hari', lots: 'lot', brokers: 'broker', pts: 'poin' } as Record<string, string>)[u] ?? u : u}` : n;
 }
 /** the same as a cell has it: short, with its sign where the figure has two sides */
 export function cellT(v: number | null, u: string, signed = false, d?: number): string {
   if (v === null || !Number.isFinite(v)) return '—'; const a = Math.abs(v), big = /^Rp ([TBM])$/.exec(u)?.[1], size = (x: number): string => x >= 1e12 ? `${num(x / 1e12, 2)}T` : x >= 1e9 ? `${num(x / 1e9, x >= 1e11 ? 0 : x >= 1e10 ? 1 : 2)}B` : x >= 1e6 ? `${num(x / 1e6, x >= 1e8 ? 0 : 1)}M` : int(x);
-  const t = big ? size(a * { T: 1e12, B: 1e9, M: 1e6 }[big as 'T']) : u === 'Rp' ? price(a) : u === 'shares' || u === 'lots' ? size(a) : num(a, d ?? (Number.isInteger(a) && u !== '×' && u !== '%' ? 0 : dec(v, u))); return `${/[1-9]/.test(t) ? v < 0 ? MINUS : signed ? '+' : '' : ''}${t}${u === '%' || u === '×' ? u : ''}`;
+  const t = big ? size(a * { T: 1e12, B: 1e9, M: 1e6 }[big as 'T']) : u === 'Rp' ? price(a) : u === 'shares' || u === 'lots' || !u && a >= 1e6 ? size(a) : num(a, d ?? (Number.isInteger(a) && u !== '×' && u !== '%' ? 0 : dec(v, u))); return `${/[1-9]/.test(t) ? v < 0 ? MINUS : signed ? '+' : '' : ''}${t}${u === '%' || u === '×' ? u : ''}`;
 }
 const ran = (v: number, id: boolean) => v < 0 ? id ? 'turun' : 'fell' : id ? 'naik' : 'rose', pc = (v: number, id: boolean, d = 1): string => { const t = `${num(Math.abs(v), d)}%`; return id ? ID(t) : t }, wayT = (v: number, id: boolean) => v < 0 ? id ? 'turun' : 'down' : id ? 'naik' : 'up';
 /** "1 Des 2026": the year always, but in a table or beside another day */

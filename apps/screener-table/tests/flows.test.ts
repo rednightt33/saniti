@@ -1,7 +1,7 @@
 /* The broker sums between any two days (src/flows.ts, UD987): against the days added up one by one, and what an update writes: nothing in a round of prices, one block for a new day or for the newest day again (broker data that comes
    during the day), the days from a corrected one on, everything where a class changed. What is in use is never written over. Through the service, and against the catalog's own figures: service.test.ts. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { after, test } from 'node:test';
-import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { KeptFile } from '../src/kept-file.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { ready } from '../src/history.ts'; import { KeptFile } from '../src/kept-file.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-')); after(() => fs.rmSync(root, { recursive: true, force: true })); let made = 0; const home = () => path.join(root, `h${made++}`);
 type Row = [t: string, b: string, i: 0 | 1, m: 0 | 1 | 2, bv: number, sv: number]; const CLS = { AK: 'Institutional-heavy', YP: 'Retail-heavy', ZP: 'Institutional-heavy' } as Record<string, string>;
@@ -41,6 +41,13 @@ test('an update that is stopped leaves the sums as they were, and the next one g
   await assert.rejects(updateFlows(home(), P.refs, CLS, async function* (ds) { for (const d of ds.slice(1)) yield dayOf(d, []) }), /was asked for/); assert.equal(await updateFlows(home(), [], CLS, () => { throw new Error('nothing to read') }), null);
 });
 
+test('rows that lie together are one piece of the disk (here the rows of the brokers lie in four places), whoever is asked for; and the sums are those of reading them one by one (ERRORS M2082)', async () => {
+  const { dir, P } = await start(30), F = new Flows(dir), G = new Flows(dir), n = P.days.length, lists = [...F.codes().map(c => [sideOf(c, 'D'), sideOf(c, 'F')]), [rowOf('Regular', 'F')], [rowOf('Regular', ALL)], ['ZZ D'] /* a row nobody has */];
+  // one stock traded on every day, one on every third, one not long enough
+  const own = new Map([[1, Uint8Array.from({ length: n }, (_, k) => +(k % 3 === 0))], [2, Uint8Array.from({ length: n }, (_, k) => +(k > n - 4))]]); let pieces = 0; const kept = (F as any).kept, later = kept.later.bind(kept); kept.later = (...x: any[]) => { pieces++; return later(...x) };
+  for (const [d, k] of [[0, 5], [3, 8], [0, 1]]) { const r = F.ending(d, k)!, days = (F as any).plan(r, d, k, own).days.length; pieces = 0; await F.ahead(lists, r, d, k, own); assert.ok(pieces <= 4 * days, `${pieces} pieces for ${days} days, and ${lists.flat().length * days} rows of a day were asked for`); for (const rows of lists) assert.deepEqual(F.over(rows, d, k, own), G.over(rows, d, k, own), `${rows} ${d} ${k}`) }
+  pieces = 0; const many = lists.slice(0, 4).flat(); await ready({ made: null } as any, () => F.every(many, 5, own)); assert.ok(pieces <= 4 * n, `${pieces} pieces for ${n} days`); assert.deepEqual(F.every(many, 5, own).v, G.every(many, 5, own).v); F.close(); G.close();
+});
 test('what was read of a kept file is given back to the system by itself: in the middle of a long reading, and a while after the last piece (ERRORS M2082)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kept-')), file = path.join(dir, 'x.bin'); fs.writeFileSync(file, Buffer.from(Float64Array.from({ length: 100 }, (_, k) => k).buffer));
   const counted = (quiet: number): [KeptFile, () => number] => { const f = new KeptFile(file, 300, quiet); let given = 0; f.release = function (this: any) { given++; this.took = 0 }; return [f, () => given] }, [f, given] = counted(60_000); const x = new Float64Array(10); f.read(x, 80); assert.deepEqual([...x.slice(0, 2)], [10, 11]); await f.later(x, 160); assert.deepEqual([...x.slice(0, 2)], [20, 21]); assert.equal(given(), 0, 'the next question finds it there');

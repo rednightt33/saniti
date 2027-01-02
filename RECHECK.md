@@ -369,7 +369,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-card` | The card of what brokers paid on the Screener page, and a loaders answer opened and saved there | `a00bc31d8` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2055 item
+## Menunggu uji ulang: 2058 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -744,7 +744,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 93 | 0 | 91 | 0 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 96 | 0 | 91 | 3 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 | Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
@@ -4543,7 +4543,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261231-breakout/A7` | An alert of a price and a day's figure was taken for one on a line | `30e4ad206` | beta | M1839 | 0 |
 | `agents_20261231-breakout/A6` | An alert's email told "Value: 1, Compared with: 0.5" | `30e4ad206` | beta | M1840 | 0 |
 
-### The new Screener, the AI Screener and the connector (lab) (93)
+### The new Screener, the AI Screener and the connector (lab) (96)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -4636,10 +4636,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24`, `a00bc31d8`, `ea7ab9138`, `2d305981d` | beta | M2077 | 0 |
 | `errors/M2078` | A column of a number none of the choices has was called by the nearest choice | `a00bc31d8` | beta | M2078 | 0 |
 | `errors/M2079` | A stock whose split is not decided stood in the Screener page's list and not in the answer in words | `b730e7da4` | beta | M2079 | 0 |
-| `errors/M2082` | One question for the top brokers held everybody up for 18.6 seconds and left 0.9 GB of memory standing | `2d305981d`, `ea8022c8a` | beta | M2082 | 0 |
+| `errors/M2082` | One question for the top brokers held everybody up for 18.6 seconds and left 0.9 GB of memory standing | `2d305981d`, `ea8022c8a`, `f0b8da759` | beta | M2082 | 0 |
 | `errors/M2083` | The connector's instructions named the loaders' line, which it refuses | `0174c72dd` | beta | M2083 | 0 |
 | `errors/M2084` | A page that stood open over a deploy said "The menu could not be opened. Try again." | `6585e398d` | beta | M2084 | 0 |
 | `errors/M2085` | The names beside the loaders' line were those of the trading day before | `096e9f22a` | beta | M2085 | 0 |
+| `errors/M2092` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2092 | 0 |
+| `errors/M2093` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2093 | 0 |
+| `errors/M2094` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2094 | 0 |
 
 ### EDGE on a phone (10)
 
@@ -4668,7 +4671,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2055 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2058 |
 | `fixed` | diuji ulang agen lain: beres | 524 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4678,7 +4681,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 343 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3275** |
+| **Total** | | **3278** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -4,11 +4,11 @@
 import { DAY, unitOf } from './keys.ts';
 import type { Catalog, Cond, Filter, Ind } from './api.ts';
 import { esc } from '../../screener/src/format.ts';
-import { step } from './tf.ts';
+import { step, low } from './tf.ts';
 import { ranks, sideOf } from '../../shared/screen-parts.ts';
 import { brokersT, choiceT, datesT, pays, spans } from './choice.ts';
 
-const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 4 }), b = (t: string) => `<b>${esc(t)}</b>`, low = (t: string) => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+const plain = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 4 }), b = (t: string) => `<b>${esc(t)}</b>`;
 const BIG: Record<string, string> = { M: ' million', B: ' billion', T: ' trillion' }, ONE: Record<string, string> = { days: 'day', brokers: 'broker', lots: 'lot', shares: 'share', points: 'point' };
 /** a number in the unit of its figure, as it is said */
 const amount = (x: number, u: string) => { if (u.startsWith('Rp')) return `${x < 0 ? '−' : ''}Rp ${plain(Math.abs(x))}${BIG[u[3]] ?? ''}`; if (u === '%') return `${plain(x)}%`; const w = u === '×' ? 'times' : u === 'pts' ? 'points' : u; return w ? `${plain(x)} ${Math.abs(x) === 1 ? ONE[w] ?? w : w}` : plain(x) };

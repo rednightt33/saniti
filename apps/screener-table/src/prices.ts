@@ -41,7 +41,7 @@ const since = (at: number[]): void => { for (let i = at.length - 1; i > 0 && at.
 /** The kept bars as they are read. */
 export class Bars {
   private k: Kept; private kept: KeptFile; private place: Map<string, number>;
-  constructor(dir: string) { const k = readKept(dir); if (!k) throw new Error('there are no kept prices'); this.k = k; this.kept = new KeptFile(path.join(dir, k.file)); this.place = new Map(k.stocks.map((t, n) => [t, n])) }
+  constructor(dir: string) { const k = readKept(dir); if (!k) throw new Error('there are no kept prices'); this.k = k; this.kept = new KeptFile(path.join(dir, k.file), 96e6 /* all of it, 80 MB, for the 20 s in which somebody tries one length of an indicator after the other: each reads every stock's bars */); this.place = new Map(k.stocks.map((t, n) => [t, n])) }
   close(): void { this.kept.close() }
   get id(): string { return this.k.sha256 }
   get days(): readonly string[] { return this.k.days }

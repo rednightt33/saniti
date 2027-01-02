@@ -377,7 +377,7 @@ export default defineRailway(() => {
   });
   // The new Screener's service (apps/screener-table; EXEC-SCREENER-SIMPLE, the user 2026-12-26: "Pasang di beta"): every figure of the Screener once
   // per publication in a plain file on its volume, answered to the live site over the private network; the beta reads a copy of its own,
-  // screener-table-beta (a CLI upload, not declared here; LIVE_PROMOTION.md section 1b). Health is /health: /ready answers 503 until the first table is there
+  // screener-table-beta (a CLI upload, not declared here; LIVE_PROMOTION.md section 1b; it sleeps when idle, `sleepApplication`, EXEC UD1183: apps/screener-table/README.md "Sleep"). Health is /health: /ready answers 503 until the first table is there
   // (9 minutes). TERMINAL_PROXY_KEY is a reference to terminal-api's TERMINAL_SERVICE_KEY_SCREENER_TABLE. 4 GB: the job takes 2.5 to 2.9 GB while it runs.
   const screenerTableVolume = volume("screener-table-volume", { alerts: { usage: { "100": {}, "80": {}, "95": {} } }, allowOnlineResize: true, region: "sfo", sizeMB: 10000 });
   const screenerTable = service("screener-table", {
