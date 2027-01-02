@@ -91,12 +91,13 @@ def test_what_the_documents_name_follows_what_each_reader_sees_of_every_tab(gues
                     continue
                 shell, files, page, example = named
                 met.add(state)
-                index = f'/api/v1/examples/{tab}/index'
+                index = f'/api/v1/visitor/{tab}/index'                # since EXEC-VISITOR-LIVE the page itself with its names closed, and its index
                 assert (GUEST_READ in shell) == (who == 'visitor'), (who, tab)
                 assert (index in shell) == (state == EXAMPLE), (who, tab, state)
                 assert bool(files) == (state in (OPEN, EXAMPLE)), (who, tab, state, files)
                 assert all(f.startswith(f'/{tab}-app/') for f in files)
-                assert (index in example) == (state == EXAMPLE), (who, tab, state)
+                # ?example=1, the way back: the examples there were before it
+                assert (f'/api/v1/examples/{tab}/index' in example) == (state == EXAMPLE and tab in TABS), (who, tab, state)
                 assert not any('/examples/' in u for u in page)
                 # the live page's first reads, to a reader that opens the tab, as before
                 if state != OPEN:
@@ -130,12 +131,12 @@ def test_the_sites_address_names_the_visitors_first_page(guests, store, stored, 
     with TestClient(create_app(live(guests), store, FakeOrc())) as c:
         assert c.get('/api/v1/auth/config').json()['visitor_home'] == VISITOR_HOME
         shell = c.get('/').text
-        assert f'/api/v1/examples/{VISITOR_HOME}/index' in FETCH.findall(shell)
+        assert f'/api/v1/visitor/{VISITOR_HOME}/index' in FETCH.findall(shell)
         assert PREFETCH.findall(shell) == [f'/{VISITOR_HOME}-app/assets/index-1.js']
         assert PREFETCH.findall(c.get('/login').text) == []
         make_user(store, 'freda', 'freda-password')
         sign_in(c, 'freda', 'freda-password')
-        assert '/examples/' not in c.get('/').text                  # an account goes to its workspace
+        assert '/examples/' not in c.get('/').text and '/api/v1/visitor/' not in c.get('/').text      # an account goes to its workspace
 
 
 def test_the_visitors_rights_are_read_once_for_a_crowd_and_again_after_a_while(guests, store, built, plan_rows, monkeypatch):   # noqa: F811
@@ -151,7 +152,7 @@ def test_the_visitors_rights_are_read_once_for_a_crowd_and_again_after_a_while(g
         assert len(reads) == 1
         db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'guest' AND capability_key = 'overview.example'")
         clock[0] += principal_module.READER_SECONDS
-        assert '/examples/' not in c.get('/overview').text and len(reads) == 2
+        assert '/api/v1/visitor/' not in c.get('/overview').text and len(reads) == 2
         # a failed read breaks no page: the document comes without the reader's own names
         clock[0] += principal_module.READER_SECONDS
 
@@ -159,7 +160,7 @@ def test_the_visitors_rights_are_read_once_for_a_crowd_and_again_after_a_while(g
             raise RuntimeError('database away')
         monkeypatch.setattr(principal_module.AccountStore, 'guest_plan', broken)
         page = c.get('/overview')
-        assert page.status_code == 200 and '/examples/' not in page.text and GUEST_READ in page.text
+        assert page.status_code == 200 and '/api/v1/visitor/' not in page.text and GUEST_READ in page.text
 
 
 def test_every_example_is_made_before_anyone_asks_and_follows_a_new_publication(guests, store, stored, latest_api, caplog):   # noqa: F811

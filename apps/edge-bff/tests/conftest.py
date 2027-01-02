@@ -291,6 +291,16 @@ def plan_rows_kept(request):
                     'pattern that also takes rows it did not add).', pytrace=False)
 
 
+@pytest.fixture(autouse=True)
+def visitor_view_on():
+    """EXEC-VISITOR-LIVE: the site's switch is the process's (main.create_app sets it from the settings), so a test that made a site with it off gives it back. The browser tests of the boxes and examples before 2027-01-02 run with it off: what they
+    hold is the way back (EDGE_VISITOR_VIEW=old); what stands now is held by tests/test_visitor.py and tests/test_visitor_gate_browser.py."""
+    yield
+    from app import principal, terminal_access
+    principal.set_visitor_view(True)
+    terminal_access.set_visitor_view(True)
+
+
 @pytest.fixture
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
