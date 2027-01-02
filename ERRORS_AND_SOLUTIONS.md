@@ -29681,6 +29681,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2068 — GitHub's `Backend tests` red on `main` since `7204f39ce`: a test read one file of another service, which now reads the file beside it (found 2027-01-02 when the runs of `c215c8efc` were read; fixed in the test, no service changed)
+
+- **Symptom:** `edge-bff (2/2)`: `tests/test_strategy_added.py::test_the_figures_are_those_the_ai_trader_page_counts`, "attempted relative import with no known parent package", in the runs of `7204f39ce`, `98a468815` and `c215c8efc`. Nothing on the beta was wrong.
+- **Root cause (verified: the log and the code):** the test loads `apps/ai-gateway/app/replayed.py` as a file by itself; since `6b39e887c` that file begins with `from . import edge_stat`, and a file by itself has no folder. The suite of `ai-gateway`, run before that push, does not hold the test: it stands in `edge-bff`.
+- **Class:** a test of one service that reads a module of another; a change of the other is not met by its own suite.
+- **Solution (permanent):** the test gives the gateway's folder as a package of its own name, so the module brings in whatever stands beside it. The figures of both sides agree, which the test could not tell for a day.
+- **Lesson:** before a push that changes a module, `git grep` its path in the tests of the other services.
+
 ### M2067 — The list of indicators not tried yet offered one that every tool refuses (found 2027-01-02 by claude-3, in its handover of 1 January 21:50 UTC; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 
 - **Symptom:** `dv_ls_top` (the large traders) stood in "NOT TRIED YET"; `count_entry` answers "comes a day late: there is nothing to wait for", and it is not in the data of a test.
@@ -29700,7 +29708,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 
 ### M2065 — The journal of an AI with many strategies lost the rest of its parts, and it was never asked why it holds what passes (found 2027-01-02 in the journal of claude-2; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
 
-- **Symptom:** "The journal is full: the rest is left out" stood in place of what the other AIs say to avoid, the earlier handovers, the counted points, ALMOST and the tests. Of the fourteen strategies claude-2 holds back only the names stood there, so the question why (M2064's other half) never reached it.
+- **Symptom:** "The journal is full: the rest is left out" stood in place of what the other AIs say to avoid, the earlier handovers, the counted points, ALMOST and the tests. Of the fourteen strategies claude-2 holds back only the names stood there, so the question why (M2064's other half) never reached it. Claude-8, with thirteen launched, wrote the same in its handover that morning ("read_journal penuh").
 - **Root cause (verified in the code and in that journal):** a row of a strategy that runs could not go under about 1,700 characters (`tools.py` `strategies_text`); nineteen of them took 31,000 of the 22,000 they may have, and `fitted` cut everything else first. The launches of 1 January (28 to 51) brought it there.
 - **Class:** M1887, text that grows with the number of strategies; every AI, the sooner the more it launches.
 - **Solution (permanent):** three lengths, chosen by the room there is: whole for a strategy with an open position; with what EDGE runs by, its R on each coin and what it traded; in one line. Nothing but the strategies themselves pays for their number. What passes, is not launched and has no reason stands in a part of its own that is never cut.

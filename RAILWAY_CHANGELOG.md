@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the journal of an AI with many strategies is whole again, and the calculator reads a percentile as EDGE does (ERRORS M2065 to M2067); `ai-gateway` `64ff552b` on `fb491b2a2`, `edge-bff` `09a679ac` on `93bef2795`
+
+- **The user's go:** the plan approved on its screen after the report of 06:13 WIB: the page to the beta and the three repairs.
+- **`ai-gateway` `64ff552b`** (it was `af41f0c3`), CLI upload of `fb491b2a2`, 01:21 UTC SUCCESS, `/health` ok; no AI was at work. Before it: 148, 83 and 83 tests, 7 of the indicator worker, 142 of the page.
+- **Read back on dev:** the journal of claude-2 holds all its parts again, its nineteen launched strategies each with what EDGE runs by, and names fourteen that pass and are held without a reason.
+- **The two tests that differed, counted again on the real candles** (read only, orc-test-runner): 203 trades became 217 (EDGE 217) and 183 became 210 (EDGE 211), by the percentile alone.
+- **`edge-bff` `09a679ac`** (it was on `c215c8efc`), by the push of `93bef2795`, which the user allowed by itself, 01:46 UTC SUCCESS, `/version` read back: the Strategies tab of the AI Trader marks each strategy Launched, Held by AI, Stopped by you or Not passed, with what it made and what it would have made, and sets the return of each AI beside what it holds back. Before it every look check of that tab, on a laptop and a phone. The page opens after a login only, so it was not looked at on the beta itself.
+- **Not touched:** asset-indicator-worker (one test joined), edge-bff-live, the Terminal, the texts of the AIs.
+- **Way back:** `ai-gateway` `af41f0c3`; the page of `c215c8efc`.
+
 ## 2027-01-02 — Aggressive buying against selling in four views, for shares and coins (EXEC UD1172); `screener-table-beta` `f202b2e3`, `edge-bff` `2ad2c1e8` and `alert-worker` `c31241f3`, all on `c215c8efc`
 
 - **The user's go:** "Ok", to "Boleh saya pasang empat tampilan ini ke beta: halaman beta, mesin Screener beta, dan mesin alert?", asked with what each of them is, that the alert engine is one for both sites and that the live site stays as it is.
@@ -11,15 +21,6 @@
 - **At 01:45 UTC another session's push moved the beta on:** `edge-bff` `09a679ac` on `93bef2795` (the page of who holds a strategy, EXEC-AI-TRADER), SUCCESS, `/version` read back; it holds `c215c8efc`.
 - **Not touched:** the live site (`f2f7c047d`), `screener-table`, `asset-indicator-worker` (its list leaves the new views out from its next upload; the one that runs reads the coins as before), the database: no migration, no variable.
 - **Way back:** `screener-table-beta` `38061860`, `edge-bff` `798050e5`, `alert-worker` pinned to `167747398`.
-
-## 2027-01-02 — EXEC-AI-TRADER, the journal of an AI with many strategies is whole again, and the calculator reads a percentile as EDGE does (ERRORS M2065 to M2067); `ai-gateway` `64ff552b` on `fb491b2a2`
-
-- **The user's go:** the plan approved on its screen after the report of 06:13 WIB: the page to the beta and the three repairs.
-- **`ai-gateway` `64ff552b`** (it was `af41f0c3`), CLI upload of `fb491b2a2`, 01:21 UTC SUCCESS, `/health` ok; no AI was at work. Before it: 148, 83 and 83 tests, 7 of the indicator worker, 142 of the page.
-- **Read back on dev:** the journal of claude-2 holds all its parts again, its nineteen launched strategies each with what EDGE runs by, and names fourteen that pass and are held without a reason.
-- **The two tests that differed, counted again on the real candles** (read only, orc-test-runner): 203 trades became 217 (EDGE 217) and 183 became 210 (EDGE 211), by the percentile alone.
-- **The page** (labels of the strategies, both counts, the return of each AI beside what it holds back) goes to the beta with the push of this to `main`. **Not touched:** asset-indicator-worker (one test joined), edge-bff-live, the Terminal, the texts of the AIs.
-- **Way back:** `af41f0c3`.
 
 ## 2027-01-02 — EXEC-AI-TRADER, the AIs test by EDGE's own measure, and a strategy its AI holds back says so with what it would have made (ERRORS M2064); `ai-gateway` `af41f0c3` on `bc8a47870`, `ai-trader-engine` `efcb5bdf` on `5fefc38ea`, `edge-bff` `798050e5` on `7204f39ce`
 
