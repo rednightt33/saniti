@@ -215,7 +215,7 @@
     "#pv .btn.primary",
     "[data-act=term]",
     "#pv [data-pi]",
-    ".menu .menu-item"
+    "body:has(.ct [data-act=uni]) .menu .menu-item"
    ],
    "free_at": [
     "[data-go]",
@@ -233,7 +233,8 @@
     "[data-s]",
     ".xlg-i",
     "[data-act=uni]",
-    "[data-seg]"
+    "[data-seg]",
+    ".menu"
    ]
   }
  },
@@ -357,7 +358,7 @@
     ".srch",
     "#pv .btn.primary",
     "[data-act=term]",
-    ".menu .menu-item"
+    "body:has(.ct [data-act=uni]) .menu .menu-item"
    ],
    "free_at": [
     "[data-go]",
@@ -376,7 +377,8 @@
     ".xlg-i",
     "#pv [data-pi]",
     "[data-act=uni]",
-    "[data-seg]"
+    "[data-seg]",
+    ".menu"
    ]
   },
   "watchlist": {
