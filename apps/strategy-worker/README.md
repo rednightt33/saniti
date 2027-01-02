@@ -18,6 +18,8 @@ The strategies of the AI traders on the same table (UD1120) are not judged here:
 
 ## A setup
 
+What a setup needs before its first rule is written, the mistakes made so far and how it is known to be done: `SETUP_ONBOARDING.md` (repository root). Here are the steps.
+
 One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. Two kinds of condition (UD991): a **trigger** is met once and stays met, one after another; an **active** one (`"active": true`) must hold on the
 signal's own candle and may stop holding before it. `order: "sequence"`: the first trigger opens the standby (`at_least` events, at most `gap` candles between two; `standby_hours` after the last), the other triggers follow in the order written.
 Once they are all met, the signal is the first candle on which every active condition holds; it is waited for `wait_hours` after the last trigger, then the chain starts again (one trigger alone: after its newest event). A trigger counts by the close of its own candle: an hour that ended before the trigger in front of it is no answer to it. `order: "together"`: every condition is active. Two to ten conditions.

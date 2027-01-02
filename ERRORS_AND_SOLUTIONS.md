@@ -29725,6 +29725,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2097 — A test of the moved stop failed on GitHub by what a test of another file had left in the database (found 2027-01-02 by the agent, reading the checks of `3ad8ed1a7` to their end; fixed in `ddefcbd86`, a test fixture, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "Backend tests", edge-bff (2/2): `test_strategy_moves.py::test_a_moved_stop_holds_from_the_next_candle_and_the_rule_is_followed_on` found a past of Merah A where it expects none. 1,256 others passed; here the file passed alone.
+- **Root cause (verified: the two tests run one after the other fail, and pass with the fix):** `test_strategy_added.py::test_what_merah_made_comes_from_a_file` writes that past; the fixture `store` empties the tables it names and those that hold a person's rows, and `edge_bff.strategy_past` is neither.
+- **General class:** ERRORS M1886, a second time: a table that a later migration adds is not emptied, and the test that suffers is one of another file, on the day the parts of the run are dealt anew.
+- **Solution (permanent):** the fixture takes every table of the Strategy Monitor from the schema (`strategy_%`), as it takes those of a person; a table to come needs no line.
+- **Covers:** every `edge_bff.strategy_` table. **Not:** a table that holds no person and has another name: it is named by hand, as before.
+- **Test:** the two tests in this order; `test_strategy.py`, `test_strategy_moves.py`, `test_strategy_added.py`.
+- **Lesson:** a new table is emptied between tests from the day it is made.
+
+### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the beta since 2027-01-02 17:46 UTC; tested by its author only)
+
+- **Symptom:** with the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.
+- **Root cause (verified: the pages of before and after laid pixel on pixel, and the slop probe):** five words with the padding of four are 308 px wide in a card of 302. The line in words beside the views is empty but for Confidence, and an empty flex item that goes to a line of its own still brings the gap between the lines.
+- **Class:** KS-36 and KS-02. The author's own look at the widths measured the view that was new, not the row it was added to nor the four views beside it.
+- **Solution (permanent):** narrower padding in a card of 330 px or less, the row never breaks, an empty line is not laid out.
+- **Found beside it, without effect:** the class of that row, `sgr`, was the one of the coloured parts of the score chart (the mechanism of M2090); pixel on pixel the chart is the same. Renamed.
+- **Covers:** every width of the look check. **Not:** a sixth view would need a list.
+- **Test:** look parts surewide (the views on one line at 11 sizes), statswide (nothing cut) and stats (an empty line takes no room); tested by its author only.
+- **Lesson:** a part added to a row is measured with the row, and the pages of before and after are laid on each other for every view, not for the new one alone.
+
 ### M2095 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
 
 - **Symptom:** asked which workers keep their memory after their work, the agent said pattern-worker held 858 MB and broker-pnl-worker 456 MB. Both were asleep and held nothing.
