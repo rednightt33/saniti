@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: the stop and the target of an open paper trade are moved at their badges, and Stats counts twice, on the Strategy Monitor of the beta; `edge-bff` `b14ea3b5` on `9d51a15e5`
+
+- **The user's go:** "pasang, once beres jalankan prompt terlampir", to "Boleh saya pasang v17 ke beta, yaitu membuat dua tabel baru di database lalu mengganti versi halaman beta?", with the two texts on validation attached again.
+- **Sync:** `origin/main` was `fd341726f` (records over `644072a80`, which the beta ran since 14:55 UTC, a deploy of another session) and is in the branch; nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`81f3529a5`).
+- **1. Migration `20270102_150`** (15:08 UTC, DATABASE_CHANGELOG.md). **2. `main` `fd341726f` to `9d51a15e5`: `edge-bff` `b14ea3b5`** SUCCESS 15:10 UTC (before it `6148a3a2` on `644072a80`), `/version` read back. No other service was deployed, and no variable changed. At 15:16 UTC another session's `b20a823a` on `90e0c858c` took its place; it holds this work, `app/strategy.py` the same to the byte.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/levels_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `644072a80`; the tables stay, nothing older reads them, and a trade that was moved by then ends by its rule.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the heads of the positions stand over their columns again (ERRORS M2090); `edge-bff` `f146da65` on `437e36c41`
 
 - **The user's go:** "ok", to "Mau saya perbaiki judul kolom di tab Positions itu dan memasangnya di beta?"
