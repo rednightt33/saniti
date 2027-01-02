@@ -56,7 +56,7 @@ def beta(settings, store, monkeypatch):
 @pytest.fixture
 def live_site(settings, store, monkeypatch):
     needs_builds()
-    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, prelaunch_enabled=False, orc_url='', orc_key=''),
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, visitor_view=False, prelaunch_enabled=False, orc_url='', orc_key=''),
               store, monkeypatch)
     on.terminal.apply_header = True
     yield on

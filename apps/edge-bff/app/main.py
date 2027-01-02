@@ -350,6 +350,7 @@ def create_app(settings=None, store=None, orc=None):
     examples = Examples(store, overview, watchlist.files, sector=sector, screener2=screener2)   # 3e, the example mode (ERRORS M527)
     visitor = Visitor(settings, examples, {'overview': overview, 'sector': sector, 'watchlist': watchlist.files, 'radar': radar, 'corp_actions': corp_actions, 'broker_pnl': broker_pnl.files,
                                            'leaderboard': leaderboard.files}, overview, screener2, pattern_scan, broker_pnl)       # EXEC-VISITOR-LIVE
+    visitor_pages = visitor
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
     notices = notices_module.Notices(settings, store)    # EXEC-SYNC-15DES: what the admins are told about an account
     # EXEC-MU-ACCOUNTS beta/live: the AI loop claims only the runs this site queued (config.py EDGE_SITE)
@@ -792,7 +793,8 @@ def create_app(settings=None, store=None, orc=None):
             if visitor:
                 reads.append(shell_files.GUEST_READ)
             if state == EXAMPLE:
-                reads += shell_files.hints(app, tab, reader, example=True, shell=True)
+                # EXEC-VISITOR-LIVE: the shell opens the page itself for this reader and reads that page's index (app/visitor.py)
+                reads += [f'/api/v1/visitor/{tab}/index'] if visitor_pages.on else shell_files.hints(app, tab, reader, example=True, shell=True)
             if found is not None and shown:
                 frame = await found(request)
         except Exception:  # noqa: BLE001 - hints only: the page is served without them

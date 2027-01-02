@@ -13,10 +13,20 @@ import pytest
 playwright = pytest.importorskip('playwright.sync_api')
 
 from e2e_people import CHROMIUM, PASSWORD, Live, browser_context, last_code, register, shell_navigate, terminal_drawn  # noqa: E402
-from test_guest_browser import chromium, live, locked_box, search_and_choose  # noqa: E402,F401
+from test_guest_browser import CONTACT, chromium, locked_box, search_and_choose  # noqa: E402,F401
 
 WHERE = "() => [location.pathname, document.querySelectorAll('.gate').length, [...document.body.children].filter(e => e.inert).length]"
 PERSON = {'first': 'Ana', 'last': 'Putri', 'user': 'ana_gate', 'email': 'ana.gate@example.com', 'phone': '0812 3456 7890', 'pass': PASSWORD, 'again': PASSWORD}
+
+
+@pytest.fixture
+def live(settings, store, monkeypatch):
+    on = Live(dataclasses.replace(settings, guests_enabled=True, upgrade_contact=CONTACT), store, monkeypatch)
+    on.terminal.apply_header = True
+    try:
+        yield on
+    finally:
+        on.close()
 
 
 def gate(page, screen, seconds=10):

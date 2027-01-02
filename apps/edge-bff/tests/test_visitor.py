@@ -162,6 +162,8 @@ def test_a_visitor_gets_the_page_with_its_rules_and_no_name(guests, store, tmp_p
                 if on_:
                     about = json.loads(re.search(r'id="edge-visitor">(.*?)</script>', text).group(1))
                     assert about['who'] == 'guest' and about['rules']['box_at'] and text.index('edge-visitor.') < text.index('/assets/index-abc.js')
+            # the shell's document asks ahead for the index its page reads, and for no other
+            assert ('/api/v1/visitor/radar/index' in c.get('/radar', headers=VISITOR).text) is on_ and ('/api/v1/examples/radar/index' in c.get('/radar', headers=VISITOR).text) is not on_
             r = c.get('/api/v1/visitor/radar/index', headers=VISITOR)
             assert r.status_code == 503 and r.json()['error']['code'] == 'VISITOR_NOT_READY'      # nothing published in this test, and off: never an answer by half
             assert c.get('/api/v1/auth/guest', headers=VISITOR).json()['access']['capabilities'].count('terminal.view') == 1
