@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-02 — The new Screener's engine on the beta sleeps when nobody uses it, its top brokers in few pieces, menus that open at once, and the filters of both pages mended (EXEC UD1183, ERRORS M2082 second part, M2092 to M2095); `screener-table-beta` `26976cff` on `b4dc75ed2`, `edge-bff` `059a39d8` on `d1f9f1f3b`
+
+- **The user's go:** the plan of three stages approved ("Menyetujui rencana ini berarti tahap 1 dibangun dan dipasang ke beta"); stages 2 and 3 are not in it.
+- **Sync:** `origin/main` `f1bf76226` merged (records of another session over `df5ccf237`, which the beta ran); nothing building or waiting; `live` `f2f7c047d`. The criteria, T1 to T5 among them, were committed before (`e91b9607d`).
+- **1. `sleepApplication` on for `screener-table-beta`** (it was off; read back). **2. The engine, a CLI upload:** `26976cff` SUCCESS 16:29 UTC (before it `e38cd376`), ready a second after its start; the same fingerprint `154d3e73a588d6c5`, one table made anew (78 s). **3. `main` `f1bf76226` to `d1f9f1f3b`: `edge-bff` `059a39d8`** SUCCESS 16:33 UTC (before it `75a311d9` on `df5ccf237`), `/version` and `/ready` read back. No other service started, no migration, no variable (`SCREENER_TABLE_IDLE_POLL_S` has its default of 300 s); the live site and its engine `e5c18d9b` untouched.
+- **Verified by criteria set before the install:** `verification/screener/new_screener/CRITERIA_UD1175_3.md`, results in `RESULT_UD1175.md`.
+- **Way back:** the sleep off, `screener-table-beta` `e38cd376`, `edge-bff` `75a311d9` (`df5ccf237`).
+
 ## 2027-01-02 — Liquidation Levels for coins on the beta, and its Heatmap drawn another way (EXEC UD1178, ERRORS M2086 to M2089); `edge-bff` `a878c734` on `96ed50fec`, then `b20a823a` on `90e0c858c`
 
 - **The user's go:** "Deploy then jalankan 2 prompt terlampir lagi", to "Boleh saya pasang Liquidation Levels ke halaman beta?"; the two texts ask for a mandatory line that fails to be mended, installed again and measured again.

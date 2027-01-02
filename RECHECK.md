@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 343 item
+## Fitur baru menunggu cek pertama: 344 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -367,6 +367,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175` | What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words | `59def8998`, `4759c7a6f`, `343d9874b`, `7a25eb007` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-card` | The card of what brokers paid on the Screener page, and a loaders answer opened and saved there | `a00bc31d8` | beta |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1183` | The new Screener's engine sleeps when nobody uses it, and is touched only for something new | `e91b9607d` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
 ## Menunggu uji ulang: 2058 item
@@ -378,7 +379,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|---|---|
 | Alert: audit 30 Desember (koin dan saham) | EXEC-COIN-ALERTS | 55 | 0 | 55 | 0 | 0 | 0 |
 | Mesin uji bersama (orc-test-runner) | EXEC-PG-EVICT | 2 | 0 | 2 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 95 | 0 | 94 | 1 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE, EXEC-AI-TRADER | 95 | 0 | 95 | 0 | 0 | 0 |
 | Akun dan keamanan: re-check ronde 1 (R1) | EXEC-MU-ACCOUNTS | 40 | 36 | 0 | 0 | 4 | 0 |
 | Akun dan keamanan: re-check ronde 2 (R2) | EXEC-MU-ACCOUNTS | 38 | 35 | 0 | 0 | 3 | 0 |
 | Dua situs dan relay Terminal (cek 3c) | EXEC-MU-ACCOUNTS | 20 | 16 | 0 | 0 | 4 | 0 |
@@ -744,7 +745,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 96 | 0 | 91 | 3 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 96 | 0 | 94 | 0 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 | Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
@@ -919,7 +920,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2059` | The last condition of a long list was cut where the list scrolls | `3eabf9928` | beta | M2059 | 0 |
 | `errors/M2080` | A past asked for while the worker had just started was counted on 300 days and passed for all of it | `c968d2672` | beta | M2080 | 0 |
 | `errors/M2081` | On a phone two words of a strategy's card ran together | `6462175cc` | beta | M2081 | 0 |
-| `errors/M2091` | A trade put back where its rule has it was still called "adjusted" | `822fe8f6c` | branch | M2091 | 0 |
+| `errors/M2091` | A trade put back where its rule has it was still called "adjusted" | `822fe8f6c` | beta | M2091 | 0 |
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -4640,9 +4641,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2083` | The connector's instructions named the loaders' line, which it refuses | `0174c72dd` | beta | M2083 | 0 |
 | `errors/M2084` | A page that stood open over a deploy said "The menu could not be opened. Try again." | `6585e398d` | beta | M2084 | 0 |
 | `errors/M2085` | The names beside the loaders' line were those of the trading day before | `096e9f22a` | beta | M2085 | 0 |
-| `errors/M2092` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2092 | 0 |
-| `errors/M2093` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2093 | 0 |
-| `errors/M2094` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2094 | 0 |
+| `errors/M2092` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | beta | M2092 | 0 |
+| `errors/M2093` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | beta | M2093 | 0 |
+| `errors/M2094` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | beta | M2094 | 0 |
 
 ### EDGE on a phone (10)
 
@@ -4679,9 +4680,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 343 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 344 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3278** |
+| **Total** | | **3279** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

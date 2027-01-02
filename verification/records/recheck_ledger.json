@@ -89774,7 +89774,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89801,7 +89801,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89828,7 +89828,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89859,6 +89859,31 @@
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
     "a00bc31d8"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1183",
+   "finding_id": "UD1183",
+   "title": "The new Screener's engine sleeps when nobody uses it, and is touched only for something new",
+   "errors": [],
+   "finding": "Check what apps/screener-table/README.md \"Sleep\" says: the engine stops looking for a publication five minutes after the last question, unless something is to come (a round that runs or is tried again, a publication that cannot be read); edge-bff touches it only for a new scan, a new publication, the evening's reading and a question; a deploy of edge-bff wakes nothing; the first question of a sleep is answered without an error; a new publication has its table before anyone asks; an engine that fails, does not wake or has old prices is still told in Telegram.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1183",
+   "author_test": "By its author only: apps/screener-table/tests/rest.test.ts, apps/edge-bff/tests/test_table_health.py, test_ai_screener.py, test_screener2_rights.py, test_wake.py, and lines T1 to T5 of verification/screener/new_screener/CRITERIA_UD1175_3.md on the beta.",
+   "recheck_action": "Read a night of the log of screener-table-beta (\"Starting Container\", \"Stopping Container\") beside the publications, scans and questions of that night; wake it with a question from the page; stop a publication halfway in a copy and look what Telegram is told.",
+   "evidence": "EXEC.md UD1183",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "e91b9607d"
    ],
    "from": "feature"
   },
@@ -89935,7 +89960,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
