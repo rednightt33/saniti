@@ -169,6 +169,10 @@
     ".veil",
     ".cl-nm",
     ".cl-tl",
+    ".cl-ask",
+    ".cl-dots svg",
+    ".cl-dots canvas",
+    "#openT",
     "input[type=search]",
     "table.cl-stocks th"
    ]
@@ -352,6 +356,10 @@
     ".veil",
     ".cl-nm",
     ".cl-tl",
+    ".cl-ask",
+    ".cl-dots svg",
+    ".cl-dots canvas",
+    "#openT",
     "input[type=search]",
     "table.cl-stocks th"
    ]
