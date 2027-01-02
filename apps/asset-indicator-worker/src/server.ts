@@ -66,7 +66,9 @@ export function queue() {
   return <T>(run: () => Promise<T>): Promise<T> => { if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.'); waiting++; const mine = turn.then(run); turn = mine.catch(() => {}); return mine.finally(() => { waiting-- }) };
 }
 const QUEUE = queue(), program = (file: string) => fileURLToPath(new URL(file, import.meta.url));
-/** the published past as CSV (past.ts), from the day `since` to the day `until` where they are named. `args`: what node is started with, by default as this process was */
+/** from when on a count of an entry rule reads a timeframe of a coin (seconds): all there is, and no more than one past holds. undefined: what a chart opens with is all. A test asks for the same with `since=count`, so that neither reads more than the other (ERRORS M2076) */
+const countsFrom = (room: Room, ticker: string, tf: string, now: number): number | undefined => { const r = room.coins.get(ticker)?.reach[tf]; return r && Math.ceil(Math.max(r.from, now - MOST_PAST * TF_S[tf])) };
+/** the published past as CSV (past.ts), from the day `since` (`count`: from where a count begins) to the day `until` where they are named. `args`: what node is started with, by default as this process was */
 export function askPast(args: readonly string[] = [...process.execArgv, program('./past.ts')], env = process.env, inTurn = QUEUE) {
   const run = (ask: readonly string[], res: http.ServerResponse) => new Promise<string | null>(ok => {
     if (res.destroyed) return ok(null);
@@ -79,9 +81,12 @@ export function askPast(args: readonly string[] = [...process.execArgv, program(
   return async (room: Room, q: URLSearchParams, res: http.ServerResponse): Promise<void> => {
     const ticker = one(q, 'ticker'); if (!room.coins.has(ticker)) throw nothing(room, ticker);
     const day = (k: string) => { const d = q.get(k) ?? ''; if (d && !(/^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)))) throw new Refusal(422, 'INVALID_INPUT', `${k} is a day, as 2022-01-31.`); return d };
-    const tf = tfOf(one(q, 'tf')), s = TF_S[tf], since = day('since'), until = day('until'), at = (d: string) => Date.parse(d) / 1000, start = since ? Math.max(at(since), room.coins.get(ticker)?.reach[tf]?.from ?? -Infinity) : 0, n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, Date.now() / 1000) - start) / s) : 0;
+    const tf = tfOf(one(q, 'tf')), s = TF_S[tf], now = Date.now() / 1000, begins = room.coins.get(ticker)?.reach[tf]?.from ?? -Infinity, counted = q.get('since') === 'count' ? countsFrom(room, ticker, tf, now) : undefined, asked = q.get('since') === 'count' ? '' : day('since'), since = counted !== undefined || !!asked, until = day('until');
+    const at = (d: string) => Date.parse(d) / 1000, start = counted ?? (asked ? Math.max(at(asked), begins) : 0), n = since ? Math.floor((Math.min(until ? at(until) + DAY : Infinity, now) - start) / s) : 0;
+    // days of which there is nothing are a question to put right, and no failure: an AI asked four times for each of three coins (2 Jan 2027)
+    if (since && n <= 0) throw new Refusal(422, 'NOTHING_THEN', `There is nothing of ${ticker} ${tf} on the days you named${Number.isFinite(begins) ? `: it begins on ${new Date(begins * 1000).toISOString().slice(0, 10)}` : ''}.`);
     if (n > MOST_PAST) throw new Refusal(422, 'TOO_LONG', `Those are ${n.toLocaleString('en')} candles; one file holds at most ${MOST_PAST.toLocaleString('en')}, ${Math.floor(MOST_PAST * s / DAY)} days of ${tf}. Take it in parts, a file each, with the first and the last day of each.`);
-    const ask = [ticker, tf, keysOf(q, Infinity).join(), since && String(start), until];
+    const ask = [ticker, tf, keysOf(q, Infinity).join(), since ? String(start) : '', until];
     const wrong = await inTurn(() => run(ask, res));
     if (wrong && !res.destroyed) throw new Error(`the past of ${ask.join(' ')}: ${wrong}`); if (wrong) log('warn', 'past_cut_off', { ask: ask.join(' '), message: wrong });
   };
@@ -95,7 +100,7 @@ export function askReplay(args: readonly string[] = [...process.execArgv.filter(
   });
   return async (room: Room, body: unknown): Promise<unknown> => {
     const q = askOf(body); if (typeof q === 'string') throw new Refusal(422, 'INVALID_INPUT', q); if (!room.coins.has(q.ticker)) throw nothing(room, q.ticker); const from: Record<string, number> = {}, now = Date.now() / 1000;
-    for (const c of room.coins.values()) for (const [tf, r] of Object.entries(c.reach)) if (r) from[`${c.ticker}|${tf}`] = Math.max(r.from, now - MOST_PAST * TF_S[tf]);
+    for (const c of room.coins.values()) for (const tf of Object.keys(c.reach)) { const f = countsFrom(room, c.ticker, tf, now); if (f !== undefined) from[`${c.ticker}|${tf}`] = f }
     try { return { ticker: q.ticker, timeframe: q.timeframe, rules: await inTurn(() => run(JSON.stringify({ ...q, from }))) } } catch (e) { if (e instanceof Refusal) throw e; log('warn', 'replay_failed', { ticker: q.ticker, timeframe: q.timeframe, message: (e as Error).message }); throw new Refusal(503, 'NOT_COUNTED', `The past of ${q.ticker} ${q.timeframe} could not be counted: ${(e as Error).message}`) }
   };
 }
