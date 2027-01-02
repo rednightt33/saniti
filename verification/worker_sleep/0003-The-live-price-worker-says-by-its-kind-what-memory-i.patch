@@ -1,0 +1,100 @@
+From 7cfc8f5d67a1cf5fe48fd9e8fe88baf0d176c45a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 16:27:26 +0000
+Subject: [PATCH 3/4] The live price worker says by its kind what memory is
+ billed; its rest in the README (EXEC UD1183, stage 3; not installed)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015yBxabw9uYom9MVbvnfEru
+---
+ apps/idx-redis-worker/README.md                | 10 ++++++++++
+ apps/idx-redis-worker/idx_redis_worker.py      | 17 ++++++++++++++++-
+ apps/idx-redis-worker/test_idx_redis_worker.py |  9 +++++++++
+ 3 files changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/apps/idx-redis-worker/README.md b/apps/idx-redis-worker/README.md
+index fb68835d2..7a1b15e62 100644
+--- a/apps/idx-redis-worker/README.md
++++ b/apps/idx-redis-worker/README.md
+@@ -82,6 +82,15 @@ Links (solution B, ERRORS M667; the user 2026-12-11: "Bangun solusi B"):
+ - A change of the link alone is written as `ws_event` unchanged with only the values, `seq` and `prev_s` (event `link`);
+   a bar dropped by a failed write keeps its link for when it comes again.
+ 
++## Rest outside the exchange's hours (EXEC UD1183, the user 2027-01-02)
++
++The exchange is open some 40 of the 168 hours of a week, and 56 sockets were held open through all of them. From 90 minutes after the last range of a day to 45 minutes before the first of the next trading day every socket but the first is
++closed (`REST_TAIL_S`, `REST_LEAD_S`, `rests_until`). The first one goes on hearing TradingView's heartbeats, so `last_frame_ms`, the silence watch, the alerts' watcher and the Terminal read what they read before; the sweeper, the daily check
++and the reload are untouched. The hours are TradingView's own for the symbols; a holiday is an open day without frames, and a symbol whose hours are not known keeps its socket. In the morning the sockets open half a second apart, as at a start:
++each snapshot holds the last candles of the day before, so the links between the bars are proven as after any reconnect.
++Measured here with 56 encrypted connections (2027-01-02): closing 55 gives back some 20 MB of the program, and the heartbeats of 56 sockets are most of its 0.018 vCPU at night; together some $0.3 a month. Railway bills 206 to 250 MB where the
++program says 75: the `stats` line tells what the rest is (`anon_mb`, `file_mb`, `kernel_mb`, `sock_mb`).
++
+ ## The database login (plan 1.3)
+ 
+ The worker reads three tables and nothing else: `IDX_Stock_Universe` (its scope), `price_stock_idx_intraday` (which
+@@ -114,6 +123,7 @@ prefix and another channel are refused (`NoPermissionError`).
+ | `TV_STAGGER_MS` | `500`, the pause between the sockets' first connections |
+ | `REDIS_CANDLE_TTL_S` | `172800` (2 days, the user 2026-12-10) |
+ | `IDX_RELOAD_AT` | `08:30` (Jakarta), the daily universe reload |
++| `IDX_REST_OUTSIDE_HOURS` | `true`: outside the exchange's hours all sockets but the first are closed (below); `false`: as before |
+ | `IDX_CHECK_AT` | `20:30` (Jakarta), the daily check of Redis against the database (below) |
+ | `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` | references to telegram-monitor's `/notify` URL and its secret (secret; Railway only) |
+ | `REDIS_READER_USER`, `REDIS_READER_PASSWORD` | the sites' read-only user (secret; Railway only) |
+diff --git a/apps/idx-redis-worker/idx_redis_worker.py b/apps/idx-redis-worker/idx_redis_worker.py
+index 4aea25571..17a495b33 100644
+--- a/apps/idx-redis-worker/idx_redis_worker.py
++++ b/apps/idx-redis-worker/idx_redis_worker.py
+@@ -981,6 +981,21 @@ def rss_mb() -> float | None:
+         return None
+ 
+ 
++CGROUP_STAT = "/sys/fs/cgroup/memory.stat"
++
++
++def billed_memory() -> dict[str, int]:
++    """What Railway bills this container for, in MB by its kind: the program's own (anon), files the system keeps (file), the system's
++    (kernel, the sockets' buffers among it: sock). {} where it cannot be read. rss_mb said 75 while 206 were billed (2027-01-02), and nothing
++    told what the rest was (EXEC UD1183)."""
++    try:
++        with open(CGROUP_STAT) as stat:
++            rows = dict(line.split()[:2] for line in stat if line.strip())
++        return {k: round(int(rows[k]) / 1e6) for k in ("anon", "file", "kernel", "sock") if k in rows}
++    except (OSError, ValueError):
++        return {}
++
++
+ def reader_account() -> tuple[str, str] | None:
+     user = os.getenv("REDIS_READER_USER", "").strip()
+     password = os.getenv("REDIS_READER_PASSWORD", "")
+@@ -1017,7 +1032,7 @@ async def heartbeat(client, stats: Stats, redis_error: type[Exception], reader:
+         except redis_error as exc:
+             LOG.warning("heartbeat_failed reason=%s", type(exc).__name__)
+         if beats % 6 == 0:
+-            LOG.info("stats %s", " ".join(f"{k}={v}" for k, v in record.items()))
++            LOG.info("stats %s", " ".join(f"{k}={v}" for k, v in {**record, **{f"{k}_mb": v for k, v in billed_memory().items()}}.items()))
+         beats += 1
+         await asyncio.sleep(HEARTBEAT_S)
+ 
+diff --git a/apps/idx-redis-worker/test_idx_redis_worker.py b/apps/idx-redis-worker/test_idx_redis_worker.py
+index aeb44c511..ea6a5d303 100644
+--- a/apps/idx-redis-worker/test_idx_redis_worker.py
++++ b/apps/idx-redis-worker/test_idx_redis_worker.py
+@@ -812,6 +812,15 @@ def test_a_closed_exchange_closes_every_socket_but_the_first_and_opens_them_agai
+     assert at("2026-12-17 08:18:00") == (3, 0) and stats.reconnects == 0 and log == [] and ended.is_set()
+ 
+ 
++def test_what_is_billed_is_told_by_its_kind(monkeypatch, tmp_path):
++    f = tmp_path / "memory.stat"
++    f.write_text("anon 52000000\nfile 130400000\nkernel 9000000\nsock 1200000\nshmem 0\n")
++    monkeypatch.setattr(w, "CGROUP_STAT", str(f))
++    assert w.billed_memory() == {"anon": 52, "file": 130, "kernel": 9, "sock": 1}
++    monkeypatch.setattr(w, "CGROUP_STAT", str(tmp_path / "none"))
++    assert w.billed_memory() == {}
++
++
+ def test_the_switch_of_the_rest(monkeypatch):
+     for text, on in (("", True), ("true", True), ("False", False)):
+         monkeypatch.setenv("IDX_REST_OUTSIDE_HOURS", text)
+-- 
+2.43.0
+

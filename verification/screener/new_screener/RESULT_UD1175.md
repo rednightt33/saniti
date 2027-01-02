@@ -66,3 +66,24 @@ afterwards with a question that reads whole days). The mend reads the rows of a 
 **Seen beside it, older and not mended:** the first question as of a past day takes 4.6 s on the beta (README says 0.5 to 0.9, measured elsewhere); the version before is as slow here (1.75 against 1.69 s).
 
 **Not asked:** the paid questions, by the user's rule, while a limit is broken.
+
+## The third install, 2027-01-02 16:29 to 16:33 UTC
+
+Criteria: `CRITERIA_UD1175_3.md`, written before it and not changed. Engine `screener-table-beta` `26976cff`, page `edge-bff` `059a39d8` on `d1f9f1f3b`.
+
+| Criterion | Before | Target | Result | Status | Evidence |
+|---|---|---|---|---|---|
+| K1 the right version | `e38cd376`, `75a311d9` | both new, live untouched | `26976cff`, `059a39d8`; live `f2f7c047d`, `screener-table` `e5c18d9b` | PASS | `/version`, Railway's deployments |
+| N1 the top brokers, first time | every stock 13.16 s, the banks over 60 days 4.45, a stock 0.05 | 3 s, the same answers | **1.85, 1.15 and 0.05 s**; the same answers, 3 of 3 | PASS | `top`, 16:35 UTC |
+| K3 memory | 123 MB before the questions | 100 MB more at the most, while and 30 minutes after | **240 for one minute** with the first question of a start, 137 to 165 in all the others, the top brokers among them | **FAIL** by 17 MB, one minute | Railway's figure a minute, the service running |
+| K2 loaders over 5, 20, 40, 120, 240 days, since January 2025 | 1.24, 1.50, 1.22, 0.33, 0.46, 0.60, 0.64 s | 3 s | 1.73, 1.53, 1.84, 0.33, 0.26, 0.67, 0.57 s | PASS | `payers_live.py`, 16:31 UTC |
+| K4 nobody waits | 0.15 s, 0.67 at the longest | 1 s | 0.10 s beside the top brokers; 0.64 at the longest, beside the first question of a start | PASS | `/health` asked without pause |
+| K5 no figure changed | 26 sums, 2,429 lines of stocks | the same, every one | 26 of 26; 2,429 of 2,429 | PASS | sums; `each` stock by stock |
+| K6, K7 the card and the AI Screener agree; what was there goes on | 13 of 13; 1.37, 1.46, 0.27 s | 13 of 13; 3 s | 13 of 13; 1.13, 1.19, 0.06 s | PASS | `page` |
+| D1 a menu opens at once | every press waited | no request for a press, one for all chips after an answer | on the beta while somebody used it (16:48 UTC): one request after the answer, none before the choice that was made, one after it; the choice itself 17 ms | PASS | the routes in the service's log, no question read |
+| D2 the units of the menus | MACD "0 Rp" | none for the seven, × for Relative volume, Rp for ATR | as asked, 12 of 12 | PASS | `/v1/ask/parts` |
+| D3 the menus of a whole answer | - | 200 ms | 20 ms for six parts | PASS | the same |
+| D4 no list of a saved screen changes | 13 saved screens | the same | 13 of 13 | PASS | `screens` |
+| K8, R3 the connector | 13 of 13 at once | the same | 13 of 13 at once | PASS | the calls |
+| R7 no new error | none | none | none, no answer of 400 or more in the service's log | PASS | Railway's log |
+

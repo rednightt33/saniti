@@ -1,0 +1,262 @@
+From b1de7dc27217bf6496ec02226f8e8e4a89438445 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 16:23:10 +0000
+Subject: [PATCH 2/4] The live price worker closes its connections outside the
+ exchange's hours, all but one (EXEC UD1183, stage 3; not installed)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015yBxabw9uYom9MVbvnfEru
+---
+ apps/idx-redis-worker/idx_redis_worker.py     | 79 ++++++++++++++++--
+ .../idx-redis-worker/test_idx_redis_worker.py | 81 +++++++++++++++++++
+ 2 files changed, 155 insertions(+), 5 deletions(-)
+
+diff --git a/apps/idx-redis-worker/idx_redis_worker.py b/apps/idx-redis-worker/idx_redis_worker.py
+index a1e5edb82..4aea25571 100644
+--- a/apps/idx-redis-worker/idx_redis_worker.py
++++ b/apps/idx-redis-worker/idx_redis_worker.py
+@@ -120,6 +120,13 @@ def positive_env(name: str, default: int) -> int:
+     return value
+ 
+ 
++def switch_env(name: str, default: bool) -> bool:
++    text = os.getenv(name, "").strip().lower()
++    if text not in ("", "true", "false"):
++        raise ValueError(f"{name} must be true or false.")
++    return default if not text else text == "true"
++
++
+ @dataclass(frozen=True)
+ class Symbol:
+     ticker: str
+@@ -274,6 +281,43 @@ def in_session(hours: TradingHours | None, t: float) -> bool:
+     return any(day in days and any(a <= minute < b for a, b in spans) for days, spans in hours.parts)
+ 
+ 
++# EXEC UD1183 (the user 2027-01-02, of the workers that are seldom used: "melidurkan setelah mereka selesai bekerja"): the
++# exchange is open some 40 of the 168 hours of a week, and 56 sockets were held open through all of them. Outside the
++# session all but the first are closed: it goes on hearing TradingView's heartbeats, so the worker's own heartbeat, the
++# silence watch and every reader of them stay as they are. The hours are TradingView's own for the symbols (TradingHours),
++# a holiday is an open day without frames, and a symbol whose hours are not known keeps its socket.
++REST_LEAD_S = 45 * 60    # open again this long before the first range: before IDX_RELOAD_AT, and the snapshots take minutes
++REST_TAIL_S = 90 * 60    # closed this long after the last one: the closing auction, the feed's delay, a day's bar revised
++
++
++def rests_until(hours: TradingHours | None, now_s: float) -> float | None:
++    """When the feed of these hours is wanted again (Unix seconds); None while it is wanted now, or when that is not known."""
++    if hours is None or not hours.parts:
++        return None
++    zone = ZoneInfo(hours.timezone)
++    today = datetime.fromtimestamp(now_s, zone).date()
++    for ahead in range(8):
++        day = today + timedelta(days=ahead)
++        spans = [span for days, found in hours.parts if day.isoweekday() % 7 + 1 in days for span in found]
++        if not spans:
++            continue
++        midnight = datetime(day.year, day.month, day.day, tzinfo=zone)
++        opens = (midnight + timedelta(minutes=min(a for a, _ in spans))).timestamp() - REST_LEAD_S
++        closes = (midnight + timedelta(minutes=max(b for _, b in spans))).timestamp() + REST_TAIL_S
++        if now_s < opens:
++            return opens
++        if now_s < closes:
++            return None
++    return None
++
++
++def shard_rests_until(shard: list["Series"], now_s: float) -> float | None:
++    """The same of a socket: it rests when every series on it whose hours are known does, until the first is wanted."""
++    known = {series.hours for series in shard if series.hours is not None}
++    until = [rests_until(hours, now_s) for hours in known]
++    return min(until) if until and None not in until else None
++
++
+ def silence_event(hours: TradingHours | None, now_s: float, last_frame_ms: int,
+                   silent_since: float | None) -> tuple[str | None, float | None]:
+     """(the event to tell, if any: 'silent' or 'resumed'; the silence it leaves open). Silent: in a session, frames came
+@@ -699,6 +743,7 @@ class Stats:
+     changes: int = 0
+     last_frame_ms: int = 0
+     series: int = 0
++    sockets_resting: int = 0
+ 
+ 
+ Sink = Callable[[list[Change]], Awaitable[None]]
+@@ -712,7 +757,8 @@ async def deliver(state: State, sink: Sink, changes: list[Change]) -> None:
+         raise
+ 
+ 
+-async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stats) -> None:
++async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stats, may_rest: bool = False) -> None:
++    """Read until the socket breaks (raises), or until the exchange is closed and the socket may rest (returns)."""
+     sessions = {"cs_" + secrets.token_hex(6): series for series in shard}
+     async with connect(SOCKET_URL, origin=ORIGIN, open_timeout=10, close_timeout=5, max_queue=8,
+                        max_size=512 * 1024) as socket:
+@@ -723,8 +769,12 @@ async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stat
+                 series.line = line
+                 series.linked = False   # until this socket's snapshot: a bar pushed before it may follow a gap
+             await subscribe(socket, sessions)
+-            last_rx = time.monotonic()
++            last_rx = looked = time.monotonic()
+             while True:
++                if may_rest and time.monotonic() - looked >= SWEEP_EVERY_S:
++                    looked = time.monotonic()
++                    if shard_rests_until(shard, time.time()) is not None:
++                        return
+                 try:
+                     packet = await asyncio.wait_for(socket.recv(), timeout=SWEEP_EVERY_S)
+                 except TimeoutError:
+@@ -790,15 +840,32 @@ def close_detail(exc: BaseException | None) -> str:
+     return f"by={'server' if rcvd else 'worker'} code={frame.code} close_reason={(frame.reason or '-')[:80]!r}"
+ 
+ 
++async def rest(shard: list[Series], delay_s: float, stats: Stats, ended: asyncio.Event) -> bool:
++    """Wait without a socket until the shard is wanted again, its turn of the staggered start included; whether it rested."""
++    until = shard_rests_until(shard, time.time())
++    if until is None:
++        return False
++    ended.set()                                      # what the closed sockets held is given back (reaper)
++    stats.sockets_resting += 1
++    try:
++        await asyncio.sleep(max(0.0, until - time.time()) + delay_s)
++    finally:
++        stats.sockets_resting -= 1
++    return True
++
++
+ async def supervise(state: State, shard: list[Series], sink: Sink, redis_error: type[Exception], delay_s: float,
+-                    stats: Stats, ended: asyncio.Event) -> None:
++                    stats: Stats, ended: asyncio.Event, may_rest: bool = False) -> None:
+     await asyncio.sleep(delay_s)
+     backoff = 2
+     while True:
++        if may_rest and await rest(shard, delay_s, stats, ended):
++            backoff = 2
+         started = time.monotonic()
+         reason, detail = "ended", close_detail(None)
+         try:
+-            await read_socket(state, shard, sink, stats)
++            await read_socket(state, shard, sink, stats, may_rest)
++            continue                                 # it returns only to rest
+         except (OSError, TimeoutError, ValueError, WebSocketException, redis_error) as exc:
+             reason, detail = type(exc).__name__, close_detail(exc)
+         stats.reconnects += 1
+@@ -1277,6 +1344,7 @@ async def run_feeds(url: str) -> None:
+     stagger_s = positive_env("TV_STAGGER_MS", 500) / 1000
+     reload_at = reload_time(os.getenv("IDX_RELOAD_AT", "08:30"))
+     check_at = reload_time(os.getenv("IDX_CHECK_AT", "20:30"), "IDX_CHECK_AT")
++    rest_outside_hours = switch_env("IDX_REST_OUTSIDE_HOURS", True)
+     reader = reader_account()
+     scope = await asyncio.to_thread(load_scope)
+     state, stats = State(), Stats()
+@@ -1303,7 +1371,8 @@ async def run_feeds(url: str) -> None:
+             try:
+                 async with asyncio.TaskGroup() as group:
+                     for number, shard in enumerate(shards):
+-                        group.create_task(supervise(state, shard, sink, RedisError, number * stagger_s, stats, ended))
++                        group.create_task(supervise(state, shard, sink, RedisError, number * stagger_s, stats, ended,
++                                                    may_rest=number > 0 and rest_outside_hours))
+                     group.create_task(sweeper(state, sink, RedisError))
+                     group.create_task(heartbeat(client, stats, RedisError, reader))
+                     group.create_task(reaper(ended))
+diff --git a/apps/idx-redis-worker/test_idx_redis_worker.py b/apps/idx-redis-worker/test_idx_redis_worker.py
+index 153f4b33b..aeb44c511 100644
+--- a/apps/idx-redis-worker/test_idx_redis_worker.py
++++ b/apps/idx-redis-worker/test_idx_redis_worker.py
+@@ -5,6 +5,7 @@ import ast
+ import asyncio
+ import json
+ import sys
++import types
+ from datetime import datetime
+ from pathlib import Path
+ 
+@@ -740,6 +741,86 @@ def test_the_session_parts_hold_the_breaks_and_fridays_own_hours():
+     assert w.in_session(plain, jkt(f"{wed} 10:00:00")) and not w.in_session(plain, jkt(f"{sat} 10:00:00"))
+ 
+ 
++def test_the_feed_rests_outside_the_exchanges_hours_and_is_back_before_them():
++    """EXEC UD1183. IDX_HOURS: 09:00 to 15:50; the sockets are wanted from 08:15 to 17:20."""
++    wed, thu, fri, sat, mon = "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-21"
++    opens = jkt(f"{thu} 08:15:00")
++    for at in (f"{wed} 08:15:00", f"{wed} 09:00:00", f"{wed} 12:30:00", f"{wed} 15:49:00", f"{wed} 17:19:59"):
++        assert w.rests_until(IDX_HOURS, jkt(at)) is None, at
++    for at in (f"{wed} 17:20:00", f"{wed} 23:59:00", f"{thu} 00:00:00", f"{thu} 08:14:59"):
++        assert w.rests_until(IDX_HOURS, jkt(at)) == opens, at
++    assert w.rests_until(IDX_HOURS, jkt(f"{fri} 18:00:00")) == w.rests_until(IDX_HOURS, jkt(f"{sat} 10:00:00")) == jkt(f"{mon} 08:15:00")
++    # hours that are not known, or without a day: the socket stays
++    assert w.rests_until(None, jkt(f"{sat} 10:00:00")) is None
++    assert w.rests_until(w.TradingHours("Asia/Jakarta", 540, 950), jkt(f"{sat} 10:00:00")) is None
++    around = w.trading_hours({"session": "24x7", "timezone": "Asia/Jakarta"})
++    assert w.rests_until(around, jkt(f"{sat} 10:00:00")) is None
++
++
++def test_a_socket_rests_only_when_every_known_series_on_it_does():
++    def series(hours):
++        return types.SimpleNamespace(hours=hours)
++    night, all_day = jkt("2026-12-16 23:00:00"), w.trading_hours({"session": "0000-2400:1234567", "timezone": "Asia/Jakarta"})
++    assert w.shard_rests_until([series(IDX_HOURS), series(None), series(IDX_HOURS)], night) == jkt("2026-12-17 08:15:00")
++    assert w.shard_rests_until([series(None)], night) is None and w.shard_rests_until([], night) is None
++    assert w.shard_rests_until([series(IDX_HOURS), series(all_day)], night) is None
++
++
++def test_a_closed_exchange_closes_every_socket_but_the_first_and_opens_them_again(monkeypatch):
++    """Three sockets through an evening and the next morning on a clock of its own: who is open when, and that a rest is no reconnect."""
++    now, naps, log = [jkt("2026-12-16 17:00:00")], [], []
++    shards = [[types.SimpleNamespace(hours=IDX_HOURS, symbol=types.SimpleNamespace(ticker=f"T{k}"), tf="5m")] for k in range(3)]
++    stats, ended = w.Stats(), asyncio.Event()
++    monkeypatch.setattr(w.time, "time", lambda: now[0])
++    monkeypatch.setattr(w.LOG, "warning", lambda text, *a: log.append(text % a))
++
++    async def read(state, shard, sink, stats, may_rest=False):
++        stats.sockets_open += 1
++        try:
++            while not (may_rest and w.shard_rests_until(shard, w.time.time()) is not None):
++                await nap(60)
++        finally:
++            stats.sockets_open -= 1
++
++    async def nap(seconds, *_):
++        loop_event = asyncio.Event()
++        naps.append((now[0] + seconds, loop_event))
++        await loop_event.wait()
++    monkeypatch.setattr(w, "read_socket", read)
++    monkeypatch.setattr(w.asyncio, "sleep", nap)
++    seen = {}
++
++    async def go():
++        tasks = [asyncio.ensure_future(w.supervise(None, shard, None, OSError, k * 0.5, stats, ended, may_rest=k > 0)) for k, shard in enumerate(shards)]
++        turn = asyncio.get_running_loop().create_future
++        while now[0] < jkt("2026-12-17 08:20:00"):
++            for _ in range(6):                               # every task runs up to its next nap
++                f = turn()
++                asyncio.get_running_loop().call_soon(f.set_result, None)
++                await f
++            seen[int(now[0])] = (stats.sockets_open, stats.sockets_resting)
++            naps.sort(key=lambda x: x[0])
++            at, event = naps.pop(0)
++            now[0] = max(now[0], at)
++            event.set()
++        for task in tasks:
++            task.cancel()
++        await asyncio.gather(*tasks, return_exceptions=True)
++    asyncio.run(go())
++    at = lambda text: [v for t, v in sorted(seen.items()) if t <= jkt(text)][-1]  # noqa: E731
++    assert at("2026-12-16 17:10:00") == (3, 0) and at("2026-12-16 20:00:00") == (1, 2) == at("2026-12-17 08:14:00")
++    assert at("2026-12-17 08:18:00") == (3, 0) and stats.reconnects == 0 and log == [] and ended.is_set()
++
++
++def test_the_switch_of_the_rest(monkeypatch):
++    for text, on in (("", True), ("true", True), ("False", False)):
++        monkeypatch.setenv("IDX_REST_OUTSIDE_HOURS", text)
++        assert w.switch_env("IDX_REST_OUTSIDE_HOURS", True) is on
++    monkeypatch.setenv("IDX_REST_OUTSIDE_HOURS", "yes")
++    with pytest.raises(ValueError):
++        w.switch_env("IDX_REST_OUTSIDE_HOURS", True)
++
++
+ def test_a_silence_in_a_session_is_told_once_and_its_end_once():
+     day = "2026-12-16"
+     last = int(jkt(f"{day} 10:00:00") * 1000)
+-- 
+2.43.0
+

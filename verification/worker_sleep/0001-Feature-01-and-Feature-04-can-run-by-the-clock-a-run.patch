@@ -1,0 +1,475 @@
+From 0cefd2eba6d09c5f33585f89eb2315e047ade017 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 16:21:08 +0000
+Subject: [PATCH 1/4] Feature 01 and Feature 04 can run by the clock: a run
+ that ends when its queue has been empty for 20 minutes, and the Telegram
+ buttons that fill the queue start it (EXEC UD1183, stage 2; not installed)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015yBxabw9uYom9MVbvnfEru
+---
+ NEW_STOCK_ONBOARDING.md                       |  2 +-
+ UPDATE_TABLE.md                               |  5 +-
+ apps/feature-01-worker/README.md              | 15 +++++-
+ apps/feature-01-worker/test_worker_db.py      | 43 ++++++++++++++++
+ apps/feature-01-worker/worker.py              | 20 ++++++--
+ apps/feature-04-worker/README.md              | 19 ++++++-
+ .../test_worker_feature08.py                  | 51 ++++++++++++++++++-
+ apps/feature-04-worker/worker.py              | 23 +++++++--
+ apps/telegram-trigger/README.md               |  1 +
+ apps/telegram-trigger/telegram_trigger.py     | 24 +++++++++
+ .../telegram-trigger/test_telegram_trigger.py | 28 ++++++++++
+ 11 files changed, 217 insertions(+), 14 deletions(-)
+
+diff --git a/NEW_STOCK_ONBOARDING.md b/NEW_STOCK_ONBOARDING.md
+index 7d00b95b5..26064bd28 100644
+--- a/NEW_STOCK_ONBOARDING.md
++++ b/NEW_STOCK_ONBOARDING.md
+@@ -73,7 +73,7 @@ Job `verification/universe_63/backfill_job.py`.
+ 
+ ### 3. Indikator harian
+ 
+-- **Feature 01** (return, volatilitas): dihitung sendiri oleh worker-nya dalam beberapa menit. Cek jumlah barisnya sama dengan harga.
++- **Feature 01** (return, volatilitas): dihitung sendiri oleh worker-nya dalam beberapa menit (tekan Run Now bila worker itu sudah jalan menurut jadwal, EXEC UD1183). Cek jumlah barisnya sama dengan harga.
+ - **Feature 04** (EMA, RSI, dan lain-lain): worker berhenti di `REPAIR_REQUIRED` untuk setiap kode baru. Ini memang begitu (ERRORS D26). Jalankan
+   `verification/universe_63/f04_job.py`: `{"write_from": "<hari ini>", "full_tickers": [...], "processes": 2, "dry_run": true, "reopen_repair":
+   false, "claim_repair": true}`, lalu `"dry_run": false`.
+diff --git a/UPDATE_TABLE.md b/UPDATE_TABLE.md
+index c83d657cb..18e521680 100644
+--- a/UPDATE_TABLE.md
++++ b/UPDATE_TABLE.md
+@@ -115,7 +115,8 @@ waktu (M210), klaim berhasil hanya setelah dibaca ulang, dan setiap putaran upda
+ | 5 | `Feature_01…06_*_INDEX` (IHSG) | `scripts/backfill_index_features.py` `prepare` + `apply_chunks` | `IDX_Broker_Summary` dan harga indeks |
+ 
+ Feature 01 dan 04 saham dihitung dari harga, bukan dari broker. Keduanya diurus `feature-01-worker` dan
+-`feature-04-worker` (Railway), jadi tidak termasuk panduan ini.
++`feature-04-worker` (Railway), jadi tidak termasuk panduan ini. Kalau keduanya sudah jalan menurut jadwal (EXEC UD1183; README masing-masing,
++"Run by the clock"), tekan Run Now pada keduanya sesudah menulis harga di luar jam 06:00, 07:00, 17:00 dan 18:00 WIB.
+ 
+ **Ikut berubah sendiri**
+ 
+@@ -451,7 +452,7 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
+      pendek. Hari yang tidak pasti tidak ditulis; `verdict` menyebut alasannya.
+    - Baris lama tersimpan di `migration_archive.index_feature_rows` dengan `snapshot_id` itu.
+    - Sesudahnya: run harian terminal-publisher menerbitkan ulang deretnya dan memeriksanya sekali lagi.
+-3. **Feature 01 harian:** dihitung ulang sendiri oleh `feature-01-worker` dari antreannya. Tunggu sampai jumlah baris
++3. **Feature 01 harian:** dihitung ulang sendiri oleh `feature-01-worker` dari antreannya (Run Now bila ia jalan menurut jadwal). Tunggu sampai jumlah baris
+    Feature 01 = jumlah baris harga saham itu.
+ 4. **Feature 04 harian:** jalur harian tidak bisa (ERRORS D26): sesudah harga ditulis ulang, baris antrean saham itu
+    berakhir `FAILED` / `REPAIR_REQUIRED` di worker. Hitung ulang penuh dengan
+diff --git a/apps/feature-01-worker/README.md b/apps/feature-01-worker/README.md
+index 4f55868a0..247355724 100644
+--- a/apps/feature-01-worker/README.md
++++ b/apps/feature-01-worker/README.md
+@@ -4,7 +4,7 @@ This Railway service processes committed price changes recorded in `public."Feat
+ 
+ ## Runtime contract
+ 
+-- One always-on replica runs `python worker.py`; it polls every 5 seconds when idle.
++- One replica runs `python worker.py`; it polls every 5 seconds when idle (always on, or by the clock: "Run by the clock" below).
+ - The PostgreSQL price trigger adds/reopens one `PENDING` queue row per inserted or updated candle whose `ingestion_time` is non-null. The trigger and price write commit or roll back together.
+ - The worker atomically claims one due item with `FOR UPDATE SKIP LOCKED` and, with it, every other due item of the same ticker (EXEC-UNIVERSE-BROKER L3, user go 2026-11-05), sets one unique claim token and ten-minute lease on them, and commits that short claim transaction. A second worker cannot claim the same rows.
+ - In a separate transaction, it locks those queue rows (each item fenced by its own token and source version; one that changed is logged `SUPERSEDED` and stays for the next claim). One current item calls `refresh_feature_01_stock_daily(price_date, ARRAY[ticker])`: its own row plus at most 120 subsequent trading observations, validated on those 121 rows. Several current items call `refresh_feature_01_stock_daily(NULL, ARRAY[ticker])` once: the whole ticker, validated on every row. The function reads the full history in both cases and a row depends only on the 120 rows before it, so the result equals the per-item runs (`test_worker_db.py`), and a ticker with 2,200 new rows is computed once instead of 2,200 times (ERRORS M350). It commits `DONE` for every item, `Feature_Status`, and one `SUCCESS` log record per item together (`rows_refreshed` on the first item only).
+@@ -38,3 +38,16 @@ Run `python worker.py --once` only for a controlled diagnostic: it processes at
+ ## Tests
+ 
+ `test_worker_db.py` builds a scratch database from the real migrations (20260912_001 … 20260913_006 and the enqueue function of 20261025_011) on `FEATURE01_TEST_POSTGRES_URL`'s server and checks the coalesced claim against a from-scratch refresh, the single-item path, a re-ingestion during a claim and a failure.
++
++## Run by the clock (EXEC UD1183, the user 2027-01-02)
++
++It works 3 to 4 minutes a day and looked at its queue every 5 seconds day and night. `python worker.py --until-idle 20` does the same work and ends when nothing was done for 20 minutes; the start command and the cron decide which of the two it is:
++
++| | Start command | Cron (UTC) | Restart policy |
++|---|---|---|---|
++| always on (until the install of UD1183's stage 2) | `python worker.py` | none | ALWAYS |
++| by the clock | `python worker.py --until-idle 20` | `0 0,10,11,23 * * *` (07:00, 17:00, 18:00, 06:00 WIB) | NEVER |
++
++- **The hours are those of the price crons**, and of no other: `postgres-memory-cron` keeps 45 minutes from any cron of this database, so an hour of its own would keep the cache of Postgres for longer and cost more than it saves.
++- **What is queued at another hour** waits for the next run unless somebody starts one: the Telegram buttons that fill the queue do it themselves (`apps/telegram-trigger`, `RAILWAY_FEATURE_WORKER_INSTANCE_IDS`); a job of ours that writes prices presses Run Now on this service after it.
++- **A run that could not do its work exits 1** and reads as failed; what is due stands in the database and the next run takes it.
+diff --git a/apps/feature-01-worker/test_worker_db.py b/apps/feature-01-worker/test_worker_db.py
+index 103987eca..eb7f02be0 100644
+--- a/apps/feature-01-worker/test_worker_db.py
++++ b/apps/feature-01-worker/test_worker_db.py
+@@ -45,6 +45,49 @@ def price_rows(ticker, scale):
+     return [(ticker, d, 100 * scale + (i * 7919 % 37) - (i % 5), 1000 + (i * 104729 % 991)) for i, d in enumerate(DAYS)]
+ 
+ 
++class RunByTheClockTests(unittest.TestCase):
++    """EXEC UD1183: --until-idle ends the run when nothing was done for so long; without it the worker goes on as before."""
++
++    def run_it(self, outcomes, args=('--until-idle', '20')):
++        """`outcomes`: what run_once gives from a second on, the last one for good."""
++        now, log = [0.0], []
++
++        def once():
++            x = [o for t, o in outcomes if t <= now[0]][-1]
++            if isinstance(x, list):
++                x = x.pop() if x else 'IDLE'
++            if x == 'AWAY':
++                raise RuntimeError('the database is away')
++            return x
++
++        def nap(seconds):
++            now[0] += seconds
++            if now[0] > 10_000:
++                raise KeyboardInterrupt
++        with mock.patch.object(w, 'run_once', once), mock.patch.object(w.time, 'sleep', nap), mock.patch.object(w.time, 'monotonic', lambda: now[0]), \
++                mock.patch.object(w, 'emit', lambda event, **x: log.append((event, x))), mock.patch.object(w.sys, 'argv', ['worker.py', *args]):
++            try:
++                w.main()
++                code = 0
++            except SystemExit as e:
++                code = e.code
++            except KeyboardInterrupt:
++                code = 'always on'
++        return now[0], code, log
++
++    def test_it_ends_after_its_work_and_not_before(self):
++        self.assertEqual(self.run_it([(0, 'IDLE')])[:2], (1200.0, 0))
++        end, code, log = self.run_it([(0, 'IDLE'), (600, ['SUCCESS', 'SUCCESS'])])      # the price cron fills the queue ten minutes later
++        self.assertEqual((end, code, log[-1]), (1800.0, 0, ('worker_finished', {'claims': 2, 'last': 'IDLE'})))
++
++    def test_a_database_that_stays_away_is_a_failed_run(self):
++        self.assertEqual(self.run_it([(0, 'AWAY')])[:2], (1200.0, 1))
++        self.assertEqual(self.run_it([(0, 'AWAY'), (300, ['SUCCESS'])])[1], 0)
++
++    def test_without_it_the_worker_is_always_on(self):
++        self.assertEqual(self.run_it([(0, 'IDLE')], args=())[1], 'always on')
++
++
+ @unittest.skipUnless(URL, 'FEATURE01_TEST_POSTGRES_URL is not set')
+ class CoalescedQueueTests(unittest.TestCase):
+     def setUp(self):
+diff --git a/apps/feature-01-worker/worker.py b/apps/feature-01-worker/worker.py
+index 3712ae97f..6c149f05e 100644
+--- a/apps/feature-01-worker/worker.py
++++ b/apps/feature-01-worker/worker.py
+@@ -13,6 +13,7 @@ from __future__ import annotations
+ import argparse
+ import json
+ import os
++import sys
+ import time
+ import uuid
+ from dataclasses import dataclass
+@@ -383,22 +384,33 @@ def run_once() -> str:
+ def main() -> None:
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--once", action="store_true", help="Process at most one item and exit")
++    parser.add_argument("--until-idle", type=int, metavar="MINUTES",
++                        help="End when nothing was done for this long (EXEC UD1183: a run by the clock, not day and night)")
+     args = parser.parse_args()
+     if args.once:
+         emit("worker_once", outcome=run_once())
+         return
+ 
+     emit("worker_started", poll_seconds=POLL_SECONDS,
+-         max_source_attempts=MAX_SOURCE_ATTEMPTS)
++         max_source_attempts=MAX_SOURCE_ATTEMPTS, until_idle_minutes=args.until_idle)
++    worked, done, outcome = time.monotonic(), 0, None
+     while True:
+         try:
+             outcome = run_once()
+         except Exception as error:
+             emit("worker_error", error=error_detail(error))
+-            time.sleep(10)
++            outcome = "ERROR"
++        if outcome not in ("IDLE", "ERROR"):
++            worked, done = time.monotonic(), done + 1
+             continue
+-        if outcome == "IDLE":
+-            time.sleep(POLL_SECONDS)
++        # an item that failed is due again 30 s, 1, 2 and 4 minutes later (RETRY_BASE_SECONDS, MAX_SOURCE_ATTEMPTS) and the
++        # lease of a run that was cut short ends after LEASE_MINUTES: both within the time waited here
++        if args.until_idle and time.monotonic() - worked >= args.until_idle * 60:
++            emit("worker_finished", claims=done, last=outcome)
++            if outcome == "ERROR":
++                raise SystemExit(1)              # the run reads as failed; what is queued is taken by the next one
++            return
++        time.sleep(POLL_SECONDS if outcome == "IDLE" else 10)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/apps/feature-04-worker/README.md b/apps/feature-04-worker/README.md
+index 06f2b78c0..5d38fe0e6 100644
+--- a/apps/feature-04-worker/README.md
++++ b/apps/feature-04-worker/README.md
+@@ -1,7 +1,8 @@
+ # Feature04 worker
+ 
+-Always-on Railway worker for cross-asset `Feature_04_Technical_Indicator`. It consumes the durable
+-`Feature04_Calculation_Queue`; it has no cron schedule and does not fetch market data.
++Railway worker for cross-asset `Feature_04_Technical_Indicator`. It consumes the durable
++`Feature04_Calculation_Queue` and does not fetch market data; always on, or by the clock
++("Run by the clock" below).
+ 
+ Committed final insert, update, or delete changes on either supported price source coalesce
+ into one job per ticker at the earliest changed session. The worker requires an exact,
+@@ -96,3 +97,17 @@ index OHLC and an aliased provider symbol remain valid. Index identity still
+ belongs to the universe-derived equity source group. Bootstrap a new instrument's
+ history/checkpoints before normal five-session suffix refresh; no existing ticker
+ history is replayed by this compatibility change.
++
++## Run by the clock (EXEC UD1183, the user 2027-01-02)
++
++It works 2 to 9 minutes a day and looked at its queue every 5 seconds day and night. `python worker.py --until-idle 20` does the same work and ends when nothing was done for 20 minutes; the start command and the cron decide which of the two it is:
++
++| | Start command | Cron (UTC) | Restart policy |
++|---|---|---|---|
++| always on (until the install of UD1183's stage 2) | `python worker.py` | none | ALWAYS |
++| by the clock | `python worker.py --until-idle 20` | `0 0,10,11,23 * * *` (07:00, 17:00, 18:00, 06:00 WIB) | NEVER |
++
++- **The hours are those of the price crons**, and of no other: `postgres-memory-cron` keeps 45 minutes from any cron of this database, so an hour of its own would keep the cache of Postgres for longer and cost more than it saves.
++- **What is queued at another hour** waits for the next run unless somebody starts one: the Telegram buttons that fill the queue do it themselves (`apps/telegram-trigger`, `RAILWAY_FEATURE_WORKER_INSTANCE_IDS`); a job of ours that writes prices presses Run Now on this service after it.
++- **A run that could not do its work exits 1** and reads as failed; what is due stands in the database and the next run takes it.
++- **What counts as work:** a ticker, the sector figures of Feature 08 (written, waiting or tried again) and a Telegram result sent or tried again.
+diff --git a/apps/feature-04-worker/test_worker_feature08.py b/apps/feature-04-worker/test_worker_feature08.py
+index bbb4e7e0b..91196402f 100644
+--- a/apps/feature-04-worker/test_worker_feature08.py
++++ b/apps/feature-04-worker/test_worker_feature08.py
+@@ -206,5 +206,54 @@ def test_main_refreshes_after_the_job_and_before_the_telegram_dispatch(monkeypat
+         raise Stop
+     monkeypatch.setattr(worker.time, "sleep", stop)
+     with pytest.raises(Stop):
+-        worker.main()
++        worker.main([])
+     assert order == ["job", "feature08", "feature08", "dispatch"]
++
++
++def run_by_the_clock(monkeypatch, jobs=(), feature08=(), dispatched=(), breaks=()):
++    """main --until-idle 20 on a clock that moves with its sleeps; each list: (the second it comes, what it does)."""
++    now, log = [0.0], []
++    take = lambda xs: next((xs.pop(i)[1] for i, x in enumerate(xs) if x[0] <= now[0]), None)  # noqa: E731
++    jobs, feature08, dispatched, breaks = list(jobs), list(feature08), list(dispatched), list(breaks)
++
++    def claim():
++        if any(a <= now[0] < b for a, b in breaks):
++            raise RuntimeError("the database is away")
++        return take(jobs)
++
++    def work(job):
++        now[0] += 30
++        log.append(("job", now[0]))
++    monkeypatch.setattr(worker.time, "monotonic", lambda: now[0])
++    monkeypatch.setattr(worker.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
++    monkeypatch.setattr(worker, "claim_one", claim)
++    monkeypatch.setattr(worker, "process_one", work)
++    monkeypatch.setattr(worker.FEATURE08, "maybe_run", lambda: take(feature08))
++    monkeypatch.setattr(worker, "dispatch_one", lambda: bool(take(dispatched)))
++    monkeypatch.setattr(worker, "emit", lambda event, **x: log.append((event, x)))
++    try:
++        worker.main(["--until-idle", "20"])
++        code = 0
++    except SystemExit as e:
++        code = e.code
++    return now[0], code, log
++
++
++def test_a_run_by_the_clock_ends_twenty_minutes_after_its_last_work(monkeypatch):
++    """EXEC UD1183. What counts as work: a job, the sector figures, a Telegram result; the price cron may be slow to fill the queue."""
++    job = worker.Job("equity", "BBCA", D[6], 1, 1, None, None, 1, 1, None, None)
++    assert run_by_the_clock(monkeypatch)[:2] == (1200, 0)
++    end, code, log = run_by_the_clock(monkeypatch, jobs=[(0, job), (900, job)], feature08=[(950, "refreshed")], dispatched=[(1000, True)])
++    assert code == 0 and 2200 <= end <= 2210 and [x for x in log if x[0] == "job"] == [("job", 30.0), ("job", 930.0)]
++    assert log[-1] == ("feature04_worker_finished", {"jobs": 2, "feature08_failures": 0, "failed": False})
++    # a figure tried again is work that waits; "nothing due" is none
++    assert run_by_the_clock(monkeypatch, feature08=[(t, "nothing_due") for t in range(0, 1200, 300)])[0] == 1200
++    assert run_by_the_clock(monkeypatch, feature08=[(0, "failed"), (600, "waiting"), (1500, "refreshed")])[0] == 2700
++
++
++def test_a_run_that_could_not_do_its_work_says_so(monkeypatch):
++    """The next run takes what is due from the database; this one must not read as done."""
++    assert run_by_the_clock(monkeypatch, breaks=[(0, 1e9)])[:2] == (1200, 1)
++    assert run_by_the_clock(monkeypatch, breaks=[(0, 300)])[1] == 0
++    monkeypatch.setattr(worker.FEATURE08, "failures", 2)
++    assert run_by_the_clock(monkeypatch)[1] == 1
+diff --git a/apps/feature-04-worker/worker.py b/apps/feature-04-worker/worker.py
+index bf7b15995..a24052980 100644
+--- a/apps/feature-04-worker/worker.py
++++ b/apps/feature-04-worker/worker.py
+@@ -3,6 +3,7 @@
+ 
+ from __future__ import annotations
+ 
++import argparse
+ import json
+ import os
+ import sys
+@@ -941,20 +942,36 @@ def dispatch_one() -> bool:
+         return True
+ 
+ 
+-def main() -> None:
+-    emit("feature04_worker_started", calculation_version=VERSION)
++def main(argv: list[str] | None = None) -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--until-idle", type=int, metavar="MINUTES",
++                        help="End when nothing was done for this long (EXEC UD1183: a run by the clock, not day and night)")
++    until_idle = parser.parse_args(argv).until_idle
++    emit("feature04_worker_started", calculation_version=VERSION, until_idle_minutes=until_idle)
++    worked, done, failed = time.monotonic(), 0, False
+     while True:
++        failed = False
+         try:
+             job = claim_one()
+             if isinstance(job, Job):
+                 process_one(job)
++                worked, done = time.monotonic(), done + 1
+                 FEATURE08.maybe_run()        # after the job's transaction committed (a finalized run pokes it)
+                 continue
+-            FEATURE08.maybe_run()            # before the Telegram result of a run just finalized is dispatched
++            # before the Telegram result of a run just finalized is dispatched
++            if FEATURE08.maybe_run() not in (None, "nothing_due", "unavailable"):
++                worked = time.monotonic()    # the sector figures were written, or are tried again: not idle
+             if dispatch_one():
++                worked = time.monotonic()    # sent, or to be tried again in two minutes
+                 continue
+         except Exception as error:
+             emit("feature04_worker_loop_error", error=error_detail(error))
++            failed = True
++        if until_idle and time.monotonic() - worked >= until_idle * 60:
++            emit("feature04_worker_finished", jobs=done, feature08_failures=FEATURE08.failures, failed=failed)
++            if failed or FEATURE08.failures:
++                raise SystemExit(1)          # the run reads as failed; what is due is read from the database by the next one
++            return
+         time.sleep(POLL_SECONDS)
+ 
+ 
+diff --git a/apps/telegram-trigger/README.md b/apps/telegram-trigger/README.md
+index e8468eb7b..0ef4edcab 100644
+--- a/apps/telegram-trigger/README.md
++++ b/apps/telegram-trigger/README.md
+@@ -54,6 +54,7 @@ Required Railway variables:
+ - `RAILWAY_PROJECT_TOKEN`
+ - `RAILWAY_DAILY_SERVICE_INSTANCE_ID`
+ - `RAILWAY_RECOVERY_SERVICE_INSTANCE_ID`
++- `RAILWAY_FEATURE_WORKER_INSTANCE_IDS` (optional; the service instances of `feature-01-worker` and `feature-04-worker`, comma-separated, once they run by the clock: the price buttons and Feature04 Retry then start them too, EXEC UD1183)
+ - `RAILWAY_PG_RESTART_SERVICE_INSTANCE_ID`, `RAILWAY_PG_RESTART_SERVICE_ID` (optional; the Postgres restart controls)
+ - `COMMAND_COOLDOWN_SECONDS` (optional; defaults to 900)
+ 
+diff --git a/apps/telegram-trigger/telegram_trigger.py b/apps/telegram-trigger/telegram_trigger.py
+index c846cdbee..671f963de 100644
+--- a/apps/telegram-trigger/telegram_trigger.py
++++ b/apps/telegram-trigger/telegram_trigger.py
+@@ -35,6 +35,7 @@ class CommandSpec:
+     service_name: str
+     service_instance_id: str
+     label: str
++    fills_features: bool = False         # its work puts rows in the queues of the Feature workers
+ 
+ 
+ @dataclass(frozen=True)
+@@ -552,6 +553,7 @@ class TelegramTrigger:
+         pg_switch: Callable[[str, int, str, str], None] = record_pg_switch,
+         pg_cron: Callable[[], str | None] = lambda: None,
+         asset_decide: Callable[[str, int], str] | None = None,
++        feature_workers: tuple[str, ...] = (),
+     ) -> None:
+         self.database_url = database_url
+         self.bot_token = bot_token
+@@ -571,6 +573,22 @@ class TelegramTrigger:
+         self.pg_switch = pg_switch
+         self.pg_cron = pg_cron
+         self.asset_decide = asset_decide
++        # EXEC UD1183: the Feature workers run by the clock, a few times a day; what a button puts in their queue at another
++        # hour is taken at once, for the button starts them too (none: they are always on)
++        self.feature_workers = feature_workers
++
++    def start_feature_workers(self, chat_id: str) -> None:
++        """Run Now of each. One that runs already takes the work itself; one that cannot be started takes it at its next hour."""
++        failed = []
++        for instance in self.feature_workers:
++            try:
++                if not self.railway_trigger(self.project_token, instance):
++                    raise RuntimeError("Railway did not accept the Run Now request")
++            except Exception as exc:
++                failed.append(f"{type(exc).__name__}: {exc}"[:200])
++        if failed:
++            print(json.dumps({"event": "feature_workers_not_started", "errors": failed}), flush=True)
++            self.best_effort_message(chat_id, "⚠️ Worker Feature belum bisa dijalankan sekarang. Antreannya dikerjakan pada jadwal berikutnya.")
+ 
+     def best_effort_message(
+         self, chat_id: str, text: str, reply_markup: dict | None = None
+@@ -635,6 +653,7 @@ class TelegramTrigger:
+                 self.best_effort_callback(callback_id, "Feature04 retry queued")
+                 message_id = self.best_effort_message(chat_id, text)
+                 self.feature_ack(self.database_url, request_id, message_id)
++                self.start_feature_workers(chat_id)
+                 return "feature04_retry"
+             except psycopg.errors.UniqueViolation:
+                 self.best_effort_callback(callback_id, "Already processed")
+@@ -724,6 +743,8 @@ class TelegramTrigger:
+             incoming.chat_id,
+             f"⏳ {spec.label} started from Telegram. Final result will follow.",
+         )
++        if spec.fills_features:
++            self.start_feature_workers(incoming.chat_id)
+         return "triggered"
+ 
+ 
+@@ -794,12 +815,14 @@ def main() -> None:
+             "idx-price-cron",
+             required_env("RAILWAY_DAILY_SERVICE_INSTANCE_ID"),
+             "IDX DAILY",
++            fills_features=True,
+         ),
+         "RUN_RECOVERY": CommandSpec(
+             "RUN_RECOVERY",
+             "idx-price-recovery-cron",
+             required_env("RAILWAY_RECOVERY_SERVICE_INSTANCE_ID"),
+             "IDX RECOVERY",
++            fills_features=True,
+         ),
+     }
+     # EXEC-PG-RESTART-CRON: the Postgres restart button exists only once its cron service is wired
+@@ -821,6 +844,7 @@ def main() -> None:
+         int(os.environ.get("COMMAND_COOLDOWN_SECONDS", "900")),
+         pg_cron=lambda: read_cron_schedule(project_token, pg_service, environment),
+         asset_decide=(lambda decision, silence_id: decide_asset(asset_url, decision, silence_id)) if asset_url else None,
++        feature_workers=tuple(x.strip() for x in os.environ.get("RAILWAY_FEATURE_WORKER_INSTANCE_IDS", "").split(",") if x.strip()),
+     )
+     server = RailwayHTTPServer(("::", int(os.environ.get("PORT", "8080"))), Handler)
+     server.trigger = trigger
+diff --git a/apps/telegram-trigger/test_telegram_trigger.py b/apps/telegram-trigger/test_telegram_trigger.py
+index 4ae991e0c..492d43fcd 100644
+--- a/apps/telegram-trigger/test_telegram_trigger.py
++++ b/apps/telegram-trigger/test_telegram_trigger.py
+@@ -86,6 +86,34 @@ class TelegramTriggerTests(unittest.TestCase):
+         self.assertEqual(triggered, [])
+         self.assertEqual(acknowledgements, [("db", "id", 77)])
+ 
++    def test_what_fills_the_feature_queue_starts_its_workers(self):
++        """EXEC UD1183: they run by the clock, so a button at another hour starts them; a button that fills nothing does not."""
++        runs, said = [], []
++
++        def service(trigger):
++            return TelegramTrigger(
++                "db", "bot", "123", "railway",
++                {"RUN_PRICE": CommandSpec("RUN_PRICE", "idx-price-cron", "price", "IDX DAILY", fills_features=True),
++                 "RESTART_POSTGRES": CommandSpec("RESTART_POSTGRES", "postgres-memory-cron", "pg", "Restart Postgres")},
++                claim=lambda *args: ("claimed", 1), finish=lambda *args: None,
++                feature_retry=lambda *args: ("id", "queued"), feature_ack=lambda *args: None,
++                railway_trigger=trigger, messenger=lambda *args: said.append(args[2]) or 77,
++                callback_answer=lambda *args: None, feature_workers=("f01", "f04"),
++            )
++
++        def press(app, data):
++            return app.handle_update({"update_id": 205, "callback_query": {"id": "cb", "data": data, "message": {"chat": {"id": 123}}}})
++        app = service(lambda token, instance: runs.append(instance) or True)
++        self.assertEqual(press(app, "f04:t:equity:BBCA.JK"), "feature04_retry")
++        self.assertEqual(press(app, "run_price"), "triggered")
++        self.assertEqual(press(app, "restart_postgres"), "triggered")
++        self.assertEqual(runs, ["f01", "f04", "price", "f01", "f04", "pg"])
++        self.assertFalse([t for t in said if "Worker Feature" in t])
++        # one that cannot be started is told, and what the button did stands
++        app = service(lambda token, instance: instance == "price")
++        self.assertEqual(press(app, "run_price"), "triggered")
++        self.assertEqual(len([t for t in said if "Worker Feature" in t]), 1)
++
+     def test_feature04_failed_ack_is_recorded_as_missing_message(self):
+         acknowledgements = []
+         service = TelegramTrigger(
+-- 
+2.43.0
+
