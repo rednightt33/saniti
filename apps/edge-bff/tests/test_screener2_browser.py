@@ -320,6 +320,65 @@ def test_whose_clients_a_broker_or_a_type_of_broker_bought_for(site, chromium, s
     assert run(whose) == [0, None] and field.count() == 0 and wrong == []
 
 
+def test_the_card_of_what_brokers_paid_keeps_what_the_ai_screener_made_until_another_choice(site, chromium, store):
+    """EXEC UD1175 (the user's picture 3): the same four settings on every such card; a number and days that are none of its choices stand there and are sent until another one is chosen; brokers by their codes are chosen
+    in the window the Broker P&L has; what stands beside the condition goes along with it; a screen saved with "One broker" opens as the card says it now."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'paidcard', 'paid')
+    run, sent = lambda js: frame.locator('#app').evaluate(js), []   # noqa: E731
+
+    def made(route):                    # the invented service holds no broker's days: these questions are answered here, and kept
+        body = route.request.post_data_json
+        if not isinstance(body, dict) or not any(c['i'] in ('FL51', 'FL39') for c in body['conds']):
+            return route.continue_()
+        sent.append(body)
+        cols = [{'id': f'k{n + 1}', 'text': c['f'], 'head': c['f'], 'sub': '', 'unit': ''} for n, c in enumerate(body.get('cols') or [])]
+        route.fulfill(json={'table': 'invented', 'rows': [], 'match': 0, 'near': 0, 'eligible': 900, 'total': 900, 'pass': {c['id']: 0 for c in body['conds']}, 'need': 1, 'cols': cols})
+    page.route('**/api/screener2/v1/screen', made)
+    of = "{ i: 'FL51', p: { brokers: 3, investor: 0, top: 2, window: 2 }, x: { top: 6 }, dates: { from: '2026-11-02', to: '2026-11-27', sessions: 20 }, br: '', tf: 'daily' }"
+    run("() => { const of = %s; sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), name: 'From a question', logic: 'all', need: 1, uni: {}, conds: [{ id: 'c1', f: 'n1', op: 'lt', v: 2, v2: null, n: 1, sh: 0, two: 0, pick: '', ...of }],"
+        " cols: [{ id: 'k1', f: 'n2', ...of }, { id: 'k2', f: 'w1', ...of }] })); location.reload() }" % of)
+    page.wait_for_timeout(300)
+    frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    card, now = frame.locator('#condList .cd').first, "() => { const c = window.__p.ask().conds[0]; return [c.p, c.x ?? null, c.dates ? c.dates.from : null, c.br] }"
+    words = lambda: ' '.join(card.locator('[data-sum]').inner_text().split())   # noqa: E731
+    field = lambda k: card.locator(f'select[data-k="p.{k}"]')                    # noqa: E731
+    says = lambda k: field(k).evaluate('e => [e.selectedOptions[0].text, [...e.options].map(o => o.text)]')   # noqa: E731
+    assert words() == 'Less than 2% · Institutions + Individual · Top 6 · 2–27 Nov' and run(now)[:3] == [{'brokers': 3, 'investor': 0, 'top': 2, 'window': 2}, {'top': 6}, '2026-11-02']
+    assert [[c['i'], c['x'], c['dates']['from']] for c in sent[-1]['conds']] == [['FL51', {'top': 6}, '2026-11-02']] and [[c['f'], c['x'], c['dates']] for c in sent[-1]['cols']] == [[f, {'top': 6}, {'from': '2026-11-02', 'to': '2026-11-27'}] for f in ('n2', 'w1')]
+    card.locator('.nm').click()
+    assert card.locator('.pgrid .pf > span').all_inner_texts() == ['Brokers', 'Investor', 'Top', 'Over the last']
+    assert says('brokers') == ['Institutions + Individual', ['All brokers', 'Institutions', 'Individual', 'Institutions + Individual', 'Mixed', 'Niche', 'Choose brokers…']] and says('investor')[1] == ['All investors', 'Foreign', 'Domestic']
+    assert says('top') == ['Top 6', ['Top 6', 'Top 1', 'Top 3', 'Top 5', 'Top 10']] and says('window') == ['2–27 Nov', ['2–27 Nov', '5 days', '10 days', '20 days', '40 days']]
+    # two days are one number: no change of it and no crossing until a period is chosen
+    assert card.locator('select[data-k="f"] option').all_inner_texts() == ['Value now'] and 'Crosses above' not in card.locator('select[data-k="op"] option').all_inner_texts()
+    field('top').select_option(label='Top 3')
+    field('window').select_option(label='10 days')
+    assert run(now) == [{'brokers': 3, 'investor': 0, 'top': 1, 'window': 1}, None, None, ''] and says('top')[1] == ['Top 1', 'Top 3', 'Top 5', 'Top 10'] and card.locator('select[data-k="f"] option').count() == 3
+    # brokers by their codes: put back while the window stands open, and as they were when it is closed without one
+    field('brokers').select_option(label='Choose brokers…')
+    window = frame.get_by_role('dialog', name='Brokers')
+    window.wait_for()
+    assert says('brokers')[0] == 'Institutions + Individual'
+    window.get_by_role('button', name='Cancel').click()
+    assert run(now)[0]['brokers'] == 3
+    field('brokers').select_option(label='Choose brokers…')
+    window.wait_for()
+    first, second = (window.locator('.bpk-r').nth(k) for k in (0, 1))
+    codes = [first.get_attribute('data-code'), second.get_attribute('data-code')]
+    first.get_by_role('button', name='Foreign').click()
+    second.get_by_role('button', name='Foreign').click()
+    second.get_by_role('button', name='Domestic').click()
+    window.get_by_role('button', name='Apply').click()
+    assert run(now)[0]['brokers'] == 6 and run(now)[3] == f'{codes[0]}:F+{codes[1]}' and says('brokers')[0] == f'{codes[0]} foreign + {codes[1]}' and f'Brokers {codes[0]} foreign + {codes[1]} · Top 3 · 10 days' in words()
+    frame.locator('#head [data-a="now"]').click()
+    page.wait_for_timeout(200)
+    assert [[c['f'], c['br'], c['p']['top'], c.get('x')] for c in sent[-1]['cols']] == [[f, f'{codes[0]}:F+{codes[1]}', 1, None] for f in ('n2', 'w1')], 'the line and the names are of what the card asks now'
+    # kept with the screen, and opened as it was; the columns beside it go with the condition
+    run("() => { window.__p.load('Old', null, { cards: [{ id: 'o1', i: 'FL39', f: 'n1', op: 'lt', v: 2, v2: null, n: 1, sh: 0, two: 0, pick: '', tf: 'daily', on: true, br: 'AK', p: { who: 3, window: 1 } }], uni: {} }); return window.__p.now() }")
+    assert words() == 'Less than 2% · Broker AK · All of them · 10 days' and run(now) == [{'brokers': 6, 'investor': 0, 'who': 5, 'window': 1}, None, None, 'AK'] and 'cols' not in sent[-1]
+    assert wrong == []
+
+
 def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
     """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
     page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')

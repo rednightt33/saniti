@@ -3,7 +3,7 @@ stocks for a comparison by hand. A job of orc-test-runner:
 
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/payers_live.py <params.json> <log>
 
-params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes]}. Never a key."""
+params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes], "rest_s": 4}. Never a key."""
 import json
 import os
 import threading
@@ -48,7 +48,9 @@ class Beside:
 
 P = json.load(open('params.json'))
 print('OUT', json.dumps({'health': ask('/health')[1]}))
-for x in P['asks']:
+for k, x in enumerate(P['asks']):
+    # one person's ten seconds hold some six questions that are worked out (src/charge.ts): more of them in a row are refused, which is no answer
+    time.sleep(P.get('rest_s', 0) if k else 0)
     cond = {'id': 'c1', 'i': x['i'], 'f': x.get('f', 'n1'), 'op': x.get('op', 'lt'), 'v': x.get('v', 2), 'v2': None, 'n': 1, 'p': x['p'], 'br': x.get('br', ''), 'tf': 'daily', **({'x': x['x']} if x.get('x') else {}),
             **({'dates': {'from': x['dates'][0], 'to': x['dates'][1]}} if x.get('dates') else {})}
     beside = [{**{k: v for k, v in cond.items() if k in ('i', 'p', 'br', 'x', 'dates', 'tf')}, 'f': f} for f in ('n2', 'w1')] if x['i'] == 'FL51' else []

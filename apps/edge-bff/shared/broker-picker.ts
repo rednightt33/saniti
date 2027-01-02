@@ -125,6 +125,15 @@ export function closeBrokerPicker(focusBack = true) {
   if (focusBack && o.owner.isConnected) o.owner.focus({ preventScroll: true });
 }
 
+/* ---- a list of brokers that are counted as one, each with whose clients: "AK:F+BK" (apps/screener-table src/payers.ts), chosen on the AI Screener and on the Screener's page ---- */
+/** such a list as the picker has it, and back; a type of brokers ("@inst") is none of its own */
+export const keysOf = (br: string): string[] => br.split('+').filter(x => x && x[0] !== '@').flatMap(x => { const [c, s] = x.split(':'); return (s ? [s as Side] : [...SIDES]).map(y => `${c}-${y}`) });
+export const listOf = (keys: readonly string[]): string => [...byCode(keys)].map(([c, s]) => s.size === 2 ? c : `${c}:${[...s][0]}`).join('+');
+/** the most brokers that are counted together (payers.ts MOST_NAMED) */
+const MOST_COUNTED = 10;
+export function pickCounted(o: { owner: HTMLElement; br: string; brokers: PickBroker[]; /** '': none was chosen, every broker counts */ apply(br: string): void }): void {
+  openBrokerPicker({ brokers: o.brokers, start: { cls: null, sides: ['D', 'F'], keys: keysOf(o.br) }, classes: false, max: MOST_COUNTED, owner: o.owner, apply: p => { const br = listOf(p.keys); if (br !== o.br) o.apply(br) } });
+}
 export function openBrokerPicker(o: PickerOpts) {
   closeBrokerPicker(false);
   const known = new Set(o.brokers.map(b => b.code));
