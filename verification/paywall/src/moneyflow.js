@@ -2,6 +2,8 @@
    money flow", the user 2027-01-02). Price and flow are made up in the shape of the user's two pictures of Telkom; the band is counted by
    the real rule: the mean of the 120 days before, one standard deviation each way. The words say what is seen, not what the price will do:
    measured the same day, the price did not fall or rise more than usual after such a turn. */
+const small=()=>innerWidth<=760;
+const EYE='<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5l12 11M6.6 4A6.6 6.6 0 0 1 8 3.8c3.6 0 5.7 2.9 6.3 4.2a8 8 0 0 1-1.9 2.4M4.1 5.1A8 8 0 0 0 1.7 8c.6 1.3 2.7 4.2 6.3 4.2a6.700 6.700 0 0 0 2.700-.600M6.700 6.800a1.800 1.800 0 0 0 2.500 2.500"/></svg>';
 const MF=(()=>{const r=rnd('money flow tlkm 3'),P=120,N=190,lerp=(key,i)=>{let k=1;while(key[k][0]<i)k++;const[a,b]=[key[k-1],key[k]],u=(i-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*(u*u*(3-2*u))},tick=x=>Math.round(x/10)*10;
  const pk=[[0,2680],[9,2760],[18,2610],[27,2700],[36,2860],[41,3190],[46,3060],[54,3120],[62,2980],[68,2900],[74,3160],[82,3360],[90,3420],[98,3300],[106,3340],[112,3640],[114,3240],[121,3330],[127,3350],[134,2980],[141,3060],[149,2760],[154,2620],[158,2440],[163,2660],[169,2520],[176,2640],[183,2600],[189,2650]];
  const fk=[[0,-9],[6,-20],[13,-6],[21,5],[30,15],[40,35],[50,12],[57,-7],[65,5],[71,16],[79,36],[88,43],[99,23],[111,3],[119,-7],[126,3],[133,-10],[142,-33],[150,-44],[159,-35],[168,-18],[175,-6],[183,-3],[189,2]];

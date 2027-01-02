@@ -1,6 +1,6 @@
 /* the mockups' own CSS, after spec v1.2 and the canonical layer */
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);padding-bottom:44px;box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);box-sizing:border-box}
 *{box-sizing:border-box}
 button{font-family:inherit}
 #app{min-height:100%}
@@ -11,46 +11,8 @@ a{color:inherit}
 .brand{justify-self:start;justify-content:flex-start;display:flex;align-items:center;gap:var(--s-5);border:0;background:none;padding:0;color:inherit;box-shadow:none;height:auto}
 .brand:hover{box-shadow:none;background:none}
 
-/* shell */
-.shell{display:grid;grid-template-columns:56px minmax(0,1fr);min-height:calc(100vh - 44px)}
-.rail{position:sticky;top:0;height:calc(100vh - 44px);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;overflow-y:auto;scrollbar-width:none;z-index:30}
-.rail .mark{margin-bottom:8px}
-.rail button{width:40px;height:40px;min-height:40px;border:0;border-radius:10px;background:none;color:var(--text-2);display:grid;place-items:center;padding:0;box-shadow:none;position:relative}
-.rail button:hover{background:var(--hover);color:var(--text);box-shadow:none}
-.rail button.on{background:var(--sel);color:var(--text)}
-.rail button.on::after{content:"";position:absolute;right:-8px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--text)}
-.rail button span{display:none}
-.rail hr{width:38px;border:0;border-top:1px solid var(--border);margin:4px 0}
-.rail .av{width:32px;height:32px;min-height:32px;border-radius:50%;background:var(--sel);font-weight:600;font-size:var(--fs-12)}
-.mtop{display:none}
-.banner{display:flex;align-items:center;gap:var(--s-5);min-height:45px;padding:4px 12px;background:var(--surface);border-bottom:1px solid var(--border);color:var(--text-3);font-size:var(--fs-12)}
-.banner p{margin:0;flex:1}
-.banner .btn{height:36px;padding:0 var(--s-8);font-size:var(--fs-base)}
-.page{padding:20px 24px 40px;min-width:0}
-
-/* Radar, the page the click starts from */
-.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:10px 14px 12px;margin-bottom:16px}
-.ctl .f{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:var(--fs-12)}
-.ctl .pick{width:240px;justify-content:flex-start;gap:8px}
-.ctl .pick .g{flex:1;text-align:left;color:var(--text-3);font-weight:400}
-.ctl .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
-.rrow{display:grid;grid-template-columns:232px minmax(0,1fr);gap:8px;margin-bottom:10px}
-.fcard{text-align:left;padding:10px;height:108px;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;white-space:normal;cursor:pointer;color:var(--text);font-weight:400}
-.fcard:hover,.scard:hover{border-color:transparent;box-shadow:var(--shadow)}
-.fcard .t{display:flex;justify-content:space-between;align-items:center}
-.fcard .t b{height:20px;padding:0 8px;border-radius:99px;background:var(--text);color:var(--surface);font-size:var(--fs-xs);line-height:20px;font-weight:600}
-.fcard .n{font-size:var(--fs-12);color:var(--text-2);line-height:16px}
-.fcard .b{display:flex;justify-content:space-between;align-items:flex-end;font-size:var(--fs-12)}
-.scards{display:grid;grid-template-rows:repeat(2,50px);grid-auto-flow:column;grid-auto-columns:212px;gap:8px 6px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent)}
-.scard{display:flex;align-items:center;gap:8px;padding:0 8px;height:50px;border-radius:8px;cursor:pointer;color:var(--text);font-weight:400}
-.scard .m{width:20px;height:20px;border-radius:50%;background:var(--sel);color:var(--text-2);font-size:var(--fs-2xs);font-weight:600;display:grid;place-items:center;flex:none}
-.scard .k{text-align:left;flex:1;line-height:15px;font-size:var(--fs-12);font-variant-numeric:tabular-nums}
-.scard .k b{display:block;font-size:var(--fs-base)}
-.scard .tag{height:16px;padding:0 5px;border-radius:4px;background:var(--sel);font-size:var(--fs-2xs);line-height:16px;font-weight:600;color:var(--text-2)}
-.scard .tag.new{background:var(--blue-bg);color:var(--blue-tag)}
-
 /* the dialog in the middle of the screen; the page behind is blurred and dimmed */
-.ov{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px 20px 64px;background:rgba(15,17,22,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overflow:auto}
+.ov{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(15,17,22,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overflow:auto}
 .ov[hidden]{display:none}
 .dark .ov{background:rgba(0,0,0,.58)}
 body.locked{overflow:hidden}
@@ -99,45 +61,21 @@ body.locked{overflow:hidden}
 .okb .ic{width:22px;height:22px}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:8px;padding:10px 14px;font-size:var(--fs-base);box-shadow:var(--shadow-lg);display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:var(--z-toast);background:var(--text);color:var(--surface);border-radius:8px;padding:10px 14px;font-size:var(--fs-base);box-shadow:var(--shadow-lg);display:flex;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
 
-/* the reviewer's strip: not part of the design */
-.mock{position:fixed;left:0;right:0;bottom:0;height:44px;z-index:90;background:#171717;color:#fff;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
-.dark .mock{background:#000;border-top:1px solid #3f3f3f}
-.mock b{font-weight:600;margin-right:6px}
-.mock button{height:28px;padding:0 10px;border:1px solid #4a4a4a;border-radius:6px;background:none;color:#d6d6d6;font-size:12px;font-weight:500;flex:none;box-shadow:none}
-.mock button:hover{border-color:#8a8a8a;box-shadow:none;color:#fff}
-.mock button.on{background:#fff;color:#171717;border-color:#fff}
-.mock i{width:1px;height:18px;background:#4a4a4a;margin:0 4px;flex:none}
-.mock em{font-style:normal;color:#b5b5b5}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .7s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 
 @media (max-height:740px) and (min-width:761px){
- .ov{padding:10px 20px 54px}
+ .ov{padding:10px 20px}
  .dlg.tall{padding:18px 26px 16px}
  .line{font-size:20px;line-height:25px}.line+h1{margin-top:10px}
  .tall form{gap:8px;margin-top:10px}.af{gap:4px}.af input,.pw,.go{height:36px}.pw input{height:34px}
  .mid{margin-top:12px}
 }
 @media (max-width:760px){
- .shell{grid-template-columns:minmax(0,1fr)}
- .mtop{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--border)}
- .mtop .iconbtn{width:36px;height:36px;border:0;background:none;box-shadow:none;color:var(--text);display:grid;place-items:center;padding:0;border-radius:8px}
- .rail{display:none;position:fixed;left:0;top:52px;bottom:44px;height:auto;width:248px;align-items:stretch;padding:8px;box-shadow:var(--shadow-lg)}
- .rail.open{display:flex}
- .rail .mark,.rail button.on::after{display:none}
- .rail button{width:100%;grid-template-columns:22px 1fr;justify-items:start;gap:12px;padding:0 10px;align-items:center;font-size:var(--fs-base);font-weight:500}
- .rail button span{display:block}
- .rail .av{width:100%;border-radius:10px;background:none;height:40px}
- .rail hr{width:100%}
- .page{padding:18px 16px 32px}
- .banner .btn{padding:0 var(--s-6)}
- .ctl .pick{width:100%}
- .rrow{grid-template-columns:minmax(0,1fr);gap:6px}
- .ov{padding:12px 12px 56px}
+ .ov{padding:12px}
  .dlg.tall{padding:20px 18px 20px}
  .line{font-size:22px;line-height:28px}
 }
-@media (pointer:coarse){.mock button,.mock select{height:32px}}
