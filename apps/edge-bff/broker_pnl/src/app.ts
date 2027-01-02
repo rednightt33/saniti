@@ -362,7 +362,8 @@ function drawCharts(res: Shown = shown(), light = false) {
   if (!light || sig !== SIG.sc || !$(':scope > svg', sc)) {
     SIG.sc = sig;
     if (res.waiting || res.failed) { $(':scope > svg', sc)?.remove(); scn.textContent = res.waiting ?? '' }
-    else drawScatter(sc, res.rows, res.mode, scn);
+    // the chosen stock's guides and its figures on both axes, as in the window (C6a; the user 2027-01-02: "selected state untuk 1 ... berlaku live dan beta")
+    else drawScatter(sc, res.rows, res.mode, scn, { cross: true });
   } else scattersSelect();
   // a light drawing shows the table and the scatter first; the cards (two charts) a frame later
   if (light) afterPaint(() => drawCards(shown(), true)); else drawCards(res);

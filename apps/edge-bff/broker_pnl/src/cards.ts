@@ -117,7 +117,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); smoothClear(cv); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
   DRAWN.set(cv, box(cv)); boxRo?.observe(cv);
-  const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 62, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
+  const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 76, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
   const xs = pts.map(p => p.dpt * 100), ys = pts.map(p => Math.log10(Math.abs(p.val)));
   const F: Win = mode === 'uw' ? { x0: Math.min(...xs) * 1.08, x1: 0, y0: 0, y1: 0 } : { x0: 0, x1: Math.max(...xs) * 1.08, y0: 0, y1: 0 };
   F.y1 = Math.ceil(Math.max(...ys)); F.y0 = Math.max(Math.floor(Math.min(...ys)), F.y1 - 4); if (F.y1 - F.y0 < 2) F.y0 = F.y1 - 2;
