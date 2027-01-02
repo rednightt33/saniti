@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 338 item
+## Fitur baru menunggu cek pertama: 339 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -349,6 +349,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: indikator koin dan saham (lab) | `feature/UD1165` | EDGE Price Structure V3: each broken level says Held or Failed, a ring where it was retested | `d14cd2e81` | beta |
 | Terminal: indikator koin dan saham (lab) | `feature/UD1172` | Aggressive buying against selling in four views: Imbalance, Flow share, Value, Net | `c215c8efc` | beta |
 | Alert: indikator koin dan saham (lab) | `feature/UD1104` | Alerts on a breakout (coins, shares) and on a share's Exhaustion and Absorption | `30e4ad206` | beta |
+| Alert: indikator koin dan saham (lab) | `feature/UD641` | Alerts on the five Trade Flow indicators and on the band of Institutional vs Retail Net | `0950e8ac6` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1106` | Questions shaped like a query: CASE, HAVING, two groupings, brackets inside brackets | `f0116946d`, `b0f0cbaeb` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1140` | The buttons under a table answered by the program, without a model | `b11adc79d` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/screener-UD1141` | What each broker holds, and a row for each broker in each stock | `b3a180b21`, `7078c5d4f`, `b2c151152` | beta |
@@ -364,7 +365,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | branch |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
-## Menunggu uji ulang: 2041 item
+## Menunggu uji ulang: 2046 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -599,7 +600,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tombol pilihan filter tidak terpecah di ponsel | EXEC-REFINE-17DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Broker P&L: daftar cost dan inventory di dalam kartu | EXEC-REFINE-17DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Sector Analysis: satu warna kuadran Weakening | EXEC-REFINE-17DEC | 1 | 1 | 0 | 0 | 0 | 0 |
-| Alert: mesin | EXEC-TERMINAL-ALERTS | 4 | 4 | 0 | 0 | 0 | 0 |
+| Alert: mesin | EXEC-TERMINAL-ALERTS, EXEC-TRADE-FLOW-IND | 6 | 4 | 2 | 0 | 0 | 0 |
 | Alert: kecepatan dan kesehatan worker | EXEC-TERMINAL-ALERTS | 6 | 6 | 0 | 0 | 0 | 0 |
 | Alert: pengiriman | EXEC-TERMINAL-ALERTS | 7 | 7 | 0 | 0 | 0 | 0 |
 | Alert: dialog | EXEC-TERMINAL-ALERTS | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -741,6 +742,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
 | The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 87 | 0 | 84 | 1 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
+| Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2830,7 +2832,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M939` | Sector Analysis: the Weakening quadrant's hue differed between the Rotation card and its window | `696d43ac4`, `20481c48d` | live | M939 | 0 |
 
-### Alert: mesin (4)
+### Alert: mesin (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2838,6 +2840,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/agents_20261218-alerts-r2/E-02` | Firings beyond 5,000 waiting for an exchange are dropped silently, and only 500 are handed per exchange (10 s) | `b24197cd` | live | M952 | 0 |
 | `check/agents_20261218-alerts-r2/E-04` | A state saved by edge-bff can overwrite the reset state of an alert whose conditions were just edited | `25972daf` | live | M951 | 0 |
 | `errors/M996` | An alert's worker state not saved after it was edited soon after its first reading | `9d359818` | live | M996 | 0 |
+| `errors/M2069` | An alert of the price against an Anchored line was saved and never rang | `0950e8ac6` | beta | M2069 | 0 |
+| `errors/M2070` | The alert engine held the broker data of every stock with a Flow alert all day | `0950e8ac6` | beta | M2070 | 0 |
 
 ### Alert: kecepatan dan kesehatan worker (6)
 
@@ -4639,11 +4643,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1998` | The new Screener's menus stood without their phone form when their file failed at the first asking | `42868dc36` | beta | M1998 | 0 |
 | `errors/M1999` | Two pages' own rules were broken by the phone's shared boxes: the automatic checks were red | `3077e4737` | beta | M1999 | 0 |
 
+### Terminal: alert garis di panel indikator (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M2071` | Another view of the same figures ended an alert's following, with a wrong message | `0950e8ac6` | beta | M2071 | 0 |
+| `errors/M2073` | An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height | `0950e8ac6` | beta | M2073 | 0 |
+| `errors/M2074` | No line could be drawn in the pane of an indicator whose first line is off | `0950e8ac6` | beta | M2074 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2041 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 2046 |
 | `fixed` | diuji ulang agen lain: beres | 524 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -4651,9 +4663,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 338 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 339 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 127 |
-| **Total** | | **3256** |
+| **Total** | | **3262** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
