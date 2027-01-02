@@ -1,0 +1,24 @@
+{
+ "about": "What each strategy of the Setups table is, in one sentence without the name of an indicator (EXEC-STRATEGY-ENGINE UD1177, the user 2027-01-02: \"definisi strategi in simpliest term about the setups\"). The key is the id of a setup of Merah (apps/strategy-worker/setups.json) or of the owner's own research (scripts/strategy/rules), or ai: and the name its AI gave it, so a new version keeps its sentence. At most 130 letters: the page gives it two lines. A strategy without one shows none.",
+ "strategies": {
+  "merah_a": "HYPE falls unusually far below its average, turns up, dips once more, and a strong green candle follows: buy.",
+  "merah_c": "Like Merah A, but one sharp fall is enough, and it waits longer for a much bigger win.",
+  "merah_d": "Like Merah A, but momentum that stops falling with the price also counts as the turn. No target: it rides for up to 3 days.",
+  "merah_e": "Like Merah A, but the fall must stand out against a longer past, and it aims for a much bigger win.",
+  "rp_1": "Price shoots up and traders are forced out, while the daily trend is weak and few are long: sell the tired push.",
+  "rp_2": "Price stands high and longs were just forced out. When a red candle comes while the market is calm: sell.",
+  "rp_3": "Shorts are forced out and price peaks. When its strength fades while Bitcoin is still strong: sell.",
+  "rp_4": "Price drops out of its channel and traders are forced out, all in the same hour: buy the panic.",
+  "rp_5": "Price falls far and traders are forced out soon after. When strength starts to come back: buy.",
+  "rp_6": "Price breaks out of the bottom of its channel as traders are forced out, and the next hour closes back inside: buy.",
+  "rp_7": "Price falls far, then shorts are forced out. Buy the first green candle when buying is stronger than usual.",
+  "rp_8": "A quicker RP RSI Bangkit: a far fall with traders forced out, and strength is back the very next hour: buy.",
+  "rp_9": "On 15 minutes: price is sold off very hard, then a burst of traders is forced out. That often ends the fall: buy.",
+  "rp_10": "Price falls far, is sold out, and shorts are forced out, all within 7 hours. Buy the green candle that follows.",
+  "ai:pantulan4h_funding_negatif": "Price makes a new low but the selling is weaker, and shorts pay to stay in. Buy when it climbs over that candle.",
+  "ai:long_short_bayar_di_dasar": "At a 3-day low, shorts pay a lot to stay in. Buy when price climbs over its average while positions are being closed.",
+  "ai:tembus_20hari_ramai": "Price closes above its highest level of 20 days, on more than twice its usual volume: buy.",
+  "ai:b14_long_short_menyerah": "Many shorts are stuck at a loss and now rush to close, while price breaks up and buyers lead: buy.",
+  "ai:short_long_baru_eth_cvx": "Many longs are suddenly stuck at a loss, while both the coin and Bitcoin trend down: sell before they give up."
+ }
+}
