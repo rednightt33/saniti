@@ -30,6 +30,8 @@ export interface AlertSourceOption {
   iid?: string | null;
   /** UD548: a Flow price line's Deviation bands on the chart (an alert reads them as lines, and follows them) */
   bands?: Bands | null;
+  /** a test against the STD band the value is drawn with (the alert follows that band, not the Reference line) */
+  ownBand?: boolean;
   /** UD541 A: the date the alert keeps for a line that starts at the first candle in view (already in `source`), and the
       settings that move with the view (ERRORS M1026), which no alert follows */
   starts?: string | null; moves?: readonly string[];
@@ -842,7 +844,7 @@ export function openAlertDialog(o: AlertDialogOpen): void {
     /* EXEC-ALERT-LAYOUTS L1: each condition names the chart's indicator each of its sources is read from (the options it chose) */
     // UD548: with whether its Std dev is the indicator's Deviation bands (a band as a line, or the amount taken from them)
     const used = (c: CondState) => { const bands = onBands(c) || bandById.has(CHANNEL_OPS.includes(c.op as LineOp) ? c.upper : c.target);
-      return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands, says: x.label, out: x.kind })) };
+      return [c.src, c.target, c.upper, c.lower].map(id => byId.get(id) ?? bandById.get(id)?.line).filter((x): x is AlertSourceOption => !!x).map(x => ({ source: x.source, iid: x.iid, bands: bands || !!x.ownBand, says: x.label, out: x.kind })) };
     const body: AlertBody = { name: (name || autoName() || 'Alert').slice(0, 120), message, ticker: o.ticker, timeframe: tf, conditions: built.map((b, k) => withSrc(b.cond!, used(conds[k]), o.layoutId)),
       trigger, expires_at: expiryOf(expiry, expDate), notify };
     ok.disabled = true;

@@ -302,7 +302,7 @@ export function withSrc<C extends object>(cond: C, used: readonly { source: Sour
   const refs: SrcRef[] = [];
   for (const at of sourcePaths(cond)) {
     const v = JSON.stringify(valueAt(cond, at)), u = used.find(x => x.iid && IID.test(x.iid) && JSON.stringify(x.source) === v);
-    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && sdGapAt(cond, at) ? { bands: true as const } : {}), ...(u.source.kind === 'contract' && u.says ? { says: u.says.slice(0, 200), out: u.out } : {}) });
+    if (u) refs.push({ at, iid: u.iid!, ...(layoutId ? { layout_id: layoutId } : {}), ...(u.bands && (sdGapAt(cond, at) || u.source.kind === 'flow' && refTestOf(u.source.output)) ? { bands: true as const } : {}), ...(u.source.kind === 'contract' && u.says ? { says: u.says.slice(0, 200), out: u.out } : {}) });
   }
   const { src: _old, ...rest } = cond as C & { src?: unknown };
   return (refs.length ? { ...rest, src: refs } : rest) as C;
@@ -374,9 +374,17 @@ export const retitled = (text: string, was: string, now: string) => !was || was 
 /** An indicator of the chart as it is now: its settings per output ("indicator:I13:rsi", "flow:FL34:value"), its title and its
     title under other settings. */
 export interface LiveIndicator { outs: Map<string, Record<string, unknown>>; base: string; titleOf: (p: Record<string, unknown>) => string; bands?: Bands | null }
+/** the mark, in `outs`, of a test against the STD band the value is drawn with: its alert names it with `bands` and follows that band, whatever Reference line is chosen beside it */
+export const OWN_BAND = '#band';
 /** whether a condition holds a number in its source's own unit (a level, a move in points); a percent has none, and a drawn line stands where the chart shows it */
 const holdsLevel = (c: unknown): boolean => { const see = (x: unknown): boolean => isRec(x) && !(isRec(x.metric) && x.metric.fn === 'change_pct') && Object.entries(x).some(([k, v]) => (k === 'value' || k === 'value2') && typeof v === 'number' || k !== 'args' && k !== 'params' && see(v));
   return isRec(c) && c.kind === 'test' && see(c.test) };
+/** Whether a number given to this source counts something else under other settings: of the alert list's own indicators (lab/deriv/alertOutputs.ts) when the output's unit or name is another, which says it exactly; of any other when one of the
+    settings that say what is counted changed (MEANING). By the settings' names alone, a change of view (Imbalance, Net ...) of the same figures ended the following (ERRORS M2071) */
+function otherNumber(was: Source & { params: Record<string, unknown> }, now: Record<string, unknown>): boolean {
+  if (was.kind === 'contract' && derivHooks.alerts) { const of = (p: Record<string, unknown>) => derivHooks.alerts!.outputs(was.indicator, p).find(o => o.k === was.output), a = of(was.params), b = of(now); if (a && b) return a.unit !== b.unit || a.label !== b.label }
+  return Object.keys(now).some(q => MEANING.test(q) && JSON.stringify(now[q]) !== JSON.stringify(was.params[q]));
+}
 /** the numbers the conditions compare with, in their order (a signal's 0.5 is none) */
 export function levelsOf(conditions: readonly unknown[]): number[] {
   const out: number[] = [], signal = (s: unknown) => isRec(s) && (s.kind === 'event' || ['event', 'state', 'category'].includes(kindOf(s as Source)));
@@ -409,12 +417,13 @@ export function followed<A extends { conditions: readonly unknown[]; name: strin
       if (!isRec(was) || !isRec(was.params) || (was.kind !== 'indicator' && was.kind !== 'flow' && was.kind !== 'contract')) continue;
       const id = `${was.kind}:${was.kind === 'flow' ? was.metric : was.indicator}:`, test = was.kind === 'flow' ? refTestOf(was.output) : null;
       // a test against a Reference line that is off now: the series it reads (UD545, followedRef)
-      const now = live.outs.get(id + was.output) ?? (test ? live.outs.get(id + test.of) : undefined);
+      const own = !!test && !!r.bands, off = (p?: Record<string, unknown>) => own && p ? { ...p, ref: 'off' } : p;
+      const now = live.outs.get(id + was.output + (own ? OWN_BAND : '')) ?? (test ? off(live.outs.get(id + test.of)) : undefined);
       if (!now) continue;
       const params = test ? followedRef(was.output, was.params, now) : followedParams(was.params, now);
       if (!params) continue;
       // what its number counts would change under it: the alert stays as it was made, and the person is told (ERRORS M1782)
-      if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && Object.keys(params).some(q => MEANING.test(q) && JSON.stringify(params[q]) !== JSON.stringify(was.params![q]))) { kept?.(a); continue }
+      if (holdsLevel(conditions[k]) && kindOf(was as Source) === 'value' && !test && otherNumber(was as Source & { params: Record<string, unknown> }, params)) { kept?.(a); continue }
       conditions = conditions.map((x, j) => { if (j !== k) return x; const y = replacedAt(x, r.at, { ...was, params }) as Record<string, unknown>, t0 = live.titleOf(was.params!), t1 = live.titleOf(params);
         return y.src ? { ...y, src: (y.src as SrcRef[]).map(q => q.at === r.at && q.says ? { ...q, says: retitled(q.says, t0, t1).slice(0, 200) } : q) } : y });
       // the title before and after, each under the settings the alert holds (a start date it keeps while the chart's follows the view)

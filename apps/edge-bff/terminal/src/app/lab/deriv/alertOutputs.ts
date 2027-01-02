@@ -8,6 +8,7 @@ import { BREAK_ON, endedAt, retestAt } from './breakout';
 import { ON as SIGN_SHARE_ON } from '../shares/exhaustion';
 import { BREAK_SHARE_ON } from '../shares/breakout';
 import SHARES from '../shares/registry.json' with { type:'json' };
+import FLOWS from '../../../data/flowRegistry.json' with { type:'json' };
 import { typedInvestors } from '../../../../../shared/broker-entries';
 
 type Col = (number | null)[]; type P = Record<string, any>; type O = Record<string, Col>;
@@ -75,6 +76,21 @@ const took = (k: string, label: string, side: number): AlertOut => ({ k, label, 
 
 /** both kinds of investors are read, so one of them says something of its own. Brokers chosen with their kind ("AK:F") bring it with them: the row "Investor type" is not read then (exhaustion.ts `chosen`) */
 const reads = (who: string) => (p: P): boolean => { const L = (p.scope === 'selected' ? typedInvestors(p.brokers) : null) ?? p.investors as string[] | undefined; return !L || L.length > 1 && L.includes(who) };
+/* the Trade Flow indicators (EXEC-TRADE-FLOW-IND UD641), made from their entries in flowRegistry.json: each drawn line a figure, its marked sides a state (Unexplained Move beyond its level), and where it stands against the Reference line
+   while one is chosen. So a new one of that registry has its alerts without a line here. Net Ratio is shown in four ways (data/flowViews.ts), each a figure, as the coins' Taker Buy/Sell */
+const TRADE = (FLOWS as any).indicators.filter((r: any) => r.needs === 'trade_flow') as any[], UNITS: Record<string, string> = { x:'×' };
+export const TRADE_IDS: readonly string[] = TRADE.map(r => r.id), NET_RATIO = 'FL58';
+const refOn = (p: P) => !!p.ref && p.ref !== 'off', banded = (p: P) => p.ref === 'sd';
+const against = (of: (p: P) => string | undefined, when: (p: P) => boolean = () => true): AlertOut[] => ([['above', 'Above', refOn], ['below', 'Below', refOn], ['out', 'Outside', banded]] as [string, string, (p: P) => boolean][]).map(([t, word, on]) =>
+  ({ k:`value_${t}`, label:`${word} its reference line`, named:p => { const name = of(p), line = banded(p) ? name === 'Net' ? 'normal range' : 'band' : 'reference line'; return name ? `${name} ${word.toLowerCase()} its ${line}` : `${word} its ${line}` }, unit:'flag', kind:'state', when:p => on(p) && when(p), from:o => o[`value_${t}`] }));
+const tradeOuts = (r: any): AlertOut[] => r.id === NET_RATIO
+  ? [value('imb', 'Imbalance', '%', o => o.imb), value('share', 'Flow share', '%', o => o.share), value('net', 'Net, bought minus sold', 'Rp', o => o.net), value('buy', 'Buy', 'Rp', o => o.buy), value('sell', 'Sell', 'Rp', o => o.sell),
+    value('slow', 'Imbalance, slow line', '%', o => o.slow, p => p.slow !== false && viewOf(p.show) === 'imb'), ...against(p => inShare(p) ? 'Flow share' : 'Net', p => !inValue(p))]
+  : [...r.outputs.filter((k: string) => !r.terminal_only_outputs?.includes(k)).flatMap((k: string): AlertOut[] => { const d = r.draw?.[k], unit = UNITS[r.unit] ?? r.unit, level = (p: P) => +p[r.guides_param] || 0;
+    return [{ ...value(k, d?.label ?? r.name.split(' · ').pop(), unit, o => o[k]), ...(unit === '×' ? { pos:true as const } : {}) },
+      // the sides its bars are coloured by: 0 inside, then each side by its name
+      ...(d?.paletteFrom && r.guides_param ? (d.paletteLabels as string[]).slice(1).map((side, i): AlertOut => ({ k:`${d.paletteFrom}_${i + 1}`, label:`${side} its level`, named:p => `${side} ${i ? '−' : '+'}${level(p)} ${r.unit.toUpperCase()}`, unit:'flag', kind:'state', from:o => flag(o[d.paletteFrom], v => v === i + 1) })) : [])] }),
+    ...against(() => r.outputs.length > 1 && r.draw?.value && !r.terminal_only_outputs ? r.draw.value.label : undefined)];
 /** by the indicator's key. Not here: All vs Top Traders (its figures come a day late), and what counts a period and not a candle (Loaders, the two Inventories) */
 export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   dv_cvd_futures:cvd, dv_cvd_spot:cvd,
@@ -100,16 +116,20 @@ export const ALERT_OUTPUTS: Readonly<Record<string, readonly AlertOut[]>> = {
   FL902:breaks(counted(BREAK_SHARE_ON)).map(o => o.light ? o : { ...o, day:true }),
   FL903:ofDay([took('large_l', 'Large selling absorbed', 1), took('large_s', 'Large buying absorbed', -1), value('took_l', 'Selling absorbed', 'Rp', o => o.took_l), value('took_s', 'Buying absorbed', 'Rp', o => size(o.took_s))]),
   /* how much of what was bought lately is at a loss: nearly all of it, or the part itself, of foreign and domestic buyers too where both are read */
-  /* the net of a share's Trade Flow (lab/shares/net.ts, EXEC UD1172): read by the Screener; the alert window does not offer it, for none of a share's Trade Flow indicators has alerts yet (UD641) */
+  /* the net of a share's Trade Flow (lab/shares/net.ts, EXEC UD1172): the Screener's reading of it; the alert window has the net of Net Ratio itself */
   FL905:ofDay([{ k:'far_up', label:'Net bought, outside its normal range', unit:'flag', kind:'event', from:o => o.far_up }, { k:'far_dn', label:'Net sold, outside its normal range', unit:'flag', kind:'event', from:o => o.far_dn }, value('net', 'Net, bought minus sold', 'amount', o => o.net)]),
   FL904:ofDay(([{ k:'most_lost', label:'Nearly all buyers at a loss', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 3) }, { k:'most_won', label:'Nearly all buyers in profit', unit:'flag', kind:'state', from:o => flag(o.tone, v => v === 1) },
     value('lost_pct', 'Buyers at a loss', '%', o => o.pct), value('lost_f', 'Foreign buyers at a loss', '%', o => o.pct_f, reads('Foreign')), value('lost_d', 'Domestic buyers at a loss', '%', o => o.pct_d, reads('Domestic'))] as AlertOut[]).map(o => ({ ...o, refusal:unchosen('all brokers') }))),
+  ...Object.fromEntries(TRADE.map(r => [r.id, ofDay(tradeOuts(r))])),
 };
 /** whether a share's indicator reads HAKA/HAKI beside the brokers (its entry's `needs`): only then a day waits for that file */
-export const needsTrade = (id: string): boolean => (SHARES as any[]).find(r => r.id === id)?.needs === 'trade_flow';
+export const needsTrade = (id: string): boolean => [...SHARES as any[], ...TRADE].find(r => r.id === id)?.needs === 'trade_flow';
 /** the shares' indicators in the form of the futures indicators' registry; how one is drawn (`drawn`) is no part of an alert */
 const TYPES: Record<string, string> = { select:'enum', int:'integer', num:'number', bool:'boolean', multi:'multi', brokers:'brokers' };
-export const SHARE_ROWS = (SHARES as any[]).filter(r => ALERT_OUTPUTS[r.id]).map(r => ({ id:r.id as string, key:r.id as string, name:r.name as string,
+const VIEWS = { key:'show', label:'Show', kind:'select', options:['imb', 'share', 'value', 'net'], default:'imb' };
+/** a setting of the chart alone (`terminal_only`) is no part of an alert, but for the level an indicator's sides are counted from */
+const tradeRow = (r: any) => ({ ...r, params:[...(r.id === NET_RATIO ? [VIEWS] : []), ...r.params.map((q: any) => ({ ...q, drawn:!!q.terminal_only && q.key !== r.guides_param }))] });
+export const SHARE_ROWS = [...(SHARES as any[]).filter(r => ALERT_OUTPUTS[r.id]), ...TRADE.map(tradeRow)].map(r => ({ id:r.id as string, key:r.id as string, name:r.name as string,
   params:(r.params as any[]).map(q => ({ k:q.key as string, label:q.label as string, type:TYPES[q.kind], def:q.default, ...(q.drawn ? { drawn:true } : {}), ...(q.options ? { opts:q.options.map((o: any) => String(Array.isArray(o) ? o[0] : o)) } : {}), ...(q.min !== undefined ? { min:q.min as number } : {}), ...(q.max !== undefined ? { max:q.max as number } : {}) })) }));
 /** the settings of a share's indicator that an alert keeps */
 export const shareParams = (id: string, p: P): P => { const row = SHARE_ROWS.find(r => r.id === id); return row ? Object.fromEntries(row.params.filter(q => !q.drawn).map(q => [q.k, p[q.k] ?? q.def])) : p };

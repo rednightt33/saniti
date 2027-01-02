@@ -208,6 +208,9 @@ def value_at(c, at):
     return c
 
 
+OWN_BAND = re.compile(r'_(above|below|out)$')
+
+
 def checked_src(c, field):
     """EXEC-ALERT-LAYOUTS L1 (UD464 nomor 5, the user 2026-12-19: "alert should stick to value"): `src` names, for sources of
     the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
@@ -215,7 +218,8 @@ def checked_src(c, field):
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
     worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
     condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
-    only on the line of a price's distance in Std dev (the transform gap, unit sd). `says` and `out` (M1775): a futures figure in
+    only on the line of a price's distance in Std dev (the transform gap, unit sd), or on a Flow value's test against the STD band
+    it is drawn with (EXEC UD1173), which then follows that band and not the Reference line. `says` and `out` (M1775): a futures figure in
     words ("Futures CVD (Per candle) · CVD") and its kind, for the pages whose build does not hold the indicator (a lab item)."""
     src = c.get('src')
     if src is None:
@@ -240,8 +244,9 @@ def checked_src(c, field):
         if 'bands' in r:
             m = value_at(c, r['at'][:-3]) if r['at'].endswith('.of') else None
             sd = isinstance(m, dict) and m.get('fn') == 'gap' and isinstance(m.get('args'), dict) and m['args'].get('unit') == 'sd'
-            if r['bands'] is not True or not sd:
-                raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev only (the "of" of a gap with unit sd, e.g. "test.metric.of"); leave it out elsewhere')
+            own = got.get('kind') == 'flow' and OWN_BAND.search(str(got.get('output')))
+            if r['bands'] is not True or not (sd or own):
+                raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev (the "of" of a gap with unit sd, e.g. "test.metric.of") or on a Flow value against its own band (an output such as "value_out"); leave it out elsewhere')
         if 'says' in r and (not isinstance(r['says'], str) or not 1 <= len(r['says']) <= 200 or not r['says'].isprintable()):
             raise invalid(f'{f}.says', 'says is the figure in words, 1 to 200 characters')
         if 'out' in r and r['out'] not in ('value', 'event', 'state'):

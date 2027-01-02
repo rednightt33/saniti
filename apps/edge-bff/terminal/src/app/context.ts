@@ -183,6 +183,7 @@ export interface IndSurface {
     /** a coin's futures indicator: its output's unit with these settings (derivHooks.alerts) */ unit?: string;
     /** EXEC-ALERT-LAYOUTS L1: the indicator's id on the chart (kept with its settings) and its title under other settings */
     iid: string; titleOf: (params: Record<string, unknown>) => string;
+    /** a test against the STD band the value is drawn with (`params` holds the band as a Reference line), not against the chosen Reference line */ ownBand?: boolean;
     /** ERRORS M1026: the settings that move with the chart's view alone (a start date on "view"): an alert keeps its own */
     moves?: string[];
     /** UD548: a Flow price line's Deviation bands (their settings; `on` while drawn), null for any other output */
