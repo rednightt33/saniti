@@ -1818,6 +1818,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2060 | RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come | KS-45 |
 | M2061 | A strategy could signal one candle late where the figure of the candle before was missing | KS-14 |
 | M2062 | A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged | KS-45, KS-14 |
+| M2069 | An alert of the price against Buy VWAP · Anchored was saved, shown as active, and never read | KS-45, KS-29 |
+| M2070 | The alert engine held every stock's broker data all day for alerts that read it once | KS-39 |
+| M2071 | Another view of the same figures ended an alert's following, and a message said so wrongly | KS-21 |
+| M2073 | An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height | KS-41, KS-24 |
+| M2074 | No line could be drawn in the pane of an indicator whose first line is off | KS-24 |
 
 ### Checker findings with no ERRORS entry
 

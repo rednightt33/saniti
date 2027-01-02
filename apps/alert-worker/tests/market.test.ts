@@ -113,3 +113,21 @@ test('r2 L-05: a failing terminal-api is not asked again for every ticker at eve
   assert.ok(state.loads + state.bundles > asked, 'asked again after the backoff');
   assert.equal(hist.gate.failing, false);
 });
+
+test('M2070: a stock whose broker data was let go: the bars and the stamp go on, the files are asked as before, and it is loaded again only for an alert that has to read it', async () => {
+  const { state, client } = fake(); let now = 0;
+  const hist = new TerminalHistory(client, 300_000, () => now), first = (await hist.history('BBCA', 'D', true))!;
+  hist.release('BBCA', 'D'); hist.release('BBCA', 'D'); hist.release('GOTO', 'D');
+  const light = (await hist.history('BBCA', 'D', true))!;
+  assert.deepEqual([light.light, light.broker, light.dates, light.generated], [true, null, first.dates, first.generated]); assert.equal(state.loads, 1, 'nothing loaded for it');
+  assert.ok(first.broker && !first.light, 'what a reading holds is not taken from it');
+  now = 400_000; assert.equal(await hist.history('BBCA', 'D', true), light); assert.deepEqual([state.bundles, state.loads], [1, 1], 'the same files: still none decoded');
+  const whole = (await hist.history('BBCA', 'D', true, false, true))!; assert.ok(whole.broker && !whole.light); assert.equal(state.loads, 2);
+  assert.equal(await hist.history('BBCA', 'D', true, false, true), whole, 'held until it is let go again'); assert.equal(state.loads, 2);
+  // a new file while it is let go: loaded with everything, as an alert reads it then
+  hist.release('BBCA', 'D'); state.broker = 'e'.repeat(64); now = 900_000;
+  const next = (await hist.history('BBCA', 'D', true))!; assert.ok(next.broker && !next.light); assert.equal(state.loads, 3);
+  // terminal-api away: the light one goes on, and one that is needed whole waits rather than being read without its brokers
+  hist.release('BBCA', 'D'); state.fail = true; now = 1_500_000;
+  assert.equal((await hist.history('BBCA', 'D', true))!.light, true); await assert.rejects(hist.history('BBCA', 'D', true, false, true));
+});

@@ -60,6 +60,13 @@ describe('an alert on a futures indicator', () => {
     const line = { kind:'state', lhs:src('DV05', 'long_beyond', { unit:'Coins' }), op:'gt', rhs:{ value:.5 } }, f = followed({ conditions:[{ kind:'test', test:line, src:[{ at:'test.lhs', iid, says:'Liquidated · Longs' }] }] as any[], name:'', message:'' }, now('DV05', 'long_beyond', { unit:'USDT' }), null)!;
     expect((f.conditions[0] as any).test.lhs.params.unit).toBe('USDT');                                                           // beyond its own line: no number of its own
   });
+  it('another view of the same figures changes no number: the alert goes on following, and nothing is said (ERRORS M2071)', () => {
+    const iid = '0123456789abcdef', go = (id: string, k: string, was: any, is: any) => { const A0 = (p: any) => A.share(id) ? A.params(id, p) : { ...defaults(id), ...p }, s = { kind:'contract', indicator:id, output:k, params:A0(was) } as Source, c = lineCondition({ source:s, op:'gt', target:{ value:8 } }), kept: any[] = [];
+      const f = followed({ conditions:[{ ...c, src:[{ at:'test.lhs', iid }] }] as any[], name:'', message:'' }, new Map([[iid, { titleOf:() => 't', base:'t', outs:new Map([[`contract:${id}:${k}`, A0(is)]]) } as any as LiveIndicator]]), null, x => kept.push(x)); return { kept:kept.length, p:(f?.conditions[0] as any)?.test.lhs.params } };
+    for (const [id, k, was, is] of [['DV13', 'net', { show:'Imbalance' }, { show:'Net (USDT)', roll:3 }], ['DV14', 'imb', { show:'Flow share' }, { show:'Value (USDT)', roll:3 }], ['FL58', 'imb', { show:'imb', window:1 }, { show:'net', window:3 }], ['FL58', 'share', { show:'net', window:1 }, { show:'share', window:3 }]] as [string, string, any, any][]) {
+      const r = go(id, k, was, is); expect(r.kept, `${id} ${k}`).toBe(0); expect(r.p, `${id} ${k}`).toMatchObject(is) }
+    expect(go('DV06', 'ls', { show:'Ratio' }, { show:'Long %' }).kept).toBe(1);          // a figure that is counted another way in the other view
+  });
   it('a running total is asked for its moves alone, and a condition says the figure in words for the pages without it', () => {
     const ops = lineOps(src('DV01', 'cvd', { show:'Cumulative' }), 'coins'); expect(ops.filter(o => !o.off).map(o => o.op)).toEqual(['moving_up', 'moving_down']); expect(ops[0].off).toContain('no fixed height');
     const s = src('DV05', 'long'), c = withSrc(lineCondition({ source:s, op:'gt', target:{ value:1 } }), [{ source:s, iid:'0123456789abcdef', says:'Liquidations · Longs liquidated', out:'value' }], null) as any; expect(c.src).toEqual([{ at:'test.lhs', iid:'0123456789abcdef', says:'Liquidations · Longs liquidated', out:'value' }]);

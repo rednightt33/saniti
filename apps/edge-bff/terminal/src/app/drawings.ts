@@ -1019,7 +1019,10 @@ function manager(chart: any, series: any, opts: any): any {
   const paneHosts = new Map<string, PaneHost>();
   const forgotten = new Map<string, string>();              // removed panes' drawings, for an Undo of the removal
   const paneKey = (inst: any) => `pane.${SYMBOL}.${inst.pid}`;
-  const seriesOf = (inst: any) => inst.series || inst.parts?.find((pt: any) => pt.series)?.series || inst.lines?.find((l: any) => l.series)?.series || null;
+  /** the series a pane's drawings stand on: the first that has data. A series without any turns no click into a price, so a pane whose first line is off (Share · Volume of the sellers alone) took no drawing (ERRORS M2074) */
+  const seriesIn = (inst: any): any[] => [inst.series, ...(inst.parts ?? []).map((pt: any) => pt.series), ...(inst.lines ?? []).map((l: any) => l.series)].filter(Boolean);
+  const stands = (s: any): boolean => { try { return s.coordinateToPrice(0) !== null } catch { return false } };
+  const seriesOf = (inst: any) => { const all = seriesIn(inst); return all.find(stands) ?? all[0] ?? null };
   const paneHostAt = (y: number) => [...paneHosts.values()].find(h => { const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect(); return r && y >= r.top && y <= r.bottom }) || null;
   /* one step of the undo history names the pane by its key: a step taken before a rebind (new series) or a removal still
      finds the pane's current manager, or saves to the account when the pane is gone */
@@ -1086,8 +1089,9 @@ function manager(chart: any, series: any, opts: any): any {
     },
     /* the indicator drew itself again on new series (a plot type or a line set changed): the manager moves with its drawings */
     rebind(inst: any) {
-      const host: any = inst?.pid && paneHosts.get(paneKey(inst)), series = seriesOf(inst);
-      if(!host || !series || host.series === series) return;
+      const host: any = inst?.pid && paneHosts.get(paneKey(inst)); if(!host) return;
+      const all = seriesIn(inst), other = all.find(stands); if(all.includes(host.series) && (stands(host.series) || !other)) return;
+      const series = other ?? all[0]; if(!series || host.series === series) return;
       const json = host.m.exportJSON(), armed = host.m.tool();
       try { host.m.destroy() } catch(_) { /* its series is already gone */ }
       host.series = series; host.m = paneManager(host, series); host.m.importJSON(json);

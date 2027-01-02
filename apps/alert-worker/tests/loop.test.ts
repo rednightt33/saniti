@@ -274,3 +274,40 @@ test('the audit of 2026-12-30: a stock whose live prices have stopped, or cannot
     heard = t + 30_000; at(t + 30_000); await ev.cycle(); const x = sites.exchange('beta', 'v1', null, []); assert.equal(x.blind![ID(1)], undefined); assert.deepEqual(x.firings.map(f => f.bar_time), [today]);
   } finally { Date.now = real }
 });
+
+/* ERRORS M2070 (the user 2027-01-02: "seharusnya ini dihitung hanya sekali sehari"): the broker data of an alert that reads it once a day goes once it is read. The same days, with the data let go and with it held, give the same firings
+   and states: through new data, a second alert made while it is gone, a state put back, and a stock that has an alert on the live price too (its data stays) */
+class Letting extends FakeHistory {
+  gone = new Set<string>(); loads = 0; private stamp = new Map<string, string>(); lets: boolean;
+  constructor(lets: boolean) { super(); this.lets = lets }
+  async history(ticker: string, tf: string, flow: boolean, trade = false, whole = false): Promise<History | null> {
+    const h = await super.history(ticker, tf, flow), k = `${ticker}|${tf}|${trade}`; if (!h || !flow) return h;
+    if (this.gone.has(k) && !whole && this.stamp.get(k) === h.generated) return { ...h, broker: null, light: true };
+    if (this.gone.delete(k) || this.stamp.get(k) !== h.generated) this.loads++;
+    this.stamp.set(k, h.generated!); return h;
+  }
+  release(ticker: string, tf: string, trade = false) { if (this.lets) this.gone.add(`${ticker}|${tf}|${trade}`) }
+}
+test('M2070: the broker data let go after the day\'s reading changes no firing and no state, and is loaded again only when an alert has to read it', async () => {
+  const flow = (k: number, test: object, ticker = A.ticker) => ({ alert_id: ID(k), ticker, timeframe: '1D', trigger: 'bar', state: null, conditions: [{ kind: 'test', test }] });
+  const net = { kind: 'flow', metric: 'FL34', output: 'value', params: { window: 5 } }, buy = { kind: 'flow', metric: 'FL01', output: 'buy', params: {} }, line = { kind: 'flow', metric: 'FL18', output: 'value', params: { anchor: A.dates[300] } };
+  const run = async (lets: boolean) => {
+    const hist = new Letting(lets), live = new FakeLive(), sites = new Sites(); let now = 0; const ev = new Evaluator(sites, hist, live, { now: () => now }), told: unknown[] = [];
+    let early: object | null = null, alerts: object[] = [flow(61, { kind: 'state', lhs: net, op: 'gt', rhs: { value: 0 } }), flow(62, { kind: 'value', metric: { kind: 'transform', fn: 'change', of: buy, args: { bars: 2 } }, op: 'ge', value: 1 })], v = 1;
+    const other = M.stocks[1].ticker; alerts.push(flow(63, { kind: 'state', lhs: net, op: 'lt', rhs: { value: 0 } }, other));
+    const cycle = async (note: string) => { const r = await ev.cycle(), out = sites.exchange('beta', `v${v}`, null, []); assert.equal(r!.failed, 0, note); told.push([note, out.firings.map(f => [f.alert_id, f.bar_time, f.values.value, f.values.target]), out.states]); sites.exchange('beta', `v${v}`, null, out.firings.map(f => f.firing_id)); if (note === 'day 503') early = (out.states as Record<string, object>)[ID(61)] };
+    const feed = () => sites.exchange('beta', `v${++v}`, alerts, []);
+    feed();
+    for (let day = 500; day < 512; day++) {
+      hist.through = day; now = Date.parse(A.dates[day - 1] + 'T20:00:00+07:00'); await cycle(`day ${day}`); await cycle(`day ${day} again`);
+      if (day === 503) { alerts = [...alerts, flow(64, { kind: 'state', lhs: buy, op: 'gt', rhs: { value: 0 } })]; feed(); await cycle('a new alert on the same day') }
+      if (day === 506) { const [a, ...rest] = alerts; alerts = rest; feed(); alerts = [{ ...a, state: early }, ...rest]; feed(); await cycle('taken out and put back with an older state') }
+      if (day === 508) { alerts = [...alerts, flow(65, { kind: 'event', within: 1, signal: { lhs: { kind: 'price', field: 'close' }, op: 'crosses', rhs: line } })]; feed(); await cycle('an alert on the live price beside them') }
+    }
+    return { told, loads: hist.loads, gone: [...hist.gone] };
+  };
+  const held = await run(false), let_go = await run(true);
+  assert.deepEqual(let_go.told, held.told); assert.ok(held.told.some(t => (t as [string, unknown[]])[1].length));
+  // one load a stock and day, and one each for the alert made on a day already read, the state put back and the alert on the live price; held for good once an alert reads the live price beside them
+  assert.deepEqual([held.loads, let_go.loads], [24, 24 + 3]); assert.deepEqual(let_go.gone, [`${M.stocks[1].ticker}|D|false`]);
+});
