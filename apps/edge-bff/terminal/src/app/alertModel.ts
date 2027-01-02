@@ -448,9 +448,11 @@ export function drawingOps(kind: string): { op: string; label: string }[] {
   if (kind === 'long-position' || kind === 'short-position') return [{ op: 'target_hit', label: 'Target Hit' }, { op: 'stop_hit', label: 'Stop Hit' }];
   return [];
 }
-export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number) {
-  return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }) } };
+export function drawingCondition(subject: Source, op: string, setId: string, drawingId: string, level?: number, height?: readonly [number, number] | null) {
+  return { kind: 'drawing' as const, subject, op, drawing: { set_id: setId, drawing_id: drawingId, ...(level === undefined ? {} : { level }), ...(height && (height[0] !== 1 || height[1] !== 0) ? { height: [...height] } : {}) } };
 }
+/** a height in a pane as the figure that stands there (ERRORS M2073: sold is drawn below zero, a part of a hundred around its middle) */
+export const asFigure = (v: number, height?: readonly [number, number] | null): number => height ? (v - height[1]) / height[0] || 0 : v;
 
 /* ---- names and messages ------------------------------------------------------------------------------------------ */
 

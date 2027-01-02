@@ -29681,6 +29681,23 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2074 — No line could be drawn in the pane of an indicator whose first line is off (found 2027-01-02 by the author while M2073 was checked; fixed on the branch, not deployed)
+
+- **Symptom:** in Share · Volume (or any indicator with a Side) set to Sell alone, the line tool stays armed and a click in the pane draws nothing.
+- **Root cause (verified in a browser, before and after):** a pane's drawings stood on its first series, here Buy, which has no data; the chart library turns no click into a price on a series without data.
+- **Class:** the first of a list taken for the one in use. Every pane whose first line is switched off.
+- **Solution (permanent, `drawings.ts` `seriesIn`, `stands`):** the drawings stand on the first series that has data, and move when theirs loses it. **Test:** `derivatives_check.mjs` path 33, Share · Volume of the sellers. Tested by its author only.
+
+### M2073 — An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height (found 2027-01-02 from the user's question on the Trade Flow pane, "crossing alert = alert akan trigger?"; fixed on the branch, not deployed)
+
+- **Symptom:** a horizontal line at −Rp 73.3B in Net Ratio's view Net opened as "Imbalance Crossing Horizontal line −73,347,638,730.34%": it could never ring. On the beta the same in the coins' Taker Buy/Sell (every view but Imbalance) and Long/Short Trap in percent. A line under zero beside what was sold or liquidated, drawn downward, was compared with the size above zero. An indicator of one side offered the other side first, which the engine refused.
+- **Root cause (verified in a browser on twelve panes, seven wrong):** the window offered every figure the alert list has of the pane's indicator, in the list's order, and the engine compared the line's height with the figure itself. Nothing said which figure the view draws, nor that it is drawn below zero or around its middle.
+- **Class:** a height on the screen read as a value. Every pane with more than one view, scale or side: coins, the shares' lab indicators, the Flow indicators with a Side, and later ones.
+- **Solution (permanent):** each figure of the alert list says where it stands in its pane with the settings in force (`alertOutputs.ts` `pane`: not drawn, at itself, below zero, around the middle); of the registry's indicators it is read from what is drawn (a bar drawn downward, the left scale). The window offers a line only the figures its pane draws, in that view; the height goes with the line (`drawing.height`, [k, b]), the engine compares at that height and tells the value and the line as the figure they are.
+- **Covers / does not:** Long/Short Trap as Long ÷ short stands on a folded scale and has no line alert (said so). An alert made before on such a line keeps what it was compared with and is made again.
+- **Test:** `alert-worker/tests/shares.test.ts` M2073 (56 lines on seven views played day by day, every ring as counted), `terminal/tests/lab/pane_height.test.ts` (each figure's height is a series its pane has there, for every futures pane, view and plot), `derivatives_check.mjs` path 33, `tests/test_alerts.py`. Tested by its author only.
+- **Lesson:** an alert offered on a place is tried at that place: draw the line where a person would, in each view.
+
 ### M2072 — The check of changing a stock in place failed now and then on an error of its own (found 2027-01-02 by the author; fixed in the check, no page changed)
 
 - **Symptom:** `ticker_switch_check.mjs` once ended with "page errors: Cannot read properties of undefined (reading 'ctx')" while all its checks passed; seven repeats, on this build and the one before, were clean.

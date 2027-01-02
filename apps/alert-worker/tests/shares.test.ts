@@ -16,6 +16,7 @@ import { shareNet } from '../../edge-bff/terminal/src/app/lab/shares/net.ts';
 import { trappedBuyers } from '../../edge-bff/terminal/src/app/lab/shares/trapped.ts';
 import { tradeFigures } from '../../edge-bff/terminal/src/app/lab/shares/tradeFlow.ts';
 import { lineCondition, lineOps } from '../../edge-bff/terminal/src/app/alertModel.ts';
+import { drawingSeries } from '../../edge-bff/shared/alert-geometry.ts';
 import { aggregateRows } from '../../edge-bff/terminal/src/data/timeframe.ts';
 import { checkConditions } from '../src/conditions.ts';
 import { Evaluator } from '../src/loop.ts';
@@ -125,4 +126,18 @@ test('every basic condition on a Trade Flow figure, a line drawn in its pane inc
   const says = (x: any) => x.ok ? 'ok' : x.error.message, ask = (test: any, timeframe = '1D') => validateBody({ ticker: 'AAAA', timeframe, conditions: [{ kind: 'test', test }] }) as any;
   const a = ask(above(ref('FL58', 'net'), 0)); assert.deepEqual([a.ok, a.reads_flow, a.reads_bars], [true, true, false]); assert.match(says(ask(above(ref('FL58', 'value_out'), .5))), /no "value_out"/); assert.equal(says(ask(above(ref('FL58', 'value_out', { ref: 'sd' }), .5))), 'ok'); assert.match(says(ask(above(ref('FL58', 'value_above', { ref: 'sd', show: 'value' }), .5))), /no "value_above"/);
   for (const [p, why] of [[{ show: 'moon' }, /show is one of imb, share, value, net/], [{ window: 251 }, /window is a whole number from 1 to 250/], [{ plot: 'line' }, null], [{ boards: ['Regular'] }, /no setting "boards"/]] as [any, RegExp | null][]) why ? assert.match(says(ask(above(ref('FL58', 'net', p), 0))), why) : assert.equal(says(ask(above(ref('FL58', 'net', p), 0))), 'ok');
+});
+
+/* ERRORS M2073 (the user 2027-01-02, of a line drawn in the Trade Flow pane: "crossing alert = alert akan trigger?"): a line is judged at the height the figure is drawn at, and told as the figure it is */
+test('a line drawn in a pane rings when the drawn figure crosses it, in every view; what was sold below zero, a part of a hundred around its middle', async () => {
+  const views: [string, string, any, [number, number]][] = [['FL58', 'net', { show: 'net' }, [1, 0]], ['FL58', 'imb', { show: 'imb' }, [1, 0]], ['FL58', 'share', { show: 'share' }, [1, 0]], ['FL58', 'sell', { show: 'value' }, [-1, 0]], ['FL59', 'down', {}, [1, 0]], ['FL903', 'took_s', {}, [-1, 0]], ['FL904', 'lost_pct', {}, [1, -50]]], asked: any[] = [], wants: { days: string[]; v: (number | null)[]; line: (number | null)[]; height: number[]; name: string }[] = [];
+  for (const [id, k, p, height] of views) { const o = ALERT_OUTPUTS[id].find(x => x.k === k)!, all = { ...defaults(id), ...p }, v = o.from(page(id, p), all), at = v.map(x => x === null ? null : height[0] * x + height[1]); assert.deepEqual(o.pane ? o.pane(all) : [1, 0], height, `${id} ${k}`);
+    const some = at.slice(FROM).filter((x): x is number => x !== null).sort((a, b) => a - b); for (const y of [some[some.length >> 1], some[some.length >> 2]]) for (const geometry of [{ type: 'horizontal-line', points: [{ time: days[FROM], price: y }], style: {} }, { type: 'trend-line', points: [{ time: days[FROM - 60], price: y }, { time: days[FROM], price: y + (some[Math.floor(some.length * .6)] - y) / 7 }], style: {} }]) { const line = drawingSeries(geometry as any, days)!.value as (number | null)[];
+      for (const op of ['crosses_above', 'crosses_below']) { const want = days.filter((_, i) => { if (i <= FROM + 1) return false; const [a, b, L, M] = [at[i - 1], at[i], line[i - 1], line[i]]; return a !== null && b !== null && Number.isFinite(L) && Number.isFinite(M) && (op === 'crosses_above' ? a <= L! && b > M! : a >= L! && b < M!) });
+        wants.push({ days: want, v, line, height, name: `${id} ${k} ${geometry.type} ${op}` }); asked.push({ ...alert(asked.length, {}, 'bar'), conditions: [{ kind: 'drawing', subject: ref(id, k, p), op, drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h', ...(height[0] === 1 && !height[1] ? {} : { height }) }, geometry }] }) } } }
+  const w = new World(), got = asked.map(() => [] as string[]); w.price = w.broker = w.trades = FROM + 2; w.now = evening(FROM + 1); w.feed(asked); await w.read();
+  for (let i = FROM + 2; i < N; i++) { w.price = w.broker = w.trades = i + 1; w.now = evening(i); for (const f of await w.read()) { const n = +f.alert_id.slice(2), { v, line, height } = wants[n], j = days.indexOf(f.bar_time), near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * (1 + Math.abs(b)); got[n].push(f.bar_time);
+    assert.ok(near(f.values.value as number, v[j]!), 'told as the figure it is'); assert.ok(near(height[0] * (f.values.target as number) + height[1], line[j]!), 'and the line in the same unit') } }
+  wants.forEach((x, n) => assert.deepEqual(got[n], x.days, x.name)); assert.ok(wants.flatMap(x => x.days).length > 1000 && wants.filter(x => !x.days.length).length < 5, String(wants.map(x => x.days.length)));
+  const bad = validateBody({ ticker: 'AAAA', timeframe: '1D', conditions: [{ kind: 'drawing', subject: ref('FL58', 'net'), op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h', height: [0, 50] }, geometry: { type: 'horizontal-line', points: [{ time: days[9], price: 1 }] } }] }) as any; assert.match(bad.error.message, /height is where the figure stands/);
 });

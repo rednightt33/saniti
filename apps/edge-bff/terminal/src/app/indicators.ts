@@ -3181,7 +3181,9 @@ export function initIndicators(ctx: Ctx) {
   Ind.alertSources = () => list.filter(i => !i.def.noAlert && ((i.def.reg && !i.def.flow) || i.def.flow) && !i.def.served?.(i.params)).flatMap(i => {
     /* EXEC-COIN-ALERTS: of a futures indicator what the alert worker reads with these settings, each with its unit */
     const id = i.def.flow ? i.def.id : i.def.reg?.id, futures = derivHooks.alerts?.has(id) ? derivHooks.alerts.outputs(id, i.params) : null, share = !!futures && derivHooks.alerts!.share(id);
-    const outs = (futures ?? (i.outs || i.def.reg?.outs || []) as any[]).filter(o => o && o.k && !o.hidden);
+    /* a Flow indicator of one side has no series of the other: it was offered, first even, and the engine refused it (ERRORS M2073) */
+    const made = (k: string) => Array.isArray(i.raw?.[k]), every = (i.outs || i.def.reg?.outs || []) as any[], sided = !!i.def.flow && !futures && every.some(o => made(o.k));
+    const outs = ((futures ?? every) as any[]).filter(o => o && o.k && !o.hidden && (!sided || o.refOf || made(o.k)));
     /* ERRORS M844: the indicator (uid, its title without an output's extras) and the pane it is drawn in (pid, a sub pane's
        drawings are its set pane_<pid>, ERRORS M845), so the dialog chooses the indicator, then its output */
     /* EXEC-ALERT-LAYOUTS L1: the indicator's id (made now when it has none; saved with the next save, at the latest when an
@@ -3202,6 +3204,8 @@ export function initIndicators(ctx: Ctx) {
       base:i.def.title(i.params), uid:i.uid, pid:i.pid || null, iid:i.iid as string,
       titleOf:(p: Record<string, unknown>) => { try { return i.def.title({ ...i.params, ...p }) } catch { return '' } },
       reg:share ? { ...i.def.reg, id } : i.def.flow ? null : i.def.reg, flowId:i.def.flow && !share ? i.def.id : null, params:o.band ? { ...kept.params, ...o.band } : kept.params, moves:kept.moves, ...(o.band ? { ownBand:true } : {}),
+      /* ERRORS M2073: where it stands in its pane: a Sell bar drawn downward, a line on the left scale beside a right one */
+      height:futures ? o.height : o.scale === 'left' && outs.some((x: any) => x.scale !== 'left' && x.r !== 'state') ? null : o.mirror ? [-1, 0] : [1, 0],
       ...(futures ? { unit:(o as any).unit as string } : {}), bands:o.k === 'value' && i.def.bandsOf ? i.def.bandsOf(i.params) : null }));
   });
   /** L1: the ids made for alerts kept with the chart's indicators (an alert names one) */

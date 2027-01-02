@@ -275,8 +275,14 @@ def checked_condition(c, field):
     if c.get('op') not in LINE_OPS + ZONE_OPS + POSITION_OPS:
         raise invalid(f'{field}.op', f'op is one of {", ".join(LINE_OPS + ZONE_OPS + POSITION_OPS)}')
     d = c.get('drawing')
-    if not isinstance(d, dict) or set(d) - {'set_id', 'drawing_id', 'level', 'layout_id'}:
-        raise invalid(f'{field}.drawing', 'drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number, "layout_id"?: "lay_<32 hex>"}')
+    if not isinstance(d, dict) or set(d) - {'set_id', 'drawing_id', 'level', 'layout_id', 'height'}:
+        raise invalid(f'{field}.drawing', 'drawing is {"set_id": "chart" | "flow" | "pane_<16 hex>", "drawing_id": "...", "level"?: number, "layout_id"?: "lay_<32 hex>", "height"?: [k, b]}')
+    # ERRORS M2073: where the figure stands in its pane (k times itself plus b), for a line drawn there
+    if 'height' in d:
+        h = d['height']
+        if not str(d.get('set_id')).startswith('pane_') or not isinstance(h, list) or len(h) != 2 or h[0] not in (1, -1) or isinstance(h[0], bool) \
+                or isinstance(h[1], bool) or not isinstance(h[1], (int, float)) or not abs(h[1]) <= 1000:
+            raise invalid(f'{field}.drawing.height', 'height is where the figure stands in its pane, [k, b]: at k (1 or -1) times itself plus b (at most 1000), on a pane\'s drawing only (right: [-1, 0], what was sold drawn below zero)')
     # RF36 (UD500 A): the layout the drawing is in (absent: the drawings kept without a layout, every alert made before)
     if 'layout_id' in d and (not isinstance(d['layout_id'], str) or not LAYOUT_ID.fullmatch(d['layout_id'])):
         raise invalid(f'{field}.drawing.layout_id', 'layout_id is the layout the drawing is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')

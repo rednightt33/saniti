@@ -133,22 +133,23 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
       const own = x.unit ?? (x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null), unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
-      out.push({ id: x.key, label, source, kind, unit, flow: ofTheDay(source), ...(x.bands ? { bands: x.bands } : {}), ...(x.ownBand ? { ownBand: true } : {}),
+      out.push({ id: x.key, label, source, kind, unit, flow: ofTheDay(source), ...(x.bands ? { bands: x.bands } : {}), ...(x.ownBand ? { ownBand: true } : {}), ...(x.height !== undefined ? { height: x.height } : {}),
         group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
   }
   /* what a drawing's condition can read (ERRORS M845): on the price chart a price field or a line drawn on the price scale
-     (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
+     (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines, the ones this view draws (ERRORS M2073) */
   const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
-    ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
+    ? s.pid === setId.slice(5) && s.height !== null : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
   /* UD548 (the user 2026-12-24: "Seharusnya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling"): opened
      from an indicator (its key), the dialog's lists are the price's and that indicator's (`scope`); from the toolbar, Alt+A or
      the Alerts panel, every indicator's on the chart */
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
+    if (target && !target.subjects.length) { say('This view has no line an alert can compare with your drawing. Choose another view in the indicator\'s settings.'); return }
     openAlertDialog({ ticker, timeframe, ...coin, existing: alerts, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {

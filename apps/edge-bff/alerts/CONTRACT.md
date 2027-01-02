@@ -100,6 +100,9 @@ beta's admin alone as the futures ones. Of its settings an alert keeps those tha
   the parameters it was made with. A test against a Reference line (UD545) follows the line too: another kind of line comes
   with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
 
+  `drawing.height: [k, b]` (ERRORS M2073), of a line drawn in an indicator's pane (`set_id` `pane_...`): the figure stands at k (1 or -1) times itself plus b there. What was sold is drawn below zero (`[-1, 0]`), a part of a hundred
+  around its middle (`[1, -50]`); absent, at itself. The worker compares at that height and tells `{{value}}` and `{{target}}` as the figure. The window offers only the figures the pane draws in the view it is set to.
+
   `src[].bands: true` (UD548) says that the condition's Std dev amount and length are the indicator's Deviation bands: edge-bff
   takes it on the `.of` place of a `gap` in `sd` and on a Flow value's own test (`value_above`, `value_below`, `value_out`;
   EXEC UD1173: the STD band Institutional vs Retail Net is drawn with, held as `ref` sd with the band's look-back, which the

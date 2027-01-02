@@ -71,7 +71,7 @@ function carried(s: ArrayLike<number | null | undefined>): (number | null)[] {
 }
 
 export interface TestCondition { kind: 'test'; test: Test }
-export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
+export interface DrawingRef { set_id: string; drawing_id: string; level?: number; /** where the figure stands in the pane the line is drawn in, [k, b]: at k x itself + b (ERRORS M2073); absent: at itself */ height?: [number, number] }
 export interface DrawingCondition { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef; geometry?: AlertDrawing | null }
 export type AlertCondition = TestCondition | DrawingCondition;
 /** reads_flow: a condition reads broker data (a Flow series); reads_bars: one reads the ticker's own bars (a price, an
@@ -350,7 +350,9 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     if (!ops.includes(String(c.op))) bad(`${field}.op`, `${field}.op: on a ${kind} the op is one of ${ops.join(', ')} (right: "${ops[0]}"; wrong: "${ops.includes('enters') ? 'crosses' : 'enters'}").`, { allowed: [...ops] });
     if (kind === 'fib-retracement' && (typeof d!.level !== 'number' || !Number.isFinite(d!.level as number)))
       bad(`${field}.drawing.level`, `${field}.drawing.level is the fib level the alert reads (right: 0.618; wrong: "61.8%").`);
-    const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
+    const h = d!.height as unknown, height = h === undefined ? null : Array.isArray(h) && h.length === 2 && (h[0] === 1 || h[0] === -1) && typeof h[1] === 'number' && Number.isFinite(h[1]) ? h as [number, number]
+      : bad(`${field}.drawing.height`, `${field}.drawing.height is where the figure stands in its pane, [k, b]: at k (1 or -1) times itself plus b (right: [-1, 0]; wrong: [0, 50]).`) as never;
+    const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}), ...(height ? { height } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
   if (rolls) out.forEach((c, k) => noLevelOfASum(c, `conditions[${k}]`));
@@ -563,12 +565,15 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   try { subjectRef = resolveSeries(given as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
   const subject = series(given, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
+  // ERRORS M2073: what was sold is drawn below zero, a part of a hundred around its middle: judged at the height it is drawn at, told as the figure it is
+  const [k, b] = cond.drawing.height ?? [1, 0], itself = k === 1 && b === 0, each = (x: Values, f: (v: number) => number): Values => itself ? x : Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? f(v) : null);
+  const drawn = each(subject, v => k * v + b), told = (x: unknown): Values => each(x as Values, v => (v - b) / k);
   const signal = new Uint8Array(n), dark = !geo || empty(subject), never = !geo || empty(subject, 300);
   if (!geo) return { signal, value: subject, target: null, dark, never };
   const kind = String(cond.geometry?.type ?? cond.geometry?.kind ?? '');
   if (geo.value) {
-    const sig = compare(subject as never, cond.op as Op, geo.value as never, 0, n);
-    return { signal: sig, value: subject, target: geo.value, dark, never };
+    const sig = compare(drawn as never, cond.op as Op, geo.value as never, 0, n);
+    return { signal: sig, value: subject, target: told(geo.value), dark, never };
   }
   if (geo.upper && geo.lower && (cond.op === 'target_hit' || cond.op === 'stop_hit')) {
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
@@ -586,6 +591,6 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     }
     return { signal, value: subject, target: level, dark, never };
   }
-  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper, dark, never };
+  if (geo.upper && geo.lower) return { signal: channel(drawn as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: told(geo.upper), dark, never };
   return { signal, value: subject, target: null, dark, never };
 }
