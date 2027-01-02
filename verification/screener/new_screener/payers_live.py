@@ -3,7 +3,7 @@ stocks for a comparison by hand. A job of orc-test-runner:
 
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/payers_live.py <params.json> <log>
 
-params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes], "rest_s": 4}. Never a key."""
+params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}, "steps": [{...}]}], "show": [codes], "rest_s": 4}. Never a key."""
 import json
 import os
 import threading
@@ -71,5 +71,15 @@ for k, x in enumerate(P['asks']):
         print('OUT', json.dumps({'menu': [r['t'] for r in m.get('rows', [])], 's': s, 'code': code}))
         code, b, s = ask('/v1/ask/change', {**now, 'first': now, 'change': x['change']})
         print('OUT', json.dumps({'changed': b.get('hand'), 's': s, 'code': code, 'match': (b.get('answer') or {}).get('match'), 'cols': [[c.get('x'), c.get('p')] for c in (b.get('ask') or {}).get('cols', [])], 'error': b.get('error')}))
+    # one change after the other, as the "+" and the menus of a chip make them; "$new" is what was added last
+    first = now = {'ask': a.get('ask')}
+    new = ''
+    for step in x.get('steps', []) if code == 200 else []:
+        had = {c['id'] for k in ('conds', 'cols') for c in now['ask'].get(k) or []}
+        code, b, s = ask('/v1/ask/change', {**now, 'first': first, 'change': {**step, 'v': new if step['v'] == '$new' else step['v']}})
+        if code == 200:
+            now = {'ask': b['ask']}
+            new = next((c['id'] for k in ('conds', 'cols') for c in now['ask'].get(k) or [] if c['id'] not in had and c.get('f') not in ('n2', 'w1')), new)
+        print('OUT', json.dumps({'step': step, 's': s, 'code': code, 'match': (b.get('answer') or {}).get('match'), 'hand': b.get('hand'), 'says': [w['text'] for w in (b.get('words') or {}).get('conds', [])], 'columns': [w['text'] for w in (b.get('words') or {}).get('cols') or []], 'error': b.get('error')}))
 print('OUT', json.dumps({'health': ask('/health')[1]}))
 print('JOB_DONE')
