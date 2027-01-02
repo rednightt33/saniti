@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2027-01-02 — A test fixture, line pointers and records to `main` (ERRORS M2097, EXEC UD1179); `edge-bff` `2412ce29` on `46fa3bb46`, the same page and server
+
+- **The user's go:** "Kirim ke main", to "Boleh saya kirim perbaikan tes dan catatan ini ke `main`?", told that the beta may start anew with the same page.
+- **Sync:** `origin/main` was `3ad8ed1a7`, which the beta ran; nothing building or waiting; `live` `f2f7c047d`.
+- **`main` `3ad8ed1a7` to `46fa3bb46`: `edge-bff` `2412ce29`** SUCCESS 18:46 UTC (before it `96a25ccd`), `/version` read back, `/ready` 200. Of the apps only `apps/edge-bff/tests/conftest.py`, which is under the service's watch path. No migration, no variable, no other service.
+- **Way back:** `edge-bff` to `3ad8ed1a7`.
+
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179, ERRORS M2096: the views of Stats on one line on a phone, on the Strategy Monitor of the beta; `edge-bff` `96a25ccd` on `3ad8ed1a7`
 
 - **The user's go:** "Pasang & resmikan", to "Boleh saya pasang perbaikan HP ke beta dan meresmikan dokumen onboarding ini?".
