@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 import threading
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 from fastapi.testclient import TestClient
 import httpx
@@ -1089,9 +1089,10 @@ def test_without_that_engine_the_setups_go_on_and_none_can_be_added(settings, st
 
 
 def test_the_figures_are_those_the_ai_trader_page_counts():
-    spec = importlib.util.spec_from_file_location('replayed', ROOT / 'apps/ai-gateway/app/replayed.py')
-    R = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(R)
+    gateway = ModuleType('ai_gateway_app')          # its folder as a package of its own name: `app` is this service's, and replayed.py reads edge_stat.py beside it
+    gateway.__path__ = [str(ROOT / 'apps/ai-gateway/app')]
+    sys.modules['ai_gateway_app'] = gateway
+    R = importlib.import_module('ai_gateway_app.replayed')
     rng, seen = random.Random(4), set()
     for n in (0, 1, 4, 5, 8, 20, 60, 200):
         for shift in (-.6, 0, .2, .5, 1.2):

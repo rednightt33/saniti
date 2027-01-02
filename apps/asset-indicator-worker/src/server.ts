@@ -66,7 +66,7 @@ export function queue() {
   return <T>(run: () => Promise<T>): Promise<T> => { if (waiting >= MOST_WAITING) throw new Refusal(503, 'BUSY', 'Too many ask for a past now. Try again in a minute.'); waiting++; const mine = turn.then(run); turn = mine.catch(() => {}); return mine.finally(() => { waiting-- }) };
 }
 const QUEUE = queue(), program = (file: string) => fileURLToPath(new URL(file, import.meta.url));
-/** from when on a count of an entry rule reads a timeframe of a coin (seconds): all there is, and no more than one past holds. undefined: what a chart opens with is all. A test asks for the same with `since=count`, so that neither reads more than the other (ERRORS M2069) */
+/** from when on a count of an entry rule reads a timeframe of a coin (seconds): all there is, and no more than one past holds. undefined: what a chart opens with is all. A test asks for the same with `since=count`, so that neither reads more than the other (ERRORS M2076) */
 const countsFrom = (room: Room, ticker: string, tf: string, now: number): number | undefined => { const r = room.coins.get(ticker)?.reach[tf]; return r && Math.ceil(Math.max(r.from, now - MOST_PAST * TF_S[tf])) };
 /** the published past as CSV (past.ts), from the day `since` (`count`: from where a count begins) to the day `until` where they are named. `args`: what node is started with, by default as this process was */
 export function askPast(args: readonly string[] = [...process.execArgv, program('./past.ts')], env = process.env, inTurn = QUEUE) {

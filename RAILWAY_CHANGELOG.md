@@ -1,10 +1,10 @@
 # Railway changelog
 
-## 2027-01-02 — EXEC-AI-TRADER, a test follows its trades on the very 5-minute candles EDGE's count does (ERRORS M2069); `asset-indicator-worker` `f99365c7` and `ai-gateway` `efa0317e`, both on `8140f2a58`
+## 2027-01-02 — EXEC-AI-TRADER, a test follows its trades on the very 5-minute candles EDGE's count does (ERRORS M2076); `asset-indicator-worker` `f99365c7` and `ai-gateway` `efa0317e`, both on `8140f2a58`
 
 - **The user's go:** the plan approved on its screen after the report of 14:13 WIB, and "abis deploy kau verify dulu", "sebelum verify define kriteria sukses".
 - **1. `asset-indicator-worker` `f99365c7`** (it was `20eb853c`), CLI upload of `8140f2a58`, 07:31 UTC SUCCESS, between two closes of 15 minutes. **2. `ai-gateway` `efa0317e`** (it was `3dc36140`), 07:32 UTC SUCCESS, `/health` ok. Before them 128 tests of the worker in parts, 148, 84 and 84 of the gateway and the engine; no AI was at work.
-- **Verified by criteria set before the check:** ERRORS M2069 has each with its figure. All 114 rules in use were made due again for it (`ai_trader.replay.tried_at`, by a job on orc-test-runner) and counted from 07:46 to 08:06 UTC: 20 minutes, where 106 took 14 in the morning with a month of 5 minutes. No error in the log of the three services since.
+- **Verified by criteria set before the check:** ERRORS M2076 has each with its figure. All 114 rules in use were made due again for it (`ai_trader.replay.tried_at`, by a job on orc-test-runner) and counted from 07:46 to 08:06 UTC: 20 minutes, where 106 took 14 in the morning with a month of 5 minutes. No error in the log of the three services since.
 - **Cost:** the 5 minutes of a coin are 0.4 to 2.5 MB a test where they were 0.1; 14 MB for eleven coins. Under US$ 1 a month at some twenty tests a day; to be read from the calls of a whole day.
 - **Measured beside it, five AIs paused since 1 January 14:10 WIB, 24 hours:** `asset-indicator-worker` 475 MB and 0.246 of a processor (465 and 0.279 before; 385 to 420 and 0.16 were expected), `ai-trader-engine` 113 MB and 0.065, `ai-gateway` 127 MB and 0.006. The memory did not fall: it stands at 455 MB in quiet hours too.
 - **Not touched:** ai-trader-engine, the texts of the AIs, the pages, edge-bff-live, the Terminal. No launch or hold was changed by hand.

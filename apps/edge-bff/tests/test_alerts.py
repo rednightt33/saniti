@@ -856,6 +856,37 @@ def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'bands': True}]}) == (422, 'conditions[0].src[0].bands')
 
 
+def test_m2073_a_line_in_a_pane_says_where_the_figure_stands():
+    """ERRORS M2073: `height` [k, b] on a line drawn in an indicator's pane, k 1 or -1; nowhere else, and nothing else."""
+    import app.alerts as alerts
+    def cond(height, set_id='pane_0123456789abcdef'):
+        return {'kind': 'drawing', 'subject': {'kind': 'contract', 'indicator': 'FL58', 'output': 'sell', 'params': {}}, 'op': 'crosses',
+                'drawing': {'set_id': set_id, 'drawing_id': 'd1', 'height': height}}
+    for good in ([-1, 0], [1, -50], [1, -50.5]):
+        assert alerts.checked_condition(cond(good), 'conditions[0]')
+    for bad in (cond([2, 0]), cond([0, 1]), cond([1]), cond([True, 0]), cond([1, '0']), cond([1, 1e9]), cond([1, float('nan')]), cond('x'), cond([-1, 0], 'chart')):
+        with pytest.raises(Exception) as e:
+            alerts.checked_condition(bad, 'conditions[0]')
+        assert 'conditions[0].drawing.height' in str(vars(e.value)), bad
+
+
+def test_ud1173_a_condition_on_the_band_a_flow_value_is_drawn_with_says_so_in_src():
+    """EXEC UD1173 (the user 2027-01-02: "insti dan indi band alert dibangun juga"): a Flow value's test against the STD band it is
+    drawn with (an output such as value_out) names its indicator with `bands` true, so it follows that band and not the
+    Reference line; the value itself, and a price indicator, still may not."""
+    import app.alerts as alerts
+    def src(output, kind='flow'):
+        lhs = {'kind': kind, 'metric' if kind == 'flow' else 'indicator': 'FL34', 'output': output, 'params': {}}
+        return {'kind': 'test', 'test': {'kind': 'state', 'lhs': lhs, 'op': 'gt', 'rhs': {'value': 0.5}},
+                'src': [{'at': 'test.lhs', 'iid': '0123456789abcdef', 'bands': True}]}
+    for output in ('value_above', 'value_below', 'value_out'):
+        alerts.checked_src(src(output), 'conditions[0]')
+    for bad in (src('value'), src('value_out', 'indicator')):
+        with pytest.raises(Exception) as e:
+            alerts.checked_src(bad, 'conditions[0]')
+        assert 'conditions[0].src[0].bands' in str(getattr(e.value, 'detail', '')) + str(e.value) + str(vars(e.value))
+
+
 def test_ud548_a_condition_on_an_indicators_deviation_bands_says_so_in_src(app, store):
     """UD548 (the user 2026-12-24: "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
     currently applied?"; "Go, bangun sesuai gambar"): an alert on a Flow line's Deviation bands follows the bands' own settings,

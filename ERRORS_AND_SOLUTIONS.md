@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2069 — The tests of the AIs followed trades on a month of 5-minute candles, EDGE's count on a year (found 2027-01-02 in the handovers of claude-2 and claude-8 after the repair of M2068; fixed in `e526d7743`, on dev since 2027-01-02 07:32 UTC)
+### M2076 — The tests of the AIs followed trades on a month of 5-minute candles, EDGE's count on a year (found 2027-01-02 in the handovers of claude-2 and claude-8 after the repair of M2068; fixed in `e526d7743`, on dev since 2027-01-02 07:32 UTC)
 
 - **Symptom:** the 5-minute file of a test began on 6 December where no day was named; claude-2 asked from 2019 on and was refused (737,042 candles, 105,408 at most). claude-8 asked for the 5 minutes of LIT, GRAM and DATA up to 15 June 2026, of which there are none, and was told of a failure, four times each. claude-2 saw the same rule pass in one list and fail in `count_entry`.
 - **Root cause (verified in the code and the log of the service):** M2068 let the count read a year of 5 minutes (`askReplay`, `reach`), and nothing did the same for the file (`askPast`, `&fine=1`). Nobody asked who else reads what had changed. The count followed trades on the candles its formulas settle in too, 30 days before those a file gives. Days before a coin's first were asked of the files, which hold none, and that is an error 500. The list of rules that pass counts each as it runs, positions that stack; `count_entry` always takes one at a time, and neither said so.
@@ -29690,6 +29690,66 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a trade older than a year is followed on the candles of its rule, by both (the memory of one count).
 - **Tests:** `tests/past.test.ts`, `tests/replay.test.ts` "the very 5-minute candles a test is handed", `apps/ai-gateway/tests/test_gateway.py` (the address), `tests/test_checks.py` (the list).
 - **Checked on dev after the deploy, by criteria written down before it (the user: "sebelum verify define kriteria sukses"):** the file without a day and the count begin at the same minute on 11 of 11 coins; the calculator and the count make the same trades on 13 of 13 rules and coins of 15m, 1h and 4h, none apart; a whole test made from the files alone gives the stored figures of `short_likuidasi_short_gagal` (RAY 68 at +0.88 R, ETH 18 at +1.38 R, GRAM 20 at +0.23 R); 5 of 5 questions for days without data name the day it begins on; 7 of 7 other questions are answered as before. All 114 rules counted again: on four coins of three rules the figures are met or not met now where they were not, and each follows from the year of 5 minutes (with a month of them the calculator gives the old figure, with a year the new one). One of them is launched: `pantulan4h_funding_negatif` goes in on RAY again (+0.20 R, 72%; +0.35 R, 90%). The first AI called, claude-9, fetched 22 files, 11 of them these, without a refusal.
+
+### M2075 — GitHub's `Backend tests` red on `main` since `7204f39ce`: a test read one file of another service, which now reads the file beside it (found 2027-01-02 when the runs of `c215c8efc` were read; fixed in the test, no service changed)
+
+- **Symptom:** `edge-bff (2/2)`: `tests/test_strategy_added.py::test_the_figures_are_those_the_ai_trader_page_counts`, "attempted relative import with no known parent package", in the runs of `7204f39ce`, `98a468815` and `c215c8efc`. Nothing on the beta was wrong.
+- **Root cause (verified: the log and the code):** the test loads `apps/ai-gateway/app/replayed.py` as a file by itself; since `6b39e887c` that file begins with `from . import edge_stat`, and a file by itself has no folder. The suite of `ai-gateway`, run before that push, does not hold the test: it stands in `edge-bff`.
+- **Class:** a test of one service that reads a module of another; a change of the other is not met by its own suite.
+- **Solution (permanent):** the test gives the gateway's folder as a package of its own name, so the module brings in whatever stands beside it. The figures of both sides agree, which the test could not tell for a day.
+- **Lesson:** before a push that changes a module, `git grep` its path in the tests of the other services.
+
+### M2074 — No line could be drawn in the pane of an indicator whose first line is off (found 2027-01-02 by the author while M2073 was checked; fixed on the branch, not deployed)
+
+- **Symptom:** in Share · Volume (or any indicator with a Side) set to Sell alone, the line tool stays armed and a click in the pane draws nothing.
+- **Root cause (verified in a browser, before and after):** a pane's drawings stood on its first series, here Buy, which has no data; the chart library turns no click into a price on a series without data.
+- **Class:** the first of a list taken for the one in use. Every pane whose first line is switched off.
+- **Solution (permanent, `drawings.ts` `seriesIn`, `stands`):** the drawings stand on the first series that has data, and move when theirs loses it. **Test:** `derivatives_check.mjs` path 33, Share · Volume of the sellers. Tested by its author only.
+
+### M2073 — An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height (found 2027-01-02 from the user's question on the Trade Flow pane, "crossing alert = alert akan trigger?"; fixed on the branch, not deployed)
+
+- **Symptom:** a horizontal line at −Rp 73.3B in Net Ratio's view Net opened as "Imbalance Crossing Horizontal line −73,347,638,730.34%": it could never ring. On the beta the same in the coins' Taker Buy/Sell (every view but Imbalance) and Long/Short Trap in percent. A line under zero beside what was sold or liquidated, drawn downward, was compared with the size above zero. An indicator of one side offered the other side first, which the engine refused.
+- **Root cause (verified in a browser on twelve panes, seven wrong):** the window offered every figure the alert list has of the pane's indicator, in the list's order, and the engine compared the line's height with the figure itself. Nothing said which figure the view draws, nor that it is drawn below zero or around its middle.
+- **Class:** a height on the screen read as a value. Every pane with more than one view, scale or side: coins, the shares' lab indicators, the Flow indicators with a Side, and later ones.
+- **Solution (permanent):** each figure of the alert list says where it stands in its pane with the settings in force (`alertOutputs.ts` `pane`: not drawn, at itself, below zero, around the middle); of the registry's indicators it is read from what is drawn (a bar drawn downward, the left scale). The window offers a line only the figures its pane draws, in that view; the height goes with the line (`drawing.height`, [k, b]), the engine compares at that height and tells the value and the line as the figure they are.
+- **Covers / does not:** Long/Short Trap as Long ÷ short stands on a folded scale and has no line alert (said so). An alert made before on such a line keeps what it was compared with and is made again.
+- **Test:** `alert-worker/tests/shares.test.ts` M2073 (56 lines on seven views played day by day, every ring as counted), `terminal/tests/lab/pane_height.test.ts` (each figure's height is a series its pane has there, for every futures pane, view and plot), `derivatives_check.mjs` path 33, `tests/test_alerts.py`. Tested by its author only.
+- **Lesson:** an alert offered on a place is tried at that place: draw the line where a person would, in each view.
+
+### M2072 — The check of changing a stock in place failed now and then on an error of its own (found 2027-01-02 by the author; fixed in the check, no page changed)
+
+- **Symptom:** `ticker_switch_check.mjs` once ended with "page errors: Cannot read properties of undefined (reading 'ctx')" while all its checks passed; seven repeats, on this build and the one before, were clean.
+- **Root cause (read in the code):** two waits of the check read `window.__mcChart.ctx` from the first moment of a page that loads, before the chart is there; the page itself reads it with a guard everywhere. On a busy machine the wait came first.
+- **Solution (permanent):** the two waits ask whether the chart is there. **Class:** a check that reads the page before it stands.
+
+### M2071 — Another view of Taker Buy/Sell or Net Ratio ended an alert's following, with a message that was wrong (found 2027-01-02 by the author while the alerts of Trade Flow were built; fixed on the branch, not deployed)
+
+- **Symptom:** with an alert "Net > 8" on Taker Buy/Sell, choosing Imbalance in place of Net on the chart said "The alert ... keeps the settings its number was given in. Make a new alert to read the new ones.", and from then on the alert followed no setting of the indicator. The net is the same number in every view.
+- **Root cause (verified by a test that failed):** an alert that holds a number stays as it was made when a setting changes what the number counts (M1782). That was told from the setting's name (`MEANING`: unit, view, show, per ...). Since the four views (EXEC UD1172, on the beta since 2027-01-02) `show` chooses among figures that stay what they are.
+- **Class:** a rule read from a name, where the thing it stands for can be asked. Every indicator of the alert list with a choice of view.
+- **Solution (permanent, in `alertModel.ts` `otherNumber`):** of these indicators the alert list itself is asked: the number counts something else when the output's unit or name is another under the new settings. Liquidations in coins or USDT, a rate a year or a payment, accounts as a ratio or a percent stay as they were.
+- **Test:** `terminal/tests/alertCoin.test.ts` M2071 (four cases that follow, one that must not); in a browser `derivatives_check.mjs` path 32. Tested by its author only.
+
+### M2070 — The alert engine held the broker data of every stock with a Flow alert all day, though it reads it once a day (found 2027-01-02 when the load of new alerts was measured; the user: "seharusnya ini dihitung hanya sekali sehari"; fixed on the branch, not deployed)
+
+- **Symptom:** none yet (one alert is active). Measured with 100 alerts on 100 stocks of real sizes: 397 MB held by the engine day and night for the band of Institutional vs Retail Net, 564 MB for a figure that reads HAKA/HAKI too; the engine at rest takes 130 MB.
+- **Root cause (verified in the code):** `TerminalHistory` lets go what nobody asked for in 10 minutes (`sweep`), and the loop asks for every alert's stock every 15 seconds to see whether its files changed, so the 10 minutes never passed. What an alert keeps of a reading holds nothing of the rows; the rows were held for nothing.
+- **Class:** data read once and kept for as long as its reader lives, because the question "is there something new?" counts as use. Every alert on broker data that is read once a day: the Flow indicators, FL901-FL905, and now the five Trade Flow ones.
+- **Solution (permanent, in `market.ts` and `loop.ts`):** once the last of a stock's alerts has read the day, its broker rows and HAKA/HAKI are let go (`release`); the dates, the bars and the files' names stay, so the question goes on. They are loaded again only for an alert that has to read: new files, a new alert, a state put back. Not where an alert compares the live price with a broker line: it reads at every price.
+- **Measured after:** 12 MB held, 100 stocks read in 3.0 s, six at a time; the highest moment 384 MB in place of 716.
+- **Covers / does not:** an alert of the price against a broker line still holds its stock's rows (5 to 7 MB on average, 26 MB for BBCA).
+- **Test:** `tests/loop.test.ts` M2070 (twelve days with the data held and let go: the same firings and states, and the loads counted), `tests/market.test.ts` M2070. Tested by its author only.
+- **Lesson:** a cache that frees what is unused must not be kept alive by the check for news.
+
+### M2069 — An alert of the price against Buy VWAP · Anchored was saved and never rang; Above By and Moving on it were refused (found 2027-01-02 by the author, while the load of new alerts was measured; fixed on the branch, not deployed)
+
+- **Symptom:** the window takes "Price Crossing Buy VWAP · Anchored", the list shows it as active, and the engine cannot read it ("anchor: not a parameter of FL18"). The same for Sell VWAP, Implied Cost and their % lines, Anchored, and Broker Inventory's total. "Above By" and "Moving Up" on them, which the window offers, were refused when saved. Against a horizontal line they worked, at 35 to 45 ms for every new price.
+- **Root cause (verified: every condition saved and then read):** the check went through the Backtest's rules of the point-in-time lines (`pit/evaluate.ts`), the reading through the Screener's binding, which knows the same ids under other settings. The test of the window against the engine only checked that a condition is taken, with one condition an output, and read none of these lines.
+- **Class:** two paths for one thing, one that says yes and one that does it. Every point-in-time line (`pit/spec.ts`), also a later one.
+- **Solution (permanent, in the engine):** `src/pit.ts` gives these lines to the shared grammar as a series of its own (as `contract.ts` does), so what is checked and what is read is one binding, every basic condition included. A line is computed once per published data and kept beside it: 0.5 ms a new price in place of 35 to 45. Counted from a day before the stock's data begins, it counts from that data's first day, as the chart. The saved form of an alert did not change; one saved before rings from now on. Files of the Screener and the Backtest untouched.
+- **Also found by the new test:** Moving Up and Down on Net Buy Streak (a count of days) was offered and refused; the window now shows it off with the reason.
+- **Test:** `tests/dialog-contract.test.ts` M2069: every condition the window offers on every Flow line is taken **and** read, and has a value (over 1,400 conditions); it fails on the engine before. Tested by its author only.
+- **Lesson:** a test of "is taken" must go on to "is read": what is accepted and silent is worse than what is refused.
 
 ### M2068 — A new year took a quarter of the past away, and rules that won were held back for too few trades (found 2027-01-02 in the report of 10:13 WIB; mended on dev the same day: `asset-publisher` by a variable, the engine in `5d52bf8a6`)
 

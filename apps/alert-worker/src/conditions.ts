@@ -37,6 +37,7 @@ import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef, trimFlowShare } fro
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
 import { D_SPECS, isD } from '../../backtest-worker/src/pit/spec.ts';
+import { asFlows, asLines } from './pit.ts';
 import { SBY_ID } from '../../edge-bff/screener/src/core/registry.ts';
 import { refOf, refRead } from '../../edge-bff/terminal/src/calc/flow.ts';
 import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
@@ -70,7 +71,7 @@ function carried(s: ArrayLike<number | null | undefined>): (number | null)[] {
 }
 
 export interface TestCondition { kind: 'test'; test: Test }
-export interface DrawingRef { set_id: string; drawing_id: string; level?: number }
+export interface DrawingRef { set_id: string; drawing_id: string; level?: number; /** where the figure stands in the pane the line is drawn in, [k, b]: at k x itself + b (ERRORS M2073); absent: at itself */ height?: [number, number] }
 export interface DrawingCondition { kind: 'drawing'; subject: Record<string, unknown>; op: string; drawing: DrawingRef; geometry?: AlertDrawing | null }
 export type AlertCondition = TestCondition | DrawingCondition;
 /** reads_flow: a condition reads broker data (a Flow series); reads_bars: one reads the ticker's own bars (a price, an
@@ -97,12 +98,11 @@ export function readsBars(x: unknown): boolean {
 }
 /** Whether a checked test reads the ticker's own bars, from the grammar's own account of what each series reads (a
     resolved series' `inputs`: a transform that reads the close itself, as a distance from a line does, counts though it
-    names no price); a test the binding does not take here (a point-in-time Flow version) by its references. */
+    names no price). */
 function testReadsBars(test: unknown, limits: GrammarLimits): boolean {
   if (readsBars(test)) return true;
-  if (hasD(test)) return false;
   try {
-    const b = bindCondition({ id: 'bars', enabled: true, test } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
+    const b = bindCondition({ id: 'bars', enabled: true, test: asLines(test) } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
     return b.series.some(r => (r.inputs ?? []).length > 0);
   } catch { return false }
 }
@@ -117,9 +117,8 @@ function asAlert(e: unknown, field: (s: string) => string = s => s): unknown {
   return e;
 }
 
-/** A test as the tests the Screener's validation reads (`tests`) and the way back from their normalized forms (`build`);
-    `rename` per part puts a refusal's field on the alert's own test. */
-interface Parts { tests: unknown[]; renames: ((s: string) => string)[]; build(ns: Test[]): Test }
+/** A test as the tests the Backtest's validation reads; `rename` per part puts a refusal's field on the alert's own test. */
+interface Parts { tests: unknown[]; renames: ((s: string) => string)[] }
 function partsOf(t: unknown, at: string): Parts {
   if (isObj(t) && t.kind === 'channel') {
     if (!CHANNEL_OPS.includes(t.op as ChannelOp)) bad(`${at}.op`, `${at}.op: a channel test's op is one of ${CHANNEL_OPS.join(', ')} (right: "enters"; wrong: "into").`);
@@ -129,43 +128,34 @@ function partsOf(t: unknown, at: string): Parts {
       ? { kind: 'value', metric: t.of, op, value: b.value } : { kind: 'state', lhs: t.of, op, rhs: b };
     const side = (which: 'upper' | 'lower') => (s: string) => s.split(`${at}.lhs`).join(`${at}.of`).split(`${at}.metric`).join(`${at}.of`)
       .split(`${at}.rhs`).join(`${at}.${which}`).split(`${at}.value`).join(`${at}.${which}.value`);
-    const back = (x: Test) => { const y = x as unknown as Record<string, unknown>; return y.kind === 'value' ? { of: y.metric, bound: { value: y.value } } : { of: y.lhs, bound: y.rhs } };
-    return {
-      tests: [part(t.upper, 'gt'), part(t.lower, 'lt')],
-      renames: [side('upper'), side('lower')],
-      build: ([a, b]) => ({ kind: 'channel', of: back(a).of, op: t.op, upper: back(a).bound, lower: back(b).bound }) as unknown as Test,
-    };
+    return { tests: [part(t.upper, 'gt'), part(t.lower, 'lt')], renames: [side('upper'), side('lower')] };
   }
   if (isObj(t) && t.kind === 'event' && isObj(t.signal) && t.signal.op === 'crosses')
-    return { tests: [{ ...t, signal: { ...t.signal, op: 'crosses_above' } }], renames: [s => s],
-      build: ([a]) => ({ ...a, signal: { ...(a as { signal: object }).signal, op: 'crosses' } }) as unknown as Test };
+    return { tests: [{ ...t, signal: { ...t.signal, op: 'crosses_above' } }], renames: [s => s] };
   if (isObj(t) && t.kind === 'window') {
     const inner = partsOf(t.test, `${at}.test`);
-    return { tests: inner.tests.map(x => ({ ...t, test: x })), renames: inner.renames,
-      build: ns => ({ ...ns[0], test: inner.build(ns.map(x => (x as { test: Test }).test)) }) as unknown as Test };
+    return { tests: inner.tests.map(x => ({ ...t, test: x })), renames: inner.renames };
   }
-  return { tests: [t], renames: [s => s], build: ([a]) => a };
+  return { tests: [t], renames: [s => s] };
 }
 
+/** whether a point-in-time Flow line is read through a transform somewhere (a distance from it, how far it moved) */
+const moved = (x: unknown, inside = false): boolean => Array.isArray(x) ? x.some(y => moved(y, inside)) : isObj(x) && (inside && x.kind === 'flow' && isD(x.metric) || Object.values(x).some(y => moved(y, inside || x.kind === 'transform')));
 /** One test checked and normalized (parameters complete), or an AlertError naming its field. */
 export function checkAlertTest(test: unknown, field: string, limits: GrammarLimits = GRAMMAR_DEFAULTS): Test {
   if (!isObj(test)) bad(`${field}.test`, `${field}.test is a test of the shared condition grammar, e.g. {"kind": "state", "lhs": {"kind": "price", "field": "close"}, "op": "gt", "rhs": {"value": 1000}}.`);
   refuseRefs(test, `${field}.test`);
-  if (hasD(test)) {
-    // a point-in-time Flow version: the Backtest's own check of its parameters (pit/), a channel or a cross either way
-    // checked as its parts
-    const parts = partsOf(test, `${field}.test`), ns: Test[] = [];
-    parts.tests.forEach((t, k) => {
-      try { ns.push(checkTest({ test: t }, field, limits)) }
-      catch (e) { throw asAlert(e, parts.renames[k]) }
-    });
-    return offered(parts.build(ns), `${field}.test`);
+  if (hasD(test) && !moved(test)) {
+    // a point-in-time Flow line compared as it is: the Backtest's own refusals first (pit/: its parameters, the two sides'
+    // units), a channel or a cross either way checked as its parts; what it takes is then bound below as it will be read
+    const parts = partsOf(test, `${field}.test`);
+    parts.tests.forEach((t, k) => { try { checkTest({ test: t }, field, limits) } catch (e) { throw asAlert(e, parts.renames[k]) } });
   }
   valueShape(test, `${field}.test`);
   // the grammar's binding: every reference resolved (ids, outputs, parameters complete, the length caps), the sides'
   // units comparable, the channel's and the cross's own rules; its test is the normalized one
   let bound: Test;
-  try { bound = bindCondition({ id: 'check', enabled: true, test } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test }
+  try { bound = asFlows(bindCondition({ id: 'check', enabled: true, test: asLines(test) } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test) }
   catch (e) { throw asAlert(e) }
   return offered(bound, `${field}.test`);
 }
@@ -236,7 +226,7 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
   if (NOT_A_SERIES.has(x.kind)) bad(`${field}.kind`, `${field}: a ${x.kind} reference has no value on every bar, so a drawing cannot be compared with it; use a price field, an indicator or a Flow output.`);
   // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test), before
   // the refusal of the Screener's own entries, which it is not (ERRORS E2-05: a drawing on FL18-FL20, FL44, FL45 was refused)
-  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
+  if (hasD(x)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   for (const r of flowRefs(x, field)) {
     const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as FlowEntry | undefined : undefined, why = notPerBar(e);
     if (why) bad(`${r.field}.metric`, `${r.field}.metric: ${e!.id} has no value on every bar of the stock (${why}); use another Terminal Flow indicator (right: "FL24").`);
@@ -360,7 +350,9 @@ export function checkConditions(conditions: unknown, limits: GrammarLimits = GRA
     if (!ops.includes(String(c.op))) bad(`${field}.op`, `${field}.op: on a ${kind} the op is one of ${ops.join(', ')} (right: "${ops[0]}"; wrong: "${ops.includes('enters') ? 'crosses' : 'enters'}").`, { allowed: [...ops] });
     if (kind === 'fib-retracement' && (typeof d!.level !== 'number' || !Number.isFinite(d!.level as number)))
       bad(`${field}.drawing.level`, `${field}.drawing.level is the fib level the alert reads (right: 0.618; wrong: "61.8%").`);
-    const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}) };
+    const h = d!.height as unknown, height = h === undefined ? null : Array.isArray(h) && h.length === 2 && (h[0] === 1 || h[0] === -1) && typeof h[1] === 'number' && Number.isFinite(h[1]) ? h as [number, number]
+      : bad(`${field}.drawing.height`, `${field}.drawing.height is where the figure stands in its pane, [k, b]: at k (1 or -1) times itself plus b (right: [-1, 0]; wrong: [0, 50]).`) as never;
+    const drawing: DrawingRef = { set_id: d!.set_id as string, drawing_id: d!.drawing_id as string, ...(typeof d!.level === 'number' ? { level: d!.level as number } : {}), ...(height ? { height } : {}) };
     return { kind: 'drawing', subject, op: String(c.op), drawing };
   });
   if (rolls) out.forEach((c, k) => noLevelOfASum(c, `conditions[${k}]`));
@@ -523,7 +515,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     // it themselves on a frame that reads broker data (CalcMeta.carryFlow, flowmetrics.ts TickerFlow.carry), so a
     // transform over a Flow line and the price reads the day's price against the line (check round r2 P-01: carrying the
     // transform's result repeated the day before's distance); here only a Flow series read as it is (a point-in-time one
-    // has its own path, dSeries) is carried, never a transform's result
+    // carries its own, pit.ts) is carried, never a transform's result
     if (r && r.kind === 'flow' && readsFlow(r)) s = carried(s);
     if (r) shared.set(r.key, s);
     return s;
@@ -536,7 +528,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const bk = `${field}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
     let b = BOUND.get(bk);
     if (!b) {
-      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
+      try { b = bindCondition({ id: field, enabled: true, test: asLines(cond.test) } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
       catch (e) { throw asAlert(e) }
       if (BOUND.size >= BOUND_MAX) BOUND.clear();
       BOUND.set(bk, b);
@@ -569,16 +561,19 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   }
   // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
   // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)
-  let subjectRef: ResolvedSeries | undefined;
-  try { subjectRef = resolveSeries(cond.subject as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
-  const subject = series(cond.subject, subjectRef), keys = dates as string[];
+  let subjectRef: ResolvedSeries | undefined; const given = asLines(cond.subject);
+  try { subjectRef = resolveSeries(given as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
+  const subject = series(given, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
+  // ERRORS M2073: what was sold is drawn below zero, a part of a hundred around its middle: judged at the height it is drawn at, told as the figure it is
+  const [k, b] = cond.drawing.height ?? [1, 0], itself = k === 1 && b === 0, each = (x: Values, f: (v: number) => number): Values => itself ? x : Array.from(x, v => typeof v === 'number' && Number.isFinite(v) ? f(v) : null);
+  const drawn = each(subject, v => k * v + b), told = (x: unknown): Values => each(x as Values, v => (v - b) / k);
   const signal = new Uint8Array(n), dark = !geo || empty(subject), never = !geo || empty(subject, 300);
   if (!geo) return { signal, value: subject, target: null, dark, never };
   const kind = String(cond.geometry?.type ?? cond.geometry?.kind ?? '');
   if (geo.value) {
-    const sig = compare(subject as never, cond.op as Op, geo.value as never, 0, n);
-    return { signal: sig, value: subject, target: geo.value, dark, never };
+    const sig = compare(drawn as never, cond.op as Op, geo.value as never, 0, n);
+    return { signal: sig, value: subject, target: told(geo.value), dark, never };
   }
   if (geo.upper && geo.lower && (cond.op === 'target_hit' || cond.op === 'stop_hit')) {
     // a long position's target is above it, its stop below; a short position's the other way round (the price touches
@@ -596,6 +591,6 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     }
     return { signal, value: subject, target: level, dark, never };
   }
-  if (geo.upper && geo.lower) return { signal: channel(subject as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: geo.upper, dark, never };
+  if (geo.upper && geo.lower) return { signal: channel(drawn as never, cond.op as ChannelOp, geo.upper as never, 0, geo.lower as never, 0, n), value: subject, target: told(geo.upper), dark, never };
   return { signal, value: subject, target: null, dark, never };
 }

@@ -218,7 +218,7 @@ def test_the_past_goes_back_as_far_as_the_owner_of_the_address_asks(gateway, dat
     asked = lambda: [q for path, q in fake.asked if path == '/v1/past'][-1]  # noqa: E731
     assert httpx.get(link).status_code == 200 and not {'since', 'until'} & set(asked())
     assert httpx.get(link + '&from=2020-01-08').status_code == 200 and asked()['since'] == '2020-01-08' and 'until' not in asked()
-    # the 5 minutes a count follows trades on: from where that count begins to read them, unless a day is named (ERRORS M2069: they began a month back, the count's a year)
+    # the 5 minutes a count follows trades on: from where that count begins to read them, unless a day is named (ERRORS M2076: they began a month back, the count's a year)
     assert httpx.get(link + '&fine=1').status_code == 200 and (asked()['tf'], asked()['since']) == ('5m', 'count') and 'until' not in asked()
     assert httpx.get(link + '&fine=1&from=2021-01-01&to=2021-12-31').status_code == 200 and (asked()['tf'], asked()['since'], asked()['until']) == ('5m', '2021-01-01', '2021-12-31')
     assert httpx.get(link + '&from=2021-01-01&to=2021-12-31').status_code == 200 and (asked()['since'], asked()['until']) == ('2021-01-01', '2021-12-31')

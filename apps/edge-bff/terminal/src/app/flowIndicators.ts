@@ -1057,6 +1057,8 @@ export function initFlowIndicators(ctx: Ctx) {
          which an alert does not follow (alerts.ts followIndicators) */
       /* UD548 (the user 2026-12-24): a price line's Deviation bands as the chart holds them, for the alert dialog (the bands as
          lines, Above or Below By filled from them) and the alerts that follow them */
+      /* the STD band drawn with the value itself (FL34), as the Reference line's own test reads it (calc/flow.ts pastBand is the formula of both): an alert on it, null while it is not drawn (EXEC UD1173) */
+      ...(r.outputs.includes('band') ? { ownBand:(p: any) => p.display === 'std' ? { ref:'sd', ref_sd:1, ref_sd_len:Number(p.sd_len) || 120 } : null } : {}),
       ...(devBands ? { bandsOf:(p: any) => ({ on:bandsOn(p), sd:Number(p.band_sd) || 2, bars:Number(p.band_length) || 20 }) } : {}),
       alertParams:(p: any) => {
         const q = { ...p }, moves: string[] = [], dq = r.params.find(x => x.kind === 'date' && x.key !== 'end');

@@ -114,7 +114,7 @@ def create_app(settings=None, store=None, worker=None):
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
-        # fine: the 5-minute candles EDGE's count follows a trade on (edge_stat.py `fine`), from where that count begins to read them: a test that had less of them than the count came out otherwise (ERRORS M2069). Written down by another name: they are not the past a test was made on
+        # fine: the 5-minute candles EDGE's count follows a trade on (edge_stat.py `fine`), from where that count begins to read them: a test that had less of them than the count came out otherwise (ERRORS M2076). Written down by another name: they are not the past a test was made on
         fine = bool(q.get('fine'))
         name, tf, keys = ('fine.csv', '5m', ['atr']) if fine else ('history.csv', e['timeframe'], e['indicators'])
         try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same

@@ -213,8 +213,8 @@ test('the check above finds an offered output the worker cannot read (its self-t
 import FLOWREG from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import { computeFlow, refKeysOf, REF_TESTS } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { onlyDraws, readingLabel, withoutDrawing } from '../src/conditions.ts';
-type FParam = { key: string; kind: string; default?: unknown; options?: unknown[]; terminal_only?: boolean };
-const FREG = (FLOWREG as unknown as { indicators: { id: string; outputs: string[]; params: FParam[] }[] }).indicators;
+type FParam = { key: string; kind: string; min?: number; default?: unknown; options?: unknown[]; terminal_only?: boolean };
+const FREG = (FLOWREG as unknown as { indicators: { id: string; unit: string; outputs: string[]; params: FParam[] }[] }).indicators;
 const KINDS_OF = KINDS as unknown as Record<'indicators' | 'flows', Record<string, Record<string, string>>>;
 /** the settings of a Flow indicator as the page sends them (flowIndicators.ts alertParams): a start from the view is its date */
 const flowSettings = (r: { params: FParam[] }): Record<string, unknown> => Object.fromEntries(r.params.map(q => [q.key,
@@ -356,6 +356,46 @@ test('UD545: Above or Below By is Above By or Below By, the exact amount include
   const gap = Math.abs(Number(B.C[120]) - Number(B.O[120])), open: Source = { kind: 'price', field: 'open' };
   if (gap > 0) assert.equal(one('either_by', gap, 'price', open)[120], 1, 'met at the amount itself');
   assert.equal(checkConditions([lineCondition({ source: close, op: 'either_by', target: sma, amount: 2, gapUnit: 'sd' })]).line_gap, true);   // within the plan's line alerts (UD465)
+});
+
+/* ERRORS M2069: the check alone said nothing of the reading: a price against Buy VWAP · Anchored was taken and could not be read, so the alert never rang, and Above By and Moving on it were refused when it was saved.
+   Every condition the window offers on every Flow line, its own settings and bands included, is taken AND read on a stock's broker data, and has a value there. */
+import { D_SPECS, checkDRef } from '../../backtest-worker/src/pit/spec.ts';
+import { dSeries } from '../../backtest-worker/src/pit/series.ts';
+import { MOVE_OPS, isPriceLevel } from '../../edge-bff/terminal/src/app/alertModel.ts';
+test('M2069: every condition the window offers on a Flow line is taken and read, the point-in-time ones too', () => {
+  const M = market(), A = M.stocks[0], columns = brokerColumns(M.rows[A.ticker]), day = A.dates[60];
+  const c = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, broker: { columns, classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy' } }, carryFlow: true, flowShare: columns });
+  // (a look-back of 40 and more is shortened: this market has days without broker rows, and an average starts again after one)
+  const C = Array.from((A.bars as unknown as { C: ArrayLike<number> }).C), silent: string[] = [], refused: string[] = []; let read = 0, lines = 0;
+  for (const [id, outs] of Object.entries((KINDS as { flows: Record<string, Record<string, string>> }).flows)) for (const [output, kind] of Object.entries(outs)) {
+    if (kind !== 'value') continue;
+    const d = D_SPECS[id], sided = FREG.find(r => r.id === id)?.params.some(q => q.key === 'side') && ['buy', 'sell'].includes(output), long = d ? [] : FREG.find(r => r.id === id)!.params.filter(q => q.kind === 'int' && !q.terminal_only && Number(q.default) >= 40).map(q => [q.key, Math.max(q.min ?? 1, 10)]),
+      params = { ...(d ? { [d.date]: day } : Object.fromEntries(long)), ...(sided ? { side: output } : {}) }, line: Source = { kind: 'flow', metric: id, output, params };
+    const ref = d ? checkDRef(line as never, 'x') : null, unit = FREG.find(r => r.id === id)!.unit;
+    const s = Array.from(seriesOfRef(c, line as never, 'line', { ...GRAMMAR_DEFAULTS, oneStock: true } as never) as ArrayLike<number>), v = s.filter(Number.isFinite), mid = v.length ? v[v.length >> 1] : 0;
+    const level = isPriceLevel(line, unit); if (level) lines++;
+    const conds = lineOps(line, unit).filter(o => !o.off).map(o => lineCondition({ source: line, op: o.op, target: { value: mid }, upper: { value: mid + 1 }, lower: { value: mid - 1 }, amount: 1, bars: 3 }));
+    if (level) for (const base of ['close', 'high', 'low', 'open'] as const) for (const o of lineOps({ kind: 'price', field: base }, 'price')) {
+      if (o.off || MOVE_OPS.includes(o.op)) continue; const src: Source = { kind: 'price', field: base }, band = (b: 'upper' | 'lower') => ({ band: b, line, sd: 2, bars: 20 });
+      if (GAP_OPS.includes(o.op)) for (const { v: gapUnit } of GAP_UNITS) conds.push(lineCondition({ source: src, op: o.op, target: line, amount: 1, gapUnit, gapN: 20 }));
+      else conds.push(lineCondition({ source: src, op: o.op, target: line, upper: line, lower: line }), lineCondition({ source: src, op: o.op, target: band('upper'), upper: band('upper'), lower: band('lower') }));
+    }
+    for (const cond of conds) { try { checkConditions([cond]) } catch (e) { refused.push(`${id}.${output}: ${JSON.stringify(cond.test).slice(0, 60)}: ${(e as Error).message.slice(0, 200)}`); continue } ok([cond], c); read++; const r = readCondition(c, checkConditions([cond]).conditions[0], 'c', { prev: {} }); if (r.never) silent.push(`${id}.${output} ${JSON.stringify(cond.test).slice(0, 90)}`) }
+    if (!ref) continue;
+    // the line itself: the Backtest's, day for day; on a day after the newest broker data the last one known; the same read again on another Calc of the same data (kept), and on prices written again
+    const own = Array.from(dSeries(c, ref, 'x')), got = readCondition(c, checkConditions([lineCondition({ source: line, op: 'gt', target: { value: 0 } })]).conditions[0], 'c', { prev: {} }).value!;
+    let last: number | null = null; for (let i = 0; i < own.length; i++) { last = typeof own[i] === 'number' ? own[i] as number : last; assert.equal(got[i] ?? null, last, `${id} day ${A.dates[i]}`) }
+    const moved = C.map(x => x * 2), again = new Calc({ ...(A.bars as object), C: moved } as never, undefined, c.meta);
+    assert.deepEqual(Array.from(readCondition(again, checkConditions([lineCondition({ source: line, op: 'gt', target: { value: 0 } })]).conditions[0], 'c', { prev: {} }).value!).map(x => x ?? null).filter((_, i) => typeof own[i] === 'number'),
+      Array.from(dSeries(again, ref, 'x')).filter(x => typeof x === 'number'), `${id} on prices written again`);
+  }
+  assert.ok(read > 1000 && lines >= 6, `${read} conditions read, ${lines} lines on the price`); assert.deepEqual(refused, []); assert.deepEqual(silent, []);
+});
+test('M2069: a line counted from before the stock has broker data counts from that data\'s first day, as the chart draws it', () => {
+  const M = market(), A = M.stocks[0], rows = M.rows[A.ticker].filter(r => r.d >= A.dates[40]), columns = brokerColumns(rows), c = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, broker: { columns, classification: {} } });
+  const at = (anchor: string) => Array.from(readCondition(c, checkConditions([lineCondition({ source: { kind: 'flow', metric: 'FL18', output: 'value', params: { anchor } }, op: 'gt', target: { value: 0 } })]).conditions[0], 'c', { prev: {} }).value!);
+  assert.deepEqual(at(A.dates[3]), at(columns.dates[0])); assert.ok(at(A.dates[3]).some(x => typeof x === 'number'));
 });
 
 test('every condition above was also read on its newest bars only, with the same signal there', () => {
