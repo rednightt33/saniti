@@ -354,15 +354,15 @@ export class Screener {
   private blocks1(c: Cond, i: Ind, f: Filter, key: string, need: number) { return this.bySums(c) ? [this.spans(c, i, f, Array.from({ length: need }, (_, d) => d))] : c.br ? [this.got(brokerKey(key, NOBODY), need), this.got(brokerKey(key, c.br), need)] : [this.got(key, need)] }
   private lists = new Map<string, string[]>();
   /** On which broker days the stocks that missed some were traded: those with a candle. "10 days" of such a stock are its own ten, by the table's figures and by the sums alike: MORA's foreign clients were told over ten days of the market
-      beside all its clients over ten of its own, a part larger than the whole (ERRORS M1672). Before the prices are there the days are the market's */
+      beside all its clients over ten of its own, a part larger than the whole (ERRORS M1672). Before the prices are there the days are the market's. Of the table's stocks alone: the sums hold 45 funds no answer here has, traded so seldom that a question of every stock read 57 more days for them (ERRORS M2082) */
   ownDays(): OwnDays {
     const W = this.flows!, B = this.bars, id = `${W.id} ${B?.id}`; if (this.owned?.id === id) return this.owned.days; if (B && canWait()) throw new Wait(() => this.ownAhead()); return this.ownOf(id, t => B!.since(t, B ? Math.max(0, B.dayAt(W.first)) : 0));
   }
   /** the same, read while others are answered: a piece of each stock */
-  async ownAhead(): Promise<void> { const W = this.flows, B = this.bars; if (!W || !B) return; const id = `${W.id} ${B.id}`; if (this.owned?.id === id) return; const first = Math.max(0, B.dayAt(W.first)), ts = W.stocks.filter(t => B.has(t)), got = new Map<string, Float64Array>(); await together(ts.length, async k => { got.set(ts[k], await B.sinceLater(ts[k], first)) }); if (this.owned?.id !== id) this.ownOf(id, t => got.get(t)!) }
+  async ownAhead(): Promise<void> { const W = this.flows, B = this.bars; if (!W || !B) return; const id = `${W.id} ${B.id}`; if (this.owned?.id === id) return; const first = Math.max(0, B.dayAt(W.first)), ts = W.stocks.filter(t => B.has(t) && this.place.has(t)), got = new Map<string, Float64Array>(); await together(ts.length, async k => { got.set(ts[k], await B.sinceLater(ts[k], first)) }); if (this.owned?.id !== id) this.ownOf(id, t => got.get(t)!) }
   private ownOf(id: string, closes: (t: string) => Float64Array): OwnDays {
     const W = this.flows!, B = this.bars; this.fewer.clear(); const first = B ? Math.max(0, B.dayAt(W.first)) : 0, last = B?.days.at(-1) ?? '', at = new Map((B?.days ?? []).map((d, k) => [d, k] as const));
-    const days = !B ? new Map() as OwnDays : W.own((t, D) => { if (!B.has(t)) return null; const c = closes(t); return Uint8Array.from(D, d => { const k = at.get(d); return +(k === undefined ? d > last : Number.isFinite(c[k - first])) }) }); this.owned = { id, days }; return days;
+    const days = !B ? new Map() as OwnDays : W.own((t, D) => { if (!B.has(t) || !this.place.has(t)) return null; const c = closes(t); return Uint8Array.from(D, d => { const k = at.get(d); return +(k === undefined ? d > last : Number.isFinite(c[k - first])) }) }); this.owned = { id, days }; return days;
   }
   private owned?: { id: string; days: OwnDays };
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */

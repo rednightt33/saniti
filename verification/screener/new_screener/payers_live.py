@@ -6,7 +6,7 @@ stocks for a comparison by hand. A job of orc-test-runner:
 params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}, "steps": [{...}]}], "show": [codes], "rest_s": 4, "screens": [{"q": name, "conds": [...]}]}. Never a key.
 
 With "page": true an ask is also made as the Screener page makes it (/v1/screen), and the two lists are laid side by side. `screens` are asked as that page saved them: how many pass, and one short sum of every stock with its figures, to be held against the same questions before a deploy.
-An ask with "every": true is of every stock, the seldom traded too, and with "each": true it prints each stock with its figures, so that two runs can be laid side by side stock by stock. `top`: [{"q": name, "body": {...}}] asks for the largest brokers (/v1/said/brokers), once each, for what the first one waits for."""
+An ask with "every": true is of every stock, the seldom traded too, and with "each": true it prints each stock with its figures, so that two runs can be laid side by side stock by stock. "as_of": day asks as of a past day. `top`: [{"q": name, "body": {...}}] asks for the largest brokers (/v1/said/brokers), once each, for what the first one waits for."""
 import hashlib
 import json
 import os
@@ -64,7 +64,7 @@ for k, x in enumerate(P['asks']):
     cond = {'id': 'c1', 'i': x['i'], 'f': x.get('f', 'n1'), 'op': x.get('op', 'lt'), 'v': x.get('v', 2), 'v2': None, 'n': 1, 'p': x['p'], 'br': x.get('br', ''), 'tf': 'daily', **({'x': x['x']} if x.get('x') else {}),
             **({'dates': {'from': x['dates'][0], 'to': x['dates'][1]}} if x.get('dates') else {})}
     beside = [{**{k: v for k, v in cond.items() if k in ('i', 'p', 'br', 'x', 'dates', 'tf')}, 'f': f} for f in ('n2', 'w1')] if x['i'] == 'FL51' else []
-    held = {'ask': {'conds': [cond], 'uni': {'adv': None if x.get('only') or x.get('every') else 1, 'only': x.get('only', [])}, 'aside': 1, **({'cols': beside} if beside else {})}}
+    held = {'ask': {'conds': [cond], 'uni': {'adv': None if x.get('only') or x.get('every') else 1, 'only': x.get('only', [])}, 'aside': 1, **({'as_of': x['as_of']} if x.get('as_of') else {}), **({'cols': beside} if beside else {})}}
     for go in (1, 2):
         with Beside() as other:
             code, a, s = ask('/v1/ask/change', held)
