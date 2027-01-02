@@ -90,6 +90,10 @@ def move(engine, i, stop, target):
     return t
 
 
+def levels_written(engine, i, stop, target):
+    return S.levels_of(engine.trades.move(i, (stop, target), coin(100.0), engine.clock))
+
+
 def stats(engine, setup='merah_a'):
     return engine.trades.stats(HYPE, setup, 1)
 
@@ -158,15 +162,33 @@ def test_a_level_is_moved_again_and_back(engine, worker, store):
     worker.bar(99.2, 101, 100.0)
     engine.once()
     move(engine, i, 99.0, 106.0)
-    assert engine.state()['running'][0]['rule'] == {'stop': 99, 'target': 106, 'since': worker.candle + 600}
+    o, = engine.state()['running']
+    assert levels_written(engine, i, 98.0, 106.004) == (98, 106) and levels_written(engine, i, 99.003, 106.0) == (99, 106), 'a price typed as the page writes the one of its rule is that one'
+    assert 'rule' not in o and (o['stop'], o['target'], round(o['risk_usd'], 6)) == (99, 106, 20), 'put back where its rule has it, it is its rule\'s again: adjusted no more (ERRORS M2091)'
     worker.bar(99.5, 101, 100.0)
     worker.bar(98.9, 101, 100.0)
     engine.once()
     got = stats(engine)
-    assert got['paper'] == got['real'] and got['real'][0][3] == 'stop' and got['moved'] == 1
+    assert got['paper'] == got['real'] and got['real'][0][3] == 'stop' and got['moved'] == 0
     with pytest.raises(S.LayoutError) as e:
         engine.trades.move(i, (98.0, 106.0), coin(100.0), engine.clock)
     assert e.value.status == 409 and 'is over' in e.value.error['message']
+
+
+def test_put_back_after_its_rule_was_out_it_stays_adjusted(engine, worker, store):
+    """Its levels are its rule's again, but by the rule it is over: it is another trade still, and the page and Stats say so."""
+    i = bought(engine, worker)
+    move(engine, i, 95.0, 106.0)
+    worker.bar(99.5, 100.5, 100)
+    worker.bar(98.5, 100.5, 100)
+    engine.once()
+    move(engine, i, 99.0, 106.0)
+    o, = engine.state()['running']
+    assert o['rule']['stop'] == o['stop'] == 99 and o['rule_over']
+    worker.bar(99.5, 107, 106)
+    engine.once()
+    got = stats(engine)
+    assert [q[3] for q in got['paper']] == ['stop'] and [q[3] for q in got['real']] == ['target'] and got['moved'] == 1
 
 
 def test_an_answer_about_levels_that_were_moved_since_is_not_taken(engine, worker, store):

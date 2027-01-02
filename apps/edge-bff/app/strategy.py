@@ -322,6 +322,8 @@ class StrategyStore:
             if t['status'] != 'open':
                 raise LayoutError(409, {'code': 'NOT_OPEN', 'message': 'This trade opens with the next candle. Move its levels then.' if t['status'] == 'entering' else 'This trade is over, so its levels can no longer be moved.'})
             checked_levels(t, put, coin)
+            # written as the page writes its rule's, it is its rule's: 1,547.64 typed is the 1,547.6442 of the rule (ERRORS M2091)
+            put = tuple(own if v is not None and f'{v:.{digits(coin, t["close"])}f}' == f'{own:.{digits(coin, t["close"])}f}' else v for v, own in zip(put, (t['stop'], t['target'])))
             if put == levels_of(t):
                 return t
             since = when((int(clock()) // CANDLE_SECONDS + 1) * CANDLE_SECONDS)
@@ -379,13 +381,14 @@ class StrategyStore:
 
     def stats(self, ticker, setup, version):
         """Every trade of a strategy on a coin that is over, as the page's Stats counts them (UD1177): those of the past up to the moment Paper began with it, and Paper's own. One that was open at that moment is in neither.
-        `paper`: as the rule ended them. Where a person moved one (UD1179), `real`: as they really ended; `moved` of `of` trades were moved, and `half` are over on one side only."""
+        `paper`: as the rule ended them. Where a person moved one (UD1179), `real`: as they really ended; `moved` of `of` trades stood elsewhere than their rule at their end, or came out otherwise because they had, and `half` are over on one side only."""
         with self.store.connect() as c:
             began = c.execute('SELECT (setups ->> %s)::bigint AS t FROM edge_bff.strategy_engine WHERE ticker = %s', (f'{setup}:{version}', ticker)).fetchone()
             past = c.execute('SELECT since, until, trades, source FROM edge_bff.strategy_past WHERE setup = %s AND version = %s AND ticker = %s', (setup, version, ticker)).fetchone()
             both = c.execute('''SELECT t.trade_id, t.status, t.entry_at, t.ended_at, t.result_pct, t.ended_by, r.status AS ruled, r.entry_at AS r_entry_at, r.ended_at AS r_ended_at, r.result_pct AS r_result_pct, r.ended_by AS r_ended_by,
-                    EXISTS (SELECT 1 FROM edge_bff.strategy_moves m WHERE m.trade_id = t.trade_id AND (m.stop, m.target) IS DISTINCT FROM (t.stop, t.target) AND m.since < coalesce(t.ended_at, 'infinity')) AS moved
-                FROM edge_bff.strategy_trades t LEFT JOIN edge_bff.strategy_rule_trades r USING (trade_id) WHERE t.setup = %s AND t.version = %s AND t.ticker = %s AND 'closed' IN (t.status, r.status)''', (setup, version, ticker)).fetchall()
+                    m.stop IS NOT NULL AND ((m.stop, m.target) IS DISTINCT FROM (t.stop, t.target) OR (t.ended_at, t.exit) IS DISTINCT FROM (r.ended_at, r.exit)) AS moved
+                FROM edge_bff.strategy_trades t LEFT JOIN edge_bff.strategy_rule_trades r USING (trade_id)
+                    LEFT JOIN LATERAL (SELECT stop, target FROM edge_bff.strategy_moves WHERE trade_id = t.trade_id AND since < coalesce(t.ended_at, 'infinity') ORDER BY since DESC LIMIT 1) m ON true WHERE t.setup = %s AND t.version = %s AND t.ticker = %s AND 'closed' IN (t.status, r.status)''', (setup, version, ticker)).fetchall()
         began, parted = began['t'] if began else None, any(t['ruled'] for t in both)
 
         def over(k, those):
@@ -415,8 +418,8 @@ def levels_of(t):
 
 
 def parted(t):
-    """whether a person moved a level of this trade away from its rule"""
-    return any((stop, target) != (t['stop'], t['target']) for _, stop, target in t.get('moves') or ())
+    """Whether a trade is another than its rule's because a person moved it: its levels stand elsewhere now, or its rule was out while they did. One that was put back in time is its rule's again, and is called adjusted nowhere (ERRORS M2091)."""
+    return bool(t.get('moves')) and (levels_of(t) != (t['stop'], t['target']) or t['ruled'] == 'closed' and t['status'] == 'open')
 
 
 def checked_levels(t, put, coin):

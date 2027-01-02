@@ -29681,6 +29681,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the branch, not deployed)
+
+- **Symptom:** the user moved the stop of the ETH short, pressed "Back to the rule" and saved; the list of open trades went on saying "Long terjebak, adjusted". "kalau saya sudah back to rule, harusnya tulisan adjusted ini hilang right".
+- **Verified root cause:** `strategy.py` `parted` asked whether any level of the trade's history had ever differed from its rule's, not whether the trade differs now; `/stats` counted its "adjusted" trades the same way. The look check had pressed "Back to the rule" and looked at the chart's lines alone, never at the word in the list.
+- **Class:** a word about how a thing stands now, read from what once happened to it. The same mechanism would call a trade adjusted after a move that was taken back before it held, and count it in the sentence over Stats.
+- **Solution (permanent):** a trade is adjusted while its newest levels are not its rule's, or while it runs though its rule was out in the meantime (`parted`); a trade that is over is counted as adjusted where its last levels were not its rule's, or where it came out otherwise than by its rule (`StrategyStore.stats`). A price typed as the page writes the rule's (1,547.64 for 1,547.6442) is the rule's own.
+- **Checked:** `tests/test_strategy_moves.py` (put back; put back after the rule was out; typed by hand), `strategy_monitor/tests/look/check.mjs` part levels: the word goes with the line.
+- **Lesson:** after an action that undoes another, the check reads every place the first one had changed.
+
 ### M2090 — The heads of the AI traders' positions stood one column off: a rule for another table of the page hid one of them (found 2027-01-02 by `tests/look/check.mjs aifind`; fixed in `3de9ae249`, on the beta since 2027-01-02 15:16 UTC)
 
 - **Symptom:** Strategy Monitor, AI Trader, Positions, from the install of `c968d2672` on (2027-01-02, evening): no head "Entered", and every head after it stands over the column before its own.

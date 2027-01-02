@@ -430,7 +430,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M2091 ("adjusted" on a trade that was put back where its rule has it: a word about now, read from what once happened; after an action that undoes another, read every place the first one changed), M1842, M1843, M1853 ("0.19 ATR above resistance" of a price below it; a resistance under the price; the level of the next candle named on the running one: a level is held against the price beside it), M1826 ("shorts crowded" while 65 % of the accounts were long: write beside each word the inequality it stands for, and look for a candle where the word is false), M1575 ("Buy signal" for signals of both sides), M1569 ("Stochastic" for EDGE Stochastic, beside a Stochastic RSI: compare a short name with the whole list it comes from), M1557 (boxes named "Buy A" and "Condition 2" without their indicator), M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -1835,6 +1835,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2087 | The Heatmap of Liquidation Levels counted all levels again at every change of the price scale, and drew them as a thousand pieces a frame: a zoom held a slow computer up 135 ms; the first cure was told as enough on one run | KS-13, KS-29 |
 | M2088 | The list of who may read a coin's contract ended one indicator early; the test that holds it had been skipped without a database and read as passed | KS-24, KS-29 |
 | M2089 | At 360 px the legend of Liquidation Levels had no room for its two distances: looked at with one day's figures, at 390 px | KS-01 |
+| M2091 | A trade put back where its rule has it was still called "adjusted" | KS-21 |
 
 ### Checker findings with no ERRORS entry
 
