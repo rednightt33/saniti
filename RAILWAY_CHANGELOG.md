@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: a trade put back is adjusted no more (ERRORS M2091), the views of the strategy on the Trades tab, and Stats in navy and burgundy, on the Strategy Monitor of the beta; `edge-bff` `75a311d9` on `df5ccf237`
+
+- **The user's go:** "Pakai D dan pasang", to "Warna mana yang dipakai (D, E, F, atau salah satu dari A–C), dan boleh saya pasang ke beta bersama label dan tab Trades?".
+- **Sync:** `origin/main` was `32ec4e64a` (records; the beta ran `90e0c858c` since 15:16 UTC) and is in the branch; nothing building or waiting; `live` `f2f7c047d`. The criteria were committed before (`862aa1c74`, the line of the colours `df5ccf237`).
+- **`main` `32ec4e64a` to `df5ccf237`: `edge-bff` `75a311d9`** SUCCESS 16:09 UTC (before it `b20a823a` on `90e0c858c`), `/version` read back. No migration, no variable, no other service.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/trade_views_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `90e0c858c`.
+
 ## 2027-01-02 — Liquidation Levels for coins on the beta, and its Heatmap drawn another way (EXEC UD1178, ERRORS M2086 to M2089); `edge-bff` `a878c734` on `96ed50fec`, then `b20a823a` on `90e0c858c`
 
 - **The user's go:** "Deploy then jalankan 2 prompt terlampir lagi", to "Boleh saya pasang Liquidation Levels ke halaman beta?"; the two texts ask for a mandatory line that fails to be mended, installed again and measured again.

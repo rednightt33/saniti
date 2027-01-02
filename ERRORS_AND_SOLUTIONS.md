@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the branch, not deployed)
+### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the beta since 2027-01-02 16:09 UTC; tested by its author only)
 
 - **Symptom:** the user moved the stop of the ETH short, pressed "Back to the rule" and saved; the list of open trades went on saying "Long terjebak, adjusted". "kalau saya sudah back to rule, harusnya tulisan adjusted ini hilang right".
 - **Verified root cause:** `strategy.py` `parted` asked whether any level of the trade's history had ever differed from its rule's, not whether the trade differs now; `/stats` counted its "adjusted" trades the same way. The look check had pressed "Back to the rule" and looked at the chart's lines alone, never at the word in the list.
