@@ -18,5 +18,5 @@ What goes to the beta: the sums of the brokers read in few pieces of the disk (E
 | D4 | No stock list of a saved screen changes | the 13 saved screens | the same, every one: only how a new filter starts was changed | `payers_live.py`, `screens` |
 | K8, R3, R7, R8 | The connector, its 13 tools at once, no new error, the neighbours | all held | all hold | as before |
 
-- **Put back at once** (`screener-table-beta` to `e38cd376`, the page to `4c4b09c7b`): K1 or K5 fails, or the engine stops answering.
+- **Put back at once** (`screener-table-beta` to `e38cd376`, the page to the commit it runs right before the install, `644072a80` when this was written, which another session installed at 14:51 UTC): K1 or K5 fails, or the engine stops answering.
 - **N1, K2, K3, K4 or K7's seconds over the limit:** no paid question; the user is asked first. All within: at most five paid questions, their right answers written down before.

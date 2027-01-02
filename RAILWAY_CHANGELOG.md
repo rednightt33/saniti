@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the chart of the accounts draws the AIs that run; `edge-bff` `6148a3a2` on `644072a80`
+
+- **The user's go:** with a picture of the chart, "clean up yang gak aktif dari chart + disable claude 9 as well"; the plan approved on its screen.
+- **`main` `96ed50fec` to `644072a80`: `edge-bff` `6148a3a2`** (it was `a878c734`) SUCCESS, `/version` read back. No other service, no migration, no variable.
+- **claude-9 switched off** at 15:04:43 UTC: `POST /v1/pause` of `ai-trader-engine` by a job on orc-test-runner, as the page's own button does; no open position. Its scheduled task is off as well. Its row on the Setups table (`ai_163`) goes on.
+- **Verified by criteria set before the install** (`verification/ai_trader/active/CRITERIA.md`, `RESULT.md` beside it).
+- **Seen beside it, not of this change and not touched:** since `c968d2672` (EXEC UD1177) a rule `.wn{display:none}` of the whole page hides the head "Entered" of the Positions of the AI traders, whose class is `wn` too, and the heads stand one column off. `tests/look/check.mjs aifind` stops there, on `main` without this change as well.
+- **Way back:** `edge-bff` `a878c734`.
+
 ## 2027-01-02 — Two years of loaders in 0.6 s, nobody waits for the top brokers, the names beside the line, the connector's instructions, and a page older than the site (ERRORS M2077, M2082 to M2085); `screener-table-beta` `e38cd376`, `edge-bff` `add91ea0`, both on `4c4b09c7b`
 
 - **The user's go:** "Pasang ke beta", to the question that named the five mends, the engine and the page of the beta.
