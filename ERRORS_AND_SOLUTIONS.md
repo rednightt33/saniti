@@ -29727,7 +29727,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; the live site's engine keeps it until `live` moves. By its author only.
 - **Lesson:** a tool is measured alone and from a cold disk, next to somebody else who asks something small.
 
-### M2081 — On a phone two words of a strategy's card ran together: "Private research, version 1HYPE since Jan 2026" (found 2027-01-02 by the agent while the tab Stats was built; fixed in `6462175cc`, on the branch, not deployed; tested by its author only)
+### M2081 — On a phone two words of a strategy's card ran together: "Private research, version 1HYPE since Jan 2026" (found 2027-01-02 by the agent while the tab Stats was built; fixed in `6462175cc`, on the beta since `2ef127356` (2027-01-02 12:09 UTC); tested by its author only)
 
 - **Symptom:** in the card of a strategy, at 390 px, the version and the coin's first month stood without a space, and the remark under them in the middle of a line.
 - **Root cause (verified in the page's style sheet):** the gap between the two was a flex gap of the wide layout; on a narrow card the row is ordinary text, where a gap does nothing.
@@ -29736,7 +29736,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every row of the Setups table, of the AIs and of the own research. **Not:** other pages that lay a flex row out as text on a phone; the slop probe does not measure it.
 - **Test:** look parts own and ownwide read the words at 390 px.
 
-### M2080 — A past asked for while the worker had just started was counted on 300 days and passed for all of it (found 2027-01-02 by the agent, counting the strategies of the Setups table on real data; fixed in `c968d2672`, on the branch, not deployed; tested by its author only)
+### M2080 — A past asked for while the worker had just started was counted on 300 days and passed for all of it (found 2027-01-02 by the agent, counting the strategies of the Setups table on real data; fixed in `c968d2672`, on the beta since `2ef127356` (`asset-indicator-worker` `34f170a0`, 2027-01-02 12:06 UTC); tested by its author only)
 
 - **Symptom:** Short bayar on RAY had 17 trades since 8 March 2026, where the table showed 26 since December 2024; Pantulan funding on RAY 13 for 12. The same question some minutes later: 26. No error was told.
 - **Root cause (verified: the same files counted by the engine of before 2027-01-01 20:00 UTC and by the one of now, both 17 right after their start; 26 with the fix; the test fails without it):** `POST /v1/replay` and `GET /v1/past?since=count` take the day the older files of a coin begin from what the room read of it. Until the room has read a coin it has none, and the count then fell back to the newest files alone: 7,200 candles of 1h are 300 days, to the hour what was told.
