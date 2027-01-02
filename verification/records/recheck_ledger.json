@@ -89094,7 +89094,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89122,7 +89122,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89150,7 +89150,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89177,7 +89177,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89205,7 +89205,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89232,7 +89232,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89259,7 +89259,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89286,7 +89286,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89313,7 +89313,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89365,7 +89365,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89392,7 +89392,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "The new Screener, the AI Screener and the connector (lab)",
    "fix_commits": [
@@ -89400,6 +89400,31 @@
     "4759c7a6f",
     "343d9874b",
     "7a25eb007"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1175-plus",
+   "finding_id": "UD1175",
+   "title": "The \"+\" at the end of the chips, \"Use as\", and the menu of what brokers paid with two days and chosen brokers",
+   "errors": [],
+   "finding": "Check in the AI Screener (wide, phone) and in the chat beside a chart at 260, 315 and 520 px: the \"+\" finds every indicator by any of its words, and stocks, sectors and indices by name; in a list what is added picks the stocks, \"Only show\" makes it a column and back, with the same stocks as the same question in words; in every kind of table it is a column. The Loaders menu: below or up to so much above, types of brokers, brokers by their codes each with whose clients, none chosen, two days in either order, a day outside the data. Changed by you, Reset, loading again, Rewind and Branch hold each of them; no model is asked. What a table does not take is refused in plain words.",
+   "fix_note": "EXEC.md EXEC-SCREENER-SIMPLE UD1175",
+   "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (every indicator on every kind of table), the page's suites, the browser tests on two widths and three widths of the panel, pictures against the two of the mock-up on the figures of 23 December.",
+   "recheck_action": "As the finding says.",
+   "evidence": "EXEC.md UD1175",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "a81b9f6a4"
    ],
    "from": "feature"
   }

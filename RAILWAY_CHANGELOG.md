@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2027-01-02 — The chips of "Understood as" are changed by hand, the loaders' line in words, columns of words, and prices across a split (EXEC UD1173, UD1174 stage 1, UD1175 in words); `screener-table-beta` `c37a49c4`, `edge-bff` `d40eb3e7`, both on `28814c66d`
+
+- **The user's go:** "Pasang sekarang", to the question when what is finished goes to the beta, asked with what it holds, that the engine works its figures out again for some 15 minutes with 3 to 4 GB, and that the live site stays as it is; then the plan approved on its screen.
+- **Sync:** `origin/main` `e274265e7` was merged into the branch and tested there; nothing building or waiting; `live` `f2f7c047d`.
+- **1. `screener-table-beta` `c37a49c4`** (it was `f202b2e3`), CLI upload of the tree of `28814c66d`, listening 07:17:23 UTC with the table it had; the new table `2026-12-30-9072a70ef543` in use 07:28:41 (11 minutes, 3.7 GB at the highest, 109 MB after it); the broker days for prices written in 15 s, 472 days, 255 MB on the volume.
+- **2. `main` `e274265e7` to `28814c66d`: `edge-bff` `d40eb3e7`** (it was `09a679ac`) SUCCESS, `/version` read back, `/ready` 200.
+- **Read back without a model** (`verification/screener/new_screener/payers_live.py`, orc-test-runner): the loaders' line of MMIX over 2 to 27 November 398, as here; PPGL left out and named, for its lots are not decided across a corporate action; a change to the top 3 takes the columns along; the same question again 0.05 s.
+- **Not right: the time.** The first time 3.5 to 14 s where 0.2 to 1.2 s had been measured, and all days since January 2025 held the service for two minutes; it started again at 07:34:53 UTC (ERRORS M2069). Over the 3 s the user set as the limit, so nothing more was put there; mended on the branch in `e3455aa24`, waiting for the user's go. No paid question was asked yet.
+- **Not touched:** `screener-table` and the live site, the Terminal's own code, the connector.
+- **Way back:** `screener-table-beta` `f202b2e3`, `edge-bff` `09a679ac` (`93bef2795`).
+
 ## 2027-01-02 — EXEC-AI-TRADER, the past of 15 and 5 minutes no longer hangs on the calendar, and a count that read less of it holds no coin back (ERRORS M2068); `asset-publisher` `a5ee7439`, `ai-trader-engine` `ab2a83f3` and `ai-gateway` `3dc36140`, both on `5d52bf8a6`
 
 - **The user's go:** the plan approved on its screen after the report of 10:13 WIB.

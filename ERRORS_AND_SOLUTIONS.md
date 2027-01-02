@@ -30018,7 +30018,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Risk:** the days are fewer than before the first 20 candles of the data, for what came before them is not known. The engine and the page go together: an older page would read two events as of one day, so the page goes first.
 - **Test:** `tests/one-after.test.ts`: the user's two questions, each way the model may leave the order out, held against both conditions read by themselves and joined by hand; twelve questions in a row; the calculator, the test of the past, a coin; 200 random pairs candle by candle. It found one defect of its own making: "di atas SMA 9" and "di atas SMA 12" were taken for one condition.
 
-### M2036 — "ada patter apa saja" after a list of two stocks became a filter, and one of them was gone (found 2027-01-01 by the user, with three pictures; fixed on the branch, EXEC UD1173)
+### M2036 — "ada patter apa saja" after a list of two stocks became a filter, and one of them was gone (found 2027-01-01 by the user, with three pictures; fixed, on the beta since `28814c66d` (2027-01-02 07:17 UTC), EXEC UD1173)
 
 - **Symptom:** PWON and MDIY stand in a list; "ada patter apa saja" is answered with the filter "Any bullish pattern": MDIY is dropped, and bearish patterns are not looked for. 11.6 s and 3,382 tokens for it.
 - **Root cause (verified in the code):** a column of a list, a figure beside another and a column of the one table took numbers alone (`Screener.ask` `cols` and `like.of`, `figures.ts` "is a line and has no number of its own", `readFigures`), and the instructions said so. 80 of the 219 indicators have none: 34 chart patterns, 35 candlestick patterns and other signals, 11 lines. The one place left for them was a condition, which takes stocks away. That the model thought so long for want of a place is suspected, not verified: to be seen by asking again on the beta.
@@ -30029,7 +30029,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/word-cells.test.ts` (every such filter as a column, held against the same asked as a condition, stock by stock), `tests/figures.test.ts`, `tests/columns.test.ts`, `apps/edge-bff/ai_screener/tests/cols.test.ts`. By its author only.
 - **Lesson:** when an answer is known and refused, or turns into another question, look for the place that will not hold it before the model is blamed.
 
-### M2038 — The Screener page never showed a column of an indicator: what a person chose under Columns was left out on the way to the engine (found 2027-01-01 by the agent, looking at columns of words in a browser; on the beta since the columns of 2026-12-29, fixed on the branch in `eb80a458f`, `111884b50`)
+### M2038 — The Screener page never showed a column of an indicator: what a person chose under Columns was left out on the way to the engine (found 2027-01-01 by the agent, looking at columns of words in a browser; on the beta since the columns of 2026-12-29, fixed in `eb80a458f`, `111884b50`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** an indicator chosen under "Columns" on the page Market Screener (RSI, a chart pattern) counts in the button's number and stands nowhere in the table. Nothing is said. The columns a row has of its own (5 days, 30 days, Volume, Market cap) are not touched, and the AI Screener's own table has all of its columns.
 - **Root cause (verified):** `wire` in `apps/edge-bff/screener2/src/live.ts` named the parts of a screen that go to the engine (`shape`, `logic`, `need`, `uni`, `conds`). `cols` came on 29 December and was not added there; the file's last change is of 28 December. The request without `cols` was read in the browser; the engine, edge-bff and its check of the account's rights took them all along. The mockup's data and the unit tests call the page without `wire`, so neither saw it.
@@ -30041,7 +30041,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/screener2/tests/live.test.ts` "leaves the page's own marks out": every key of a screen is in the request. In a browser on the figures of 23 December: six columns, sorted both ways, at 1760 and 390 px. By its author only.
 - **Lesson:** a feature is looked at once through the real sender; a stand-in that is called in its place hides what the sender leaves out.
 
-### M2043 — "Dihitung sampai 27 Nov, hari terakhir data broker", with broker data to 23 December (found 2027-01-02 by the agent while asking the user's own loaders question; on the beta since ERRORS M1678, fixed on the branch in `7a25eb007`)
+### M2043 — "Dihitung sampai 27 Nov, hari terakhir data broker", with broker data to 23 December (found 2027-01-02 by the agent while asking the user's own loaders question; on the beta since ERRORS M1678, fixed in `7a25eb007`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** a question "dari 2 sampai 28 November" says that the broker data ends on 27 November. 28 November 2026 is a Saturday; the data goes on for a month.
 - **Root cause (verified):** the sentence was written wherever the last day worked out is before the one asked for, and it knew one reason for that: the end of the data. The other, a day on which the exchange was closed, was not looked at (`trimmed` in `apps/screener-table/src/chat.ts`).
@@ -30051,7 +30051,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/by-broker.test.ts`. By its author only.
 - **Lesson:** before a reason is told, ask which others lead to the same sight.
 
-### M2042 — The condition said "Top 3", and the line and the names of the brokers beside it were still those of the top 6 (found 2027-01-02 by the agent on the page while building EXEC UD1174; never deployed, fixed on the branch in `7a25eb007`)
+### M2042 — The condition said "Top 3", and the line and the names of the brokers beside it were still those of the top 6 (found 2027-01-02 by the agent on the page while building EXEC UD1174; fixed in `7a25eb007` before it was deployed)
 
 - **Symptom:** "Gap to loaders line (..., Top 6, ...)" changed to 3 by its menu: the stocks are right, the columns "Loaders line" and "Loaders" beside them are of six brokers. The same two stood as chips of their own, each with all the settings again, over three lines.
 - **Root cause (verified):** the program puts these two columns beside the condition with its settings (`besideLine`), as columns like any other; a change by hand was made in the one part that was pressed.
@@ -30060,7 +30060,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/parts.test.ts`, `apps/edge-bff/ai_screener/tests/view.test.ts`. By its author only.
 - **Lesson:** a menu is tried on an answer with everything the program adds to it, not on the condition alone.
 
-### M2041 — A table whose stocks were taken off counted stocks that no longer trade (found 2027-01-02 by the agent while building EXEC UD1174; fixed on the branch in `49aaada39`)
+### M2041 — A table whose stocks were taken off counted stocks that no longer trade (found 2027-01-02 by the agent while building EXEC UD1174; fixed in `49aaada39`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** "sektor yg paling banyak dibeli asing" over three named stocks; with the chip of the stocks taken off the table was of the whole market with the stocks that had stopped trading in it, and no "Left out: ..." under it. Asked in words without stocks, the same table leaves them out and names them.
 - **Root cause (verified):** whether such stocks are left out is a mark on the request (`aside`), set while the words are read and only where the question names no stock: a stock asked for by name is answered whatever it is. Taking the names off by hand changed the names and not the mark.
@@ -30070,7 +30070,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/screener-table/tests/parts.test.ts`. By its author only.
 - **Lesson:** what is derived from a part of a request is derived again when that part changes, never carried along.
 
-### M2040 — What a person changed by hand in an answer was gone after the page was loaded again, and in Rewind and Branch (found 2027-01-02 by the agent while building EXEC UD1174, gap 6 of its plan; on the beta since the conditions could be taken off, fixed on the branch in `b7f4eebbc`)
+### M2040 — What a person changed by hand in an answer was gone after the page was loaded again, and in Rewind and Branch (found 2027-01-02 by the agent while building EXEC UD1174, gap 6 of its plan; on the beta since the conditions could be taken off, fixed in `b7f4eebbc`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** a condition taken off an answer, the conversation opened again from the history: the condition is back, and a question that goes on from it goes on from the old list.
 - **Root cause (verified):** the history is written when a question is answered (`ai_screener_history.py`); a change by hand asked the engine and redrew the page, and told the history nothing. The next question took the changed version along from the page, so as long as the page stood nobody saw it.
@@ -30080,7 +30080,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/tests/test_ai_screener.py` (on a real Postgres), and the browser test of the chips. By its author only.
 - **Lesson:** for each thing a person can change, ask where it is read from after a reload, before it is called done.
 
-### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; on the live site and the beta since the new Screener began, fixed on the branch in `4759c7a6f`)
+### M2039 — A stock that was split stood 64% under what its brokers paid in the Screener: lots of before and after the split were added together (found 2027-01-02 by the agent while building EXEC UD1175; on the live site and the beta since the new Screener began, fixed in `4759c7a6f`, on the beta since `28814c66d` (2027-01-02 07:17 UTC))
 
 - **Symptom:** PRDA, 1 for 5 on 18 December 2026, close 540: "Gap to buy price, recent days" −64%, "Gap to buy price since a day" −66%, "Gap to cost of shares held" −78%. With its lots in the shares of now the loaders' line is 594, and the price 9% under it. The row says "Broker lots before … are on another basis", and the figure stands beside it all the same.
 - **Root cause (verified):** the nightly calculation (`apps/screener-table/src/calc-thread.ts`) gives the broker rows to the formulas as they were loaded. A lot of before a split is not a lot of after it, and the published prices are all on the new one. The publisher measures where a stock's lots change (`broker_basis`), and the Terminal (M1402), the Backtest (M450), a stock's own file (M1814) and the three indicators of UD1105 (M1964) read it; this thread did not. Looked at in the table of 23 December and in the day files of 10 to 23 December.
@@ -30090,7 +30090,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/paid.test.ts` "lots of before a split stand in the shares of now": by hand from the rows, decided and undecided, in the table and worked out when asked. By its author only.
 - **Lesson:** a correction of the data is put where the rows are handed out, once. Four readers had it each for itself, and the fifth was forgotten.
 
-### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1174)
+### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed, on the beta since `28814c66d` (2027-01-02 07:17 UTC), EXEC UD1174)
 
 - **Symptom:** the table by sector has one row, Financials with 6 stocks, under the chip "Only YULE, RELI, AMOR, TRIM, PANS, PADI"; the link beside the chips gives the same answer.
 - **Root cause (verified):** the engine's log has `above` 0 for that answer, so the model said that the question stands alone. Under `above` 0 the program puts no stock of an answer above into a form (run with a form that names none, and one that names the six: only the second has them), so the model itself copied the six, against its own `above` and against its rule ("no condition, stock or length of an answer above"). Two parts of one form that deny each other were let through. Beside it `ofThose` made the five it is told of into all six, also under `above` 0. The link: `otherOf` looked at conditions and topics alone, so an answer that only narrows the stocks was no answer to take along or to leave out.

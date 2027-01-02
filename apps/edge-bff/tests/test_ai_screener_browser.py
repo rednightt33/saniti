@@ -310,7 +310,7 @@ def serve(route):
             return route.fulfill(body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="teal"/></svg>', headers={'content-type': 'image/svg+xml'})
         if path.endswith('/session'):
             return route.fulfill(json={'csrf': 'x', 'authenticated': True})
-        return route.fulfill(json=NAMED if path.endswith('/names') else {})
+        return route.fulfill(json=[] if path.endswith('/names') else {})
     f = STATIC / path.lstrip('/')
     f = f / 'index.html' if path.endswith('/') else f
     return route.fulfill(body=f.read_bytes(), headers={'content-type': mimetypes.guess_type(f.name)[0] or 'application/octet-stream', **POLICY}) if f.is_file() else route.fulfill(status=404)
@@ -581,7 +581,8 @@ def test_an_answer_is_saved_as_a_screen_of_the_persons_own(page):
     assert b['x'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width']
     page.keyboard.press('Escape')
     dialog.wait_for(state='detached')
-    assert page.evaluate("() => [document.activeElement.dataset.a, localStorage.getItem('scrn.saved')]") == ['save', None], 'nothing kept, and the focus where it was'
+    page.wait_for_function("() => document.activeElement.dataset.a === 'save'")   # given back a moment after the window is gone
+    assert page.evaluate("() => localStorage.getItem('scrn.saved')") is None, 'nothing kept, and the focus where it was'
     # over the window of all the rows: its keys are its own
     page.click('.an [data-a="all"]')
     page.click('.lw [data-a="save"]')
@@ -1145,6 +1146,7 @@ def test_a_part_of_any_answer_is_changed_or_taken_off_without_the_model(page):
 def test_something_is_added_by_hand_with_the_plus(page):
     """EXEC UD1175 A (the user 2027-01-02: "bisa saya tamnahkan scr mandiri? / mis. di ss ada tombol buttoj plus"; the pictures "Sesuai, bangun"): the "+" at the end of the chips opens a window of every indicator, stock, sector and index; what is taken is worked out at once with no model, the menu of a new
     figure opens by itself, "Only show" makes it a column and the menu goes on with it; two days and brokers by their codes are chosen in the same menu."""
+    page.route('**/names', lambda r: r.fulfill(json=NAMED))
     ask(page, 'RSI di bawah 40')
     card, asked = page.locator('.an').first, len(SENT)
     SCREENS.clear()
