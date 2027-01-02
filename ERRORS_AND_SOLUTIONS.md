@@ -29681,6 +29681,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2072 — The check of changing a stock in place failed now and then on an error of its own (found 2027-01-02 by the author; fixed in the check, no page changed)
+
+- **Symptom:** `ticker_switch_check.mjs` once ended with "page errors: Cannot read properties of undefined (reading 'ctx')" while all its checks passed; seven repeats, on this build and the one before, were clean.
+- **Root cause (read in the code):** two waits of the check read `window.__mcChart.ctx` from the first moment of a page that loads, before the chart is there; the page itself reads it with a guard everywhere. On a busy machine the wait came first.
+- **Solution (permanent):** the two waits ask whether the chart is there. **Class:** a check that reads the page before it stands.
+
 ### M2071 — Another view of Taker Buy/Sell or Net Ratio ended an alert's following, with a message that was wrong (found 2027-01-02 by the author while the alerts of Trade Flow were built; fixed on the branch, not deployed)
 
 - **Symptom:** with an alert "Net > 8" on Taker Buy/Sell, choosing Imbalance in place of Net on the chart said "The alert ... keeps the settings its number was given in. Make a new alert to read the new ones.", and from then on the alert followed no setting of the indicator. The net is the same number in every view.

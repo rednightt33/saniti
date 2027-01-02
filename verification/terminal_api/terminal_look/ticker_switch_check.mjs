@@ -148,7 +148,7 @@ try {
     const before = await popup(); await search(g, 'IHSG'); await settled(g, 'IHSG'); const after = await popup();
     check('7 a pop-up of chart 2 is seen, and seen to close, before and after chart 1 was built in place', JSON.stringify(before) === '[true,false]' && JSON.stringify(after) === '[true,false]', { before, after });
     // a ticker chosen in chart 2 itself is in place too, and the grid keeps it
-    const cid = await frame().evaluate(() => window.__born = 5); await frame().evaluate(() => window.__mcChart.pick('BBRI')); await frame().waitForFunction(() => window.__mcChart.ctx.SYMBOL === 'BBRI', null, { timeout:15000 }); await g.waitForTimeout(600);
+    const cid = await frame().evaluate(() => window.__born = 5); await frame().evaluate(() => window.__mcChart.pick('BBRI')); await frame().waitForFunction(() => window.__mcChart?.ctx?.SYMBOL === 'BBRI', null, { timeout:15000 }); await g.waitForTimeout(600);
     check('7 a ticker chosen in chart 2 is built in place and kept as the chart\'s own', await frame().evaluate(() => window.__born) === cid && JSON.parse(await g.evaluate(() => localStorage.getItem('ml.grid'))).cells[1].s === 'BBRI', await g.evaluate(() => localStorage.getItem('ml.grid')));
   } else check('7 chart 2 opens', false, await g.evaluate(() => localStorage.getItem('ml.grid')));
   await g.close();
@@ -162,7 +162,7 @@ try {
   /* 9: a ticker that was open in this page */
   const v = await open(), vid = await born(v); await search(v, 'IHSG'); await settled(v, 'IHSG');
   const back = async t => { slow.asked.length = 0; await v.evaluate(() => performance.clearMarks()); await search(v, t);
-    await v.waitForFunction(t => window.__mcChart.ctx.SYMBOL === t && performance.getEntriesByName('terminal:ticker drawn').length, t, { timeout:12000 });
+    await v.waitForFunction(t => window.__mcChart?.ctx?.SYMBOL === t && performance.getEntriesByName('terminal:ticker drawn').length, t, { timeout:12000 });
     return v.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n)[0].startTime; return Math.round(at('ticker drawn') - at('ticker click')) }) };
   const rebuilt = () => v.evaluate(() => performance.getEntriesByName('terminal:live candles drawn').length);
   slow.ms = 1500; const took = await back('BBRI'), early = slow.asked.length; await settled(v, 'BBRI'); await v.waitForTimeout(1500);
