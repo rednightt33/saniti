@@ -2,7 +2,7 @@
 Every figure in them is made up (v5 alone held ANTM's real ones and is not in Git).
 The folder holds .claude/skills/edge-design-system/assets and apps/edge-bff/static as in the repository."""
 import base64, json, pathlib, subprocess, sys
-VERSION = {'free': 'v9'}   # the user 2027-01-02: a file that is sent again gets a new name; raise it, keep the older files
+VERSION = {'free': 'v10'}   # the user 2027-01-02: a file that is sent again gets a new name; raise it, keep the older files
 here = pathlib.Path(__file__).parent; root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else here.parents[2])
 ds = root / '.claude/skills/edge-design-system/assets'; static = root / 'apps/edge-bff/static'
 font = base64.b64encode((static / 'fonts/inter-latin-wght-normal.woff2').read_bytes()).decode()
