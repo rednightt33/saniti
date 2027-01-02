@@ -23,7 +23,7 @@ MISLEADING = ('Rp 0', 'No broker data', 'No flow matches', 'is published', 'Divi
 def live_site(settings, store, monkeypatch):
     if not (ROOT / 'static' / 'terminal-app' / 'index.html').is_file():
         pytest.skip('the Terminal page is not built (cd apps/edge-bff/terminal && npm run build)')
-    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, prelaunch_enabled=True, orc_url='',
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, visitor_view=False, prelaunch_enabled=True, orc_url='',
                                   orc_key=''), store, monkeypatch)
     on.terminal.apply_header = True
     try:

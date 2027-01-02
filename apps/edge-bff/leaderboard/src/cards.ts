@@ -1,5 +1,6 @@
 /* EXEC-LEADERBOARD: the card bodies of the 20 panels (the prototype's drawCard, WHO_RENDER, BLK_RENDER), each drawn from
    panels.ts's figures. New data redraws a card; a selection only marks (app.ts select, PAGE_PERFORMANCE rule 3). */
+import { visitor } from '../../shared/visitor.ts';
 import { S } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
@@ -53,7 +54,7 @@ export function scatterSpec(id: string, sid: string) {
   return { id: sid, key: `${id}|${S.gate}|${JSON.stringify(S.uni)}|${S.w[id]}|${C.groupDesc()}|${d.dots.length}|${S.blk.board}|${S.blk.floor}`, dots: d.dots, F: d.F, xTicks: tk.x, yTicks: tk.y,
     xTitle: id === 'p5' ? W.p5.x(+P.wOf('p5')) : id === 'b3' ? W.b3.x(P.boardWord(), C.wLabel(P.wOf('b3'))) : sc.xTitle, yTitle: sc.yTitle, xChip: sc.xChip, yChip: sc.yChip,
     refX: id === 'f4' ? [0] : [], refY: id === 'f4' || id === 'p5' ? [0] : id === 'b3' ? [0] : [], refYDash: id === 'b3' ? [Math.log10(5)] : [],
-    quads: id === 'p5' ? (W.p5.q as [string, string]) : undefined, sel: () => S.sel, pick,
+    quads: id === 'p5' ? (W.p5.q as [string, string]) : undefined, sel: () => { const m = visitor()?.hooks.mark; return m ? m(id, sid, S.sel) : S.sel }, pick,
     // the selected dot as opsi 2 (UI-ENHANCE-BATCH 2, the user 2026-12-12): f4 on its card and in its window; p5 and b3 in
     // their window only, their card keeps no mark ("buat selected state tanpa response apapun for now")
     mark: id === 'f4' || sid.startsWith('wsc-') };

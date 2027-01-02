@@ -97,7 +97,7 @@ default view back too, gliding (C15); a double-click on an axis stays as above. 
 (`dateZoom` `resetControl: false`) and the page calls `zoomReset(host)`; every other chart keeps its control.
 
 **C6. Selection, marked and linked.** A click on a point (or a day) selects it; the selection stays marked while the
-pointer is away: a point with the crosshair and both axis chips at its values (Broker P&L's depth window, the Foreign ×
+pointer is away: a point with the crosshair and both axis chips at its values (Broker P&L's Depth vs size, card and window, the Foreign ×
 Domestic window), a day with a dotted line on a light yellow band (`rgba(250,204,21,.3)`) through every pane. Where a
 table lists what the chart draws, the two are linked both ways (`UI_TABLES_LAYOUT.md` T6): a row clicked marks its item;
 an item clicked selects its row and brings it into view; a row under the pointer marks its item lightly. A clicked day
@@ -572,7 +572,7 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; a click selects the point the hover names at that pixel, the nearest within 12 px (`fdMap.ts` `fdNearest`, one rule for both; ERRORS M1460; look step "UD188 map window", `tests/data/fd_split.test.ts`); the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
-| Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
+| Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; crosshair and chips kept (C6a, since 2027-01-02); no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
 | Broker P&L · Who holds the inventory (card, window) | module; default view and Reset from the stock's first close when the period starts before it (C5; RF34, `lw.ts closeStart`, ERRORS M989; look step RF34) | yes | layer ↔ list row | — |
 | Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back); the default view from the stock's first close (RF34, ERRORS M989) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |

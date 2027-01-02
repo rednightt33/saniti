@@ -1,0 +1,13 @@
+/* Corporate Actions for a Guest and for Free (the user 2027-01-02: "semau button clickable kecuali kotak biru, itu disensor"): every control answers; of the table the heads can be read and pressed, its rows lie blurred under an eye.
+   The history beside it tells of a row of that table, so its stock is dots with an eye there. */
+EdgeVisitor.start(() => { const V = EdgeVisitor; const codes = V.codes, PART = /^(Cum|Ex|Pay|\d{1,2})\b/;
+  document.head.insertAdjacentHTML('beforeend', '<style>#tbody.cl-un{filter:blur(6px);pointer-events:none;user-select:none} #pv .cl-lg{filter:blur(4px)}</style>');
+  const f = () => { const sc = document.getElementById('wrap'), tb = document.getElementById('tbody'); if (!sc?.querySelector('thead th') || !tb) return; const any = !!tb.querySelector('tr[data-tk]'); if (tb.classList.contains('cl-un') !== any) tb.classList.toggle('cl-un', any);
+    const s = sc.getBoundingClientRect(), head = Math.max(s.top, sc.querySelector('thead th').getBoundingClientRect().bottom), end = tb.getBoundingClientRect().bottom; V.cover(sc.parentElement, 'rows', any ? { left: s.left, right: s.left + sc.clientWidth, top: head, bottom: Math.min(s.top + sc.clientHeight, end) } : null, () => sc, (document.getElementById('cnt')?.textContent.match(/^[\d,]+ events?/) || [''])[0]) };
+  f.now = () => { f(); const pv = document.getElementById('pv'), nm = pv?.querySelector('.cbar.h1 .nm'); if (!nm) return; const b = nm.querySelector('b'), t = b?.textContent.trim();
+    if (b && !b.querySelector('.cl-nm') && codes.has(t)) { b.replaceChildren(V.closedName('stock')); nm.querySelector('small')?.remove(); nm.previousElementSibling?.classList.add('cl-lg'); nm.previousElementSibling?.removeAttribute('title') }
+    for (const a of pv.querySelectorAll('[data-act=terminal]')) { const n = [...a.childNodes].find(x => x.nodeType === 3); if (n && /^Open [A-Z]{4} /.test(n.data)) n.data = 'Open in Terminal' }
+    const rail = document.querySelector('#pvRail .rail-l'), r = rail?.textContent.trim(); if (rail && codes.has(r)) rail.replaceChildren(V.closedName('stock'));
+    // a meeting's place and a structured warrant's own name tell the stock: of an event's second line the dates and hours stay
+    for (const e of pv.querySelectorAll('.tl-i')) { if (e.title) e.removeAttribute('title'); const ps = [...e.querySelectorAll('.s .pt')]; if (ps.some(x => !PART.test(x.textContent.trim()))) { ps.filter(x => !PART.test(x.textContent.trim())).forEach(x => x.remove()); const s = e.querySelector('.s'), l = [...s.querySelectorAll('.pt')].pop(); if (l) { l.textContent = l.textContent.replace(/\s*·\s*$/, ''); while (l.nextSibling) l.nextSibling.remove() } else s.remove() } } };
+  V.watch(f) });

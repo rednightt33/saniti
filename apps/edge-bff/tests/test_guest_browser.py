@@ -21,7 +21,7 @@ CONTACT = 'sales@example.com'
 
 @pytest.fixture
 def live(settings, store, monkeypatch):
-    on = Live(dataclasses.replace(settings, guests_enabled=True, upgrade_contact=CONTACT), store, monkeypatch)
+    on = Live(dataclasses.replace(settings, guests_enabled=True, visitor_view=False, upgrade_contact=CONTACT), store, monkeypatch)
     on.terminal.apply_header = True
     try:
         yield on
@@ -115,7 +115,7 @@ def test_an_indicator_the_plan_does_not_hold_opens_the_box(live, chromium):
 
 
 def test_prelaunch_shows_registration_closed_and_offers_the_terminal(settings, store, monkeypatch, chromium, live):
-    pre = Live(dataclasses.replace(settings, guests_enabled=True, prelaunch_enabled=True), store, monkeypatch)
+    pre = Live(dataclasses.replace(settings, guests_enabled=True, visitor_view=False, prelaunch_enabled=True), store, monkeypatch)
     try:
         page = browser_context(chromium).new_page()
         page.goto(pre.origin + '/login')

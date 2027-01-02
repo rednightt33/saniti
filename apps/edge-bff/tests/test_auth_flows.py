@@ -119,7 +119,7 @@ def test_config_with_the_switch_on(app):
     # site with the beta's tabs; ['admin', 'monitor'] on the live site, tests/test_live_rail.py)
     # and the footer's Privacy and Terms addresses, none until their texts exist (EXEC option A, 2026-11-20)
     assert app.get('/api/v1/auth/config').json() == {'multiuser': True, 'registration': True, 'prelaunch': False,
-                                                     'guests': False, 'upgrade_contact': None, 'hidden_tabs': [],
+                                                     'guests': False, 'upgrade_contact': None, 'hidden_tabs': [], 'visitor_view': True,
                                                      # WORKSPACE-TABS: the tabs show on the beta (its site here)
                                                      'workspace_tabs': True,
                                                      # no visitors here, so no page of theirs (B1, 2026-12-27)

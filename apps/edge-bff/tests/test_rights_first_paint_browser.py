@@ -175,7 +175,7 @@ NO_VIEW = {
 
 @pytest.fixture
 def live(settings, store, monkeypatch):
-    on = Live(dataclasses.replace(settings, guests_enabled=True), store, monkeypatch)
+    on = Live(dataclasses.replace(settings, guests_enabled=True, visitor_view=False), store, monkeypatch)
     on.terminal.apply_header = True
     try:
         yield on
@@ -185,7 +185,7 @@ def live(settings, store, monkeypatch):
 
 @pytest.fixture
 def live_tabs(settings, store, monkeypatch):
-    on = Live(dataclasses.replace(settings, guests_enabled=True), store, monkeypatch, workspace_tabs=True)
+    on = Live(dataclasses.replace(settings, guests_enabled=True, visitor_view=False), store, monkeypatch, workspace_tabs=True)
     on.terminal.apply_header = True
     try:
         yield on

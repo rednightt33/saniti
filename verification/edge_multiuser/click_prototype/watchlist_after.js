@@ -1,0 +1,10 @@
+/* The Watchlist for a Guest and for Free (the user 2027-01-01, three pictures: Indicators, Add ticker, Corporate action and Cards open). In the windows Add stocks and Indicators one searches, adds and changes as with an account; Done and Save ask ("They can edit, and then when they click done, baru muncul PI").
+   What was tried is kept nowhere: a window closed by its X, Cancel, Escape or a press beside it leaves the list as it was. The four suggestions are made up. */
+(() => { document.head.insertAdjacentHTML('beforeend', '<style>.tog[aria-pressed=true]:hover{color:var(--surface,#fff)!important}</style>');
+  const list = JSON.parse(parent.parent.realOn('watchlist').files['file/watchlist-lists']).lists[0], own = list.tickers.length, has = t => list.tickers.some(x => x.ticker === t); let open = false;
+  // the page holds this very object as its list, so what is taken out here is out there
+  window.__wlAdd = async (id, ts) => { const added = ts.filter(t => !has(t)); for (const ticker of added) list.tickers.push({ ticker, position: list.tickers.length }); return { added, already: ts.filter(t => !added.includes(t)), list } };
+  const fill = () => { const d = document.querySelector('.addd'); if (!d) { if (open) { open = false; if (list.tickers.length > own) { list.tickers.length = own; dispatchEvent(new StorageEvent('storage', { key: null })) } } return } open = true;
+    const h = d.querySelector('#adRecentH'), r = d.querySelector('#adRecent'), T = ['ARTO', 'BYAN', 'BRIS', 'CUAN'], key = T.map(has).join(); if (!r || (r.dataset.own === key && r.childElementCount)) return; r.dataset.own = key; const plus = document.querySelector('[data-act=open-add] svg')?.outerHTML || '+';
+    r.innerHTML = T.map(t => `<button class="tog${has(t) ? ' done' : ''}" data-act="ad-one" data-t="${t}"${has(t) ? ' disabled' : ''}>${window.__logo(t) ? `<img src="${window.__logo(t)}" alt="" width="16" height="16" style="border-radius:50%">` : ''}<b>${t}</b>${has(t) ? '✓' : plus}</button>`).join(''); h.hidden = r.hidden = false };
+  new MutationObserver(fill).observe(document.body, { childList: true, subtree: true }) })();

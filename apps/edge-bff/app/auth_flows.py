@@ -812,7 +812,7 @@ class AuthFlows:
                     'guests': settings.guests, 'upgrade_contact': settings.upgrade_contact or None, 'hidden_tabs': hidden,
                     # B1 (the user 2026-12-27): the tab a visitor sees at the site's own address, null without visitors
                     'visitor_home': VISITOR_HOME if settings.guests else None,
-                    'workspace_tabs': settings.site in WORKSPACE_TABS_SITES,
+                    'workspace_tabs': settings.site in WORKSPACE_TABS_SITES, 'visitor_view': settings.visitor_view,
                     # the footer's Privacy and Terms links, null until their texts exist (EXEC option A, 2026-11-20)
                     'legal': {'privacy': settings.privacy_url or None, 'terms': settings.terms_url or None}}
 

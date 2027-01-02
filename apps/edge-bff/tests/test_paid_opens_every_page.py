@@ -12,13 +12,13 @@ from conftest import FakeOrc
 from test_tab_states import MIGRATIONS, live, principals, state_of
 
 NAME = '20261227_070_edge_bff_paid_opens_every_page.sql'
-# the pages a visitor and a Free account see as an example; the Terminal opens; every other one is a locked card
-EXAMPLES = {'overview', 'sector', 'watchlist', 'radar', 'screener2'}
+# the pages a visitor and a Free account see with their names closed or as an example, every page since EXEC-VISITOR-LIVE (20270103_010, the user 2027-01-02: "Semua sekaligus"); the Terminal opens; any other one would be a locked card
+EXAMPLES = {'overview', 'sector', 'watchlist', 'radar', 'screener2', 'alerts', 'broker_pnl', 'corp_actions', 'leaderboard', 'pattern_scan'}
 
 
 def pages():
-    """The live site's pages: every released tab but the beta's and support, a dialog of the rail."""
-    return sorted(t for t, stage in releases.CURRENT.tabs().items() if stage == releases.RELEASED and t not in BETA_ONLY_PAGES and t != 'support')
+    """The live site's pages: every released tab but the beta's, support, a dialog of the rail, and plans, where a Free account chooses one."""
+    return sorted(t for t, stage in releases.CURRENT.tabs().items() if stage == releases.RELEASED and t not in BETA_ONLY_PAGES and t not in ('support', 'plans'))
 
 
 def test_paid_opens_every_page_of_the_live_site_and_the_others_see_an_example_or_a_card(settings, store):

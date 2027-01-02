@@ -33,6 +33,7 @@ import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 
+from . import closed
 from .entitlements import window_after
 
 DATE = 'd'
@@ -195,8 +196,8 @@ class CutCache:
             return self._items.get(key, cut)
 
 
-def _cut(read, entries, key, dataset, days, through, cache, date=DATE, day=iso_day):
-    """The Cut of the source `entries` (oldest first), built once per `key`."""
+def _cut(read, entries, key, dataset, days, through, cache, date=DATE, day=iso_day, shut=None):
+    """The Cut of the source `entries` (oldest first), built once per `key`; `shut`: what is done to the cut document before it is encoded."""
     for f in entries:
         if not isinstance(f.get('key'), str) or not isinstance(f.get('sha256'), str):
             raise CutError(f'a {dataset} manifest entry names no key and sha256')
@@ -212,15 +213,17 @@ def _cut(read, entries, key, dataset, days, through, cache, date=DATE, day=iso_d
             except (OSError, EOFError, ValueError):
                 raise CutError(f'the published {dataset} file {f["key"]} is not gzip JSON') from None
         doc = build(docs, dataset, days, through, date, day)
+        if shut is not None:
+            doc = shut(doc)
         body, sha = encode(doc)
         rows = doc[date]
         return Cut(body, sha, len(rows), rows[0] if rows else None, rows[-1] if rows else None)
     return cache.get_or_build(key + (tuple(f['sha256'] for f in entries),), make)
 
 
-def make_cut(read, manifest, ticker, dataset, days, cache):
+def make_cut(read, manifest, ticker, dataset, days, cache, names=None):
     """The Cut of `dataset` of `ticker` for N = `days`, or None when no source holds a row in the window. `read(key)`
-    returns a source's gzip bytes from the bucket."""
+    returns a source's gzip bytes from the bucket. `names` (closed.py Names): the brokers' names closed."""
     through = ((manifest.get('datasets') or {}).get(dataset) or {}).get('data_through')
     after = window_after(through, days)
     if after is None:
@@ -228,7 +231,8 @@ def make_cut(read, manifest, ticker, dataset, days, cache):
     entries = sources(manifest, dataset, after)
     if not entries:
         return None
-    return _cut(read, entries, (ticker, dataset, days, str(through)), dataset, days, through, cache)
+    return _cut(read, entries, (ticker, dataset, days, str(through), names.tag if names else ''), dataset, days, through, cache,
+                shut=(lambda doc: closed.shut(doc, dataset, names)) if names else None)
 
 
 def intraday_window(series, days):

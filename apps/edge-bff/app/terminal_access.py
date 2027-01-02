@@ -112,7 +112,19 @@ SAID_DENIED = re.compile(r'\b(?:worker|railway|internal|https?|api|json|sql|post
                          r'|leaderboard-day', re.I)
 # check C1207-C01: a 429 of a computing gate (the worker's or terminal-api's queue, error `busy`) is not a plan limit
 BUSY, BUSY_LANES = 'busy', ('account', 'all')
-DATASET_IDS = DATASETS + (INTRADAY, REFERENCE, ASSETS)
+# EXEC-VISITOR-LIVE (the user 2027-01-02): a ticker's broker data and events without the brokers' names (terminal-api closed.py), the
+# visitor's plan's and the Free plan's; a terminal-api that does not know it leaves it out and both stay locked
+CLOSED, CLOSED_DATASETS = 'broker_closed', ('broker', 'events')
+DATASET_IDS = DATASETS + (INTRADAY, REFERENCE, ASSETS, CLOSED)
+_closed_on = True
+
+
+def set_visitor_view(on):
+    """The site's switch (config.py visitor_view; main.py create_app): off, no plan is given the closed broker data."""
+    global _closed_on
+    _closed_on = bool(on)
+
+
 # GET /history/<name> reads the dataset of the same name
 HISTORY_DATASETS = ('price', 'broker')
 # the datasets terminal-api cuts to the last N days (GET /cut/<TICKER>/<dataset>; CONTRACT.md 8b D2 = A): the dated
@@ -171,6 +183,11 @@ def _tickers(p):
     return sorted(t for t in names if TICKER.fullmatch(t)), tuple(sorted(t for t in names if not TICKER.fullmatch(t)))
 
 
+def closed(p):
+    """Whether the plan reads the broker data with its names closed: it holds that, and not the broker data itself (a plan of every data set holds both)."""
+    return _closed_on and not admin(p) and p.can(f'{DATASET}:{CLOSED}') and not p.can(f'{DATASET}:{CLOSED_DATASETS[0]}')
+
+
 def capabilities(p):
     """The x-terminal-capabilities object of a principal (module docstring); nothing else goes into it. Every value
     the catalog can hold maps onto what terminal-api takes, never wider than the plan (R1-22)."""
@@ -181,8 +198,10 @@ def capabilities(p):
     # above terminal-api's bound a limit is the bound (never wider than the plan); 0 is refused in capabilities_header
     quota = {name: min(value, QUOTA_MAX) for name in QUOTA if (value := _limit(p, f'terminal.{name}')) is not None}
     days = _limit(p, HISTORY_DAYS)
+    held = [d for d in DATASET_IDS if d != CLOSED and p.can(f'{DATASET}:{d}')]
     return {'v': 1, 'version': p.version, 'admin': False, 'tickers': EVERYTHING if tickers is None else tickers,
-            'datasets': [d for d in DATASET_IDS if p.can(f'{DATASET}:{d}')],
+            # with the closed broker data come the daily candles alone (the user 2027-01-01: Free presses D, W and M; the rest asks)
+            'datasets': [d for d in held if d != INTRADAY] + [CLOSED] if closed(p) and days else held,
             'history_days': None if days is None else min(days, MAX_HISTORY_DAYS), 'quota': quota}
 
 
@@ -265,8 +284,9 @@ def _ticker(p, caps, ticker):
         raise p.refusal(TICKERS, item=ticker)
 
 
-def _dataset(p, caps, dataset):
-    if dataset not in caps['datasets']:
+def _dataset(p, caps, dataset, cut=False):
+    """`cut`: the plan's own cut is asked, the one place the closed broker data comes from."""
+    if dataset not in caps['datasets'] and not (cut and CLOSED in caps['datasets'] and dataset in CLOSED_DATASETS):
         raise p.refusal(f'{DATASET}:{dataset}')
 
 
@@ -343,7 +363,7 @@ def check(p, method, path, query, body):
         elif head == 'cut':
             ticker, _, dataset = rest.partition('/')
             _ticker(p, caps, ticker)
-            _dataset(p, caps, dataset)
+            _dataset(p, caps, dataset, cut=True)
         else:                                       # a forwarded GET route this function does not know
             raise p.refusal(DATASET)
         return body
@@ -359,7 +379,7 @@ def check(p, method, path, query, body):
         if not isinstance(asked, list) or not asked or not all(isinstance(d, str) for d in asked):
             raise invalid('datasets')
         asked = list(dict.fromkeys(asked)) + ([INTRADAY] if data.get('timeframe') else [])
-        locked = [d for d in asked if d not in caps['datasets']]
+        locked = [d for d in asked if d not in caps['datasets'] and not (CLOSED in caps['datasets'] and d in CLOSED_DATASETS)]
         if len(locked) == len(asked):
             raise p.refusal(f'{DATASET}:{locked[0]}')
     else:

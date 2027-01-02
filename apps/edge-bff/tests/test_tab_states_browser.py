@@ -26,7 +26,7 @@ def live_site(settings, store, monkeypatch, backtest_removed):  # noqa: F811
         pytest.skip('no Chromium for the browser tests (EDGE_TEST_CHROMIUM)')
     if not (ROOT / 'static' / 'terminal-app' / 'index.html').is_file():
         pytest.skip('the Terminal page is not built (cd apps/edge-bff/terminal && npm run build)')
-    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, orc_url='', orc_key='',
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, visitor_view=False, orc_url='', orc_key='',
                                   upgrade_contact=CONTACT, screener_table_url='http://127.0.0.1:9', screener_table_key='k' * 40), store, monkeypatch)
     on.terminal.apply_header = True
     try:

@@ -812,6 +812,19 @@ The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 
 - **First look:** 16:40 UTC, `claude-1` and `claude-4` called for an unusual change of XMR, which both hold: 8 indicators at the 16:30 close.
 - **Rollback:** `ai-trader-engine` `a143fcb8`, `ai-gateway` `5420ce14`, then `asset-indicator-worker` `150bd150`, and the texts of before (`git show f5e9ec9db:apps/ai-gateway/task/`); the columns of the migration may stay, `hold_hours` goes back by its last lines.
 
+## 2026-12-30 — M1715's fix alone on the live site: `edge-bff-live` `99c5d1fb` on `f2f7c047d`
+
+- **The user's go (2026-12-30):** "Ok 1", to the fix alone on the live site now, told that it is an exception from "live runs only what the beta runs": the fix runs on the beta, its join with the live site's older code had passed its tests only.
+- **Sync (14:01 UTC):** `origin/live` `4355db7fa`, not moved; no user run at work; nothing WAITING or BUILDING.
+- **`live` `4355db7fa` to `f2f7c047d`** (fast-forward, 14:02:37 UTC; one commit: `be973e6ec` on the live site's code, the Screener's rows with the live engine's seven columns; `verification/edge_memory/live_only.patch`): **`edge-bff-live` `99c5d1fb`** SUCCESS, `/version` by 14:03:15, `/ready` 200. terminal-api-live, screener-table, broker-pnl-worker and pattern-worker SKIPPED; the beta untouched.
+- **Tests on that copy before the push:** 110 (`test_aside.py`, `test_pattern_scan.py`, `test_ai_screener.py`, `test_live_switch.py`, `test_releases.py`). After it: the HTTP and the browser smoke.
+- **What a person sees:** nothing new. No migration, variable or service.
+- **Read once, 31 December 04:18 UTC:** 134 to 147 MB since the start and flat; the slot of 11:00 WIB scanned nothing (pattern-worker slept, the data was unchanged), so the proof waits for the slot of 20:30 WIB. **That slot (13:30 UTC):** two scans of the live site, 145 → 149 MB and flat (M1715).
+- **CI of `f2f7c047d`:** red "Backend tests" (the two tests with the sign-in box's old words, red on `4355db7fa` too) and "Backtest look-ahead gate" (three line pointers of SCREENER_ONBOARDING.md into `screener.py`, moved one line by this fix; a document, set right on `main` in `ee563eebb`); the three others green.
+- **`live` is one commit beside `main`:** the session branch joins it (`git merge -s ours origin/live`); `main` holds it since 31 December, so `live` can move forward again.
+- **Rollback:** redeploy `17f6b1a2`.
+
+
 ## 2026-12-30 — EXEC-AI-TRADER: EDGE's counts go in as a trade does live; `asset-indicator-worker` `150bd150`, `ai-gateway` `5420ce14`, `ai-trader-engine` `a143fcb8`
 
 - **The user's go (2026-12-30):** "Ok", to "Boleh saya ubah statistik EDGE supaya masuk 5 menit sesudah candle tutup, di masa yang data 5 menitnya ada?" The live site is not in it.
@@ -996,6 +1009,14 @@ The user: "oke perbesar", to "Sebelum ke situs live: disk mesin diperbesar dari 
 - **Sync:** `origin/main` `44d3e9935` held whole; nothing WAITING or BUILDING. No migration, no variable, no new service. **`edge-bff` `3be56c8b`** (it was `1036409f`) SUCCESS, `/version` `5b9df6fc5`, `/ready` 200; the Terminal's script it serves is byte for byte the one tested. What the live site sees: nothing (`/version` `4355db7fa`).
 - **Not deployed:** `asset-indicator-worker` and `screener-table-beta` name the reading they had (`READ_AS`) with their next upload; until then they send none and get the same one. The AI traders' figures compared: 6,247,605, none different.
 - **Cost:** none. **Rollback:** `edge-bff` `1036409f`; a layout saved with the new settings opens there without them.
+
+## 2026-12-30 — M1715: a pattern scan's large answers are read in a process that ends; `edge-bff` `1036409f` on `44d3e9935`
+
+- **The user's go (2026-12-30):** "Ok", to "Boleh saya pasang perbaikan ini ke beta sekarang?", then "sync dulu": synced before the push.
+- **Sync (05:14 and 05:23 UTC):** `origin/main` `e7f569f93` held whole, nothing new on it; `live` `4355db7fa`; nothing WAITING or BUILDING. No migration, no variable.
+- **`main` `e7f569f93` to `44d3e9935`** (fast-forward, 05:23:34 UTC): **`edge-bff` `1036409f`** (it was `1b4918be`) SUCCESS, `/version` by 05:24:21, `/ready` 200, start-up without an error; screener-worker, telegram-monitor and market-ai-orc SKIPPED. The Screener's engine (`screener-table`, branch `live`) did not deploy: M1716 waits for the next move of `live`.
+- **What changes:** the server's memory after a scheduled scan (11:00, 15:00, 20:30 WIB); no page, figure or answer. The slot of 15:00 WIB scanned nothing (pattern-worker slept: the data was that of the scan before), so its flat memory proves nothing; at the slot of 20:30 WIB the beta went from 172 to 196 MB, the live site without the fix from 160 to 366 (M1715). **What the live site sees:** nothing.
+- **Rollback:** redeploy `1b4918be`, or a revert of `be973e6ec` on `main`.
 
 ## 2026-12-30 — The live site started again for its memory: `edge-bff-live` `17f6b1a2`, the same commit `4355db7fa`
 

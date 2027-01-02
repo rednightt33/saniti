@@ -78280,7 +78280,7 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1716"
   },
   {
-   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2",
+   "fix_note": "app/aside.py and app/pattern_parts.py: the answers are read, merged and cut in a process that ends; MALLOC_ARENA_MAX=2; the live site runs a copy of it, f2f7c047d",
    "recheck_action": "After the deploy, read the service's memory by the minute over a scheduled scan (11:00, 15:00, 20:30 WIB): it must stay under 250 MB. A screen, the page's opening, the candles beside the pointer and the AI Screener's patterns answer as before; no process is left behind (ps).",
    "run": "",
    "open_row": "",
@@ -90078,6 +90078,109 @@
     "96ed50fec",
     "90e0c858c"
    ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/UD1047-depth-mark",
+   "finding_id": "UD1047-depth-mark",
+   "title": "Broker P&L: Depth vs size marks the chosen stock on both axes",
+   "errors": [],
+   "finding": "The card Depth vs size keeps a dashed line from each axis to the dot of the chosen stock, none past it, and its loss and depth as chips on the axes, while the pointer is away: for the first stock, another row of the table, a dot pressed, a zoom, Top 30 / Top 100 / All, In profit, a stock out of view or left out by a filter, light and dark, a phone; the chip does not cover the axis title; its big window as before.",
+   "fix_note": "EXEC UD1047",
+   "author_test": "By its author only: `apps/edge-bff/broker_pnl/tests/look/check.mjs` SC9 (1440, 1000 dark, 390) and the scatter's other steps, the unit tests.",
+   "recheck_action": "Open Broker P&L, choose stocks in the table and on the chart, zoom, change Show and Top, and read the lines and the chips against the table.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1047",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "fix_commits": [
+    "872cd3542"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/EXEC-VISITOR-LIVE-box",
+   "finding_id": "EXEC-VISITOR-LIVE-box",
+   "title": "The box of a visitor and of the Free plan over the blurred page",
+   "finding": "A press on something closed brings the box of the two approved designs over the page, which stands blurred and out of reach and is the same when the box is gone (X, Escape, Not now, a press beside it); a visitor signs in, sets a new password and, when registration is open, makes an account there and stays on the page; registration closed says so; the Free plan is led to the plans, where nothing can be chosen yet; the mailbox and an ended plan keep their own words.",
+   "fix_note": "EXEC-VISITOR-LIVE",
+   "author_test": "By its author only: tests/test_visitor_gate_browser.py, pixels against the designs, five widths, light and dark.",
+   "recheck_action": "Open the live site without an account and as Free, press closed things on every page at 1440, 1152 and 390 px, by mouse and keyboard, and sign in from the box.",
+   "evidence": "verification/visitor_live/CRITERIA.md",
+   "area": "Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE)",
+   "fix_commits": [
+    "c3931bf65"
+   ],
+   "errors": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-VISITOR-LIVE",
+   "from": "feature"
+  },
+  {
+   "key": "feature/EXEC-VISITOR-LIVE-pages",
+   "finding_id": "EXEC-VISITOR-LIVE-pages",
+   "title": "The eleven pages for a visitor and the Free plan, their closed names never sent",
+   "finding": "No stock, company or broker a page shows closed is in any answer of the server, in a hint, a title, a file or an order; what may be pressed follows catalog/visitor_rules.json for both readers; the figures are those of the publication; an account of the Paid plan and the admin see and are sent what they were; EDGE_VISITOR_VIEW=old gives the boxes and cards of before back.",
+   "fix_note": "EXEC-VISITOR-LIVE",
+   "author_test": "By its author only: tests/test_visitor.py, the click tests of the agreed HTML on the built pages, verification/visitor_live/leak_live.py and open_live.cjs.",
+   "recheck_action": "Read every answer of the five closed pages for a name, press each control of each page as a visitor and as Free, and compare the Paid pages before and after.",
+   "evidence": "verification/visitor_live/CRITERIA.md",
+   "area": "Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE)",
+   "fix_commits": [
+    "53edfaad7",
+    "852d2688b",
+    "3e28c7a6a"
+   ],
+   "errors": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-VISITOR-LIVE",
+   "from": "feature"
+  },
+  {
+   "key": "feature/EXEC-VISITOR-LIVE-terminal",
+   "finding_id": "EXEC-VISITOR-LIVE-terminal",
+   "title": "BBCA in the Terminal without a broker named and from 1 September 2025 on",
+   "finding": "A plan with the data set broker_closed reads the broker data, the events and the broker list with other codes and no names, nothing dated before 2025-09-01 by any route, daily candles alone; the panels count as with the real codes; the room before the first day is frosted and asks; a plan that holds the broker data reads it as before.",
+   "fix_note": "EXEC-VISITOR-LIVE",
+   "author_test": "By its author only: apps/terminal-api/tests/test_broker_closed.py, tests/test_visitor.py, the click tests of the agreed HTML.",
+   "recheck_action": "Ask terminal-api for BBCA by every route with the header of the Free plan; open the Terminal as a visitor and as Free and look for a broker code anywhere but in the lists to choose from.",
+   "evidence": "verification/visitor_live/CRITERIA.md",
+   "area": "Fitur: halaman dan kotak untuk Guest dan Free (EXEC-VISITOR-LIVE)",
+   "fix_commits": [
+    "a5e2f8c3c",
+    "51ca696e0"
+   ],
+   "errors": [],
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-VISITOR-LIVE",
    "from": "feature"
   }
  ]
