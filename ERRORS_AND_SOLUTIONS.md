@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the branch, not deployed)
+### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the beta since 2027-01-02 17:46 UTC; tested by its author only)
 
 - **Symptom:** with the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.
 - **Root cause (verified: the pages of before and after laid pixel on pixel, and the slop probe):** five words with the padding of four are 308 px wide in a card of 302. The line in words beside the views is empty but for Confidence, and an empty flex item that goes to a line of its own still brings the gap between the lines.

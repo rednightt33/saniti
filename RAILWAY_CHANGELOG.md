@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179, ERRORS M2096: the views of Stats on one line on a phone, on the Strategy Monitor of the beta; `edge-bff` `96a25ccd` on `3ad8ed1a7`
+
+- **The user's go:** "Pasang & resmikan", to "Boleh saya pasang perbaikan HP ke beta dan meresmikan dokumen onboarding ini?".
+- **Sync:** `origin/main` was `0de5475d2`, which the beta ran; nothing building or waiting; `live` `f2f7c047d`.
+- **`main` `0de5475d2` to `3ad8ed1a7`: `edge-bff` `96a25ccd`** SUCCESS 17:46 UTC (before it `094c2380`), `/version` read back. Of the apps only the page `strategy_monitor` and the README of the strategy-worker, which is uploaded and did not deploy (`19d1585e` of 2026-12-31 runs on). No migration, no variable.
+- **With it, no deploy of its own:** `SETUP_ONBOARDING.md` official, named in AGENTS.md.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/confidence_install/CRITERIA_2.md`, `RESULT.md` beside it.
+- **Way back:** `edge-bff` to `0de5475d2`.
+
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179: Confidence in Stats, A trade called Expectancy, and Stats in green and red again, on the Strategy Monitor of the beta; `edge-bff` `094c2380` on `0de5475d2`
 
 - **The user's go:** "Bangun dan pasang", to "Boleh saya bangun tab Confidence ini dan pasang ke beta bersama warna hijau dan merah semula?".
