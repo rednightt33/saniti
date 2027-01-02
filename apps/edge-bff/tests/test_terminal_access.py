@@ -348,7 +348,7 @@ def test_a_free_principal_is_refused_on_every_second_path_before_terminal_api(sw
             call = terminal_calls()[-1]
             assert call['url'] == f'{URL}/api/terminal/v1/{path.split("?")[0]}'
             caps = sent_caps(call)
-            assert caps['admin'] is False and caps['tickers'] == ['BBCA'] and caps['datasets'] == ['price']
+            assert caps['admin'] is False and caps['tickers'] == ['BBCA'] and caps['datasets'] == ['price', 'broker_closed']
             assert caps['history_days'] == 730 and caps['quota'] == QUOTA and caps['version'].startswith('db-')
             if body is not None:
                 assert json.loads(call['body']) == body
