@@ -52,8 +52,10 @@ if only:                                 # the module, the page whose frame a pa
     d['css'] = {k: v for k, v in d['css'].items() if k in css}
     drawn = set(re.findall(r'@@([0-9a-f]{12})@@', used + json.dumps(d['htmls']) + json.dumps(d['css'])))
     d['assets'] = {k: v for k, v in d['assets'].items() if k in drawn}
+if not only:                             # the Terminal hides its menu and tabs until the pointer comes to the edge: with every module in one file they stay, or there is no way on
+    d['htmls'] = {k: v.replace('data-room-menu=\\"hidden\\"', 'data-room-menu=\\"pinned\\"').replace('data-room-tabs=\\"hidden\\"', 'data-room-tabs=\\"pinned\\"') for k, v in d['htmls'].items()}
 rules = json.loads((HERE / 'rules.json').read_text(encoding='utf-8'))
 data = base64.b64encode(gzip.compress(json.dumps(d, ensure_ascii=False).encode(), 9)).decode()
-out = (HERE / 'player.html').read_text(encoding='utf-8').replace('/*RULES*/', json.dumps(rules, ensure_ascii=False, indent=1).replace('</', '<\\/')).replace('/*DATA*/', data).replace('<!--REAL-->', ''.join(real))
+out = (HERE / 'player.html').read_text(encoding='utf-8').replace('/*PI*/', (HERE / 'pi.js').read_text(encoding='utf-8').replace('</', '<\\/')).replace('/*RULES*/', json.dumps(rules, ensure_ascii=False, indent=1).replace('</', '<\\/')).replace('/*DATA*/', data).replace('<!--REAL-->', ''.join(real))
 Path(sys.argv[3]).write_text(out, encoding='utf-8')
 print(sys.argv[3], round(len(out) / 1e6, 1), 'MB')
