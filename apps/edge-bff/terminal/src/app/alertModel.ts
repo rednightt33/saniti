@@ -109,13 +109,16 @@ export const GAP_OFF = 'Above By, Below By and Above or Below By read a price ag
 export const GAP_NO_LINE = 'Add a line on the price chart (an SMA, a VWAP, a Flow price line) to measure the price from.';
 /** why a running sum is asked for its moves alone (ERRORS M1769) */
 export const RUNNING_OFF = 'A running total has no fixed height: it is counted from the first candle loaded. Ask how far it moves, or turn on its reference line.';
+/** a Flow output that counts days in a row (Net Buy Streak): the engine measures no move of it (ERRORS M2069) */
+const counts = (s: Source, unit: string | null | undefined): boolean => s.kind === 'flow' && unit === 'days';
+export const COUNT_OFF = 'A count of days goes up by one or starts again: use Crossing or Greater Than with the number of days.';
 export const isPriceField = (s: Source) => s.kind === 'price' && s.field !== 'volume';
 /** The conditions of a line, each with whether it is offered on this series and why not (6A: the reason is shown in the
     tooltip); `lines` whether the price chart has a line Above By and Below By can measure from. */
 export function lineOps(s: Source, unit: string | null | undefined, lines: boolean | string = true): { op: LineOp; label: string; off: string | null }[] {
   const pos = positive(s, unit);
   return LINE_GROUPS.flatMap(g => g.ops).map(o => ({ ...o,
-    off: running(s) && o.op !== 'moving_up' && o.op !== 'moving_down' ? RUNNING_OFF : (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
+    off: running(s) && o.op !== 'moving_up' && o.op !== 'moving_down' ? RUNNING_OFF : counts(s, unit) && MOVE_OPS.includes(o.op) ? COUNT_OFF : (o.op === 'moving_up_pct' || o.op === 'moving_down_pct') && !pos ? 'A percent move has no meaning for a value that can be zero or below.'
       : GAP_OPS.includes(o.op) ? (!isPriceField(s) ? GAP_OFF : typeof lines === 'string' ? lines : !lines ? GAP_NO_LINE : null) : null }));
 }
 

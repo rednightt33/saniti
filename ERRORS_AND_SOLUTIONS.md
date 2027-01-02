@@ -29681,6 +29681,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2070 — The alert engine held the broker data of every stock with a Flow alert all day, though it reads it once a day (found 2027-01-02 when the load of new alerts was measured; the user: "seharusnya ini dihitung hanya sekali sehari"; fixed on the branch, not deployed)
+
+- **Symptom:** none yet (one alert is active). Measured with 100 alerts on 100 stocks of real sizes: 397 MB held by the engine day and night for the band of Institutional vs Retail Net, 564 MB for a figure that reads HAKA/HAKI too; the engine at rest takes 130 MB.
+- **Root cause (verified in the code):** `TerminalHistory` lets go what nobody asked for in 10 minutes (`sweep`), and the loop asks for every alert's stock every 15 seconds to see whether its files changed, so the 10 minutes never passed. What an alert keeps of a reading holds nothing of the rows; the rows were held for nothing.
+- **Class:** data read once and kept for as long as its reader lives, because the question "is there something new?" counts as use. Every alert on broker data that is read once a day: the Flow indicators, FL901-FL905, and now the five Trade Flow ones.
+- **Solution (permanent, in `market.ts` and `loop.ts`):** once the last of a stock's alerts has read the day, its broker rows and HAKA/HAKI are let go (`release`); the dates, the bars and the files' names stay, so the question goes on. They are loaded again only for an alert that has to read: new files, a new alert, a state put back. Not where an alert compares the live price with a broker line: it reads at every price.
+- **Measured after:** 12 MB held, 100 stocks read in 3.0 s, six at a time; the highest moment 384 MB in place of 716.
+- **Covers / does not:** an alert of the price against a broker line still holds its stock's rows (5 to 7 MB on average, 26 MB for BBCA).
+- **Test:** `tests/loop.test.ts` M2070 (twelve days with the data held and let go: the same firings and states, and the loads counted), `tests/market.test.ts` M2070. Tested by its author only.
+- **Lesson:** a cache that frees what is unused must not be kept alive by the check for news.
+
+### M2069 — An alert of the price against Buy VWAP · Anchored was saved and never rang; Above By and Moving on it were refused (found 2027-01-02 by the author, while the load of new alerts was measured; fixed on the branch, not deployed)
+
+- **Symptom:** the window takes "Price Crossing Buy VWAP · Anchored", the list shows it as active, and the engine cannot read it ("anchor: not a parameter of FL18"). The same for Sell VWAP, Implied Cost and their % lines, Anchored, and Broker Inventory's total. "Above By" and "Moving Up" on them, which the window offers, were refused when saved. Against a horizontal line they worked, at 35 to 45 ms for every new price.
+- **Root cause (verified: every condition saved and then read):** the check went through the Backtest's rules of the point-in-time lines (`pit/evaluate.ts`), the reading through the Screener's binding, which knows the same ids under other settings. The test of the window against the engine only checked that a condition is taken, with one condition an output, and read none of these lines.
+- **Class:** two paths for one thing, one that says yes and one that does it. Every point-in-time line (`pit/spec.ts`), also a later one.
+- **Solution (permanent, in the engine):** `src/pit.ts` gives these lines to the shared grammar as a series of its own (as `contract.ts` does), so what is checked and what is read is one binding, every basic condition included. A line is computed once per published data and kept beside it: 0.5 ms a new price in place of 35 to 45. Counted from a day before the stock's data begins, it counts from that data's first day, as the chart. The saved form of an alert did not change; one saved before rings from now on. Files of the Screener and the Backtest untouched.
+- **Also found by the new test:** Moving Up and Down on Net Buy Streak (a count of days) was offered and refused; the window now shows it off with the reason.
+- **Test:** `tests/dialog-contract.test.ts` M2069: every condition the window offers on every Flow line is taken **and** read, and has a value (over 1,400 conditions); it fails on the engine before. Tested by its author only.
+- **Lesson:** a test of "is taken" must go on to "is read": what is accepted and silent is worse than what is refused.
+
 ### M2068 — GitHub's `Backend tests` red on `main` since `7204f39ce`: a test read one file of another service, which now reads the file beside it (found 2027-01-02 when the runs of `c215c8efc` were read; fixed in the test, no service changed)
 
 - **Symptom:** `edge-bff (2/2)`: `tests/test_strategy_added.py::test_the_figures_are_those_the_ai_trader_page_counts`, "attempted relative import with no known parent package", in the runs of `7204f39ce`, `98a468815` and `c215c8efc`. Nothing on the beta was wrong.

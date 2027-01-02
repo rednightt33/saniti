@@ -160,15 +160,19 @@ export class Evaluator {
         report.alerts++;
       }
       const seen = new Set<string>(), list = [...groups.values()], once = new Map<string, Promise<unknown>>();
+      // ERRORS M2070: the broker data of a stock is let go when the last of its groups is read and none compares it with the live price (`mixed`: read at every price)
+      const files = (g: { ticker: string; day: boolean }) => `${g.ticker}|${g.day}`, left = new Map<string, number>();
+      for (const g of list) if (g.flow) left.set(files(g), (left.get(files(g)) ?? 0) + (g.mixed ? Infinity : 1));
+      const done = (g: (typeof list)[number]) => { if (!g.flow) return; const n = left.get(files(g))! - 1; left.set(files(g), n); if (!n) this.src?.release?.(g.ticker, 'D', g.day) };
       let next = 0;
       const lane = async () => {
         while (next < list.length) {
           const g = list[next++];
           report.pairs++;
           let f: Frame | null;
-          try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed, g.day) }
-          catch (e) { report.failed++; this.unread(g.items, e instanceof BlindError ? e.why : 'failed', now(), e as Error); log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
-          if (!f) { this.unread(g.items, 'no_data', now()); continue }
+          try { f = isAsset(g.ticker) ? this.coins ? await this.coins.frame(g.ticker, g.timeframe, g.contract, now(), once) : null : await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed, g.day, g.mixed) }
+          catch (e) { done(g); report.failed++; this.unread(g.items, e instanceof BlindError ? e.why : 'failed', now(), e as Error); log('warn', 'alert_frame_failed', { ticker: g.ticker, timeframe: g.timeframe, error: (e as Error).name, message: (e as Error).message }); continue }
+          if (!f) { done(g); this.unread(g.items, 'no_data', now()); continue }
           for (const [site, a] of g.items) {
             const key = `${site}:${a.alert_id}`;
             seen.add(key);
@@ -177,6 +181,7 @@ export class Evaluator {
               // read again when the bars or the alert changed, or when its state went back before what the reading kept
               // (edge-bff handed an older one: an alert taken out of the feed and put back between two readings)
               if (!k || k.stamp !== f.stamp || k.look !== a.look || before(floorOf(a.state), k.floor)) {
+                if (f.light) f = await buildFrame(g.ticker, g.timeframe, g.flow, this.src, this.live, now(), once, g.mixed, g.day) ?? f;
                 const r = evaluate(a, f, a.state, this.o.limits, k?.look === a.look ? k.e.forming : null);
                 report.read++;
                 k = { stamp: f.stamp, look: a.look, ...r };
@@ -194,6 +199,7 @@ export class Evaluator {
             }
           }
           for (const c of f.built()) releaseCalc(c);
+          done(g);
         }
       };
       await Promise.all(Array.from({ length: Math.max(1, Math.min(this.o.concurrency ?? 4, list.length)) }, lane));

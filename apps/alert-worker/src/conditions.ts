@@ -37,6 +37,7 @@ import { GRAMMAR_DEFAULTS, checkTest, flowRefs, seriesOfRef, trimFlowShare } fro
 import type { GrammarLimits } from '../../backtest-worker/src/grammar.ts';
 import { hasD } from '../../backtest-worker/src/pit/evaluate.ts';
 import { D_SPECS, isD } from '../../backtest-worker/src/pit/spec.ts';
+import { asFlows, asLines } from './pit.ts';
 import { SBY_ID } from '../../edge-bff/screener/src/core/registry.ts';
 import { refOf, refRead } from '../../edge-bff/terminal/src/calc/flow.ts';
 import FLOWS from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
@@ -97,12 +98,11 @@ export function readsBars(x: unknown): boolean {
 }
 /** Whether a checked test reads the ticker's own bars, from the grammar's own account of what each series reads (a
     resolved series' `inputs`: a transform that reads the close itself, as a distance from a line does, counts though it
-    names no price); a test the binding does not take here (a point-in-time Flow version) by its references. */
+    names no price). */
 function testReadsBars(test: unknown, limits: GrammarLimits): boolean {
   if (readsBars(test)) return true;
-  if (hasD(test)) return false;
   try {
-    const b = bindCondition({ id: 'bars', enabled: true, test } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
+    const b = bindCondition({ id: 'bars', enabled: true, test: asLines(test) } as unknown as ConditionDef, 'bars', { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true });
     return b.series.some(r => (r.inputs ?? []).length > 0);
   } catch { return false }
 }
@@ -117,9 +117,8 @@ function asAlert(e: unknown, field: (s: string) => string = s => s): unknown {
   return e;
 }
 
-/** A test as the tests the Screener's validation reads (`tests`) and the way back from their normalized forms (`build`);
-    `rename` per part puts a refusal's field on the alert's own test. */
-interface Parts { tests: unknown[]; renames: ((s: string) => string)[]; build(ns: Test[]): Test }
+/** A test as the tests the Backtest's validation reads; `rename` per part puts a refusal's field on the alert's own test. */
+interface Parts { tests: unknown[]; renames: ((s: string) => string)[] }
 function partsOf(t: unknown, at: string): Parts {
   if (isObj(t) && t.kind === 'channel') {
     if (!CHANNEL_OPS.includes(t.op as ChannelOp)) bad(`${at}.op`, `${at}.op: a channel test's op is one of ${CHANNEL_OPS.join(', ')} (right: "enters"; wrong: "into").`);
@@ -129,43 +128,34 @@ function partsOf(t: unknown, at: string): Parts {
       ? { kind: 'value', metric: t.of, op, value: b.value } : { kind: 'state', lhs: t.of, op, rhs: b };
     const side = (which: 'upper' | 'lower') => (s: string) => s.split(`${at}.lhs`).join(`${at}.of`).split(`${at}.metric`).join(`${at}.of`)
       .split(`${at}.rhs`).join(`${at}.${which}`).split(`${at}.value`).join(`${at}.${which}.value`);
-    const back = (x: Test) => { const y = x as unknown as Record<string, unknown>; return y.kind === 'value' ? { of: y.metric, bound: { value: y.value } } : { of: y.lhs, bound: y.rhs } };
-    return {
-      tests: [part(t.upper, 'gt'), part(t.lower, 'lt')],
-      renames: [side('upper'), side('lower')],
-      build: ([a, b]) => ({ kind: 'channel', of: back(a).of, op: t.op, upper: back(a).bound, lower: back(b).bound }) as unknown as Test,
-    };
+    return { tests: [part(t.upper, 'gt'), part(t.lower, 'lt')], renames: [side('upper'), side('lower')] };
   }
   if (isObj(t) && t.kind === 'event' && isObj(t.signal) && t.signal.op === 'crosses')
-    return { tests: [{ ...t, signal: { ...t.signal, op: 'crosses_above' } }], renames: [s => s],
-      build: ([a]) => ({ ...a, signal: { ...(a as { signal: object }).signal, op: 'crosses' } }) as unknown as Test };
+    return { tests: [{ ...t, signal: { ...t.signal, op: 'crosses_above' } }], renames: [s => s] };
   if (isObj(t) && t.kind === 'window') {
     const inner = partsOf(t.test, `${at}.test`);
-    return { tests: inner.tests.map(x => ({ ...t, test: x })), renames: inner.renames,
-      build: ns => ({ ...ns[0], test: inner.build(ns.map(x => (x as { test: Test }).test)) }) as unknown as Test };
+    return { tests: inner.tests.map(x => ({ ...t, test: x })), renames: inner.renames };
   }
-  return { tests: [t], renames: [s => s], build: ([a]) => a };
+  return { tests: [t], renames: [s => s] };
 }
 
+/** whether a point-in-time Flow line is read through a transform somewhere (a distance from it, how far it moved) */
+const moved = (x: unknown, inside = false): boolean => Array.isArray(x) ? x.some(y => moved(y, inside)) : isObj(x) && (inside && x.kind === 'flow' && isD(x.metric) || Object.values(x).some(y => moved(y, inside || x.kind === 'transform')));
 /** One test checked and normalized (parameters complete), or an AlertError naming its field. */
 export function checkAlertTest(test: unknown, field: string, limits: GrammarLimits = GRAMMAR_DEFAULTS): Test {
   if (!isObj(test)) bad(`${field}.test`, `${field}.test is a test of the shared condition grammar, e.g. {"kind": "state", "lhs": {"kind": "price", "field": "close"}, "op": "gt", "rhs": {"value": 1000}}.`);
   refuseRefs(test, `${field}.test`);
-  if (hasD(test)) {
-    // a point-in-time Flow version: the Backtest's own check of its parameters (pit/), a channel or a cross either way
-    // checked as its parts
-    const parts = partsOf(test, `${field}.test`), ns: Test[] = [];
-    parts.tests.forEach((t, k) => {
-      try { ns.push(checkTest({ test: t }, field, limits)) }
-      catch (e) { throw asAlert(e, parts.renames[k]) }
-    });
-    return offered(parts.build(ns), `${field}.test`);
+  if (hasD(test) && !moved(test)) {
+    // a point-in-time Flow line compared as it is: the Backtest's own refusals first (pit/: its parameters, the two sides'
+    // units), a channel or a cross either way checked as its parts; what it takes is then bound below as it will be read
+    const parts = partsOf(test, `${field}.test`);
+    parts.tests.forEach((t, k) => { try { checkTest({ test: t }, field, limits) } catch (e) { throw asAlert(e, parts.renames[k]) } });
   }
   valueShape(test, `${field}.test`);
   // the grammar's binding: every reference resolved (ids, outputs, parameters complete, the length caps), the sides'
   // units comparable, the channel's and the cross's own rules; its test is the normalized one
   let bound: Test;
-  try { bound = bindCondition({ id: 'check', enabled: true, test } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test }
+  try { bound = asFlows(bindCondition({ id: 'check', enabled: true, test: asLines(test) } as unknown as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }).test as Test) }
   catch (e) { throw asAlert(e) }
   return offered(bound, `${field}.test`);
 }
@@ -236,7 +226,7 @@ export function checkSubject(x: unknown, field: string, limits: GrammarLimits = 
   if (NOT_A_SERIES.has(x.kind)) bad(`${field}.kind`, `${field}: a ${x.kind} reference has no value on every bar, so a drawing cannot be compared with it; use a price field, an indicator or a Flow output.`);
   // a point-in-time Flow version is checked by the Backtest's own check of its parameters (as a side of a state test), before
   // the refusal of the Screener's own entries, which it is not (ERRORS E2-05: a drawing on FL18-FL20, FL44, FL45 was refused)
-  if (x.kind === 'flow' && isD(x.metric)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
+  if (hasD(x)) return (checkAlertTest({ kind: 'state', lhs: x, op: 'gt', rhs: { value: 0 } }, field.replace(/\.subject$/, ''), limits) as unknown as { lhs: Record<string, unknown> }).lhs;
   for (const r of flowRefs(x, field)) {
     const e = typeof r.ref.metric === 'string' ? FLOW_BY_ID[r.ref.metric] as FlowEntry | undefined : undefined, why = notPerBar(e);
     if (why) bad(`${r.field}.metric`, `${r.field}.metric: ${e!.id} has no value on every bar of the stock (${why}); use another Terminal Flow indicator (right: "FL24").`);
@@ -523,7 +513,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     // it themselves on a frame that reads broker data (CalcMeta.carryFlow, flowmetrics.ts TickerFlow.carry), so a
     // transform over a Flow line and the price reads the day's price against the line (check round r2 P-01: carrying the
     // transform's result repeated the day before's distance); here only a Flow series read as it is (a point-in-time one
-    // has its own path, dSeries) is carried, never a transform's result
+    // carries its own, pit.ts) is carried, never a transform's result
     if (r && r.kind === 'flow' && readsFlow(r)) s = carried(s);
     if (r) shared.set(r.key, s);
     return s;
@@ -536,7 +526,7 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
     const bk = `${field}|${limits.capBudgetMs}|${limits.withinMax}|${JSON.stringify(cond.test)}`;
     let b = BOUND.get(bk);
     if (!b) {
-      try { b = bindCondition({ id: field, enabled: true, test: cond.test } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
+      try { b = bindCondition({ id: field, enabled: true, test: asLines(cond.test) } as ConditionDef, field, { capBudgetMs: limits.capBudgetMs, withinMax: limits.withinMax, catalog: METRICS_CATALOG, oneStock: true }) }
       catch (e) { throw asAlert(e) }
       if (BOUND.size >= BOUND_MAX) BOUND.clear();
       BOUND.set(bk, b);
@@ -569,9 +559,9 @@ export function readCondition(c: Calc, cond: AlertCondition, field: string, ctx:
   }
   // a drawing condition: the subject against the drawing's value per bar; the subject resolved as a test's side, so a
   // current-only Flow output (FL34, FL56, FL57) is read as CONTRACT 2.4 says (ERRORS T-03) and a Flow one carried (T-07)
-  let subjectRef: ResolvedSeries | undefined;
-  try { subjectRef = resolveSeries(cond.subject as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
-  const subject = series(cond.subject, subjectRef), keys = dates as string[];
+  let subjectRef: ResolvedSeries | undefined; const given = asLines(cond.subject);
+  try { subjectRef = resolveSeries(given as never, `${field}.subject`, { capBudgetMs: limits.capBudgetMs, catalog: METRICS_CATALOG }) } catch { subjectRef = undefined }
+  const subject = series(given, subjectRef), keys = dates as string[];
   const geo = cond.geometry ? drawingSeries(cond.geometry, keys, cond.drawing.level) : null;
   const signal = new Uint8Array(n), dark = !geo || empty(subject), never = !geo || empty(subject, 300);
   if (!geo) return { signal, value: subject, target: null, dark, never };
