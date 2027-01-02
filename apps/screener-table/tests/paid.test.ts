@@ -101,7 +101,11 @@ test('lots of before a split stand in the shares of now; where that is not decid
   forget(); meta.lot_steps = {}; meta.lots_open = { [T]: [ex] }; (S as any).open1 = undefined; assert.ok(Number.isNaN((await figure(c)).v[names().indexOf(T)])); const short = await figure({ ...c, p: set('FL51', { top: 'Top 3', window: '5 days' }) }); assert.ok(Number.isFinite(short.v[names().indexOf(T)]), 'all of its days are after the split');
   // the table's own figures of it go the same way
   const tabled = { i: 'FL39', p: set('FL39', { who: 'Top 3 buyers', window: '20 days' }), v: -1000 }; const x = await figure(tabled); assert.ok(Number.isNaN(x.v[names().indexOf(T)]) && x.v.filter(Number.isFinite).length === names().length - 1);
-  const a = await ready(S, () => S.screen(S.ask({ conds: [{ id: 'a', ...tabled, f: 'n1', op: 'gt' }], aside: 1 }))); assert.deepEqual(a.aside, [{ t: T, why: 'lots', day: ex }]); assert.ok(!a.rows.some(y => y.t === T)); forget(); meta.held_open = {};
+  const a = await ready(S, () => S.screen(S.ask({ conds: [{ id: 'a', ...tabled, f: 'n1', op: 'gt' }], aside: 1 }))); assert.deepEqual(a.aside, [{ t: T, why: 'lots', day: ex }]); assert.ok(!a.rows.some(y => y.t === T));
+  // the days asked for decide, not the first one somebody bought on: a stock without a deal before the split was left out of the answer in words and stood in the list of the page (PPGL, 2 to 27 November)
+  const each = W.each.bind(W), own = { id: 'a', i: 'FL51', f: 'n1', op: 'gt', v: -1000, p: set('FL51', { top: 'Top 3', window: '20 days' }) }; forget(); W.each = (want, ...x) => each(want.map(w => w.t === T && w.from < ex ? { ...w, from: ex } : w), ...x);
+  try { for (const from of [M.days[M.days.indexOf(ex) - 1], ex]) { const [page, words] = await Promise.all([{}, { aside: 1 }].map(x => ready(S, () => S.screen(S.ask({ conds: [{ ...own, dates: { from, to: M.days.at(-1)! } }], ...x }))))), has = (a: any) => a.rows.some((y: any) => y.t === T); assert.deepEqual([has(page), has(words)], Array(2).fill(from === ex), from); assert.equal(page.match, words.match) } } finally { W.each = each }
+  forget(); meta.held_open = {};
   const rows = { rows: 2, dates: ['2026-01-01', '2026-01-05'], D: [0, 1], BL: [10, 10], SL: [4, 4] } as any; assert.deepEqual([...onBasis(rows, [{ ex: '2026-01-05', factor: 5 }]).BL as any], [50, 10]); assert.equal(onBasis(rows, undefined), rows);
 });
 test('a list of brokers and a number are read as people write them, and told in words', () => {
