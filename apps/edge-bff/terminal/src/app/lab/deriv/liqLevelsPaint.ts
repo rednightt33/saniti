@@ -29,7 +29,7 @@ export class LiqLevelsPaint extends LoadersPaint {
   private span(v: LiqView, step: number, H: number): [number, number] | null { const d = v.price * .01, a = this.y(v.price), b = this.y(v.price + d); if (a === null || b === null || a === b) return null; const per = d / (a - b), lo = v.price + (a - H) * per, hi = v.price + a * per; return [Math.floor(Math.min(lo, hi) / step) - 1, Math.ceil(Math.max(lo, hi) / step) + 1] }
 
   protected under(c: CanvasRenderingContext2D, W: number, H: number) {
-    this.hits = []; const v = this.liq; if (!v) return; const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2; c.save();
+    this.hits = []; const v = this.liq; if (!v) return; const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2; c.save(); c.globalAlpha = Math.max(.05, Math.min(1, (Number(this.inst.style?.opacity ?? 100) || 100) / 100));
     if (v.view === 'zones') this.bands(c, v, W, ts, half); else if (v.view === 'profile') this.bars(c, v, W, H); else this.map(c, v, W, H, ts, half);
     c.restore();
   }

@@ -2995,7 +2995,7 @@ export function initIndicators(ctx: Ctx) {
         extra([checkbox(st.guides.on, v => { st.guides.on = v; refresh(inst) }, 'Reference lines'), document.createTextNode('Reference lines')], t);
       }
       extra([document.createTextNode('Opacity')], sel([100, 75, 50, 25], st.opacity, v => { st.opacity = +v; refresh(inst) }, v => v + '%'));
-      extra([document.createTextNode('Offset (bars)')], numInput({ key:'offset', min:-100, max:100, def:0 }, st, false, true));
+      if(!inst.def.noOffset) extra([document.createTextNode('Offset (bars)')], numInput({ key:'offset', min:-100, max:100, def:0 }, st, false, true));
     }
     function paint() {
       closeCpop();

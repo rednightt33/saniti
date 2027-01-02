@@ -37,7 +37,7 @@ export function liqLevelsDef(r: any, base: any, api: DerivApi, contract: (tf: st
   const shifted = (L: Levels): Levels => { if (!first) return L; if (moved?.of !== L) { const left = new Float64Array(n); left.set(L.left, first); moved = { of:L, L:{ n, left, list:L.list.map(x => ({ ...x, a:x.a + first, b:x.b + first })) } } } return moved!.L };
   const why = (raw: any) => !api.live ? 'Needs live data' : raw?._none ? 'Choose a leverage in the settings' : raw?._state === 'loading' ? 'Loading' : raw?._state === 'failed' ? 'Could not be loaded: trying again' : raw?._state === 'none' ? 'No futures data for this coin' : 'No futures data for these days';
   return {
-    ...base, job:undefined, inputs:LIQ_INPUTS, followsPrice:true, view:true, paint:LiqLevelsPaint, compute, noteOnly:true, noteAlways:true, noteClass:'dv-note',
+    ...base, job:undefined, inputs:LIQ_INPUTS, followsPrice:true, view:true, noOffset:true, paint:LiqLevelsPaint, compute, noteOnly:true, noteAlways:true, noteClass:'dv-note',
     title:(p: any) => `${r.name} (est., ${levsOf(p).join('/') || '—'}${levsOf(p).length ? 'x' : ''}, ${whole(p.days, DAYS)}d)`,
     /* the nearest zone of each side; on a phone its distance alone, which fits on one line */
     note:(_i: number, raw: any) => { const v = raw?._liq as LiqView | undefined; if (!v) return why(raw); const narrow = document.documentElement.classList.contains('ind-narrow');
