@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M1799 (the Indicators tab: a cell writes its figure anew several times a second, and a press that began on what is gone by its end is no click; 4 of 24 presses of 90 ms did nothing, without an error: what is pressed has to be the part that stays, `pointer-events: none` on the figure), M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M2099 (a stock's card drawn whole for each choice in it: to its top and without the focus, on five screens; the card then keeps the place of what was pressed). M1799 (the Indicators tab: a cell writes its figure anew several times a second, and a press that began on what is gone by its end is no click; 4 of 24 presses of 90 ms did nothing, without an error: what is pressed has to be the part that stays, `pointer-events: none` on the figure), M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -842,6 +842,19 @@ names what to measure.
   /* after  */ const heard = await heardOf(redis, key, field, now);          // now - heard > two rhythms: not the present, and it is said
   ```
 - **Examples.** M1899 (two engines read one coin, the living one's candle was taken for both: a state belongs to the source, not to what it is about), M1897 (candles alive, futures figures dead, "Live"), M1902 ("linked" beside messages that never came), M1928 (a price told five minutes after it stood: compare the moment, not the value alone), M1848 (a breakout read two sources and followed one: with the futures figures standing still it never saw the price cross its level; each source of a pane is moved alone), M1836, M1837 (an alert whose data came a day late, or whose firing was only written down, stayed silent for good), M1762 (360 firings on a frozen price), M1767, M1783, M1774, M1779.
+
+### KS-46 Decoration that says nothing: a look that reads as made by an AI
+
+- **Looks like.** A card with a coloured strip along its top or its left that follows the rounded corners; three cards of one width with the same parts in the same places; a grey pill around a plain name; every figure in bold; a footer that fills a gap with what is known already.
+- **Why.** Asked for a card, a model reaches for what most cards on the web have. Each part is harmless; together they look like every other page, and the reader doubts the figures with them.
+- **Detect (measured).** For each coloured line, fill, pill and weight of a new part: take it away and ask what the reader no longer knows. Nothing: it goes. In the sheet: a side of a box with a line of its own (`border-top: 3px`, `inset 0 3px 0`) whose colour a word inside already says.
+- **Code.**
+  ```css
+  /* before */ .card.buyers { box-shadow: inset 0 3px 0 var(--up); }        /* the strip says what the name says */
+  /* after  */ .card.buyers .name { color: var(--green); }                  /* the colour stands on the word, as in the list */
+  ```
+- **Not this class.** A mark that is the only sign of a state (the ink bar of a selected row or tab).
+- **Examples.** M2098 (the figures over the list of Flow recap, mockup v6; the user: "strip hijau dan merahnya terlalu terlihat AI made").
 
 ## Index
 
@@ -1839,6 +1852,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2092 | A chip's menu waited for the way to the service and back at each press, and twice after each choice, though all of it was known before | KS-13 |
 | M2093 | The menu of MACD in rupiah: ten numbers with a unit that is none, six without theirs, two rows or choices of one name; a column of MACD rounded to 0 | KS-21, KS-07 |
 | M2094 | A card began with the last choice of its filter and the AI's menu with the first; candles offered that are always refused; starting numbers that pick nothing out; settings that change nothing | KS-21, KS-23 |
+| M2098 | A card with a coloured strip along its top reads as made by an AI (the user, 2027-01-03) | KS-46 |
+| M2099 | A choice in a stock's card pulled the card to its top (the user, 2027-01-03) | KS-10 |
 
 ### Checker findings with no ERRORS entry
 

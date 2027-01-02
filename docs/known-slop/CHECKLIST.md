@@ -81,6 +81,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-35]** No template code (`{{ticker}}`), internal id (`I63`, `FL34`) or key reaches a text, a field's value or a
   placeholder the person reads: a message is shown in words with example values, a series by its name (the probe's
   `template-code-shown`; an id by reading every label the page derives from a registry, the lab items included).
+- [ ] **[KS-46]** Every coloured line, fill, pill and bold figure of a new part says something the words beside it do not; what only decorates is gone (a strip along a card's edge first), and cards side by side are not
+  copies of one another.
 
 ## 2. Interaction and page state
 

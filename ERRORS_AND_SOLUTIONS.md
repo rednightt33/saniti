@@ -29681,6 +29681,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2099 — A choice in a stock's card pulled the card to its top (found 2027-01-03 by the user in the mockup of Flow recap, v5: "saya langsung di-scroll ke atas"; a mockup alone, nothing of the site; fixed in `2cf6e5d7a`)
+
+- **Symptom:** the days of the trade flow pressed at the foot of the card: they change, and the card stands at its top. What was pressed moved by 52 to 474 px, and the keyboard's focus was gone.
+- **Root cause (verified, measured on five screens):** the card is drawn whole for every choice in it, and a new element starts at scroll 0 without the focus. So it was for every choice, not the one reported alone: the days, 1M 3M 6M, the start day, and the days over the list.
+- **Solution (permanent, for the build too):** one function (`verification/flow_recap/src/card.js` `keep`) draws it and puts back the scroll, the place of what was pressed and the focus; the card gets no shorter while the same stock is open. Measured after: 0 px everywhere (`check.mjs`).
+- **General class:** KS-10. Any panel of EDGE that is drawn again whole with `innerHTML`; not one that changes its parts in place.
+
+### M2098 — A card with a coloured strip along its top reads as made by an AI (found 2027-01-03 by the user in the mockup of Flow recap, v6: "strip hijau dan merahnya terlalu terlihat AI made"; a mockup alone, nothing of the site; three ways without it in `mockup_v7.html`)
+
+- **Root cause:** the strip only decorated: the side's name under it already said buyers or sellers. Beside it stood what goes with it: three cards of one width with the same parts, a grey pill around every name, every figure in bold, a line that filled a gap ("Of 57 stocks").
+- **Solution:** a colour stands on the word or the figure it is about, as in the list below; no pill around a plain name; two weights; a part without anything to say is left out or says something (the unusual ones by side).
+- **General class:** KS-46.
+
 ### M2096 — A test of the page's first reads was red on GitHub from the second install of 2 January on, and nobody had read it (found 2027-01-02 by the agent, reading the runs at the end of the work; a test alone, nothing of the site)
 
 - **Symptom:** "Backend tests" red on `4c4b09c7b`, `90e0c858c` and the commits between: `tests/test_first_reads.py` `test_every_page_reads_through_the_door_the_shell_can_send_ahead`.
