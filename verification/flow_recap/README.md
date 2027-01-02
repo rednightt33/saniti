@@ -9,15 +9,18 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 | `mockup_v2.html` | after the user's words on v1: the Terminal by B alone, for shares alone; a chosen box without a line, in the soft shadow; five more ways to show the state (`src/looks.js`), each on every screen |
 | `mockup_v3.html` | the one agreed for the money flow: the fourth way, two words (the user: "4") |
 | `mockup_v4.html` | **with Trade flow** (the user, 2027-01-03: "Boleh sekalian nggak buat bagian untuk trade flow? [...] Kita buat separate page dan taruh di flow recap juga kotak merah"): a part of its own under the brokers in the Terminal's panel, and a page of its own of all stocks. "sudah OK basically" |
-| `mockup_v5.html` | **after "hanya untuk KPI cards di rapihkan lagi, overall design juga di polish"** (the user, 2027-01-03, with the skills ui-ux-pro-max and setup-ui-ux-skills): the boxes in two sides, one scale of type, one height of controls. Waits for the user's word; then the build is held against it |
+| `mockup_v5.html` | **after "hanya untuk KPI cards di rapihkan lagi, overall design juga di polish"** (the user, 2027-01-03, with the skills ui-ux-pro-max and setup-ui-ux-skills): the boxes in two sides, one scale of type, one height of controls |
+| `mockup_v6.html` | **ten ways to show the figures over the list** (the user, 2027-01-03: "Minta opsi deh, 10 opsi untuk display KPI card-nya. Bebas desainnya tidak perlu pakai desain edge"): a gallery, and each in its page; a choice in the card leaves the card where it is. Waits for the user's choice; then the build is held against it |
 | `src/gen.js` | 64 stocks, 14 brokers, 300 days, all made up from a seed, and the rules: the six states of the money flow (`phase`) and the three answers since a day (`recap`). One file for every screen |
 | `src/rules.ts` | the Terminal's own functions of Trade Flow · Net Ratio, bundled by `build.mjs`: the mockup works nothing of it out by a rule of its own |
 | `src/page.js`, `page.html`, `trade.html` | the two pages of all stocks, one code |
+| `src/kpi.js`, `kpi.css` | the figures over the list in eleven ways (0: version 5's), from one set of counts |
+| `src/opsi.js`, `opsi.css` | the gallery of the ten |
 | `src/card.js`, `card.css` | the card. `{...}` in its texts is a place the program fills: figures and broker names are never written by the AI |
 | `src/freeze.mjs`, `src/ai.mjs` | the real Terminal and the real AI Screener opened offline on these stocks and written down as HTML |
 | `src/check.mjs` | the mockup used as a person would; its figures counted again from the trades, another way |
 
-Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v5.html && node src/check.mjs mockup_v5.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
+Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v6.html && node src/check.mjs mockup_v6.html W` (`check.mjs ... W kpi` and `... W rest`: its two parts side by side) (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
 
 ## The rules, and what they give on the real trades (160 broker days to 2026-12-23)
 
@@ -45,6 +48,13 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 - The words of a row stand on one line; a box under the pointer stands out less than a chosen one; the months' letters are whole.
 - The two skills were read against EDGE's own design system, which wins where they differ (their floor of 12 px for small text, 14 px for a table's cells). No profile file (`.ux-profile.md`) was written: EDGE's rules stand in `.claude/skills/edge-design-system`.
 
+## What v6 changes of v5
+
+- **A choice in the card pulled it to its top** (the user, 2027-01-03, of the trade flow's days: "saya langsung di-scroll ke atas"). Cause, measured: the card is drawn whole for every choice, and a new card starts at its top, without the keyboard's focus; so it was for every choice in it (the days of the trade flow, 1M 3M 6M, the start day), on both pages and on a phone: what was pressed moved by 52 to 474 px.
+  Now one function (`card.js` `keep`) draws it again and puts back what was scrolled to, the place of what was pressed and the focus; the card gets no shorter while the same stock is open. What is pressed moves by 0 px on every screen. **The build is to keep this rule for any panel that is drawn again whole**, and `check.mjs` measures it.
+- Its foot no longer stays empty once it is scrolled; the mark "AI" stands behind words the AI wrote, no longer behind the program's own for another start.
+- **Ten ways** for the figures over the list: 1 one bar pulled by two sides (proposed), 2 a sentence, 3 a heatmap, 4 a square a stock, 5 the last 60 days, 6 columns up and down, 7 blocks of colour, 8 tabs, 9 a board, 10 the names first. Each says the same counts, narrows the list, shows what is chosen, and fits 1440, 1152 and 390.
+
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2027-01-03 by the author
 
 | Line | Result |
@@ -59,3 +69,5 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 | v4: the probe on both pages at 1536, 1440, 1366, 1280, 1152, 390, 360 and dark, the Terminal's card, the special cases | 0 failing |
 | v5: `check.mjs`, 74 checks: all of v4's, the two sides, equal lines in a row, one height of controls, the card no longer than the list | pass |
 | v5: the probe as for v4 | 0 failing |
+| v6: `check.mjs`, 93 checks: all of v5's; each of the ten on both pages and a phone; a choice leaves the card where it is, five screens | pass |
+| v6: the probe on the pages, the gallery at 1440, 1152, 390, 360 and dark, the Terminal's card | 0 failing |
