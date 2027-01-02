@@ -285,7 +285,7 @@ const CSS = `.gate{--bg:#fafafa;--surface:#ffffff;--surface-2:#f7f7f7;--hover:#f
 .gate .g-o{--px:18px}
 .gate .g-o h1{font-size:23px;line-height:30px;margin:12px 0 6px}
 .gate .g-o .g-acts{margin-top:18px}
-.gate .g-c3,.gate .g-plans{grid-template-columns:minmax(0, 1fr)}
+.gate .g-c3{grid-template-columns:minmax(0, 1fr)}
 .gate .g-o .g-foot .g-acts{margin:0}
 .gate .g-peek{left:0;top:34px}
 .gate .g-top0{padding:22px 18px 18px}
@@ -343,7 +343,7 @@ const CSS = `.gate{--bg:#fafafa;--surface:#ffffff;--surface-2:#f7f7f7;--hover:#f
 .gate .g-wrap{padding:22px 16px 40px}
 .gate .g-plan{border-left:0;border-top:1px solid var(--border);padding:16px}
 .gate .g-per0{padding:16px;gap:8px}
-.gate .g-plans{border-bottom:0}
+.gate .g-plans{grid-template-columns:minmax(0, 1fr);border-bottom:0}
 .gate .g-plan .g-for{min-height:0}
 .gate .g-cmp th,.gate .g-cmp td{padding:0 10px}
 .gate .g-cmp col.g-a{width:38%}

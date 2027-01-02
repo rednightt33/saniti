@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2027-01-03 — EXEC-AI-TRADER, the tool says which candle a condition beside the setup reads when several fit; `ai-gateway` `0636770c` on `81769f033`
+
+- **Why:** a rule "first this, then that" is true when it holds beside any one of the candles that fit the earlier step; the field's description said "the candle of the step just before" and no more, so a test of an AI's own counted otherwise (its handoff of 2 Jan, 18:55 UTC). The owner's word of 2027-01-02, 19:2x UTC, on the proposal of one sentence. The judge, the counts and every launched rule are as they were.
+- **`ai-gateway` `0636770c`** (it was `efa0317e`), CLI upload of `81769f033`, 19:34 UTC SUCCESS, `/health` ok, no AI at work and between two closes of 15 minutes. Before it 148, 85 and 84 tests. **Seen after:** the service answers `read_account`; the sentence stands in the form of `Steps` of that commit. Not seen yet: an AI that uses it.
+- **Way back:** `efa0317e`. **Not touched:** every other service, the database, any variable.
+
 ## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1179, ERRORS M2096: the views of Stats on one line on a phone, on the Strategy Monitor of the beta; `edge-bff` `96a25ccd` on `3ad8ed1a7`
 
 - **The user's go:** "Pasang & resmikan", to "Boleh saya pasang perbaikan HP ke beta dan meresmikan dokumen onboarding ini?".

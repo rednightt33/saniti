@@ -32671,6 +32671,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - [x] Grafik Return hanya menggambar AI yang aktif; yang dijeda tetap bila posisinya masih terbuka, bila dipilih, atau bila semuanya dijeda. Leaderboard tetap memuat semua (rencana disetujui user 2 Jan); beta `644072a80`
 - [x] Claude 9 dimatikan 2 Jan pukul 22:04 WIB: dijeda di EDGE dan jadwalnya mati (rencana yang sama), tanpa posisi terbuka; "Pantulan funding" di Setups tetap berjalan
 - [x] Claude 3 dimatikan 3 Jan pukul 02:06 WIB (user: "matikan claude 3"): dijeda di EDGE dan jadwalnya mati, tanpa posisi terbuka. Yang aktif: Claude 2 dan 8
+- [x] Petunjuk alat: syarat yang dibandingkan dengan candle awal benar bila cocok dengan salah satu candle awal, bukan hanya yang terbaru (disetujui user 3 Jan); `ai-gateway` `0636770c` (dev). Belum dilihat: AI yang memakainya
 - [ ] Diukur, belum diputuskan user: tiga strategi yang berjalan tidak memenuhi syarat bila dihitung satu posisi (`short_crush_habis` RAY 68%, `short_menutup_lanjut_4h` BTC 65%, `pantulan4h_funding_negatif` HYPE 63%); bertumpuk ketiganya memenuhi
 - [ ] Ditunda user ("risk management ini kita put pending dulu"): batas total risiko 15% per AI, posisi minimal 0,5x, tiga metrik risiko
 

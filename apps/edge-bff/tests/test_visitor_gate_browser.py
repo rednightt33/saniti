@@ -145,6 +145,13 @@ def test_the_free_plans_box_leads_to_the_plans_and_back(live, chromium):  # noqa
     table = page.locator('.gate .g-cmp')
     assert table.locator('td').count() == 1 and table.locator('td').inner_text() == 'Coming soon'
     assert page.locator('.gate .g-plan .g-primary:disabled').count() == 2 and page.locator('.gate .g-plan .g-primary').count() == 2
+    # each page by its name in the rail, never by its id; on a phone the plans stand under one another, every word whole
+    names = table.locator('tbody th').all_inner_texts()
+    assert 'Corporate Actions' in names and not [x for x in names if re.fullmatch(r'[a-z0-9_]+', x)], names
+    page.set_viewport_size({'width': 360, 'height': 740})
+    cut = page.evaluate('''() => [...document.querySelectorAll('.gate .g-plan, .gate .g-plan :is(h2, p, .g-pr, .g-btn)')].filter(e => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || r.right > innerWidth }).map(e => e.innerText)''')
+    lefts = page.evaluate("() => new Set([...document.querySelectorAll('.gate .g-plan')].map(e => Math.round(e.getBoundingClientRect().left))).size")
+    assert not cut and lefts == 1, (cut, lefts)
     page.locator('.gate [data-act=close]').last.click()
     page.wait_for_function("() => location.pathname === '/terminal' && !document.querySelector('.gate')")
 
