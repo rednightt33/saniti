@@ -6,6 +6,7 @@ looked at by verification/terminal_api/terminal_look/chat_check.mjs, on the buil
 - the letters are of few sizes, no table is cut at any width the panel has, and a question under way can be stopped.
 Needs Playwright with EDGE_TEST_CHROMIUM and the built page."""
 import json
+import os
 import re
 
 import pytest
@@ -814,3 +815,25 @@ def test_a_row_opens_in_the_panel_and_what_is_gone_back_from_leaves_the_chart(ch
     assert left()[chat0] == was[chat0] and left()[BRANCH] == {'support AAXX#0': 'o'}, 'how the drawings of the conversation it is from were left stays as it was (ERRORS M2012)'
     ask(f, 'support ABXX')
     assert SENT[-1]['chat'] == BRANCH and len(SENT[-1]['turns']) == 2
+
+
+@pytest.mark.parametrize('width', [260, 315, 520])
+def test_the_plus_and_its_window_keep_to_the_panel(chat, width):
+    """EXEC UD1175 A in the chat beside a chart: the "+" stands in the row of the chips at their height, its window and the menu of what is added keep to the panel at every width it has, and no model is asked."""
+    p, f = chat
+    p.evaluate("w => { document.querySelector('#f').style.width = w + 'px' }", width)
+    ask(f, 'RSI di bawah 40')
+    asked = len(SENT)
+    plus = f.locator('.an .un .ed-a').last
+    size = plus.evaluate("e => [e.getBoundingClientRect().height, [...document.querySelectorAll('.an .uc.ed')].at(-1).getBoundingClientRect().height]")
+    assert abs(size[0] - size[1]) <= 1 or size[1] > 30, size
+    inside = "e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && e.scrollWidth <= e.clientWidth }"
+    plus.click()
+    f.locator('.ed-m .ed-l button').first.wait_for()
+    assert f.locator('.ed-m').evaluate(inside)
+    f.locator('.ed-l button', has_text='Gap to loaders line').click() if f.locator('.ed-l button', has_text='Gap to loaders line').count() else (f.locator('.ed-s').fill('loaders'), f.locator('.ed-l button', has_text='Gap to loaders line').click())
+    f.locator('.ed-m h4').wait_for()
+    assert f.locator('.ed-m').evaluate(inside) and f.locator('.ed-r').count() == 4 and len(SENT) == asked
+    assert f.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
+    if os.environ.get('EDGE_PICTURES'):
+        p.screenshot(path=f"{os.environ['EDGE_PICTURES']}/panel{width}.png")

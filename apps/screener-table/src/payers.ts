@@ -103,6 +103,8 @@ export function formulaOf(i: { id: string; p: readonly unknown[] }, c: Of): { pa
 /** a filter the program itself puts beside the stocks (besideLine): the model is not told of it */
 export const isBeside = (f: object): boolean => 'beside' in f;
 /** The condition such a column stands beside: of the same indicator and the same settings. It is a part of that condition: told with it, changed with it and taken off with it (ERRORS M2042) */
+/** what such a column may stand beside: the conditions, and a figure of the same indicator that is only shown */
+export const ownersOf = <C extends { i: string; f: string }>(a: { conds: readonly C[]; cols?: readonly object[] }, f: (c: C) => object | undefined): C[] => [...a.conds, ...(a.cols ?? []).filter((c): c is C => !('own' in c) && !isBeside(f(c as C) ?? {}))];
 export function besideOf<C extends { i: string; p: Record<string, number>; br?: string; x?: Record<string, number>; dates?: unknown }>(col: object, conds: readonly C[], f: object | undefined): C | undefined {
   const own = (c: C) => JSON.stringify([Object.entries(c.p).sort(), c.br ?? '', Object.entries(c.x ?? {}).sort(), c.dates ?? null]), x = col as C; return f && isBeside(f) ? conds.find(c => c.i === x.i && own(c) === own(x)) : undefined;
 }

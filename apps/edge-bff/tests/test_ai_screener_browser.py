@@ -200,7 +200,7 @@ RSI14, NET5 = {'i': 'I13', 'f': 'n1', 'p': {'period': 2}}, {'i': 'fnet', 'f': 'n
 MENU = {'groups': [{'g': 'Price & volume', 'xs': [{'t': 'Change over 5 days', 'c': {'own': 'd5'}}, {'t': 'Volume against its usual', 'c': {'own': 'vol'}}]}, {'g': 'Technical', 'xs': [{'t': 'RSI 14', 'w': 'Under 30 is often called oversold', 'c': RSI14}]},
                    {'g': 'Foreign & brokers', 'xs': [{'t': 'Foreign net buying, 5 days', 'c': NET5}]}, {'g': 'Company', 'xs': [{'t': 'Sector', 'c': {'own': 'sector'}}, {'t': 'Market capitalisation', 'c': {'own': 'cap'}}]}],
         'more': [{'n': f'Indicator number {k}', 's': '', 'y': ['stochastic'] if k == 7 else [], 'sub': 'Momentum', 'c': {'i': f'X{k}', 'f': 'n1', 'p': {}}} for k in range(40)]}
-TOLD = {'I13': ('RSI 14', 'RSI 14', '', ''), 'fnet': ('Foreign net buying, 5 days', 'Foreign net', '5 days', 'Rp B'), 'cap': ('Market capitalisation', 'Market cap', '', ''), 'sector': ('Sector', 'Sector', '', ''), 'X7': ('Indicator number 7', 'Number 7', '', '')}
+TOLD = {'FL51': ('Gap to loaders line (Top 5, 20 days)', 'Gap to loaders line', '20 days', '%'), 'I13': ('RSI 14', 'RSI 14', '', ''), 'fnet': ('Foreign net buying, 5 days', 'Foreign net', '5 days', 'Rp B'), 'cap': ('Market capitalisation', 'Market cap', '', ''), 'sector': ('Sector', 'Sector', '', ''), 'X7': ('Indicator number 7', 'Number 7', '', '')}
 
 
 CUTS, BRANCH, PER_WEEK = [], 'ais_' + 'b' * 32, 'volume per minggu'
@@ -237,6 +237,11 @@ def changed(b):
         ask['cols'] = [x for x in cols if x['id'] != c['v']]
     if c.get('set') == 'v':
         next(x for x in conds if x['id'] == c['v'])['v'] = c['to']
+    if c.get('add') and c['k'] == 'fig':                       # the "+" (UD1175)
+        ask['conds'] = [*conds, {**conds[0], 'id': 'c9', 'i': c['v'], 'v': 30}]
+    if c.get('set') == 'use':
+        mine = next(x for x in conds if x['id'] == c['v'])
+        ask['conds'], ask['cols'] = [x for x in conds if x is not mine], [*cols, {'id': 'k1', 'i': mine['i'], 'f': mine['f'], 'p': mine['p']}]
     done = with_columns(ask) if 'cols' in ask else {k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')}
     done = {**done, 'ask': {**ask, **({'cols': done['ask']['cols']} if done['ask'].get('cols') else {})}, 'words': {**done['words'], 'conds': [{**w, 'text': f"RSI 14 below {x['v']}"} for x in ask['conds'] for w in done['words']['conds'][:1] if w.update(id=x['id']) is None]}}
     first = b['first']['ask']
@@ -244,6 +249,11 @@ def changed(b):
     return {**done, 'kind': 'screen', 'hand': hand}
 
 
+NAMED = [['stock', 'AAXX', 'PT Bank Satu Tbk'], ['stock', 'ABXX', 'PT Tambang Dua Tbk'], ['sector', 'Energy', 'Sector'], ['sector', 'Financials', 'Sector'], ['index', 'LQ45', 'Index'], ['broker', 'AK', 'UBS Sekuritas Indonesia'], ['broker', 'BK', 'J.P. Morgan Sekuritas']]
+ADDS = {'often': ['I13', 'fnet'], 'all': [{'i': 'I13', 'n': 'RSI', 's': 'RSI', 'y': ['oversold'], 'sub': 'Momentum'}, {'i': 'fnet', 'n': 'Foreign net buying', 's': 'Foreign net', 'y': ['asing'], 'sub': 'Net buying'}, {'i': 'FL51', 'n': 'Gap to loaders line', 's': 'Gap to loaders', 'y': ['loaders'], 'sub': 'Broker cost'}]}
+PAID = [{'k': 'use', 't': 'Use as', 'xs': [{'t': 'Filter', 'to': 'cond', 'on': 1}, {'t': 'Only show', 'to': 'col'}], 'now': 'filter'}, {'k': 'v', 't': 'Price', 'xs': [{'t': 'Below', 'to': 0}, {'t': 'Up to', 'to': 2, 'on': 1}], 'any': {'v': 2, 'u': '% above'}, 'now': 'below 2%'},
+        {'k': 'p.brokers', 't': 'Brokers', 'xs': [*({'t': t, 'to': k, **({} if k else {'on': 1})} for k, t in enumerate(('All', 'Institutions', 'Individual', 'Institutions + Individual', 'Mixed', 'Niche'))), {'t': 'Choose brokers…', 'to': '', 'pick': 1}], 'now': 'all brokers'},
+        {'k': 'p.window', 't': 'Period', 'xs': [{'t': f'{n}d', 'to': k, **({'on': 1} if n == 20 else {})} for k, n in enumerate((5, 10, 20, 40))], 'dates': {'from': '2026-11-26', 'to': '2026-12-23', 'first': '2025-01-02', 'last': '2026-12-23'}, 'now': '20 days'}]
 PARTS = {'title': 'RSI', 'rows': [{'k': 'op', 't': 'Side', 'xs': [{'t': 'Above', 'to': 'gt'}, {'t': 'Below', 'to': 'lt', 'on': 1}], 'now': 'below'}, {'k': 'v', 't': 'Value', 'xs': [], 'any': {'v': 40}, 'now': '40'},
                                   {'k': 'p.period', 't': 'Length', 'xs': [{'t': str(n), 'to': k, **({'on': 1} if n == 14 else {})} for k, n in enumerate((7, 9, 14, 21, 28))], 'any': {'v': None}, 'now': 'length 14'},
                                   {'k': 'tf', 't': 'Candle', 'xs': [{'t': t, 'to': t, **({'on': 1} if t == '1D' else {})} for t in ('15m', '1h', '4h', '1D', '1W', '1M')], 'now': '1D'}]}
@@ -270,6 +280,8 @@ def serve(route):
         if path.endswith('/parts'):
             b = json.loads(req.post_data)
             v = next((x['v'] for x in b['ask'].get('conds') or [] if x['id'] == b['part']['v']), 40)
+            if b['part']['v'] == 'c9':
+                return route.fulfill(json={'title': 'Gap to loaders line', 'rows': PAID})
             return route.fulfill(json={**PARTS, 'rows': [{**r, **({'any': {'v': v}} if r['k'] == 'v' else {})} for r in PARTS['rows']]})
         if path.endswith('/change'):
             SCREENS.append(json.loads(req.post_data))
@@ -290,7 +302,7 @@ def serve(route):
                 return route.fulfill(json=with_columns(SCREENS[-1]))
             return route.fulfill(json={k: v for k, v in answer('x').items() if k in ('ask', 'words', 'dates', 'answer')})
         if path.endswith('/columns'):
-            return route.fulfill(json=MENU)
+            return route.fulfill(json={**MENU, 'adds': ADDS})
         if path.endswith('/patterns'):
             ASKED.append([v for _, v in parse_qsl(urlsplit(route.request.url).query)])
             return route.fulfill(json=[CHART] * len(ASKED[-1]))
@@ -298,7 +310,7 @@ def serve(route):
             return route.fulfill(body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="teal"/></svg>', headers={'content-type': 'image/svg+xml'})
         if path.endswith('/session'):
             return route.fulfill(json={'csrf': 'x', 'authenticated': True})
-        return route.fulfill(json=[] if path.endswith('/names') else {})
+        return route.fulfill(json=NAMED if path.endswith('/names') else {})
     f = STATIC / path.lstrip('/')
     f = f / 'index.html' if path.endswith('/') else f
     return route.fulfill(body=f.read_bytes(), headers={'content-type': mimetypes.guess_type(f.name)[0] or 'application/octet-stream', **POLICY}) if f.is_file() else route.fulfill(status=404)
@@ -1128,6 +1140,70 @@ def test_a_part_of_any_answer_is_changed_or_taken_off_without_the_model(page):
     page.mouse.click(3, 3)
     assert page.locator('.ed-m').count() == 0
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth && new Set([...document.querySelectorAll('.uc.ed')].map(x => x.offsetHeight)).size === 1")
+
+
+def test_something_is_added_by_hand_with_the_plus(page):
+    """EXEC UD1175 A (the user 2027-01-02: "bisa saya tamnahkan scr mandiri? / mis. di ss ada tombol buttoj plus"; the pictures "Sesuai, bangun"): the "+" at the end of the chips opens a window of every indicator, stock, sector and index; what is taken is worked out at once with no model, the menu of a new
+    figure opens by itself, "Only show" makes it a column and the menu goes on with it; two days and brokers by their codes are chosen in the same menu."""
+    ask(page, 'RSI di bawah 40')
+    card, asked = page.locator('.an').first, len(SENT)
+    SCREENS.clear()
+    plus = card.locator('.un .ed-a')
+    look = plus.evaluate("e => { const c = [...e.parentElement.querySelectorAll('.uc.ed')].at(-1), a = e.getBoundingClientRect(), b = c.getBoundingClientRect(); return { last: e === e.parentElement.lastElementChild || e.nextElementSibling?.matches('button,a,span'), high: Math.round(a.height - 28), mid: a.top > b.bottom ? 0 : Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) } }")
+    assert look['last'] and look['high'] == 0 and look['mid'] <= .5, look
+    plus.click()
+    win = page.locator('.ed-m')
+    page.locator('.ed-m .ed-s').wait_for()
+    assert win.inner_text().split('\n') == ['Often used', 'RSI', 'Momentum', 'Foreign net buying', 'Net buying', 'Market', 'Stocks', 'Sector', 'Index', 'Updates instantly. No AI, no cost.'] and win.locator('.ed-s').get_attribute('placeholder') == 'Search 3 indicators, stocks, sectors' and plus.get_attribute('aria-expanded') == 'true'
+    box, view = win.bounding_box(), page.viewport_size
+    assert 0 <= box['x'] and box['x'] + box['width'] <= view['width'] and box['y'] >= 0 and box['y'] + box['height'] <= view['height'], box
+    # Escape closes it and gives the "+" the focus back; a press on the "+" again closes it too
+    page.keyboard.press('Escape')
+    assert win.count() == 0 and page.evaluate("() => document.activeElement.dataset.a") == 'add'
+    plus.click()
+    page.locator('.ed-m .ed-s').wait_for()
+    plus.click()
+    assert win.count() == 0
+    # a word it is found by, Enter: worked out, and the menu of what is new stands open
+    plus.click()
+    page.locator('.ed-m .ed-s').fill('loaders')
+    page.locator('.ed-l button', has_text='Gap to loaders line').wait_for()
+    page.keyboard.press('Enter')
+    page.locator('.ed-m h4').wait_for()
+    assert SCREENS[-1]['change'] == {'k': 'fig', 'v': 'FL51', 'add': 1} and card.locator('.uc.op [data-p="cond"]').get_attribute('data-v') == 'c9'
+    rows = win.locator('.ed-r').evaluate_all("es => es.map(e => e.innerText.replace(/\\n/g, ' '))")
+    assert rows == ['Use as Filter Only show', 'Price Below Up to above', 'Brokers All Institutions Individual Institutions + Individual Mixed Niche Choose brokers…', 'Period 5d 10d 20d 40d 26 Nov to 23 Dec'], rows
+    assert win.locator('input[data-r="1"]').input_value() == '2%' and win.evaluate('e => e.scrollWidth - e.clientWidth') == 0
+    # two days: the earlier one first however they are chosen, and a day outside the data changes nothing
+    day = "(e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })) }"
+    win.locator('input[data-d="from"]').evaluate(day, '2026-11-02')
+    page.wait_for_function("() => !document.querySelector('.ed-w')")
+    assert SCREENS[-1]['change'] == {'k': 'cond', 'v': 'c9', 'set': 'dates', 'to': {'from': '2026-11-02', 'to': '2026-12-23'}}
+    n = len(SCREENS)
+    win.locator('input[data-d="from"]').evaluate(day, '2024-01-02')
+    assert len(SCREENS) == n and win.locator('input[data-d="from"]').input_value() == '2026-11-26'
+    # brokers by their codes: the shared window, whose choice is worked out, and the menu stands open again; none chosen counts all of them
+    win.locator('button', has_text='Choose brokers').click()
+    pick = page.locator('.bpk')
+    pick.wait_for()
+    assert win.count() == 0
+    pick.locator('.bpk-r', has_text='UBS').first.locator('button', has_text='Foreign').click()
+    pick.locator('button', has_text='Apply').click()
+    page.locator('.ed-m h4').wait_for()
+    assert SCREENS[-1]['change'] == {'k': 'cond', 'v': 'c9', 'set': 'br', 'to': 'AK:F'}, SCREENS[-1]['change']
+    # only shown from now on: the same menu, of the column
+    win.locator('button', has_text='Only show').click()
+    page.wait_for_function("() => !document.querySelector('.ed-w') && document.querySelector('.uc.op [data-p=\"col\"]')")
+    assert SCREENS[-1]['change'] == {'k': 'cond', 'v': 'c9', 'set': 'use', 'to': 'col'} and win.count() == 1
+    page.keyboard.press('Escape')
+    # a list by its name, in two presses
+    card.locator('.un .ed-a').click()
+    page.locator('.ed-l button', has_text='Sector').click()
+    assert win.locator('.ed-l button').all_inner_texts() and win.locator('.ed-k').inner_text() == 'Sector'
+    win.locator('.ed-l button', has_text='Energy').click()
+    page.wait_for_function("() => !document.querySelector('.ed-m')")
+    assert SCREENS[-1]['change'] == {'k': 'sec', 'v': 'Energy', 'add': 1} and len(SENT) == asked, 'no model was asked'
+    assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_columns_are_added_beside_the_same_stocks(page):

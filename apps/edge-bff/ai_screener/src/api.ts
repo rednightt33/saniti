@@ -84,7 +84,9 @@ export interface MeantItem { i: string; /** its name, and what it reads in a wor
 export interface Act { id: string; en: string; ask?: Ask; term?: Meant; tells?: string; /** the other days of the stock that were like these */ alike?: AlikeAsk & { t: string } }
 /** a part of an answer changed by hand, and what may stand in its place (apps/screener-table/src/parts.ts) */
 export interface Change { k: string; v?: string; set?: string; to?: unknown; end?: unknown; off?: 1; add?: 1; c?: Cond; logic?: string; need?: number }
-export interface Menu { title: string; rows: { k: string; t: string; xs: { t: string; to: string | number | null; on?: 1 }[]; any?: { v: number | null; u?: string }; end?: { v: number | null }; now: string }[]; which?: { k: string; v: string; t: string; name?: string; not?: 1 }[] }
+/** what the window of the "+" is made of (apps/screener-table src/parts.ts) */
+export interface Adds { often: string[]; all: { i: string; n: string; s: string; y: string[]; sub: string }[] }
+export interface Menu { title: string; rows: { k: string; t: string; xs: { t: string; to: string | number | null; on?: 1; /** brokers by their codes are chosen first */ pick?: 1 }[]; any?: { v: number | null; u?: string }; end?: { v: number | null }; /** the two days it is over, those asked for where `on`, and the first and last there are */ dates?: { from: string; to: string; on?: 1; first: string; last: string }; /** the brokers named now */ br?: string; now: string }[]; which?: { k: string; v: string; t: string; name?: string; not?: 1 }[] }
 export interface Hand { t: string; of?: string }
 /** an answer as it is asked for: of each kind its own parts */
 export interface Version { ask: Ask; table?: Tabled['table']; measure?: MeasureAsk }

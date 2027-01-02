@@ -4,6 +4,7 @@ import { apart } from '../../shared/load-apart.ts';
 import type * as Cards from './cards.ts';
 import type * as Tips from './pat-tip.ts';
 import type * as Panes from './panes.ts';
+import type * as Add from './add.ts';
 import type * as Parts from './parts.ts';
 import type * as Press from './press.ts';
 import type * as Beside from './beside-chart.ts';
@@ -12,7 +13,7 @@ import type * as Measure from './measure-card.ts';
 import type * as Phone from './phone.ts';
 import type * as Talk from './talk.ts';
 import type * as WholeList from './whole.ts';
-declare const __PARTS__: string, __MEASURE__: string, __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string, __PHONE__: string, __TALK__: string, __WHOLE__: string;
+declare const __ADD__: string, __PARTS__: string, __MEASURE__: string, __BESIDE__: string, __DAYS__: string, __CARDS__: string, __TIPS__: string, __PANES__: string, __PRESS__: string, __PHONE__: string, __TALK__: string, __WHOLE__: string;
 export const { now: cards, load: loadCards } = apart<typeof Cards>(() => __CARDS__, 'aiCards');
 /** the chart of one stock with its indicators (panes.ts) */
 export const { now: panes, load: loadPanes } = apart<typeof Panes>(() => __PANES__, 'aiPanes');
@@ -20,6 +21,8 @@ export const { now: panes, load: loadPanes } = apart<typeof Panes>(() => __PANES
 export const { now: press, load: loadPress } = apart<typeof Press>(() => __PRESS__, 'aiPress');
 /** the menu of a chip (parts.ts) */
 export const { load: loadParts } = apart<typeof Parts>(() => __PARTS__, 'aiParts');
+/** the window of the "+" beside the chips, and of brokers by their codes (add.ts) */
+export const { load: loadAdd } = apart<typeof Add>(() => __ADD__, 'aiAdd');
 /** the calculator's answers (measure-card.ts) */
 export const { now: measures, load: loadMeasure } = apart<typeof Measure>(() => __MEASURE__, 'aiMeasure');
 /** the page beside a chart of the Terminal, and the days of that chart read by the service's formulas (UD1034) */
