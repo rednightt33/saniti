@@ -1,0 +1,112 @@
+diff --git a/apps/edge-bff/strategy_monitor/index.html b/apps/edge-bff/strategy_monitor/index.html
+index dc5f7ef9e..5467da6b2 100644
+--- a/apps/edge-bff/strategy_monitor/index.html
++++ b/apps/edge-bff/strategy_monitor/index.html
+@@ -47,7 +47,7 @@
+   </div>
+   <div class="spl spl-v" id="splV" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Border between the table and the chart" title="Drag to resize; double-click for the default size"></div>
+   <section class="pn chartc" aria-label="Chart"><div class="ph" id="cH"><b id="cT"></b><span class="n" id="cS"></span><span class="acts"><button class="btn sm" type="button" id="bOpen"><svg class="ic ic-sm"><use href="#i-terminal"/></svg>Open in Terminal</button></span></div>
+-   <div class="lth" id="cV"><div class="tabs" role="tablist" aria-label="What is shown of the strategy"><button role="tab" type="button" data-w="chart">Chart</button><button role="tab" type="button" data-w="stats">Stats</button><button role="tab" type="button" data-w="pine">Pine</button></div></div><div class="rep" id="cR" hidden></div><div class="empty pno" id="cP" hidden><strong>No Pine yet</strong>It stands here once the strategy is validated.</div>
++   <div class="lth" id="cV"><div class="tabs" role="tablist" aria-label="What is shown of the strategy"><button role="tab" type="button" data-w="chart">Chart</button><button role="tab" type="button" data-w="thesis">Thesis</button><button role="tab" type="button" data-w="stats">Stats</button><button role="tab" type="button" data-w="pine">Pine</button></div></div><div class="ths" id="cT2" hidden></div><div class="rep" id="cR" hidden></div><div class="empty pno" id="cP" hidden><strong>No Pine yet</strong>It stands here once the strategy is validated.</div>
+    <div class="lgrow"><div class="lgw" id="lg"></div><span class="ctfw"><label class="stp" id="lStand"><i class="ky"></i>Standby<span class="toggle"><input type="checkbox" role="switch" id="bStand" disabled><span class="track"></span><span class="thumb"></span></span></label><span class="plab">Candles</span><div class="seg sm" id="tfs" role="group" aria-label="Timeframe of the candles"><button type="button" data-g="tf:1">5m</button><button type="button" data-g="tf:3">15m</button><button type="button" data-g="tf:12">1h</button></div></span></div><div class="ohw"><div class="ohlc" id="ohlc"></div></div>
+    <div id="cvw" tabindex="0" aria-label="Chart. Scroll to zoom, drag to move, drag an axis to stretch it, double-click an axis to reset it, right-click for the menu; arrow keys move, plus and minus zoom, 0 resets"></div><div class="lvw"><div class="lv" id="lv"></div></div><div class="steps" id="steps"></div></section>
+  </div></main>
+diff --git a/apps/edge-bff/strategy_monitor/src/app.ts b/apps/edge-bff/strategy_monitor/src/app.ts
+index d5487511f..665b5345b 100644
+--- a/apps/edge-bff/strategy_monitor/src/app.ts
++++ b/apps/edge-bff/strategy_monitor/src/app.ts
+@@ -23,6 +23,7 @@ import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './ta
+ import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Switched, Telegram, Ticker, Trade } from './types.ts';
+ import { grid, LINES, setupView, tradeView } from './view.ts';
+ import { reportView } from './report.ts';
++import { thesisHtml, type Levels, type Outs, type Told } from './thesis.ts';
+ import { actives, bar, bare, fitNames, list, stepCard, summary, triggers, waiting } from './steps.ts';
+ 
+ export const POLL_MS = 5000;
+@@ -236,15 +237,21 @@ export function start(api: Api & AiApi) {
+   }
+   function blank(text: string) { standby(false); chart.clear(); shownKey = drawn = ''; let e = $('#cvE'); if (!e) { e = document.createElement('div'); e.id = 'cvE'; e.className = 'empty cve'; $('#cvw').append(e) } e.innerHTML = text; $('#lg').innerHTML = '' }
+   /* the chosen strategy's three views, in the chart's card (UD1177, mockup v15 A): its chart, what it made, and its Pine */
+-  type Face = 'chart' | 'stats' | 'pine'; let face: Face = 'chart'; const rep = reportView($('#cR'));
++  type Face = 'chart' | 'thesis' | 'stats' | 'pine'; let face: Face = 'chart'; const rep = reportView($('#cR'));
+   /** what the strategy made: read anew when a trade of it ended, and the one that is open now as the page knows it */
+   async function stats(r: Row): Promise<void> {
+     const id = rowId(r), mine = S!.running.filter(t => t.setup === r.setup && t.ticker === r.ticker && t.status === 'open'), open_ = () => mine.map(t => ({ t: t.entry_t!, pct: t.result_pct ?? 0 }));
+     try { const d = await once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)); if (face === 'stats' && st.tab === 'setups' && id === st.sel) rep.show(id, d, open_(), (tick(r.ticker)?.candle_t ?? 0) + 300) } catch (e) { if (id === st.sel) rep.failed(id, e instanceof Error ? e.message : '') }
+   }
++  /** mockup v16: why it should work, when it goes in and when it gets out */
++  async function thesis(r: Row): Promise<void> {
++    const id = rowId(r), d = await once(`h|${r.setup}`, async () => (await fetch(`/api/strategy/v1/thesis?setup=${r.setup}`)).json() as Promise<{ told: Told | null; outs: Outs }>), a = await once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)).catch(() => null); if (face !== 'thesis' || id !== st.sel) return;
++    const t = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = t ? { open: true, entry: t.entry!, entry_t: t.entry_t, stop: t.stop!, target: t.target, until: t.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
++    $('#cT2').innerHTML = thesisHtml(d.told, d.outs, lv, a, v => pr(v, r.ticker));
++  }
+   function views() {
+-    const has = st.tab === 'setups' && !!S!.rows.length, v: Face = has ? face : 'chart', c = $('.chartc'); $('#cV').hidden = !has; c.classList.toggle('noch', v !== 'chart'); $('#cR').hidden = v !== 'stats'; $('#cP').hidden = v !== 'pine';
+-    c.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === v))); if (v === 'stats') { const r = S!.rows.find(q => rowId(q) === st.sel); if (r) void stats(r) }
++    const has = st.tab === 'setups' && !!S!.rows.length, v: Face = has ? face : 'chart', c = $('.chartc'); $('#cV').hidden = !has; c.classList.toggle('noch', v !== 'chart'); $('#cR').hidden = v !== 'stats'; $('#cP').hidden = v !== 'pine'; $('#cT2').hidden = v !== 'thesis';
++    c.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.w === v))); const r = S!.rows.find(q => rowId(q) === st.sel); if (r && v === 'stats') void stats(r); if (r && v === 'thesis') void thesis(r)
+   }
+   $('#cV').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-w]'); if (!b) return; face = b.dataset.w as Face; views(); if (face === 'chart') void chosen() });
+   async function chosen(): Promise<void> {
+diff --git a/apps/edge-bff/strategy_monitor/src/styles/page.css b/apps/edge-bff/strategy_monitor/src/styles/page.css
+index b5d5d3355..8d3f61994 100644
+--- a/apps/edge-bff/strategy_monitor/src/styles/page.css
++++ b/apps/edge-bff/strategy_monitor/src/styles/page.css
+@@ -195,7 +195,7 @@ html[data-head=bar] .hl .ex{flex-wrap:wrap;row-gap:4px}html[data-head=bar] .pg{p
+ html[data-box] .pmenu.pf-win>b:first-child{display:none}html[data-box] .pmenu.pf-win>label{min-height:44px}
+ /* ---- a strategy in one sentence, what it made, its Pine (UD1177, mockup v15 A) ---- */
+ .dfn{margin:0;padding:2px 16px 0;font-size:13px;line-height:18px;color:var(--text-2);text-wrap:pretty;flex:none}
+-#cV{padding:0 16px}#cV[hidden]{display:none}#cV .tabs{gap:20px}.chartc.noch>:not(.ph):not(#cV):not(#cR):not(#cP){display:none!important}.rep[hidden]{display:none}
++#cV{padding:0 16px}#cV[hidden]{display:none}#cV .tabs{gap:20px}.chartc.noch>:not(.ph):not(#cV):not(#cR):not(#cP):not(#cT2){display:none!important}.rep[hidden]{display:none}
+ .rep{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;padding:0 16px 12px;display:flex;flex-direction:column;container-type:inline-size}
+ table.rp th{line-height:15px}table.rp{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;flex:none}.rp th{height:32px;font-size:12px;font-weight:400;color:var(--text-3);text-align:left;white-space:nowrap;padding:0 0 0 8px}.rp td{height:34px;border-top:1px solid var(--border);white-space:nowrap;padding:0 0 0 8px}.rp :is(th,td):first-child{padding-left:10px}.rp :is(th,td):last-child{padding-right:10px}.rp .r{text-align:right}.rp td small{margin-left:6px;font-size:12px;color:var(--text-3)}.rp tbody td:first-child{font-weight:500}
+ .rp tbody tr{cursor:pointer}.rp tbody tr:hover td{background:var(--hover)}.rp tbody tr.on td{background:var(--sel-row,var(--blue-bg,var(--sel)))}.rp tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+@@ -215,3 +215,11 @@ table.exs{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeri
+ .tight .rp td small{display:none}@container (max-width:560px){.reh .mut{display:none}}@container (max-width:660px){.rlk{grid-template-columns:minmax(0,1fr) 168px;gap:14px}.ring{width:104px;height:104px}}
+ @container (max-width:500px){.rlk{grid-template-columns:minmax(0,1fr);max-height:none;gap:12px;flex:none}.rpt{min-height:170px;height:170px}.rsd{flex-direction:row;align-items:center;gap:20px}.ring{width:96px;height:96px;margin:0}.rsd .rfc{flex:1}.runs .rsd .rfc,.months .rsd .rfc{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+ @media (max-width:1010px){.rep{overflow:visible;flex:none}.req{height:210px;flex:none}}
++
++/* ---- mockup v16: why it should work, when it goes in, when it gets out ---- */
++.ths{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;padding:6px 16px 16px;container-type:inline-size;font-size:13px;line-height:20px;color:var(--text)}.ths[hidden]{display:none}.ths section{padding:14px 0}.ths section+section{border-top:1px solid var(--border)}
++.ths h3{margin:0 0 6px;font-size:14px;line-height:20px;font-weight:600}.ths p{margin:0}.ths .th{font-size:14px;line-height:22px;text-wrap:pretty;max-width:72ch}.ths .bad{margin-top:8px;color:var(--text-2);text-wrap:pretty;max-width:72ch}.ths .bad b{font-weight:600;color:var(--red-tag)}.ths .sub{margin:6px 0 2px;font-size:12px;color:var(--text-3)}
++.ins{list-style:none;margin:0;padding:0;display:grid}.ins li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:5px 0;align-items:start}.ins i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;font-weight:600;box-sizing:border-box;border:1.5px solid var(--border-2);color:var(--text-2)}.ins i svg{width:12px;height:12px;stroke-width:2.4}.ins i:has(svg){border-color:transparent;background:var(--surface-2);color:var(--text-2)}.ins span{text-wrap:pretty;max-width:72ch}
++.outs{width:100%;border-collapse:collapse;margin-top:2px;font-variant-numeric:tabular-nums}.outs th{height:30px;padding:0 0 0 14px;font-size:12px;font-weight:400;color:var(--text-3);text-align:left;white-space:nowrap}.outs td{text-align:left;height:auto;white-space:normal;padding:9px 0 9px 14px;border-top:1px solid var(--border);vertical-align:top}.outs :is(th,td):first-child{padding-left:0;white-space:nowrap}.outs td.r,.outs th.r{text-align:right;white-space:nowrap}.outs td b{font-weight:600}.outs td small{display:block;font-size:12px;line-height:17px}.outs .up{color:var(--green)}.outs .dn{color:var(--red)}.ths .nt{margin-top:10px;font-size:12px;line-height:18px;color:var(--text-3);text-wrap:pretty}
++@media (max-width:1010px){.ths{overflow:visible;flex:none}}
++.wn{display:none}@container (max-width:460px){.outs thead th:nth-child(2),.outs td:nth-child(2){display:none}.outs td:first-child{white-space:normal}.wn{display:block;color:var(--text-2);line-height:18px;text-wrap:pretty}}
+diff --git a/apps/edge-bff/strategy_monitor/src/thesis.ts b/apps/edge-bff/strategy_monitor/src/thesis.ts
+new file mode 100644
+index 000000000..76b8c29f9
+--- /dev/null
++++ b/apps/edge-bff/strategy_monitor/src/thesis.ts
+@@ -0,0 +1,31 @@
++/* Why a strategy should work, when it goes in and when it gets out, in words without the name of an indicator (mockup v16, the user 2027-01-02: "Thesis, kenapa masuk, kriteria kapan keluar (mis. drop di bawah SL, lewat X jam etc.)").
++   The reasons and the way in are written by hand for each strategy; the ways out are made here from the rule itself, so they can never say another stop, target or time than the one that trades. */
++import { num } from '../../shared/fmt.ts';
++import { joined, part } from './report.ts';
++import { esc } from './tables.ts';
++import { sg, stamp, ud } from './model.ts';
++import type { StatsAnswer } from './types.ts';
++
++export interface Told { why: string; fails: string; /** what has to come, one after the other */ steps: string[]; /** what has to be so at the moment of the signal */ needs: string[] }
++/** the ways out of a rule. per: what its distances are counted in ("hourly move"); of Merah: the stop is where an hour closes, and the target may be times the risk, or none */
++export interface Outs { long: boolean; per: string; stop: { times: number } | { low: [number, number]; emergency: number }; target: { times: number } | { risk: number } | null; hours: number }
++/** the levels of a trade: of the one that is open, or where they would be now */
++export interface Levels { open: boolean; entry: number; entry_t: number | null; stop: number; target: number | null; until: number | null }
++
++const span = (h: number) => h >= 72 && h % 24 === 0 ? `${h / 24} days` : `${h} hours`;
++export function outs(o: Outs): { key: 'target' | 'stop' | 'emergency' | 'time'; name: string; when: string }[] {
++  const up = o.long ? 'rises' : 'falls', down = o.long ? 'falls' : 'rises', n = (v: number) => num(v, Number.isInteger(v) ? 0 : 1), t = o.target;
++  return [...t === null ? [] : [{ key: 'target' as const, name: 'Take profit', when: 'times' in t ? `Price ${up} ${n(t.times)} times its usual ${o.per}.` : `Price ${up} ${n(t.risk)} times as far as the stop lies away.` }],
++    { key: 'stop', name: 'Stop loss', when: 'times' in o.stop ? `Price ${down} ${n(o.stop.times)} times its usual ${o.per}.` : `An hour closes ${o.long ? 'below the lowest' : 'above the highest'} price since the ${o.long ? 'fall' : 'rise'} began, ${n(o.stop.low[0])} to ${n(o.stop.low[1])}% away.` },
++    ...'low' in o.stop ? [{ key: 'emergency' as const, name: 'Emergency stop', when: `Price touches ${n(o.stop.emergency)} times that distance, at any moment.` }] : [], { key: 'time', name: 'Time limit', when: `${span(o.hours)} have passed, whatever the price is.` }];
++}
++export function thesisHtml(t: Told | null, o: Outs, lv: Levels | null, a: StatsAnswer | null, price: (v: number) => string): string {
++  const T = a ? part(joined(a), 'all') : [], share = (k: string) => { const x = T.filter(q => q.why === k); return !T.length ? ['', null] as const : [`${num(100 * x.length / T.length, 0)}%`, x.length ? x.reduce((s, q) => s + q.pct, 0) / x.length : null] as const };
++  const q = o.long ? 1 : -1, off = (v: number) => lv ? 100 * q * (v / lv.entry - 1) * q : 0, at = (k: string): string => { if (!lv) return ''; const v = k === 'target' ? lv.target : k === 'stop' ? lv.stop : k === 'emergency' && 'low' in o.stop ? lv.entry - (lv.entry - lv.stop) * o.stop.emergency : null; return k === 'time' ? lv.until ? `<b>${stamp(lv.until)}</b>` : '' : v === null ? '' : `<b>${price(v)}</b><small class="${k === 'target' ? 'up' : 'dn'}">${sg(off(v), 1)}%</small>` };
++  const steps = t?.steps ?? [], needs = t?.needs ?? [], li = (w: string, k: string) => `<li><i>${k}</i><span>${esc(w)}</span></li>`, tick = '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>';
++  return `${t ? `<section><h3>Why it should work</h3><p class="th">${esc(t.why)}</p><p class="bad"><b>It fails when</b> ${esc(t.fails[0].toLowerCase() + t.fails.slice(1))}</p></section>
++    <section><h3>Why it goes in</h3>${steps.length ? `<p class="sub">${steps.length > 1 ? 'One after the other' : 'What has to happen'}</p><ol class="ins">${steps.map((w, i) => li(w, steps.length > 1 ? String(i + 1) : tick)).join('')}</ol>` : ''}${needs.length ? `<p class="sub">${steps.length ? 'And at that moment' : 'All of it at one close'}</p><ul class="ins">${needs.map(w => li(w, tick)).join('')}</ul>` : ''}</section>` : '<section><p class="th">Nobody wrote down yet why this strategy should work.</p></section>'}
++    <section><h3>When it gets out</h3><p class="sub">${lv?.open ? `Whichever comes first. ${o.long ? 'Bought' : 'Sold short'} at ${price(lv.entry)} on ${stamp(lv.entry_t!)} WIB` : 'Whichever comes first'}</p>
++      <table class="outs"><thead><tr><th></th><th>When</th><th class="r">${lv?.open ? 'This trade' : 'If it went in now'}</th><th class="r">How often</th></tr></thead><tbody>${outs(o).map(x => { const [s, m] = share(x.key); return `<tr><td><b>${x.name}</b><span class="wn">${x.when}</span></td><td>${x.when}</td><td class="r">${at(x.key) || '<span class="mut">—</span>'}</td><td class="r">${s ? `<b>${s}</b>${m === null ? '' : `<small class="${ud(m)}">${sg(m, 1)}% on average</small>`}` : '<span class="mut">—</span>'}</td></tr>` }).join('')}</tbody></table>
++      <p class="nt">Nothing else closes it. Conditions that end, or a new signal, do not.${T.length ? ` How often: of the ${T.length} trades so far, past candles and Paper together.` : ''}</p></section>`;
++}
