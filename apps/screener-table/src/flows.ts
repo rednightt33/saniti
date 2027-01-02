@@ -14,11 +14,10 @@
      another class for a broker, a new form, no room left          everything, into a new file
    A slot the file in use names is never written, so a reader goes on with what it has until the new sums.json stands. An update that fails or is stopped leaves the old one whole.
    It is a file of its own beside the Screener's table, as the DuckDB file is: when it cannot be made the Screener answers as before, and a question between two days is told to wait. */
-import { spawn } from 'node:child_process';
+import { KeptFile } from './kept-file.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import type { BrokerDay } from '../../screener-worker/src/broker.ts';
 import { ALL, BOARDS_KEPT, MARKETS, SIDES, buyOf, rowOf, sideOf, type Board, type Market } from './sums.ts';
 import { Wait, canWait, together } from './wait.ts';
@@ -35,10 +34,6 @@ const roomFor = (n: number): number => Math.ceil(n * 1.15 / 32) * 32, print = (c
 const moved = (x: ArrayBufferView, bytes: number): ArrayBuffer => (x.buffer as ArrayBuffer & { transfer(n: number): ArrayBuffer }).transfer(bytes);
 const asBytes = (x: Float64Array) => new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
 function readAll(fd: number, into: Float64Array, at: number): void { const b = asBytes(into); let n = 0; while (n < b.length) { const k = fs.readSync(fd, b, n, b.length - n, at + n); if (!k) throw new Error('the broker sums end early'); n += k } }
-
-const readAt = promisify(fs.read) as (fd: number, into: Uint8Array, at: number, size: number, from: number) => Promise<{ bytesRead: number }>;
-/** the same while others are answered */
-async function readLater(fd: number, into: Float64Array, at: number): Promise<void> { const b = asBytes(into); let n = 0; while (n < b.length) { const { bytesRead } = await readAt(fd, b, n, b.length - n, at + n); if (!bytesRead) throw new Error('the broker sums end early'); n += bytesRead } }
 
 /** the sums as an update carries them from one day to the next; rows and stocks are found by name, and a new one takes the next place */
 class Sums {
@@ -99,11 +94,9 @@ export function periodsIn(days: readonly string[], r: Pick<Range, 'from' | 'to'>
 export const periodOf = (d: string, every: 'week' | 'month'): string => { if (every === 'month') return d.slice(0, 7); const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) };
 /** The kept sums as they are read: two rows a figure, straight from the disk. */
 export class Flows {
-  private k: Kept; private fd: number; private size: number; private file: string; private row: Map<string, number>; readonly stocks: readonly string[];
-  constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.file = path.join(dir, k.file); this.fd = fs.openSync(this.file, 'r'); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
-  close(): void { fs.closeSync(this.fd) }
-  /** what the system still holds in memory of the file given back, after much of it was read: Railway counts it as the service's memory (table.ts dropCache, here without waiting for it) */
-  release(): void { spawn('dd', [`if=${this.file}`, 'iflag=nocache', 'count=0'], { stdio: 'ignore' }).on('error', () => undefined).unref() }
+  private k: Kept; private kept: KeptFile; private size: number; private row: Map<string, number>; readonly stocks: readonly string[];
+  constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker sums'); this.k = k; this.kept = new KeptFile(path.join(dir, k.file)); this.size = k.room.rows * k.room.stocks * 8; this.row = new Map(k.rows.map((r, n) => [r, n])); this.stocks = k.stocks }
+  close(): void { this.kept.close() }
   /** the same sums as they stood on a day: nothing after it is there; null before the first */
   until(day: string): Flows | null { const days = this.k.days.filter(d => d.date <= day); if (!days.length) return null; const x = Object.create(Flows.prototype) as Flows; return Object.assign(x, this, { k: { ...this.k, days }, held: new Map(), whole: new Map() }) }
   get first(): string { return this.k.days[0].date }
@@ -142,7 +135,7 @@ export class Flows {
   /** these sums of rows are fetched, each list of them over the same days, so that they are there when they are asked for (`added`) */
   async ahead(lists: readonly (readonly string[])[], r: Pick<Range, 'from' | 'to'>, d: number, n: number, own: OwnDays): Promise<void> {
     const p = this.plan(r, d, n, own), at = new Map(p.days.map((k, j) => [k, j])), S = this.k.room.stocks;
-    await together(lists.length, async q => { const rows = lists[q], ks = this.of(rows), sums = p.days.map(() => new Float64Array(S)); await together(ks.length * p.days.length, async m => { const j = m % p.days.length, x = new Float64Array(S); await readLater(this.fd, x, this.k.days[p.days[j]].slot * this.size + ks[Math.floor(m / p.days.length)] * S * 8); const y = sums[j]; for (let s = 0; s < S; s++) y[s] += x[s] }, lists.length > 1 ? 4 : 32); this.keep(this.name(rows, r, d, n, own), this.made(p, k => sums[at.get(k)!])) }, 8);
+    await together(lists.length, async q => { const rows = lists[q], ks = this.of(rows), sums = p.days.map(() => new Float64Array(S)); await together(ks.length * p.days.length, async m => { const j = m % p.days.length, x = new Float64Array(S); await this.kept.later(x, this.k.days[p.days[j]].slot * this.size + ks[Math.floor(m / p.days.length)] * S * 8); const y = sums[j]; for (let s = 0; s < S; s++) y[s] += x[s] }, lists.length > 1 ? 4 : 32); this.keep(this.name(rows, r, d, n, own), this.made(p, k => sums[at.get(k)!])) }, 8);
   }
   /** whether a sum is there already */
   there(rows: readonly string[], r: Pick<Range, 'from' | 'to'>, d: number, n: number, own: OwnDays): boolean { return this.held.has(this.name(rows, r, d, n, own)) }
@@ -155,7 +148,7 @@ export class Flows {
   /** the same over the `n` broker days that end on each day: [day][stock], NaN where there are not as many before it; of a stock that missed days over its own */
   every(rows: readonly string[], n: number, own?: OwnDays): { days: string[]; at: Map<string, number>; v: Float64Array } {
     const key = `${rows.join()}|${n}|${own ? idOf(own) : ''}`, had = this.whole.get(key); if (had) return had; const ks = this.of(rows), D = this.k.days, S = this.k.stocks.length, cum = new Float64Array(D.length * S);
-    if (canWait()) throw new Wait(async () => { await together(ks.length * D.length, async m => { const d = m % D.length, x = new Float64Array(S); await readLater(this.fd, x, D[d].slot * this.size + ks[Math.floor(m / D.length)] * this.k.room.stocks * 8); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] });
+    if (canWait()) throw new Wait(async () => { await together(ks.length * D.length, async m => { const d = m % D.length, x = new Float64Array(S); await this.kept.later(x, D[d].slot * this.size + ks[Math.floor(m / D.length)] * this.k.room.stocks * 8); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] });
       // a few MB each: they are there for the question that waited, and let go soon after
       if (this.whole.size >= 4) this.whole.delete(this.whole.keys().next().value!); this.whole.set(key, this.each(cum, n, own)); setTimeout(() => this.whole.delete(key), 15_000).unref() });
     for (const k of ks) for (let d = 0; d < D.length; d++) { const x = this.at(d, k); for (let s = 0; s < S; s++) cum[d * S + s] += x[s] } return this.each(cum, n, own);
@@ -173,13 +166,13 @@ export class Flows {
       with nobody else answered (2026-12-30). Most of what brokers did on a day in a stock is nothing, so little is held; of a stock nothing before `since` of it, a place among these days. `rest` gives others their turn between two days */
   async trades(rows: readonly string[], days: number, since: Uint16Array, rest: () => Promise<void>): Promise<{ /** where a stock's begin in `at`, one more than there are stocks */ start: Uint32Array; at: Uint32Array; day: Uint16Array; row: Uint16Array; v: Float64Array; /** gives their memory back at once, when they are done with */ done(): void }> {
     const S = this.k.room.stocks, D = this.k.days.length, R = rows.length, ks = rows.map(r => this.row.get(r)!), lo = Math.min(...ks), span = Math.max(...ks) + 1 - lo, whole = span <= 2 * R, line = whole ? new Float64Array(span * S) : null; let was = new Float64Array(R * S), now = new Float64Array(R * S), n = 0, room = 1 << 17, stock = new Uint16Array(room), day = new Uint16Array(room), row = new Uint16Array(room), v = new Float64Array(room);
-    const read = async (d: number, into: Float64Array): Promise<void> => { if (d < 0) return void into.fill(0); const at = this.k.days[d].slot * this.size; if (line) { await readLater(this.fd, line, at + lo * S * 8); ks.forEach((k, r) => into.set(line.subarray((k - lo) * S, (k - lo + 1) * S), r * S)) } else await together(R, r => readLater(this.fd, into.subarray(r * S, (r + 1) * S), at + ks[r] * S * 8)) };
+    const read = async (d: number, into: Float64Array): Promise<void> => { if (d < 0) return void into.fill(0); const at = this.k.days[d].slot * this.size; if (line) { await this.kept.later(line, at + lo * S * 8); ks.forEach((k, r) => into.set(line.subarray((k - lo) * S, (k - lo + 1) * S), r * S)) } else await together(R, r => this.kept.later(into.subarray(r * S, (r + 1) * S), at + ks[r] * S * 8)) };
     const more = <T extends Uint16Array | Float64Array>(x: T): T => new (x.constructor as new (b: ArrayBuffer) => T)(moved(x, room * x.BYTES_PER_ELEMENT)), N = this.k.stocks.length, start = new Uint32Array(N + 1);
     await read(D - days - 1, was); for (let d = 0; d < days; d++) { await rest(); await read(D - days + d, now); for (let r = 0; r < R; r++) for (let s = 0, o = r * S; s < N; s++, o++) { const x = now[o] - was[o]; if (!x || d < since[s]) continue; if (n === room) { room = Math.ceil(room * 1.4); stock = more(stock); day = more(day); row = more(row); v = more(v) } stock[n] = s; day[n] = d; row[n] = r; v[n++] = x; start[s + 1]++ } [was, now] = [now, was] }
     for (let s = 0; s < N; s++) start[s + 1] += start[s]; const next = start.slice(), at = new Uint32Array(n); for (let j = 0; j < n; j++) at[next[stock[j]]++] = j; for (const x of [was, now, stock, ...(line ? [line] : [])]) moved(x, 0); return { start, at, day, row, v, done: () => { for (const x of [at, day, row, v]) moved(x, 0) } };
   }
-  private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); readAll(this.fd, x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
-  private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); readAll(this.fd, x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }
+  private at(day: number, row: number): Float64Array { const x = new Float64Array(this.k.room.stocks); this.kept.read(x, this.k.days[day].slot * this.size + row * x.byteLength); return x }
+  private one(day: number, row: number, stock: number): number { const x = new Float64Array(1); this.kept.read(x, this.k.days[day].slot * this.size + (row * this.k.room.stocks + stock) * 8); return x[0] }
   /** the rupiah of some rows added together in one stock, on each of these days by itself; null of a day that is not a broker day */
   daily(rows: readonly string[], ticker: string, days: readonly string[]): (number | null)[] {
     const s = this.stocks.indexOf(ticker), ks = rows.flatMap(r => this.row.get(r) ?? []), place = new Map(this.k.days.map((d, k) => [d.date, k])), kept = new Map<number, number>(), upTo = (d: number): number => { if (d < 0) return 0; let v = kept.get(d); if (v === undefined) kept.set(d, v = ks.reduce((x, r) => x + this.one(d, r, s), 0)); return v };
@@ -190,7 +183,7 @@ export class Flows {
     const s = this.stocks.indexOf(ticker), D = this.k.days, a = D.findIndex(d => d.date === r.from), z = D.findIndex(d => d.date === r.to), out = new Map<string, number>(); if (s < 0 || a < 0 || z < a) return [];
     // the brokers' rows lie together: read in one piece a day, where each broker was a piece of its own, 448 of them for a stock
     const its = [...this.row].flatMap(([name, k]): [string, number][] => { const [, c, x] = /^([A-Z0-9]{2}) ([DF])$/.exec(name) ?? []; return c && (!side || x === side) ? [[c, k]] : [] }), N = this.k.room.stocks, lo = its.reduce((m, [, k]) => Math.min(m, k), Infinity), span = its.reduce((m, [, k]) => Math.max(m, k), 0) + 1 - lo; if (!its.length) return [];
-    const day = (d: number): (k: number) => number => { if (span > 4 * its.length) return k => this.one(d, k, s); const x = new Float64Array(span * N); readAll(this.fd, x, this.k.days[d].slot * this.size + lo * N * 8); const own = Float64Array.from({ length: span }, (_, k) => x[k * N + s]); moved(x, 0); return k => own[k - lo] }, last = day(z), was = a ? day(a - 1) : () => 0;
+    const day = (d: number): (k: number) => number => { if (span > 4 * its.length) return k => this.one(d, k, s); const x = new Float64Array(span * N); this.kept.read(x, this.k.days[d].slot * this.size + lo * N * 8); const own = Float64Array.from({ length: span }, (_, k) => x[k * N + s]); moved(x, 0); return k => own[k - lo] }, last = day(z), was = a ? day(a - 1) : () => 0;
     for (const [c, k] of its) out.set(c, (out.get(c) ?? 0) + last(k) - was(k)); return [...out].map(([c, v]) => ({ c, v }));
   }
   /** the rupiah of some rows added together between two broker days, by the place of a stock in `stocks`; NaN never: a broker that did not trade a stock is 0 */

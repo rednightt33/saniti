@@ -10,7 +10,7 @@
 
    Beside the days stand the sums of each whole month, in blocks of the same make: of every stock what each broker's foreign and domestic clients bought and sold in it, and on which of its days. What somebody paid between two days is then a few months and the days at both ends: of two years 60 blocks in place of 472, a fifth of the
    bytes (`totals`; the reading of every day took 3.4 seconds on the service, by 5.5 ms a day). They are made of the days that stand here, and again where a day of theirs differs. No day is held, and what the system keeps of the file is given back as the reading goes on (one file, or that would take a program for each day). */
-import { spawn } from 'node:child_process';
+import { giveBack } from './kept-file.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +91,7 @@ export class Deals {
   constructor(dir: string) { const k = readKept(dir); if (!k?.days.length) throw new Error('there are no broker days'); this.k = k; this.file = path.join(dir, k.file); this.fd = fs.openSync(this.file, 'r'); this.place = new Map(k.stocks.map((t, n) => [t, n])) }
   close(): void { fs.closeSync(this.fd) }
   /** what the system still holds in memory of the file given back: Railway counts it as the service's (flows.ts) */
-  private release(): void { spawn('dd', [`if=${this.file}`, 'iflag=nocache', 'count=0'], { stdio: 'ignore' }).on('error', () => undefined).unref() }
+  private release(): void { giveBack(this.file) }
   /** the same days as they stood on a day; null before the first */
   until(day: string): Deals | null { const days = this.k.days.filter(d => d.date <= day); return days.length ? Object.assign(Object.create(Deals.prototype) as Deals, this, { k: { ...this.k, days, months: this.k.months?.filter(x => days.filter(d => d.date.startsWith(x.m)).length === x.days) } }) : null }
   get first(): string { return this.k.days[0].date }

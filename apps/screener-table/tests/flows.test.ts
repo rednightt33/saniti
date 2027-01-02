@@ -1,7 +1,7 @@
 /* The broker sums between any two days (src/flows.ts, UD987): against the days added up one by one, and what an update writes: nothing in a round of prices, one block for a new day or for the newest day again (broker data that comes
    during the day), the days from a corrected one on, everything where a class changed. What is in use is never written over. Through the service, and against the catalog's own figures: service.test.ts. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { after, test } from 'node:test';
-import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
+import { Flows, updateFlows, type DayRef } from '../src/flows.ts'; import { KeptFile } from '../src/kept-file.ts'; import { ALL, rowOf, sideOf } from '../src/sums.ts'; import type { BrokerDay } from '../../screener-worker/src/broker.ts';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-')); after(() => fs.rmSync(root, { recursive: true, force: true })); let made = 0; const home = () => path.join(root, `h${made++}`);
 type Row = [t: string, b: string, i: 0 | 1, m: 0 | 1 | 2, bv: number, sv: number]; const CLS = { AK: 'Institutional-heavy', YP: 'Retail-heavy', ZP: 'Institutional-heavy' } as Record<string, string>;
@@ -39,4 +39,13 @@ test('an update that is stopped leaves the sums as they were, and the next one g
   const { dir, P } = await start(), old = Object.assign(new Pub(), { days: [...P.days] }); P.put(2, 1); P.stop = 4; await assert.rejects(P.update(dir), /the bucket is away/); check(dir, old); P.stop = Infinity; assert.equal((await P.update(dir))!.written, 10); check(dir, P);
   const none = home(); P.stop = 3; await assert.rejects(P.update(none)); assert.throws(() => new Flows(none), /no broker sums/); assert.deepEqual(fs.readdirSync(none), []); P.stop = Infinity; await P.update(none); check(none, P); fs.writeFileSync(path.join(none, 'sums.json'), '{"form":'); assert.equal((await P.update(none))!.whole, true); check(none, P);
   await assert.rejects(updateFlows(home(), P.refs, CLS, async function* (ds) { for (const d of ds.slice(1)) yield dayOf(d, []) }), /was asked for/); assert.equal(await updateFlows(home(), [], CLS, () => { throw new Error('nothing to read') }), null);
+});
+
+test('what was read of a kept file is given back to the system by itself: in the middle of a long reading, and a while after the last piece (ERRORS M2082)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kept-')), file = path.join(dir, 'x.bin'); fs.writeFileSync(file, Buffer.from(Float64Array.from({ length: 100 }, (_, k) => k).buffer));
+  const f = new KeptFile(file, 300, 60); let given = 0; f.release = function (this: any) { given++; this.took = 0 }; const x = new Float64Array(10); f.read(x, 80); assert.deepEqual([...x.slice(0, 2)], [10, 11]); await f.later(x, 160); assert.deepEqual([...x.slice(0, 2)], [20, 21]); assert.equal(given, 0, 'the next question finds it there');
+  for (let k = 0; k < 5; k++) await f.later(x, k * 80); assert.equal(given, 1, 'a long reading does not hold all it read'); await new Promise(r => setTimeout(r, 150)); assert.equal(given, 2, 'and a quiet one gives the rest back'); await new Promise(r => setTimeout(r, 150)); assert.equal(given, 2, 'once'); await assert.rejects(f.later(new Float64Array(10), 760), /ends early/); assert.throws(() => f.read(new Float64Array(10), 760), /ends early/); f.close();
+  // no reader of the sums or of the prices has a way of its own to the disk
+  for (const name of ['flows.ts', 'prices.ts']) { const src = fs.readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'), cls = src.slice(src.search(/export class (Flows|Bars) /)); assert.doesNotMatch(cls, /readSync|fs\.read\b|readAt|openSync/, name); assert.match(cls, /this\.kept\.(read|later)\(/) }
+  fs.rmSync(dir, { recursive: true });
 });
