@@ -88,7 +88,8 @@ describe('on a phone', () => {
 
 describe('both on the beta', () => {
   it('stand beside the Flow indicators, not in their registry; the menu has a line for each; an alert is offered on each', () => {
-    expect(flowLab.entries!.map((r: any) => r.id)).toEqual(['FL901', 'FL902', 'FL903', 'FL904']); expect((FLOW_REG as any).indicators.some((r: any) => +r.id.slice(2) >= 900)).toBe(false); expect(flowRegWithLab().indicators.filter((r: any) => +r.id.slice(2) >= 900)).toHaveLength(4);
+    expect(flowLab.entries!.map((r: any) => r.id)).toEqual(['FL901', 'FL902', 'FL903', 'FL904']);      // FL905 is the net of FL58, a view there (EXEC UD1172)
+    expect((FLOW_REG as any).indicators.some((r: any) => +r.id.slice(2) >= 900)).toBe(false); expect(flowRegWithLab().indicators.filter((r: any) => +r.id.slice(2) >= 900)).toHaveLength(4);
     for (const id of ['FL901', 'FL902', 'FL903', 'FL904']) { expect(flowLab.line!(id).length).toBeGreaterThan(20); const d = flowLab.def!(flowLab.entries!.find((r: any) => r.id === id), { reg:{}, inputs:[], note:() => 'why' }); expect([d.noAlert, hasAlertKind(id, true), d.note(0, {}, firsts(id))]).toEqual([undefined, true, 'why']) } expect(flowLab.line!('FL01')).toBe('');
   });
   it('Show, the marks and the switches choose what is drawn; an intraday chart of a day\'s figures draws a level from the day it broke', () => {

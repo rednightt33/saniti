@@ -70,7 +70,7 @@ test('every output of every indicator is what its pane draws, on every timeframe
       for (let i = 0; i < want.length; i++) { const a = want[i], b = got[i]; if (a === null) assert.ok(b === null || b === undefined, `${tf} ${r.id}.${o.k} ${i}: ${b}`); else assert.ok(Math.abs(a - (b as number)) <= 1e-9 * Math.max(1, Math.abs(a)), `${tf} ${r.id}.${o.k} ${i}: ${a} ${b}`); if (a !== null) seen++ }
     }
   }
-  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 21) /* 17 of a coin, 4 of a share (shares.test.ts) */;
+  assert.ok(seen > 200_000 && held === 5, String(seen)); assert.equal(CONTRACT_IDS.length, 22) /* 17 of a coin, 5 of a share (shares.test.ts) */;
 });
 
 test('EDGE Price Structure V3: each break, and what became of it, rings on the candle the chart says it, on every timeframe (UD1160)', async () => {
@@ -90,6 +90,12 @@ test('a line in standard deviations that no candle can pass is refused, with wha
   for (const [i, o, p] of [['DV16', 'large_l', { ...BB, ref_avg: 5 }], ['DV17', 'large_s', { ...BB, ref_avg: 10, ref_sd: 3 }], ['DV05', 'long_beyond', { ...SD, ref_len: 5 }], ['DV01', 'above', { ...SD, show: 'Per candle', ref_len: 5 }]] as const) assert.match(ask(i, o, p), /which no candle can pass, so this could never ring: take more candles, or fewer standard deviations/, `${i}.${o}`);
 });
 
+test('Taker Buy/Sell in four views: each rings on its own figure, the net against its normal range; an alert saved as "Buyers %" reads the Flow share as before (EXEC UD1172)', () => {
+  const at = (output: string, params: any) => checkContract({ kind: 'contract', indicator: 'DV13', output, params }, 'c').ref, old = at('above', { show: 'Buyers %', ref: 'Percentile', ref_pct: 90 }); assert.equal(old.params.show, 'Flow share'); assert.deepEqual(old, at('above', { show: 'Flow share', ref: 'Percentile', ref_pct: 90 })); assert.ok(!('money_pct' in old.params), 'how strong a colour is, is no part of an alert');
+  const offered = (p: any) => ALERT_OUTPUTS.dv_taker_futures.filter(o => !o.when || o.when(p)).map(o => `${o.k}: ${o.named?.(p) ?? o.label}`), all = ['imb: Imbalance', 'pct: Flow share', 'net: Net, bought minus sold', 'buy: Taker buy', 'sell: Taker sell'], SD = { ref: 'Standard deviation', ref_sd: 2, ref_len: 100 };
+  const ofNet = [...all, 'above: Net above its normal range', 'below: Net below its normal range', 'outside: Net outside its normal range']; assert.deepEqual(offered({ show: 'Imbalance', ...SD }), ofNet); assert.deepEqual(offered({ show: 'Net (USDT)', ...SD }), ofNet); assert.deepEqual(offered({ show: 'Net (USDT)', ref: 'Off' }), all); assert.deepEqual(offered({ show: 'Net (USDT)', ref: 'Average' }).slice(5), ['above: Net above its reference line', 'below: Net below its reference line']);
+  assert.deepEqual(offered({ show: 'Flow share', ...SD }), [...all, 'above: Above its reference line', 'below: Below its reference line']); assert.deepEqual(offered({ show: 'Value (USDT)', ...SD }), [...all, 'buy_beyond: Taker buy beyond its reference line', 'sell_beyond: Taker sell beyond its reference line']);
+});
 test('Exhaustion: its switches are true or false, what only draws is no part of an alert, and it waits for the readings its signs are counted from', () => {
   const ref = (params: any = {}, output = 'mark_b') => ({ kind: 'contract', indicator: 'DV20', output, params }), read = (params?: any, output?: string) => checkContract(ref(params, output), 'c').ref;
   const own = read({ on_liq: false, marks: false, show: 'Signs', mark: 2 }); assert.equal(own.params.on_liq, false); assert.equal(own.params.mark, 2); assert.ok(!('marks' in own.params) && !('show' in own.params) && !('legend' in own.params));

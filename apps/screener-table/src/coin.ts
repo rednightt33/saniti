@@ -64,7 +64,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const CHARTS_OWN = new Set(['dv_trap.days']);
 /** a setting of the contract's indicator that changes its figure; how it is drawn, and its reference line, are the chart's */
 function settingOf(q: any, key: string): any | null {
-  if (CHARTS_OWN.has(`${key}.${q.k}`) || q.k in (READ_AS[key] ?? {}) /* the words here are of one reading */ || /^(?:ref|big_|show$|plot$|legend$|unit$|sd$|moved$)/.test(q.k)) return null; const unit = /days/i.test(q.label) ? 'day' : 'candle', l = String(q.label).replace(/ \(.*$/, '');
+  if (q.drawn /* how it is drawn alone */ || CHARTS_OWN.has(`${key}.${q.k}`) || q.k in (READ_AS[key] ?? {}) /* the words here are of one reading */ || /^(?:ref|big_|show$|plot$|legend$|unit$|sd$|moved$)/.test(q.k)) return null; const unit = /days/i.test(q.label) ? 'day' : 'candle', l = String(q.label).replace(/ \(.*$/, '');
   if (q.type === 'enum') return { k: q.k, l, d: q.opts.indexOf(q.def), o: q.opts.map((t: string) => ({ t, s: { [q.k]: t } })) }; if (q.type !== 'integer') return null;
   const xs = [...new Set([1, q.def as number, ...(unit === 'day' ? [7, 30] : [4, 12, 24])])].sort((a, b) => a - b); return { k: q.k, l, d: xs.indexOf(q.def), o: xs.map(n => ({ t: plural(n, unit), s: { [q.k]: n } })) };
 }
@@ -72,7 +72,7 @@ function ofContract(): Entry[] {
   return ((DERIV as any).indicators ?? DERIV as any[]).flatMap((r: any): Entry[] => Object.entries(CONTRACT[r.key] ?? {}).flatMap(([k, w]): Entry[] => {
     if (!w) return []; const [, said, inside = ''] = /^(.*?)(?: \(([^()]*)\))?$/.exec(w[0].replace(/^(.*) \((%)\), a day late$/, '$1 ($2)'))!, kind = w[1], flag = kind === 'flag', coins = /\bcoins\b|USDT/.test(inside), l = said.replace(/, change over \d+ candles$/, ' change');
     const u = flag ? '' : coins ? 'US$ M' : /standard dev/.test(inside) ? 'SD' : /^times/.test(inside) ? '×' : /%/.test(inside) ? '%' : kind === 'line' ? 'US$' : '', m = MEANS[r.key], p = (r.params ?? []).map((q: any) => settingOf(q, r.key)).filter(Boolean);
-    const params = Object.fromEntries((r.params ?? []).filter((q: any) => q.def !== undefined).map((q: any) => [q.k, q.k === 'unit' && u === 'US$ M' ? 'USDT' /* an amount is told in dollars; a percentage stays the one of the chart, of coins: in dollars the open interest falls with the price while nobody closes a thing */ : q.k === 'show' && q.opts.includes('Value (USDT)') ? 'Buyers %' : READ_AS[r.key]?.[q.k] ?? q.def]));
+    const params = Object.fromEntries((r.params ?? []).filter((q: any) => q.def !== undefined).map((q: any) => [q.k, q.k === 'unit' && u === 'US$ M' ? 'USDT' /* an amount is told in dollars; a percentage stays the one of the chart, of coins: in dollars the open interest falls with the price while nobody closes a thing */ : q.k === 'show' && q.opts.includes('Value (USDT)') ? 'Flow share' : READ_AS[r.key]?.[q.k] ?? q.def]));
     return [{ id: `${r.id}.${k}`, h: l, n: l, s: l.length < 22 ? l : l.replace(/, (futures|spot)$/, ''), y: [], g: 'Futures', sub: r.name, desc: m?.what ?? '', how: m ? `High: ${m.high}. Low: ${m.low}.` : '', d: flag ? 's1' : 'n1', p, f: [flag ? { k: 's1', kind: 'signal', l, st: 1 } : { k: 'n1', kind: 'number', l, u, past: PAST }], of: { key: r.key, out: k, neg: /below zero/.test(inside), params, said: u === 'US$ M' ? 'US$ M' : inside.replace(/, written below zero$/, '') }, ...(LATE.has(`${r.key}.${k}`) ? { fix: 'told a day later' } : {}) } as unknown as Entry];
   }));
 }

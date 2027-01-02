@@ -18,7 +18,9 @@ describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
     expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19', 'DV20', 'DV21']);
     for (const r of rows) {
-      expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def])));       // the legend is the pane's, no figure reads it
+      const opens = Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def]));       // the legend is the pane's, no figure reads it
+      if (/^dv_taker/.test(r.key)) { expect([opens.show, opens.ref]).toEqual(['Imbalance', 'Standard deviation']); Object.assign(opens, { show:'Flow share', ref:'Percentile' }) }       // UD1172: the Terminal opens with them; a reader that names none gets the buyers' part as before
+      expect(DEFAULTS[r.key]).toEqual(opens);
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
       for (const o of r.outs) { expect(out[o.k], `${r.id} ${o.k}`).toHaveLength(N); expect(none[o.k].every((v: any) => v === null), `${r.id} ${o.k}`).toBe(true) }
     }
