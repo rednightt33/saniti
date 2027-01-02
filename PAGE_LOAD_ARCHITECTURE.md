@@ -294,6 +294,9 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
   - a lock page, or no tab: nothing of the page. A visitor's document also names `auth/guest`, which the shell reads next.
   The rule names no tab: a tab that gets an example is covered by its route. `tests/test_reader_hints.py` walks every tab for a visitor, a
   Free and a Paid account; `tests/test_visitor_road_browser.py` sees each read asked once in Chromium.
+- **A visitor and the Free plan get the page itself, its names closed** (EXEC-VISITOR-LIVE, 2027-01-02; before it the example above, which `EDGE_VISITOR_VIEW=old` brings back). The frame's address is `/<tab>-app/?visitor=1` (the Terminal's its own), and the server puts two static
+  scripts and the page's rules before the page's own script (`app/visitor.py` `head`); they send its reads to `/api/v1/visitor/<tab>/…`. The shell's document names that page's index, the frame's document its index and its first files (`held`). `Visitor.keep_ready` makes the pages of a new
+  publication every 60 s in a process that ends (`app/aside.py`), so nobody waits for one and the server keeps the packed answers alone. The box a press asks for (`static/edge-gate.js`, 45 KB) is fetched 1.5 s after the page stands.
 - **An example is ready before it is asked for** (M1490): `Examples.keep_ready` (every 60 s, where accounts sign in) cuts the
   examples of a new publication; before, the first visitor after one waited 1.3 to 2.5 s.
 - Not hinted: a read whose address depends on the page's state (the Backtest's and the Terminal's `/bundle`, a POST for

@@ -637,6 +637,7 @@ Sources are drawn only from actual evidence/annotations/data_record. Usage/cost 
 | EDGE_LEASE_SECONDS / EDGE_HEARTBEAT_SECONDS | 90 / 20 |
 | EDGE_POLL_SECONDS / EDGE_WORKER_ENABLED | 2 / true (false: no background loop at all, local runs and the tests) |
 | EDGE_SITE | unset = `beta` (this service); `live` only on edge-bff-live (section "Beta and live websites") |
+| EDGE_VISITOR_VIEW | unset: a visitor and the Free plan see the pages themselves with their names closed and the boxes over them (EXEC-VISITOR-LIVE, `app/visitor.py`); `old`: the examples, lock cards and boxes of before, without a new build |
 | EDGE_AI_WORKER_ENABLED / EDGE_BACKTEST_LOOP_ENABLED / EDGE_HOUSEKEEPING_ENABLED | unset: the AI job loop on the beta only, the backtest loop and the hourly housekeeping on; true or false only (a typo stops the start) |
 
 Use one uvicorn process/one replica initially. Disable request access logs and proxy headers. Authentication attempt

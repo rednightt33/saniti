@@ -1,0 +1,23 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20270103_010_edge_bff_visitor_pages.sql"
+ ],
+ "probes": [
+  [
+   "the_rows",
+   null,
+   "SELECT p.plan_key, c.capability_key, c.value::text FROM edge_bff.plan_capabilities c JOIN edge_bff.plans p USING (plan_key) WHERE c.capability_key IN ('alerts.example','broker_pnl.example','corp_actions.example','leaderboard.example','pattern_scan.example','terminal.dataset','terminal.history_days') ORDER BY 1,2"
+  ],
+  [
+   "each_plan",
+   null,
+   "SELECT plan_key, count(*), md5(string_agg(capability_key||value::text, ',' ORDER BY capability_key)) FROM edge_bff.plan_capabilities GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "as_the_site_reads",
+   "edge_bff_runtime",
+   "SELECT count(*) FROM edge_bff.plan_capabilities WHERE capability_key LIKE '%.example'"
+  ]
+ ]
+}
