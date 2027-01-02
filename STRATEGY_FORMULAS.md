@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=597f95bbb7e53722d28c26c37113d3b0, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=b0ba0728b5d90d04c6d5d1c3c48d234f -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=5926753df1722e33d5186c7d5d8513ae -->
 
 ## 1. Dari mana angkanya datang
 
@@ -104,6 +104,7 @@ hitam di bawah 30, merah 30 sampai 50, kuning 50 sampai 75, hijau dari 75.
 - **Cara stop kena tetap sama:** strategi AI dan RP saat harga menyentuhnya, Merah saat candle 1 jam ditutup melewatinya.
 - **Risk** sesudah digeser = rugi di stop yang baru, dengan ukuran yang sama. **Contoh:** beli 100, stop 99, risk $20; stop digeser ke 97: risk $60. Stop di atas harga beli: $0.
 - **In R** tetap dibagi jarak stop menurut aturannya, supaya satu trade yang digeser masih bisa dibandingkan dengan yang lain.
+- **"adjusted"** tertulis di sebuah trade hanya selama stop atau targetnya berbeda dari aturannya. Dikembalikan (*Back to the rule*) berarti labelnya hilang, dan trade itu tidak dihitung sebagai digeser. Satu pengecualian: kalau selagi digeser menurut aturannya trade itu sudah berakhir, ia tetap disebut adjusted, karena Original sudah selesai dan trade ini belum.
 - **Catatan trade menyimpan stop dan target menurut aturan.** Geserannya disimpan terpisah (`edge_bff.strategy_moves`), jadi yang asli tidak pernah tertimpa.
 
 ## 7. Against the backtest
@@ -215,7 +216,7 @@ Strategi yang masuk lewat pesanan yang menunggu harga, atau yang stop dan target
 
 ## 10. Tab Stats, Thesis dan Pine
 
-Di kartu chart sebuah strategi ada tab **Chart**, **Thesis**, **Stats** dan **Pine** (UD1177, 2 Januari 2027). Di bawah nama strateginya ada satu kalimat tentang strategi itu.
+Di kartu chart sebuah strategi ada tab **Chart**, **Thesis**, **Stats** dan **Pine** (UD1177, 2 Januari 2027), di tab Setups untuk strategi yang dipilih dan di tab Trades untuk strategi dari trade yang dipilih. Di Trades, kolom harga Thesis adalah harga trade itu sendiri menurut aturannya; kalau Anda menggesernya, itu ditulis di bawahnya. Di bawah nama strateginya ada satu kalimat tentang strategi itu.
 
 **Stats: satu deret trade.** *Past* adalah trade di candle masa lalu sampai saat Paper mulai memegang strategi itu; *Paper* adalah trade Paper sesudahnya; *All* keduanya bersambung. Trade yang sedang terbuka tepat saat Paper mulai tidak masuk ke mana pun, supaya tidak dihitung dua kali.
 Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Paper bertambah sendiri setiap kali sebuah trade selesai. Trade yang masih berjalan tidak masuk hitungan; hasilnya sementara ditulis terpisah.
@@ -232,12 +233,14 @@ Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Pape
 | **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
 | **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
 
+**Warna.** Di kartu Stats untung ditulis navy dan rugi burgundy (pilihan user, 2 Januari 2027; di tema gelap biru baja dan merah muda redup). Candle, daftar trade dan halaman lain tetap hijau dan merah.
+
 **Original dan Adjusted** (UD1179: "ada 2 stats, original dan adjusted"). Keduanya hanya berbeda di trade Paper; Past selalu sama.
 
 - **Original** = Paper seandainya tidak ada stop atau target yang digeser. Trade yang digeser tetap diikuti di sampingnya dengan stop dan target aslinya sampai selesai, juga kalau di Paper sudah berakhir.
 - **Adjusted** = yang benar-benar terjadi. Saldo Paper memakai yang ini.
 - **Sinyal berikutnya ikut dihitung.** Stop yang dilebarkan bisa membuat trade bertahan lebih lama, sehingga Paper melewatkan sinyal berikutnya; menurut aturannya sinyal itu diambil, jadi ia ada di Original. Sebaliknya, stop yang dirapatkan bisa membuat Paper sempat mengambil sinyal yang menurut aturannya dilewati; trade itu hanya ada di Adjusted. Batas jumlah trade dan batas rugi harian juga dihitung sendiri-sendiri.
-- **Kalimat di atas tabel:** berapa trade yang digeser, lalu return Adjusted dikurangi return Original di bagian Paper. **Contoh:** Adjusted +9,9%, Original +9,2%: "+0.7% against the rule". *not over in both yet* = trade yang baru selesai di salah satu sisi, jadi selisihnya masih bisa berubah.
+- **Kalimat di atas tabel:** berapa trade yang berakhir di level yang digeser atau berakhir lain daripada menurut aturannya karena sempat digeser, lalu return Adjusted dikurangi return Original di bagian Paper. **Contoh:** Adjusted +9,9%, Original +9,2%: "+0.7% against the rule". *not over in both yet* = trade yang baru selesai di salah satu sisi, jadi selisihnya masih bisa berubah.
 
 Angka Past bisa sedikit berbeda dari angka di kartu kiri, karena angka di kartu itu dihitung saat strateginya ditaruh di tabel, sedangkan Past dihitung sekali lagi dengan data yang sejak itu bertambah.
 
@@ -292,9 +295,9 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `f9b362af17ba7282670bb3c56f03ac8b` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `597f95bbb7e53722d28c26c37113d3b0` |
+| `app/strategy.py` | `fa02bdc53fb0fd0f52cd3e9f7b238f1d` |
 | `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
 | `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
-| `strategy_monitor/src/report.ts` | `b0ba0728b5d90d04c6d5d1c3c48d234f` |
+| `strategy_monitor/src/report.ts` | `5926753df1722e33d5186c7d5d8513ae` |
 
 <!-- strategy-live:end -->

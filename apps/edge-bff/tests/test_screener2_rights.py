@@ -265,7 +265,7 @@ def test_the_example_leaves_a_service_alone_whose_table_is_of_the_newest_publica
     """EXEC UD1183: every look at the service keeps it awake, and the site looked once a minute day and night."""
     now, at = [1000.0], ['2026-12-23T11:00:00Z']
     monkeypatch.setattr(examples_module.time, 'monotonic', lambda: now[0])
-    service.answers['/v1/meta'] = (200, {**META, 'published': at[0]}, {})
+    service.answers.update({'/v1/catalog': (200, CATALOG, {}), '/v1/meta': (200, {**META, 'published': at[0]}, {}), '/v1/screen': (200, ANSWER, {})})
 
     async def published():
         return at[0]

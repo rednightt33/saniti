@@ -29681,7 +29681,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2094 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
+### M2095 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
 
 - **Symptom:** asked which workers keep their memory after their work, the agent said pattern-worker held 858 MB and broker-pnl-worker 456 MB. Both were asleep and held nothing.
 - **Root cause (verified):** a query of `metrics` over hours gives a point for every step of the window; after the container has stopped the last value is repeated to the window's end. pattern-worker was told to stop at 20:43:47 WIB on 1 January and its line went on at the same figure. Nothing in the answer says so.
@@ -29689,7 +29689,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent, a rule of measuring):** whether a service runs is read from its deployment's status (`SLEEPING`) or from the log's "Starting Container" and "Stopping Container"; memory is read over a window in which it ran, a few minutes long. Lines T1 to T5 of `verification/screener/new_screener/CRITERIA_UD1175_3.md` are measured so; `AI_SCREENER.md` section 8 says it. Also: Railway takes at most 720 metric queries a minute for the whole workspace, each alias of a query counted; past that the answer is empty, and an empty answer is not 0.
 - **Lesson:** a figure that says a thing is there is checked against whether the thing runs, before it is told.
 
-### M2093 — A filter of the Screener began with its last choice ("Breakout quality: Down"), menus offered candles that are always refused, and what else two readers found odd in the filters of both pages (found 2027-01-02 by two sub-agents the user ordered and by the agent; fixed in `4cfb61042` and `88412c32c`, on the branch, not deployed; numbered M2088 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2094 — A filter of the Screener began with its last choice ("Breakout quality: Down"), menus offered candles that are always refused, and what else two readers found odd in the filters of both pages (found 2027-01-02 by two sub-agents the user ordered and by the agent; fixed in `4cfb61042` and `88412c32c`, on the branch, not deployed; numbered M2088 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **The user's words:** "Check juga di bagian new screener apakah ada yang aneh juga filternya spt case MACD tadi / Then List down ke saya, nama drop down di AI understood as dan di kolom2 / field new screener / then assign 2 subagents opus 5.6 sonnet medium to audit the list for a check... / After that audit, you check apakah indeed aneh spt MACD tadi, then fix it pada deployement selanjutnya".
 - **How:** every filter was read off both pages themselves: 464 menus of the service, 464 cards of the built page in a browser, with the spread of each figure over 861 stocks. Two agents (Opus 5.6 and Sonnet, medium) read the whole list without being told what the agent had found: 40 and 29 findings. Each was checked in the code, on the data or by running it: **52 rows with the agent's own; 37 mended, 9 no fault, 4 for the user, 2 open.**
@@ -29710,7 +29710,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** 453 menus and 453 cards again. By its author only: no other agent has looked at the mends.
 - **Lesson:** two readers who were not told what was found saw what the author had passed over: the worst fault stood on the page that was not asked about first.
 
-### M2092 — The menu of MACD asked for a value in rupiah: units that are none, units left out, and two rows or two choices that read alike (found 2027-01-02 by the user, with a picture; the rest by reading all 464 menus; fixed in `05a0342a9`, on the branch, not deployed; numbered M2087 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2093 — The menu of MACD asked for a value in rupiah: units that are none, units left out, and two rows or two choices that read alike (found 2027-01-02 by the user, with a picture; the rest by reading all 464 menus; fixed in `05a0342a9`, on the branch, not deployed; numbered M2087 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **Symptom:** the user, over the menu of MACD: "sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"."
 - **The audit:** the menu of every filter of every indicator was made by the service and read: 464 menus of 221 indicators, and each drawn in a browser at 1440 and 390 px. What was wrong:
@@ -29729,7 +29729,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified:** 464 menus again: none of the above; the same stocks for every screen, for no figure is worked out by its unit. By its author only.
 - **Lesson:** a unit is a claim about a figure and is checked against the figure.
 
-### M2091 — A menu of a chip did not open at once: every press waited for the way to the service and back (found 2027-01-02 by the user, with a picture; fixed in `05a0342a9`, on the branch, not deployed; numbered M2086 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
+### M2092 — A menu of a chip did not open at once: every press waited for the way to the service and back (found 2027-01-02 by the user, with a picture; fixed in `05a0342a9`, on the branch, not deployed; numbered M2086 in its branch commits, renumbered at the merge as main had taken M2086-M2089)
 
 - **Symptom:** the user: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan."
 - **Verified root cause (Railway's log, the code):** the user's ten openings of that minute took the service 14 to 83 ms. The rest is the way there and back, for the window asked for its content when it was pressed, and after a choice asked twice, one after the other: for the answer, then for the menu.
@@ -29740,6 +29740,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** the table itself after a choice, which is worked out by the service and takes its time; an older answer pressed by a finger that was never near it waits for what is left of its request.
 - **Verified:** in a browser, with a service that takes 0.6 s for the menus: the window stands within 60 ms of the press and no request is sent by it, for the newest answer and an older one, desktop and phone; a choice sends one request for the menus, beside the change. On the beta it needs the user's login. By its author only.
 - **Lesson:** a page that answers from a service asks before the press for what the press will show.
+
+### M2091 — A trade put back where its rule has it was still called "adjusted" (found 2027-01-02 by the user on the beta, some minutes after the install of EXEC UD1179; fixed in `822fe8f6c`, on the branch, not deployed)
+
+- **Symptom:** the user moved the stop of the ETH short, pressed "Back to the rule" and saved; the list of open trades went on saying "Long terjebak, adjusted". "kalau saya sudah back to rule, harusnya tulisan adjusted ini hilang right".
+- **Verified root cause:** `strategy.py` `parted` asked whether any level of the trade's history had ever differed from its rule's, not whether the trade differs now; `/stats` counted its "adjusted" trades the same way. The look check had pressed "Back to the rule" and looked at the chart's lines alone, never at the word in the list.
+- **Class:** a word about how a thing stands now, read from what once happened to it. The same mechanism would call a trade adjusted after a move that was taken back before it held, and count it in the sentence over Stats.
+- **Solution (permanent):** a trade is adjusted while its newest levels are not its rule's, or while it runs though its rule was out in the meantime (`parted`); a trade that is over is counted as adjusted where its last levels were not its rule's, or where it came out otherwise than by its rule (`StrategyStore.stats`). A price typed as the page writes the rule's (1,547.64 for 1,547.6442) is the rule's own.
+- **Checked:** `tests/test_strategy_moves.py` (put back; put back after the rule was out; typed by hand), `strategy_monitor/tests/look/check.mjs` part levels: the word goes with the line.
+- **Lesson:** after an action that undoes another, the check reads every place the first one had changed.
 
 ### M2090 — The heads of the AI traders' positions stood one column off: a rule for another table of the page hid one of them (found 2027-01-02 by `tests/look/check.mjs aifind`; fixed in `3de9ae249`, on the beta since 2027-01-02 15:16 UTC)
 

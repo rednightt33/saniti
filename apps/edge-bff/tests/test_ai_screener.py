@@ -211,6 +211,7 @@ def test_the_service_is_asked_only_when_a_scan_or_a_publication_is_new(settings,
             at[0] = None
             assert await look(table) == 0, 'terminal-api away: what was known stays'
             store.put('4h', 9, [pattern('AAAA', 'forming')])
+            store.rows['4h']['finished_at'], held['4h'] = ago(60), f'{9:032x}:9'      # the other site handed it over meanwhile
             at[0] = ago(4000).isoformat()
             assert await look(new()) == 1, 'a scan may not have been handed over when this process started'
             table = new()

@@ -1155,7 +1155,7 @@ PRESSED = """(k) => new Promise(ok => { const at = performance.now(); document.q
 
 
 def test_a_menu_is_there_when_its_chip_is_pressed(page):
-    """ERRORS M2091 (the user 2027-01-02: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan"): each opening waited for the way to the service and back, each choice for two of them one after the other. The menus of all the chips of an answer
+    """ERRORS M2092 (the user 2027-01-02: "klik satu, membuka drop down sedikit ada lambat, tidak langsung instan"): each opening waited for the way to the service and back, each choice for two of them one after the other. The menus of all the chips of an answer
     are asked for in one request before any is pressed: of the newest as it comes, of an older one when the pointer comes to its chips; the menu after a choice is asked for beside that choice."""
     ask(page, 'RSI di bawah 40')
     ask(page, 'rsi')
