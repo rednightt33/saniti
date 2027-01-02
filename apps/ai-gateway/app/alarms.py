@@ -80,7 +80,7 @@ class Setup(BaseModel):
     within: int = Field(ge=1, le=MOST_WITHIN, description='How many candles before the next step it may have been')
 
 
-Steps = Annotated[Setup | list[Setup] | None, Field(description='For "first this, then that". A pattern of more steps is a list, the oldest first: longs liquidated, then a bounce; its failure is then in conditions. than with setup reads the candle of the step just before')]
+Steps = Annotated[Setup | list[Setup] | None, Field(description='For "first this, then that". A pattern of more steps is a list, the oldest first: longs liquidated, then a bounce; its failure is then in conditions. than with setup reads the candle of the step just before. Several candles of its window may fit that step: the rule is true when it holds beside any one of them, not only the newest')]
 
 
 class Level(BaseModel):
