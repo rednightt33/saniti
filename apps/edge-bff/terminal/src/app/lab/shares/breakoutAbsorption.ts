@@ -5,8 +5,8 @@ import { flowLab } from '../../flowLab';
 import { BREAK_OUTS, byStructure } from '../deriv/breakout';
 import { asked, SIGNS } from '../deriv/exhaustion';
 import { drawsOnPrice, levels, priceText } from '../deriv/levels';
-import { breakoutKeys, breakoutSays, heldSays, heldWord, HELD_KEYS, inFull, judged, type Key, narrow, sizeSays, BARS_NEED, ROWS_NEED } from '../deriv/look';
-import { BANDS, flowView, lineOver } from '../deriv/formulas';
+import { breakoutKeys, breakoutSays, heldSays, heldWord, HELD_KEYS, inFull, judged, type Key, narrow, sizeSays, sizeWord, BARS_NEED, ROWS_NEED, WORDS_NEED } from '../deriv/look';
+import { BANDS, flowView, lineOver, seenParams } from '../deriv/formulas';
 import ROWS from './registry.json';
 import { ABSORB_OUTS, shareAbsorption } from './absorption';
 import { BREAK_SHARE_ON as ON, shareBreakout, stillRuns } from './breakout';
@@ -27,7 +27,7 @@ const repeats = (raw: any) => !!raw.day?.some((d: number | null, i: number) => i
 
 /* Absorption: bars of what was taken in, a flow bought above zero and one sold below it, full where it is large, and the broker that took the most on the price. With all of the flow (EXEC UD1184) they stand in full on its grey bars, as the coin's */
 const bar = (k: string, label: string, pale: string, full: string) => ({ k, label, r:'histogram', role:'histogram_bars', vis:true, w:2, rule:'single_line', cond:'', colors:[pale, full], palette:[pale, full], paletteFrom:'big', paletteLabels:['Partly absorbed', 'Absorbed'], color:full, mirror:true });
-const FLOW = { k:'flow', label:'All of the flow', r:'histogram', role:'histogram_bars', vis:true, w:2, rule:'single_line', cond:'', colors:['#d4d4d8'], color:'#d4d4d8', noBadge:true, words:true };
+const FLOW = { k:'flow', label:'All of the flow', r:'histogram', role:'histogram_bars', vis:true, w:2, rule:'single_line', cond:'', colors:['#d4d4d8', '#d4d4d8'] /* on either side of zero */, color:'#d4d4d8', noBadge:true, words:true };
 const dot = { label:'Absorbed', r:'bubble', role:'bubble', vis:true, w:1, rule:'single_line', cond:'', colors:['#089981', '#f23645'], color:'#089981', color2:'#f23645', on:'dotted', paletteLabels:['Selling absorbed', 'Buying absorbed'] };
 const LINES = [['up', 'Lower band', 'Dashed'], ['lo', 'Upper band', 'Dashed'], ['mid', 'Average line', 'Solid']].map(([k, label, lineStyle]) => ({ k, label, r:'line', role:'boundary_line', vis:true, w:1, rule:'single_line', cond:'', colors:['#000000'], color:'#000000', lineStyle, mute:true, opacity:70, noBadge:true, mirror:true }));
 export const ABSORB_DRAWN: any[] = [FLOW, bar('took_l', 'Selling absorbed', '#a5d8cf', '#089981'), bar('took_s', 'Buying absorbed', '#f8b4ba', '#f23645'), { ...dot, k:'dot', count:true }, { ...dot, k:'held', label:'Absorbed, by size' }, ...LINES, ...['dotted', 'big', 'took', 'net', 'ret', 'usual', 'part', 'effort', 'day'].map(state)];
@@ -36,7 +36,7 @@ const absorbDrawn = (p: any) => { const all = flowView(p); return ABSORB_DRAWN.f
 const LIMITS: Record<string, (p: any) => boolean> = { big_pct:p => flowView(p) || p.band !== BANDS, moved:p => flowView(p) ? p.marks !== false : p.band !== BANDS };
 const ABSORB_KEYS: Key[] = [['took_s', 1, 'Beli besar ditahan penjual'], ['took_s', 0, 'Beli, sebagian ditahan'], ['took_l', 1, 'Jual besar ditahan pembeli'], ['took_l', 0, 'Jual, sebagian ditahan']], BAND_KEYS: Key[] = [['took_s', 1, 'Beli ditahan, di luar band'], ['took_s', 0, 'di dalam band'], ['took_l', 1, 'Jual ditahan, di luar band'], ['took_l', 0, 'di dalam band']];
 /** of all the flow, in a few words: a narrow screen has room for the part */
-const shortly = (raw: any, i: number, p: any): string => { const v = raw.part[i], up = raw.net[i] > 0, n = Math.min(100, Math.round(v)); return !judged(raw, i, p) ? 'Small flow' : v < 10 ? 'Followed' : `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buy' : 'Sell'} ${n === 100 ? 'all' : `${n}%`} held</b>` };
+const shortly = (raw: any, i: number, p: any): string => { const v = raw.part[i], up = raw.net[i] > 0, n = Math.min(100, Math.round(v)); return !judged(raw, i, p) ? sizeWord(raw.effort[i]) : v < 10 ? 'Followed' : `<b style="color:var(--${up ? 'red' : 'green'})">${up ? 'Buy' : 'Sell'} ${n === 100 ? 'all' : `${n}%`} held</b>` };
 /** what was bought or sold, what the price did and usually does, and of a flow that was taken in, who stood on the other side */
 export function absorbSays(i: number, raw: any, p: any, word = 'days'): string {
   const net = raw?.net?.[i] ?? null, ret = raw?.ret?.[i] ?? null, all = flowView(p), band = !all && p.band === BANDS; if (net === null || ret === null) return '';
@@ -55,7 +55,7 @@ flowLab.def = (r, base, word = 'days') => {
   if (r.id === BREAK) return { ...both, followsPrice:true, outsOf:breakDrawn, markOf:(p: any) => asked(p, ON), levelsOf:(raw: any, p: any) => levels(raw, p, repeats(raw)), minPane:(p: any) => signs(p) ? ROWS_NEED + 62 + (p.retest !== false ? 17 : 0) : BARS_NEED + 32, minMove:1, format:(v: number) => String(Math.round(Math.abs(v))),
     axisFmt:(p: any, v: number) => signs(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), scaleOf:(pt: any) => pt.o.mute ? null : pt.o.base === undefined ? { minValue:-SIGNS, maxValue:SIGNS } : { minValue:Math.min(0, pt.o.base - .2), maxValue:SIGNS + .6 },
     keys:(p: any) => breakoutKeys(p, signs(p)), title:(p: any) => `Breakout ${byStructure(p) ? 'V2' : 'V1'} (${signs(p) ? 'which supports' : 'number of supports'})`, note:(i: number, raw: any, p: any) => (raw?.bar?.[i] ?? null) === null ? reason(i, raw, p) : breakSays(raw, i, p) };
-  return { ...both, minPane:() => BARS_NEED + 32, outsOf:absorbDrawn, wordOf:heldWord, words:(p: any, v: number) => `${flowView(p) && v < 0 ? '−' : ''}${rp(v)}`, inputs:both.inputs.map(q => LIMITS[q.key] ? { ...q, when:LIMITS[q.key] } : q), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
+  return { ...both, minPane:(p: any) => BARS_NEED + 32 + (flowView(p) ? WORDS_NEED + 19 /* and who took it, on a line of its own */ : 0), outsOf:absorbDrawn, wordOf:heldWord, seen:seenParams, words:(p: any, v: number) => `${flowView(p) && v < 0 ? '−' : ''}${rp(v)}`, inputs:both.inputs.map(q => LIMITS[q.key] ? { ...q, when:LIMITS[q.key] } : q), markText:(i: number, raw: any) => raw._taken(raw.day[i]).names[0]?.[0] ?? '–', minMove:1e6,
     format:(v: number) => rp(v), axisFmt:(_p: any, v: number) => v ? rp(v).replace(/\.\d+(?=[TBM])/, '') : '0', scaleOf:(_pt: any, whole: any) => ({ minValue:Math.min(0, whole.minValue), maxValue:Math.max(0, whole.maxValue) }), title:(p: any) => { const days = +p.roll > 1 ? `${Math.round(+p.roll)} ${word}` : ''; return `Absorption (${flowView(p) ? `net HAKA/HAKI${days && ` of ${days}`} in Rupiah, % absorbed` : `${days && `${days}, `}Rupiah`})` },
     keys:(p: any) => flowView(p) ? HELD_KEYS : p.band === BANDS ? BAND_KEYS : ABSORB_KEYS, note:(i: number, raw: any, p: any) => absorbSays(i, raw, p, word) || reason(i, raw, p) };
 };

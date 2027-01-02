@@ -5,7 +5,7 @@ import './deriv.css';
 import '../shares/index';
 import '../shares/breakoutAbsorption';
 import '../shares/trappedLook';
-import { byPrice, PUBLISHED_DAYS, RATIO_TOP, READS_CANDLES, rolling, trapDays } from './formulas';
+import { byPrice, PUBLISHED_DAYS, RATIO_TOP, READS_CANDLES, rolling, seenParams, trapDays } from './formulas';
 import { heldOn, type HeldRow } from './held';
 import { amount, axis, clock, daysOf, firstOf, lacking, LINES, linesOf, lookOf, NEEDS, partly, pct1, READ_NAMES, READS, said, SUMMED, trapView, unreadWhy, zNeeds } from './look';
 import ROWS from './registry.json';
@@ -15,7 +15,7 @@ import { derivHooks, type DerivApi } from '../../derivHooks';
 import { entryDef } from './entryDef';
 import { inventoryDef } from './inventoryDef';
 import { liqLevelsDef } from './liqLevelsDef';
-import { ALERT_OUTPUTS, alertRefusal, alertUnit, seenParams, SHARE_ROWS, shareParams } from './alertOutputs';
+import { ALERT_OUTPUTS, alertRefusal, alertUnit, SHARE_ROWS, shareParams } from './alertOutputs';
 import { undrawn } from '../../alertModel';
 export { firstOf, gaugeOf, lacking, partly, said, unreadWhy, unusual } from './look';
 

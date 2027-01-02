@@ -41,9 +41,6 @@ const value = (k: string, label: string, unit: string, from: (o: O, p: P) => Col
 const ITSELF: Height = [1, 0], BELOW: Height = [-1, 0], MIDDLE: Height = [1, -50], nowhere = () => null, shown = (at: (p: P) => Height | null) => (x: AlertOut): AlertOut => ({ ...x, pane:at }), under = shown(() => BELOW), inRows = (p: P) => /^signs$/i.test(String(p.show));
 /** Absorption's two parts as they are drawn (EXEC UD1184): a flow sold below zero, one bought above it. With all of the flow beside them a line across the bars is no line of the part alone */
 const soldDown = shown(p => flowView(p) ? null : BELOW), boughtUp = shown(p => flowView(p) ? null : ITSELF);
-/** the settings `of` that the view drawn with `p` reads: all of the flow has no reference line, and one chosen for the other view is not taken into an alert unseen. Left out, not put to Off: an alert that stands keeps the one it has when
-    the chart is turned to that view */
-export const seenParams = (p: P, of: P = p): P => flowView(p) ? Object.fromEntries(Object.entries(of).filter(([k]) => !/^(?:ref|band)(?:_|$)/.test(k))) : of;
 const cvd: AlertOut[] = [value('delta', 'Taker buy minus sell', 'amount', o => o.delta, p => p.show !== 'Cumulative'), { ...value('cvd', 'CVD', 'amount', o => o.cvd, p => p.show === 'Cumulative'), running:true }, shown(nowhere)(value('buyers', 'Buyers, % of volume', '%', o => o.buyers, p => p.show !== 'Cumulative')), ...sides(p => p.show === 'Cumulative' ? 'cvd' : 'delta')];
 /* Taker Buy/Sell in its four views (EXEC UD1172): every figure in each of them; the line is the one the view reads, and in Imbalance and Net that is the net's own range */
 const inValue = (p: P) => viewOf(p.show) === 'value', inShare = (p: P) => viewOf(p.show) === 'share', ofNet = (p: P) => !inValue(p) && !inShare(p), range = (p: P) => p.ref === 'Standard deviation' ? 'normal range' : 'reference line';

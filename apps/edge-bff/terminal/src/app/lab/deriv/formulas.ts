@@ -266,6 +266,9 @@ export function absorbed(D: ContractBars, p: Params, n: number) {
 /** the two views of Absorption (EXEC UD1184, the user 2027-01-02: "V3 sudah OK", "Bangun versi 3"): all of the flow with the part that was held in colour and that part in %, or the part alone. Who names none gets the part alone,
     which is what a chart saved before shows (registry.json `was`). No figure is another one for it: it is how it is drawn, a flow bought standing above zero in both */
 export const FLOW_VIEW = 'Flow and %', flowView = (p: Params): boolean => p.show === FLOW_VIEW;
+/** the settings `of` that the view drawn with `p` reads: all of the flow has no reference line, and one chosen for the other view is not taken unseen into an alert or told to the chat. Left out, not put to Off: an alert that stands keeps
+    the one it has when its chart is turned to that view */
+export const seenParams = (p: Params, of: Params = p): Params => flowView(p) ? Object.fromEntries(Object.entries(of).filter(([k]) => !/^(?:ref|band)(?:_|$)/.test(k))) : of;
 /** what that view draws and says beside the part itself. flow: the net flow where a usual move is known to hold it against; part: how much of it the price did not follow, in %, not cut to 0 to 100 (below 0 the price went further than
     usual, above 100 the other way); effort: how many % of the last candles, itself among them, had a flow no larger */
 export function inFlow(a: { net: Col; ret: Col; usual: Col; score: Col }): { flow: Col; part: Col; effort: Col } {

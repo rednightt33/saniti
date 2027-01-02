@@ -4169,6 +4169,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
+"#d4d4d8",
 "#d4d4d8"
 ],
 "noBadge": true,

@@ -3,7 +3,7 @@
    without the Terminal around them (app/lab/board/words.ts). */
 import { BREAK_ON, byStructure } from './breakout';
 import { drawsOnPrice, levels, priceText } from './levels';
-import { BANDS, FLOW_VIEW, FORMS, RATIO_TOP, byPrice, flowView, lineOver, rolling, trapDays } from './formulas';
+import { BANDS, FLOW_VIEW, FORMS, RATIO_TOP, byPrice, flowView, lineOver, rolling, seenParams, trapDays } from './formulas';
 import type { Word } from '../../barWords';
 import { asked, farBy, markOf, ON, SIGNS, toldOf } from './exhaustion';
 import { SIZE_WORDS, viewOf } from '../../../data/flowViews';
@@ -99,7 +99,7 @@ const words = (coin: string, tf: string): Record<string, any> => {
     dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:(p: any) => `HAKA/HAKI Strength (${['futures + spot', total(p), 'Binance'].filter(Boolean).join(', ')})` },
     /* of all the flow its sentence tells everything, in the words after the title; who reads the bars as figures gets the net, bought above zero */
-    dv_absorption:{ format:(v: number) => amount(Math.abs(v)), words:(p: any, v: number) => amount(flowView(p) ? v : Math.abs(v)), omit:(_pt: any, _i: number, _raw: any, p: any) => flowView(p), wordOf:heldWord, axisFmt:(_p: any, v: number) => axis(Math.abs(v)),
+    dv_absorption:{ format:(v: number) => amount(Math.abs(v)), words:(p: any, v: number) => amount(flowView(p) ? v : Math.abs(v)), omit:(_pt: any, _i: number, _raw: any, p: any) => flowView(p), wordOf:heldWord, seen:seenParams, minPane:(p: any) => flowView(p) ? BARS_NEED + WORDS_NEED : 0, axisFmt:(_p: any, v: number) => axis(Math.abs(v)),
       title:(p: any) => `Absorption (${flowView(p) ? `net flow${total(p) && ` of ${rolling(p)} candles`} in USDT, % absorbed` : inUsdt(p)}, futures, Binance)` },
     /* its sentence says how many signs and which; the axis counts them, on either side of zero */
     dv_exhaustion:{ noteOnly:true, markOf:asked, minPane:(p: any) => signsOf(p) ? ROWS_NEED + 30 : BARS_NEED, format:(v: number) => String(Math.abs(v)), minMove:1, words:(_p: any, v: number) => v ? `${Math.abs(v)} sign${Math.abs(v) === 1 ? '' : 's'}` : '0', axisFmt:(p: any, v: number) => signsOf(p) || Math.abs(v - Math.round(v)) > .01 || Math.abs(v) > SIGNS + .01 ? '' : String(Math.abs(Math.round(v))), title:(p: any) => `Exhaustion (${signsOf(p) ? 'signs' : 'number of signs'}, Binance)` },
@@ -150,6 +150,8 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
 /** five rows, each as high as its name on the axis (17 px: closer, the names are pushed off their rows), and the legend under them; the title's lines come on top */
 /** a count drawn as bars: under its name and over its colours 60 px of drawing, so its steps can be told apart (ERRORS M1852); a share's has the row of its filters too */
 export const BARS_NEED = 104;
+/** and for a figure past the longest bar on either side of zero (app/barWords.ts) */
+export const WORDS_NEED = 32;
 export const ROWS_NEED = Math.ceil((SIGNS + .6) * 17) + 32;
 /** Exhaustion: which of its two views, what each sign is called for a buyer and for a seller, and what it is counted from */
 const signsOf = (p: any) => p.show === 'Signs';
@@ -218,7 +220,9 @@ const HELD_FROM = 10, HELD_INKS = ['#067a66', '#d11f33'] as const;
 export const heldWord = (raw: any, i: number, p: any): Word | null => { const v = raw.part?.[i] ?? null, e = raw.effort?.[i] ?? 0; return v === null || v < HELD_FROM || e < +p.act_pct ? null : { text:`${Math.min(100, Math.round(v))}%`, color:HELD_INKS[raw.flow[i] > 0 ? 1 : 0], weight:[e, Math.abs(raw.flow[i])], always:e >= +p.big_pct } };
 /** whether the flow of a candle is large enough to say how much of it was held */
 export const judged = (raw: any, i: number, p: any): boolean => (raw.part?.[i] ?? null) !== null && raw.effort[i] >= +p.act_pct;
-export const heldSays = (raw: any, i: number, p: any): string => { const v = raw.part[i], sold = raw.flow[i] < 0, who = sold ? 'Selling' : 'Buying'; if (!judged(raw, i, p)) return '<b>Small flow</b>';
+/** a flow that is not large enough for that, in the words the money of Taker Buy/Sell has: under the middle of the last candles it is small */
+export const sizeWord = (e: number): string => e >= 50 ? 'Usual flow' : 'Small flow';
+export const heldSays = (raw: any, i: number, p: any): string => { const v = raw.part[i], sold = raw.flow[i] < 0, who = sold ? 'Selling' : 'Buying'; if (!judged(raw, i, p)) return `<b>${sizeWord(raw.effort[i])}</b>`;
   return v >= 100 ? ink(sold, `${who} fully absorbed, price ${raw.ret[i] ? 'went the other way' : 'did not move'}`) : v >= HELD_FROM ? ink(sold, `${who} ${Math.round(v)}% absorbed`) : `<b>${who} not absorbed: price moved ${v > -HELD_FROM ? 'as usual' : `${(1 - v / 100).toFixed(1)}× its usual`}</b>` };
 /** how large a flow is among the last `n`, itself one of them */
 export const sizeSays = (e: number, n: number, word: string): string => e >= 100 ? `the largest flow in ${n} ${word}` : `larger than ${Math.max(0, Math.floor(e - 100 / n + 1e-9))}% of the last ${n} ${word}`;
