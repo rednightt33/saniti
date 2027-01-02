@@ -41,7 +41,7 @@ export function liqLevelsDef(r: any, base: any, api: DerivApi, contract: (tf: st
     title:(p: any) => `${r.name} (est., ${levsOf(p).join('/') || '—'}${levsOf(p).length ? 'x' : ''}, ${whole(p.days, DAYS)}d)`,
     /* the nearest zone of each side; on a phone its distance alone, which fits on one line */
     note:(_i: number, raw: any) => { const v = raw?._liq as LiqView | undefined; if (!v) return why(raw); const narrow = document.documentElement.classList.contains('ind-narrow');
-      const near = ([0, 1] as const).flatMap(s => { const z = v.zones.filter(q => q.side === s).map(q => (q.lo + q.hi) / 2).sort((a, b) => Math.abs(a - v.price) - Math.abs(b - v.price))[0]; return z === undefined ? [] : [`<b style="color:${SIDES[s].ink}">${SIDES[s].name.toLowerCase()}</b> ${narrow ? away(z, v.price) : `${api.price(z)} (${away(z, v.price)})`}`] });
+      const near = ([0, 1] as const).flatMap(s => { const z = v.zones.filter(q => q.side === s).map(q => (q.lo + q.hi) / 2).sort((a, b) => Math.abs(a - v.price) - Math.abs(b - v.price))[0]; return z === undefined ? [] : [`<b style="color:${SIDES[s].ink}">${SIDES[s].name.toLowerCase()}</b>${narrow ? '&nbsp;' : ' '}${narrow ? away(z, v.price) : `${api.price(z)} (${away(z, v.price)})`}`] });
       return [near.length ? `${narrow ? '' : 'Nearest zone: '}${near.join(' · ')}` : 'No level is left standing', ...(raw._late ? ['live figures are late'] : [])].join(' · ') },
   };
 }

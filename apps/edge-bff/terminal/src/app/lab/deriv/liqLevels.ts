@@ -62,14 +62,16 @@ export class Heat {
   private readonly L: Levels;
   private readonly by = [new Map<number, Level[]>(), new Map<number, Level[]>()];
   private readonly rows = new Map<string, Float32Array>();
+  private readonly sums: Float64Array;
   constructor(L: Levels, step: number) {
-    this.L = L; this.step = step; const { left, n } = L, looks = [...new Set(Array.from({ length:LOOKS }, (_, i) => Math.max(0, n - 1 - Math.round(i * RECENT / LOOKS))))], early = looks[looks.length - 1] ?? 0, seen = [new Map<number, Float64Array>(), new Map<number, Float64Array>()];
+    this.L = L; this.step = step; const { left, n } = L; this.sums = new Float64Array(n + 1); const looks = [...new Set(Array.from({ length:LOOKS }, (_, i) => Math.max(0, n - 1 - Math.round(i * RECENT / LOOKS))))], early = looks[looks.length - 1] ?? 0, seen = [new Map<number, Float64Array>(), new Map<number, Float64Array>()];
     for (const x of L.list) { if (x.a >= n) continue; const k = Math.floor(x.price / step), m = this.by[x.side], l = m.get(k); if (l) l.push(x); else m.set(k, [x]);
       if (x.b <= early) continue; let r = seen[x.side].get(k); if (!r) seen[x.side].set(k, r = new Float64Array(looks.length)); for (let i = 0; i < looks.length; i++) if (x.a <= looks[i] && looks[i] < x.b) r[i] += x.q * left[looks[i]] }
     const all = seen.flatMap(m => [...m.values()]).flatMap(r => [...r].filter(v => v > 0)).sort((a, b) => a - b); this.full = all[Math.floor(all.length * .985)] || 1;
   }
-  private count(list: readonly Level[]): Float32Array { const { left, n } = this.L, r = new Float64Array(n + 1), out = new Float32Array(n); for (const x of list) { r[x.a] += x.q; r[x.b] -= x.q }
+  /** the candles any of them stands on, and no other: hundreds of these are made in one drawing */
+  private count(list: readonly Level[]): Float32Array { const { left, n } = this.L, r = this.sums, out = new Float32Array(n); let lo = n, hi = 0; for (const x of list) { r[x.a] += x.q; r[x.b] -= x.q; if (x.a < lo) lo = x.a; if (x.b > hi) hi = x.b }
     /* what is left of the sums once all has gone is the last digit of what stood there, not a level */
-    let s = 0, most = 0; for (let i = 0; i < n; i++) { s += r[i]; most = Math.max(most, s); out[i] = s > most * 1e-12 ? s * left[i] : 0 } return out }
+    let s = 0, most = 0; for (let i = lo; i < hi; i++) { s += r[i]; r[i] = 0; if (s > most) most = s; out[i] = s > most * 1e-12 ? s * left[i] : 0 } r[hi] = 0; return out }
   at(side: Side, k: number): Float32Array | null { const id = `${side}|${k}`, had = this.rows.get(id); if (had) return had; const l = this.by[side].get(k); if (!l) return null; const r = this.count(l); this.rows.set(id, r); return r }
 }

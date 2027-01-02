@@ -1,7 +1,8 @@
 /* Liquidation Levels (DV22, EXEC UD1178): the formula against a count by hand and against one written apart (loops over everything, no trees), the same on a past that is cut off, and the definition the chart reads */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test, vi } from 'vitest';
 import { GRAIN, Heat, LEVERAGES, levelPrice, levelsOf, standing, zonesOf, type LiqBar, type LiqRow } from '../../src/app/lab/deriv/liqLevels';
 import { liqLevelsDef, LIQ_INPUTS } from '../../src/app/lab/deriv/liqLevelsDef';
+import { LiqLevelsPaint } from '../../src/app/lab/deriv/liqLevelsPaint';
 import REG from '../../src/app/lab/deriv/registry.json';
 
 const H = 3600, DAY = 86400, T0 = Date.UTC(2026, 9, 1) / 1000, rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(77);
@@ -65,7 +66,17 @@ describe('the definition', () => {
   it('speaks of the nearest zone of each side, and says why there is none', () => {
     (globalThis as any).document = { documentElement:{ classList:{ contains:() => false } } }; const d = def(), raw = d.compute(p), z = raw._liq.zones, near = (s: number) => z.filter((q: any) => q.side === s).map((q: any) => (q.lo + q.hi) / 2).sort((a: number, b: number) => Math.abs(a - rows[499].c!) - Math.abs(b - rows[499].c!))[0];
     expect(d.note(0, raw, p).replace(/<[^>]+>/g, '')).toMatch(new RegExp(`^Nearest zone: longs ${near(0).toFixed(2)} \\(−\\d+\\.\\d%\\) · shorts ${near(1).toFixed(2)} \\(\\+\\d+\\.\\d%\\)$`));
-    (globalThis as any).document = { documentElement:{ classList:{ contains:() => true } } }; expect(d.note(0, raw, p).replace(/<[^>]+>/g, '')).toMatch(/^longs −\d+\.\d% · shorts \+\d+\.\d%$/);
+    (globalThis as any).document = { documentElement:{ classList:{ contains:() => true } } }; expect(d.note(0, raw, p).replace(/<[^>]+>/g, '')).toMatch(/^longs&nbsp;−\d+\.\d% · shorts&nbsp;\+\d+\.\d%$/);
     const say = (x: any, q = p) => x.note(0, x.compute(q), q); expect([say(def(api({ live:false }))), say(d, { ...p, lev:[] }), say(def(api(), contract({ state:'loading' }))), say(def(api(), contract({ state:'none' }))), say(def(api(), contract({ state:'failed' })))]).toEqual(['Needs live data', 'Choose a leverage in the settings', 'Loading', 'No futures data for this coin', 'Could not be loaded: trying again']); delete (globalThis as any).document;
+  });
+});
+
+describe('the heatmap while the chart is moved', () => {
+  test('its steps of price stay, are chosen anew once it stands still, and at once where they no longer read', () => {
+    vi.useFakeTimers(); vi.stubGlobal('window', globalThis);
+    try { const L = { list:[{ side:0 as const, lev:25, price:100, t:0, a:0, b:3, q:1 }], left:new Float64Array([1, 1, 1]), n:3 }, p = Object.create(LiqLevelsPaint.prototype) as any, v = { levels:L } as any; let drawn = 0; Object.assign(p, { heat:null, rest:0, still:false, update:() => { drawn++ } });
+      const first = p.steps(v, 10); expect(first.step).toBe(10); expect(p.steps(v, 20)).toBe(first); vi.advanceTimersByTime(80); expect(p.steps(v, 25)).toBe(first); vi.advanceTimersByTime(119); expect(drawn).toBe(0); vi.advanceTimersByTime(1); expect(drawn).toBe(1);
+      const next = p.steps(v, 25); expect(next.step).toBe(25); expect(p.steps(v, 20)).toBe(next); expect(p.steps(v, 25)).toBe(next); vi.advanceTimersByTime(500); expect(drawn).toBe(1); expect(p.steps(v, 100).step).toBe(100); expect(p.steps({ levels:{ ...L } } as any, 50).step).toBe(50);
+    } finally { vi.useRealTimers(); vi.unstubAllGlobals() }
   });
 });

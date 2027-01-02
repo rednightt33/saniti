@@ -9,7 +9,7 @@ import { Heat, type Level, type Levels, type Side, type Zone } from './liqLevels
 export const LIQ_VIEWS = { zones:'Zones', profile:'Profile', heatmap:'Heatmap' } as const;
 export interface LiqView { view: keyof typeof LIQ_VIEWS; levels: Levels; now: (Level & { w: number })[]; zones: Zone[]; price: number; /** the largest zone's size */ most: number; write: (v: number) => string; day: (t: number) => string; /** a candle's beginning */ start: (i: number) => number }
 export const SIDES = [WHO[0], WHO[1]] as const;
-const ROW_PX = { profile:7, heatmap:5 }, NARROW = 420, NAME_H = 16, FAINT = .13;
+const ROW_PX = { profile:7, heatmap:5 }, NARROW = 420, NAME_H = 16, FAINT = .13, REST = 120;
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
 export const sizeWord = (part: number) => part >= .6 ? 'large' : part >= .3 ? 'medium' : 'small';
 export const away = (p: number, price: number) => { const d = 100 * (p / price - 1); return `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)}%` };
@@ -18,9 +18,11 @@ export class LiqLevelsPaint extends LoadersPaint {
   private heat: { of: Levels; heat: Heat } | null = null;
   private sums: { of: unknown; step: number; by: Map<number, { w: number; lev: Map<number, number> }>[] } | null = null;
   private onSeries: any = null;
+  private rest = 0;
+  private still = false;
   private legend = { at:0, bottom:0 };
   attached(p: any) { super.attached(p); this.onSeries = { paneViews:() => [this.names] }; (this.ctx as any).candle.attachPrimitive(this.onSeries) }
-  detached() { try { (this.ctx as any).candle.detachPrimitive(this.onSeries) } catch { /* the chart is being taken down */ } super.detached() }
+  detached() { clearTimeout(this.rest); try { (this.ctx as any).candle.detachPrimitive(this.onSeries) } catch { /* the chart is being taken down */ } super.detached() }
   get liq(): LiqView | null { return this.lv ? this.inst.raw?._liq ?? null : null }
   get overVolume() { return false }
   /** a step of price at least `px` high on the scale on screen */
@@ -51,12 +53,18 @@ export class LiqLevelsPaint extends LoadersPaint {
       c.fillStyle = rgba(SIDES[s].c, .45 + .45 * part); c.fillRect(W - wide, Math.round(t) + .5, wide, h);
       this.hits.push({ x:W - Math.max(40, wide), y:t, w:Math.max(40, wide), h:h + 1, code:null, tip:() => this.card(s as Side, k * step, (k + 1) * step, part, v, [{ k:'From the price now', v:away((k + .5) * step, v.price) }, { k:'Mostly', v:`${[...r.lev].sort((a, b) => b[1] - a[1])[0][0]}x` }]) }) } });
   }
+  /** the steps of price the heatmap is drawn in. A zoom moves the price scale, and with it the step, several times over, and every step counts all levels again: while it moves the steps stay, and are chosen anew `REST` ms after
+      the last change (PAGE_PERFORMANCE.md rule 3), unless they have grown or shrunk past reading */
+  private steps(v: LiqView, step: number): Heat {
+    const had = this.heat?.of === v.levels ? this.heat.heat : null; clearTimeout(this.rest);
+    if (had && had.step !== step && !this.still && had.step < step * 4 && had.step > step / 4) { this.rest = window.setTimeout(() => { this.still = true; this.update() }, REST); return had }
+    this.still = false; if (had?.step === step) return had; const heat = new Heat(v.levels, step); this.heat = { of:v.levels, heat }; return heat;
+  }
   private map(c: CanvasRenderingContext2D, v: LiqView, W: number, H: number, ts: any, half: number) {
-    const step = this.step(v, ROW_PX.heatmap), seen = step && this.span(v, step, H), r = ts.getVisibleLogicalRange(); if (!step || !seen || !r) return;
-    if (this.heat?.of !== v.levels || this.heat.heat.step !== step) this.heat = { of:v.levels, heat:new Heat(v.levels, step) };
-    const { heat } = this.heat, n = v.levels.n, a = Math.max(0, Math.floor(r.from)), b = Math.min(n - 1, Math.ceil(r.to)), part = (row: Float32Array, i: number) => Math.min(1, row[i] / heat.full);
+    const want = this.step(v, ROW_PX.heatmap), r = ts.getVisibleLogicalRange(); if (!want || !r) return; const heat = this.steps(v, want), step = heat.step, seen = this.span(v, step, H); if (!seen) return;
+    const n = v.levels.n, a = Math.max(0, Math.floor(r.from)), b = Math.min(n - 1, Math.ceil(r.to)), full = heat.full;
     for (const side of [0, 1] as const) for (let k = seen[0]; k <= seen[1]; k++) { const row = heat.at(side, k), t = row && this.y((k + 1) * step), u = row && this.y(k * step); if (!row || t === null || u === null) continue; const y = Math.round(t), h = Math.max(1, Math.round(u) - y);
-      for (let i = a; i <= b; i++) { const q = part(row, i); if (q < FAINT) continue; let j = i; while (j < b && Math.abs(part(row, j + 1) - q) < .03) j++; const x0 = ts.logicalToCoordinate(i) - half, x1 = j === n - 1 ? W : ts.logicalToCoordinate(j) + half; c.fillStyle = rgba(SIDES[side].c, .05 + .8 * q ** 1.5); c.fillRect(x0, y, x1 - x0, h); i = j } }
+      for (let i = a; i <= b; i++) { const q = Math.min(1, row[i] / full); if (q < FAINT) continue; let j = i; while (j < b && Math.abs(Math.min(1, row[j + 1] / full) - q) < .03) j++; const x0 = ts.logicalToCoordinate(i) - half, x1 = j === n - 1 ? W : ts.logicalToCoordinate(j) + half; c.fillStyle = rgba(SIDES[side].c, .05 + .8 * q ** 1.5); c.fillRect(x0, y, x1 - x0, h); i = j } }
   }
   /** the heatmap's card is read where the pointer stands: its steps are far too many to be listed at every drawing */
   tipAt(x: number, y: number): LvTip | null {
