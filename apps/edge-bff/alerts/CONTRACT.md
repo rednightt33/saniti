@@ -58,8 +58,11 @@ One of three kinds. Every kind reads the alert's ticker on the alert's timeframe
 
 **The lab indicators of a share (EXEC-BREAKOUT-ALERTS):** `{"kind": "contract", "indicator": "FL902", "output": "new_up", "params": {...}}`, of the same list: FL901 Exhaustion, FL902 Breakout Quality, FL903 Absorption (`terminal/src/app/lab/shares`), on the
 beta's admin alone as the futures ones. Of its settings an alert keeps those that change a figure (the registry's `drawn` are left out).
+- the Trade Flow indicators FL58 to FL62 (EXEC-TRADE-FLOW-IND UD641, the user 2027-01-02: "bangun jg untuk trade flow") are of the same list and the same form (`"indicator": "FL58", "output": "net"`), made from their entries in
+  `flowRegistry.json` (`needs` trade_flow): each drawn line, its sides beyond a level (`zone_1`, `zone_2`), and `value_above`, `value_below`, `value_out` against the chosen Reference line. Net Ratio has `imb`, `share`, `net`, `buy`, `sell`, and its line is
+  the Flow share's in that view and the net's in the others (`lab/shares/tradeFlow.ts`). The chart's `plot`, colours and money settings are no setting of an alert; as a `{"kind": "flow"}` reference the five stay refused;
 - what the prices alone tell (FL902 `new_`, `held_`, `failed_`, `retest_`) is read when the candle has closed, on 1D, 1W and 1M; the worker answers `reads_contract: true`, so `minute` is refused; a running day is never judged;
-- what reads the brokers and HAKA/HAKI (every output of FL901 and FL903, FL902 `strong_`) is a Flow alert: `reads_flow: true`, 1D, `once` or `bar`. The two files of a day are published apart: its day counts once both are there, however late the
+- what reads the brokers and HAKA/HAKI (every output of FL901, FL903 and FL58 to FL62, FL902 `strong_`) is a Flow alert: `reads_flow: true`, 1D, `once` or `bar`. The two files of a day are published apart: its day counts once both are there, however late the
   second is, and it fires with that day as its data date. A stock with no day that has both is refused when the alert is made;
 - refused with the reason: a mark its switches cannot reach (the brokers' own support is never known of no broker, nor of all of them), chosen brokers without one, another timeframe, a coin.
 
@@ -98,7 +101,9 @@ beta's admin alone as the futures ones. Of its settings an alert keeps those tha
   with its own numbers; a line switched off leaves the alert on the one it was made with (alertModel.ts `followedRef`).
 
   `src[].bands: true` (UD548) says that the condition's Std dev amount and length are the indicator's Deviation bands: edge-bff
-  takes it only on the `.of` place of a `gap` in `sd` (`app/alerts.py` `checked_src`), and a change of the bands on the chart
+  takes it on the `.of` place of a `gap` in `sd` and on a Flow value's own test (`value_above`, `value_below`, `value_out`;
+  EXEC UD1173: the STD band Institutional vs Retail Net is drawn with, held as `ref` sd with the band's look-back, which the
+  alert then follows in place of the chosen Reference line) (`app/alerts.py` `checked_src`), and a change of the bands on the chart
   sends the alert their new numbers (alertModel.ts `followed`, `rebanded`); absent, the numbers are the person's own and stay.
   Bands switched off, or longer or shorter than an alert can measure (5-250), leave the alert on the ones it has.
 
@@ -211,7 +216,10 @@ The Flow indicators that choose their brokers with later data (FL18, FL19, FL20,
 the Backtest reads them, in their point-in-time versions (`apps/backtest-worker/src/pit/`): each bar's value is the one
 the data up to that bar gave, so a cross compares yesterday's value as yesterday's data gave it; at the newest bar it is
 the Terminal's own value. Their references take the point-in-time parameters and outputs (an anchor or start date;
-`value` / `total` / `cost`, `cohort_changed`), which the dialog fills from the indicator's settings on the chart.
+`value` / `total` / `cost`, `cohort_changed`), which the dialog fills from the indicator's settings on the chart. Every basic
+condition takes them, a distance from the line and how far it moved included (`apps/alert-worker/src/pit.ts`, ERRORS M2069);
+one counted from a day before the stock has broker data counts from that data's first day, as the chart does. Loaders (FL51)
+is offered no alert (EXEC UD1173).
 
 ### 2.5 Message placeholders
 

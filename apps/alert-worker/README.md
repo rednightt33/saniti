@@ -27,6 +27,8 @@ read-only). The contract it serves: [`apps/edge-bff/alerts/CONTRACT.md`](../edge
   alone. `tests/coins.test.ts` holds every output of every indicator equal to what the pane draws.
 - **The lab indicators of a share** (EXEC-BREAKOUT-ALERTS; Exhaustion, Breakout Quality, Absorption, Trapped Buyers): the same kind of series, the Terminal's own formulas (`terminal/src/app/lab/shares`). What the prices alone tell is judged when the candle has closed
   (`loop.ts`); what reads the brokers and HAKA/HAKI is a Flow alert whose days are those with both files (`conditions.ts` `dataDaysOf(c, true)`; `market.ts` loads `trade_flow` for these alone). Proof on real rows: `verification/terminal_api/alerts/share_replay/run.mjs`.
+  The Trade Flow indicators FL58 to FL62 come through the same door, made from their registry entries (EXEC-TRADE-FLOW-IND UD641); proof on real rows against a count of its own: `run_trade.mjs` and `count_trade.py` beside it.
+- **The point-in-time Flow lines** (`src/pit.ts`: Buy VWAP · Anchored and its kind): a series the worker gives the grammar itself, so what the check takes is what the reading reads, and each line is computed once per published broker data (ERRORS M2069).
 
 ## Routes
 
@@ -124,6 +126,8 @@ a `digest` of every firing and state per scenario, and it is the same before and
 - **The published files are decoded once** (`src/market.ts` `TerminalHistory`): every `ALERT_REFRESH_SECONDS` the worker
   asks terminal-api for the files' names; while they are the same, the kept bars and broker data are answered as they
   are (the same objects, so the Flow lines computed on them stay). A new price file alone keeps the broker data object.
+- **The broker data of a once-a-day alert goes when it is read** (`TerminalHistory.release`, ERRORS M2070): the dates, the bars and the files' names stay, and the rows are loaded again only for an alert that has to read (new files, a new
+  alert, a state put back). 100 alerts on 100 stocks of real sizes hold 12 MB in place of 397, read in 3 seconds. A stock with an alert of the live price against a broker line keeps its rows (5 to 7 MB on average, 26 MB for BBCA).
   The tickers first read together are asked again over many readings, not all in one.
 - **A frame's bars are joined with the live ones only when an alert of it is read** (a reading where nothing changed
   copies nothing); a published column that is already numbers and nulls is not copied.

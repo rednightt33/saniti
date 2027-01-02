@@ -22,7 +22,7 @@ It is written once and read by every place that shows a pattern:
 | pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
 | edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00, 15:00 and 20:30 WIB), the port of new patterns | both sites, one table: a slot is scanned once |
 | Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/calc/edgeIndicators.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | released (EXEC-LIVE-PARITY stage 3), Terminal only (CP55 B) |
-| Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | released with I68 |
+| Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | none: I68's two outputs are entered as `none`, no alert (the user 2026-12-18, UD451) | closed |
 | New Screener and AI Screener (`apps/screener-table/src/patterns.ts`, `apps/edge-bff/app/pattern_table.py`) | each type as a condition with its stage, read from Pattern Scan's newest Strict scans, handed over as rows; no pattern is computed there | New Screener released, AI Screener lab (the beta's admin) |
 | Backtest | not yet (F5) | — |
 
@@ -159,7 +159,7 @@ change of them also makes the stored results stale.
   2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
   `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
   `edge.pattern_poles`).
-- **I68** runs the same engine in the browser on the chart's bars; **alerts** read its two outputs. Its settings (the
+- **I68** runs the same engine in the browser on the chart's bars; no alert reads its two outputs (UD451). Its settings (the
   user 2026-12-18: T-R1, CP73 A and "yes"; T-R2; CP74 A; mockup `verification/pattern_scan/mockup_i68_settings_v2.html`):
   - **Show**: Every pattern (the default since CP74 A) or Recent, one per move (the three newest of the last 260 bars).
   - **Status** (a select since CP83; six did not fit the pill): All, Active (forming, awaiting, confirmed), Reached

@@ -29681,6 +29681,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2071 — Another view of Taker Buy/Sell or Net Ratio ended an alert's following, with a message that was wrong (found 2027-01-02 by the author while the alerts of Trade Flow were built; fixed on the branch, not deployed)
+
+- **Symptom:** with an alert "Net > 8" on Taker Buy/Sell, choosing Imbalance in place of Net on the chart said "The alert ... keeps the settings its number was given in. Make a new alert to read the new ones.", and from then on the alert followed no setting of the indicator. The net is the same number in every view.
+- **Root cause (verified by a test that failed):** an alert that holds a number stays as it was made when a setting changes what the number counts (M1782). That was told from the setting's name (`MEANING`: unit, view, show, per ...). Since the four views (EXEC UD1172, on the beta since 2027-01-02) `show` chooses among figures that stay what they are.
+- **Class:** a rule read from a name, where the thing it stands for can be asked. Every indicator of the alert list with a choice of view.
+- **Solution (permanent, in `alertModel.ts` `otherNumber`):** of these indicators the alert list itself is asked: the number counts something else when the output's unit or name is another under the new settings. Liquidations in coins or USDT, a rate a year or a payment, accounts as a ratio or a percent stay as they were.
+- **Test:** `terminal/tests/alertCoin.test.ts` M2071 (four cases that follow, one that must not); in a browser `derivatives_check.mjs` path 32. Tested by its author only.
+
 ### M2070 — The alert engine held the broker data of every stock with a Flow alert all day, though it reads it once a day (found 2027-01-02 when the load of new alerts was measured; the user: "seharusnya ini dihitung hanya sekali sehari"; fixed on the branch, not deployed)
 
 - **Symptom:** none yet (one alert is active). Measured with 100 alerts on 100 stocks of real sizes: 397 MB held by the engine day and night for the band of Institutional vs Retail Net, 564 MB for a figure that reads HAKA/HAKI too; the engine at rest takes 130 MB.
