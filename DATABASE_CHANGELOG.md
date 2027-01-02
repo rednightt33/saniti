@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2027-01-02 — EXEC-AI-TRADER: a test in R, and who holds a strategy that passes (the services that read it: RAILWAY_CHANGELOG.md, the same day)
+
+- **The user's go:** the plan approved on its screen ("/plan ok gas").
+- **`20270102_100_ai_trader_tests_in_r.sql`** (sha256 `12af9408…`), on orc-test-runner with `migration_job.py`: rehearsed on dev and rolled back, then applied (20:31 UTC, 1 January). `ai_trader.experiment_coin` has three columns more that may be empty: the average in R, the lower end of its 90% interval, and the average in R of going in without the signal. The 29,648 rows of before keep their percent and are not judged again.
+- **`20270102_110_ai_trader_held.sql`** (sha256 `1558b866…`), the same way (20:39 UTC). `ai_trader.strategy` has `held_by` (`ai` or `owner`) and `held_because`, both empty where nobody said; neither may stand on a launched one. The four strategies the owner stopped on 31 December are marked as theirs (read back: four rows).
+- **Rollback:** at the end of each file; the services of before run on both.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema).
+
 ## 2027-01-01 — EXEC-STRATEGY-ENGINE UD1170: the owner's own ten strategies of HYPE on the Setups table (the services that read it: RAILWAY_CHANGELOG.md, the same day)
 
 - **The user's go:** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang: database, mesin penilai, halaman, lalu 10 strategi RP?".

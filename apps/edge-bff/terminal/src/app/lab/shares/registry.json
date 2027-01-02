@@ -1271,5 +1271,49 @@
     "drawn": true
    }
   ]
+ },
+ {
+  "family": "Trade Flow",
+  "place": "pane",
+  "unit": "value",
+  "needs_frequency": false,
+  "needs": "trade_flow",
+  "own_gaps": true,
+  "id": "FL905",
+  "of": "FL58",
+  "name": "Trade Flow Net",
+  "tip": "Beli agresif (HAKA) dikurangi jual agresif (HAKI) dalam Rupiah di pasar reguler selama periode bergulir, dan apakah itu di luar batas normal saham itu sendiri: lebih dari 2 simpangan baku dari rata-rata 100 hari sebelumnya. Di Terminal ini tampilan Net dari Trade Flow · Net Ratio.",
+  "params": [
+   {
+    "key": "window",
+    "label": "Rolling window (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 1,
+    "min": 1,
+    "max": 60,
+    "hint": "The days added up"
+   },
+   {
+    "key": "ref_sd",
+    "label": "Standard deviations",
+    "status": "DECIDED",
+    "kind": "num",
+    "default": 2,
+    "min": 0.5,
+    "max": 5,
+    "hint": "How wide the normal range is"
+   },
+   {
+    "key": "usual_len",
+    "label": "Normal range over (days)",
+    "status": "DECIDED",
+    "kind": "int",
+    "default": 100,
+    "min": 10,
+    "max": 250,
+    "hint": "The days before each day it is measured over"
+   }
+  ]
  }
 ]

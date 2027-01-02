@@ -5,6 +5,7 @@
    Lab only: it names the indicators of a coin's perpetual contract and reads EDGE Volatile's formula (UD666), so nothing outside the lab build may import this folder. */
 import INDICATORS from '../../../data/indRegistry.json';
 import { readParams } from '../../../data/unreadParams';
+import { viewOf } from '../../../data/flowViews';
 import CONTRACT from '../deriv/registry.json';
 
 export interface Param { k: string; label: string; type: string; def: any; opts?: string[]; min?: number; max?: number; step?: number; hint?: string; control?: string; of?: string[] }
@@ -51,8 +52,8 @@ const OWN: Record<string, () => Param[]> = {
 for (const key of LEVELLED) OWN[key] = () => { const at = rowOf(key).guides; return [['over', 'Overbought above', Math.max(...at)], ['under', 'Oversold below', Math.min(...at)]].map(([k, label, def]) => ({ k, label, type:'number', def, min:0, max:100, step:1 }) as Param) };
 /* first values of the board alone, where the Terminal's own is no extreme at all (Off, an average). The user 2026-12-29 ("Mulai tahap 0 dan 1", to "Percentile 95 untuk enam indikator
    futures"); the distances: "dengan STD deviation", "terhadap price 100 candle terakhir" */
-const PCT = { ref:'Percentile', ref_pct:95, ref_len:300 }, SD = { ref:'Standard deviation', ref_sd:2, ref_len:100 };
-const FIRST: Record<string, Params> = { dv_open_interest:PCT, dv_long_short:PCT, dv_short_interest:PCT, dv_ls_top:PCT, dv_oi_flow:PCT, dv_strength:PCT, alpha_price_structure_v2:SD, ema:SD };
+const PCT = { ref:'Percentile', ref_pct:95, ref_len:300 }, SD = { ref:'Standard deviation', ref_sd:2, ref_len:100 }, SHARE = { show:'Flow share', ref:'Percentile', ref_pct:95, ref_len:100 };      // the taker's (EXEC UD1172): the figure its columns held before the other views came
+const FIRST: Record<string, Params> = { dv_open_interest:PCT, dv_long_short:PCT, dv_short_interest:PCT, dv_ls_top:PCT, dv_oi_flow:PCT, dv_strength:PCT, dv_taker_futures:SHARE, dv_taker_spot:SHARE, alpha_price_structure_v2:SD, ema:SD };
 
 const made = new Map<string, Param[]>();
 /** the settings of a column, in the registry's form. Not those of lines a cell never shows (an average's smoothing: `of`), nor those of the chart's drawing alone (`drawn`), nor whether the legend is folded away */
@@ -66,7 +67,7 @@ export function paramsOf(key: string): Param[] {
 }
 export const defaultsOf = (key: string): Params => Object.fromEntries(paramsOf(key).map(q => [q.k, q.def]));
 
-const taker = (market: string) => (p: Params): Figure[] => p.show === 'Buyers %' ? [{ k:'share', name:'' }] : [{ k:'buy', name:`${market} bought`, one:true }, { k:'sell', name:`${market} sold`, one:true }];
+const taker = (market: string) => (p: Params): Figure[] => { const view = viewOf(p.show); return view === 'share' ? [{ k:'share', name:'' }] : view === 'value' ? [{ k:'buy', name:`${market} bought`, one:true }, { k:'sell', name:`${market} sold`, one:true }] : [{ k:view, name:`${market} ${view === 'net' ? 'Net' : 'Imbalance'}` }] };
 const FIGURES: Record<string, (p: Params) => Figure[]> = {
   dv_cvd_futures:p => [{ k:p.show === 'Cumulative' ? 'cvd' : 'delta', name:'' }], dv_cvd_spot:p => [{ k:p.show === 'Cumulative' ? 'cvd' : 'delta', name:'' }],
   dv_open_interest:p => [{ k:p.show === 'Change %' ? 'change' : 'oi', name:p.show === 'Change %' ? 'OI change' : '' }], dv_funding:p => [{ k:p.show === 'Paid rate' ? 'paid' : 'rate', name:'' }],

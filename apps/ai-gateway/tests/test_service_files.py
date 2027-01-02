@@ -71,7 +71,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     from pathlib import Path
     here = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(here / 'task'))
-    from text import FREE, MOST_BYTES, ONCE, text
+    from text import FREE, MOST_BYTES, text
     from app.tools import build
     tools = set(build(None, None, 1, lambda: '', None)._tool_manager._tools)
     given = {p for t in build(None, None, 1, lambda: '', None)._tool_manager._tools.values() for p in (*t.parameters['properties'], *(q for d in t.parameters.get('$defs', {}).values() for q in d.get('properties', {})))}
@@ -86,7 +86,7 @@ def test_the_five_texts_speak_of_tools_that_exist():
     assert {'swing_high', 'swing_low', 'alpha_price_structure_v2', 'dv_trap', 'in_l'} <= listed and all('alpha_price_structure_v2' in t for t in texts)
     for n, t in enumerate(texts, 1):
         assert not re.search(r'\{\w*\}', t) and f'(claude-{n})' in t and f'"EDGE AI Trader{"" if n == 1 else f" {n}"}"' in t and 'kuota' not in t
-        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | (its_own if n in (2, 7, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
+        assert set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) <= tools | given | listed | {'edge_stat'} | (its_own if n in (2, 7, 10) else set()), set(re.findall(r'\b[a-z]+(?:_[a-z]+)+\b', t)) - tools - given - listed
         assert ('Understanding Market Dynamics' in t) == ('confirmed_by' in t) == (n not in FREE) and ('siapa yang terpaksa bergerak' in t) == (n in FREE)
         # the user 2026-12-31: the least figures hold for 1 and 5 too ("A saja, tanpa B dan tanpa C"), and nothing anyone reads says that no figure is asked for
         assert 'SYARAT WAJIB STRATEGI BARU DAN TRADE YANG ANDA BUKA SENDIRI' in t and not any(w in t for w in ('Tidak ada angka minimum dari EDGE', 'yang angkanya belum meyakinkan pun boleh diluncurkan', 'HANYA INI')) and 'trade-nya tetap Anda tinjau' in t and len(t.encode()) <= 65536
@@ -99,7 +99,9 @@ def test_the_five_texts_speak_of_tools_that_exist():
         assert ('9. Setiap masuk punya sekurangnya satu kondisi ekstrem' in t) == ('STATISTICIAN (WAJIB' in t) == (n not in FREE) and '8. Setiap masuk berdiri di atas statistik titik masuknya' in t and ('Tulis di weighed, by: statistician.' in t) == (n not in FREE) and ('Tulis di weighed, by: myself, atau' in t) == (n in FREE), 'the owner asks it of all but 1 and 5'
         # the user 2027-01-01 ("ok A"): what an AI adds of its own holds no launch back; its right to hold one it doubts is the user's too (2026-12-29: "Kalau kondisinya masih ragu ya jangan dijalankan")
         assert all(w in t for w in ('Jangan menambah syarat sendiri di atas syarat pemilik', 'menunggu sejumlah sinyal baru', 'membelah hasil menurut waktu', 'profit factor 1,3, kekuatan bukti 3', 'Bila masih ragu boleh ditahan, dengan alasan dan angkanya')) and 'masih ragu, jangan' not in t
-        assert ('TINJAUAN SEKALI (1 JANUARI 2027)' in t) == (n in ONCE) and len(t.encode()) <= MOST_BYTES, (n, len(t.encode()))
+        assert 'TINJAUAN SEKALI' not in t and len(t.encode()) <= MOST_BYTES, (n, len(t.encode()))
+        # the user 2027-01-02: "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai"
+        assert all(w in t for w in ('dalam R dan bukan persen', 'kalkulator EDGE, edge_stat.py', 'Pastikan kandidat terbaik dengan count_entry')) and ('Tester menguji tiap kombinasi di tiap koin dengan edge_stat.py' in t) == (n > 5)
     # the user 2027-01-01 ("Ok"): momentum is what Claude 2 begins from and no fence, for a good strategy against the push met the owner's figures and was held back by these words alone
     assert 'Momentum adalah fokus utama riset Anda, bukan pagar.' in texts[1] and 'replaces the general instruction' not in texts[1] and 'This applies to new research' not in texts[1]
     assert len(set(texts)) == 10

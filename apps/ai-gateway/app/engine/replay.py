@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ..checks import FEE_PCT, LEAST_REWARD
 from ..alarms import HELD_BACK, same_test
-from ..replayed import GRID, beside, dates, figures, usual
+from ..replayed import GRID, beside, dates, figures, met_on, usual
 from .. import alarms
 from ..worker import Unavailable
 
@@ -163,9 +163,13 @@ class Replay:
                     self.desk.log('replay_failed', error=f'{type(e).__name__}: {e}'[:200])
 
 
+# the signals EDGE passed because their strategy is not launched there, the newest first, each followed to its end
+ASIDE = '''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal WHERE {where} AND why_not = 'not_launched' ORDER BY signal_id DESC'''
+
+
 async def shown(c, trader, name, version):
     """what the page shows of one version of a strategy: EDGE's figures with its AI's own beside them. None: there is no such version"""
-    s = await (await c.execute('''SELECT s.strategy_id AS id, s.entry, s.launched, s.launched_on::text[] AS launched_on, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
+    s = await (await c.execute('''SELECT s.strategy_id AS id, s.status, s.entry, s.launched, s.launched_on::text[] AS launched_on, r.* FROM ai_trader.strategy s LEFT JOIN ai_trader.replay r USING (strategy_id) WHERE s.trader = %s AND s.name = %s AND s.version = %s''', (trader, name, version))).fetchone()
     if s is None:
         return None
     out = {'timeframe': (s['entry'] or {}).get('timeframe'), 'counted_at': s['counted_at'] and int(s['counted_at'].timestamp()), 'wrong': s['wrong'], 'figures': None}
@@ -174,10 +178,12 @@ async def shown(c, trader, name, version):
         own = [r for r in await (await c.execute(OWN, tuple(test))).fetchall() if r['ticker'] in coins] if test else []
         out['figures'] = beside(s['figures'], own)
     if s['launched']:                                       # its signals on the coins it is not launched on, or was held back on: followed to their end, and no position was opened (the user 2026-12-31: "tampilkan juga sinyal koin yang tidak lolos di tab Strategies")
-        aside = await (await c.execute('''SELECT ticker::text AS ticker, extract(epoch FROM at)::bigint AS at, ended_by, round(result_r::numeric, 2)::float8 AS r, extract(epoch FROM ended_at)::bigint AS over FROM ai_trader.signal
-            WHERE strategy_id = %s AND why_not = 'not_launched' ORDER BY signal_id DESC''', (s['id'],))).fetchall()
+        aside = await (await c.execute(ASIDE.format(where='strategy_id = %s'), (s['id'],))).fetchall()
         if aside or s['launched_on'] is not None:
             out['aside'] = aside
+    elif s['entry'] and s['status'] == 'active':            # what it would have made, as state.two_counts counts it: of every version with this rule, on the coins that meet the figures by themselves, or on all where none does
+        same = [v['strategy_id'] for v in await (await c.execute('SELECT strategy_id, entry FROM ai_trader.strategy WHERE trader = %s AND name = %s AND entry IS NOT NULL', (trader, name))).fetchall() if same_test(v['entry'], s['entry'])]
+        out['aside'] = await (await c.execute(ASIDE.format(where='strategy_id = ANY(%s) AND (%s::text[] IS NULL OR ticker::text = ANY(%s))'), (same, *[met_on(s['figures'], s['entry'].get('coins')) or None] * 2))).fetchall()
     return out
 
 

@@ -10,6 +10,7 @@ Cara memakainya:
 - Yang belum lolos jangan dibuang. Simpan dengan launch false: EDGE mengikuti sinyalnya, dan hasil sesudah strategi dipilih adalah bukti yang paling kuat.
 - Strategi yang aturannya diubah dinilai seperti strategi baru.
 - Lolos bukan berarti wajib diluncurkan: {judges} tetap menilai. Bila masih ragu boleh ditahan, dengan alasan dan angkanya: misalnya hasilnya mungkin kebetulan, atau taruhannya sama dengan yang sudah berjalan.
+- Strategi yang lolos tetapi Anda tahan: isi held_because di save_strategy, satu kalimat dengan angkanya. Pemilik membacanya di halaman, di samping hasil sinyalnya seandainya diluncurkan.
 - Jangan menambah syarat sendiri di atas syarat pemilik. Ini tidak boleh menahan peluncuran:
    - menunggu sejumlah sinyal baru, atau waktu tertentu;
    - membelah hasil menurut waktu: sebelum dan sesudah suatu tanggal, per tahun, atau beberapa bulan terakhir;

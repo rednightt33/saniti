@@ -4,6 +4,8 @@ would be right. An alarm is checked in alarms.py."""
 import difflib
 import re
 
+from .edge_stat import FEE_PCT, LEAST_REWARD                 # as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E), and the user 2026-12-29: "RR minimal 1.2 deh kau set". In the file the AIs test with, and nowhere else
+
 OWNER = 'Your owner asks for this call'                   # how the reasons of a call name its owner's words (engine/desk.py), and where the journal finds them again
 TALKS = 'Your owner talks with you'                       # the same for a talk on the page: what is said there holds for the talk, it is no standing word
 MOST_SAID, WAIT_MINUTES, WAIT_HEARD_S = 4000, 60, 180     # characters of one message; how long a session waits for the owner's next word (the user 2026-12-30: "Ok" to 60 minutes and 4,000); after this long without a sign of it, it waits no more
@@ -16,9 +18,7 @@ def seen(said):
 
 SEEKERS = {1: 'the start of the theme', 2: 'a new angle', 3: 'what follows'}                              # what each of the three looks at (ai_trader.account must_seek; asked of nobody since 2026-12-31)
 HANDED = (('saw', 'What it saw'), ('positions', 'Open positions'), ('waiting_for', 'Waiting for'), ('ruled_out', 'Looked at and ruled out'))     # the parts of a handoff, as they are read
-FEE_PCT = .1                                               # per side, fees and slippage, as the Strategy Monitor's paper trades (EXEC-STRATEGY-ENGINE E)
 PRICE = 'price'
-LEAST_REWARD = 1.2                                         # how far a target stands at least, in times the distance of its stop (the user 2026-12-29: "RR minimal 1.2 deh kau set"): here alone, for the gateway and the engine
 
 
 # why a chance was left, in the words that can be counted

@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 
 MODE = json.load(open('params.json'))['mode']
 c = psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row)
-rows = c.execute('SELECT experiment_id, rule, ticker::text AS ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, average_win_pct, average_loss_pct, ci_low_pct FROM ai_trader.experiment_coin').fetchall()
+rows = c.execute('SELECT experiment_id, rule, ticker::text AS ticker, verdict, trades, win_rate_pct, average_net_pct, without_signal_pct, average_win_pct, average_loss_pct, ci_low_pct, average_r, ci_low_r, without_signal_r FROM ai_trader.experiment_coin').fetchall()
 tests, moved, went = {}, Counter(), []
 for r in rows:
     now = cases.judged(r)

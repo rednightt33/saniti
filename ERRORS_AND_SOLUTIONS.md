@@ -29681,7 +29681,42 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
-### M2062 — A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S3, S4; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2067 — The list of indicators not tried yet offered one that every tool refuses (found 2027-01-02 by claude-3, in its handover of 1 January 21:50 UTC; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
+
+- **Symptom:** `dv_ls_top` (the large traders) stood in "NOT TRIED YET"; `count_entry` answers "comes a day late: there is nothing to wait for", and it is not in the data of a test.
+- **Root cause (verified in the code):** `tools.py` `untried_text` named every indicator of the catalog that has outputs; `alarms.py` `taken` refuses an output the catalog marks `late`.
+- **Class:** a list that offers what another part refuses; every indicator of which all figures come late, also one that joins later.
+- **Solution (permanent):** the list leaves out an indicator of which every output is marked late in the catalog. One with a figure in time stays.
+- **Test:** `tests/test_checks.py` "what every tool refuses is not offered".
+
+### M2066 — An AI found fewer signals than EDGE for the same rule: it ranked a value among itself (found 2027-01-02 in the handovers of claude-3 and claude-2; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
+
+- **Symptom:** claude-3 counted 32 trades of its rule on ETH where EDGE counts 35, claude-2 181 on eleven coins where EDGE counts 211. On HYPE the first read +0.20 R where EDGE says -0.16 R.
+- **Root cause (verified on the real candles, coin by coin, 2027-01-02 01:13 UTC):** EDGE compares a value with the others of its window (`relative.ts`); both AIs wrote a rank that counts the value itself, one of them pandas' own. Of 100 candles "below percentile 5" then lets 4 in where EDGE lets 5. With EDGE's reading and nothing else changed the rule of claude-3 has 217 trades on eleven coins, EDGE 217 (its own way: 203), the same number on every coin; that of claude-2 has 210, EDGE 211 (its own way: 183; the one left is on XMR). On RAY that turned 20 trades of +0.26 R, short of the least figures, into 23 of +0.35 R, which meet them.
+- **Class:** M2064, a second definition of one measure; every condition by percentile or sd, of any AI, coin and timeframe.
+- **Solution (permanent):** `standing()` in `app/edge_stat.py`, the calculator every AI fetches, gives the percentile and the deviations as a condition is judged; its head and the answer of `register_experiment` say so.
+- **Covers:** percentile and sd of any figure, equal values, candles without a value, windows of 100 and 300. **Not:** how a figure is made comparable first (a price line by its distance, a running sum by its change over 20 candles), which `list_indicators` tells.
+- **Test:** `tests/test_stat.py` and `asset-indicator-worker` `tests/standing.test.ts` on the same eight cases.
+
+### M2065 — The journal of an AI with many strategies lost the rest of its parts, and it was never asked why it holds what passes (found 2027-01-02 in the journal of claude-2; fixed in `fb491b2a2`, on dev since 2027-01-02 01:21 UTC)
+
+- **Symptom:** "The journal is full: the rest is left out" stood in place of what the other AIs say to avoid, the earlier handovers, the counted points, ALMOST and the tests. Of the fourteen strategies claude-2 holds back only the names stood there, so the question why (M2064's other half) never reached it. Claude-8, with thirteen launched, wrote the same in its handover that morning ("read_journal penuh").
+- **Root cause (verified in the code and in that journal):** a row of a strategy that runs could not go under about 1,700 characters (`tools.py` `strategies_text`); nineteen of them took 31,000 of the 22,000 they may have, and `fitted` cut everything else first. The launches of 1 January (28 to 51) brought it there.
+- **Class:** M1887, text that grows with the number of strategies; every AI, the sooner the more it launches.
+- **Solution (permanent):** three lengths, chosen by the room there is: whole for a strategy with an open position; with what EDGE runs by, its R on each coin and what it traded; in one line. Nothing but the strategies themselves pays for their number. What passes, is not launched and has no reason stands in a part of its own that is never cut.
+- **Test:** `tests/test_checks.py`, a journal with 5, 20 and 50 launched strategies and 14 held, and the four sizes of before: every part stands.
+
+### M2064 — An AI could call good what EDGE does not pass, and the other way round: two places judged one thing by two measures (found 2027-01-02 in the user's question "apakah AI aware akan kriteria strategi yang di-launch?"; fixed in `bc8a47870`, on dev since 2027-01-01 20:39 UTC)
+
+- **Symptom:** the report of an AI's test judged a rule in percent, its launch was judged in R, and each AI wrote a script of its own for the way out of a trade, positions on top of each other and the dates.
+- **Root cause (verified in the code):** `cases.py` `measured` and `weak` read `average_net_pct`, `replayed.py` `proof` reads R. Percent does not see how far the stop was: 3% net with a stop of 2% is about +1.4R, with a stop of 5% about +0.6R. Nothing told an AI so before it tested.
+- **Class:** two places that judge the same thing by two measures; every AI, coin, timeframe and kind of strategy, and data that is added later.
+- **Solution (permanent):** one file, `app/edge_stat.py`, holds the costs, the interval and the least figures; the service imports them and an AI fetches the very same file to test with. `register_experiment` says how EDGE will judge, each figure taken from the code. A new test carries its average, its lower end and that of going in without the signal in R, and is judged by them; a test without them is refused with the way to the calculator. Tests of before stay in percent and say so.
+- **Covers:** unit, way out, costs, positions on top of each other, interval and least figures. **Not:** the code with which an AI reads its indicators, so the number of signals may differ a little (`count_entry` decides); funding, which EDGE's count does not hold either. On real candles eleven of twelve running rules were the same trade by trade, the twelfth 33 of 35 (its candles begin five days later); the verdict was the same in all twelve.
+- **Would not have helped:** a sentence in the prompt alone. It names a figure that goes stale, and leaves two scripts that count apart.
+- **Test:** `tests/test_stat.py` and `tests/walked.test.ts` on the same 38 cases; `tests/test_checks.py` (a test in R, one of before, one without).
+
+### M2062 — A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S3, S4; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** with the liquidations of one hour missing, the row still said "184K ✓" of the hour before twenty minutes after the close. The signal of that hour could not come, and neither the page nor Telegram said so, because the five minutes after the hole had their figures.
 - **Root cause (verified in the code; the test fails without the fix):** `running` (setups.ts) carried the figure of the last closed candle and, where that was missing, of the one before it, however long ago; `contracts` told the newest five minutes that have the figure, not that the candle just closed has a hole.
@@ -29690,7 +29725,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every figure of a contract, on every coin and timeframe of the Setups table. S4 is no defect of ours: liquidations are not waited for by a clock of their own; a close is judged when its figures are there, whenever that is. **Not:** the alarms of the AI traders, which are told "not known" already.
 - **Test:** `tests/setups.test.ts` "a figure of the contract that did not come".
 
-### M2061 — A strategy could signal one candle late where the figure of the candle before was missing (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S2; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2061 — A strategy could signal one candle late where the figure of the candle before was missing (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S2; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** the trigger begins at candle k, whose figure is missing; at k + 1 the figure is back, and the rule signalled there. With every figure it would have signalled at k. In real candles with one hole made at a time: 11 of 8,473 for RP Panik Sesaat, 9 of 14,401 for RP Jual Habis.
 - **Root cause (verified in the code; the test fails without the fix):** a candle that cannot be told was read as the last one before it that can (M2032 had closed the case of a trigger that stood already, not the one that began in the hole).
@@ -29699,7 +29734,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** rules with and without marked triggers, of the owner and of the AI traders, on the Setups table. No hole stands in the published figures of HYPE, so no count changes. **Not:** the alarms and the own trades of the AI traders ring as they did; a signal that really began after a hole is left out as well.
 - **Test:** `tests/alarm.test.ts` "where the candle before cannot be told".
 
-### M2060 — RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S1; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2060 — RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` S1; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** two minutes after a close the rule was judged on whatever 4-hour candle of BTC there was, thirteen or sixty hours old. On real data: at 2026-07-27 12:00 UTC the candle of BTC that had just closed gives no signal, the one before it gives a short. One candle late at every 4-hour close since January: one signal too many and one lost. Not seen on the beta.
 - **Root cause (verified in the code; the test fails without the fix):** `Setups.read` waited for another coin's candle only until any coin had been read two minutes after the close, and then took the older one (it was written for a coin nobody trades, M1909).
@@ -29708,7 +29743,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every rule that reads another coin or a longer timeframe, also "Long terjebak" and "Short bayar" of the AI traders. **Not:** a coin really nobody trades for a whole candle holds the strategies up that read it, until it is traded again.
 - **Test:** `tests/setups.test.ts` "a close is judged when every candle that closes with it is there".
 
-### M2059 — The last condition of a long list was cut where the list scrolls (found 2027-01-01 by its author, by the list of known defects before that round; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2059 — The last condition of a long list was cut where the list scrolls (found 2027-01-01 by its author, by the list of known defects before that round; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** RP Dorongan Habis at 1152 to 1440 px: the last row in sight was cut through its words, and so for some of the AI traders' rows in a low window.
 - **Root cause (verified in the code; the test fails without the fix):** the list took the height the card had left, whatever row it ended in.
@@ -29717,7 +29752,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every strategy at every size of the window. **Not:** a resize of the window may move the scrolled list.
 - **Test:** the look check, parts `own` and `ownwide` (11 widths).
 
-### M2058 — Four small faults of the way in for a strategy from a file (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T4, T5, T6, T7; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2058 — Four small faults of the way in for a strategy from a file (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T4, T5, T6, T7; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** a key written twice was taken with its last value (`"risk_pct": 1, "risk_pct": 10`); `hold_hours` of a billion passed; a slip in a condition (`levl`) was answered with "deploy the engine that knows it"; a signal left out by another strategy of the same trader spoke of "its AI trader"; and the guide said 1h or 4h where RP Jual Habis runs on 15 minutes.
 - **Root cause (verified in the code; the test fails without the fix):** JSON takes the last of two keys without a word; the bound of the hours and the two sentences had been written for the strategies of the AI traders.
@@ -29726,7 +29761,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every file, and every refusal of an added strategy.
 - **Test:** `test_what_is_wrong_in_a_file_is_said_as_it_is`, `test_one_trade_a_coin_of_an_ai_whose_rule_says_so`.
 
-### M2057 — A stop touched in a five-minute candle the publication lacks was missed (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T3; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2057 — A stop touched in a five-minute candle the publication lacks was missed (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T3; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** on made-up candles: the published file lacks one candle, the live one is there with the stop touched in it; the trade went on and a later target was told. None of the 17,568 candles of HYPE since November is missing.
 - **Root cause (verified in the code; the test fails without the fix):** `join` took only live candles newer than the last published one.
@@ -29735,7 +29770,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every coin of the Setups table. **Not:** a candle neither source has.
 - **Test:** `tests/setups.test.ts` "a candle the publication lacks".
 
-### M2056 — Two moments between a signal and its trade in which Paper bought what it should leave out (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T1, T2; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2056 — Two moments between a signal and its trade in which Paper bought what it should leave out (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` T1, T2; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** (1) the stop of a trade was touched in the first seconds after a close at which the same strategy signalled again: when the signal was read after that, it was bought, though its position was open at the close. (2) Several trades stopped out in the five minutes between a signal and its entry brought the day to its loss limit, and the trade was opened all the same. Neither in the real data: of 43 exits none fell so.
 - **Root cause (verified in the code; the test fails without the fix):** whether a place is taken was asked when the signal was read and not at its close; the loss of the day was asked at the signal and not again at the entry, unlike a pause (M1908).
@@ -29744,7 +29779,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every strategy of both engines. **Not:** the limit of six open trades is asked at the signal, and a trade that waits for its entry holds its place.
 - **Test:** `test_a_signal_while_its_trade_was_still_open_is_left_out_though_read_after_its_end`, `test_a_day_that_reaches_its_loss_between_a_signal_and_its_entry_buys_nothing`.
 
-### M2055 — Triggers that have to begin on the candle of the signal were told as conditions that only have to hold (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P8; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2055 — Triggers that have to begin on the candle of the signal were told as conditions that only have to hold (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P8; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** RP Dorongan Habis and RP Panik Sesaat have no step before their triggers, and all their conditions stood under "Active at the signal".
 - **Root cause (verified in the code; the test fails without the fix):** only a rule with a setup was drawn with triggers.
@@ -29753,7 +29788,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every rule with marked triggers and no setup. **Not:** the boxes of the row look as in the mock-up the user agreed.
 - **Test:** `tests/steps.test.ts`, `tests/setups.test.ts`.
 
-### M2054 — Five ways in which "Now", "Needs", "Waiting" and "Time left" said something else than the rule (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P4, P5, P6, P7, P9; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2054 — Five ways in which "Now", "Needs", "Waiting" and "Time left" said something else than the rule (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P4, P5, P6, P7, P9; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** "RSI down through 60" with Now 58 and Needs "under 60"; "under 0%" where the rule says more than 1% under the average; "3 on one candle" of events that may be seven candles apart; "this candle" and an hour too much of time left for what had happened a candle before (432 of 3,656 moments of RP Dorongan Habis), and the older of two alternatives; "top 5%, needs top 5%" while it did not hold.
 - **Root cause (verified in the code; the test fails without the fix):** each sentence was made from the level, the count or the rounded place alone, without the part of the rule that makes the difference.
@@ -29762,7 +29797,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every strategy of the table, the AI traders' too; the signals are unchanged (the ten give the trades of the research, each one). Of two alternatives the newest is also what an alarm of an AI trader tells.
 - **Test:** `tests/setups.test.ts`, `tests/alarm.test.ts`, `tests/steps.test.ts`; on the real candles: time left right in 3,656 of 3,656.
 
-### M2053 — The chart of a trade drew the liquidations of the other side under the mark of its signal (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P3; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2053 — The chart of a trade drew the liquidations of the other side under the mark of its signal (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P3; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** RP RSI Bangkit, Masuk Kembali and Pantul Cepat, opened hours after the signal: 24 of 42 charts looked at.
 - **Root cause (verified in the code; the test fails without the fix):** the pane was of the alternative that is nearest at the moment the chart is asked for, the mark of the one that held at the signal.
@@ -29771,7 +29806,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** every trade of a strategy with "or", old ones too, as long as their candles are held.
 - **Test:** `tests/setups.test.ts`, `test_the_chart_of_a_trade_is_asked_for_by_its_signal`; 42 of 42 on the real candles.
 
-### M2052 — The marks of "in the last 7 candles" stood on a candle on which the condition did not hold (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P2; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2052 — The marks of "in the last 7 candles" stood on a candle on which the condition did not hold (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P2; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** of 1,499 marks of the seven hourly strategies with a step before the signal, since January, 178: at RP Volatil Rendah, Pantul Cepat and Dua Sisi Sapu: "RSI under 35" marked at 47. Stored with a signal, and a stored signal is never rewritten; none of theirs has been stored yet.
 - **Root cause (verified in the code; the test fails without the fix):** the mark was set on the candle that made its step whole, not on the one the condition held on.
@@ -29780,7 +29815,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers:** the row's chart, the signal's and the trade's, every strategy with such a condition. **Not:** signals of the AI traders stored before keep their marks.
 - **Test:** `tests/setups.test.ts`; 0 of 1,499 on the real candles.
 
-### M2051 — The page said "Signal already given" before any signal (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P1; fixed in `3eabf9928`, on the branch, not deployed; tested by its author only)
+### M2051 — The page said "Signal already given" before any signal (found 2027-01-01 by the check round of the ten strategies the user ordered, `agents_20270101-rp` P1; fixed in `3eabf9928`, on the beta since `d52d681cb` (2027-01-01 19:37 UTC); tested by its author only)
 
 - **Symptom:** every condition held on the candle that runs, and the row said so as if the signal were out: RP Masuk Kembali, 3 December 13:35 UTC, 25 minutes before it came. Three strategies, 300 of 52,668 moments of two months; some of those candles closed without a signal.
 - **Root cause (verified in the code; the test fails without the fix):** that line stood for "all of it holds and there is no signal", which has two causes.
@@ -29984,7 +30019,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `apps/edge-bff/screener2/tests/live.test.ts` "leaves the page's own marks out": every key of a screen is in the request. In a browser on the figures of 23 December: six columns, sorted both ways, at 1760 and 390 px. By its author only.
 - **Lesson:** a feature is looked at once through the real sender; a stand-in that is called in its place hides what the sender leaves out.
 
-### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1172)
+### M2037 — "sektor yg paling banyak dibeli asing 5 hari terakhir" answered over the six stocks of the list above it, and "Gabungkan dengan syarat di atas" changed nothing (found 2027-01-01 by the user, with a picture; fixed on the branch, EXEC UD1174)
 
 - **Symptom:** the table by sector has one row, Financials with 6 stocks, under the chip "Only YULE, RELI, AMOR, TRIM, PANS, PADI"; the link beside the chips gives the same answer.
 - **Root cause (verified):** the engine's log has `above` 0 for that answer, so the model said that the question stands alone. Under `above` 0 the program puts no stock of an answer above into a form (run with a form that names none, and one that names the six: only the second has them), so the model itself copied the six, against its own `above` and against its rule ("no condition, stock or length of an answer above"). Two parts of one form that deny each other were let through. Beside it `ofThose` made the five it is told of into all six, also under `above` 0. The link: `otherOf` looked at conditions and topics alone, so an answer that only narrows the stocks was no answer to take along or to leave out.

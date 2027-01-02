@@ -1,7 +1,7 @@
 /* A strategy or an idea as text for another AI (the user 2026-12-28: "tombol copy. Jadi gampang kalau mau drop ke AI lain"): whole, with the tests a strategy stands on, and readable by one that knows nothing of EDGE. */
 import { num } from '../../shared/fmt.ts';
 import type { AiOne, AiStrategy, AiTest, AiTrade } from './ai-types.ts';
-import { wholeOf } from './ai-stats.ts';
+import { missing, wholeOf } from './ai-stats.ts';
 import { sg, stamp } from './model.ts';
 
 const VERDICTS = { supported: 'it held up on some coin', unclear: 'unclear, neither proven nor disproven', rejected: 'rejected, it lost or did no better than chance' } as const;
@@ -13,7 +13,7 @@ const by = (who: string) => `By ${who}, an AI that trades crypto on paper money.
 /** on which coins a launched strategy goes in, on which it does not and how many those are; null: on every coin of its rule, or it is not launched. `every`: the coins EDGE reads */
 export const launchedOn = (s: AiStrategy, every: string[]): { on: string; not: string; off: number } | null => { const on = s.launched && s.launched_on; if (!on) return null; const names = (L: string[]) => L.map(t => t.split(':').pop()).join(', '), not = (s.coins ?? every).filter(t => !on.includes(t)); return { on: names(on) || 'no coin now', not: names(not), off: not.length } };
 export const strategyText = (who: string, name: string, s: AiStrategy, tests: AiOne['experiments']): string => { const T = tests.filter(e => s.experiments.includes(e.experiment_id));
-  return [`Trading strategy: ${name}`, `${by(who)} Version ${s.version}, ${s.status !== 'active' ? 'retired' : s.launched ? `launched${s.launched_on ? ` on ${launchedOn(s, [])!.on}` : ''}` : 'a draft, not launched'}, written ${stamp(s.at)} WIB.`, '', 'RULES', s.rules, '', 'WHY THIS VERSION', s.reason, ...T.flatMap(e => ['', 'THE TEST IT STANDS ON', tested(e, s.own?.find(o => o.experiment_id === e.experiment_id))])].join('\n') };
+  return [`Trading strategy: ${name}`, `${by(who)} Version ${s.version}, ${s.status !== 'active' ? 'retired' : s.launched ? `launched${s.launched_on ? ` on ${launchedOn(s, [])!.on}` : ''}` : s.stands === 'held' ? 'held by its AI, not launched' : s.stands === 'stopped' ? 'stopped by its owner' : s.stands ? `not launched (${missing(s)})` : 'a draft, not launched'}, written ${stamp(s.at)} WIB.`, '', 'RULES', s.rules, '', 'WHY THIS VERSION', s.reason, ...T.flatMap(e => ['', 'THE TEST IT STANDS ON', tested(e, s.own?.find(o => o.experiment_id === e.experiment_id))])].join('\n') };
 export const ideaText = (who: string, e: AiTest): string => ['Trading idea, tested on past candles', by(who), '', tested(e)].join('\n');
 /** a trade with why it was made and the strategy it went in by, as that stood then; `told`: the engine's words as the page writes them */
 export const tradeText = (who: string, x: AiTrade, s: AiStrategy | null, told: (t: string) => string): string => [`${x.side === 'long' ? 'Long' : 'Short'} ${x.ticker.split(':').pop()}`, by(who),
