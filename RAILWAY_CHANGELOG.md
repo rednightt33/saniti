@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-STRATEGY-ENGINE UD1177: what each strategy made and why it should work, on the Strategy Monitor of the beta, and ERRORS M2080, M2081; `asset-indicator-worker` `34f170a0` and `edge-bff` `77e50360`, both on `2ef127356`
+
+- **The user's go:** "Deploy, after deployed identify succession criterai and jalankan 2 prompt terlampir", to "Boleh saya pasang Stats, Thesis, dan perbaikan hitungan ini ke beta?", with two texts on validation attached.
+- **Sync:** `origin/main` was `419b0fd9d` (the beta ran it since 11:19 UTC, a deploy of another session) and is in the branch; nothing building or waiting; `live` `f2f7c047d`. The criteria and the baseline were committed before (`6f229860b`).
+- **1. Migration `20270102_140`** (11:54 UTC, DATABASE_CHANGELOG.md). **2. `asset-indicator-worker` `34f170a0`** (it was `f99365c7`), CLI upload of `2ef127356`, 12:05:47 UTC, after the closes of 12:00 were judged and with no Paper trade open; all 25 rows judged again at 12:08:02. **3. `main` `419b0fd9d` to `2ef127356`: `edge-bff` `77e50360`** SUCCESS 12:09, `/version` read back.
+  **4. The past of the strategies** (`ai_strategy.sh`, PAST dry, then PAST, then PAST_FILE for Merah): 29 rows in `edge_bff.strategy_past`.
+- **Verified by criteria set before the install:** `verification/strategy_monitor/stats_install/CRITERIA.md`, `RESULT.md` beside it.
+- **Not touched:** `strategy-worker`, `ai-gateway`, `ai-trader-engine`, `alert-worker`, the locked engines, the live site, any variable. No other service deployed (52 read).
+- **Way back:** `asset-indicator-worker` `f99365c7`, `edge-bff` `1b9f6a55` (`419b0fd9d`); either alone works with the other's new one (Stats then says that the past is not counted, or cannot be read). The table may stay.
+
+
 ## 2027-01-02 — The card of what brokers paid on the new Screener, its memory given back, and names of columns (EXEC UD1175 B, ERRORS M2077 to M2079); `screener-table-beta` `1d6e2359`, `edge-bff` `1b9f6a55`, both on `419b0fd9d`
 
 - **The user's go:** "Pasang ke beta", then the plan approved on its screen (criteria first, main merged, engine, page, measured without a model, stop and ask over a limit).
