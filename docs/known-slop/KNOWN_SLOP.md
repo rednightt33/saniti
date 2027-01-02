@@ -744,7 +744,7 @@ names what to measure.
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
-  worker's log); M1715 (edge-bff at 870 MB two days after its start: each scheduled scan parsed in the server left about 200 MB; read its memory by the minute beside its schedule); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
+  worker's log); M1715 (edge-bff at 870 MB two days after its start: each scheduled scan parsed in the server left about 200 MB; read its memory by the minute beside its schedule); M2069 (0.2 s measured on a disk of its own, 14 s on a volume over a network: count the pieces a question reads, and measure it where it runs); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
 
 ### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
 
@@ -1818,6 +1818,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2060 | RP Saat BTC Kuat was judged on an old candle of BTC when the new one had not come | KS-45 |
 | M2061 | A strategy could signal one candle late where the figure of the candle before was missing | KS-14 |
 | M2062 | A figure of the contract that never came stood on the page as the one of the hour before, and nobody was told that the close was not judged | KS-45, KS-14 |
+| M2069 | What brokers paid read the disk in thousands of small pieces: a blink on the agent's machine, 14 seconds on the service's volume over a network | KS-39, KS-13 |
 
 ### Checker findings with no ERRORS entry
 

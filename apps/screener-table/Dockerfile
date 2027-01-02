@@ -6,6 +6,8 @@
 FROM node:22-slim
 
 ENV NODE_ENV=production
+# so many readings of the disk go on at once: it is a volume over a network, where each waits a millisecond or more (ERRORS M2069)
+ENV UV_THREADPOOL_SIZE=16
 # glibc keeps what the calculation's threads freed unless its arenas are few (apps/broker-pnl-worker/README.md "Measured")
 ENV MALLOC_ARENA_MAX=2
 # an array of 32 KB or more goes back to the system the moment it is let go: else that limit grows with use, and nine lists of net buying left 110 MB of empty room (measured 2026-12-30)

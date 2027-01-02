@@ -18,7 +18,7 @@ import { periodOf } from './flows.ts';
 import { PAST_WHEN, WITHIN, type Ind, type PastKind } from './keys.ts';
 import { A_SERIES, charge } from './charge.ts';
 import { flowRef, matters, needOf, netFigure, type FlowRef, type NetFrom, type NetNeed } from './net.ts';
-import { paidFigure, type Paid, type PaidFrom } from './paid.ts';
+import { paidFigure, type Lines, type Paid, type PaidFrom } from './paid.ts';
 import { MOST_TOP } from './payers.ts';
 import { INDEX, type Bars } from './prices.ts';
 import { ON, Screener, type Cond } from './screen.ts';
@@ -91,7 +91,7 @@ export class Made {
   private has = new Map<string, Block | null>(); private bars: Bars; private to: number; private names: readonly string[]; /** the day's own figures too, not the longer candles' alone */ private all: boolean; private own: ReadonlyMap<string, Float32Array>;
   /** the broker sums as they stand, with whose class is whose; null while there are none. The Screener these are of puts it here */ net: (() => NetFrom | null) | null = null;
   constructor(bars: Bars, to: number, names: readonly string[], own?: ReadonlyMap<string, Float32Array>) { this.bars = bars; this.to = to; this.names = names; this.all = !!own; this.own = own ?? new Map() }
-  /** each broker's trades of every day, for what was paid (paid.ts); null while there are none */ paid: (() => Omit<PaidFrom, 'bars' | 'to' | 'names'> | null) | null = null; private pays = new Map<string, { paid: Paid; line: string }>();
+  /** each broker's trades of every day, for what was paid (paid.ts); null while there are none */ paid: (() => Omit<PaidFrom, 'bars' | 'to' | 'names'> | null) | null = null; private pays = new Map<string, { paid: Paid; line: string }>(); private lines = new Map<string, Lines>();
   /** the name of a figure of what was paid, by all there is to it; `line`: a series of the same kind with settings the catalog has, by which a line's crossings are told */
   pay(of: string, paid: Paid, line: string): string { const k = `${of}$${createHash('sha256').update(JSON.stringify(paid)).digest('hex').slice(0, 12)}`; if (!this.pays.has(k)) { if (this.pays.size >= MOST_MINE) this.pays.delete(this.pays.keys().next().value!); this.pays.set(k, { paid, line }) } return k }
   /** a figure the broker sums give (net.ts): what it reads, and against which past of its own. Null where it is another, or the days there are too few for it */
@@ -121,7 +121,7 @@ export class Made {
     const r = reader(priceInput(x), () => undefined), out = new Float32Array(b.width); compute(b, r.t, r.full, x.dates.length - 1, out, 0); return out[0];
   }
   make(key: string): Promise<void> { return alone(async () => {
-    const kept = this.at(key); if (this.has.has(kept)) return; const keep = (x: Block | null) => { if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(kept, x) }, z = this.pays.get(key), from = z && this.paid?.(); if (z) return keep(from ? await paidFigure(z.paid, { ...from, bars: this.bars, to: this.to, names: this.names }, z.paid.as === 'line' ? payLine(z.line, from.deals, this.bars.bars(INDEX, this.to)) : null, pause()) : null); const y = this.summed(key); if (y) return keep(await netFigure(y.ref, y.need, y.from, KEEP, y.past, pause()));
+    const kept = this.at(key); if (this.has.has(kept)) return; const keep = (x: Block | null) => { if (this.has.size >= MOST) this.has.delete(this.has.keys().next().value!); this.has.set(kept, x) }, z = this.pays.get(key), from = z && this.paid?.(); if (z) return keep(from ? await paidFigure(z.paid, { ...from, bars: this.bars, to: this.to, names: this.names, lines: this.lines }, z.paid.as === 'line' ? payLine(z.line, from.deals, this.bars.bars(INDEX, this.to)) : null, pause()) : null); const y = this.summed(key); if (y) return keep(await netFigure(y.ref, y.need, y.from, KEEP, y.past, pause()));
     const { k, tf, past } = partsOf(key), b = boundTo([past ? `${k}!${past}` : k], this.bars, this.to, tf)[0], n = this.names.length, rest = pause(), all: [number, Float32Array][] = [];
     if (b) for (let j = 0; j < n; j++) { const day = this.bars.bars(this.names[j], this.to, true), x = tf ? longer(day, LONG[tf].every) : day; if (x.dates.length) { const r = reader(priceInput(x), () => undefined), out = (past as string) === ON ? eachDay(b, r, x.dates.length - 1) : new Float32Array(b.width); if ((past as string) !== ON) compute(b, r.t, r.full, x.dates.length - 1, out, 0); if (out.some(y => !Number.isNaN(y))) all.push([j, out]) } await rest() }
     const m = all.length, width = (past as string) === ON ? SIDES : b?.width ?? 0, v = new Float32Array(m * width); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * m + q] = y })); keep(m ? { t: Uint16Array.from(all, x => x[0]), v, n: m, days: width } : null) }) }

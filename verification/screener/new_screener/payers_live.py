@@ -1,0 +1,50 @@
+"""What brokers paid with settings of one's own (EXEC UD1175) and a part of an answer changed by hand (EXEC UD1174), asked of the beta's own service: no model, no database. The seconds of each, the first time and again, how many stocks, and the lines of a few
+stocks for a comparison by hand. A job of orc-test-runner:
+
+  RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/payers_live.py <params.json> <log>
+
+params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes]}. Never a key."""
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+
+BASE, KEY = 'http://screener-table-beta.railway.internal:8080', os.environ['ST_KEY']
+
+
+def ask(path, body=None):
+    request = urllib.request.Request(BASE + path, method='GET' if body is None else 'POST', data=None if body is None else json.dumps(body).encode(),
+                                     headers={'content-type': 'application/json', 'x-screener-table-key': KEY, 'x-screener-owner': '7' * 16})
+    t = time.time()
+    try:
+        with urllib.request.urlopen(request, timeout=80) as r:
+            return r.status, json.loads(r.read()), round(time.time() - t, 2)
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b'{}'), round(time.time() - t, 2)
+
+
+P = json.load(open('params.json'))
+print('OUT', json.dumps({'health': ask('/health')[1]}))
+for x in P['asks']:
+    cond = {'id': 'c1', 'i': x['i'], 'f': x.get('f', 'n1'), 'op': x.get('op', 'lt'), 'v': x.get('v', 2), 'v2': None, 'n': 1, 'p': x['p'], 'br': x.get('br', ''), 'tf': 'daily', **({'x': x['x']} if x.get('x') else {}),
+            **({'dates': {'from': x['dates'][0], 'to': x['dates'][1]}} if x.get('dates') else {})}
+    beside = [{**{k: v for k, v in cond.items() if k in ('i', 'p', 'br', 'x', 'dates', 'tf')}, 'f': f} for f in ('n2', 'w1')] if x['i'] == 'FL51' else []
+    held = {'ask': {'conds': [cond], 'uni': {'adv': None if x.get('only') else 1, 'only': x.get('only', [])}, 'aside': 1, **({'cols': beside} if beside else {})}}
+    for go in (1, 2):
+        code, a, s = ask('/v1/ask/change', held)
+        out = {'q': x['q'], 'go': go, 'code': code, 's': s, 'match': (a.get('answer') or {}).get('match'), 'of': (a.get('answer') or {}).get('eligible')}
+        if go == 1:
+            rows = (a.get('answer') or {}).get('rows') or []
+            out['rows'] = [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows if r['t'] in P.get('show', [])][:6] or [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows[:2]]
+            out['says'] = [w['text'] for w in (a.get('words') or {}).get('conds', [])] or a.get('error')
+            out['aside'] = [[y['t'], y['why']] for y in (a.get('answer') or {}).get('aside') or [] if y['why'] != 'trade'][:6]
+        print('OUT', json.dumps(out))
+    if x.get('change') and code == 200:
+        now = {'ask': a['ask']}
+        code, m, s = ask('/v1/ask/parts', {**now, 'part': {'k': 'cond', 'v': 'c1'}})
+        print('OUT', json.dumps({'menu': [r['t'] for r in m.get('rows', [])], 's': s, 'code': code}))
+        code, b, s = ask('/v1/ask/change', {**now, 'first': now, 'change': x['change']})
+        print('OUT', json.dumps({'changed': b.get('hand'), 's': s, 'code': code, 'match': (b.get('answer') or {}).get('match'), 'cols': [[c.get('x'), c.get('p')] for c in (b.get('ask') or {}).get('cols', [])], 'error': b.get('error')}))
+print('OUT', json.dumps({'health': ask('/health')[1]}))
+print('JOB_DONE')

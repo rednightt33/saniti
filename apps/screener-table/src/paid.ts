@@ -21,7 +21,8 @@ export interface Paid {
   /** the brokers and clients that are counted: "AK", "AK:F", "@Institutional-heavy:D", "*:F" of every broker its foreign clients; none: all of them (payers.ts `whose`) */ of: string[];
   /** on how many of its newest days it is told */ days: number;
   /** what is told of it: the formula's own number (a percent), the price itself, or how far the last price is from it as a line (calc.ts compute) */ as: 'number' | 'price' | 'line' | /** who they are, by their places among the brokers, the largest first */ 'names' }
-export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string }[]> }
+export interface PaidFrom { deals: Deals; bars: Bars; /** the market day it is, its place among those of the bars */ to: number; names: readonly string[]; classes: Record<string, string>; steps: Record<string, LotStep[]>; open: Record<string, { ex: string }[]>; /** the loaders' lines that were worked out, by whose and when: the gap, the line and the names are told of one reading */ lines?: Map<string, Lines> }
+/** of each stock that has one, by its place: the loaders' line, the close it is held against, and who they are */ export type Lines = [number, { line: Num; close: Num; codes: string[] }][];
 
 /** which sides of each broker are counted, by its place: 1 domestic, 2 foreign */
 export function whoseOf(of: readonly string[], brokers: readonly string[], classes: Record<string, string>): Uint8Array {
@@ -63,22 +64,26 @@ function figureOf(p: Paid, r: Rows, T: readonly string[], C: readonly Num[], ste
   if (p.dates) { s[end] = told(first, z, end); return { s, at: end, codes: who } }
   // the loaders' line is held against the price of every candle, those after the last broker day too; the others stand on their broker days, as the table's do
   if (p.as === 'names') { s[end] = told(z - W + 1, z, end); return { s, at: end, codes: who } }
-  if (p.metric === LOADERS) { for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k) } return { s, at: end } }
+  if (p.metric === LOADERS) { for (let k = end; k >= lo && k >= end - p.days; k--) { let e = Math.min(hi, k) - lo; while (e >= 0 && !has[e]) e--; s[k] = told(e - W + 1, e, k) } return { s, at: end, codes: who } }
   // over a window the formula gives every day at once
   const every = p.days > 1 && (p.mode === 'window' || p.metric in TWIN) ? valueOf(twin, context(), { ...p.params, window: W }) : null;
   for (let e = z; e >= 0 && e >= z - p.days; e--) s[lo + e] = every ? whole(Math.max(0, e - W + 1)) ? real(every[e]) : null : told(e - W + 1, e, lo + e); return { s, at: lo + z };
 }
 
+/** the prices of so many stocks are asked for together */ const ASKED = 64;
 /** The figure of every stock, the newest day first, as the table's blocks are; null where no stock has one. `bound`: of a line, the same figure with settings the catalog has: by it its crossings are told */
 export async function paidFigure(p: Paid, from: PaidFrom, bound: Bound | null, rest: () => Promise<void>): Promise<{ t: Uint16Array; v: Float32Array; n: number; days: number } | null> {
-  const { deals: W, bars: B, names, to } = from, whose = whoseOf(p.of, W.brokers, from.classes), its = new Map<string, { k: number; T: string[]; C: number[] }>(), want: { t: string; from: string; to: string }[] = [], need = p.n + p.days + SPARE, day = p.dates ? Math.max(0, B.dayAt(p.dates.from)) : 0;
-  for (const [k, t] of names.entries()) { let x = p.dates ? B.newest(t, to, 0, day) : B.newest(t, to, need); await rest(); if (!x.T.length) continue; if (p.dates) { its.set(t, { k, ...x }); want.push({ t, ...p.dates }); continue }
+  const { deals: W, bars: B, names, to } = from, lines = p.metric === LOADERS && (p.dates || p.days === 1) ? from.lines : undefined, same = lines && JSON.stringify([{ ...p, as: 0 }, W.id, to]), ofLine = (x: Lines[number][1]): Float32Array => { const out = new Float32Array(p.as === 'names' ? MOST_TOP : 1).fill(NaN); if (p.as === 'names') x.codes.slice(0, MOST_TOP).forEach((b, j) => { out[j] = W.brokers.indexOf(b) }); else if (x.line !== null && (p.as === 'price' || x.close !== null)) out[0] = p.as === 'price' ? x.line : 100 * (x.close! / x.line - 1); return out },
+    block = (all: [number, Float32Array][], wide: number) => { if (!all.length) return null; all.sort((a, b) => a[0] - b[0]); const n = all.length, v = new Float32Array(n * wide); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * n + q] = y })); return { t: Uint16Array.from(all, x => x[0]), v, n, days: wide } }, told = (xs: Lines) => block(xs.flatMap(([k, x]) => { const y = ofLine(x); return y.some(v => !Number.isNaN(v)) ? [[k, y] as [number, Float32Array]] : [] }), p.as === 'names' ? MOST_TOP : 1);
+  if (lines?.has(same!)) return told(lines.get(same!)!); const whose = whoseOf(p.of, W.brokers, from.classes), its = new Map<string, { k: number; T: string[]; C: number[] }>(), want: { t: string; from: string; to: string }[] = [], need = p.n + p.days + SPARE, day = p.dates ? Math.max(0, B.dayAt(p.dates.from)) : 0;
+  for (let a = 0; a < names.length; a += ASKED) { await Promise.all(names.slice(a, a + ASKED).map(async (t, j) => { const k = a + j; let x = p.dates ? await B.newest(t, to, 0, day) : await B.newest(t, to, need); if (!x.T.length) return; if (p.dates) { its.set(t, { k, ...x }); want.push({ t, ...p.dates }); return }
     // as far back as its own candles say: a stock that missed days reads older ones
-    let z = x.T.length - 1; while (z >= 0 && x.T[z] > W.last) z--; if (z < 0) continue; if (z + 1 < need && x.T.length >= need) { x = B.newest(t, to, need + x.T.length - 1 - z); z = x.T.length - 1; while (x.T[z] > W.last) z-- } its.set(t, { k, ...x }); want.push({ t, from: x.T[Math.max(0, z + 1 - need)], to: x.T[z] }) }
+    let z = x.T.length - 1; while (z >= 0 && x.T[z] > W.last) z--; if (z < 0) return; if (z + 1 < need && x.T.length >= need) { x = await B.newest(t, to, need + x.T.length - 1 - z); z = x.T.length - 1; while (x.T[z] > W.last) z-- } its.set(t, { k, ...x }); want.push({ t, from: x.T[Math.max(0, z + 1 - need)], to: x.T[z] }) })); await rest() }
+  if (lines) { const its1: Lines = []; await W.each(want, whose, (t, r) => { const { k, T, C } = its.get(t)!, y = figureOf({ ...p, as: 'price' }, r, T, C, from.steps[t], from.open[t]); if (y) its1.push([k, { line: y.s[y.at], close: real(C[y.at]), codes: y.codes ?? [] }]) }, rest); if (lines.size >= 8) lines.delete(lines.keys().next().value!); lines.set(same!, its1); return told(its1) }
   const all: [number, Float32Array][] = [], wide = bound ? bound.width : p.as === 'names' ? MOST_TOP : p.days, at = new Map(W.brokers.map((b, k) => [b, k]));
   await W.each(want, whose, (t, r) => { const { k, T, C } = its.get(t)!, y = figureOf(p, r, T, C, from.steps[t], from.open[t]); if (!y) return; const out = new Float32Array(wide).fill(NaN);
     if (p.as === 'names') { if (y.s[y.at] !== null) y.codes!.slice(0, wide).forEach((b, j) => { out[j] = at.get(b)! }) } else if (bound) { const q = reader({ bars: { ticker: t, dates: T, bars: { T, O: C, H: C, L: C, C, V: C } } /* a line is held against the close */, rows: () => undefined, flow: { first: null, last: null, classification: {} } } as never, () => undefined); compute(bound, q.t, (s: ResolvedSeries) => (s as { flowEntry?: unknown }).flowEntry ? y.s : q.full(s), y.at, out, 0) }
     else for (let d = 0; d < wide && y.at - d >= 0; d++) { const v = y.s[y.at - d]; if (v !== null) out[d] = v }
     if (out.some(v => !Number.isNaN(v))) all.push([k, out]) }, rest);
-  if (!all.length) return null; all.sort((a, b) => a[0] - b[0]); const n = all.length, v = new Float32Array(n * wide); all.forEach(([, x], q) => x.forEach((y, d) => { v[d * n + q] = y })); return { t: Uint16Array.from(all, x => x[0]), v, n, days: wide };
+  return block(all, wide);
 }
