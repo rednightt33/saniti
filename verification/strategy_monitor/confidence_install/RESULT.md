@@ -51,3 +51,5 @@
 | Backend tests, railway-cli-scope | the image of screener-table copies `shared/filter-start.ts`, its watch paths leave it out | the Screener's session | open: a setting of a live engine, the owner's to say |
 | Backtest look-ahead gate, screener-worker | seven line pointers of SCREENER_ONBOARDING.md off by a few lines since `e91b9607d` | the Screener's session | mended here |
 | Record statuses | M2082, M2092 to M2094 said "not deployed" | the Screener's session | mended on its branch, not on `main` |
+
+**Read again at 19:36 UTC on `46fa3bb46`**, to its end: the two causes mended here are green (Backend tests edge-bff (2/2); Backtest look-ahead gate). Red still, and nothing new: `load-apart.ts` in `test_first_reads.py`, the watch path of `filter-start.ts`, the statuses of M2082 and M2092 to M2094, all three of the Screener's session. R3: PASS for this work; the checks as a whole are red.
