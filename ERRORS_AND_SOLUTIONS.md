@@ -29681,6 +29681,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2090 — The heads of the AI traders' positions stood one column off: a rule for another table of the page hid one of them (found 2027-01-02 by `tests/look/check.mjs aifind`; fixed in `3de9ae249`, on the beta since 2027-01-02 15:16 UTC)
+
+- **Symptom:** Strategy Monitor, AI Trader, Positions, from the install of `c968d2672` on (2027-01-02, evening): no head "Entered", and every head after it stands over the column before its own.
+- **Verified root cause:** `c968d2672` (EXEC UD1177) wrote `.wn{display:none}` for the whole page (`page.css`), for the words under a name in the table of the thesis; the head "Entered" wears `wn` too (`ai.ts`, `ai.css`). The check that presses that head stopped on `main` without any other change as well; it had not been run before that install.
+- **Class:** that of M1871: a page has one space of names, so a class that hides what wears it hides every other thing of that name. Every page with more than one sheet, and every new table of this one.
+- **Solution (permanent):** the rule is kept to its own table (`.outs .wn`). `tests/styles.test.mjs` refuses a class that one sheet hides by itself and another sheet dresses; it told this one and no other. M1871's test knew only `clip-path`.
+- **Not covered:** two things of one name within one sheet, where the one is hidden by `display:none`; the other pages' sheets.
+- **Checked after the install, by criteria written before it** (`verification/ai_trader/active/HEADS.md`): on the five real positions every head stands over its column at 1920, 1440, 1280, 390 and 360 px; the checks of the thesis pass.
+- **Lesson:** a change of a sheet of the whole page needs the look checks of every tab, not only those of the tab it was made for.
+
 ### M2089 — On the narrowest phone the legend of Liquidation Levels had no room for its two distances (found 2027-01-02 before its install, by the KNOWN SLOP probe; mended before it was installed)
 
 - **Symptom:** 360 px: "longs −1.7% · shorts +4.4%" wider than its box. Read whole with these figures, cut with longer ones ("−11.9%").
