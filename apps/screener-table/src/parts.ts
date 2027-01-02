@@ -101,7 +101,7 @@ const usual = (c: Cond, f: Filter): number[] => { const s = new Set(USUAL.get(`$
 function spanOfRow(S: Screener, c: Cond, pays: boolean, n: number): Row['dates'] | null {
   const W = pays ? S.deals : S.flows; if (!W) return null; const D = pays ? S.deals!.dates : null, first = W.first, last = W.last; return c.dates ? { from: c.dates.from, to: c.dates.to, on: 1, first, last } : D && n > 0 ? { from: D.at(-Math.min(n, D.length))!, to: last, first, last } : null;
 }
-/** a unit as the field's label has it: in Indonesian "M" is miliar, so a million is written out (ERRORS M2088) */
+/** a unit as the field's label has it: in Indonesian "M" is miliar, so a million is written out (ERRORS M2092) */
 const unitT = (u: string): string => u === 'pts' ? 'points' : u.replace(/^Rp ([MBT])$/, (_, x: string) => `Rp ${({ M: 'million', B: 'billion', T: 'trillion' } as Record<string, string>)[x]}`);
 /** the rows of a figure: what it is held against, its settings, and the candles it is read on */
 function rowsOf(S: Screener, c: Cond, held: boolean): Row[] {

@@ -4637,9 +4637,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2083` | The connector's instructions named the loaders' line, which it refuses | `0174c72dd` | beta | M2083 | 0 |
 | `errors/M2084` | A page that stood open over a deploy said "The menu could not be opened. Try again." | `6585e398d` | beta | M2084 | 0 |
 | `errors/M2085` | The names beside the loaders' line were those of the trading day before | `096e9f22a` | beta | M2085 | 0 |
-| `errors/M2086` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2086 | 0 |
-| `errors/M2087` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2087 | 0 |
-| `errors/M2088` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2088 | 0 |
+| `errors/M2090` | A menu of a chip did not open at once: every press waited for the way to the service and back | `05a0342a9` | branch | M2090 | 0 |
+| `errors/M2091` | The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike | `05a0342a9` | branch | M2091 | 0 |
+| `errors/M2092` | A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages | `4cfb61042`, `88412c32c` | branch | M2092 | 0 |
 
 ### EDGE on a phone (10)
 

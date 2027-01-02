@@ -89756,17 +89756,17 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2086",
-   "finding_id": "M2086",
+   "key": "errors/M2090",
+   "finding_id": "M2090",
    "title": "A menu of a chip did not open at once: every press waited for the way to the service and back",
    "errors": [
-    "M2086"
+    "M2090"
    ],
    "finding": "\"klik satu, membuka drop down sedikit ada lambat, tidak langsung instan\" (the user, over the menu of \"Gap to loaders line\").",
-   "fix_note": "ERRORS M2086, Solution",
+   "fix_note": "ERRORS M2090, Solution",
    "author_test": "By its author only: apps/edge-bff/tests/test_ai_screener_browser.py (test_a_menu_is_there_when_its_chip_is_pressed), apps/screener-table/tests/parts.test.ts.",
    "recheck_action": "On the beta: open chips of the newest answer, of an older one and after a choice, and look at the requests the page sends: none for the menu by the press itself; the same beside a chart of the Terminal and on a phone.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2086",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2090",
    "step8_fate": null,
    "step8_key": null,
    "run": "",
@@ -89783,17 +89783,17 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2087",
-   "finding_id": "M2087",
+   "key": "errors/M2091",
+   "finding_id": "M2091",
    "title": "The menu of MACD asked for a value in rupiah: units that are none, units left out, and rows or choices that read alike",
    "errors": [
-    "M2087"
+    "M2091"
    ],
    "finding": "\"sepertinya mesti diaudit dari sisi apa yang tercantum di setiap drop down. Case MACD, tapi ada kolom value \"rupiah\"\" (the user, over the menu of MACD).",
-   "fix_note": "ERRORS M2087, Solution",
+   "fix_note": "ERRORS M2091, Solution",
    "author_test": "By its author only: apps/screener-table/tests/parts.test.ts (two guards over every filter of every indicator), and all 464 menus drawn in a browser.",
    "recheck_action": "Read the menus of twenty indicators of every part of the catalog against what a trader expects: unit, usual number, names, choices; a column of MACD for stocks under Rp 200 shows decimals; the same on the card of the new Screener.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2087",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2091",
    "step8_fate": null,
    "step8_key": null,
    "run": "",
@@ -89810,17 +89810,17 @@
    "from": "fix"
   },
   {
-   "key": "errors/M2088",
-   "finding_id": "M2088",
+   "key": "errors/M2092",
+   "finding_id": "M2092",
    "title": "A filter began with its last choice, menus offered candles that are refused, and what else was odd in the filters of both pages",
    "errors": [
-    "M2088"
+    "M2092"
    ],
    "finding": "Adding \"Breakout quality\" on the Screener starts with a strong breakout DOWN and Sector rotation with Lagging, the AI Screener with Up and Leading; every chart pattern offers 1W and 1M; \"Supports: above 3\" where 3 or more is meant; scores of billions as a condition \"above 0\".",
-   "fix_note": "ERRORS M2088, Solution",
+   "fix_note": "ERRORS M2092, Solution",
    "author_test": "By its author only: apps/screener-table/tests/parts.test.ts, and all menus and cards read again in a browser.",
    "recheck_action": "Add twenty indicators on the Screener and through the \"+\" of an answer: the same filter, side, number and choice on both; change a choice with the number untouched and typed; open a screen saved before with \"Big-trade score: Score\" or \"Far from average: Upper limit\".",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M2088",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2092",
    "step8_fate": null,
    "step8_key": null,
    "run": "",

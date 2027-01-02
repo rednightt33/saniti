@@ -15,7 +15,7 @@ const outs = (id: string, more: any = {}) => A.outputs(id, { ...defaults(id), ..
 
 describe('an alert on a futures indicator', () => {
   it('seventeen of them have outputs an alert can read, each with a name, a kind and a unit; the four others say so by offering none', () => {
-    expect(own.filter(r => !A.has(r.id)).map(r => r.key)).toEqual(['dv_ls_top', 'dv_entry', 'dv_inventory', 'dv_inventory_price']); expect(own.every(r => hasAlertKind(r.id, false) === A.has(r.id))).toBe(true);
+    expect(own.filter(r => !A.has(r.id)).map(r => r.key)).toEqual(['dv_ls_top', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_liq_levels']); expect(own.every(r => hasAlertKind(r.id, false) === A.has(r.id))).toBe(true);
     for (const r of own.filter(x => A.has(x.id))) { const o = outs(r.id); expect(o.length, r.id).toBeGreaterThan(0); for (const x of o) { expect(x.label && x.unit && ['value', 'state', 'event'].includes(x.kind), `${r.id} ${x.k}`).toBeTruthy(); expect(kindOf(src(r.id, x.k)), `${r.id} ${x.k}`).toBe(x.kind); expect(isPriceLevel(src(r.id, x.k), x.unit)).toBe(false); expect(openingOn({ source:src(r.id, x.k), unit:x.unit, kind:x.kind })).toBeNull() } }
     expect(Object.keys((KINDS as any).indicators).some(k => /^DV/.test(k))).toBe(false);                      // lab names stand in no file of the public pages
   });

@@ -16,7 +16,7 @@ const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
 describe('the indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19', 'DV20', 'DV21']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06', 'DV07', 'DV08', 'DV09', 'DV10', 'DV11', 'DV12', 'DV13', 'DV14', 'DV15', 'DV16', 'DV17', 'DV18', 'DV19', 'DV20', 'DV21', 'DV22']);
     for (const r of rows) {
       const opens = Object.fromEntries(r.params.filter((q: any) => q.k !== 'legend' && q.k !== 'by').map((q: any) => [q.k, q.def]));       // the legend is the pane's, no figure reads it
       if (/^dv_taker/.test(r.key)) { expect([opens.show, opens.ref]).toEqual(['Imbalance', 'Standard deviation']); Object.assign(opens, { show:'Flow share', ref:'Percentile' }) }       // UD1172: the Terminal opens with them; a reader that names none gets the buyers' part as before
