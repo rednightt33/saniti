@@ -289,6 +289,8 @@ def test_only_the_screener_workers_client_closes_its_kept_connections():
     from app.screener import ScreenerWorker
     s = SimpleNamespace(screener_worker_url='http://screener-worker.railway.internal:8080')
     assert ScreenerWorker(s).connection()._transport.idle_close_s == wake.IDLE_CLOSE_S
+    # the new Screener's engine too, since it may sleep (EXEC UD1183)
+    assert ScreenerWorker(s, url='http://screener-table', key='k', service='screener-table').connection()._transport.idle_close_s == wake.IDLE_CLOSE_S
     assert ScreenerWorker(s, url='http://pattern-worker', key='k', service='pattern-worker').connection()._transport.idle_close_s is None
     server = Path(__file__).parents[2] / 'screener-worker' / 'src' / 'server.ts'
     keep_alive_ms = int(re.search(r'server\.keepAliveTimeout = ([\d_]+);', server.read_text()).group(1).replace('_', ''))

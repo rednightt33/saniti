@@ -290,6 +290,8 @@ The last needs a PostgreSQL of its own (`EDGE_TEST_POSTGRES_URL`); never two suc
 **Deploy** (each with the user's go, AGENTS.md "Deploys"): the **engine first**, as `apps/screener-table/README.md` "Deploy" says, to `screener-table-beta`; read `/health`; then `main` for the page. The page asks for what the new engine has, and the engine goes on
 answering the page of before. **Back:** the page first, then the engine. Before the upload compare the fingerprint (section 7). After it, read back on the beta without the model.
 
+**The engine sleeps** when nobody uses it (`screener-table-beta`, EXEC UD1183; `apps/screener-table/README.md` "Sleep"). The first question after a quiet spell waits for it to start, a few seconds; that is no fault. Nothing may ask it on a clock: a check that does keeps it awake day and night. A figure read over some hours from Railway's memory chart is not its memory: the chart goes on with the last figure of a stopped container (ERRORS M2094); the deployment's status and the log say whether it runs.
+
 **The checkpoint** (the user 2026-12-29: "check point"): the state to come back to, everything up to columns and the chart above an answer.
 
 | Part | Deployment | Commit |

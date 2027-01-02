@@ -156,11 +156,18 @@ them together, others being answered meanwhile, and asks again. What was read st
 
 A publication with under 90% of the stocks in use is refused. `/health` says when it is not well, the broker sums or the daily prices missing or older than the table for 45 minutes included (M1635); the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
 
+## Sleep
+
+Railway puts a service to sleep that has sent nothing for some ten minutes, and starts it on the next call; asleep it costs nothing (EXEC UD1183, the user 2027-01-02: "worker-worker yang bisa kita cari celahnya untuk melidurkan setelah mereka selesai bekerja"). In a week the live site's had some ten questions a day and was touched 90 times an hour: by its own look at the publication and by three checks of edge-bff.
+Now it stops looking for a publication when nobody has asked it anything for `SCREENER_TABLE_IDLE_POLL_S`, unless something is still to come: a round that runs (the publication is asked for meanwhile all the same, or the service would be put to sleep in the middle of it) or is tried again, files looked for again, a publication that could not be read, no table yet (`src/server.ts` `waits`, `resting`). A question has it look again.
+Who asks it by themselves asks only when there is something new: `apps/edge-bff/app/pattern_table.py` hands over a new scan and, with the same call, wakes it for a new publication, so the table is there before anyone asks; `app/examples.py` and `app/table_health.py` wait for a publication too, the last one reads it once in the evening besides. **A new caller that looks here on a clock keeps it awake for both**: it asks `published` of `app/main.py` first.
+What is in memory alone is gone after a sleep: the past days held, figures worked out on request, and the answers kept for the same question asked again. Whether a service sleeps is a setting of Railway (`sleepApplication`), on for `screener-table-beta`; the live site's stays as it is until the user moves `live`.
+
 ## Settings
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
-`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true (false on `screener-table-beta` since 2026-12-29, UD1026: nothing reads the file; a round then removes the one there is and `GET /v1/ai` answers 404), `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
+`SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_IDLE_POLL_S` 300 ("Sleep" below; 0: the publication is asked for day and night), `SCREENER_TABLE_DUCKDB` true (false on `screener-table-beta` since 2026-12-29, UD1026: nothing reads the file; a round then removes the one there is and `GET /v1/ai` answers 404), `SCREENER_TABLE_TOPICS` true (false: as it was before the topics), `SCREENER_TABLE_FLOWS` true (what is kept for the past: every daily bar, and the broker sums between two days), `SCREENER_TABLE_JOB_MINUTES` 60.
 For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost; what a day has cost is kept in `asked.json` beside the table, M1632), `OPENROUTER_BASE_URL`.
 
 ## For the AI
