@@ -114,14 +114,15 @@ def create_app(settings=None, store=None, worker=None):
                 days[k] = date.fromisoformat(v).isoformat()
             except ValueError:
                 raise Refused(f'{k} is a day: &from=2022-01-01, or &from=2022-01-01&to=2023-12-31.') from None
-        # fine: the 5-minute candles EDGE follows the trades of the last months on (edge_stat.py `fine`). Written down by another name: they are not the past a test was made on
-        name, tf, keys = ('fine.csv', '5m', ['atr']) if q.get('fine') else ('history.csv', e['timeframe'], e['indicators'])
+        # fine: the 5-minute candles EDGE's count follows a trade on (edge_stat.py `fine`), from where that count begins to read them: a test that had less of them than the count came out otherwise (ERRORS M2069). Written down by another name: they are not the past a test was made on
+        fine = bool(q.get('fine'))
+        name, tf, keys = ('fine.csv', '5m', ['atr']) if fine else ('history.csv', e['timeframe'], e['indicators'])
         try:                                                # from when on it is, for EDGE's own count of the same dates; without it the past goes out all the same
-            frame = (await worker.past([q['ticker']], tf)).get(q['ticker'])
+            frame = None if fine else (await worker.past([q['ticker']], tf)).get(q['ticker'])
         except Unavailable:
             frame = None
-        past, packed = await worker.past_csv(q['ticker'], tf, keys, days.get('from'), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
-        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, 'begins': begins(frame, days.get('from'))}
+        past, packed = await worker.past_csv(q['ticker'], tf, keys, days.get('from') or ('count' if fine else None), days.get('to')), 'gzip' in request.headers.get('accept-encoding', '')
+        began, asked = time.monotonic(), {'experiment': q['experiment'], 'ticker': q['ticker'], **days, **({} if fine else {'begins': begins(frame, days.get('from'))})}
 
         async def parts():
             size, wrong = 0, 'cut off'

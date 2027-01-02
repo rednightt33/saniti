@@ -233,7 +233,7 @@ def test_many_rules_are_told_short_and_what_is_held_without_a_reason_is_asked_fo
     one = {**j['strategies'][1], 'status': 'active', 'entry': entry, 'launched_on': ['CRYPTO:COIN0'], 'held_back': None, 'held_by': None, 'held_because': None}
     now = one['created_at']
     for launched, whole in ((5, 5), (20, None), (50, None)):
-        j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'launched': i < launched, 'created_at': now - timedelta(hours=i), **({'held_by': 'ai', 'held_because': 'Mungkin kebetulan.'} if i == launched else {})} for i in range(launched + 14)]
+        j['strategies'] = [{**one, 'strategy_id': i, 'name': f'rule_{i}', 'launched': i < launched, 'created_at': now - timedelta(hours=i), **({'entry': {**entry, 'one_at_a_time': 'coin'}} if i % 2 else {}), **({'held_by': 'ai', 'held_because': 'Mungkin kebetulan.'} if i == launched else {})} for i in range(launched + 14)]
         j['replayed'] = {i: ({'figures': {'coins': {'CRYPTO:COIN0': {'sums': [40, 12, 40, 60, 30]}, 'CRYPTO:COIN1': {'sums': [40, -14, 40, 30, 60]}}}, 'wrong': None, 'counted_at': now}, [], None) for i in range(launched + 14)}
         j['traded'], j['must_extreme'] = {f'rule_{launched - 1}': [{'ticker': 'CRYPTO:COIN0', 'trades': 2, 'average_r': .5, 'open': [7]}]}, False
         text = journal_text(j, [(1., 2)] * 12, CATALOG, lambda f: 'https://gateway/data/file?' + 'x' * 200)
@@ -244,7 +244,8 @@ def test_many_rules_are_told_short_and_what_is_held_without_a_reason_is_asked_fo
         assert told == (whole or told) and (whole or told < launched and "EDGE's count: COIN0 +0.30 R in 40." in rows[launched - 2])
         assert launched < 50 or 'EDGE runs: ' not in rows[launched - 2] and 'long at the 1h close.' in rows[launched - 2]
         asked = text.split("# PASS BY EDGE'S COUNT, NOT LAUNCHED, AND NO REASON GIVEN\n")[1].split('\n\n')[0]
-        assert all(f'rule_{i} (COIN0)' in asked for i in range(launched + 1, launched + 14)) and f'rule_{launched} (' not in asked
+        assert all(f'rule_{i} (COIN0{"" if i % 2 else ", its positions stack"})' in asked for i in range(launched + 1, launched + 14)) and f'rule_{launched} (' not in asked
+        assert 'count_entry takes one position at a time' in asked, 'claude-2 saw the same rule pass in one place and fail in the other (2027-01-02)'
 
 
 def test_what_every_tool_refuses_is_not_offered():

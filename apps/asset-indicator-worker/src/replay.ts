@@ -7,7 +7,7 @@ import '@edge-lab';
 import { pathToFileURL } from 'node:url';
 import { all, alarmOf, placeOf, PRICE, priceOf, rings } from './alarm.ts';
 import type { Alarm, Past } from './alarm.ts';
-import { STEP, TF_S, TIMEFRAMES, windowOf } from './bars.ts';
+import { slice, STEP, TF_S, TIMEFRAMES, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
 import { itemOf } from './catalog.ts';
 import type { Item } from './catalog.ts';
@@ -118,7 +118,8 @@ export async function replay(q: Ask, read: (ticker: string, frames: readonly str
       let first = bars.t.length - pastOf(p, tf); while (from !== null && first < bars.t.length && bars.t[first] < from) first++; held.set(k, { tf, bars, values, from: first, n: windowOf(tf) });
     } catch (e) { if (k === base) throw e; wrong.set(k, `${ticker} ${tf}: ${(e as Error).message}`) }              // another coin or timeframe that is away costs the rules that read it, not the others
   }
-  const own = held.get(base)!, fine = held.get(five)?.bars ?? null, atr = own.values.get(ATR)!.atr, until = own.bars.t.at(-1)! + TF_S[q.timeframe];
+  // from the candle on that a past of them gives (past.ts), not from those its formulas settle in: a test that is handed that past follows the same trades on them
+  const own = held.get(base)!, near = held.get(five), fine = near && near.from < near.bars.t.length ? slice(near.bars, near.from) : null, atr = own.values.get(ATR)!.atr, until = own.bars.t.at(-1)! + TF_S[q.timeframe];
   return rules.map(({ id, r }) => {
     if (typeof r === 'string') return { id, error: r };
     const lost = [...need.keys()].find(k => wrong.has(k) && (k === five || all(r.alarm).some(c => { const p = placeOf(r.alarm, c, q.ticker); return k === `${p.ticker}|${p.tf}` || k === `${c.than?.ticker}|${p.tf}` }) || Object.values(r.lines).some(l => k === `${q.ticker}|${l.timeframe}`))); if (lost) return { id, error: wrong.get(lost)! };
