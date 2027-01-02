@@ -1,5 +1,6 @@
 .ind-row .flow-nodata-tip.dv-note{color:var(--text-3);margin-left:2px}
 html.ind-narrow .ind-row.in-pane .flow-nodata-tip.dv-note{margin-left:0}   /* on a phone it stands under the title, on its edge (KS-01, ERRORS M1835) */
+html.ind-narrow .ind-row:not(.in-pane) > b > .flow-nodata-tip.dv-note{display:inline;margin-left:0;white-space:normal}   /* on the prices too, and it goes on in a second line where the screen is too narrow for one */
 .ind-row .dv-note b{font-weight:600}
 .ind-keys-box{position:absolute;left:var(--ax-l,94px);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:1px 12px;width:fit-content;max-height:calc(2.9em + 5px);overflow:hidden;padding:1px 6px 1px 0;border-radius:4px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text-2);line-height:1.45;pointer-events:none}
 .ind-keys-box.over{background:color-mix(in srgb,var(--surface) 72%,transparent);color:var(--text)}

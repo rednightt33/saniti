@@ -76,7 +76,7 @@ export class LoadersPaint {
     return [...all.filter(e => e.side === 'g'), ...all.filter(e => e.side !== 'g' && !inGroup.has(e.id))];
   }
 
-  private under(c: CanvasRenderingContext2D, W: number, H: number) {
+  protected under(c: CanvasRenderingContext2D, W: number, H: number) {
     this.hits = []; const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
     c.save();
     if (v.shape === 'combo' || v.shape === 'zone') this.zones(c, v, f.x0, f.x1);

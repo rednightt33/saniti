@@ -16,7 +16,7 @@ test('every indicator of both registries is in the catalog, once, but the famili
   assert.deepEqual(ITEMS.map(x => x.key), [...(IND as any[]).filter(r => !out.includes(r.key)), ...deriv].map(r => r.key)); assert.equal(new Set(ITEMS.map(x => x.id)).size, ITEMS.length);
 });
 test('every output of a contract\'s indicator is described or left out on purpose', () => {
-  const unsaid = deriv.flatMap(r => r.outs.filter((o: any) => !['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout'].includes(r.key) && said(r.key, o.k) === undefined).map((o: any) => `${r.key}.${o.k}`));
+  const unsaid = deriv.flatMap(r => r.outs.filter((o: any) => !['dv_entry', 'dv_bubbles', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout', 'dv_liq_levels'].includes(r.key) && said(r.key, o.k) === undefined).map((o: any) => `${r.key}.${o.k}`));
   assert.deepEqual(unsaid, [], 'say in src/catalog.ts CONTRACT how to read them');
 });
 test('every indicator of a contract says what it measures, what high and low mean, and what it is counted from', () => {

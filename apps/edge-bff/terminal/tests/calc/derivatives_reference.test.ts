@@ -23,7 +23,7 @@ const def = (key: string, inputs: any[] = []) => derivHooks.def!(own.find(r => r
 
 describe('the reference line', () => {
   it('is offered by every futures indicator it fits, with the same choices and any number', () => {
-    const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout']);       // one is a distance in standard deviations itself, the others count a period
+    const without = own.filter(r => !r.params.some((q: any) => q.k === 'ref')).map(r => r.key); expect(without).toEqual(['dv_ls_zscore', 'dv_entry', 'dv_inventory', 'dv_inventory_price', 'dv_exhaustion', 'dv_breakout', 'dv_liq_levels']);       // one is a distance in standard deviations itself, the others count a period
     for (const r of own.filter(x => !without.includes(x.key))) { const q = Object.fromEntries(r.params.map((x: any) => [x.k, x])); expect(q.ref.opts, r.id).toEqual(['Off', 'Average', 'Percentile', 'Standard deviation', ...(/^dv_(absorption|bubbles)$/.test(r.key) ? ['Bollinger Bands'] : [])]); for (const k of ['ref_avg', 'ref_pct', 'ref_sd', 'ref_len']) expect(q[k] && q[k].max === undefined, `${r.id} ${k}`).toBe(true);
       if (r.key !== 'dv_bubbles') expect(r.outs.filter((o: any) => o.mute).map((o: any) => o.k), r.id).toEqual(r.key === 'dv_absorption' ? ['up', 'lo', 'mid'] : ['up', 'lo']) }
   });

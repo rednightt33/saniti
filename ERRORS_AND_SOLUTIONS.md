@@ -29681,6 +29681,39 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2089 — On the narrowest phone the legend of Liquidation Levels had no room for its two distances (found 2027-01-02 before its install, by the KNOWN SLOP probe; mended before it was installed)
+
+- **Symptom:** 360 px: "longs −1.7% · shorts +4.4%" wider than its box. Read whole with these figures, cut with longer ones ("−11.9%").
+- **Verified root cause:** the legend's notes on the prices stay on one line on a phone (`terminal.css`, the narrow form); the indicator's path looked at 390 px only.
+- **Class (KS-01):** a text measured with one day's figures at one width. The same rule carries the notes of Futures & Spot Loaders on the prices: mended with it. Those of a pane of their own have their rule since M1835.
+- **Solution (permanent):** the note goes on in a second line, a name and its distance staying together. `derivatives_check.mjs`, the indicator's path: 360 px, with the longest distances there can be.
+- **Lesson:** the probe's four widths before the install, not the two that the design was drawn at.
+
+### M2088 — The list of who may read a coin's contract ended one indicator early, and its own test had not run (found 2027-01-02 before the install of Liquidation Levels, by the impact check the user asked for; mended before it was installed)
+
+- **Symptom:** `DERIVATIVES_ITEMS` (`apps/edge-bff/app/live_prices.py`) held DV01 to DV21 while the registry had DV22. An admin holds everything and saw nothing; a plan with DV22 alone would have been refused its figures.
+- **Verified root cause:** the list is written beside the registry and held to it by `test_live_assets.py`. That test needs a database; the local one had stopped, so it was skipped, and a skipped run was read as a passed one.
+- **Class (KS-24, KS-29):** a sibling list the new entry has to reach, and a guard that is silent when it cannot run. Seen before with DV18 and DV19 (2026-12-30). The same holds for every server test that skips without `EDGE_TEST_POSTGRES_URL`; it does not for the page's suites, which need nothing. CI has the database and would have been red after the push.
+- **Solution (permanent):** the list goes to DV22; the server's tests are read with `-rs`, and a run with a skip is not called green.
+- **Lesson:** count what was skipped before saying what passed.
+
+### M2087 — A zoom of the Heatmap of Liquidation Levels held a slow computer up (found 2027-01-02 before its install, by the measurements the user asked for; mended before it was installed)
+
+- **Symptom:** 5 minutes of BTC over a month, 10x to 100x, 30 days, a processor four times slower: nine frames in ten of a zoom within 120 ms, the longest 135; the same chart without it 48 and 53. At full speed 34 ms, so the check before (longest frame under 50 ms) had let it pass. 179 MB held, against 87.
+- **Verified root cause (the page's profile):** a zoom moves the price scale, and the heatmap's step of price with it, several times over. Each step counted all levels again for every row in sight, over every candle, with a new array for each.
+- **Class (KS-13):** work that follows the view while it moves (PAGE_PERFORMANCE.md rule 3). Any drawing whose grain comes from the scale on screen: Liquidation Levels' Profile has the same step but sums once over the levels that stand (no longer frame seen), the volume profiles count in the worker.
+- **Solution (permanent):** the steps stay while the chart moves and are chosen anew 120 ms after the last change, at once only when they have grown or shrunk four times; a row is counted over the candles something stood on, in one array for all. Now 61 to 75 and 74 to 89 ms, 87 MB; the chart without it in the same runs 56 to 72 and 68 to 76. The picture at rest is the same to the pixel (BTC 1h and 5m, HYPE on a phone).
+- **Tests:** `liq_levels.test.ts` ("the heatmap while the chart is moved"); the three views stand in `derivatives_check.mjs` "a moving price under the pointer".
+- **Lesson:** a drawing is timed beside the same chart without it, on a slow processor, not against a number alone.
+
+### M2086 — Two tests that wait a few hundredths of a second went red on GitHub by themselves (found 2027-01-02 when the runs after the install of `0950e8ac6` were read; fixed in the tests, no service changed)
+
+- **Symptom:** on `9b8d62a8b` the Backend tests (run 53281068413) had `test_pattern_scan.py::test_a_screen_waits_for_the_publication_...`, "not asked again at once", and the look-ahead gate (run 53280913240) `server.test.ts` "preview_end", one preview ahead in place of two (seen once before, run 52019791829, 2026-12-27).
+- **Root cause (the first verified, the second suspected):** the page may ask the worker again after `POLL_SECONDS`, which the test sets to 0.05; a runner 0.2 s late passes that by itself (made so here: red as it was, green as mended). In the other a request had 30 ms to reach the queue before the next step; it was not made red here, the same kind of wait is read from its code. Both suites are green on `0950e8ac6` itself, and the gate on the second run of `9b8d62a8b` and on `4bdd1f255`.
+- **Class:** a test whose "at once" or "by now" is shorter than a busy machine's pause.
+- **Solution (permanent):** the first waits 1 s, the second has 150 ms a step and a first preview of 900 ms that outlasts them.
+- **Lesson:** a limit of time in a test is at least ten times what the step takes, and the step it must come before is made longer, not the wait shorter.
+
 ### M2085 — The names beside the loaders' line were those of the trading day before, where the prices end with the broker data (found 2027-01-02 by the agent, holding names and line of one stock against a count by hand; on the beta since `e3455aa24` (2027-01-02 09:53 UTC), fixed in `096e9f22a`, on the branch, not deployed)
 
 - **Symptom:** RISE, loaders of 20 days: the line was that of four brokers, and the column beside it named another one in the place of the fourth, who had sold its last share that day.
