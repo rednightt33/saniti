@@ -36,7 +36,7 @@ from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
-from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state
+from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, set_visitor_view, tab_state
 from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
@@ -322,6 +322,7 @@ def create_app(settings=None, store=None, orc=None):
     # live checker G3: a visitor's refusal offers "create one" only while registration is open (errors.words)
     set_registration_open(not settings.prelaunch)
     terminal_access.set_visitor_view(settings.visitor_view)      # EXEC-VISITOR-LIVE
+    set_visitor_view(settings.visitor_view)
     store = store or Store(settings.database_url)
     orc = orc or OrcClient(settings)
     # EXEC-MODELS: Orc's model list, shared by the models route, the submit's model rule and the worker's dispatch check

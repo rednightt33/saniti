@@ -5,13 +5,10 @@ stands, so no broker is in the answer: its code gives way to another of two lett
 Such a plan reads nothing dated before FROM, of no data set (the chart before it is frosted over): its window is the shorter of its own and the days since FROM (entitlements.Capabilities.days).
 
 The other codes come from the broker list of the publication and the service's own key: the same after a restart, not to be counted back without the key."""
-import datetime as dt
 import hashlib
 import random
 
-DATASET = 'broker_closed'                       # a terminal-api that does not know it leaves it out (entitlements R2-5): the data stays locked
-SERVED = ('broker', 'events')
-FROM = dt.date(2025, 9, 1)
+from .entitlements import CLOSED as DATASET, CLOSED_FROM as FROM, CLOSED_SERVED as SERVED  # noqa: F401 - a terminal-api that does not know the data set leaves it out (R2-5): the data stays locked
 LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 
 

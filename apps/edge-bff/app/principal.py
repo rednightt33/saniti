@@ -131,12 +131,24 @@ def tab_state(p, tab):
     return LOCKED if tab + TEASER in p.capabilities and p.can(tab + TEASER) else ABSENT
 
 
+VISITOR_PAGES = ('alerts', 'broker_pnl', 'corp_actions', 'leaderboard', 'pattern_scan')      # tabs whose example is the visitor's page alone (app/visitor.py)
+_without_example = frozenset()
+
+
+def set_visitor_view(on):
+    """EXEC-VISITOR-LIVE: the site's switch (config.py visitor_view; main.py create_app). Off, the live site gives nobody the example of a tab that has one only since then, so its lock card (`<tab>.teaser`) is what a plan sees, as before."""
+    global _without_example
+    _without_example = frozenset() if on else frozenset(f'{tab}.example' for tab in VISITOR_PAGES)
+
+
 def beta_only(key):
     """Whether the live site never holds this capability key (module docstring): a key of a BETA_ONLY_TABS tab, an admin
     right, a key of a tab at the lab stage (releases.tab_stage; a tab the release file does not list is lab: the user,
     2026-11-20, development reaches the live site only on request, LIVE_PROMOTION.md), or an item '<family>:<id>' of a
     family with release stages (releases.KIND_OF_FAMILY) whose id is at the lab stage (an id the release file does not
     list is lab)."""
+    if key in _without_example:
+        return True
     family, sep, item = (key or '').partition(':')
     tab = family.split('.', 1)[0]
     if not sep and family == tab + TEASER:

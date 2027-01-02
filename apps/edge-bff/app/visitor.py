@@ -378,6 +378,8 @@ class Visitor:
         if ticker not in self.logos:
             p = await asyncio.to_thread(self.owner)
             r = await self.overview.terminal(terminal_access.headers(self.settings, p), 'GET', f'logo/{ticker}')
+            if r.status_code not in (200, 404):                 # a failure of the moment is asked again, a stock without a logo is not
+                return refused('NOT_READY', 503)
             self.logos[ticker] = (r.content, r.headers.get('content-type', 'image/png')) if r.status_code == 200 and len(r.content) < 200_000 else None
             while len(self.logos) > LOGOS_KEPT:
                 self.logos.popitem(last=False)
