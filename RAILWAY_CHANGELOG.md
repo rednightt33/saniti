@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2027-01-02 — Alerts on Trade Flow, on the band of Institutional vs Retail Net and on lines drawn in a pane (EXEC UD641, UD1176); `edge-bff` `dc0f6c49` and `alert-worker` `22cfe9ca`, both on `0950e8ac6`
+
+- **The user's go:** "Ok", to "Boleh saya pasang mesin alert yang baru, lalu halaman beta?", then the plan of the install approved on its screen; "detelah deploy kau verify that its working. define kriteria works before hand." The criteria were committed before the install (`83da813e3` of the branch, `verification/terminal_api/alerts/trade_install/CRITERIA.md`); what came of each is in `RESULT.md` beside them.
+- **Sync:** `main` `28814c66d` was in the branch. The beta ran it since 07:18 UTC (`edge-bff` `d40eb3e7`, with `screener-table-beta` `c37a49c4`, another session's Screener work, recorded below).
+- **1. `main` `28814c66d` to `0950e8ac6`: `edge-bff` `dc0f6c49`** SUCCESS, `/version` and `/ready` read back; the public files of the Terminal are byte for byte those that were tested.
+- **2. `alert-worker` `22cfe9ca`** (it was `c31241f3`), pinned to `0950e8ac6`, SUCCESS 08:15 UTC: one alert of the beta and none of the live site, all read.
+- **Memory of `alert-worker`:** 297 MB at its start and 130 MB at rest; the day before 306 MB and 120 to 146 MB.
+- **Not touched:** the live site (`f2f7c047d`), `screener-table`, `screener-table-beta`, `terminal-api`, the database: no migration, no variable.
+- **Way back:** `alert-worker` pinned to `c215c8efc`, `edge-bff` `d40eb3e7`.
+
 ## 2027-01-02 — The chips of "Understood as" are changed by hand, the loaders' line in words, columns of words, and prices across a split (EXEC UD1173, UD1174 stage 1, UD1175 in words); `screener-table-beta` `c37a49c4`, `edge-bff` `d40eb3e7`, both on `28814c66d`
 
 - **The user's go:** "Pasang sekarang", to the question when what is finished goes to the beta, asked with what it holds, that the engine works its figures out again for some 15 minutes with 3 to 4 GB, and that the live site stays as it is; then the plan approved on its screen.

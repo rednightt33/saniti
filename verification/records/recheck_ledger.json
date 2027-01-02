@@ -89427,6 +89427,166 @@
     "a81b9f6a4"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/UD641",
+   "finding_id": "UD641",
+   "title": "Alerts on the five Trade Flow indicators and on the band of Institutional vs Retail Net",
+   "errors": [],
+   "finding": "Check what EXEC UD641 and UD1176 say: each of FL58 to FL62 offers its drawn lines, the sides of its reference line, Unexplained Move the sides of its level, Net Ratio its five figures and its normal range; FL34 its STD band above, below, outside; each rings once a data day, when both files of that day are there; the alert follows the indicator and, of FL34, the band and not the Reference line.",
+   "fix_note": "EXEC UD641",
+   "author_test": "By its author only: `trade_alerts.test.ts`, `shares.test.ts` (day by day), `derivatives_check.mjs` path 32, `run_trade.mjs` against `count_trade.py` on four real shares.",
+   "recheck_action": "Make one of each on the beta from the indicator, change its settings and its view, and compare a day that rang with the chart and the raw rows.",
+   "evidence": "EXEC.md UD641",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: indikator koin dan saham (lab)",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M2069",
+   "finding_id": "M2069",
+   "title": "An alert of the price against an Anchored line was saved and never rang",
+   "errors": [
+    "M2069"
+   ],
+   "finding": "Price Crossing Buy VWAP · Anchored was taken, shown as active and could not be read; Above By and Moving on it were refused.",
+   "fix_note": "ERRORS M2069, Solution",
+   "author_test": "By its author only: `dialog-contract.test.ts` M2069.",
+   "recheck_action": "Every condition on FL18 to FL20, FL23, FL44, FL45: saved, then read; the line against the chart, day for day.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2069",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: mesin",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2070",
+   "finding_id": "M2070",
+   "title": "The alert engine held the broker data of every stock with a Flow alert all day",
+   "errors": [
+    "M2070"
+   ],
+   "finding": "100 alerts on 100 stocks held 397 MB though each reads its data once a day.",
+   "fix_note": "ERRORS M2070, Solution",
+   "author_test": "By its author only: `loop.test.ts` and `market.test.ts` M2070, a measurement with 100 stocks.",
+   "recheck_action": "The engine's memory before and after an evening's files; a new alert on a stock whose data was let go; a file that comes late.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2070",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Alert: mesin",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2071",
+   "finding_id": "M2071",
+   "title": "Another view of the same figures ended an alert's following, with a wrong message",
+   "errors": [
+    "M2071"
+   ],
+   "finding": "With an alert \"Net > 8\" on Taker Buy/Sell, choosing another view said the alert keeps its settings, and it followed nothing from then on.",
+   "fix_note": "ERRORS M2071, Solution",
+   "author_test": "By its author only: `alertCoin.test.ts` M2071, `derivatives_check.mjs` path 32.",
+   "recheck_action": "An alert with a number on DV13, DV05, DV04, DV06 and FL58; change view, unit, period and window.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2071",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2073",
+   "finding_id": "M2073",
+   "title": "An alert on a line drawn in a pane was compared with a figure the pane does not draw, or at another height",
+   "errors": [
+    "M2073"
+   ],
+   "finding": "A line at −Rp 73.3B in Net Ratio's view Net was compared with the Imbalance in %; the same in the coins' panes, and beside what is drawn below zero.",
+   "fix_note": "ERRORS M2073, Solution",
+   "author_test": "By its author only: `shares.test.ts` M2073, `pane_height.test.ts`, `derivatives_check.mjs` path 33 on twelve panes.",
+   "recheck_action": "Draw a horizontal and a trend line in each pane with views or a side; the figure offered, its level in words, and a day it rings.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2073",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M2074",
+   "finding_id": "M2074",
+   "title": "No line could be drawn in the pane of an indicator whose first line is off",
+   "errors": [
+    "M2074"
+   ],
+   "finding": "Share · Volume set to Sell alone: the line tool stays armed and a click draws nothing.",
+   "fix_note": "ERRORS M2074, Solution",
+   "author_test": "By its author only: `derivatives_check.mjs` path 33.",
+   "recheck_action": "Side Sell on FL01 to FL05, FL13, FL32, FL33: draw, switch the side, reload; the drawing stays.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2074",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Terminal: alert garis di panel indikator",
+   "fix_commits": [
+    "0950e8ac6"
+   ],
+   "from": "fix"
   }
  ]
 }
