@@ -88,6 +88,13 @@ test('the disk is asked for one piece of each day and 96 stocks, and once for th
   assert.ok(took > 0 && took <= parts * (20 + 1 + 5) + 1, `${took} pieces for ${parts} parts`);
   const from = M.days.at(-30)!, one = W.pieces; await W.each(names().map(t => ({ t, from, to: M.days.at(-1)! })), new Uint8Array(W.brokers.length + 1).fill(3), () => undefined, async () => undefined); assert.equal(W.pieces - one, 30 * parts);
 });
+test('what the days were read into is given back at once, not when the collector comes: a quiet service kept 135 MB of it (ERRORS M2077)', async () => {
+  const want = names().map(t => ({ t, from: M.days[0], to: M.days.at(-1)! })), every = new Uint8Array(W.brokers.length + 1).fill(3), held: ArrayBufferLike[] = [], sums: number[][] = [[], []];
+  for (const n of [0, 1]) await W.each(want, every, (t, r) => { if (!n) held.push(r.D.buffer, r.BV.buffer); let v = 0; for (let k = 0; k < r.rows; k++) v += r.BV[k] + r.SL[k]; sums[n].push(v) }, async () => undefined);
+  assert.ok(held.length >= 2 * want.length && sums[0].every(v => v > 0)); assert.deepEqual(sums[1], sums[0]); assert.deepEqual(held.map(b => b.byteLength), held.map(() => 0));
+  // a reading that fails leaves the next one whole
+  await assert.rejects(() => W.each(want, every, () => { throw new Error('stop') }, async () => undefined), /stop/); const again: number[] = []; await W.each(want, every, (t, r) => { let v = 0; for (let k = 0; k < r.rows; k++) v += r.BV[k] + r.SL[k]; again.push(v) }, async () => undefined); assert.deepEqual(again, sums[0]);
+});
 test('lots of before a split stand in the shares of now; where that is not decided there is no price across it, and the stock is named', async () => {
   const T = 'T002', ex = M.days.at(-6)!, meta = S.table.file.meta as any, c = { i: 'FL51', f: 'n2', p: set('FL51', { top: 'Top 3', window: '20 days' }) }, D = traded(T), r = { from: D.at(-20)!, to: D.at(-1)! }; const was = (await figure(c)).v; forget(); meta.lot_steps = { [T]: [{ ex, factor: 5 }] };
   const now = (await figure(c)).v, mine = raw.get(T)!, by5 = mine.map(x => x.d < ex ? { ...x, bl: x.bl * 5, sl: x.sl * 5 } : x); raw.set(T, by5); near(now[names().indexOf(T)], byHand(T, { top: 3, by: 'lots', ...r }).price, T); raw.set(T, mine); assert.ok(now[names().indexOf(T)] < .6 * was[names().indexOf(T)]); names().forEach((t, k) => { if (t !== T) assert.equal(now[k], was[k]) });

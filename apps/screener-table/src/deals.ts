@@ -50,9 +50,13 @@ export async function updateDeals(dir: string, want: readonly DayRef[], read: (d
 /** the rows of one stock on some days, as the formulas read a broker table (flowmetrics.ts BrokerRowsLike); the arrays are filled again for the next stock */
 export interface Rows { rows: number; dates: readonly string[]; brokers: readonly string[]; investor_types: readonly string[]; boards: readonly string[]; D: Uint16Array; B: Uint16Array; I: Uint8Array; M: Uint8Array; BV: Float64Array; SV: Float64Array; BL: Float64Array; SL: Float64Array; BF: Float64Array; SF: Float64Array }
 const NONE = '~', /** so many parts are asked of the disk at once, each of some 60 KB */ AT_ONCE = 32, readAt = promisify(fs.read) as (fd: number, into: Uint8Array, at: number, size: number, from: number) => Promise<{ bytesRead: number }>;
+/** gives a buffer back to the system at once. Left to the collector it stays for as long as the service is quiet, and a service is paid for by the memory it holds: 135 MB stood there after two years of every broker (ERRORS M2077) */
+const letGo = (b: ArrayBufferLike): void => { (b as unknown as { transfer(n: number): unknown }).transfer(0) };
 class Held {
   n = 0; room = 2048; D!: Uint16Array; B!: Uint16Array; I!: Uint8Array; V!: Float64Array[]; constructor() { this.make() }
-  private make(): void { const o = [this.D, this.B, this.I, ...(this.V ?? [])] as (ArrayLike<number> | undefined)[], put = <T extends { set(x: ArrayLike<number>): void }>(x: T, k: number): T => { if (o[k]) x.set(o[k]!); return x }; this.D = put(new Uint16Array(this.room), 0); this.B = put(new Uint16Array(this.room), 1); this.I = put(new Uint8Array(this.room), 2); this.V = [3, 4, 5, 6].map(k => put(new Float64Array(this.room), k)) }
+  private make(): void { const o = this.all(), put = <T extends { set(x: ArrayLike<number>): void }>(x: T, k: number): T => { if (o[k]) x.set(o[k]); return x }; this.D = put(new Uint16Array(this.room), 0); this.B = put(new Uint16Array(this.room), 1); this.I = put(new Uint8Array(this.room), 2); this.V = [3, 4, 5, 6].map(k => put(new Float64Array(this.room), k)); for (const x of o) letGo(x.buffer) }
+  private all(): (Uint16Array | Uint8Array | Float64Array)[] { return this.D ? [this.D, this.B, this.I, ...this.V] : [] }
+  drop(): void { for (const x of this.all()) letGo(x.buffer) }
   /** room for so many more */ fit(more: number): this { if (this.n + more > this.room) { while (this.n + more > this.room) this.room *= 2; this.make() } return this }
 }
 /** The kept days as they are read */
@@ -90,7 +94,9 @@ export class Deals {
           if (q1 === was) { hd[q1] = d; hb[q1] = none; hi[q1] = 0; bv[q1] = sv[q1] = bl[q1] = sl[q1] = 0; q1++ } h.n = q1 } }
       if (got > GIVE_BACK) { got = 0; this.release() } if (!end) { await rest(); continue }
       for (const [j, x] of part.entries()) { const h = rows[j]; await rest(); use(x.t, { rows: h.n, dates, brokers, investor_types: INVESTORS, boards: BOARDS1, D: h.D, B: h.B, I: h.I, M: nothing(h.room), BV: h.V[0], SV: h.V[1], BL: h.V[2], SL: h.V[3], BF: NO_TRADES, SF: NO_TRADES }) }
-    } } finally { this.release() }
+    }
+    // after a failure a piece may still be on its way into one of them: then they are left to the collector
+    rows.forEach(h => h.drop()); into.forEach(letGo) } finally { this.release() }
   }
 }
 /** so much read and the system's copy of it is given back, in the middle of a long reading */ const GIVE_BACK = 24e6;
