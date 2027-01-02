@@ -29697,14 +29697,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the list goes to DV22; the server's tests are read with `-rs`, and a run with a skip is not called green.
 - **Lesson:** count what was skipped before saying what passed.
 
-### M2087 — A zoom of the Heatmap of Liquidation Levels held a slow computer up (found 2027-01-02 before its install, by the measurements the user asked for; mended before it was installed)
+### M2087 — A zoom of the Heatmap of Liquidation Levels held a slow computer up (found 2027-01-02 by the measurements the user asked for; mended in two steps, before its install and after the first one)
 
 - **Symptom:** 5 minutes of BTC over a month, 10x to 100x, 30 days, a processor four times slower: nine frames in ten of a zoom within 120 ms, the longest 135; the same chart without it 48 and 53. At full speed 34 ms, so the check before (longest frame under 50 ms) had let it pass. 179 MB held, against 87.
-- **Verified root cause (the page's profile):** a zoom moves the price scale, and the heatmap's step of price with it, several times over. Each step counted all levels again for every row in sight, over every candle, with a new array for each.
-- **Class (KS-13):** work that follows the view while it moves (PAGE_PERFORMANCE.md rule 3). Any drawing whose grain comes from the scale on screen: Liquidation Levels' Profile has the same step but sums once over the levels that stand (no longer frame seen), the volume profiles count in the worker.
-- **Solution (permanent):** the steps stay while the chart moves and are chosen anew 120 ms after the last change, at once only when they have grown or shrunk four times; a row is counted over the candles something stood on, in one array for all. Now 61 to 75 and 74 to 89 ms, 87 MB; the chart without it in the same runs 56 to 72 and 68 to 76. The picture at rest is the same to the pixel (BTC 1h and 5m, HYPE on a phone).
-- **Tests:** `liq_levels.test.ts` ("the heatmap while the chart is moved"); the three views stand in `derivatives_check.mjs` "a moving price under the pointer".
-- **Lesson:** a drawing is timed beside the same chart without it, on a slow processor, not against a number alone.
+- **Verified root causes (the page's profile, a trace, and its parts turned off one at a time in a trial copy):** (1) a zoom moves the price scale, and the heatmap's step of price with it, several times over; each step counted all levels again. (2) It was drawn as some thousand pieces at every frame: 12 ms against 2 for the empty canvas, 45 ms where the steps
+  were fine. (3) What came into sight was worked out in the one frame it was first drawn in.
+- **First step (`96ed50fec`, installed 14:35 UTC):** the steps stay while the chart moves and are chosen anew 120 ms after the last change. It was told as enough on one run of each; measured in turn with the plain chart it was not: 84 against 59 ms, where the criterion written before allowed a third more.
+- **Second step (permanent):** the heatmap is a picture, a point for each candle and step, made once in tiles of 32 steps and stretched under the chart; at most two tiles are made in a frame, and the picture of before stays until the next one is whole; the levels are sorted by price once for all steps. Nine in ten of a zoom now 69 ms against 58 (the median of 22 runs each, in turn), a drag 53 against 48.
+  The picture is the approved one but for edges that stand one point aside.
+- **Class (KS-13):** work that follows the view while it moves (PAGE_PERFORMANCE.md rule 3). Any drawing whose grain comes from the scale on screen, and any made of pieces whose number grows with what is in sight. Liquidation Levels' Profile sums once over the levels that stand and its Zones are six bands: both as light as the chart without them. The volume profiles count in the worker.
+- **Tests:** `liq_levels.test.ts` ("the heatmap as a picture"); the three views stand in `derivatives_check.mjs` "a moving price under the pointer"; `verification/asset_door/liquidation_install/timing.mjs` measures again.
+- **Lesson:** a drawing is timed beside the same chart without it, on a slow processor, in turn and a dozen times: one run of each says what the machine did meanwhile.
 
 ### M2086 — Two tests that wait a few hundredths of a second went red on GitHub by themselves (found 2027-01-02 when the runs after the install of `0950e8ac6` were read; fixed in the tests, no service changed)
 
