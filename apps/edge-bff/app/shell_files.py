@@ -210,10 +210,16 @@ class ShellFiles:
         return not_modified(request, etag, cache) or Response(
             body, media_type='text/html', headers={'Cache-Control': cache, 'ETag': etag})
 
-    def frame_page(self, request, document: Path, reads=()):
-        """A page frame's document with the fetch hints of its first reads (`reads`: addresses)."""
+    def script_tag(self, name):
+        """The tag of a static script, named by its bytes ('' where there is none)."""
+        version = self.version(name)
+        return f'<script src="/{name}.js?v={version}"></script>' if version else ''
+
+    def frame_page(self, request, document: Path, reads=(), before=''):
+        """A page frame's document with the fetch hints of its first reads (`reads`: addresses); `before`: what goes
+        before its own scripts (app/visitor.py head)."""
         found = self.read(document)
         if found is None:
             return None
-        html = with_hints(found[0].decode('utf-8'), ''.join(fetch_hint(url) for url in reads))
+        html = with_hints(found[0].decode('utf-8'), ''.join(fetch_hint(url) for url in reads) + before)
         return Response(html.encode('utf-8'), media_type='text/html')

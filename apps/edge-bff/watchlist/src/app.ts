@@ -3,6 +3,7 @@
    and the publisher's watchlist-stocks file in place of the dev snapshot. Every figure is the file's (src/model.ts only
    formats and arranges); every limit is the one edge-bff publishes; every refusal shows edge-bff's message, which names
    the fix. The open list and the Table/Cards choice are this browser's convenience (localStorage). */
+import { visitor } from '../../shared/visitor.ts';
 import { ownDays, ownDaysTip, ownPeriodIn } from '../../shared/own-days.ts';
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
@@ -331,7 +332,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   let AD: { target: string; q: string; hi: number; added: Set<string>; busy: Set<string>; recent: string[] } | null = null;
   function openAdd(target?: string) {
     const tg = target || st.active;
-    AD = { target: tg, q: '', hi: 0, added: new Set(), busy: new Set(), recent: M.suggestions(LISTS, L(tg), BY, F) };
+    AD = { target: tg, q: '', hi: 0, added: new Set(), busy: new Set(), recent: visitor()?.hooks.suggest ?? M.suggestions(LISTS, L(tg), BY, F) };
     const bd = openDialog(`<div class="dialog addd" role="dialog" aria-modal="true" aria-label="Add stocks">${dhead('Add stocks', '<span id="adSub"></span>')}
   <div class="addh"><div class="find2">${ic('search')}<input class="inp" id="adQ" data-autofocus placeholder="Search code or name, e.g. AD" aria-label="Search stocks" autocomplete="off"></div>
   <div class="row tgtrow"><span class="muted">Add to</span><button class="btn sm" id="adTgt" data-act="ad-target" aria-haspopup="menu" style="gap:6px"></button><span class="muted kbdh" style="margin-left:auto">↑↓ choose · Enter add</span></div></div>
@@ -633,7 +634,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
         openMenu(b, LISTS.map(l => ['ad-pick', `${esc(l.name)} <span class="muted" style="margin-left:auto">${l.tickers.length}</span>${l.id === AD!.target ? ' ✓' : ''}`, `data-id="${esc(l.id)}"`] as [string, string, string]));
         break;
       }
-      case 'ad-pick': closeMenuOf(); if (AD) { AD.target = b.dataset.id!; AD.added.clear(); AD.recent = M.suggestions(LISTS, L(AD.target), BY, F); renderAdd(); q$('#adQ').focus() } break;
+      case 'ad-pick': closeMenuOf(); if (AD) { AD.target = b.dataset.id!; AD.added.clear(); AD.recent = visitor()?.hooks.suggest ?? M.suggestions(LISTS, L(AD.target), BY, F); renderAdd(); q$('#adQ').focus() } break;
       case 'nl-add': nlAdd(t); break;
       case 'nl-rm': if (NL) { NL.tickers = NL.tickers.filter(x => x !== t); renderNew(); q$('#nlQ').focus() } break;
       case 'nl-custom': if (NL) { NL.custom = !NL.custom; renderNew() } break;
@@ -730,6 +731,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     CAT = M.catalog(F); BY = M.stocks(F); UL = [...BY.values()]; RN = M.radarNames(F);
     PD = M.dateLabel(F.prices_through); BD = M.dateLabel(F.broker_through); RD = M.dateLabel(F.radar_date);
   }
+  const seen = visitor(); if (seen) seen.hooks.relist = async () => { LISTS = (await api.lists()).lists; render() };
   async function boot() {
     PAGE.setAttribute('aria-busy', 'true');
     try {

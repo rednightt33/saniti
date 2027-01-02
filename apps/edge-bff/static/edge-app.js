@@ -1153,8 +1153,9 @@ function LockedDialog({ item, guest, go, close }) {
 const exampleKnown = new Map();
 const exampleIndex = (tab, who) => {
     const key = `${who}\t${tab}`;
-    return fetch(`/api/v1/examples/${encodeURIComponent(tab)}/index`, {credentials:"same-origin", headers:{accept:"application/json"}})
-        .then(r => r.json().catch(() => null).then(d => r.ok && d && typeof d.files === "object" && d.files && Object.keys(d.files).length ? d : null))
+    // EXEC-VISITOR-LIVE: the page itself with its closed names (app/visitor.py), or, with the switch off, the view of one day as before
+    return Edge.config().then(c => fetch(`/api/v1/${c?.visitorView ? "visitor" : "examples"}/${encodeURIComponent(tab)}/index`, {credentials:"same-origin", headers:{accept:"application/json"}})
+        .then(r => r.json().catch(() => null).then(d => r.ok && d && typeof d.files === "object" && d.files && (Object.keys(d.files).length || c?.visitorView) ? {...d, visitor: c?.visitorView === true} : null)))
         .catch(() => null)
         .then(d => { if (d) exampleKnown.set(key, d); else exampleKnown.delete(key); return d; });
 };
@@ -1189,19 +1190,20 @@ function ExampleTabPage({ go, route, guest = false }) {
         element("main", { className: "locked-tab", "data-example-tab": route, "aria-busy": "true" },
             element("span", { className: "ml-loading", role: "status" }, X.loading.replace("{name}", name))));
     if (!index) return element(LockedTabPage, { go, route, guest });
+    if (index.visitor) setTimeout(() => gateScript().catch(() => {}), 1500);      // EXEC-VISITOR-LIVE: beside the page's own files, never before them; the first press then opens the box at once
     const open = config?.registration === true, contact = config?.upgradeContact || null;
     const date = exampleDate(index.as_of), ended = endedPlan(guest);
     return element(Shell, { route, go, chart: true, guest },
         element("main", { className: "terminal-page example-page", "data-example-tab": route },
             element("div", { className: "example-bar", role: "note" },
-                element("span", { className: "example-text" }, (date ? X.banner : X.bannerNoDate).replace("{name}", name).replace("{date}", date), " ",
+                element("span", { className: "example-text" }, (index.visitor && route === "alerts" ? X.made : date ? X.banner : X.bannerNoDate).replace("{name}", name).replace("{date}", date), " ",
                     guest ? (open ? X.guest : X.guestClosed).replace("{name}", name)
                           : ended ? [X.ended.replace(/\{name\}/g, name).replace("{plan}", ended), " ", contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon]
-                          : [X.account.replace("{name}", name), contact ? [" ", L.contact, " ", element("strong", null, contact)] : null]),
+                          : [(index.visitor ? X.free : X.account).replace("{name}", name), contact ? [" ", L.contact, " ", element("strong", null, contact)] : null]),
                 guest && element("span", { className: "example-actions" },
                     open && element(Button, { onClick: () => go("/register") }, L.register),
                     element(Button, { kind: "primary", onClick: () => go("/login") }, L.signIn))),
-            element(PageFrame, { key: `/${route}-app/?example=1`, src: `/${route}-app/?example=1`, title: X.frameTitle.replace("{name}", name) })));
+            element(PageFrame, { key: `/${route}-app/?${index.visitor ? "visitor" : "example"}=1&${who}`, src: `/${route}-app/?${index.visitor ? "visitor" : "example"}=1`, title: X.frameTitle.replace("{name}", name) })));
 }
 // 3e (CONTRACT 8b, "the rail and the frames"; decision 1 of 2026-11-19): a tab the principal cannot open keeps its place
 // in the rail and opens this page instead of its app (whose data routes would refuse): the same box as the window's (lockBox),

@@ -2,7 +2,7 @@
 gede2"). A server process that parses 18 MB of JSON keeps what the parsing took: Python gives its small objects' memory back only by whole
 blocks, and the little that stays is made among what goes. A process that ends gives everything back.
 
-run(job, meta, blobs) starts `python -S -m app.pattern_parts <job>`, hands it `meta` (JSON) and `blobs` (bytes) and gives back its own
+run(job, meta, blobs) starts `python -S -m app.pattern_parts <job>` (or another `module`: app.visitor_views), hands it `meta` (JSON) and `blobs` (bytes) and gives back its own
 (meta, blobs). -S: the standard library alone, so it starts in a few hundredths of a second; its environment holds none of EDGE's
 variables. What the job refuses is a ValueError here with its words; a process that fails or does not end is an AsideError, one too."""
 import asyncio
@@ -20,9 +20,9 @@ class AsideError(ValueError):
     """The process itself failed, or did not end in time."""
 
 
-async def run(job, meta, blobs=(), seconds=SECONDS):
+async def run(job, meta, blobs=(), seconds=SECONDS, module='app.pattern_parts'):
     env = {k: os.environ[k] for k in ('PATH', 'LD_LIBRARY_PATH') if k in os.environ}
-    proc = await asyncio.create_subprocess_exec(sys.executable, '-S', '-m', 'app.pattern_parts', job, cwd=HERE, env={**env, 'PYTHONDONTWRITEBYTECODE': '1'},
+    proc = await asyncio.create_subprocess_exec(sys.executable, '-S', '-m', module, job, cwd=HERE, env={**env, 'PYTHONDONTWRITEBYTECODE': '1'},
                                                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(proc.communicate(frame(meta, blobs)), seconds)

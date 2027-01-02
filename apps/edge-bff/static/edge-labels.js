@@ -301,6 +301,8 @@ window.EdgeLabels = {
     banner:"{name} with the data of {date}.", bannerNoDate:"{name} with the data of one day.",
     guest:"Sign in to use {name}.", guestClosed:"Sign in to use {name}; registration opens soon.",
     account:"Your plan does not include {name} yet; upgrading is coming soon.",
+    // EXEC-VISITOR-LIVE: the note over a page the Free plan sees with its names closed; the alerts there are nobody's
+    free:"You are on the Free plan. Upgrade to see everything.", made:"{name} with sample alerts.",
     // an account whose plan ended (access.expired_plan; the 3e checker 3E-CW-1 on the example too)
     ended:"Your {plan} plan has ended, so {name} shows the data of one day. Renew the plan to use {name} again; your data is kept."
   },
