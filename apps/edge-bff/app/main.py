@@ -36,7 +36,7 @@ from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
-from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state, hidden_pages
+from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, hidden_pages, set_visitor_view, tab_state
 from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
@@ -48,6 +48,7 @@ from .ai_trader import AiTrader
 from .strategy import Strategy
 from .telegram_alerts import SIGNALS, TelegramAlerts
 from .volatile import Volatile
+from .visitor import Visitor
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -328,6 +329,8 @@ def create_app(settings=None, store=None, orc=None):
     settings.validate()
     # live checker G3: a visitor's refusal offers "create one" only while registration is open (errors.words)
     set_registration_open(not settings.prelaunch)
+    terminal_access.set_visitor_view(settings.visitor_view)      # EXEC-VISITOR-LIVE
+    set_visitor_view(settings.visitor_view)
     store = store or Store(settings.database_url)
     orc = orc or OrcClient(settings)
     # EXEC-MODELS: Orc's model list, shared by the models route, the submit's model rule and the worker's dispatch check
@@ -365,6 +368,9 @@ def create_app(settings=None, store=None, orc=None):
         watch.published = published
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector, screener2=screener2, published=published)   # 3e, the example mode (ERRORS M527)
+    visitor = Visitor(settings, examples, {'overview': overview, 'sector': sector, 'watchlist': watchlist.files, 'radar': radar, 'corp_actions': corp_actions, 'broker_pnl': broker_pnl.files,
+                                           'leaderboard': leaderboard.files}, overview, screener2, pattern_scan, broker_pnl)       # EXEC-VISITOR-LIVE
+    visitor_pages = visitor
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
     notices = notices_module.Notices(settings, store)    # EXEC-SYNC-15DES: what the admins are told about an account
     # EXEC-MU-ACCOUNTS beta/live: the AI loop claims only the runs this site queued (config.py EDGE_SITE)
@@ -436,6 +442,8 @@ def create_app(settings=None, store=None, orc=None):
         if settings.multiuser:
             started['tasks'].append(asyncio.create_task(examples.keep_ready(
                 lambda: auth.owner_principal(auth.configured_owner()))))
+            if visitor.on:                       # EXEC-VISITOR-LIVE: a visitor's and the Free plan's pages, made before anyone asks
+                started['tasks'].append(asyncio.create_task(visitor.keep_ready()))
         if not settings.worker_enabled:
             return
         if settings.ai_worker:
@@ -832,7 +840,8 @@ def create_app(settings=None, store=None, orc=None):
             if visitor:
                 reads.append(shell_files.GUEST_READ)
             if state == EXAMPLE:
-                reads += shell_files.hints(app, tab, reader, example=True, shell=True)
+                # EXEC-VISITOR-LIVE: the shell opens the page itself for this reader and reads that page's index (app/visitor.py)
+                reads += [f'/api/v1/visitor/{tab}/index'] if visitor_pages.on else shell_files.hints(app, tab, reader, example=True, shell=True)
             if found is not None and shown:
                 frame = await found(request)
         except Exception:  # noqa: BLE001 - hints only: the page is served without them
@@ -860,6 +869,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/forgot')
     @app.get('/reset')
     @app.get('/mfa')
+    @app.get('/plans')                      # EXEC-VISITOR-LIVE: the page of the plans, opened by "See plans"
     async def index(request: Request):
         return await shell_page(request)
 
@@ -1022,6 +1032,18 @@ def create_app(settings=None, store=None, orc=None):
             ahead = request.query_params.get('ahead') == '1'
             # M1490: the page's example (?example=1, shared/example-view.ts) reads its index and files at once, also for a
             # visitor
+            # EXEC-VISITOR-LIVE: the page itself for who holds its example alone, with what may be pressed in its document and its
+            # data from app/visitor.py
+            # The Terminal is the one page such a reader holds itself: its address is the same, and who reads its broker data
+            # closed (app/terminal_access.py) has it so
+            if visitor.on and (tab == 'terminal' or request.query_params.get('visitor') == '1'):
+                who, guest = await auth.reader(request)
+                if who is not None and (terminal_access.closed(who) if tab == 'terminal' else tab_state(who, tab) == EXAMPLE):
+                    found = visitor.head(tab, guest, shell.script_tag)
+                    if found is not None:
+                        reads = (shell_files.hints(request.app, tab, who, False) if tab == 'terminal'
+                                 else [f'/api/v1/visitor/{tab}/index', *visitor.held(tab, guest)])
+                        return shell.frame_page(request, target, reads, found) or error('NOT_FOUND', 404)
             example = request.query_params.get('example') == '1'
             first = None if ahead else getattr(request.app.state, 'example_reads' if example else 'first_reads', {}).get(tab)
             holder = None if not first else (await auth.reader(request))[0] if example else await auth.holder(request)
@@ -1226,6 +1248,7 @@ def create_app(settings=None, store=None, orc=None):
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
+    visitor.routes(app, auth)                # EXEC-VISITOR-LIVE: /api/v1/visitor/<tab>, for <tab>.example
     support.routes(app, auth)                # Phase 4: POST /api/v1/support (support.send)
     # step 7, the payment shell: POST /api/v1/hooks/payments/<provider>, off unless EDGE_PAYMENTS_PROVIDER names it
     payment_routes.install(app, settings, store)

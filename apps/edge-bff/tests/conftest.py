@@ -256,6 +256,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270101_120_edge_bff_strategy_own.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_140_edge_bff_strategy_past.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270102_150_edge_bff_strategy_moves.sql').read_text())
+            # EXEC-VISITOR-LIVE: five tabs' pages with closed names, and the Terminal's closed broker data, for visitors and Free
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20270103_010_edge_bff_visitor_pages.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -287,6 +289,16 @@ def plan_rows_kept(request):
         pytest.fail(f'this test left the plan rows changed (kind, plan or key, capability, value): removed or replaced '
                     f'{gone[:8]}, added {new[:8]}. Give back exactly the rows the test changed (never a DELETE by a '
                     'pattern that also takes rows it did not add).', pytrace=False)
+
+
+@pytest.fixture(autouse=True)
+def visitor_view_on():
+    """EXEC-VISITOR-LIVE: the site's switch is the process's (main.create_app sets it from the settings), so a test that made a site with it off gives it back. The browser tests of the boxes and examples before 2027-01-02 run with it off: what they
+    hold is the way back (EDGE_VISITOR_VIEW=old); what stands now is held by tests/test_visitor.py and tests/test_visitor_gate_browser.py."""
+    yield
+    from app import principal, terminal_access
+    principal.set_visitor_view(True)
+    terminal_access.set_visitor_view(True)
 
 
 @pytest.fixture

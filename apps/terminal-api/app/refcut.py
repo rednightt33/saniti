@@ -34,6 +34,7 @@ import hashlib
 import json
 import re
 
+from . import closed
 from .cut import Cut, encode
 
 TICKER_COLUMN = 'ticker'
@@ -81,29 +82,33 @@ def keep(doc, name, caps, datasets=()):
             return list(range(size))
         return [k for k, t in enumerate(doc[TICKER_COLUMN]) if isinstance(t, str) and caps.ticker_ok(t)]
     dataset = BY_DATASET.get(name)
-    return list(range(size)) if dataset is not None and caps.dataset_ok(dataset) else []
+    return list(range(size)) if dataset is not None and (caps.dataset_ok(dataset) or caps.closed_ok(dataset)) else []
 
 
-def build(doc, name, caps, datasets=()):
-    """The plan's copy of the reference document `doc`."""
+def build(doc, name, caps, datasets=(), names=None):
+    """The plan's copy of the reference document `doc`; `names` (closed.py Names): the broker list without its names, for a plan that gets
+    the broker data closed (without them it gets no row)."""
     rows = keep(doc, name, caps, datasets)
+    if BY_DATASET.get(name) and caps.closed_ok(BY_DATASET[name]):
+        rows = rows if names is not None else []
     columns = doc['columns']
     meta = {k: v for k, v in doc.items() if k not in columns and k != 'columns' and not isinstance(v, list)}
-    return {**meta, 'columns': columns, **{c: [doc[c][k] for k in rows] for c in columns}}
+    out = {**meta, 'columns': columns, **{c: [doc[c][k] for k in rows] for c in columns}}
+    return closed.shut_list(out, names) if rows and BY_DATASET.get(name) and caps.closed_ok(BY_DATASET[name]) else out
 
 
 def filter_key(name, caps):
     """What decides the copy, beside the source: the plan's tickers, or for a file without a ticker column the one
     dataset it needs."""
     tickers = '*' if caps.tickers is None else tuple(sorted(caps.tickers))
-    return (tickers, caps.dataset_ok(BY_DATASET[name]) if name in BY_DATASET else None)
+    return (tickers, (caps.dataset_ok(BY_DATASET[name]), caps.closed_ok(BY_DATASET[name])) if name in BY_DATASET else None)
 
 
-def make_copy(read, name, source, caps, cache, datasets=()):
+def make_copy(read, name, source, caps, cache, datasets=(), names=None):
     """The Cut of the plan's copy of the reference file `name`. `source`: its index entry {key, sha256} or, for a
     publication before the refs index, {key} of its fixed key (read as it is). `read(key)` returns the gzip bytes.
     `datasets`: the dataset ids terminal-api serves (names_only)."""
-    key = (name, source.get('sha256') or source['key'], filter_key(name, caps))
+    key = (name, source.get('sha256') or source['key'], filter_key(name, caps), names.tag if names else '')
 
     def make():
         body = read(source['key'])
@@ -115,7 +120,7 @@ def make_copy(read, name, source, caps, cache, datasets=()):
             doc = json.loads(gzip.decompress(body))
         except (OSError, EOFError, ValueError):
             raise RefError(f'the published reference file {name} is not gzip JSON') from None
-        copy = build(doc, name, caps, datasets)
+        copy = build(doc, name, caps, datasets, names)
         out, sha = encode(copy)
         return Cut(out, sha, len(copy[copy['columns'][0]]))
     return cache.get_or_build(key, make)

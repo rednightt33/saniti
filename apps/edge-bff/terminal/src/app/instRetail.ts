@@ -22,6 +22,7 @@ import { drawOnce, seenOnly } from './firstView';
 import { axHover, clampWin, dateScrollbar, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type Chip, type DWin, type Plot } from '../../../shared/chart-zoom';
 import { capList, shareLists } from '../../../shared/table-fit';
 import { sortClick, sortMark, sortNote, sortRows, type SortKey } from '../../../shared/table-sort';
+import { visitor } from '../../../shared/visitor';
 
 const WINDOWS = [20, 40, 60] as const;
 const SD_LEN = 120;                                   // FL34's default STD look-back (flowRegistry.json FL34 sd_len)
@@ -109,7 +110,9 @@ export function initInstRetail(ctx: Ctx) {
      double-click on it gives it back. Not zoomed, the chart follows the main chart's candles; once zoomed it keeps its own
      view while the main chart moves, and the refresh icon brings it back to the main chart (and to following it). */
   const lastBroker = () => { const R = ctx.flowRows; if (!R) return -1; let k = R.N - 1; while (k >= 0 && !R.has[k]) k--; return k };
-  const viewWin = (): DWin => { const [a0, b0] = view(), lb = lastBroker(); return { x0:Math.max(0, a0) - 0.5, x1:Math.min(b0, lb) + 0.5, y0:-1, y1:1 } };
+  /* EXEC-VISITOR-LIVE (the user 2027-01-01: "jangan sampai ada kotak putih"): a visitor's data begins on 1 September 2025, so there the panel starts at its first figure, never at days without one; 0 for everyone else */
+  const firstAt = () => visitor() ? Math.max(0, fl34({ window:st.w })?.value.findIndex((v: number | null) => v !== null) ?? 0) : 0;
+  const viewWin = (): DWin => { const [a0, b0] = view(), lb = lastBroker(), f = firstAt(), x1 = Math.max(Math.min(b0, lb), f ? Math.min(lb, f + 9) : -Infinity); return { x0:Math.min(Math.max(f, a0), x1) - 0.5, x1:x1 + 0.5, y0:-1, y1:1 } };
   const sameX = (p: DWin, q: DWin) => Math.abs(p.x0 - q.x0) < 1e-6 && Math.abs(p.x1 - q.x1) < 1e-6;
   const S = { z:null as DWin | null, F:null as DWin | null, follow:true, yAuto:true, lastY:null as number[] | null, autoNow:null as number[] | null,
     geo:null as null | { P:Plot; X:(i: number) => number; z:DWin; H:number; m:number; std:boolean; o:Record<string, (number | null)[]>; k0:number; k1:number; ax:AxLayer }, hv:null as number[] | null };
@@ -175,7 +178,7 @@ export function initInstRetail(ctx: Ctx) {
     if (msg || lastBroker() < 0) { out.innerHTML = `<div class="rp-empty">${msg || 'No broker data for this ticker.'}</div>`; S.geo = null; stats(null, null, null, OUT_N, ''); return }
     if (!out.querySelector(':scope > .ir-plot')) out.innerHTML = '<div class="ir-plot own-tip"></div><div class="ir-note"></div><div class="rp-sub"><span class="ir-subt"></span></div>';
     const lb = lastBroker();
-    S.F = { x0:-0.5, x1:lb + 0.5, y0:S.F ? S.F.y0 : -1, y1:S.F ? S.F.y1 : 1 };
+    S.F = { x0:firstAt() - 0.5, x1:lb + 0.5, y0:S.F ? S.F.y0 : -1, y1:S.F ? S.F.y1 : 1 };
     if (S.follow || !S.z) { const v = viewWin(); S.z = { ...v, y0:S.z ? S.z.y0 : -1, y1:S.z ? S.z.y1 : 1 } }
     const host = out.querySelector('.ir-plot') as HTMLElement;
     paintSec();

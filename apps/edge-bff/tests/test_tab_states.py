@@ -146,7 +146,9 @@ def test_every_tab_with_a_view_has_a_teaser_and_a_teaser_is_held_only_where_noth
     for plan in plans(store):
         for key in (k for k in plan['held'] if k.endswith('.teaser')):
             tab = key.split('.')[0]
-            assert not plan['held'] & {'*', f'{tab}.view', f'{tab}.example'}, (plan['plan_key'], key)
+            # a tab whose example is a visitor's page alone keeps its card beside it, for the switch's way back (EXEC-VISITOR-LIVE, principal.set_visitor_view)
+            other = {'*', f'{tab}.view'} | (set() if tab in principal_module.VISITOR_PAGES else {f'{tab}.example'})
+            assert not plan['held'] & other, (plan['plan_key'], key)
 
 
 @pytest.mark.parametrize('site_live', [True, False])
@@ -161,13 +163,18 @@ def test_each_plan_sees_of_each_tab_what_its_own_rows_say(settings, store, site_
 
 def test_the_leaderboards_card_is_for_the_visitor_and_the_default_plan_and_the_others_open_it(settings, store):
     """The user's table (2026-12-15) gave the card "Sign in" to a visitor and the upgrade box to Free; Paid and the admin, from whom it was hidden,
-    open it since EXEC-LIVE-PARITY stage 3 (2026-12-27: "tidak ada yang disembunyikan semuanya 1:1")."""
-    app = create_app(live(settings), store, FakeOrc())
+    open it since EXEC-LIVE-PARITY stage 3 (2026-12-27: "tidak ada yang disembunyikan semuanya 1:1"). Since EXEC-VISITOR-LIVE (2027-01-02) that is what the switch gives back (visitor_view off); on, both see the page with its names closed."""
+    app = create_app(dataclasses.replace(live(settings), visitor_view=False), store, FakeOrc())
     with TestClient(app) as c:
         for key, (plan, found) in principals(app, store, c).items():
             want = LOCKED if plan['for_guests'] or plan['is_default'] else OPEN
             assert state_of(found, 'leaderboard') == want, key
         assert 'leaderboard' not in c.get('/api/v1/auth/config').json()['hidden_tabs']
+        assert c.get('/api/v1/leaderboard/index', headers=VISITOR).status_code in (401, 404)
+    principal_module.set_visitor_view(True)
+    with TestClient(create_app(live(settings), store, FakeOrc())) as c:
+        for key, (plan, found) in principals(c.app, store, c).items():
+            assert state_of(found, 'leaderboard') == (EXAMPLE if plan['for_guests'] or plan['is_default'] else OPEN), key
         assert c.get('/api/v1/leaderboard/index', headers=VISITOR).status_code in (401, 404)
 
 
@@ -216,7 +223,7 @@ def test_after_the_rights_change_the_default_plan_reads_intraday_bars_and_the_vi
     default = [r for r in rows if r['is_default']]
     # terminal-api's data sets (the hourly candle, live_hourly, is edge-bff's own since its release: 20261216_050)
     served = set(terminal_access.DATASET_IDS)
-    assert len(default) == 1 and set(default[0]['value']['ids']) & served == {'price', 'intraday'}
+    assert len(default) == 1 and set(default[0]['value']['ids']) & served == {'price', 'intraday', 'broker_closed'}
     assert 'live' not in default[0]['value']['ids']
     assert all('intraday' not in (r['value'].get('ids') or []) for r in rows if r['for_guests'] and not r['is_default'])
     app = create_app(live(settings), store, FakeOrc())
@@ -226,6 +233,13 @@ def test_after_the_rights_change_the_default_plan_reads_intraday_bars_and_the_vi
                 continue                                             # the visitor: read from its plan row above
             sent = terminal_access.capabilities(found)
             if plan['is_default']:
+                # since EXEC-VISITOR-LIVE (the user 2027-01-01: Free presses D, W and M) the closed broker data comes with the daily candles alone; its switch gives the intraday bars back
+                assert sent['datasets'] == ['price', 'broker_closed']
+                terminal_access.set_visitor_view(False)
+                try:
+                    sent = terminal_access.capabilities(found)
+                finally:
+                    terminal_access.set_visitor_view(True)
                 assert sent['datasets'] == ['price', 'intraday'] and sent['history_days'] == found.limit('terminal.history_days')
                 assert sent['history_days'] is not None                # the window stays: the bars are cut to it
                 # a timeframe is asked through /bundle; edge-bff no longer refuses it first

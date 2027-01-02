@@ -18,18 +18,17 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Modul | Tidak login | Login Free | Paid | Admin |
 |---|---|---|---|---|
 | Tab di dalam EDGE (beberapa halaman terbuka sekaligus; user 2026-12-27) | tidak ada | ya, isinya menurut haknya | ya | ya |
-| Terminal | BBCA; harga 730 hari; Statistics; Flow Timeline, Broker activity, Events tampil terkunci; klik lain membuka halaman login. Harga BBCA hari ini diperbarui per jam dengan jeda di atas 10 menit, satu chart, D/W/M; tanpa intraday dan multi-chart ("Data update per jam saja for now"; "Ok A saja."); tombol susunan chart tampil terkunci dan membuka kotak Sign in (user 2026-12-16: "A") | sama, klik lain membuka paywall; ditambah harga BBCA hari ini per jam (seperti tidak login; user 2026-12-16: "tapi free OK hanya per jam juga"), timeframe intraday, multi-chart | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga tertunda paling lama 10 menit (user 2026-12-16: "bukan live, data kita saat ini maks hanya delay 10 menit") dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
-| Terminal, tahap berikutnya (disiapkan, mati sampai go user) | data broker BBCA; Statistics dan Broker activity bisa diklik | sama | - | - |
-| Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
-| Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
-| Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | tab terlihat, klik membuka kotak Sign in (UD336 "3A") | tab terlihat, klik membuka kotak upgrade (UD336 "3A") | paling banyak 25 alert, semua dihitung termasuk yang dijeda dan berhenti (UD336 "1A"); di antaranya paling banyak 5 alert garis: Above By / Below By (harga sekian di atas atau di bawah sebuah garis) atau harga terhadap garis Flow yang dibaca sepanjang hari (user 2026-12-18, UD465: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"; terbuka untuk semua pengguna yang boleh membuat alert saat alert dirilis ke live: "buka untuk semua pengguna ketika di live"); email alert paling banyak 20 per hari per orang, angka yang bisa diubah (user 2026-12-17: "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust") | tanpa batas, juga tanpa batas email (user: "di MAIN which untuk saya, tidak usah ada limit") |
-| Radar | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh | penuh |
-| Screener (hanya Screener baru, `screener2`; user 2026-12-27) | contoh: preset Golden Cross di data terbaru; klik membuka halaman login | contoh yang sama; klik membuka paywall | penuh: semua preset, filter dan kondisi sendiri, semua saham yang lolos, 20 kondisi per screen, 50 screen tersimpan; ekspor belum ada | penuh |
+| Terminal | BBCA sejak 1 September 2025 (yang lebih lama tertutup tirai dan tidak dikirim); hanya grafik harian; Statistics, Flow Timeline, Events dan Broker activity terbuka tanpa nama broker; Broker summary, Foreign × Domestic map, Indicators, Alert, susunan chart dan semua timeframe membuka kotak Sign in (user 2027-01-01 dan 2027-01-02). Harga BBCA hari ini per jam dengan jeda di atas 10 menit | sama dengan kotak Upgrade; grafik harian, mingguan dan bulanan terbuka, 5M sampai 4H membuka kotak | semua ticker dan data, indikator rilis, gambar, layout, compare, aset lain, preset; harga tertunda paling lama 10 menit (user 2026-12-16: "bukan live, data kita saat ini maks hanya delay 10 menit") dan multi-chart di semua ticker; paling banyak 4 chart, untuk Free dan Paid sama ("free 4, paid 4") | semua yang rilis |
+| Overview, Sector Analysis | halamannya sendiri; periode dan sebagian tombol membuka kotak Sign in; di Sector Analysis nama saham di tabel tertentu tertutup | sama dengan kotak Upgrade; periode terbuka | penuh | penuh |
+| Watchlist | daftar LQ45; menambah saham, kolom dan kartu boleh dicoba, Done membuka kotak | sama dengan kotak Upgrade | penuh: 20 daftar, 50 ticker | penuh |
+| Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | halamannya sendiri dengan alert contoh buatan | sama dengan kotak Upgrade | paling banyak 25 alert, semua dihitung termasuk yang dijeda dan berhenti (UD336 "1A"); di antaranya paling banyak 5 alert garis: Above By / Below By (harga sekian di atas atau di bawah sebuah garis) atau harga terhadap garis Flow yang dibaca sepanjang hari (user 2026-12-18, UD465: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"; terbuka untuk semua pengguna yang boleh membuat alert saat alert dirilis ke live: "buka untuk semua pengguna ketika di live"); email alert paling banyak 20 per hari per orang, angka yang bisa diubah (user 2026-12-17: "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust") | tanpa batas, juga tanpa batas email (user: "di MAIN which untuk saya, tidak usah ada limit") |
+| Radar | halamannya sendiri dengan data terbaru; nama yang tertutup tampil •••• dan tidak pernah dikirim | sama dengan kotak Upgrade | penuh | penuh |
+| Screener (hanya Screener baru, `screener2`; user 2026-12-27) | lima layar siap pakai, filter dan kondisi boleh dicoba; halamannya sendiri dengan data terbaru; nama yang tertutup tampil •••• dan tidak pernah dikirim | sama dengan kotak Upgrade | penuh: semua preset, filter dan kondisi sendiri, semua saham yang lolos, 20 kondisi per screen, 50 screen tersimpan; ekspor belum ada | penuh |
 | Backtest (user 2026-12-27: "tidak ada backtest") | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | hilang sepenuhnya (hanya beta) |
-| Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
-| Broker P&L (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
-| Leaderboard (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
-| Pattern Scan (user 2026-12-27) | kartu Sign in | kotak upgrade | penuh | penuh |
+| Corporate Actions | halamannya sendiri dengan data terbaru; nama yang tertutup tampil •••• dan tidak pernah dikirim | sama dengan kotak Upgrade | penuh | penuh |
+| Broker P&L (user 2026-12-27) | halamannya sendiri dengan data terbaru; nama yang tertutup tampil •••• dan tidak pernah dikirim | sama dengan kotak Upgrade | penuh | penuh |
+| Leaderboard (user 2026-12-27) | halamannya sendiri; di panel dan tabel tertentu nama ditutup oleh halaman (di panel lain nama itu memang tampil) | sama dengan kotak Upgrade | penuh | penuh |
+| Pattern Scan (user 2026-12-27) | halamannya sendiri dengan data terbaru; nama yang tertutup tampil •••• dan tidak pernah dikirim | sama dengan kotak Upgrade | penuh | penuh |
 | Monitor, Admin | tersembunyi | tersembunyi | tersembunyi | tersembunyi (hanya beta) |
 | Contact support | tidak | ya | ya | ya |
 | Indikator I61-I68 dan FL53-FL62 (user 2026-12-27: "termasuk indikator baru"), di Terminal, Alerts dan Screener | tidak | tidak | ya | ya |
@@ -52,6 +51,10 @@ Tidak ada pertanyaan terbuka pada tabel ini.
 ("B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("yang ada di live nanti hanya new screener, old screener tidak ada"); Backtest hilang untuk semua, admin juga
 ("tidak ada backtest"); crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak login ("A1 B1"). Ditanyakan, terbuka: EDGE algo di Flow Timeline, band candle, periode Custom di halaman
 utama Broker P&L (`EXEC.md`, UD721) tetap di beta sampai dijawab.
+
+**Keputusan user 2026-12-28 sampai 2027-01-02 (EXEC-VISITOR-LIVE), sudah masuk tabel di atas:** tidak login dan Free melihat kesebelas halaman itu sendiri, bukan contoh yang terkunci ("pakai yang ini", "ini langsung di pasang ke live", "Semua sekaligus"). Apa yang
+boleh ditekan per halaman ada di `apps/edge-bff/catalog/visitor_rules.json`. Kalimat lama "klik di luar yang diizinkan membuka halaman login" berarti kotak di atas halaman yang diburamkan (`static/edge-gate.js`). Lewat EDGE_VISITOR_VIEW=old pada edge-bff-live
+semuanya kembali seperti tabel 2026-12-15.
 
 **Mengubah hak Screener untuk satu paket** (lima hak pilihan user 2026-12-27; `apps/edge-bff/app/screener2_rights.py`): satu baris `edge_bff.plan_capabilities` per hak, lewat langkah yang tercatat, tanpa deploy; server dan
 halaman mengikuti pada permintaan berikutnya. Paket yang diberi `screener2.view` membuka halamannya, bukan lagi contohnya.
@@ -79,22 +82,23 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 
 | Modul (tab) | Tidak login (paket `guest`) | Login tanpa langganan (paket `free`) | Paid (paket `paid`) | Admin (paket `admin`) |
 |---|---|---|---|---|
-| Terminal (`terminal`) | terbatas (Terminal data sets: price, live_hourly; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, live_hourly, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
+| Terminal (`terminal`) | terbatas (Terminal data sets: price, live_hourly, broker_closed; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, live_hourly, broker_closed, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
 | Backtest (`backtest`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Screener (`screener`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
 | Radar (`radar`) | contoh | contoh | penuh | penuh |
 | Market Overview (`overview`) | contoh | contoh | penuh | penuh |
 | support (`support`) | tidak | ya (send) | ya (send) | penuh |
+| plans (`plans`) | tanpa hak sendiri | tanpa hak sendiri | tanpa hak sendiri | tanpa hak sendiri |
 | Sector Analysis (`sector`) | contoh | contoh | penuh | penuh |
-| Corporate Actions (`corp_actions`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
-| Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
-| Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
-| Pattern Scan (`pattern_scan`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
+| Corporate Actions (`corp_actions`) | contoh | contoh | penuh | penuh |
+| Broker P&L (`broker_pnl`) | contoh | contoh | penuh | penuh |
+| Leaderboard (`leaderboard`) | contoh | contoh | penuh | penuh |
+| Pattern Scan (`pattern_scan`) | contoh | contoh | penuh | penuh |
 | Screener (`screener2`) | contoh | contoh | penuh | penuh |
 | AI Screener (`ai_screener`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | Strategy Monitor (`strategy_monitor`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
-| Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
+| Alerts (`alerts`) | contoh | contoh | penuh | penuh |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 
@@ -105,18 +109,23 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | Hak | Arti singkat | `guest` | `free` | `paid` | `admin` |
 |---|---|---|---|---|---|
 | `*` | Everything | - | - | - | ya |
+| `alerts.example` | Alerts example | ya | ya | - | - |
 | `alerts.teaser` | Alerts locked card | ya | ya | - | - |
 | `alerts.view` | Alerts | - | - | ya | - |
 | `broker_pnl.criterion` | Broker P&L criteria | - | - | tahap released | - |
+| `broker_pnl.example` | Broker P&L example | ya | ya | - | - |
 | `broker_pnl.teaser` | Broker P&L locked card | ya | ya | - | - |
 | `broker_pnl.view` | Broker P&L | - | - | ya | - |
+| `corp_actions.example` | Corporate Actions example | ya | ya | - | - |
 | `corp_actions.teaser` | Corporate Actions locked card | ya | ya | - | - |
 | `corp_actions.view` | Corporate Actions | - | - | ya | - |
+| `leaderboard.example` | Leaderboard example | ya | ya | - | - |
 | `leaderboard.teaser` | Leaderboard locked card | ya | ya | - | - |
 | `leaderboard.view` | Leaderboard | - | - | ya | - |
 | `monitor.example` | Monitor example | - | ya | ya | - |
 | `overview.example` | Market Overview example | ya | ya | - | - |
 | `overview.view` | Market Overview | - | - | ya | - |
+| `pattern_scan.example` | Pattern Scan example | ya | ya | - | - |
 | `pattern_scan.teaser` | Pattern Scan locked card | ya | ya | - | - |
 | `pattern_scan.view` | Pattern Scan | - | - | ya | - |
 | `radar.example` | Radar example | ya | ya | - | - |
@@ -143,7 +152,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.assets` | Other assets | - | - | ya | - |
 | `terminal.charts_max` | Charts at once (charts) | - | 4 | 4 | - |
 | `terminal.compare` | Compare tickers | - | - | ya | - |
-| `terminal.dataset` | Terminal data sets | price, live_hourly | price, live_hourly, intraday | semua | - |
+| `terminal.dataset` | Terminal data sets | price, live_hourly, broker_closed | price, live_hourly, broker_closed, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
 | `terminal.drawings_max` | Places with drawings (places) | - | - | 5000 | - |
 | `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 1500 | - |

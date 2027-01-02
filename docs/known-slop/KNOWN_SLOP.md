@@ -1839,6 +1839,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2092 | A chip's menu waited for the way to the service and back at each press, and twice after each choice, though all of it was known before | KS-13 |
 | M2093 | The menu of MACD in rupiah: ten numbers with a unit that is none, six without theirs, two rows or choices of one name; a column of MACD rounded to 0 | KS-21, KS-07 |
 | M2094 | A card began with the last choice of its filter and the AI's menu with the first; candles offered that are always refused; starting numbers that pick nothing out; settings that change nothing | KS-21, KS-23 |
+| M2111 | A prototype whose box could not be closed: its check called the function and pressed no button (the user, 2027-01-01) | KS-29 |
+| M2112 | A press on an empty spot asked to sign in: the guard stood round the whole page (the user, 2027-01-01) | KS-22 |
+| M2113 | The first letter in a window's search field asked to sign in, before anything was to be kept (the user, 2027-01-01) | KS-22 |
+| M2114 | A small chart that follows the big one drew blank room where its own data had not begun (the user, 2027-01-01) | KS-02 |
 
 ### Checker findings with no ERRORS entry
 

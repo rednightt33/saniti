@@ -1,0 +1,489 @@
+{
+ "note": "EXEC-VISITOR-LIVE: what may be pressed on a page by a visitor (guest) and by the Free plan (free), as the user set it module by module from 2026-12-28 to 2027-01-02 (EXEC.md UD1047). box_at: what opens the box (static/edge-gate.js); \"body\": everything that can be pressed but what stands in free_at. yet_at: what asks even inside free_at. free_at: what answers as it does for an account. windows: in an expanded panel every control asks but the one that closes it. Read by app/visitor.py, which hands a page its own part; static/edge-visitor.js applies it.",
+ "readers": {"visitor": "guest", "account": "free"},
+ "guest": {
+  "overview": {
+   "box_at": [
+    "#datebtn",
+    "#tper button",
+    "#ihp button",
+    "#spp button",
+    "#brpk button",
+    "#brpp button",
+    "#tmvp button",
+    "#ffp button",
+    "#tm .tile",
+    "#tmvb .tmv-r"
+   ]
+  },
+  "sector": {
+   "box_at": [
+    "#datebtn",
+    "[data-pi]",
+    "#view [data-t]:not([role=tab])",
+    "[data-term]"
+   ],
+   "windows": true
+  },
+  "watchlist": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".addd .dialog-foot [data-act=close]",
+    "[data-act=ind-save]"
+   ],
+   "free_at": [
+    "[data-act=open-ind]",
+    "[data-act=open-add]",
+    "[data-act=f-ev]",
+    "[data-act=view]",
+    ".addd",
+    ".indd",
+    ".wlmenu [data-act=ad-pick]"
+   ]
+  },
+  "terminal": {
+   "box_at": [
+    "#timeframeGroup button",
+    "#indBtn",
+    "#alertBtn",
+    "#mcGridBtn",
+    ".fl-pop",
+    ".lay-menu",
+    ".gp-backdrop [role=option]",
+    ".gp-backdrop li",
+    ".gp-backdrop [data-t]",
+    ".veil",
+    "#rpRail .rb:not([data-view=broker])",
+    ".iw-ctl .seg button",
+    ".iw-ctl select",
+    ".ir-wctl .ir-g:not(.ir-push) button",
+    ".ir-wctl .ir-g:not(.ir-push) select",
+    "#invFilter",
+    ".ea-mem",
+    ".cl-nm",
+    "#invLegend",
+    ".iw-chips",
+    ".iw-t th[data-sk=b]",
+    ".iw-rm",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
+    "#irBody .ir-ctl button",
+    ".pa-b"
+   ],
+   "yet_at": [
+    ".btp-pop :is(button,label,[role=option],.btp-o)"
+   ],
+   "free_at": [
+    ".fl-pop .fl-search",
+    ".fl-bytype-pop"
+   ]
+  },
+  "screener2": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    "[data-a=now]",
+    ".tk-eye svg",
+    "#res tbody :is(input,.ckb)",
+    "#det .dt-f button",
+    "[data-a=hdone]",
+    "#pop .m-cols .menu-item",
+    ".qrow.cl-shut",
+    ".qwin .veil",
+    ".qwin-f .lnk"
+   ],
+   "free_at": [
+    "#bar button",
+    "#pop",
+    "#bld .tabs",
+    "#bld .mt",
+    "[data-a=add]",
+    ".qwin",
+    "#condList .none button",
+    "#det [data-a=closed]",
+    "#res tbody tr",
+    "#res th .hv",
+    "#res th .hs",
+    "#rft [data-a=clearsort]",
+    "#rsh .co",
+    "#condList .cd .switch",
+    "#condList [data-a^=\"del:\"]",
+    "#toast button"
+   ]
+  },
+  "radar": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".dchips .tkc",
+    ".srch",
+    "#pv .btn.primary",
+    "[data-act=term]",
+    "#pv [data-pi]",
+    "body:has(.ct [data-act=uni]) .menu .menu-item"
+   ],
+   "free_at": [
+    "[data-go]",
+    ".fwr-t",
+    "[data-fw]",
+    "th[data-k]",
+    ".rsr",
+    "[data-dmet]",
+    "[data-dview]",
+    "[data-dseg]",
+    ".hb",
+    "[data-today]",
+    "[data-open]",
+    ".rc",
+    "[data-s]",
+    ".xlg-i",
+    "[data-act=uni]",
+    "[data-seg]",
+    ".menu"
+   ]
+  },
+  "corp_actions": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".veil",
+    "[data-act=terminal]",
+    "#pv .cl-nm"
+   ],
+   "free_at": [
+    "#types",
+    "#scope",
+    "#stseg",
+    "#range",
+    "#cpop",
+    "input",
+    "[data-clear]",
+    "#snote",
+    "#thr",
+    "#more",
+    "[data-act=reset]",
+    ".rsz",
+    "[data-hist]",
+    "[data-act=pvfold]",
+    "#pvRail",
+    "#sortSel",
+    "#sortDir"
+   ]
+  },
+  "broker_pnl": {
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb input",
+    "[data-top] button",
+    ".fw-tbar>.g",
+    "#view input",
+    ".veil",
+    ".fw .fw-dtools input",
+    ".fw .fw-dtools select",
+    ".fw .fw-dtools .unq",
+    ".fw .fw-dtools [data-f=brk] button",
+    ".cl-nm",
+    "#depth [data-fw]",
+    "#sc"
+   ],
+   "free_at": [
+    "#sc .zrs",
+    "tr[data-t] .cl-stk"
+   ]
+  },
+  "leaderboard": {
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb select",
+    ".lbcard [data-w]:not([data-w=p6]) button"
+   ],
+   "yet_at": [
+    ".veil",
+    ".cl-nm",
+    ".cl-tl",
+    ".cl-ask",
+    ".cl-dots svg",
+    ".cl-dots canvas",
+    "#openT",
+    "input[type=search]",
+    "table.cl-stocks th"
+   ],
+   "free_at": [
+    ".xw"
+   ]
+  },
+  "alerts": {
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    "[role=tab]"
+   ]
+  },
+  "pattern_scan": {
+   "box_at": [
+    ".head .actions button",
+    "#cTf button",
+    "#bOpen",
+    "#q",
+    ".veil",
+    ".cl-nm",
+    "th[data-k=tk]",
+    "th[data-k=c]",
+    "th[data-k=b]",
+    "th[data-k=tob]",
+    "th[data-k=t]",
+    "th[data-k=tot]",
+    "th[data-k=i]",
+    "th[data-k=val]"
+   ]
+  }
+ },
+ "free": {
+  "overview": {
+   "box_at": [
+    "#datebtn",
+    "#tm .tile",
+    "#tmvb .tmv-r"
+   ]
+  },
+  "sector": {
+   "box_at": [
+    "#datebtn",
+    "#view [data-t]:not([role=tab])",
+    "[data-term]"
+   ],
+   "free_at": [
+    ".xw [data-pi]"
+   ],
+   "windows": true
+  },
+  "watchlist": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".addd .dialog-foot [data-act=close]",
+    "[data-act=ind-save]"
+   ],
+   "free_at": [
+    "[data-act=open-ind]",
+    "[data-act=open-add]",
+    "[data-act=f-ev]",
+    "[data-act=view]",
+    ".addd",
+    ".indd",
+    ".wlmenu [data-act=ad-pick]"
+   ]
+  },
+  "terminal": {
+   "box_at": [
+    "#timeframeGroup button:nth-of-type(-n+4)",
+    ".ir-wctl .ir-tog",
+    "#indBtn",
+    "#alertBtn",
+    "#mcGridBtn",
+    ".fl-pop",
+    ".lay-menu",
+    ".gp-backdrop [role=option]",
+    ".gp-backdrop li",
+    ".gp-backdrop [data-t]",
+    ".veil",
+    "#rpRail .rb:not([data-view=broker])",
+    ".iw-ctl .seg button",
+    ".iw-ctl select",
+    ".ir-wctl .ir-g:not(.ir-push) select",
+    "#invFilter",
+    ".ea-mem",
+    ".cl-nm",
+    "#invLegend",
+    ".iw-chips",
+    ".iw-t th[data-sk=b]",
+    ".iw-rm",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-head",
+    ".st:is([data-sec=bs],[data-sec=fdmap]) .st-pop",
+    "#irBody .ir-ctl button",
+    ".pa-b"
+   ],
+   "yet_at": [
+    ".btp-pop :is(button,label,[role=option],.btp-o)"
+   ],
+   "free_at": [
+    ".fl-pop .fl-search",
+    ".fl-bytype-pop"
+   ]
+  },
+  "screener2": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    "[data-a=now]",
+    ".tk-eye svg",
+    "#res tbody :is(input,.ckb)",
+    "#det .dt-f button",
+    "[data-a=hdone]",
+    "#pop .m-cols .menu-item",
+    ".qrow.cl-shut",
+    ".qwin .veil",
+    ".qwin-f .lnk"
+   ],
+   "free_at": [
+    "#bar button",
+    "#pop",
+    "#bld .tabs",
+    "#bld .mt",
+    "[data-a=add]",
+    ".qwin",
+    "#condList .none button",
+    "#det [data-a=closed]",
+    "#res tbody tr",
+    "#res th .hv",
+    "#res th .hs",
+    "#rft [data-a=clearsort]",
+    "#rsh .co",
+    "#condList .cd .switch",
+    "#condList [data-a^=\"del:\"]",
+    "#toast button"
+   ]
+  },
+  "radar": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".dchips .tkc",
+    ".srch",
+    "#pv .btn.primary",
+    "[data-act=term]",
+    "body:has(.ct [data-act=uni]) .menu .menu-item"
+   ],
+   "free_at": [
+    "[data-go]",
+    ".fwr-t",
+    "[data-fw]",
+    "th[data-k]",
+    ".rsr",
+    "[data-dmet]",
+    "[data-dview]",
+    "[data-dseg]",
+    ".hb",
+    "[data-today]",
+    "[data-open]",
+    ".rc",
+    "[data-s]",
+    ".xlg-i",
+    "#pv [data-pi]",
+    "[data-act=uni]",
+    "[data-seg]",
+    ".menu"
+   ]
+  },
+  "corp_actions": {
+   "box_at": [
+    "body"
+   ],
+   "yet_at": [
+    ".veil",
+    "[data-act=terminal]",
+    "#pv .cl-nm"
+   ],
+   "free_at": [
+    "#types",
+    "#scope",
+    "#stseg",
+    "#range",
+    "#cpop",
+    "input",
+    "[data-clear]",
+    "#snote",
+    "#thr",
+    "#more",
+    "[data-act=reset]",
+    ".rsz",
+    "[data-hist]",
+    "[data-act=pvfold]",
+    "#pvRail",
+    "#sortSel",
+    "#sortDir"
+   ]
+  },
+  "broker_pnl": {
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb input",
+    "[data-top] button",
+    ".fw-tbar>.g",
+    "#view input",
+    ".veil",
+    ".fw .fw-dtools input",
+    ".fw .fw-dtools select",
+    ".fw .fw-dtools .unq",
+    ".fw .fw-dtools [data-f=brk] button",
+    ".cl-nm",
+    "#depth [data-fw]",
+    "#sc"
+   ],
+   "free_at": [
+    "#sc .zrs",
+    "tr[data-t] .cl-stk"
+   ]
+  },
+  "leaderboard": {
+   "box_at": [
+    ".card.tb button",
+    ".card.tb .unq",
+    ".card.tb select",
+    ".lbcard [data-w]:not([data-w=p6]) button"
+   ],
+   "yet_at": [
+    ".veil",
+    ".cl-nm",
+    ".cl-tl",
+    ".cl-ask",
+    ".cl-dots svg",
+    ".cl-dots canvas",
+    "#openT",
+    "input[type=search]",
+    "table.cl-stocks th"
+   ],
+   "free_at": [
+    ".xw"
+   ]
+  },
+  "alerts": {
+   "box_at": [
+    "body"
+   ],
+   "free_at": [
+    "[role=tab]"
+   ]
+  },
+  "pattern_scan": {
+   "box_at": [
+    ".head .actions button",
+    "#cTf button",
+    "#bOpen",
+    "#q",
+    ".veil",
+    ".cl-nm",
+    "th[data-k=tk]",
+    "th[data-k=c]",
+    "th[data-k=b]",
+    "th[data-k=tob]",
+    "th[data-k=t]",
+    "th[data-k=tot]",
+    "th[data-k=i]",
+    "th[data-k=val]"
+   ]
+  }
+ }
+}

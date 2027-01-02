@@ -214,7 +214,7 @@ window.EdgeLabels = {
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", screener2:"EDGE — Screener", radar:"EDGE — Radar",
     overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", pattern_scan:"EDGE — Pattern Scan", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
-    reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
+    reset:"EDGE — New Password", mfa:"EDGE — Authenticator", plans:"EDGE — Plans",
     // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's
     // words are in no public file: apps/edge-bff/catalog/lab_tabs.json)
     tab:"EDGE — {name}" },
@@ -251,6 +251,29 @@ window.EdgeLabels = {
     contactRenew:"Contact us to renew:",
     openTerminal:"Open the Terminal"
   },
+  // EXEC-VISITOR-LIVE (2027-01-02): the box a press on something closed opens, and the page of the plans (static/edge-gate.js), in the words of the designs the user approved. Nothing in a visitor's box speaks of a plan. A code
+  // works for 5 minutes (app/auth_flows.py), where the design said 10
+  gate: {
+    line:["Understand the market,", "understand your edge."], close:"Close", show:"Show", hide:"Hide",
+    fields:{ first:"First name", last:"Last name", username:"Username", usernameHint:"3 to 30 lowercase letters, digits or _", email:"Email", phone:"Phone", phoneHint:"0812 3456 7890", password:"Password", passwordHint:"At least 8 characters",
+      repeat:"Repeat password", login:"Username or email", code:"Code", newUsername:"New username", newPassword:"New password" },
+    need:{ first:"Enter your first name.", last:"Enter your last name.", username:"Use 3 to 30 lowercase letters, digits or _.", email:"Enter an email such as name@example.com.", phone:"Enter a phone number such as 0812 3456 7890.",
+      login:"Enter your username or email.", password:"Enter your password.", short:"The password needs at least 8 characters.", long:"The password can have at most 256 characters.", same:"The two passwords are not the same.", code:"Enter the 6 digits of the code." },
+    register:{ title:"Create your account", submit:"Create account", busy:"Creating…", have:"Already have an account?" },
+    signin:{ title:"Welcome to EDGE", lead:"Sign in with your username or email.", submit:"Sign in", busy:"Signing in…", forgot:"Forgot password?", none:"No account yet?", closed:"No account yet? Registration opens soon.", done:"You are signed in." },
+    verify:{ title:"Check your email", lead:"We sent a 6-digit code to {email}. It works for 5 minutes, in this browser.", submit:"Verify", busy:"Verifying…", wait:"You can send a new code in {s} s", again:"Send a new code", sent:"A new code is on its way.", other:"Use another email" },
+    forgot:{ title:"Forgot your password?", lead:"Enter the email of your account. We will send you a code.", submit:"Send code", busy:"Sending…", back:"Back to sign in" },
+    reset:{ title:"Set a new password", submit:"Change password", busy:"Changing…", done:"Your password was changed. Sign in with the new password." },
+    done:{ title:"Your account is ready", lead:"You are signed in as {email}.", go:"Continue to EDGE" },
+    // what is seen, not what a price will do: measured 2027-01-02, prices did not fall or rise more than usual after such a turn
+    flow:{ title:"See when the money flow turns", lead:"Green: money comes in. Red: money leaves. The dashed band is what is normal for this stock.", hidden:"Hidden stock", eye:"Show the name", peek:"The stock is shown on a paid plan.",
+      steps:[["Strong buying", "Green bars above the band: more money comes in than usual."], ["Buying fades", "The bars shrink back into the band: the strong buying is over."], ["Selling eases", "Deep red bars shrink back into the band: less money is leaving."]],
+      made:"Illustration, not real figures", plans:"See plans", later:"Not now", price:"Price", in:"Money in", out:"Money out", outside:"Outside the band", inside:"Inside the band" },
+    chart:"Illustration: a price chart, with money coming in and leaving below it", band:"Band",
+    plans:{ title:"Choose your plan", lead:"Pick what fits you. You see the order before you pay.", back:"Back to EDGE", theme:"Switch theme", steps:"Steps", stepList:["Plan", "Order", "Payment"], period:"Period", periods:["Monthly", "Yearly"], per:["1 month", "12 months"], priceFor:"Price for {per}",
+      periodText:"One payment for the whole period.", current:"Current plan", choose:"Choose {name}", stay:"Stay on Free", what:"What you can open", soon:"Coming soon",
+      list:[{ name:"Free", text:"Look around EDGE with sample data.", price:"Rp 0", per:"No end date" }, { name:"Plus", text:"Description coming soon.", price:"Coming soon" }, { name:"Pro", text:"Description coming soon.", price:"Coming soon" }] }
+  },
   // Phase 4, the contact-support panel (the user, 2026-11-22: "iconnya kotak surat ... fungsinya sama seperti SS
   // terlampir"; app/support.py; static/edge-app.js SupportDialog): the rail's mailbox and its dialog. `kinds`: the issue
   // types, the server's KINDS in the email's words (tests/test_support.py holds the three together); {images}, {mb}:
@@ -282,6 +305,8 @@ window.EdgeLabels = {
     banner:"{name} with the data of {date}.", bannerNoDate:"{name} with the data of one day.",
     guest:"Sign in to use {name}.", guestClosed:"Sign in to use {name}; registration opens soon.",
     account:"Your plan does not include {name} yet; upgrading is coming soon.",
+    // EXEC-VISITOR-LIVE: the note over a page the Free plan sees with its names closed; the alerts there are nobody's
+    free:"You are on the Free plan. Upgrade to see everything.", made:"{name} with sample alerts.",
     // an account whose plan ended (access.expired_plan; the 3e checker 3E-CW-1 on the example too)
     ended:"Your {plan} plan has ended, so {name} shows the data of one day. Renew the plan to use {name} again; your data is kept."
   },

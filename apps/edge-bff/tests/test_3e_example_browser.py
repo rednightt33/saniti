@@ -41,7 +41,7 @@ def site(settings, store, monkeypatch):
     """The live site with visitors (registration open, so a test account can be made), and the example stored."""
     if not (ROOT / 'radar' / 'dist' / 'index.html').is_file():
         pytest.skip('the Radar page is not built (cd apps/edge-bff/radar && npm run build)')
-    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, prelaunch_enabled=False, orc_url='',
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, visitor_view=False, prelaunch_enabled=False, orc_url='',
                                   orc_key='', upgrade_contact=CONTACT), store, monkeypatch)
     put(store, 'radar', radar_example(), as_of=AS_OF)
     on.terminal.pages['overview'] = {n: gz(doc) for n, doc in overview_files().items()}     # the live publications

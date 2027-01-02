@@ -22,7 +22,7 @@ import dataclasses
 from fastapi.routing import APIRoute
 from starlette.routing import Mount, Route
 
-from app import hooks
+from app import hooks, visitor as visitor_pages
 from app.main import create_app
 from app.examples import TABS
 from conftest import FakeOrc
@@ -61,6 +61,10 @@ GUEST_OPEN = {
     # (<tab>.example, migration 20261121_002); a tab joins with its page (app/examples.py TABS)
     **{('GET', path.format(tab)): f"the {tab} example's files, for what the guest plan grants ({tab}.example)"
        for tab in TABS for path in ('/api/v1/examples/{}/index', '/api/v1/examples/{}/file/{{name}}')},
+    # EXEC-VISITOR-LIVE (the user 2027-01-02): each tab's page with its closed names (app/visitor.py), for what the guest plan grants
+    **{('GET', f'/api/v1/visitor/{tab}/{{path:path}}'): f"the {tab} page's answers without the names it shows closed, for what the guest plan grants ({tab}.example)" for tab in visitor_pages.LABELS},
+    ('POST', '/api/v1/visitor/screener2/{path:path}'): "a ready-made screen's answer without its stocks' names, for what the guest plan grants (screener2.example)",
+    ('GET', '/api/v1/visitor/logo/{ticker}'): "a shown stock's logo on a tab of theirs that names its stocks",
 }
 
 

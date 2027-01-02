@@ -53,6 +53,7 @@ account of its own (migration 20261206_100): /state, /xsection (XSECTION_SERVICE
 files (PAGE_FILE_SERVICES), never the page's queries nor another family.
 """
 import datetime as dt
+import gzip
 import json
 import math
 import re
@@ -72,6 +73,7 @@ from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
 from .bucket import ASSET, ASSETS_PREFIX, PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
 from .config import SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
+from . import closed
 from .cut import CutCache, CutError, instant, intraday_window, make_cut, make_intraday_cut
 from .refcut import RefError, make_copy
 from .entitlements import (APPLIED_HEADER, CAPS_HEADER, CLIENT_EXAMPLE, CLIENT_HEADER, EXAMPLE as CAPS_EXAMPLE,
@@ -804,7 +806,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         caps = plan(caller)
         if not caps or caps.history_days is None:
             return None
-        after = window_after(((m.get('datasets') or {}).get(dataset) or {}).get('data_through'), caps.history_days)
+        through = ((m.get('datasets') or {}).get(dataset) or {}).get('data_through')
+        after = window_after(through, caps.days(through))
         if after is None:
             lacks('terminal.history_days', f'{dataset} history (no data_through to count the window from)',
                   'nothing of this data set can be served inside the plan\'s window; ask for another data set.')
@@ -960,6 +963,24 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         return entry, entry or {'key': REF_FILES[name], 'bytes': 0}
 
     refcopies = CutCache()
+    closed_held = {}                                          # {the broker list's sha256: its closed names}
+
+    def closed_names(caps, dataset):
+        """EXEC-VISITOR-LIVE: the brokers' other codes for a plan that gets `dataset` with their names closed (closed.py); None for every other.
+        From the publication's broker list and this service's key; a list that cannot be read closes nothing by half: it is an error."""
+        if not caps or not caps.closed_ok(dataset):
+            return None
+        _, source = reference_source('brokers')
+        at = source.get('sha256') or source['key']
+        if at not in closed_held:
+            body = bucket.read(source['key'])
+            if body is None:
+                error(503, 'reference_unavailable', 'The broker list could not be read, so the broker data cannot be closed for this plan; try again '
+                                                    'after the next publication.')
+            made = closed.Names(json.loads(gzip.decompress(body))['code'], settings.proxy_key)
+            closed_held.clear()
+            closed_held[at] = made
+        return closed_held[at]
 
     def own_copy(caller, name):
         """Re-check R2-32: the Cut of the plan's own copy of a reference file (refcut.py) for an owner whose plan does
@@ -971,7 +992,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             return None
         _, source = reference_source(name)
         try:
-            return make_copy(bucket.read, name, source, caps, refcopies, DATASETS)
+            return make_copy(bucket.read, name, source, caps, refcopies, DATASETS, closed_names(caps, 'broker') if name == 'brokers' else None)
         except RefError as e:
             error(503, 'reference_unavailable', f'The reference file {name} cannot be filtered to the plan: {e.reason}. '
                                                 'It is not served whole; try again after the next publication.')
@@ -1101,9 +1122,10 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             files = sorted(ds.get('files', {}).items())
             entry = {'data_through': ds.get('data_through')}
             if caps and caps.history_days is not None:
-                after = window_after(ds.get('data_through'), caps.history_days)
+                shown = caps.days(ds.get('data_through'))
+                after = window_after(ds.get('data_through'), shown)
                 files = [(y, f) for y, f in files if after and str(f.get('first') or '')[:10] > after.isoformat()]
-                entry['cut'] = {'history_days': caps.history_days, 'after': after.isoformat() if after else None}
+                entry['cut'] = {'history_days': shown, 'after': after.isoformat() if after else None}
             out[name] = {**entry, 'years': {y: {k: f[k] for k in ('bytes', 'rows', 'first', 'last', 'sha256')}
                                             for y, f in files}}
         if caps and not caps.dataset_ok('intraday'):
@@ -1114,7 +1136,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             intraday = {}
             for tf, s in (m.get('intraday') or {}).items():
                 try:
-                    after = intraday_window(s, caps.history_days)[0]
+                    shown = caps.days(s.get('last'))
+                    after = intraday_window(s, shown)[0]
                 except CutError:
                     intraday[tf] = {'locked': True, 'capability': 'terminal.history_days'}
                     continue
@@ -1124,7 +1147,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
                 intraday[tf] = {'first': bar_time(max(opens, first if first is not None else opens)),
                                 'last': s.get('last'), 'rows': None, 'bars_per_year': s.get('bars_per_year'),
                                 'utc_offset_seconds': s.get('utc_offset_seconds'),
-                                'cut': {'history_days': caps.history_days, 'after': after.isoformat()}}
+                                'cut': {'history_days': shown, 'after': after.isoformat()}}
         else:
             intraday = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'utc_offset_seconds')}
                         for tf, s in (m.get('intraday') or {}).items()}
@@ -1237,12 +1260,12 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
 
     cuts = CutCache()
 
-    def cut_of(m, ticker, dataset, days, timeframe=None):
+    def cut_of(m, ticker, dataset, days, timeframe=None, names=None):
         """The Cut (cut.py) of a dated dataset, or of the intraday bars of `timeframe`; None when no row is in the
         window; CutError when it cannot be cut."""
         if timeframe:
             return make_intraday_cut(bucket.read, m, ticker, timeframe, days, cuts)
-        return make_cut(bucket.read, m, ticker, dataset, days, cuts)
+        return make_cut(bucket.read, m, ticker, dataset, days, cuts, names)
 
     def cut_url(ticker, dataset, sha, timeframe=None):
         return f'{API}/cut/{ticker}/{dataset}?sha256={sha}' + (f'&timeframe={timeframe}' if timeframe else '')
@@ -1275,7 +1298,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         caps = plan(caller)
         names = list(dict.fromkeys(body.datasets))
         locked = {n: {'locked': True, 'capability': f'terminal.dataset:{n}'}
-                  for n in names if caps and not caps.dataset_ok(n)}
+                  for n in names if caps and not caps.dataset_ok(n) and not caps.closed_ok(n)}
         # a dataset the ticker does not have (no datasets.<name> in its manifest) is answered with no files, as for an
         # uncapped owner, never as a history lock (3c check C3-4): only a dataset that exists is cut
         capped = [n for n in names if n not in locked and caps and caps.history_days is not None
@@ -1321,14 +1344,14 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         bars = None
         if bars_capped:
             try:
-                bars = cut_of(m, body.ticker, 'intraday', caps.history_days, body.timeframe)
+                bars = cut_of(m, body.ticker, 'intraday', caps.days(series.get('last')), body.timeframe)
             except CutError as e:
                 intraday_lock = {'locked': True, 'capability': 'terminal.history_days',
                                  'reason': f'the {body.timeframe} bars cannot be cut to the plan\'s window: {e.reason}'}
         if capped:
             for name in capped:
                 try:
-                    made[name] = cut_of(m, body.ticker, name, caps.history_days)
+                    made[name] = cut_of(m, body.ticker, name, caps.days(m['datasets'][name].get('data_through')), names=closed_names(caps, name))
                 except CutError as e:
                     locked[name] = {'locked': True, 'capability': 'terminal.history_days',
                                     'reason': f'{name} cannot be cut to the plan\'s window: {e.reason}'}
@@ -1349,8 +1372,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
                 out[name]['files'] = [] if cut is None else [
                     {'year': None, 'url': cut_url(body.ticker, name, cut.sha256), 'sha256': cut.sha256,
                      'bytes': cut.bytes, 'rows': cut.rows, 'pack': 'cut'}]
-                out[name]['cut'] = {'history_days': caps.history_days,
-                                    'after': window_after(ds.get('data_through'), caps.history_days).isoformat()}
+                shown = caps.days(ds.get('data_through'))
+                out[name]['cut'] = {'history_days': shown, 'after': window_after(ds.get('data_through'), shown).isoformat()}
         if body.timeframe:
             # the asked timeframe: its files (archive first, then the current period) and how to read them; no files
             # when the ticker has none of it
@@ -1363,8 +1386,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
                     **{k: series.get(k) for k in ('bars_per_year', 'timezone', 'utc_offset_seconds', 'period', 'current')},
                     'first': bar_time(bars.first) if bars else None, 'last': bar_time(bars.last) if bars else None,
                     'rows': bars.rows if bars else 0,
-                    'cut': {'history_days': caps.history_days,
-                            'after': intraday_window(series, caps.history_days)[0].isoformat()}}
+                    'cut': {'history_days': caps.days(series.get('last')),
+                            'after': intraday_window(series, caps.days(series.get('last')))[0].isoformat()}}
             elif intraday_lock:
                 out['intraday'] = {'timeframe': body.timeframe, **intraday_lock}
             else:
@@ -1421,7 +1444,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
                                           f'{API}/cut/BBCA/price?sha256=<hex>; wrong: intraday without timeframe, or '
                                           'price with one.')
         need_ticker(caller, ticker)
-        need_dataset(caller, dataset)
+        if not caps.closed_ok(dataset):
+            need_dataset(caller, dataset)
         m = ticker_manifest(ticker)
         if bars and timeframe not in (m.get('intraday') or {}):
             error(404, 'no_rows_in_window', f'{ticker} has no {timeframe} bars; POST {API}/bundle answers the timeframe '
@@ -1430,16 +1454,17 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             # the ticker has no such dataset: nothing to cut (3c check C3-4), as /bundle answers it with no file
             error(404, 'no_rows_in_window', f'{ticker} has no {dataset} data set; POST {API}/bundle answers it with no '
                                             'file.')
+        days = caps.days((m['intraday'][timeframe] if bars else m['datasets'][dataset]).get('last' if bars else 'data_through'))
         try:
-            cut = cut_of(m, ticker, dataset, caps.history_days, timeframe)
+            cut = cut_of(m, ticker, dataset, days, timeframe, closed_names(caps, dataset))
         except CutError as e:
             error(503, 'cut_unavailable', f'{dataset} of {ticker} cannot be cut to the plan\'s window: {e.reason}. It is '
                                           'not served whole; try again after the next publication.')
         if cut is None:
             error(404, 'no_rows_in_window', f'{dataset} of {ticker} has no row in the plan\'s last '
-                                            f'{caps.history_days} days; POST {API}/bundle answers it with no file.')
+                                            f'{days} days; POST {API}/bundle answers it with no file.')
         named = f'{dataset}-{timeframe}' if bars else dataset
-        grant(request, caller, ticker, [(dataset, None, {'key': f'cut/{ticker}/{named}/{caps.history_days}/{cut.sha256}',
+        grant(request, caller, ticker, [(dataset, None, {'key': f'cut/{ticker}/{named}/{days}/{cut.sha256}',
                                                           'bytes': cut.bytes})])
         return Response(cut.body, media_type='application/gzip',
                         headers={'ETag': f'"{cut.sha256}"', 'X-Terminal-Cut-Sha256': cut.sha256,

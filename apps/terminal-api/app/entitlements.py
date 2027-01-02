@@ -65,7 +65,9 @@ ADMIN_EXAMPLE = '{"v":1,"version":"env","admin":true,"tickers":"*","datasets":"*
 # reference files (ticker list, broker list, logos, fixed income, stock lists) and, EXEC-CRYPTO-PAGES T2 (user go
 # 2026-12-25), `assets`: every instrument of the asset shelf (bucket.ASSETS_PREFIX: an asset's files, the asset list
 # and the assets' logos). An asset is read with `assets` and the datasets it asks, as an IDX code is read with them alone.
-EXTRA_DATASETS = ('intraday', 'reference', 'assets')
+# and, EXEC-VISITOR-LIVE, `broker_closed`: the broker data and the events without the brokers' names (closed.py)
+EXTRA_DATASETS = ('intraday', 'reference', 'assets', 'broker_closed')
+CLOSED, CLOSED_SERVED, CLOSED_FROM = EXTRA_DATASETS[-1], ('broker', 'events'), dt.date(2025, 9, 1)
 
 
 class HeaderError(ValueError):
@@ -92,6 +94,20 @@ class Capabilities:
 
     def dataset_ok(self, dataset):
         return self.admin or self.datasets is None or dataset in self.datasets
+
+    def days(self, through):
+        """The window in days of a data set whose last date is `through`: the plan's, and for a plan with the closed broker data (closed.py)
+        not before CLOSED_FROM."""
+        last = data_date(through)
+        if self.history_days is None or self.datasets is None or CLOSED not in self.datasets or last is None:
+            return self.history_days
+        return min(self.history_days, max(0, (last - CLOSED_FROM).days + 1))
+
+    def closed_ok(self, dataset):
+        """Whether the plan gets `dataset` with the brokers' names closed (closed.py): only as a cut, so only with a history window, and only where
+        it does not hold the data set itself."""
+        return (dataset in CLOSED_SERVED and self.capped and self.datasets is not None and CLOSED in self.datasets
+                and dataset not in self.datasets)
 
     @property
     def capped(self):

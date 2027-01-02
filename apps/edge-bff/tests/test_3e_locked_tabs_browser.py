@@ -25,7 +25,7 @@ def live(request, settings, store, monkeypatch):
     """test_guest_browser's switch-on server, once as the live site runs it (no tabs) and once with the shell's tabs
     (WORKSPACE-TABS, EXEC-WORKSPACE-TABS: a locked tab, a raise and a press again behave the same in a tab; ERRORS
     M645). The tabs reach the live site only on the user's request; this keeps that move tested before it."""
-    on = Live(dataclasses.replace(settings, guests_enabled=True, upgrade_contact=CONTACT), store, monkeypatch,
+    on = Live(dataclasses.replace(settings, guests_enabled=True, visitor_view=False, upgrade_contact=CONTACT), store, monkeypatch,
               workspace_tabs=request.param)
     on.terminal.apply_header = True
     try:
@@ -203,7 +203,7 @@ def live_prelaunch(settings, store, monkeypatch):
     """The live site as it runs now: EDGE_SITE=live, the pre-launch mode, visitors on the Terminal, no assistant."""
     if not (ROOT / 'static' / 'terminal-app' / 'index.html').is_file():
         pytest.skip('the Terminal page is not built (cd apps/edge-bff/terminal && npm run build)')
-    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, prelaunch_enabled=True, orc_url='',
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, visitor_view=False, prelaunch_enabled=True, orc_url='',
                                   orc_key='', upgrade_contact=CONTACT), store, monkeypatch)
     on.terminal.apply_header = True
     try:

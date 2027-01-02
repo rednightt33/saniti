@@ -455,6 +455,21 @@ await step('SC1 the scatter: crosshair, chips, wheel zoom, pan, reset (SC-01..SC
   await page.click('#sc .zrs'); await settle(200);
   must(await page.locator('#sc .zrs[hidden]').count() === 1, 'Reset zoom still shown');
 });
+/* C6a on the card (the user 2027-01-02, UD1047: "selected state untuk 1 bisa kasih remark spt SS, berlaku live dan beta"): while the pointer is away the chosen stock stands on both axes, a dashed line from each to its dot and none past it; a row of the
+   table moves it, a zoom keeps it at the dot */
+for (const [w, theme] of [[1440, 'light'], [1000, 'dark'], [390, 'light']]) await step(`SC9 the card marks the chosen stock on both axes while the pointer is away (${w} ${theme})`, async () => {
+  await open(w, theme); await page.evaluate(() => document.querySelector('#sc').scrollIntoView({ block: 'center' })); await page.mouse.move(5, 5); await settle(200);
+  const mark = () => page.evaluate(() => { const on = e => e.getClientRects().length > 0, b = document.querySelector('#sc').dataset.plot.split(',').map(Number); return { b, ls: [...document.querySelectorAll('#sc .axh line')].filter(on).map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k))), chips: [...document.querySelectorAll('#sc .axh text')].filter(on).map(t => t.textContent) } });
+  const ok = (m, w) => { must(m.ls.length === 2 && m.chips.length === 2, `${w}: ${JSON.stringify(m)}`); const v = m.ls.find(l => Math.abs(l[0] - l[2]) < 0.1), h = m.ls.find(l => Math.abs(l[1] - l[3]) < 0.1); must(v && h && Math.abs(Math.max(h[0], h[2]) - v[0]) < 0.6 && Math.abs(Math.min(v[1], v[3]) - h[1]) < 0.6, `${w}: the lines do not meet at the dot: ${JSON.stringify(m)}`) };
+  const m0 = await mark(); ok(m0, 'at the start');
+  // the value's chip stands beside the axis title, not on it (an 11 px title set on its side, its middle at x 11)
+  const left = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#sc .axh .axb')].map(e => e.getBoundingClientRect().left)) - document.querySelector('#sc > svg').getBoundingClientRect().left); must(left >= 18, 'the chip covers the axis title, it starts at ' + left);
+  const other = await page.evaluate(() => [...document.querySelectorAll('#view tbody tr[data-t]')].filter(r => !r.classList.contains('on') && r.getClientRects().length)[1].dataset.t);
+  await page.click(`#view tbody tr[data-t="${other}"] td:nth-child(3)`); await page.mouse.move(5, 5); await settle(300);
+  const m1 = await mark(); ok(m1, 'another stock'); must(m1.chips.join() !== m0.chips.join(), 'the mark stays at the stock before: ' + m1.chips);
+  await page.evaluate(() => document.querySelector('#sc').scrollIntoView({ block: 'center' })); await settle(200); const s = await plotOf('#sc'); await page.mouse.move(s.b.x + m1.ls[0][0], s.b.y + Math.min(...m1.ls.map(l => l[1]))); await page.mouse.wheel(0, -200); await settle(300); await page.mouse.move(5, 5); await settle(200);
+  must(await page.locator('#sc .zrs:not([hidden])').count() === 1, 'the wheel did not zoom'); const m2 = await mark(); ok(m2, 'zoomed'); must(m2.chips.join() === m1.chips.join(), 'zoomed, the figures differ: ' + m2.chips); await shot(`sc9-${w}-${theme}`);
+});
 /* UD188 (CHART_INTERACTIONS.md C4, the user 2026-12-10: "kalau seandainya kita klik di y-axis kemudian kita klik hold kiri,
    kita naik turunin ... Kemana fitur ini?"): from the default view a drag down the y axis widens it past the data (Reset
    shows), a drag up narrows it, a double-click gives the default back (Reset hides) */
