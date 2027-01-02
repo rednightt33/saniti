@@ -29681,6 +29681,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2085 — The names beside the loaders' line were those of the trading day before, where the prices end with the broker data (found 2027-01-02 by the agent, holding names and line of one stock against a count by hand; on the beta since `e3455aa24` (2027-01-02 09:53 UTC), fixed in `096e9f22a`, on the branch, not deployed)
+
+- **Symptom:** RISE, loaders of 20 days: the line was that of four brokers, and the column beside it named another one in the place of the fourth, who had sold its last share that day.
+- **Verified root cause (code):** the gap, the line and the names are told of one reading (`lines` in `paid.ts`, made so for M2077). That reading works out the newest candle and then the one before it, which a crossing needs, and kept the names of whichever came last. The gap and the line are of the newest and were right.
+- **When it shows:** only where a stock's newest price candle is the day of its newest broker data. Then, on the figures of 23 December, 424 of 827 stocks had at least one wrong name (every broker, 20 days) and 701 of 826 (5 days). Where the prices run on past the broker data, both candles are held against the same broker days and the names are right. So on the beta that day, prices to 30 December and broker
+  data to 23 December, today's answers were right; a screen "as of" a past day was not, and every answer would have been wrong on an evening when the broker data had caught up.
+- **Why no check saw it:** the comparison before the deploy held the stocks that match, not the names; the sums before and after held one wrong version against the other; the invented market of the tests has prices that run past its broker data.
+- **General class (KS-21, KS-23):** a value kept beside a loop that is not about it, and several columns told of one reading whose parts are not of one day. Looked for elsewhere: the two other ways names are told (between two dates, and the names asked alone) work out one day and are right.
+- **Solution (permanent):** the names are taken of the newest candle alone. A test holds names and line of every stock against a count by hand, now and as of a past day, where the two dates are the same; it fails without the mend.
+- **Verified:** on the figures of 23 December, six settings over every stock: no name differs from the count by hand but for brokers with the same number of shares to the share. By its author only.
+- **Lesson:** a comparison of two versions shows what changed, not what is right: a figure new on a page is held against a count of its own, each column of it, on a day when the sources end together and on one when they do not.
+
 ### M2084 — "The menu could not be opened. Try again." on a page that stood open over a deploy: the file it asked for was gone, and trying again never helped (found 2027-01-02 by the user, with a picture; fixed in `6585e398d`, on the branch, not deployed)
 
 - **Symptom:** the user, 12:09 UTC: "tidak bisa dibuka dan belum ada tombol tambahan untuk menambah understood as." Every press on a chip of "Understood as" said the menu could not be opened, and the "+" that was installed at 09:53 UTC was not there.
@@ -29711,7 +29723,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent, for every question, not this one):** (1) a figure says which pieces it needs and waits for them together while others are answered (`src/wait.ts`, caught at the one place every question goes through, `ready`); (2) the top brokers read the rows that were asked for; (3) every reading of the kept sums and prices goes through one reader (`src/kept-file.ts`) that
   gives the cache back after every 48 MB and 20 s after the last piece; a test refuses a reader of its own.
 - **Measured here, old against new, from an empty cache:** BBCA over 20 days 1.65 to 0.21 s, 24,542 to 1,233 pieces, cache 212 to 3 MB, the longest wait of others 1.65 to 0.03 s; every stock over 20 days 1.39 to 1.68 s, cache 212 to 20 MB, wait 1.40 to 0.07 s. At the most 287 pieces in one stretch where it was 26,243.
-- **The same answers:** 1,719 questions over every indicator and setting, and 107 tables, lists of brokers, cards and tests of the past: none differs.
+- **The same answers:** 107 tables, lists of brokers, cards and tests of the past: none differs. Of 1,719 questions over every indicator and setting 1,711 are the same; eight, the loaders' line by type of broker, differ in five stocks (SGER, BBLD, RISE, WINS, MEJA), where a broker that had sold all it bought stood among the loaders (M2077): counted by hand from the published days, the new line is right in each and the old one in none.
 - **Status:** on the branch; the live site's engine keeps it until `live` moves. By its author only.
 - **Lesson:** a tool is measured alone and from a cold disk, next to somebody else who asks something small.
 

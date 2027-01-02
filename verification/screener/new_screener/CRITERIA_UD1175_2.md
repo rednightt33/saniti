@@ -16,6 +16,7 @@ What goes to the beta: two years of a price paid read by the month, nobody waiti
 | N1 | The top brokers of a stock, of a sector, of every stock | a stock 18.6 s, every stock 12.7 s, the banks over 60 days 5.35 s, the first time | 3 s or less each, from a cold disk, and the same answers as before | `top` of `payers_live.py` |
 | N2 | The months are made without a download | - | the log names the days kept, none fetched again; the disk at most 30 MB more | Railway's log and volume |
 | N3 | A page older than the site says so | "Try again", nine times over | the page of before, held open over the install: a chip says "Reload to go on", and after it the menu opens | needs the user's login: in a browser here on the same build, and by the user on the beta |
+| N4 | The names beside the line are those the line is of (ERRORS M2085) | wrong for half the stocks on a day when prices and broker data end together; right today, for the prices run on | today's names as before (`each`); as of a past day the names of three stocks equal a count by hand from the published day files | `each`; `/v1/ask/change` as of a day |
 | R3 | The connector's tools | 10 of 13 at once, 13 of 13 one by one | 13 of 13 in one go | one call of each, together |
 | R7 | No new error | three "cannot be reached" | none of the engine, no restart | Railway's log |
 | R8 | The neighbours carry no more | edge-bff 229 MB, terminal-api 350, Postgres 482 | none more than 50 MB over that because of this | Railway's figure |

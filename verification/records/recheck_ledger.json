@@ -89728,6 +89728,33 @@
    "from": "fix"
   },
   {
+   "key": "errors/M2085",
+   "finding_id": "M2085",
+   "title": "The names beside the loaders' line were those of the trading day before",
+   "errors": [
+    "M2085"
+   ],
+   "finding": "\"Loaders\" beside \"Loaders line\" names, for RISE over 20 days as of 23 December, a broker that had sold its last share that day, and leaves out the one the line counts.",
+   "fix_note": "ERRORS M2085, Solution",
+   "author_test": "By its author only: apps/screener-table/tests/paid.test.ts, and every stock on the figures of 23 December by hand.",
+   "recheck_action": "Ask for loaders over 5 and 20 days as of a past day whose broker data is there, and on an evening when prices and broker data end on the same day; compare the names and their order with the Terminal's Loaders box over the same days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M2085",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "The new Screener, the AI Screener and the connector (lab)",
+   "fix_commits": [
+    "096e9f22a"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "feature/UD1175-card",
    "finding_id": "UD1175",
    "title": "The card of what brokers paid on the Screener page, and a loaders answer opened and saved there",

@@ -1831,6 +1831,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2082 | One question for the top brokers read 24,542 small pieces of the disk while nobody else was answered (18.6 s), and what it read stood as 0.9 GB of memory for 17 minutes | KS-39, KS-13 |
 | M2083 | The connector's instructions named the loaders' line, which the connector refuses: one text for two readers, one of whom has less | KS-24, KS-23 |
 | M2084 | "The menu could not be opened. Try again." on a page older than the site, whose file was gone for good | KS-26, KS-27 |
+| M2085 | The names beside the loaders' line were those of the day before, where prices and broker data end on one day: one reading told three columns and kept the names of its last step | KS-21, KS-23 |
 
 ### Checker findings with no ERRORS entry
 
