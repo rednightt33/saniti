@@ -86340,6 +86340,31 @@
     "61e2fb83b"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/UD1047-depth-mark",
+   "finding_id": "UD1047-depth-mark",
+   "title": "Broker P&L: Depth vs size marks the chosen stock on both axes",
+   "errors": [],
+   "finding": "The card Depth vs size keeps a dashed line from each axis to the dot of the chosen stock, none past it, and its loss and depth as chips on the axes, while the pointer is away: for the first stock, another row of the table, a dot pressed, a zoom, Top 30 / Top 100 / All, In profit, a stock out of view or left out by a filter, light and dark, a phone; the chip does not cover the axis title; its big window as before.",
+   "fix_note": "EXEC UD1047",
+   "author_test": "By its author only: `apps/edge-bff/broker_pnl/tests/look/check.mjs` SC9 (1440, 1000 dark, 390) and the scatter's other steps, the unit tests.",
+   "recheck_action": "Open Broker P&L, choose stocks in the table and on the chart, zoom, change Show and Top, and read the lines and the chips against the table.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md UD1047",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "fix_commits": [
+    "872cd3542"
+   ],
+   "from": "feature"
   }
  ]
 }

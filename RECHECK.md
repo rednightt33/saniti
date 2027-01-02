@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 326 item
+## Fitur baru menunggu cek pertama: 327 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -37,6 +37,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | live |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-inventory-strips` | Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred | `b64eba2a` | live |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-window-revision` | Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number) | `eb36d620`, `a4f961df`, `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/UD1047-depth-mark` | Broker P&L: Depth vs size marks the chosen stock on both axes | `872cd3542` | branch |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | live |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | live |
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | live |
@@ -4544,9 +4545,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 181 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 326 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 327 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 126 |
-| **Total** | | **3145** |
+| **Total** | | **3146** |
 
 Dari 181 baris `open`, 114 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
