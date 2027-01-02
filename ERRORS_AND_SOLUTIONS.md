@@ -29681,6 +29681,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2096 — A test of the page's first reads was red on GitHub from the second install of 2 January on, and nobody had read it (found 2027-01-02 by the agent, reading the runs at the end of the work; a test alone, nothing of the site)
+
+- **Symptom:** "Backend tests" red on `4c4b09c7b`, `90e0c858c` and the commits between: `tests/test_first_reads.py` `test_every_page_reads_through_the_door_the_shell_can_send_ahead`.
+- **Root cause (verified):** `apps/edge-bff/shared/load-apart.ts` (`6585e398d`, ERRORS M2084) asks with a `fetch` of its own whether a file of the page is gone, and the test holds a list of the shared files that may, each with its reason. The file was not on it. The author ran the tests of the files it had touched, and this one names none of them.
+- **Solution (permanent):** the file is on the list with its reason: it asks only after a part could not be loaded, for nothing the page draws. The guard itself was right and stays.
+- **General class:** a test that holds a list over a whole folder (`shared/`) is part of every change of that folder. Beside it the same day: `test_shell_keys.py`, `test_storage_registry.py`.
+- **Read with it:** the other red runs of that day are one each and green since or green here: `test_strategy_moves.py` (17 of 17 here), `test_strategy_added.py`, `test_pattern_scan.py`, `preview_end` of the backtest-worker; the first two are another session's.
+- **Lesson:** a new file in `shared/` runs the three tests that list that folder.
+
 ### M2095 — Two sleeping services were reported to the user as holding 858 and 456 MB: Railway's memory chart goes on with the last figure of a stopped container (found 2027-01-02 by the agent when the same services read as SLEEPING; corrected to the user the same hour)
 
 - **Symptom:** asked which workers keep their memory after their work, the agent said pattern-worker held 858 MB and broker-pnl-worker 456 MB. Both were asleep and held nothing.

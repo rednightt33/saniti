@@ -178,6 +178,7 @@ OWN_WAY = {
 }
 SHARED_FETCH = {
     'opening-ask.ts': 'the door itself, and the shell\'s sender',
+    'load-apart.ts': 'asked once a part of the page could not be loaded, whether its file is gone (404): nothing the page draws (ERRORS M2084)',
     'live-quote.ts': 'a polled live figure (the address lists the tickers shown), not what the page draws first',
     'reference-file.ts': 'a signed address of the bucket, another origin: never sent by the shell',
     'workspace-tabs.ts': 'the shell\'s own read of the instrument list',
