@@ -35,7 +35,8 @@
     "Price followed"
    ],
    "noBadge": true,
-   "wordFrom": "real"
+   "wordFrom": "real",
+   "mirror": true
   },
   {
    "k": "all_s",
@@ -60,7 +61,8 @@
     "Price followed"
    ],
    "noBadge": true,
-   "wordFrom": "real"
+   "wordFrom": "real",
+   "mirror": true
   },
   {
    "k": "took_l",
@@ -83,7 +85,8 @@
    "paletteLabels": [
     "Normal",
     "Unusually large"
-   ]
+   ],
+   "mirror": true
   },
   {
    "k": "took_s",
@@ -106,7 +109,8 @@
    "paletteLabels": [
     "Normal",
     "Unusually large"
-   ]
+   ],
+   "mirror": true
   },
   {
    "k": "took_l_l",
@@ -331,7 +335,7 @@
     "Absorbed",
     "Flow and %"
    ],
-   "hint": "Absorbed: the part the price did not follow, in USDT. Flow and %: all that was bought or sold, the absorbed part in colour and how much of it that is",
+   "hint": "Absorbed: the part the price did not follow. Flow and %: all of the flow, the absorbed part in colour and how much of it that is",
    "control": "segment"
   },
   {
@@ -472,7 +476,7 @@
  "fill": null,
  "fillOpacity": 14,
  "tip": "Tekanan beli atau jual yang ditahan, sehingga harga tidak ikut bergerak.",
- "info": "Absorption membandingkan aliran bersih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti aliran sebesar itu, dihitung dari 300 candle sebelumnya. Absorbed: bagian aliran (USDT) yang tidak menggerakkan harga. Flow and %: tinggi batang adalah seluruh aliran, bagian berwarna adalah yang tertahan. Angka % menyebut berapa yang tertahan: 0% berarti harga bergerak seperti biasa, 100% tertahan semua, di atas 100% harga malah melawan arus. Angka × berarti harga bergerak lebih jauh: 1.6× berarti 1,6 kali gerak biasanya. Angka ditulis di arus besar saja, karena di arus kecil menyesatkan. Menggambarkan keadaan, bukan sinyal arah harga.",
+ "info": "Absorption membandingkan selisih beli dan jual agresif di futures Binance dengan gerak harga yang biasanya mengikuti selisih sebesar itu, dihitung dari 300 candle sebelumnya. Batang ke atas: beli lebih banyak. Batang ke bawah: jual lebih banyak. Absorbed: hanya bagian yang tertahan, yaitu yang tidak menggerakkan harga. Flow and %: seluruh selisih, bagian yang tertahan diberi warna. Merah: beli yang ditahan penjual. Hijau: jual yang ditahan pembeli. Abu-abu: diikuti harga. Persen ditulis di arus besar saja, karena di arus kecil menyesatkan. 100% berarti tertahan semua. Ini perkiraan dari gerak harga, bukan dari antrean order. Menggambarkan keadaan, bukan sinyal arah harga.",
  "display": "",
  "position": "Separate indicator pane"
 }
