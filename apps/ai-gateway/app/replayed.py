@@ -137,6 +137,16 @@ def usual(tickers, frames, until):
     return {t: (a, until) for t in tickers if (a := begins(frames.get(t))) is not None}
 
 
+def shorter(told, began, counted_at, now):
+    """the coins whose past begins later in this count than in the one that stands, beyond what the days between them explain, in words; None: none does. Fewer trades then say nothing of the rule: when 2027 began the 15 minutes lost a quarter of a year, and coins whose rule
+    was as good as the day before were held back for too few trades (the user 2027-01-02). `began`: {coin: since} of the count that stands, made at `counted_at`. A past of a fixed length moves on a day a day; one that stays shorter is taken as it is once as many days have gone by as it lost"""
+    if not began:
+        return None
+    given, on = (now - counted_at).total_seconds() + 86400, lambda s: 'nowhere' if s is None else f'from {datetime.fromtimestamp(s, timezone.utc):%Y-%m-%d}'
+    less = [(t, was, x['since']) for t, was in sorted(began.items()) if (x := told.get(t)) and 'error' not in x and (x['since'] is None or x['since'] - was > given)]
+    return '; '.join(f'{t.split(":")[1]} {on(at)}, before {on(was)}' for t, was, at in less) or None
+
+
 def figures(told, test, given, first=None, picked=None, before=None):
     """what ai_trader.replay and ai_trader.point keep. `picked`: when it was chosen (seconds): what came since is told apart, for only that proves anything.
     A coin's `r`: its average in R with its 90% interval. `told`: {coin: what the indicator service said of it: since, trades [[when, percent]], or error}; `test`: [number, rule] of the AI's own test of it, or None; `given`: dates()
@@ -324,4 +334,5 @@ def line_of(row, own, coins=False, same=None):
     line = f'Counted by EDGE: {count_said(b["all"])}.{match_said(b)}{grid_said(b.get("grid"), coins)}{more_said(b, same)}'
     if coins:
         line += ''.join(f'\n- {t.split(":")[1]}: ' + (f'could not be counted: {c["error"]}' if 'error' in c else f'{count_said(c["all"])}' + (f'; on the data you fetched for your test {c["match"]["edge"]} trades, you counted {c["match"]["own"]}' if c['match'] else '')) for t, c in b['coins'].items())
-    return line + (f' Its last count was not whole: {row["wrong"]}' if row['wrong'] and not coins else '')
+    less = row['figures'].get('less')
+    return line + (f' The newest count could be judged on less of the past ({less}) and is not used: this one stands, and no coin is held back for it.' if less else '') + (f' Its last count was not whole: {row["wrong"]}' if row['wrong'] and not coins else '')

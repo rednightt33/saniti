@@ -15,6 +15,7 @@ from app.config import EngineSettings
 from app.engine import main as M, state
 from app.engine.caller import Caller
 from app.pool import pool
+from app.replayed import line_of
 from app.worker import Unavailable
 from fake_worker import CATALOG
 
@@ -2423,6 +2424,41 @@ def test_a_launched_coin_that_no_longer_meets_the_least_figures_is_held_back_unt
     stand.m.now += 86400
     stand.m.said = {A: GOOD, B: GOOD}
     assert replayed(stand) == 1 and stand.e.desk.held_back == {} and shown() == (True, [A, B]) and comes_true()[A] == ('taken', None)
+
+
+@pytest.mark.parametrize('now', [in_r(4, 0), in_r(0, 0)], ids=['four trades are left', 'none is left'])
+def test_a_count_that_read_less_of_the_past_holds_no_coin_back_and_the_one_before_stands(stand, now):
+    """2 Jan 2027: the files of 15 minutes lost July to September as the year turned, and three strategies that won were held back for "too few trades" (57 trades the evening before, 28 that morning, the same rule)"""
+    armed(stand)
+    stand.sql('UPDATE ai_trader.account SET must_prove = true WHERE trader = %s', stand.trader)
+    stand.sql('UPDATE ai_trader.strategy SET launched_on = %s WHERE trader = %s AND launched', [A, B], stand.trader)
+    stand.m.said = {A: GOOD, B: GOOD}
+    assert replayed(stand) == 1
+    good, began = counted(stand)['push1'], GOOD['since']
+    for since in (began + 92 * D, None):                    # a quarter is gone; or what the rule reads is nowhere in it
+        stand.m.now += D
+        stand.m.said = {A: {**now, 'since': since}, B: GOOD}
+        assert replayed(stand) == 1 and stand.e.desk.held_back == {}
+        r = counted(stand)['push1']
+        less = r['figures'].pop('less')
+        assert r['figures'] == good['figures'] and r['counted_at'] == good['counted_at'] and r['tried_at'] > good['tried_at'] and r['wrong'] is None
+        assert less == f"BTC {'nowhere' if since is None else 'from 2026-12-15'}, before from 2026-09-14", less
+        assert 'this one stands, and no coin is held back for it' in line_of({**r, 'figures': {**r['figures'], 'less': less}}, ())
+    stand.m.now += 3700
+    assert replayed(stand) == 0, 'the files come once a day: it is not read again every hour'
+    # a past of a fixed length moves on with the days, and one of more is a count like any other
+    for moved in (4 * D, -400 * D):
+        stand.m.now += D
+        stand.m.said = {A: {**GOOD, 'since': began + moved}, B: GOOD}
+        assert replayed(stand) == 1
+        r = counted(stand)['push1']
+        assert 'less' not in r['figures'] and r['figures']['coins'][A]['since'] == began + moved
+    # what stays shorter is taken as it is when as many days went by as it lost, and is judged then
+    stand.m.said = {A: {**now, 'since': began + 20 * D}, B: GOOD}
+    stand.m.now += D
+    assert replayed(stand) == 1 and stand.e.desk.held_back == {} and 'less' in counted(stand)['push1']['figures']
+    stand.m.now += 420 * D
+    assert replayed(stand) == 1 and [list(x) for x in stand.e.desk.held_back.values()] == [[A]]
 
 
 def test_a_version_saved_since_the_counts_were_read_is_held_back_as_the_one_before(stand):
