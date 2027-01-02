@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from app import main, pages, principal as principal_module, terminal_access
 from app.examples import TABS
 from app.main import create_app
-from app.principal import EXAMPLE, LOCKED, OPEN, VISITOR_HOME, tab_state
+from app.principal import EXAMPLE, OPEN, VISITOR_HOME, tab_state
 from app.shell_files import GUEST_READ, needs_of
 from conftest import FakeOrc
 from test_examples import (AS_OF, RADAR, api, db, guests, latest_api, live, make_user, on, overview_api, plan_rows, put, sign_in,  # noqa: F401
@@ -105,8 +105,8 @@ def test_what_the_documents_name_follows_what_each_reader_sees_of_every_tab(gues
                 elif tab in c.app.state.first_reads:
                     assert page, (who, tab)
                 assert len(shell) == len(set(shell)) and len(example) == len(set(example))
-            # the test met what it is about: an example and a lock page for the readers who have them
-            assert {EXAMPLE, LOCKED} <= met if who != 'pablo' else OPEN in met and EXAMPLE not in met, (who, met)
+            # the test met what it is about: a page with closed names for the readers who have them (no lock page is left to them since EXEC-VISITOR-LIVE)
+            assert {EXAMPLE, OPEN} <= met if who != 'pablo' else OPEN in met and EXAMPLE not in met, (who, met)
 
 
 def test_the_examples_files_are_named_once_this_process_holds_them_and_only_to_a_holder(guests, store, stored, built):   # noqa: F811
