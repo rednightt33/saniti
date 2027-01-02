@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=b0ba0728b5d90d04c6d5d1c3c48d234f -->
+<!-- explained-for: strategy-worker/src=f9b362af17ba7282670bb3c56f03ac8b, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=fa02bdc53fb0fd0f52cd3e9f7b238f1d, asset-indicator-worker/src/setups.ts=b8b8902787cd79ab32e5725d5e13ccf6, app/strategy_added.py+counted.py=161ef7cf2bf994e8d3837548f4509ea8, strategy_monitor/src/report.ts=5926753df1722e33d5186c7d5d8513ae -->
 
 ## 1. Dari mana angkanya datang
 
@@ -233,6 +233,8 @@ Past dihitung sekali untuk tiap versi strategi di tiap koin, lalu disimpan. Pape
 | **Distribution** | berapa trade yang hasilnya jatuh di tiap rentang persen. *To break even* = win rate yang dibutuhkan supaya impas: avg loss / (avg win + avg loss) |
 | **Streaks, Months, Exits** | deret menang dan kalah; jumlah hasil per bulan (jam WIB); berapa trade yang berakhir di target, stop, stop darurat dan batas waktu, dengan rata-rata hasilnya |
 
+**Warna.** Di kartu Stats untung ditulis navy dan rugi burgundy (pilihan user, 2 Januari 2027; di tema gelap biru baja dan merah muda redup). Candle, daftar trade dan halaman lain tetap hijau dan merah.
+
 **Original dan Adjusted** (UD1179: "ada 2 stats, original dan adjusted"). Keduanya hanya berbeda di trade Paper; Past selalu sama.
 
 - **Original** = Paper seandainya tidak ada stop atau target yang digeser. Trade yang digeser tetap diikuti di sampingnya dengan stop dan target aslinya sampai selesai, juga kalau di Paper sudah berakhir.
@@ -296,6 +298,6 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 | `app/strategy.py` | `fa02bdc53fb0fd0f52cd3e9f7b238f1d` |
 | `asset-indicator-worker/src/setups.ts` | `b8b8902787cd79ab32e5725d5e13ccf6` |
 | `app/strategy_added.py+counted.py` | `161ef7cf2bf994e8d3837548f4509ea8` |
-| `strategy_monitor/src/report.ts` | `b0ba0728b5d90d04c6d5d1c3c48d234f` |
+| `strategy_monitor/src/report.ts` | `5926753df1722e33d5186c7d5d8513ae` |
 
 <!-- strategy-live:end -->

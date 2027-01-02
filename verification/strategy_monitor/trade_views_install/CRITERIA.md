@@ -9,6 +9,7 @@ but one: a price typed as the page writes the rule's is stored as the rule's) an
 | F2 | the ETH trade that was put back | the page is told it is adjusted | it is told no such thing; its stop, target and risk are its rule's | the running version's code on the live row |
 | F3 | Paper, signals, settings, Stats of 29 rows | snapshot before | the same | `../levels_install/check_job.py`, `compare.py` |
 | F4 | the views on the Trades tab | none | the owner opens one: every request 200 or 304 | Railway's log of requests; until then INCONCLUSIVE |
+| F5 | the colours of Stats ("Pakai D dan pasang", added before the install) | green and red | the build beside mockup v18 D the same but for the dashes of an average, which now show over a bar; green and red everywhere else | the pictures; the look check, both themes |
 | P1 | `/state` | median 43 ms | at most 66 ms | the same |
 | P2 | memory of `edge-bff` | most 0.253 GB | at most 0.272 GB in 20 minutes | Railway's metrics |
 | R1 | errors and warnings | none | no new kind | the logs |
