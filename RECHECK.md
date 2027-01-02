@@ -362,7 +362,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1173` | A column may be any indicator, one without a number too, told in words | `a62cc1683`, `4eb26b432` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1174` | Every chip of "Understood as" has a menu and a cross, without the model | `49aaada39`, `b7f4eebbc`, `7a25eb007` | beta |
 | The new Screener, the AI Screener and the connector (lab) | `feature/UD1175` | What brokers paid with brokers, investor, top and days of one's own, and the Loaders line, in words | `59def8998`, `4759c7a6f`, `343d9874b`, `7a25eb007` | beta |
-| The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | branch |
+| The new Screener, the AI Screener and the connector (lab) | `feature/UD1175-plus` | The "+" at the end of the chips, "Use as", and the menu of what brokers paid with two days and chosen brokers | `a81b9f6a4` | beta |
 | EDGE on a phone | `feature/watchlist-phone-list` | The Watchlist on a phone is a compact list | `562982626` | beta |
 
 ## Menunggu uji ulang: 2046 item
@@ -740,7 +740,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Strategy Monitor: the Indicators tab | EXEC-INDICATOR-BOARD | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS, EXEC-BREAKOUT-ABSORB | 30 | 0 | 30 | 0 | 0 | 0 |
 | Alert: indikator koin dan saham (lab) | EXEC-BREAKOUT-ALERTS | 7 | 0 | 7 | 0 | 0 | 0 |
-| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 87 | 0 | 84 | 1 | 2 | 0 |
+| The new Screener, the AI Screener and the connector (lab) | EXEC-SCREENER-SIMPLE | 87 | 0 | 85 | 0 | 2 | 0 |
 | EDGE on a phone | EXEC-MOBILE-LOOK | 10 | 0 | 10 | 0 | 0 | 0 |
 | Terminal: alert garis di panel indikator | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 
@@ -4626,7 +4626,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2041` | A table whose stocks were taken off counted stocks that no longer trade | `49aaada39` | beta | M2041 | 0 |
 | `errors/M2042` | A condition of the loaders changed by hand, its two columns still of the brokers before | `7a25eb007` | beta | M2042 | 0 |
 | `errors/M2043` | A Saturday told as the last day of the broker data | `7a25eb007` | beta | M2043 | 0 |
-| `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24` | branch | M2077 | 0 |
+| `errors/M2077` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24` | beta | M2077 | 0 |
 
 ### EDGE on a phone (10)
 
