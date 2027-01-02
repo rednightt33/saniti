@@ -6,7 +6,8 @@ stocks for a comparison by hand. A job of orc-test-runner:
 params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}, "steps": [{...}]}], "show": [codes], "rest_s": 4, "screens": [{"q": name, "conds": [...]}]}. Never a key.
 
 With "page": true an ask is also made as the Screener page makes it (/v1/screen), and the two lists are laid side by side. `screens` are asked as that page saved them: how many pass, and one short sum of every stock with its figures, to be held against the same questions before a deploy.
-An ask with "every": true is of every stock, the seldom traded too, and with "each": true it prints each stock with its figures, so that two runs can be laid side by side stock by stock. "as_of": day asks as of a past day. `top`: [{"q": name, "body": {...}}] asks for the largest brokers (/v1/said/brokers), once each, for what the first one waits for."""
+An ask with "every": true is of every stock, the seldom traded too, and with "each": true it prints each stock with its figures, so that two runs can be laid side by side stock by stock. "as_of": day asks as of a past day. `top`: [{"q": name, "body": {...}}] asks for the largest brokers (/v1/said/brokers), once each, for what the first one waits for.
+`menus`: [[indicator, filter], ...] asks for the menus of six conditions at a time in one request and prints the unit each number has there."""
 import hashlib
 import json
 import os
@@ -103,6 +104,15 @@ for x in P.get('screens', []):
     time.sleep(P.get('rest_s', 0))
     code, a, s = ask('/v1/screen', {'logic': 'all', 'need': 1, 'conds': x['conds'], 'uni': {'adv': 1, 'only': []}})
     print('OUT', json.dumps({'saved': x['q'], 'code': code, 's': s, 'match': a.get('match'), 'of': a.get('eligible'), 'sum': told(a), 'error': a.get('error')}))
+# the menus of an answer in one request, as the page asks for them before a chip is pressed, and the unit each number has there (CRITERIA_UD1175_3.md, D2 and D3)
+if P.get('menus'):
+    conds = [{'id': f'm{k}', 'i': i, 'f': f, 'op': 'gt', 'v': 0, 'v2': None, 'n': 1, 'p': {}, 'tf': 'daily'} for k, (i, f) in enumerate(P['menus'])]
+    for at in range(0, len(conds), 6):
+        some = conds[at:at + 6]
+        body = {'ask': {'logic': 'all', 'need': 1, 'conds': some, 'uni': {}}, 'parts': [{'k': 'cond', 'v': c['id']} for c in some]}
+        code, b, s = ask('/v1/ask/parts', body)
+        units = {f"{c['i']}.{c['f']}": next(((r.get('any') or {}).get('u', '') for r in m['menu']['rows'] if r['k'] == 'v'), None) for c in some for m in b.get('menus', []) if m['v'] == c['id']}
+        print('OUT', json.dumps({'menus': len(b.get('menus', [])), 'of': len(some), 'code': code, 's': s, 'units': units, 'error': b.get('error') if code != 200 else None}, ensure_ascii=False))
 for x in P.get('top', []):
     time.sleep(P.get('rest_s', 0))
     with Beside() as other:
