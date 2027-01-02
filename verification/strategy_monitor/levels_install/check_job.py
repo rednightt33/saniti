@@ -27,7 +27,7 @@ with connect() as c:
         if c.execute('SELECT to_regclass(%s) AS r', ('edge_bff.' + t,)).fetchone()['r'] is None: say('TABLE', t, 'is not there'); continue
         say('TABLE', t, [(k, c.execute('SELECT has_table_privilege(%s, %s) AS r', ('edge_bff.' + t, k)).fetchone()['r']) for k in ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')], [(r['column_name'], r['data_type'], r['is_nullable']) for r in c.execute("SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = 'edge_bff' AND table_name = %s ORDER BY ordinal_position", (t,)).fetchall()])
         say('ROWS', t, json.dumps(c.execute(f'SELECT * FROM edge_bff.{t} ORDER BY trade_id').fetchall(), default=str)[:3000])
-with connect() as c: say('TELEGRAM', [(r['k'], r['at'], r['status']) for r in c.execute("SELECT left(idempotency_key, 60) AS k, to_char(created_at, 'DD HH24:MI:SS') AS at, status FROM edge_bff.telegram_outbox WHERE idempotency_key LIKE '%strategy:%' AND created_at > now() - interval '4 hours' ORDER BY outbox_id").fetchall()])
+with connect() as c: say('TELEGRAM', [(r['k'], r['at'], r['status']) for r in c.execute("SELECT left(firing_id, 60) AS k, to_char(created_at, 'DD HH24:MI:SS') AS at, status FROM edge_bff.telegram_outbox WHERE firing_id LIKE 'strategy:%' AND created_at > now() - interval '4 hours' ORDER BY outbox_id").fetchall()])
 out['stats'] = {}
 for p in past:
     got = me.stats(p['ticker'], p['setup'], p['version']); out['stats'][f"{p['setup']}|{p['ticker']}"] = [h({k: got[k] for k in ('since', 'source', 'paper_from', 'past', 'paper')}), len(got['past'] or []), len(got['paper']), 'real' in got, got.get('moved')]
