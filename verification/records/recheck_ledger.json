@@ -89880,7 +89880,8 @@
    "execution": "EXEC-STRATEGY-ENGINE",
    "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
    "fix_commits": [
-    "938feeaf3"
+    "938feeaf3",
+    "81f3529a5"
    ],
    "from": "feature"
   }
