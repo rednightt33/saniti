@@ -7,7 +7,8 @@ sys.argv = [a for a in sys.argv if not a.startswith('--only=')]
 d = {'assets': {}, 'css': {}, 'htmls': {}, 'who': {}, 'real': {}}
 # what the built page itself must do otherwise, as (its text, the other): the small Institutional vs Retail panel starts at its first figure, never at blank days, whether it follows the chart or is zoomed by itself (the user 2027-01-01: "jangan sampai ada kotak putih")
 FIRST = 'const __v=c({window:i.w})?.value,__f=Math.max(0,__v?__v.findIndex(y=>y!==null):0);'
-PATCH = {'terminal': [('Ge=w();return{x0:Math.max(0,ge)-.5,x1:Math.min(De,Ge)+.5,y0:-1,y1:1}', 'Ge=w();' + FIRST + 'const __e=Math.max(Math.min(De,Ge),Math.min(Ge,__f+9));return{x0:Math.min(Math.max(__f,ge),__e)-.5,x1:__e+.5,y0:-1,y1:1}'),
+PATCH = {'broker_pnl': [('wa(s,e.rows,e.mode,i)', 'wa(s,e.rows,e.mode,i,{cross:!0})')],      # the card marks its stock as its window does
+         'terminal': [('Ge=w();return{x0:Math.max(0,ge)-.5,x1:Math.min(De,Ge)+.5,y0:-1,y1:1}', 'Ge=w();' + FIRST + 'const __e=Math.max(Math.min(De,Ge),Math.min(Ge,__f+9));return{x0:Math.min(Math.max(__f,ge),__e)-.5,x1:__e+.5,y0:-1,y1:1}'),
                       ('x.F={x0:-.5,x1:Ge+.5,y0:x.F?x.F.y0:-1,y1:x.F?x.F.y1:1}', 'x.F={x0:(()=>{' + FIRST + 'return __f})()-.5,x1:Ge+.5,y0:x.F?x.F.y0:-1,y1:x.F?x.F.y1:1}')]}
 real = []                                # each page that runs, packed by itself and unpacked when it is first opened
 for f in sys.argv[4:]:

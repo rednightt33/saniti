@@ -143,7 +143,12 @@
     ".fw .fw-dtools select",
     ".fw .fw-dtools .unq",
     ".fw .fw-dtools [data-f=brk] button",
-    ".cl-nm"
+    ".cl-nm",
+    "#depth [data-fw]",
+    "#sc"
+   ],
+   "free_at": [
+    "#sc .zrs"
    ]
   },
   "leaderboard": {
@@ -312,7 +317,12 @@
     ".fw .fw-dtools select",
     ".fw .fw-dtools .unq",
     ".fw .fw-dtools [data-f=brk] button",
-    ".cl-nm"
+    ".cl-nm",
+    "#depth [data-fw]",
+    "#sc"
+   ],
+   "free_at": [
+    "#sc .zrs"
    ]
   },
   "leaderboard": {
