@@ -11,6 +11,7 @@ PATCH = {'leaderboard': [      # leaderboard_after.js: a two-sided window opens 
              ('(Y.range=null);const m=()=>Y.range?.at??null', '(Y.range=null);{const __b=new Set(o.map(C=>C.s.t)),__i=c.findIndex(C=>__b.has(C.t)),__a=[__i,c.length-1];window.__range=()=>Y.range?.of??null;window.__red=null;if(["f1","f2","f3","f6","p4"].includes(e.id)&&__i>=0){window.__red=A(__a);Y.range||=({at:__a,of:A(__a)})}}const m=()=>Y.range?.at??null'),
              ('t.innerHTML=e==="p2"?`<div class="p2lg">', 'Y.wsec??=[...a.rows].sort((p,q)=>(q.last??q.net)-(p.last??p.net))[0]?.sec??null;t.innerHTML=e==="p2"?`<div class="p2lg">'), ('base:[{k:"v",dir:-1}]},bn);let A=null', 'base:[{k:"v",dir:e==="f4"?1:-1}]},bn);let A=null'),
              ('sortSet:"",sel:M.sel,range:null', 'sortSet:"",sel:["spnet","spcons","b4","b5","b6"].includes(e)?null:M.sel,range:null'),      # a window whose stocks are numbers does not open on the one pressed on the page
+             ('un.set(e,{sel:H,peek:j}),', 'un.set(e,{sel:H,peek:j}),e.__draw=H,'),      # drawn again when another look is chosen
              ('sel:()=>M.sel,pick:hn,mark:', 'sel:()=>window.__mark?window.__mark(e,t,M.sel):M.sel,pick:hn,mark:')],
          'broker_pnl': [('wa(s,e.rows,e.mode,i)', 'wa(s,e.rows,e.mode,i,{cross:!0})')],      # the card marks its stock as its window does
          'terminal': [('Ge=w();return{x0:Math.max(0,ge)-.5,x1:Math.min(De,Ge)+.5,y0:-1,y1:1}', 'Ge=w();' + FIRST + 'const __e=Math.max(Math.min(De,Ge),Math.min(Ge,__f+9));return{x0:Math.min(Math.max(__f,ge),__e)-.5,x1:__e+.5,y0:-1,y1:1}'),
