@@ -89858,6 +89858,31 @@
     "c968d2672"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/UD1179",
+   "finding_id": "UD1179",
+   "title": "The stop and the target of an open paper trade moved at their badges, and two statistics, Original and Adjusted",
+   "errors": [],
+   "finding": "Check what EXEC UD1179 says: a stop or a target that is moved holds from the next 5-minute candle and never for a price of before; a level the price has passed, or a stop beyond the emergency stop, is refused before it is sent and by the server; nothing holds before Save; Original is Paper as if nobody had moved anything, the signals passed over or taken because of a move included; Adjusted and the balance are what really came of it; a trade's own row and its signal are never rewritten.",
+   "fix_note": "EXEC UD1179",
+   "author_test": "By its author only: `tests/test_strategy_moves.py`, `tests/adjust.test.ts`, the look parts levels, levelstats and levelswide.",
+   "recheck_action": "Move the stop of two open trades on the beta, one nearer and one farther, follow both to their end on candles of your own, and count Original and Adjusted anew from the three tables.",
+   "evidence": "EXEC.md UD1179",
+   "step8_fate": null,
+   "step8_key": null,
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "fix_commits": [
+    "938feeaf3"
+   ],
+   "from": "feature"
   }
  ]
 }

@@ -113,7 +113,7 @@ export function start(api: Api & AiApi) {
       const all = S!.rows, li = c.querySelector<HTMLElement>('.cdl li:not(.hd)'), pn = $('#scw').parentElement!, hid = pn.classList.contains('nosc'), one = (pn.classList.remove('nosc'), (li && parseFloat(getComputedStyle(li).minHeight)) || 36),      // the height of a condition as it is beside the score, also where the last row left that no room
          two = all.some(q => triggers(q).length && actives(q).length), most = Math.max(...all.map(q => q.conditions.length)), need = (n: number) => $('.ph', c).offsetHeight + $('#dD').offsetHeight + strip() + (n + 1) * one + (two ? one : 0); pn.classList.toggle('nosc', hid);
       const own = 5 + [...card.children].reduce((q, e) => q + (e === el ? 0 : (e as HTMLElement).offsetHeight), 0) + el.querySelector('thead')!.offsetHeight, row = tall(), room = tab.clientHeight - 12;
-      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) - $('#dD').offsetHeight, room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
+      if (rowsShown > FEW || own + rowsShown * row + need(most) > room) { tab.classList.remove('few'); c.style.height = Math.max(need(1), Math.min(need(Math.min(most, 6)) - (rowsShown > FEW ? $('#dD').offsetHeight : 0), room - own - Math.min(4, rowsShown) * row)) + 'px'; fitList(el) }
     }
     // after a resize the list stands on whole rows again, on the row it stood on
     el.scrollTop = topRow === null ? at : topRow * tall();
@@ -160,7 +160,7 @@ export function start(api: Api & AiApi) {
   const tk = (t: Trade) => `${logo(t.ticker, 18)}<b>${esc(sym(t.ticker))}</b> ${way(t)}<span class="mut sn">${esc(setupName(t.setup))}</span>`, when = (t: number) => stamp(t).replace(/ (\d\d:\d\d)$/, ' <span class="tm">$1</span>'), narrow = (el: HTMLElement) => el.classList.toggle('nar', el.clientWidth < 430), sortOf = (k: Sorted_) => ({ get: () => st.keys[k], set: (v: SortKey[]) => { st.keys[k] = v; drawTrades() } });
   /** where the price is between the stop and the target, the entry marked */
   function track(t: Trade) {
-    const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, top = t.target ?? (q > 0 ? Math.max(t.entry! + 3 * (t.entry! - t.stop!), last) : Math.min(t.entry! - 3 * (t.stop! - t.entry!), last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);
+    const q = t.side === 'long' ? 1 : -1, last = t.price ?? t.entry!, far = 3 * Math.abs(t.entry! - (t.rule?.stop ?? t.stop!)), top = t.target ?? (q > 0 ? Math.max(t.entry! + far, last) : Math.min(t.entry! - far, last)), w = (v: number) => clamp((v - t.stop!) / (top - t.stop!)) * 100, e = w(t.entry!), p = (v: number | null) => pr(v, t.ticker);
     return `<span class="trk" title="Stop ${p(t.stop)}, entry ${p(t.entry)}, now ${p(last)}, ${t.target ? 'take profit ' + p(t.target) : 'no take profit'}"><i class="z1" style="width:${e}%"></i><i class="z2${t.target ? '' : ' nt'}" style="left:${e}%"></i><i class="e" style="left:${e}%"></i><i class="p ${ud(q * (last - t.entry!))}" style="left:${w(last)}%"></i></span><span class="trl"><span><i>Stop </i>${p(t.stop)}</span><span>${t.target ? '<i>Target </i>' + p(t.target) : 'No target'}</span></span>`;
   }
   /** the two prices under the bar never touch: the words go first (the head says them), then the bar grows, one width for all rows */
@@ -258,7 +258,7 @@ export function start(api: Api & AiApi) {
     const id = rowId(r), here = () => face === 'thesis' && st.tab === 'setups' && id === st.sel, put = (h: string) => { const el = $('#cW'); if (thesisOf !== id) el.scrollTop = 0; thesisOf = id; if (thesisNow !== h) el.innerHTML = thesisNow = h }; if (thesisOf !== id) put('<p class="nt">Loading…</p>');
     try {
       const [t, a] = await Promise.all([once(`h|${r.setup}`, () => api.thesis(r.setup)), once(`s|${id}|${S!.over}`, () => api.stats(r.ticker, r.setup)).catch(() => null)]); if (!here()) return;
-      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, stop: o.stop!, target: o.target, until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
+      const o = S!.running.find(q => q.setup === r.setup && q.ticker === r.ticker && q.status === 'open'), lv: Levels | null = o ? { open: true, entry: o.entry!, entry_t: o.entry_t, .../* where its rule gets out, also of one a person moved */(o.rule ? { stop: o.rule.stop, target: o.rule.target } : { stop: o.stop!, target: o.target }), until: o.until } : r.plan ? { open: false, entry: r.plan.price, entry_t: null, stop: r.plan.stop, target: r.plan.target, until: null } : null;
       put(thesisHtml(t, r.side === 'long', lv, a, v => pr(v, r.ticker)));
     } catch (e) { if (here()) put(`<div class="empty"><strong>The thesis could not be read</strong>${esc(e instanceof Error ? e.message : '')}</div>`) }
   }

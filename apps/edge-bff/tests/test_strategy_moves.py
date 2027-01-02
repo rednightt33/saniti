@@ -273,6 +273,21 @@ def test_the_loss_of_the_day_is_each_worlds_own(engine, worker, store):
     assert trades(store)[1]['skipped_for'] == 'day_loss' and rule(store)[1]['status'] == 'entering'
 
 
+def test_a_loss_and_an_entry_read_together_are_taken_in_the_order_of_their_signals(engine, worker, store):
+    """By the rule the first trade ends in the very exchange in which the second goes in, and its loss closes the day: there is no second one by the rules, as there would be none had nobody moved the first."""
+    engine.trades.change(lambda settings, paused: ({**settings, 'day_loss_pct': 1}, paused), S.settings_with_defaults(None, engine.got['setups']))
+    i = bought(engine, worker)
+    move(engine, i, 90.0, 106.0)
+    worker.bar(99.5, 100.5, 100)
+    worker.signal('merah_c')
+    worker.levels = (5.0, 6.0)
+    engine.once()
+    worker.opens = {**worker.opens, worker.candle + 300: 100.0}
+    worker.bar(98.9, 100.5, 99.5)
+    engine.once()
+    assert [t['status'] for t in trades(store)] == ['open', 'open'] and [r['status'] for r in rule(store)] == ['closed', 'skipped']
+
+
 def test_figures_that_cannot_be_written_cost_no_other_trade(engine, worker, store):
     i = bought(engine, worker)
     move(engine, i, 98.0, 106.0)
@@ -334,9 +349,8 @@ def walked(engine, worker, moving, rng):
     return {k: stats(engine, k) for k in ('merah_a', 'merah_c', 'merah_d', 'merah_e')}, moves
 
 
-@pytest.mark.parametrize('seed', [1, 2])
-def test_original_is_paper_as_if_nobody_had_moved_anything(engine, worker, store, settings, told, seed):
-    """The same market twice: once let be, once with trades moved at random. Original of the second is Paper of the first, trade by trade: the signals one world passes over (a trade still open, two open at most, the loss of the day) and the other takes included."""
+def twice(engine, worker, store, seed):
+    """The same market twice: once let be, once with trades moved at random: (what Stats says of each setup then, and then, how often was moved, the second engine, its worker)"""
     worker.levels = (1.0, 2.0)
     first, _ = walked(engine, worker, False, random.Random(seed))
     assert all('real' not in x for x in first.values()) and rule(store) == []
@@ -347,6 +361,13 @@ def test_original_is_paper_as_if_nobody_had_moved_anything(engine, worker, store
     e.once()
     watched_since(store, T0 - DAY)
     second, moves = walked(e, again, True, random.Random(seed))
+    return first, second, moves, again
+
+
+@pytest.mark.parametrize('seed', [1, 2])
+def test_original_is_paper_as_if_nobody_had_moved_anything(engine, worker, store, seed):
+    """Original of the market in which trades were moved is Paper of the one in which none was, trade by trade: the signals one world passes over (a trade still open, two open at most, the loss of the day) and the other takes included."""
+    first, second, moves, again = twice(engine, worker, store, seed)
     assert moves > 20 and {k: x['paper'] for k, x in second.items()} == {k: x['paper'] for k, x in first.items()} and sum(len(x['paper']) for x in first.values()) > 12
     assert any(x['real'] != x['paper'] for x in second.values()) and {r['status'] for r in rule(store)} >= {'closed', 'skipped'}
     asked = [a['id'] for a in again.calls[-1][1]['trades']]

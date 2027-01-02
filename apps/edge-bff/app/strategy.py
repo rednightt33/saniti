@@ -759,10 +759,10 @@ class Keeper:
                 c.execute("UPDATE edge_bff.strategy_rule_trades SET status = 'closed', ended_at = %s, exit = %s, ended_by = %s, result_pct = %s, result_r = %s, result_usd = %s WHERE trade_id = %s",
                           (when(z['t']), z['price'], z['why'], *made(t, z), t['trade_id']))
 
-        for t in running:
-            each(t, lambda t=t: answer_of(t, answers), one)
-        for t in c.execute(f'SELECT {RULE} FROM edge_bff.strategy_rule_trades r JOIN edge_bff.strategy_trades t USING (trade_id) WHERE r.status = ANY(%s) ORDER BY trade_id FOR UPDATE OF r', (list(RUNNING),)).fetchall():
-            each(t, lambda t=t: answers.get(f'r{t["trade_id"]}'), ruled)
+        alone = c.execute(f'SELECT {RULE} FROM edge_bff.strategy_rule_trades r JOIN edge_bff.strategy_trades t USING (trade_id) WHERE r.status = ANY(%s) FOR UPDATE OF r', (list(RUNNING),)).fetchall()
+        # both worlds in the order of their signals: an entry reads the loss of the day, and that of a trade before it that ends in this very exchange is in it, here as there
+        for t, read, keep in sorted([(t, lambda t=t: answer_of(t, answers), one) for t in running] + [(t, lambda t=t: answers.get(f'r{t["trade_id"]}'), ruled) for t in alone], key=lambda q: q[0]['trade_id']):
+            each(t, read, keep)
         if settings['telegram']['signal']:
             notes.extend(self.outcomes(c, met, setups, symbols))
         notes.extend(ended)

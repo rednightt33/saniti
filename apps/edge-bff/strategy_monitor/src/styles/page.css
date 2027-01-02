@@ -73,7 +73,7 @@ table.su th.c{text-align:center;padding:0 4px}
 /* the check round of 2026-12-27: every series can be switched on a narrow card too, a price of eight decimals, a low window, a refusal in sight on a phone */
 @container (max-width:575px){.chartc .lgw .xlg>*:nth-child(n+3){display:inline-flex}}
 @container (max-width:740px){}
-@media (min-width:1011px) and (max-height:760px){.pg{min-height:600px}table.su td{height:44px}.cdl{padding-bottom:6px}.cdl li{min-height:29px}.cdl .hd{min-height:20px}.nosc .cdl{grid-template-rows:20px;grid-auto-rows:minmax(29px,56px)}}
+@media (min-width:1011px) and (max-height:760px){.pg{min-height:624px}table.su td{height:44px}.cdl{padding-bottom:6px}.cdl li{min-height:29px}.cdl .hd{min-height:20px}.nosc .cdl{grid-template-rows:20px;grid-auto-rows:minmax(29px,56px)}}
 .nosc .cdl{min-height:0}   /* its rows share what the card has, from their least height on */
 /* the figures' columns as wide as the longest of them (app.ts drawConds): a price of nine decimals too */
 @media (min-width:761px){.cdl li{grid-template-columns:20px minmax(0,1fr) 62px max(78px,var(--nv,0px)) max(100px,var(--nd,0px)) 88px;gap:12px}}
