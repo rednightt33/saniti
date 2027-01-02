@@ -29681,6 +29681,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Test:** `tests/marked.test.ts` (the user's case with five things the model may copy, over a period and over another mark; why it moved; a mark named after it was taken off; an empty chart), which failed before; the 41 suites. One assertion of the same file had the old rule written in and was put right.
 - **Lesson:** what is remembered for one case (a conversation opened again) is tried beside what the person has chosen since.
 
+### M2097 — A test of the moved stop failed on GitHub by what a test of another file had left in the database (found 2027-01-02 by the agent, reading the checks of `3ad8ed1a7` to their end; fixed in `ddefcbd86`, a test fixture, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "Backend tests", edge-bff (2/2): `test_strategy_moves.py::test_a_moved_stop_holds_from_the_next_candle_and_the_rule_is_followed_on` found a past of Merah A where it expects none. 1,256 others passed; here the file passed alone.
+- **Root cause (verified: the two tests run one after the other fail, and pass with the fix):** `test_strategy_added.py::test_what_merah_made_comes_from_a_file` writes that past; the fixture `store` empties the tables it names and those that hold a person's rows, and `edge_bff.strategy_past` is neither.
+- **General class:** ERRORS M1886, a second time: a table that a later migration adds is not emptied, and the test that suffers is one of another file, on the day the parts of the run are dealt anew.
+- **Solution (permanent):** the fixture takes every table of the Strategy Monitor from the schema (`strategy_%`), as it takes those of a person; a table to come needs no line.
+- **Covers:** every `edge_bff.strategy_` table. **Not:** a table that holds no person and has another name: it is named by hand, as before.
+- **Test:** the two tests in this order; `test_strategy.py`, `test_strategy_moves.py`, `test_strategy_added.py`.
+- **Lesson:** a new table is emptied between tests from the day it is made.
+
 ### M2096 — On a phone the views of Stats stood on two lines at 360 px and 6 px lower than they should (found 2027-01-02 by the agent, validating the install of Confidence; fixed in `f8dc85022`, on the beta since 2027-01-02 17:46 UTC; tested by its author only)
 
 - **Symptom:** with the fifth view, Confidence, the row of the views broke in two at 360 px; at every width of a phone what stands under it began 6 px lower, in the other four views as well.
