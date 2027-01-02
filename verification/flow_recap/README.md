@@ -8,7 +8,8 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 | `mockup_v1.html` | every screen in one file: the Terminal with the card in Broker activity (A) or behind an icon of its own (B), the page of all stocks, on a phone, the AI Screener's answers, what the card says where an answer is not there |
 | `mockup_v2.html` | after the user's words on v1: the Terminal by B alone, for shares alone; a chosen box without a line, in the soft shadow; five more ways to show the state (`src/looks.js`), each on every screen |
 | `mockup_v3.html` | the one agreed for the money flow: the fourth way, two words (the user: "4") |
-| `mockup_v4.html` | **with Trade flow** (the user, 2027-01-03: "Boleh sekalian nggak buat bagian untuk trade flow? [...] Kita buat separate page dan taruh di flow recap juga kotak merah"): a part of its own under the brokers in the Terminal's panel, and a page of its own of all stocks. Waits for the user's word; then the build is held against it |
+| `mockup_v4.html` | **with Trade flow** (the user, 2027-01-03: "Boleh sekalian nggak buat bagian untuk trade flow? [...] Kita buat separate page dan taruh di flow recap juga kotak merah"): a part of its own under the brokers in the Terminal's panel, and a page of its own of all stocks. "sudah OK basically" |
+| `mockup_v5.html` | **after "hanya untuk KPI cards di rapihkan lagi, overall design juga di polish"** (the user, 2027-01-03, with the skills ui-ux-pro-max and setup-ui-ux-skills): the boxes in two sides, one scale of type, one height of controls. Waits for the user's word; then the build is held against it |
 | `src/gen.js` | 64 stocks, 14 brokers, 300 days, all made up from a seed, and the rules: the six states of the money flow (`phase`) and the three answers since a day (`recap`). One file for every screen |
 | `src/rules.ts` | the Terminal's own functions of Trade Flow · Net Ratio, bundled by `build.mjs`: the mockup works nothing of it out by a rule of its own |
 | `src/page.js`, `page.html`, `trade.html` | the two pages of all stocks, one code |
@@ -16,7 +17,7 @@ The user, 2027-01-03, of two pictures of the landing page (Money Flow; the large
 | `src/freeze.mjs`, `src/ai.mjs` | the real Terminal and the real AI Screener opened offline on these stocks and written down as HTML |
 | `src/check.mjs` | the mockup used as a person would; its figures counted again from the trades, another way |
 
-Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v4.html && node src/check.mjs mockup_v4.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
+Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W mockup_v5.html && node src/check.mjs mockup_v5.html W` (W: any folder; the lab builds of the Terminal and the AI Screener must be there).
 
 ## The rules, and what they give on the real trades (160 broker days to 2026-12-23)
 
@@ -35,6 +36,15 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 - **5 days** unless another is chosen, as in the user's picture. The Terminal opens the indicator at 1 day, so the card always names its days.
 - Changed of v3 on the way: both parts bear their name ("Money flow", "Trade flow"); a broker among the three largest buyers that has sold more than half of it stands in the card once, no longer a second time under "Bought a lot, sold more than half since" (RX in KLBF); the five other ways of v2 and v3 are gone from the file.
 
+## What v5 changes of v4
+
+- **The boxes over the list.** Six boxes said "Buyers ahead" and "Sellers ahead" three times each and pressed the figure into the line of its name. Now two cards, one a side: its total and its part of the stocks, its three kinds, and the same counts as one line in the chart's colours. A side can be chosen whole; a kind as before. The same on both pages. Narrow: the figure over its name, the finer words in the hint.
+- **One scale of type** on the pages and the card (22, 18, 14, 12.5, 12, 11; 10.5 for the months under a chart and the AI mark), every control of the row 32 px high, the page's sizes from the design system's tokens.
+- **The card beside the list** ends where the list ends, on a whole line, never with a part's name alone at its foot; a soft edge says that there is more. On the Trade flow page the days are chosen once, over the list (on a phone in the card).
+- **The card of Trade flow**: its three colours are named where they stand, a line shows how much of both was bought and sold, amounts bear "Rp".
+- The words of a row stand on one line; a box under the pointer stands out less than a chosen one; the months' letters are whole.
+- The two skills were read against EDGE's own design system, which wins where they differ (their floor of 12 px for small text, 14 px for a table's cells). No profile file (`.ux-profile.md`) was written: EDGE's rules stand in `.claude/skills/edge-design-system`.
+
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2027-01-03 by the author
 
 | Line | Result |
@@ -47,3 +57,5 @@ Made again: `node src/freeze.mjs W && node src/ai.mjs W && node src/build.mjs W 
 | v4: the same in the Terminal, on both pages and on a phone; boxes, rows and "Unusual only" over each of the four spans | pass |
 | v4: the Terminal at 1440 x 900, the size of the user's picture | both flows whole, nothing to scroll; on a lower screen the panel scrolls |
 | v4: the probe on both pages at 1536, 1440, 1366, 1280, 1152, 390, 360 and dark, the Terminal's card, the special cases | 0 failing |
+| v5: `check.mjs`, 74 checks: all of v4's, the two sides, equal lines in a row, one height of controls, the card no longer than the list | pass |
+| v5: the probe as for v4 | 0 failing |
