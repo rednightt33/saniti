@@ -1828,6 +1828,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M2079 | PPGL stood in the Screener page's list and not in the answer in words: whether an undecided split lies within the days was judged by the days asked for in one place and by the first day with a deal in the other | KS-21 |
 | M2080 | A past asked for while the worker had just started was counted on 300 days and passed for all of it | KS-45, KS-14 |
 | M2081 | On a phone two words of a strategy's card ran together | KS-01 |
+| M2082 | One question for the top brokers read 24,542 small pieces of the disk while nobody else was answered (18.6 s), and what it read stood as 0.9 GB of memory for 17 minutes | KS-39, KS-13 |
+| M2083 | The connector's instructions named the loaders' line, which the connector refuses: one text for two readers, one of whom has less | KS-24, KS-23 |
+| M2084 | "The menu could not be opened. Try again." on a page older than the site, whose file was gone for good | KS-26, KS-27 |
 
 ### Checker findings with no ERRORS entry
 
