@@ -1132,7 +1132,7 @@ let plansFrom = "";
 function PlansPage({ go }) {
     const v = currentView;
     onLifecycle(v, "plans", () => { let end = null, live = true; const back = () => { const to = plansFrom; plansFrom = ""; go(to || landing()); };
-        gateScript().then(gate => { if (live) end = gate.plans({ names: Object.fromEntries(nav.map(([, r, label]) => [r, label])), back, theme: themeState.toggle }); }, back); return () => { live = false; end?.(); }; }, []);
+        gateScript().then(gate => { if (live) end = gate.plans({ names: Object.fromEntries(nav.map(([label, r]) => [r, label])), back, theme: themeState.toggle }); }, back); return () => { live = false; end?.(); }; }, []);
     return element("div", { className: "auth-page", "data-plans": "" });
 }
 function LockedDialog({ item, guest, go, close }) {
