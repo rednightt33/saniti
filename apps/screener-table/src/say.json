@@ -43,7 +43,9 @@
   "Awaiting": "complete, waiting for the breakout",
   "Reached": "at its target",
   "Sector": "sector",
-  "Industry": "industry"
+  "Industry": "industry",
+  "Individual": "retail (individual) brokers",
+  "Institutions + Individual": "institutional and retail (individual) brokers"
  },
  "f": {
   "last.n1": "closing price",
@@ -177,6 +179,7 @@
   "FL57.n1": "net lots bought by {group} today|that {group} bought more of than they sold today|that {group} sold more of than they bought today",
   "FL20.n1": "price against the cost of the shares {who} still hold ({since})|with {who} in profit on the shares they hold ({since})|with {who} at a loss on the shares they hold ({since})",
   "FL39.n1": "price against what {who} paid {over}|priced above what {who} paid {over}|priced below what {who} paid {over}",
+  "FL51.n1": "price against the one line of what {who} paid {over}|priced above the one line of what {who} paid {over}|priced below the one line of what {who} paid {over}",
   "FL45.n1": "price against what {who} paid ({since})|priced above what {who} paid ({since})|priced below what {who} paid ({since})",
   "pnl_held.n1": "profit of {who} on the shares they hold (from {span})|with {who} in profit on the shares they hold (from {span})|with {who} at a loss on the shares they hold (from {span})",
   "pnl_held.n2": "profit of {who} on the shares they hold (from {span})|with {who} in profit on the shares they hold (from {span})|with {who} at a loss on the shares they hold (from {span})",
@@ -287,7 +290,7 @@
   "FL17.l1": "price|the average price {who} paid {over}",
   "FL18.l1": "price|the average price {who} paid ({since})",
   "FL19.l1": "price|the estimated cost of the shares {who} still hold ({since})",
-  "FL42.l1": "price|the average price the {top} buyers of each day paid {over}",
+  "FL42.l1": "price|the average price {who} of each day paid {over}",
   "FL43.l1": "price|the average price {who} sold at {over}",
   "FL44.l1": "price|the average price {who} sold at ({since})",
   "sec_map.s1": "=whose {group} is in the {pick} phase",

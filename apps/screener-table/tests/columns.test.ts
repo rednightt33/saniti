@@ -57,3 +57,7 @@ test('"saham2 tsb" are the program\'s to know: the five codes the model was told
   // cut off both times: the question asks for much at once; any other that cannot be read says so without it
   let k = 0; const cut = await question('x', [], cat, S, async () => ({ text: '{"answer":', cut: true, usd: 0, tokens: { in: 0, cached: 0, out: 0 }, n: k++ } as any), 'rules'); assert.deepEqual(cut.result, { kind: 'unread', long: 1 }); assert.deepEqual((await asks('x', [], '{}')).result, { kind: 'unread' });
 });
+test('a column of a number none of the choices has is called by that number, never by the nearest choice (M2078)', async () => {
+  const { tellCols } = await import('../src/words.ts'), c = (i: string, x: Record<string, number>, p: Record<string, number> = {}) => ({ id: 'k', i, f: 'n1', op: 'gt', v: 0, n: 1, sh: 0, br: '', tf: 'daily', p: { ...Object.fromEntries(by.get(i).p.map((q: any) => [q.k, q.d])), ...p }, x }), told = (...xs: any[]) => tellCols({ cols: xs } as any, by, () => undefined).map(x => [x.text, x.head, x.sub]);
+  assert.deepEqual(told(c('I13', { period: 10 }, { period: 1 }), c('fnet', { window: 7 }, { window: 1 }), c('I01', { period: 60 }, { period: 2 })), [['RSI 10', 'RSI 10', ''], ['Foreign net buying, 7 days', 'Foreign net', '7 days'], ['Price vs SMA 60', 'vs SMA 60', '']]); assert.deepEqual(told({ ...c('I13', {}, { period: 1 }), x: undefined })[0][0], 'RSI 9');
+});

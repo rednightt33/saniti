@@ -341,9 +341,9 @@ export class Screener {
     return { n, days: days.length, t: Uint16Array.from(at, x => x[1]), v };
   }
   /** the newest `need` days of a figure, wherever it is kept; of one broker every stock first as if the broker had not traded it, then those it did */
-  private blocks(c0: Cond, i: Ind, f: Filter, key: string, need: number) { const c = this.tabled(c0, i); if (!c) return [this.got(key, need)]; const bs = this.blocks1(c, i, f, key, need), open = this.pays(i.id) && this.lotsOpen; if (!open) return bs;
-    // across a corporate action that is not decided yet no price paid is known: the table has one, of lots of before and after it together
-    const since = this.paidSince(c), now = this.table.file.meta.price as string, odd = new Set(Object.entries(open).flatMap(([t, xs]) => xs.some(x => x.ex > since && x.ex <= now) ? [this.place.get(t)] : [])); if (odd.size) for (const b of bs) if (b) for (let k = 0; k < b.v.length; k++) if (odd.has(b.t[k % b.n])) b.v[k] = NaN; return bs }
+  private blocks(c0: Cond, i: Ind, f: Filter, key: string, need: number) { const c = this.tabled(c0, i), bs = c ? this.blocks1(c, i, f, key, need) : [this.got(key, need)], open = this.pays(i.id) && this.lotsOpen; if (!open) return bs;
+    // across a corporate action that is not decided yet no price paid is known: the table has one, of lots of before and after it together. By the days that are asked for, for every setting and as `untrue` reads them: a stock nobody bought before it stood in one list and not in the other
+    const since = this.paidSince(c ?? c0), now = this.table.file.meta.price as string, odd = new Set(Object.entries(open).flatMap(([t, xs]) => xs.some(x => x.ex > since && x.ex <= now) ? [this.place.get(t)] : [])); if (odd.size) for (const b of bs) if (b) for (let k = 0; k < b.v.length; k++) if (odd.has(b.t[k % b.n])) b.v[k] = NaN; return bs }
   private blocks1(c: Cond, i: Ind, f: Filter, key: string, need: number) { return this.bySums(c) ? [this.spans(c, i, f, Array.from({ length: need }, (_, d) => d))] : c.br ? [this.got(brokerKey(key, NOBODY), need), this.got(brokerKey(key, c.br), need)] : [this.got(key, need)] }
   private lists = new Map<string, string[]>();
   /** On which broker days the stocks that missed some were traded: those with a candle. "10 days" of such a stock are its own ten, by the table's figures and by the sums alike: MORA's foreign clients were told over ten days of the market

@@ -3,7 +3,10 @@ stocks for a comparison by hand. A job of orc-test-runner:
 
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table-beta.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/payers_live.py <params.json> <log>
 
-params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}}], "show": [codes]}. Never a key."""
+params.json: {"asks": [{"q": name, "i": "FL51", "p": {...}, "x": {"top": 6}, "br": "", "dates": [from, to], "only": [codes], "op": "lt", "v": 2, "change": {...}, "steps": [{...}]}], "show": [codes], "rest_s": 4, "screens": [{"q": name, "conds": [...]}]}. Never a key.
+
+With "page": true an ask is also made as the Screener page makes it (/v1/screen), and the two lists are laid side by side. `screens` are asked as that page saved them: how many pass, and one short sum of every stock with its figures, to be held against the same questions before a deploy."""
+import hashlib
 import json
 import os
 import threading
@@ -12,6 +15,12 @@ import urllib.error
 import urllib.request
 
 BASE, KEY = 'http://screener-table-beta.railway.internal:8080', os.environ['ST_KEY']
+
+
+def told(a):
+    """Every stock of an answer with its figures, in one short sum."""
+    rows = sorted([r['t'], [c.get('w') or c.get('v') for c in r['cells'].values()]] for r in a.get('rows') or [])
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:10]
 
 
 def ask(path, body=None):
@@ -48,7 +57,9 @@ class Beside:
 
 P = json.load(open('params.json'))
 print('OUT', json.dumps({'health': ask('/health')[1]}))
-for x in P['asks']:
+for k, x in enumerate(P['asks']):
+    # one person's ten seconds hold some six questions that are worked out (src/charge.ts): more of them in a row are refused, which is no answer
+    time.sleep(P.get('rest_s', 0) if k else 0)
     cond = {'id': 'c1', 'i': x['i'], 'f': x.get('f', 'n1'), 'op': x.get('op', 'lt'), 'v': x.get('v', 2), 'v2': None, 'n': 1, 'p': x['p'], 'br': x.get('br', ''), 'tf': 'daily', **({'x': x['x']} if x.get('x') else {}),
             **({'dates': {'from': x['dates'][0], 'to': x['dates'][1]}} if x.get('dates') else {})}
     beside = [{**{k: v for k, v in cond.items() if k in ('i', 'p', 'br', 'x', 'dates', 'tf')}, 'f': f} for f in ('n2', 'w1')] if x['i'] == 'FL51' else []
@@ -62,6 +73,12 @@ for x in P['asks']:
             out['rows'] = [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows if r['t'] in P.get('show', [])][:6] or [[r['t'], r['last'], *[(c.get('w') or c.get('v')) for c in r['cells'].values()]] for r in rows[:2]]
             out['says'] = [w['text'] for w in (a.get('words') or {}).get('conds', [])] or a.get('error')
             out['aside'] = [[y['t'], y['why']] for y in (a.get('answer') or {}).get('aside') or [] if y['why'] != 'trade'][:6]
+            out['sum'] = told(a.get('answer') or {})
+            if x.get('page'):
+                gone = (a.get('answer') or {}).get('aside') or []       # as "Open in Screener" opens it (ai_screener/src/view.ts, forScreener): what the answer set aside stays out there by that page's own two ways
+                torn = [y['t'] for y in gone if y['why'] == 'price']
+                c2, b, s2 = ask('/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond], 'uni': {**held['ask']['uni'], **({'stale': True} if any(y['why'] == 'trade' for y in gone) else {}), **({'not': {'only': torn}} if torn else {})}})
+                out['page'] = {'code': c2, 's': s2, 'match': b.get('match'), 'same': {r['t'] for r in b.get('rows') or []} == {r['t'] for r in rows}, 'error': b.get('error')}
         print('OUT', json.dumps(out))
     if x.get('change') and code == 200:
         now = {'ask': a['ask']}
@@ -69,5 +86,19 @@ for x in P['asks']:
         print('OUT', json.dumps({'menu': [r['t'] for r in m.get('rows', [])], 's': s, 'code': code}))
         code, b, s = ask('/v1/ask/change', {**now, 'first': now, 'change': x['change']})
         print('OUT', json.dumps({'changed': b.get('hand'), 's': s, 'code': code, 'match': (b.get('answer') or {}).get('match'), 'cols': [[c.get('x'), c.get('p')] for c in (b.get('ask') or {}).get('cols', [])], 'error': b.get('error')}))
+    # one change after the other, as the "+" and the menus of a chip make them; "$new" is what was added last
+    first = now = {'ask': a.get('ask')}
+    new = ''
+    for step in x.get('steps', []) if code == 200 else []:
+        had = {c['id'] for k in ('conds', 'cols') for c in now['ask'].get(k) or []}
+        code, b, s = ask('/v1/ask/change', {**now, 'first': first, 'change': {**step, 'v': new if step['v'] == '$new' else step['v']}})
+        if code == 200:
+            now = {'ask': b['ask']}
+            new = next((c['id'] for k in ('conds', 'cols') for c in now['ask'].get(k) or [] if c['id'] not in had and c.get('f') not in ('n2', 'w1')), new)
+        print('OUT', json.dumps({'step': step, 's': s, 'code': code, 'match': (b.get('answer') or {}).get('match'), 'hand': b.get('hand'), 'says': [w['text'] for w in (b.get('words') or {}).get('conds', [])], 'columns': [w['text'] for w in (b.get('words') or {}).get('cols') or []], 'error': b.get('error')}))
+for x in P.get('screens', []):
+    time.sleep(P.get('rest_s', 0))
+    code, a, s = ask('/v1/screen', {'logic': 'all', 'need': 1, 'conds': x['conds'], 'uni': {'adv': 1, 'only': []}})
+    print('OUT', json.dumps({'saved': x['q'], 'code': code, 's': s, 'match': a.get('match'), 'of': a.get('eligible'), 'sum': told(a), 'error': a.get('error')}))
 print('OUT', json.dumps({'health': ask('/health')[1]}))
 print('JOB_DONE')

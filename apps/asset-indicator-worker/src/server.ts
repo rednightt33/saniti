@@ -68,7 +68,7 @@ export function queue() {
 const QUEUE = queue(), program = (file: string) => fileURLToPath(new URL(file, import.meta.url));
 /** from when on a count of an entry rule reads a timeframe of a coin (seconds): all there is, and no more than one past holds. undefined: what a chart opens with is all. A test asks for the same with `since=count`, so that neither reads more than the other (ERRORS M2076) */
 const countsFrom = (room: Room, ticker: string, tf: string, now: number): number | undefined => { const r = room.coins.get(ticker)?.reach[tf]; return r && Math.ceil(Math.max(r.from, now - MOST_PAST * TF_S[tf])) };
-/** where the older files of a coin begin is known once it was read. Until then a count would begin 300 days back on 1h, and pass for the whole past (ERRORS M2078): it is asked again in a minute */
+/** where the older files of a coin begin is known once it was read. Until then a count would begin 300 days back on 1h, and pass for the whole past (ERRORS M2080): it is asked again in a minute */
 const known = (room: Room, tickers: Iterable<string>): void => { for (const t of tickers) { const c = room.coins.get(t); if (c && !c.published) throw nothing(room, t) } };
 /** the published past as CSV (past.ts), from the day `since` (`count`: from where a count begins) to the day `until` where they are named. `args`: what node is started with, by default as this process was */
 export function askPast(args: readonly string[] = [...process.execArgv, program('./past.ts')], env = process.env, inTurn = QUEUE) {
