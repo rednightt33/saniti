@@ -5,7 +5,7 @@
      deals/deals.json      written last, by a rename: the stocks and the brokers by their places, and of each day where its block stands, how large its parts are and the file it was made from
 
    An update writes only the days that differ by their own fingerprint, into room that no day of the index in use stands in, so a reader goes on with what it has. A stock or a broker that is new takes the next place, so an older day's block stays as it is. It is read a part
-   at a time over the days that are asked for, each part in one piece and many at once: the service's disk is a volume over a network, where every piece costs a millisecond or more however small it is, and nobody else is served while one is waited for (ERRORS M2069: in eight pieces
+   at a time over the days that are asked for, each part in one piece and many at once: the service's disk is a volume over a network, where every piece costs a millisecond or more however small it is, and nobody else is served while one is waited for (ERRORS M2076: in eight pieces
    each, one after the other, twenty days took 14 seconds). No day is held, and what the system keeps of the file is given back as the reading goes on (one file, or that would take a program for each day). */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

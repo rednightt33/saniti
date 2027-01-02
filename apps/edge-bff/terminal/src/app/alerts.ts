@@ -13,7 +13,7 @@ import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { justLinked } from '../../../shared/telegram-link';
 import type { TelegramState } from '../../../shared/telegram-link';
-import { alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf, ofTheDay, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
+import { OWN_BAND, alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf, ofTheDay, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
@@ -133,22 +133,23 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
       // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
       const own = x.unit ?? (x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null), unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
-      out.push({ id: x.key, label, source, kind, unit, flow: ofTheDay(source), ...(x.bands ? { bands: x.bands } : {}),
+      out.push({ id: x.key, label, source, kind, unit, flow: ofTheDay(source), ...(x.bands ? { bands: x.bands } : {}), ...(x.ownBand ? { ownBand: true } : {}), ...(x.height !== undefined ? { height: x.height } : {}),
         group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
   }
   /* what a drawing's condition can read (ERRORS M845): on the price chart a price field or a line drawn on the price scale
-     (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
+     (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines, the ones this view draws (ERRORS M2073) */
   const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
-    ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
+    ? s.pid === setId.slice(5) && s.height !== null : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
   /* UD548 (the user 2026-12-24: "Seharusnya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling"): opened
      from an indicator (its key), the dialog's lists are the price's and that indicator's (`scope`); from the toolbar, Alt+A or
      the Alerts panel, every indicator's on the chart */
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
+    if (target && !target.subjects.length) { say('This view has no line an alert can compare with your drawing. Choose another view in the indicator\'s settings.'); return }
     openAlertDialog({ ticker, timeframe, ...coin, existing: alerts, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
@@ -220,7 +221,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      an indicator whose settings changed in this page is followed (a copy of the layout, or another tab holding the same
      indicator, never sends its own settings back on an unrelated save). An alert made before L1 (no `src`) keeps its own;
      a line drawn on a pane keeps following the pane (followPanes, ERRORS M845). */
-  type Live = LiveIndicator & { params: Record<string, unknown> };          // UD548: with its Deviation bands, so a change of the bands alone is one too
+  type Live = LiveIndicator & { params: Record<string, unknown>; own?: Record<string, unknown> };          // UD548: with its Deviation bands, and the STD band it is drawn with, so a change of the bands alone is one too
   const indicatorsNow = () => {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
@@ -230,13 +231,14 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       const params = staying(alertParams(x.flowId, x.params), x.moves);
       const e: Live = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
       if (x.bands) e.bands = x.bands;
-      e.outs.set(`${x.flowId ? 'flow' : x.unit ? 'contract' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
+      if (x.ownBand) e.own = params;
+      e.outs.set(`${x.flowId ? 'flow' : x.unit ? 'contract' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}${x.ownBand ? OWN_BAND : ''}`, params);
       out.set(x.iid, e);
     }
     return out;
   };
   let seen = new Map<string, string>();
-  const keyOf = (v: Live) => JSON.stringify([v.params, v.bands ?? null]);
+  const keyOf = (v: Live) => JSON.stringify([v.params, v.bands ?? null, v.own ?? null]);
   const snapshot = (now: Map<string, Live>) => new Map([...now].map(([k, v]) => [k, keyOf(v)]));
   async function followIndicators() {
     const now = indicatorsNow(), changed = new Map<string, { live: Live; was: string }>();

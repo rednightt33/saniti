@@ -33,10 +33,14 @@ export interface History {
   broker?: { columns: BrokerColumns; basis?: readonly BasisAction[] } | null;
   /** the stock's HAKA/HAKI by session, for an alert that reads it (contract.ts readsBoth) */
   trade?: TradeDays | null;
+  /** its broker data and HAKA/HAKI were let go after they were read (TerminalHistory.release): the bars and the stamp alone */
+  light?: true;
 }
 export interface HistorySource {
-  /** null when terminal-api does not publish the ticker's bars of that timeframe */
-  history(ticker: string, timeframe: 'D' | string, flow: boolean, trade?: boolean): Promise<History | null>;
+  /** null when terminal-api does not publish the ticker's bars of that timeframe; `whole`: with its broker data, loaded again where it was let go */
+  history(ticker: string, timeframe: 'D' | string, flow: boolean, trade?: boolean, whole?: boolean): Promise<History | null>;
+  /** the broker data of a ticker whose alerts read it once a day, and have read it, is let go until one needs it again (ERRORS M2070) */
+  release?(ticker: string, timeframe: 'D' | string, trade?: boolean): void;
   classification(): Promise<Record<string, string>>;
   /** after a reading: what no alert has read for a while is let go (ERRORS M1764) */
   sweep?(now: number): void;
@@ -59,6 +63,8 @@ export interface Frame {
   what(i: number, price: number): Calc;
   /** the Calcs that were built (an alert of the frame was read): for the loop to let go of what they computed */
   built(): Calc[];
+  /** the stamp alone, without the broker data (HistorySource.release): enough while no alert of the frame has to be read */
+  light?: true;
   /** a coin's pair (coins.ts), the name its chart has */
   pair?: string;
   /** null: the newest candle is the price now; else why it is not, in the words of WHY (engine.ts step `current`; told to edge-bff for the alert's owner) */
@@ -98,8 +104,8 @@ function publishedOf(h: History, base: string): Rows {
     the bars as one (`live` null, or no live bar: the published bars themselves, the same object while the file does not
     change; never mutated). */
 interface Read { stamp: string; live: boolean; why: Blind | null; history: History; join(): Rows }
-async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null, trade = false): Promise<Read | null> {
-  const h = await src.history(ticker, base, flow, trade);
+async function rows(ticker: string, base: string, flow: boolean, src: HistorySource, live: LiveSource | null, trade = false, whole = false): Promise<Read | null> {
+  const h = await src.history(ticker, base, flow, trade, whole);
   if (!h) return null;
   const p = publishedOf(h, base), n = p.dates.length;
   if (!live) return { stamp: p.stamp, live: false, why: null, history: h, join: () => p };
@@ -208,9 +214,9 @@ export function whats(closes: () => readonly number[], make: (C: number[]) => Ca
     bars after the broker data, a candle inside it without a value: CalcMeta.carryFlow, ERRORS T-07; check round r2 P-01:
     a transform over a Flow line, such as gap, reads it so, and its result is never carried as a whole). */
 export async function buildFrame(ticker: string, timeframe: string, flow: boolean, src: HistorySource, live: LiveSource | null, now: number,
-  once: Map<string, Promise<unknown>> = new Map(), mixed = false, trade = false): Promise<Frame | null> {
+  once: Map<string, Promise<unknown>> = new Map(), mixed = false, trade = false, whole = true): Promise<Frame | null> {
   const base = isIntradayAlertTf(timeframe) ? timeframe : 'D', liveOf = flow && !mixed ? null : live, period = timeframe === '1W' || timeframe === '1M';
-  const own = await rows(ticker, base, flow, src, liveOf, trade);
+  const own = await rows(ticker, base, flow, src, liveOf, trade, flow && whole);
   if (!own) return null;
   let ix: Read | null = null;
   if (ticker !== INDEX_TICKER) {
@@ -237,7 +243,7 @@ export async function buildFrame(ticker: string, timeframe: string, flow: boolea
   const ended = period && lastDate ? (now >= periodEnd(lastDate, timeframe === '1W' ? 'W' : 'M') ? ':ended' : ':open') : '';
   const w = whats(() => bars().C, make);
   return { get keys() { return bars().dates }, get closeMs() { return bars().closeMs }, get calc() { return calc ??= make() },
-    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, why: own.why, what: w.what, built: () => [...(calc ? [calc] : []), ...w.others.values()] };
+    stamp: `${timeframe}:${own.stamp}${ended}`, live: own.live, why: own.why, what: w.what, built: () => [...(calc ? [calc] : []), ...w.others.values()], ...(own.history.light ? { light: true as const } : {}) };
 }
 
 /* ---- terminal-api ------------------------------------------------------------------------------------------------- */
@@ -258,8 +264,15 @@ export class TerminalHistory implements HistorySource {
   /** files decoded and refreshes answered by the kept History (for the tests and the log) */
   stats = { loads: 0, same: 0 };
   constructor(client: Pick<TerminalClient, 'bundle' | 'loadTicker' | 'reference'>, refreshMs: number, now: () => number = Date.now) { this.client = client; this.refreshMs = refreshMs; this.now = now }
-  async history(ticker: string, timeframe: string, flow: boolean, trade = false): Promise<History | null> {
-    const k = `${ticker}|${timeframe}|${flow}|${trade}`, got = this.kept.get(k); if (got) got.used = this.now();
+  /** ERRORS M2070: what an alert that reads the broker data once a day computed is kept by the loop; the rows themselves (4-25 MB a stock) stayed for as long as such an alert lived, since every reading asks for the stock */
+  release(ticker: string, timeframe: string, trade = false): void {
+    const got = this.kept.get(`${ticker}|${timeframe}|true|${trade}`), h = got?.h;
+    if (h && !h.light) got!.h = { dates: h.dates, bars: h.bars, generated: h.generated, broker: null, ...(trade ? { trade: null } : {}), light: true };
+  }
+  async history(ticker: string, timeframe: string, flow: boolean, trade = false, whole = false): Promise<History | null> {
+    const k = `${ticker}|${timeframe}|${flow}|${trade}`, held = this.kept.get(k); if (held) held.used = this.now();
+    // its broker data was let go and an alert has to read it: as a stock never read before, it is loaded or, with the source away, waited for
+    const got = whole && held?.h?.light ? undefined : held;
     if (got && this.now() - got.at < this.refreshMs) return got.h;
     // check round r2 L-05: while terminal-api is down (gate.ts) no file is asked for: the kept bars are read (a ticker never
     // read yet waits); asked again after the backoff

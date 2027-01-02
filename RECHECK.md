@@ -4622,7 +4622,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M2041` | A table whose stocks were taken off counted stocks that no longer trade | `49aaada39` | beta | M2041 | 0 |
 | `errors/M2042` | A condition of the loaders changed by hand, its two columns still of the brokers before | `7a25eb007` | beta | M2042 | 0 |
 | `errors/M2043` | A Saturday told as the last day of the broker data | `7a25eb007` | beta | M2043 | 0 |
-| `errors/M2069` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24` | branch | M2069 | 0 |
+| `errors/M2076` | What brokers paid took up to 14 seconds on the beta and two years of it held everybody up | `e3455aa24` | branch | M2076 | 0 |
 
 ### EDGE on a phone (10)
 
