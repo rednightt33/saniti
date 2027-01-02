@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2027-01-02 — EXEC-AI-TRADER, the journal of an AI with many strategies is whole again, and the calculator reads a percentile as EDGE does (ERRORS M2065 to M2067); `ai-gateway` `64ff552b` on `fb491b2a2`
+
+- **The user's go:** the plan approved on its screen after the report of 06:13 WIB: the page to the beta and the three repairs.
+- **`ai-gateway` `64ff552b`** (it was `af41f0c3`), CLI upload of `fb491b2a2`, 01:21 UTC SUCCESS, `/health` ok; no AI was at work. Before it: 148, 83 and 83 tests, 7 of the indicator worker, 142 of the page.
+- **Read back on dev:** the journal of claude-2 holds all its parts again, its nineteen launched strategies each with what EDGE runs by, and names fourteen that pass and are held without a reason.
+- **The two tests that differed, counted again on the real candles** (read only, orc-test-runner): 203 trades became 217 (EDGE 217) and 183 became 210 (EDGE 211), by the percentile alone.
+- **The page** (labels of the strategies, both counts, the return of each AI beside what it holds back) goes to the beta with the push of this to `main`. **Not touched:** asset-indicator-worker (one test joined), edge-bff-live, the Terminal, the texts of the AIs.
+- **Way back:** `af41f0c3`.
+
 ## 2027-01-02 — EXEC-AI-TRADER, the AIs test by EDGE's own measure, and a strategy its AI holds back says so with what it would have made (ERRORS M2064); `ai-gateway` `af41f0c3` on `bc8a47870`, `ai-trader-engine` `efcb5bdf` on `5fefc38ea`, `edge-bff` `798050e5` on `7204f39ce`
 
 - **The user's go:** the plan approved on its screen ("/plan ok gas"), from "AI harus tahu kriteria edge agar ketika dia craft strategy take into account bagaimana edge menilai strategi tersebut pass atau tidak" and "AI menahan, tapi harus ada 2 hitungan ... harus di-remark bahwa strategi ini di hold oleh AI atau tidak". Times below in UTC, 1 January.

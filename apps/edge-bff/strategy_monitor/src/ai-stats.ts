@@ -11,6 +11,12 @@ export const tradesOf = (e: AiTest) => cellsOf(e).reduce((a, { c }) => a + c[0],
 export const passedOn = (e: AiTest) => [...new Set(cellsOf(e).filter(({ c }) => c[3]).map(q => q.ticker))];
 /** a rule over all its coins together */
 export const wholeOf = (on: readonly (Cell | 0)[]) => { const C = on.filter((c): c is Cell => !!c && c[0] > 0), n = C.reduce((a, c) => a + c[0], 0), mean = (k: 1 | 2) => n ? C.reduce((a, c) => a + c[0] * (c[k] ?? 0), 0) / n : null; return { trades: n, won: mean(1), net: mean(2) } };
+/** a strategy's label, and what a launch still lacks (the user 2027-01-02: "harus di-remark bahwa strategi ini di hold oleh AI atau tidak") */
+export const standsOf = (s: AiStrategy): string => s.stands ? { launched: 'Launched', held: 'Held by AI', stopped: 'Stopped by you', not_passed: 'Not passed', retired: 'Retired' }[s.stands] : s.status !== 'active' ? 'Retired' : s.launched ? 'Launched' : 'Draft';
+export const keptBack = (s: AiStrategy) => s.stands === 'held' || s.stands === 'stopped';
+export const missing = (s: AiStrategy): string => s.side === null ? 'no entry rule EDGE can judge' : s.no_extreme ? 'no extreme of a derivative among its conditions' : !s.whole ? 'EDGE has not counted it yet' : s.whole.lacks.length ? s.whole.lacks.join('; ') : 'no coin of it meets your figures by itself';
+/** what the strategies an AI holds back would have made together, had they been launched */
+export const heldBack = (S: readonly AiStrategy[]) => S.filter(s => s.stands === 'held' && s.if_launched).reduce((a, s) => ({ n: a.n + s.if_launched!.n, ended: a.ended + s.if_launched!.ended, won: a.won + s.if_launched!.won, sum_r: a.sum_r + s.if_launched!.sum_r }), { n: 0, ended: 0, won: 0, sum_r: 0 });
 /** the newest test of the rule a strategy uses, on its coins; none: it stands on no test, or its rule was not tried on them */
 export const statsOf = (s: AiStrategy) => { const x = s.own?.[0]; return x && x.trades > 0 ? x : null };
 

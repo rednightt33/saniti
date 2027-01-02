@@ -60,3 +60,16 @@ def test_from_the_file_of_a_coin_to_the_file_of_a_test(tmp_path):
 def es_time(s):
     from datetime import datetime, timezone
     return datetime.fromtimestamp(s, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def test_a_percentile_and_a_deviation_are_those_a_condition_is_judged_by():
+    """the cases of asset-indicator-worker's own reading (its tests/standing.test.ts). Claude-3 and claude-2 ranked a value among itself: 32 trades where EDGE counts 35, 181 where it counts 211 (2027-01-02)"""
+    cases = json.loads((Path(__file__).parent / 'standing.json').read_text())
+    assert len(cases) == 8
+    for c in cases:
+        got = es.standing(c['values'], c['window'])
+        for i, (g, w) in enumerate(zip(got, c['want'], strict=True)):
+            assert (g is None) == (w is None), (c['name'], i)
+            assert g is None or [g['above'], g['below'], g['sd']] == pytest.approx(w, abs=2e-6), (c['name'], i)
+    low = es.standing([float(v) for v in range(100, 0, -1)] + [4.5], 100)[-1]
+    assert low['below'] == pytest.approx(100 * 4 / 99) and low['below'] < 5, 'four of the other 99 are lower: below 5, where a rank of pandas says 5'
